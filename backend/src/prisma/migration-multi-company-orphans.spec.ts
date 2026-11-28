@@ -63,7 +63,7 @@ END $$;
 
 function assertThrowawayName(name: string): asserts name is string {
   if (!name.startsWith(THROWAWAY_DB_PREFIX) || !/^[a-z0-9_]+$/i.test(name)) {
-    throw new Error(`refusing to operate on database "${name}": missing the "${THROWAWAY_DB_PREFIX}" prefix.`);
+    throw new Error(`refusing to touch "${name}": not a ${THROWAWAY_DB_PREFIX} database.`);
   }
 }
 
@@ -144,7 +144,7 @@ describeGated('multi-company migrations on an instance with rows but no company'
     }
   });
 
-  it('attaches orphan clients, api keys and invitation codes to a placeholder company the users own', async () => {
+  it('attaches orphan clients, api keys and invitation codes to one placeholder company', async () => {
     const url = await freshDatabase('orphans');
     const beforeBackfill = scratchConfig('before', (migrations) => {
       for (const name of readdirSync(migrations)) {
