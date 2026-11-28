@@ -276,6 +276,32 @@ fails if:
 A second job renders the Helm chart and checks the api and worker pods keep `runAsNonRoot`, uid
 `10001`, `allowPrivilegeEscalation: false` and every capability dropped.
 
+## Upgrade test
+
+`upgrade-test.yml` proves that an instance on the previous stable release upgrades cleanly to the
+candidate. `docker-publish.yml` calls it for every tag, and its `merge` job, which creates the tag
+anyone can pull, needs it: a red upgrade test publishes nothing. It also runs on a pull request that
+touches it, and by hand (`workflow_dispatch`, with an optional `previous` release).
+
+The previous release is the newest published GitHub release that is neither a draft nor a
+pre-release, other than the candidate; a beta or rc is measured against it too. With no such release,
+or no image for it on ghcr.io, the job fails and says so. Each of its three shards:
+
+1. boots the previous release's published image with `--network host`, Postgres, Redis and a named
+   volume on `/data`, waits for `/api/health`, signs up an account through its API and records the
+   row count of every table;
+2. stops it, keeping the database and the volume;
+3. creates a container from the image built from the commit under test on the same database and
+   volume, after the documented `chown` when the previous image ran as root;
+4. starts it (its migrations run at boot), waits for `/api/health`, signs in with the account from
+   step 1 and fails if a table present on both sides has fewer rows;
+5. restarts the same image with `backend/.env.test`'s settings on port 4000 and runs its third of the
+   numbered e2e suite, split exactly like `cypress-run`, with the frontend served from source by
+   `npm run start:test` (the image's bundle carries no `data-cy` attributes).
+
+`upgrade-green` aggregates the shards. The `upgrade-logs-shard-N` artifacts hold each container's
+logs and the Cypress screenshots.
+
 ## API latency
 
 `api-latency.yml` measures p50, p95 and p99 of every API route with k6 on a stack local to the
