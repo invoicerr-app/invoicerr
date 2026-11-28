@@ -256,6 +256,13 @@ jobs:
       # The upgraded database is kept as it is; the suite truncates what it needs itself. The backend
       # is the candidate image again, now with backend/.env.test's settings (NODE_ENV=test and its
       # network-free fakes) on port 4000, which is what every spec expects.
+      #
+      # INVOICERR_REF_NAME is the one exception to "keep the image as it was built". The image bakes
+      # it from the build ref, and on a pull_request that ref is "<n>/merge", not a SemVer, so
+      # version.service.ts refuses to compare it (updateAvailable is then always false) and
+      # 82-version-check.cy.ts test (2) fails. "unknown" is the value lib/app-version.ts treats as
+      # "no build ref" (the Dockerfile's own ARG default), falling back to the image's
+      # backend/package.json version exactly like cypress.yml's source build does.
       - name: Restart N in e2e mode
         run: |
           set -euo pipefail
@@ -269,6 +276,7 @@ jobs:
           REDIS_URL=$REDIS_URL
           APP_URL=http://localhost:6284
           PORT=4000
+          INVOICERR_REF_NAME=unknown
           ADDRESS_AUTOCOMPLETE_URL=$ADDRESS_AUTOCOMPLETE_URL
           DOCUMENTS_ARCHIVE_DIR=/data/documents-archive
           DOCUMENTS_INBOUND_DIR=/data/documents-inbound
