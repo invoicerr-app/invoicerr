@@ -391,6 +391,14 @@ jobs:
           MIGRATION_FRESH_TESTS: '1'
         run: cd backend && ./node_modules/.bin/vitest run prisma/migration-client-contacts.spec.ts
 
+      # Upgrade from a release whose database has clients, api keys or invitation codes but no
+      # company: the multi-company migrations must attach them instead of failing at boot. Same gate
+      # and disposable-Postgres reasoning as above; see the spec's own header.
+      - name: Run multi-company orphan-rows migration tripwire
+        env:
+          MIGRATION_FRESH_TESTS: '1'
+        run: cd backend && ./node_modules/.bin/vitest run prisma/migration-multi-company-orphans.spec.ts
+
   # Three shards, three COMPLETE stacks. This job used to run all 73 specs back to back in one runner:
   # 55, 56, 71, 73 and 73 minutes over the five most recent green runs, while every other job in this
   # workflow finished inside 8 — the whole workflow's wall time was this job's alone. Nothing about

@@ -86,6 +86,11 @@ release body after the image is published, so it posts whatever body is there at
 The release is not usable until the manifest list exists at ghcr.io. A `docker pull` before then
 answers `manifest unknown`.
 
+Before anything is published, the `upgrade-test` job of `docker-publish.yml` (the reusable
+`upgrade-test.yml`) boots the previous stable release's image, stops it, starts the image built from
+the tag on the same database and volume, and runs the full e2e suite against it; see
+[Upgrade test](./ci.md#upgrade-test). The `merge` job needs it.
+
 The `merge` job of `docker-publish.yml` creates the manifest list and then scans it with Trivy. Its
 `announce` job is last (`needs: [prepare, merge]`), runs only for a beta or rc, and only when `merge`
 succeeded, so it can never post a link to an image that failed to build. Read the run before
@@ -100,6 +105,8 @@ If the run is red, the tag stays on GitHub and the fix depends on where it faile
 
 - A failed `prepare` means the tag was refused: nothing was built and no image exists.
 - A failed `build` means no manifest list exists for the tag yet.
+- A failed `upgrade-test` means no manifest list exists either: the release does not upgrade cleanly
+  from the previous stable one. Its logs artifact holds the three containers' logs.
 - A failed Trivy gate means the manifest list and `:beta` already exist. The image is published; fix
   the finding or accept it, then re-run the failed jobs of that run.
 
