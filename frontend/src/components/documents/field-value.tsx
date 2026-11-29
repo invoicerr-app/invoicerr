@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
-import { decimalsFor } from "@/components/documents/totals-calculator"
 import {
   isMultiTargetReference,
   type DocumentFieldDescriptor,
@@ -9,6 +8,7 @@ import {
 } from "@/components/documents/types"
 import { downloadAttachment, useReferenceResolve } from "@/hooks/queries"
 import { openBlob } from "@/lib/download"
+import { decimalsFor } from "@/lib/money"
 
 interface ReferenceValueProps {
   field: DocumentFieldDescriptor
