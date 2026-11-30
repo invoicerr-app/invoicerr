@@ -1,4 +1,4 @@
-import { fromMinor, toMinor } from '@/utils/financial';
+import { fromMinor } from '@/utils/financial';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { serverMessage } from '../messages/server-message';
@@ -14,7 +14,7 @@ import {
 } from '../settlement/unsettled-invoices';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import {
-  consolidateByCurrency,
+  consolidateMetricWidgets,
   loadCurrencyContext,
   resolveConsolidationInstant,
 } from './currency-consolidation';
@@ -561,7 +561,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
  * Only the `invoice:pending-total:*` and `invoice:collected-{this-month,in-period}:*` metrics (this
  * file's own, just above) feed consolidation - the shortList and timeSeries widgets have no
  * per-currency total to convert in the first place. Both families are consolidated independently
- * (their own `consolidateByCurrency` call each, sharing the one `referenceCurrency`/`rates` read):
+ * (their own `consolidateMetricWidgets` call each, sharing the one `referenceCurrency`/`rates` read):
  * "pending" and "collected" answer different questions (owed vs. actually received) and a currency
  * missing a rate for one must never suppress the other's otherwise-honest consolidated total.
  */
@@ -591,24 +591,16 @@ export const buildInvoiceDashboardWidgetsWithConsolidation: ContributionHandler 
   const extraWidgets: MetricWidget[] = [];
 
   if (pendingCurrencyWidgets.length > 0) {
-    const amounts = pendingCurrencyWidgets.map((widget) => ({
-      currency: widget.unit as string,
-      totalMinor: toMinor(widget.value, widget.unit as string),
-    }));
-    const { consolidated, warnings } = consolidateByCurrency(amounts, referenceCurrency, rates, now);
-
-    if (warnings.length > 0) {
-      for (const widget of pendingCurrencyWidgets) widget.warnings = warnings;
-    } else if (consolidated) {
+    // `null` on a missing rate (warned on every pending tile by `consolidateMetricWidgets` itself) or
+    // when no referenceCurrency is set at all: the default, unchanged behavior (nothing pushed).
+    const consolidated = consolidateMetricWidgets(pendingCurrencyWidgets, referenceCurrency, rates, now);
+    if (consolidated) {
       extraWidgets.push({
         id: 'invoice:pending-total:consolidated',
         kind: 'metric',
         label: 'Pending invoices total (consolidated, converted)',
         basis: 'inclVat',
-        unit: `${consolidated.currency} (converted)`,
-        approx: true,
-        value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
-        warnings: consolidated.notes,
+        ...consolidated,
         // The consolidated figure is a currency-converted SUM of the exact same set the per-currency
         // `invoice:pending-total:*` tiles above already link to: same list, same filter -
         // `...ctx.period` carries the active period onto it too (issue #418), same as those tiles'
@@ -616,30 +608,18 @@ export const buildInvoiceDashboardWidgetsWithConsolidation: ContributionHandler 
         link: { typeId: 'invoice', status: ['sent', 'imported'], settlement: 'unsettled', ...ctx.period },
       });
     }
-    // `!consolidated && warnings.length === 0` -> no referenceCurrency set at all: the default,
-    // unchanged behavior (nothing pushed, nothing warned).
   }
 
   if (collectedCurrencyWidgets.length > 0) {
-    const amounts = collectedCurrencyWidgets.map((widget) => ({
-      currency: widget.unit as string,
-      totalMinor: toMinor(widget.value, widget.unit as string),
-    }));
-    const { consolidated, warnings } = consolidateByCurrency(amounts, referenceCurrency, rates, now);
-
-    if (warnings.length > 0) {
-      for (const widget of collectedCurrencyWidgets) widget.warnings = warnings;
-    } else if (consolidated) {
+    const consolidated = consolidateMetricWidgets(collectedCurrencyWidgets, referenceCurrency, rates, now);
+    if (consolidated) {
       extraWidgets.push({
         id: 'invoice:collected:consolidated',
         kind: 'metric',
         label: ctx.period
           ? 'Collected in period (consolidated, converted)'
           : 'Collected this month (consolidated, converted)',
-        unit: `${consolidated.currency} (converted)`,
-        approx: true,
-        value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
-        warnings: consolidated.notes,
+        ...consolidated,
         // NO `link` - same reasoning as the per-currency collected tiles: no payments list exists
         // anywhere in the app for a click to open, converted total or not.
       });

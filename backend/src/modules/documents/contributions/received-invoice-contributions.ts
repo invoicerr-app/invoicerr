@@ -1,11 +1,9 @@
-import { fromMinor, toMinor } from '@/utils/financial';
-
 import { buildReceivedInvoiceDescriptor } from '../descriptors/received-invoice.descriptor';
 import { resolveDateFieldKey } from '../list-filters';
 import { listAllDocuments } from '../persistence';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import {
-  consolidateByCurrency,
+  consolidateMetricWidgets,
   loadCurrencyContext,
   resolveConsolidationInstant,
 } from './currency-consolidation';
@@ -102,34 +100,23 @@ export const buildReceivedInvoiceDashboardWidgetsWithConsolidation: Contribution
   if (perCurrencyWidgets.length === 0) return widgets;
 
   const { referenceCurrency, rates } = await loadCurrencyContext(ctx.companyId);
-  const amounts = perCurrencyWidgets.map((widget) => ({
-    currency: widget.unit as string,
-    totalMinor: toMinor(widget.value, widget.unit as string),
-  }));
   // Issue #516: dated, not "today" - see currency-consolidation.ts's own
   // `resolveConsolidationInstant` header.
-  const { consolidated, warnings } = consolidateByCurrency(
-    amounts,
+  const consolidated = consolidateMetricWidgets(
+    perCurrencyWidgets,
     referenceCurrency,
     rates,
     resolveConsolidationInstant(ctx.period, new Date()),
   );
-
-  if (warnings.length > 0) {
-    for (const widget of perCurrencyWidgets) widget.warnings = warnings;
-    return widgets;
-  }
-
-  if (!consolidated) return widgets; // No referenceCurrency set — the default, unchanged behavior.
+  // A missing rate (warned on every per-currency metric) or no referenceCurrency set (the default,
+  // unchanged behavior): nothing to add.
+  if (!consolidated) return widgets;
 
   const consolidatedMetric: MetricWidget = {
     id: 'received-invoice:pending-amount:consolidated',
     kind: 'metric',
     label: 'Received invoices pending (consolidated, converted)',
-    unit: `${consolidated.currency} (converted)`,
-    approx: true,
-    value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
-    warnings: consolidated.notes,
+    ...consolidated,
     link: perCurrencyWidgets[0].link,
   };
 
