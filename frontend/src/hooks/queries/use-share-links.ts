@@ -26,16 +26,14 @@ interface CreateShareLinkVariables {
  * them back (see documents.controller.ts's own `createShareLink`); the caller must show/copy them
  * immediately, from THIS mutation's own result, never by re-fetching.
  *
- * No static `invalidateKeys` here (unlike `useCreateDocumentSchedule`): the query key this action
- * should invalidate (`shareLinksKey(typeId, documentId)`) depends on the MUTATION's OWN variables,
- * which `useApiMutation`'s option only ever takes as a fixed array chosen once at hook-build time —
- * the dialog invalidates it by hand instead, right after a successful create/revoke (see
- * share-link-dialog.tsx).
+ * The list key to invalidate (`shareLinksKey(typeId, documentId)`) depends on the mutation's own
+ * variables, so `invalidateKeys` takes its function form here and in `useRevokeShareLink`.
  */
 export function useCreateShareLink() {
   return useApiMutation<CreateShareLinkVariables, CreatedShareLink>(
     "POST",
     (vars) => `/api/documents/${vars.documentId}/share-link?typeId=${encodeURIComponent(vars.typeId)}`,
+    { invalidateKeys: (vars) => [shareLinksKey(vars.typeId, vars.documentId)] },
   )
 }
 
@@ -51,7 +49,6 @@ export function useRevokeShareLink() {
     "DELETE",
     (vars) =>
       `/api/documents/${vars.documentId}/share-link/${vars.tokenId}?typeId=${encodeURIComponent(vars.typeId)}`,
+    { invalidateKeys: (vars) => [shareLinksKey(vars.typeId, vars.documentId)] },
   )
 }
-
-export { shareLinksKey }

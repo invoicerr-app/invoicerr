@@ -7,6 +7,7 @@ export const queryKeys = {
     duplicates: (email?: string, name?: string, country?: string, excludeId?: string) =>
       ["clients", "duplicates", email ?? "", name ?? "", country ?? "", excludeId ?? ""] as const,
     byId: (clientId: string) => ["clients", "byId", clientId] as const,
+    portalAccess: (clientId: string) => ["clients", clientId, "portal-access"] as const,
   },
   paymentMethods: {
     list: () => ["paymentMethods", "list"] as const,

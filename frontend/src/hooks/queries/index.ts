@@ -111,7 +111,7 @@ export {
   useSetDocumentScheduleEnabled,
   useDeleteDocumentSchedule,
 } from "./use-document-schedules"
-export { useShareLinks, useCreateShareLink, useRevokeShareLink, shareLinksKey } from "./use-share-links"
+export { useShareLinks, useCreateShareLink, useRevokeShareLink } from "./use-share-links"
 export {
   usePublicSignature,
   usePublicSignatureDocument,
@@ -125,7 +125,6 @@ export {
   useCreatePortalAccess,
   useRevokePortalAccess,
   useRevokeAllPortalAccess,
-  portalAccessKey,
 } from "./use-portal-access"
 export {
   usePortalProfile,

@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query"
 import { Copy, Link2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -15,7 +14,7 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { shareLinksKey, useCreateShareLink, useRevokeShareLink, useShareLinks } from "@/hooks/queries"
+import { useCreateShareLink, useRevokeShareLink, useShareLinks } from "@/hooks/queries"
 import { copyToClipboard } from "@/lib/clipboard"
 
 interface ShareLinkDialogProps {
@@ -50,7 +49,6 @@ function publicUrlFor(path: string): string {
  */
 export function ShareLinkDialog({ typeId, documentId, open, onOpenChange }: ShareLinkDialogProps) {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
   const { data: links, isLoading } = useShareLinks(typeId, documentId, open)
   const createLink = useCreateShareLink()
   const revokeLink = useRevokeShareLink()
@@ -60,13 +58,10 @@ export function ShareLinkDialog({ typeId, documentId, open, onOpenChange }: Shar
 
   const activeLinks = (links ?? []).filter((link) => link.active)
 
-  const invalidateList = () => queryClient.invalidateQueries({ queryKey: shareLinksKey(typeId, documentId) })
-
   const handleCreate = async () => {
     try {
       const result = await createLink.mutateAsync({ typeId, documentId })
       setJustCreatedUrl(publicUrlFor(result.path))
-      invalidateList()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("documents.shareLink.createError"))
     }
@@ -85,7 +80,6 @@ export function ShareLinkDialog({ typeId, documentId, open, onOpenChange }: Shar
   const handleRevoke = async (tokenId: string) => {
     try {
       await revokeLink.mutateAsync({ typeId, documentId, tokenId })
-      invalidateList()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("documents.shareLink.revokeError"))
     }

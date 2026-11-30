@@ -67,7 +67,10 @@ export function useApiQuery<T>(
 }
 
 interface UseApiMutationOptions<TVariables, TData> extends UseMutationOptions<TData, ApiError, TVariables> {
-  invalidateKeys?: (readonly unknown[])[]
+  /** Query keys invalidated once the mutation succeeds. A function of the mutation's own variables
+   *  for a key only those variables can name (one client's portal invites, one document's share
+   *  links), resolved in `onSuccess` from the variables that call actually used. */
+  invalidateKeys?: (readonly unknown[])[] | ((variables: TVariables) => (readonly unknown[])[])
 }
 
 export function useApiMutation<TVariables = unknown, TData = unknown>(
@@ -96,7 +99,8 @@ export function useApiMutation<TVariables = unknown, TData = unknown>(
     },
     ...mutationOptions,
     onSuccess: (data, variables, onMutateResult, context) => {
-      for (const queryKey of invalidateKeys ?? []) queryClient.invalidateQueries({ queryKey })
+      const keys = typeof invalidateKeys === "function" ? invalidateKeys(variables) : (invalidateKeys ?? [])
+      for (const queryKey of keys) queryClient.invalidateQueries({ queryKey })
       return onSuccess?.(data, variables, onMutateResult, context)
     },
   })
