@@ -61,7 +61,6 @@ import {
 import { resolveChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
@@ -108,10 +107,6 @@ export interface IopoleTransportDeps {
    *  format, and why the artifact is gated before it is ever deposited. */
   facturxFormatProvider: DocumentFormatProvider;
 }
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice every sibling transport
- *  makes for the identical reason - see `superpdp-transport.ts`'s own header. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /**
  * Iopole's own hosts, fixed per environment - never a user-editable field, the same convention
@@ -226,7 +221,7 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Iopole');
 

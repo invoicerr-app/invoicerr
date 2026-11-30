@@ -99,7 +99,7 @@ const INVOPOP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
 
 const PROVIDER_ID = INVOPOP_PROVIDER_ID;
 
-/** Same "the invoice's OWN base descriptor, module-level constant" choice `superpdp-transport.ts` makes,
+/** Same "the invoice's OWN base descriptor, module-level constant" choice `transport-registry.ts` makes,
  *  for the identical reason: this transport is reached ONLY through `invoiceTransportId`, so it is
  *  always an invoice it builds a payload for, never another document type. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
