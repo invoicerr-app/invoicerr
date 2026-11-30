@@ -4,18 +4,9 @@ import type React from "react"
 import type { FieldValues, UseFormReturn } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
+import { useDiscardGuard } from "@/components/ui/discard-changes-guard"
 import { Form } from "@/components/ui/form"
 import { cn } from "@/lib/utils"
 
@@ -105,12 +96,11 @@ export function FormPageDialog<T extends FieldValues>({
   ref,
 }: FormPageDialogProps<T> & { ref?: React.Ref<FormPageDialogHandle> }) {
   const { t } = useTranslation()
-  const [confirmingClose, setConfirmingClose] = useState(false)
   const [mobileView, setMobileView] = useState<"edit" | "preview">("edit")
   const [openOnPhone, setOpenOnPhone] = useState<ReadonlySet<string>>(new Set())
   const bodyRef = useRef<HTMLDivElement>(null)
-  // Read during render so react-hook-form starts tracking dirtiness before the first close attempt.
-  const { isDirty } = form.formState
+  // Reads `isDirty` during render, so react-hook-form tracks dirtiness before the first close attempt.
+  const { handleOpenChange, confirmDialog } = useDiscardGuard(form, onOpenChange, dataCy)
 
   const goToSection = (id: string) => {
     setMobileView("edit")
@@ -133,14 +123,6 @@ export function FormPageDialog<T extends FieldValues>({
       return
     }
     await onSubmit(form.getValues())
-  }
-
-  function handleOpenChange(next: boolean) {
-    if (next || !isDirty) {
-      onOpenChange(next)
-      return
-    }
-    setConfirmingClose(true)
   }
 
   const viewSwitch = preview ? (
@@ -362,35 +344,7 @@ export function FormPageDialog<T extends FieldValues>({
     <>
       {body}
 
-      <AlertDialog open={confirmingClose} onOpenChange={setConfirmingClose}>
-        <AlertDialogContent data-cy={dataCy && `${dataCy}-discard-confirm`}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("documents.form.stepped.discardTitle", "Discard changes?")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(
-                "documents.form.stepped.discardDescription",
-                "You have unsaved changes. Closing now will lose them.",
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-cy={dataCy && `${dataCy}-discard-cancel`}>
-              {t("documents.form.stepped.keepEditing", "Keep editing")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setConfirmingClose(false)
-                onOpenChange(false)
-              }}
-              data-cy={dataCy && `${dataCy}-discard-confirm-btn`}
-            >
-              {t("documents.form.stepped.discardConfirm", "Discard")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </>
   )
 }

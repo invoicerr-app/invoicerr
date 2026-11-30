@@ -6,18 +6,9 @@ import type React from "react"
 import type { FieldValues, UseFormReturn } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { useDiscardGuard } from "@/components/ui/discard-changes-guard"
 import { Form } from "@/components/ui/form"
 import { cn } from "@/lib/utils"
 
@@ -194,7 +185,6 @@ export const SteppedDialog = forwardRef<SteppedDialogHandle, SteppedDialogProps>
 ) {
   const { t } = useTranslation()
   const [state, setState] = useState<StepperState>(initStepper)
-  const [confirmingClose, setConfirmingClose] = useState(false)
 
   // See `SteppedDialogHandle`'s own header — `goToStep` bumps `maxReached` too (never just `index`),
   // so a step this jumps to ALSO becomes a clickable header chip, exactly as if the user had walked
@@ -210,15 +200,9 @@ export const SteppedDialog = forwardRef<SteppedDialogHandle, SteppedDialogProps>
     [steps.length],
   )
 
-  // `form.formState` is itself a lazy Proxy: react-hook-form only starts COMPUTING `isDirty` (its own
-  // internal `useForm` effect, gated behind `_proxyFormState.isDirty`) once something reads it during
-  // a RENDER — reading it only later, inside an event handler, is too late for that first read, which
-  // is exactly what `handleOpenChange` below used to do. Proven live (2026-09-16): typing into a
-  // single field then pressing Escape closed the dialog immediately, no confirm, on the VERY FIRST
-  // close attempt of the dialog's life — every later attempt in the same session worked, because by
-  // then something (this line) had already primed the proxy. Destructuring here, every render, is
-  // what keeps it primed from the start; the value itself is also what `handleOpenChange` reads.
-  const { isDirty } = form.formState
+  // The discard guard reads `form.formState.isDirty` during every render; see its own header in
+  // discard-changes-guard.tsx for why reading it only inside the close handler was too late.
+  const { handleOpenChange, confirmDialog } = useDiscardGuard(form, onOpenChange, dataCy)
 
   // A fresh run every time the dialog is (re)opened — never resumes wherever a PREVIOUS open of the
   // same dialog instance left off (a discarded then reopened create dialog starts at step 1 again).
@@ -311,19 +295,6 @@ export const SteppedDialog = forwardRef<SteppedDialogHandle, SteppedDialogProps>
 
   function handleBack() {
     setState((s) => stepperRetreat(s))
-  }
-
-  // Both the close (X) button, Escape, and an outside click all funnel through Radix's own
-  // `onOpenChange` — intercepted here rather than duplicated across `onEscapeKeyDown`/
-  // `onInteractOutside`: `open` stays under the CALLER's control (this component never calls
-  // `onOpenChange(false)` itself while the form is dirty), so Radix's attempt to close is simply a
-  // no-op until the confirm dialog resolves it one way or the other.
-  function handleOpenChange(next: boolean) {
-    if (next || !isDirty) {
-      onOpenChange(next)
-      return
-    }
-    setConfirmingClose(true)
   }
 
   return (
@@ -434,35 +405,7 @@ export const SteppedDialog = forwardRef<SteppedDialogHandle, SteppedDialogProps>
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={confirmingClose} onOpenChange={setConfirmingClose}>
-        <AlertDialogContent data-cy={dataCy && `${dataCy}-discard-confirm`}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("documents.form.stepped.discardTitle", "Discard changes?")}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t(
-                "documents.form.stepped.discardDescription",
-                "You have unsaved changes. Closing now will lose them.",
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel data-cy={dataCy && `${dataCy}-discard-cancel`}>
-              {t("documents.form.stepped.keepEditing", "Keep editing")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setConfirmingClose(false)
-                onOpenChange(false)
-              }}
-              data-cy={dataCy && `${dataCy}-discard-confirm-btn`}
-            >
-              {t("documents.form.stepped.discardConfirm", "Discard")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {confirmDialog}
     </>
   )
 })
