@@ -2,7 +2,7 @@ import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 
 import { ClientsService } from '@/modules/clients/clients.service';
 
-import { deleteDocument, upsertDocument } from '../persistence';
+import { deleteDocument, findOwnedDocument, upsertDocument } from '../persistence';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
 import { ActionRegistry } from './action-registry';
@@ -187,5 +187,24 @@ export function registerEmailRecipientDefaultFromClient(
     if (!clientId) return {};
     const client = await clientsService.getClientById(companyId, clientId);
     return client?.contactEmail ? { recipient: client.contactEmail } : {};
+  });
+}
+
+/**
+ * The "record-payment" params-dialog pre-fill shared by every type that records payments against
+ * its own records (the invoice and the received invoice): `paidAt` defaults to NOW and `currency` to
+ * the record's OWN currency, read from the CURRENT record. Best-effort, like
+ * `registerEmailRecipientDefaultFromClient` above: a resolver failing to run still opens the dialog,
+ * just empty. See each caller's own comment for why its type needs it.
+ */
+export function registerRecordPaymentParamsDefaults(registry: ActionRegistry, typeId: string): void {
+  registry.registerParamsDefaults(typeId, 'record-payment', async ({ companyId, documentId }) => {
+    if (!documentId) return {};
+    const document = await findOwnedDocument(companyId, typeId, documentId);
+    const currency = (document.data as Record<string, unknown> | null)?.currency;
+    return {
+      paidAt: new Date().toISOString(),
+      ...(typeof currency === 'string' ? { currency } : {}),
+    };
   });
 }

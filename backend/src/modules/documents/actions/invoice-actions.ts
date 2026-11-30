@@ -53,7 +53,11 @@ import { ActionContext, ActionRegistry, ActionResult } from './action-registry';
 import { attachAtcudToNumberedDocument, runAtcudPreflight } from './atcud-issuance';
 import { assertClientReadyForInvoice } from './client-issuance-readiness';
 import { assertInvoiceIdentifiersPresent } from './invoice-identifier-readiness';
-import { performSaveDraft, registerDeleteAction } from './generic-actions';
+import {
+  performSaveDraft,
+  registerDeleteAction,
+  registerRecordPaymentParamsDefaults,
+} from './generic-actions';
 
 export interface InvoiceActionDeps {
   transportRegistry: TransportRegistry;
@@ -1015,15 +1019,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
   // `currencyField: 'currency'` (invoice.descriptor.ts) show the right symbol from the moment the
   // dialog opens, without the invoice's `data` ever being reachable from the params dialog's own,
   // separate form.
-  registry.registerParamsDefaults('invoice', 'record-payment', async ({ companyId, documentId }) => {
-    if (!documentId) return {};
-    const document = await findOwnedDocument(companyId, 'invoice', documentId);
-    const currency = (document.data as Record<string, unknown> | null)?.currency;
-    return {
-      paidAt: new Date().toISOString(),
-      ...(typeof currency === 'string' ? { currency } : {}),
-    };
-  });
+  registerRecordPaymentParamsDefaults(registry, 'invoice');
 
   /**
    * Records a payment against an ALREADY-SENT invoice (availableWhen: ['sent'] — see
