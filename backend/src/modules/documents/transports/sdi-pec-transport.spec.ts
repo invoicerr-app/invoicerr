@@ -22,7 +22,8 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 import { MailService } from '@/mail/mail.service';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { buildSdiPecTransport, SDI_PEC_PROVIDER_ID } from './sdi-pec-transport';
+import { SDI_PEC_PROVIDER_ID } from './provider-ids';
+import { buildSdiPecTransport } from './sdi-pec-transport';
 import { SDI_PEC_FIRST_SUBMISSION_ADDRESS } from './sdi-pec/pec-protocol';
 import { DocumentTransportContext } from './transport-registry';
 

@@ -110,8 +110,9 @@
  * otherwise interpreted here: this module stays a pure structural reader, exactly like every other
  * field it produces.
  */
-import { DOMParser, Element as XmlElement, Node as XmlNode } from '@xmldom/xmldom';
+import { Element as XmlElement, Node as XmlNode } from '@xmldom/xmldom';
 import { PDFDocument, PDFName, PDFStream } from 'pdf-lib';
+import { parseXmlStrict, type XmlDocument } from '../xml/strict-parse';
 const { decodePDFRawStream } = require('pdf-lib/cjs/core');
 
 /** One BG-25 line, as read off a structured deposit — see this file's own header, "Line extraction",
@@ -209,30 +210,13 @@ const EMPTY_RESULT: ExtractionResult = { syntax: null, fields: {} };
  *  upload with no plausible reason to be this large. */
 const MAX_XML_INPUT_BYTES = 5 * 1024 * 1024;
 
-type XmlDocument = ReturnType<DOMParser['parseFromString']>;
-
 /** Parses `xml` defensively — `undefined` (never throws) for anything oversized, malformed, or
  *  without a root element, the same "collect fatal AND non-fatal errors, either means malformed"
  *  discipline `formats/structural-check.ts#validateStructural` already holds for the identical job of
  *  parsing third-party-shaped XML. Callers treat `undefined` exactly like the old regex path treated
  *  "nothing matched": an honest `EMPTY_RESULT`, never an exception. */
 function parseXmlDocument(xml: string): XmlDocument | undefined {
-  if (Buffer.byteLength(xml, 'utf-8') > MAX_XML_INPUT_BYTES) return undefined;
-
-  const parseErrors: string[] = [];
-  const parser = new DOMParser({
-    onError: (level: string, message: string) => {
-      if (level === 'error' || level === 'fatalError') parseErrors.push(message);
-    },
-  });
-  let doc: XmlDocument | undefined;
-  try {
-    doc = parser.parseFromString(xml, 'application/xml');
-  } catch (error) {
-    parseErrors.push(error instanceof Error ? error.message : String(error));
-  }
-  if (parseErrors.length > 0 || !doc?.documentElement) return undefined;
-  return doc;
+  return parseXmlStrict(xml, { mime: 'application/xml', maxBytes: MAX_XML_INPUT_BYTES }).doc;
 }
 
 /** `Element.localName` is set by `createElementNS` for every element `@xmldom/xmldom` builds

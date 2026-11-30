@@ -37,7 +37,8 @@
  * only `dischargedBy: 'provider'` (its pre-existing, only-ever behaviour) and no `scope` at all,
  * because DL 198/2012 draws no category distinction — see `data/pt.json`'s own facts.
  */
-import { PolicyProvenance, ProvenanceMessages, provenanceProblem } from '../country-policy/schema';
+import { PolicyProvenance } from '../country-policy/schema';
+import { ProvenanceMessages, provenanceProblem } from '../provenance';
 import { PartyType } from '../country-identifiers/schema';
 
 /**

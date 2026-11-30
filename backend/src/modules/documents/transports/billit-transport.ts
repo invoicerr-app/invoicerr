@@ -64,7 +64,6 @@ import {
 import { resolveChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
@@ -114,11 +113,6 @@ export interface BillitTransportDeps {
 }
 
 const PROVIDER_ID = BILLIT_PROVIDER_ID;
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice `superpdp-transport.ts` makes
- *  for the identical reason - this transport is reached ONLY through `invoiceTransportId`, so it is
- *  always an invoice, never another document type, that it ever builds a payload for. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /** Extracts and validates the three fields this transport actually needs out of a resolved config -
  *  shared by `preflight()` and `send()` so neither can drift from what "complete enough to try"
@@ -180,7 +174,7 @@ export function buildBillitTransport(deps: BillitTransportDeps): DocumentTranspo
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Billit');
 

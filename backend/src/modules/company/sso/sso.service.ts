@@ -217,12 +217,24 @@ export class SsoService {
       include: { domains: { orderBy: { createdAt: 'asc' } } },
     });
     if (!row) return null;
+    return this.toStatus(row);
+  }
+
+  /** A provider row, loaded with its domains, reduced to the status the API returns (never a secret). */
+  private toStatus(
+    row: Parameters<typeof issuerHostOf>[0] & {
+      companyId: string;
+      label: string;
+      isActive: boolean;
+      domains: Parameters<typeof toDomainStatus>[0][];
+    },
+  ): SsoProviderStatus {
     return {
       providerId: companyProviderId(row.companyId),
       label: row.label,
       issuerHost: issuerHostOf(row),
       isActive: row.isActive,
-      redirectUri: this.redirectUriFor(companyId),
+      redirectUri: this.redirectUriFor(row.companyId),
       domains: row.domains.map(toDomainStatus),
     };
   }
@@ -297,17 +309,9 @@ export class SsoService {
       credentialRef: `sso:${companyProviderId(companyId)}`,
       action: 'UPLOAD',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
-    return {
-      providerId: companyProviderId(row.companyId),
-      label: row.label,
-      issuerHost: issuerHostOf(row),
-      isActive: row.isActive,
-      redirectUri: this.redirectUriFor(companyId),
-      domains: row.domains.map(toDomainStatus),
-    };
+    return this.toStatus(row);
   }
 
   /** Removes this company's SSO configuration entirely — a real delete, like disconnecting a channel. */
@@ -318,7 +322,6 @@ export class SsoService {
       credentialRef: `sso:${companyProviderId(companyId)}`,
       action: 'DELETE',
       outcome: count > 0 ? 'HIT' : 'MISS',
-      timestamp: new Date().toISOString(),
     });
     return { deleted: count > 0 };
   }
@@ -410,7 +413,6 @@ export class SsoService {
         credentialRef: `sso:${providerId}`,
         action: 'RESOLVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason },
       });
       return null;
@@ -433,7 +435,6 @@ export class SsoService {
         credentialRef: `sso:${providerId}`,
         action: 'RESOLVE',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: 'decrypt_failed' },
       });
       return null;
@@ -446,7 +447,6 @@ export class SsoService {
       credentialRef: `sso:${providerId}`,
       action: 'RESOLVE',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
     return {
@@ -517,7 +517,6 @@ export class SsoService {
       credentialRef: `sso-domain:${companyProviderId(companyId)}:${domain}`,
       action: 'UPLOAD',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
     return toDomainStatus(row);
@@ -533,7 +532,6 @@ export class SsoService {
       credentialRef: `sso-domain:${companyProviderId(companyId)}:${id}`,
       action: 'DELETE',
       outcome: count > 0 ? 'HIT' : 'MISS',
-      timestamp: new Date().toISOString(),
     });
     return { deleted: count > 0 };
   }
@@ -555,7 +553,6 @@ export class SsoService {
         credentialRef: `sso-domain:${companyProviderId(companyId)}:${id}`,
         action: 'VERIFY',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason: 'claim_not_found' },
       });
       throw new NotFoundException('No such domain claim for this company.');
@@ -586,7 +583,6 @@ export class SsoService {
           credentialRef,
           action: 'VERIFY',
           outcome: 'MISS',
-          timestamp: new Date().toISOString(),
           context: { reason: 'record_not_published' },
         });
         throw new BadRequestException(
@@ -602,7 +598,6 @@ export class SsoService {
         credentialRef,
         action: 'VERIFY',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: 'dns_lookup_failed' },
       });
       throw new BadRequestException('DNS verification failed. Please try again in a few minutes.');
@@ -614,7 +609,6 @@ export class SsoService {
         credentialRef,
         action: 'VERIFY',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason: 'value_mismatch' },
       });
       throw new BadRequestException(
@@ -653,7 +647,6 @@ export class SsoService {
         credentialRef,
         action: 'VERIFY',
         outcome: err instanceof ConflictException ? 'MISS' : 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: err instanceof ConflictException ? 'domain_claimed_elsewhere' : 'write_failed' },
       });
       throw err;
@@ -664,7 +657,6 @@ export class SsoService {
       credentialRef,
       action: 'VERIFY',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
     return toDomainStatus({ ...claim, verifiedAt: new Date() });

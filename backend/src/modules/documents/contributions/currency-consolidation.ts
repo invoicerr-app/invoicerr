@@ -1,3 +1,5 @@
+import { fromMinor, toMinor } from '@/utils/financial';
+
 import { CurrencyRateLike, convertMinor, resolveLatestRate } from '../../company/currency-rates/convert';
 import {
   getReferenceCurrency,
@@ -6,6 +8,7 @@ import {
 } from '../../company/currency-rates/currency-rates.store';
 import { DashboardPeriod } from '../dto/dashboard-query.dto';
 import { ServerMessage, serverMessage } from '../messages/server-message';
+import { MetricWidget } from './widgets';
 
 /**
  * The ONE rule this whole feature exists to enforce ("multi-currency"): **a
@@ -121,6 +124,58 @@ export function consolidateByCurrency(
   }
 
   return { consolidated: { totalMinor, currency: referenceCurrency, notes }, warnings: [] };
+}
+
+/** The converted part of a consolidated metric: what every contribution's consolidated tile shares.
+ *  The caller adds its own `id`, `label`, `link` and (where it has one) `basis` around it. */
+export interface ConsolidatedMetricValue {
+  unit: string;
+  approx: true;
+  value: number;
+  warnings: ServerMessage[];
+}
+
+/**
+ * `consolidateByCurrency` applied to a contribution's own per-currency metric tiles - the step every
+ * dashboard contribution (expense, received invoice, and invoice's pending and collected families)
+ * shares. Each widget carries its currency in `unit` and its total (major units) in `value`, reused
+ * here rather than re-derived from the raw documents.
+ *
+ * When a currency has no rate, the warning still has to be SEEN: it is attached to EVERY widget
+ * passed in, so it surfaces whichever currency's card the reader looks at first, and `null` comes
+ * back - no consolidated tile, never a partial one. `null` also comes back, with nothing warned, when
+ * no `referenceCurrency` is set at all (the default, unchanged behavior). Otherwise the returned
+ * value is rendered with a leading "≈" (`approx`, metric-widget.tsx) and carries the exact rate(s),
+ * their date and their source in `warnings` - never a bare converted number.
+ *
+ * `rates` and `at` are resolved by the caller (`loadCurrencyContext`, `resolveConsolidationInstant`),
+ * so a contribution consolidating two families reads them once for both, and one with no
+ * per-currency tile at all never reads them.
+ */
+export function consolidateMetricWidgets(
+  widgets: MetricWidget[],
+  referenceCurrency: string | null | undefined,
+  rates: readonly CurrencyRateLike[],
+  at: Date,
+): ConsolidatedMetricValue | null {
+  const amounts = widgets.map((widget) => ({
+    currency: widget.unit as string,
+    totalMinor: toMinor(widget.value, widget.unit as string),
+  }));
+  const { consolidated, warnings } = consolidateByCurrency(amounts, referenceCurrency, rates, at);
+
+  if (warnings.length > 0) {
+    for (const widget of widgets) widget.warnings = warnings;
+    return null;
+  }
+  if (!consolidated) return null;
+
+  return {
+    unit: `${consolidated.currency} (converted)`,
+    approx: true,
+    value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
+    warnings: consolidated.notes,
+  };
 }
 
 /**

@@ -68,8 +68,9 @@ import { URL } from 'node:url';
 
 import { create } from 'xmlbuilder2';
 
+import { firstByLocalName, textOf } from '../../xml/strict-parse';
 import { SdiHttpPort, SdiStatusResult, SdiSubmitRequest, SdiSubmitResult } from './sdi-client';
-import { firstByLocalName, parseXml, textOf } from './xml-helpers';
+import { parseXml } from './xml-helpers';
 import {
   allowPrivateOutboundForTesting,
   OutboundUrlValidationError,
@@ -145,8 +146,9 @@ export function buildRiceviFileEnvelope(nomeFile: string, fileBase64: string): s
 }
 
 // ---------------------------------------------------------------------------
-// Response parsing — pure, exported for direct unit testing. `firstByLocalName`/`textOf`/`parseXml`
-// come from `xml-helpers.ts`, shared with `sdi-notifiche.ts`'s own (inbound) parsing.
+// Response parsing - pure, exported for direct unit testing. `firstByLocalName`/`textOf` come from
+// `xml/strict-parse.ts` and `parseXml` from `xml-helpers.ts`, shared with `sdi-notifiche.ts`'s own
+// (inbound) parsing.
 // ---------------------------------------------------------------------------
 
 function parseSoapXml(xml: string) {

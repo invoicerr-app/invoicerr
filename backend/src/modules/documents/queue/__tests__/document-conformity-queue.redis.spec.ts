@@ -67,8 +67,9 @@ import prisma from '@/prisma/prisma.service';
 
 import { AuthorityStatusPollerRegistry } from '../../conformity/authority-status-poller';
 import { ConformitySweepRunner } from '../../conformity/conformity-sweep-runner';
-import { buildSuperPdpStatusPoller, PDP_PROVIDER_ID } from '../../conformity/pollers/superpdp-status-poller';
+import { buildSuperPdpStatusPoller } from '../../conformity/pollers/superpdp-status-poller';
 import { DocumentsService } from '../../documents.service';
+import { PDP_PROVIDER_ID } from '../../transports/provider-ids';
 import { DocumentQueueDispatcher } from '../document-queue.dispatcher';
 import { DocumentQueueModule } from '../document-queue.module';
 import { DocumentActionProcessor } from '../processors/document-action.processor';

@@ -41,7 +41,8 @@ import {
 import { UnmappedCodeError } from '../../code-lists/lookup';
 import { PtAtApiError } from './pt-at-client';
 import { buildClientPfx, generateSelfSignedCert } from './mtls-test-fixtures';
-import { firstByLocalName, parseXml, textOf } from '../../transports/sdi/xml-helpers';
+import { parseXml } from '../../transports/sdi/xml-helpers';
+import { firstByLocalName, textOf } from '../../xml/strict-parse';
 
 const { publicKey: AT_PUBLIC_KEY_PEM, privateKey: AT_PRIVATE_KEY_PEM } = generateKeyPairSync('rsa', {
   modulusLength: 2048,

@@ -83,8 +83,8 @@ export interface KsefTransportDeps {
 
 const PROVIDER_ID = KSEF_PROVIDER_ID;
 
-/** Same "module-level constant, reached only through invoiceTransportId" choice `superpdp-transport.ts`
- *  makes for the identical reason — see that file's own header. */
+/** Same "module-level constant, reached only through invoiceTransportId" choice `transport-registry.ts`
+ *  makes for the identical reason - see its own `INVOICE_DESCRIPTOR`. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /** Max attempts / interval polling the SHORT-LIVED auth handshake (challenge → token → status →

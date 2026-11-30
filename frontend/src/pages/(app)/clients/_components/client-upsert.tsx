@@ -57,6 +57,7 @@ import { ClientPortalAccessDialog } from "./client-portal-access"
 import { ClientQuickForm } from "./client-quick-form"
 import { buildClientSchema } from "@/lib/client-schema"
 import { normalizeClientContacts } from "@/lib/normalize-client-contacts"
+import { applyZodIssues } from "@/lib/form-errors"
 
 /** A brand-new client always starts with ONE blank contact row, already flagged primary - the
  *  common case (a single contact) then needs no "Add contact" click at all, matching this form's
@@ -1720,13 +1721,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
         onSubmit={(values) => {
           const parsed = clientSchema.safeParse(values)
           if (!parsed.success) {
-            let firstErrorField: string | undefined
-            for (const issue of parsed.error.issues) {
-              const key = issue.path[0]
-              if (typeof key !== "string") continue
-              form.setError(key as never, { type: "manual", message: issue.message })
-              firstErrorField ??= key
-            }
+            const firstErrorField = applyZodIssues(form, parsed.error.issues)
             if (firstErrorField) {
               const sectionId = sectionForField(sections, firstErrorField)
               if (sectionId) dialogRef.current?.goToSection(sectionId)

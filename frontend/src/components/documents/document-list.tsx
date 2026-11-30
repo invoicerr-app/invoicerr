@@ -66,6 +66,7 @@ import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/docu
 import { isActionAvailable, numberingDisplayState, statusLabel } from "@/components/documents/types"
 import { useDocumentActionRunner } from "@/components/documents/use-document-action-runner"
 import { DatePicker } from "@/components/date-picker"
+import { FilterChip, FilterChipGroup } from "@/components/filter-chips"
 import { fromCalendarDate, toCalendarDate } from "@/lib/calendar-date"
 import {
   useReferenceResolve,
@@ -801,42 +802,6 @@ function DocumentListSkeleton() {
   )
 }
 
-interface StatusChipProps {
-  label: string
-  /** Omitted entirely once filtering moved server-side: a page-local count (or a count for a status
-   *  another status chip is currently narrowing away) would be actively misleading rather than
-   *  merely absent — see DocumentList's own header for the full reasoning. */
-  count?: number
-  active: boolean
-  onClick: () => void
-  dataCy: string
-}
-
-/** One status filter as a pressed/unpressed pill — a real `<button aria-pressed>`, not a `Badge`
- *  with an onClick: the old chips looked like static labels because they were. Active = filled with
- *  the foreground ink, not the primary blue, so the header keeps a single blue control. MULTIPLE
- *  chips can be active at once (status is now an OR-list filter, `?status=draft&status=sent`) — a
- *  click toggles this one chip, it never exclusively replaces whatever else is already active. */
-function StatusChip({ label, count, active, onClick, dataCy }: StatusChipProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium outline-none transition-colors duration-150",
-        active
-          ? "bg-card text-foreground shadow-[0_1px_2px_oklch(0.2_0.03_230/15%)] dark:bg-raised"
-          : "text-ink-2 hover:text-foreground",
-      )}
-      data-cy={dataCy}
-    >
-      <span>{label}</span>
-      {count !== undefined && <span className="tabular-nums text-xs text-muted-foreground">{count}</span>}
-    </button>
-  )
-}
-
 /** `Date` (the `DatePicker`'s own value shape) <-> `"YYYY-MM-DD"` (the backend's `dateFrom`/`dateTo`
  *  contract, `dto/list-documents.dto.ts`) — a CALENDAR DAY, never an instant. This pair held that
  *  rule on its own, in this file, while the document FORM's own date field did not and shifted every
@@ -1328,21 +1293,18 @@ export function DocumentList({
           // A single scrolling line on a phone rather than a wrapping cloud: `-mx-6 px-6` lets the
           // pills run to the card's edge and the scroll start where the header's padding starts.
           // MULTI-select: every declared status gets its own chip, any number active at once — "All"
-          // is really "no status narrowing", active exactly when the list is empty.
-          <div
-            role="group"
-            aria-label={t("documents.list.filters.ariaLabel")}
-            className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] [scrollbar-width:none]"
-            data-cy="document-status-filters"
-          >
-            <StatusChip
+          // is really "no status narrowing", active exactly when the list is empty. A click toggles
+          // one chip (status is an OR-list filter, `?status=draft&status=sent`). No chip carries a
+          // count since filtering moved server-side: a page-local count would mislead (see the header).
+          <FilterChipGroup label={t("documents.list.filters.ariaLabel")} dataCy="document-status-filters">
+            <FilterChip
               label={t("documents.list.filters.all")}
               active={statusFilter.length === 0}
               onClick={() => onStatusFilterChange([])}
               dataCy="document-status-filter-all"
             />
             {(descriptor.statuses ?? []).map((status) => (
-              <StatusChip
+              <FilterChip
                 key={status.id}
                 label={statusLabel(descriptor, status.id)}
                 active={statusFilter.includes(status.id)}
@@ -1350,7 +1312,7 @@ export function DocumentList({
                 dataCy={`document-status-filter-${status.id}`}
               />
             ))}
-          </div>
+          </FilterChipGroup>
         )}
       </div>
 

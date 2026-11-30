@@ -56,7 +56,6 @@ import {
 import { resolveChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
@@ -154,10 +153,6 @@ export interface SdiPecTransportDeps {
   mailService: MailService;
 }
 
-export { SDI_PEC_PROVIDER_ID };
-
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
-
 interface SdiPecCredentials {
   /** This company's OWN PEC mailbox address — the SMTP envelope/header From, and the account whose
    *  inbox `pec-inbox-poller.service.ts` later drains for replies. */
@@ -250,7 +245,7 @@ export function buildSdiPecTransport(deps: SdiPecTransportDeps): DocumentTranspo
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot submit to SdI via PEC');
 

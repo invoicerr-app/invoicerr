@@ -4,10 +4,12 @@ import { CurrencyRateLike } from '../../company/currency-rates/convert';
 import * as currencyRatesStore from '../../company/currency-rates/currency-rates.store';
 import {
   consolidateByCurrency,
+  consolidateMetricWidgets,
   loadCurrencyContext,
   resolveConsolidationInstant,
 } from './currency-consolidation';
 import { formatServerMessage, formatServerMessages } from '../messages/server-message';
+import { MetricWidget } from './widgets';
 
 // Only the two DB-touching reads are mocked — `toCurrencyRateLikes` stays the REAL pure mapper
 // (same "mock only what touches Prisma" discipline invoice-contributions.spec.ts already applies to
@@ -128,6 +130,41 @@ describe('consolidateByCurrency', () => {
     expect(formatServerMessages(outcome.warnings)).toEqual([
       'No USD→EUR rate is set, so the consolidated total is omitted.',
     ]);
+  });
+});
+
+describe('consolidateMetricWidgets', () => {
+  function metric(currency: string, value: number): MetricWidget {
+    return { id: `test:${currency}`, kind: 'metric', label: `Test (${currency})`, unit: currency, value };
+  }
+
+  it('every currency resolves: the converted tile value, hand-checked, and no widget is warned', () => {
+    // 100.00 EUR + 50.00 USD at 0.92 (46.00 EUR) = 146.00 EUR.
+    const widgets = [metric('EUR', 100), metric('USD', 50)];
+
+    const result = consolidateMetricWidgets(widgets, 'EUR', [usdToEurRate()], now);
+
+    expect(result).toMatchObject({ unit: 'EUR (converted)', approx: true, value: 146 });
+    expect(formatServerMessages(result!.warnings)).toEqual(['USD→EUR @ 0.92 (manual, 2026-08-15)']);
+    expect(widgets.every((widget) => widget.warnings === undefined)).toBe(true);
+  });
+
+  it.each([
+    { situation: 'no referenceCurrency set', referenceCurrency: null, expectedWarnings: [] },
+    {
+      situation: 'a currency has no rate',
+      referenceCurrency: 'EUR',
+      expectedWarnings: ['No JPY→EUR rate is set, so the consolidated total is omitted.'],
+    },
+  ])('$situation: null, same warnings on every widget', ({ referenceCurrency, expectedWarnings }) => {
+    const widgets = [metric('EUR', 100), metric('JPY', 1000)];
+
+    const result = consolidateMetricWidgets(widgets, referenceCurrency, [usdToEurRate()], now);
+
+    expect(result).toBeNull();
+    for (const widget of widgets) {
+      expect(widget.warnings ? formatServerMessages(widget.warnings) : []).toEqual(expectedWarnings);
+    }
   });
 });
 

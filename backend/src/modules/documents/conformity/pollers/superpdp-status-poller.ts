@@ -25,8 +25,6 @@ import {
   RawAuthorityEvent,
 } from '../authority-status-poller';
 
-export { PDP_PROVIDER_ID };
-
 /** fr:202 ("Reçue par la plateforme" — the platform's own final ACCEPTANCE) and fr:213 ("Rejetée") —
  *  the only two codes the live proof ever observed ending a deposit's lifecycle. Every
  *  other code PDP emits (fr:200, fr:201, and any lifecycle-push code like fr:211/fr:212 a SELLER might

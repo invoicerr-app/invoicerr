@@ -1,6 +1,5 @@
 import { useApiMutation, useApiQuery } from "@/hooks/use-api-query"
-import { authenticatedFetch } from "@/hooks/use-fetch"
-import { responseErrorMessage } from "@/lib/download"
+import { fetchBlob } from "@/lib/download"
 
 /**
  * Document branding (2026-09-15 product decision): a logo, one
@@ -80,11 +79,7 @@ export function useClearBrandingLogo() {
  *  `use-attachments.ts#downloadAttachment` already documents for its own file download; not a
  *  `useApiQuery` for the identical reason that one isn't either. */
 export async function downloadBrandingLogo(): Promise<Blob> {
-  const response = await authenticatedFetch("/api/company/branding/logo")
-  if (!response.ok) {
-    throw new Error(await responseErrorMessage(response))
-  }
-  return response.blob()
+  return fetchBlob("/api/company/branding/logo")
 }
 
 /**

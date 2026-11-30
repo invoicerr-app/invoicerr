@@ -54,7 +54,8 @@ import {
   DeclareLastNumberRequest,
   DeclareLastNumberResponse,
 } from './dto/number-formats.dto';
-import { assertIdentifierValueMatchesPattern } from '@/modules/documents/country-identifiers/validate-identifier-value';
+import { assertIdentifiersMatchPatterns } from '@/modules/documents/country-identifiers/validate-identifier-value';
+import { deleteDroppedIdentifierSchemes } from '@/utils/party-identifiers';
 import {
   InvalidCompanyLawDetailsError,
   normalizeCompanyLawDetails,
@@ -320,24 +321,10 @@ export class CompanyService {
     // Every entry is checked against the country's declared `pattern` BEFORE any write below — see
     // clients.service.ts's own identical comment and validate-identifier-value.ts's header for why
     // this refuses rather than warns, and why an unchanged value is exempt.
-    for (const entry of identifiers) {
-      const before = existing.find((r) => r.scheme === entry.scheme);
-      await assertIdentifierValueMatchesPattern({
-        countryCode,
-        scheme: entry.scheme,
-        value: entry.value,
-        previousValue: before?.value,
-      });
-    }
-
-    const incomingSchemes = new Set(identifiers.map((i) => i.scheme));
+    await assertIdentifiersMatchPatterns(identifiers, countryCode, existing);
 
     // Delete rows whose scheme is no longer present
-    for (const row of existing) {
-      if (!incomingSchemes.has(row.scheme)) {
-        await prisma.partyIdentifier.delete({ where: { id: row.id } });
-      }
-    }
+    await deleteDroppedIdentifierSchemes(existing, identifiers);
 
     // Upsert each submitted entry
     for (const entry of identifiers) {
@@ -416,20 +403,24 @@ export class CompanyService {
     );
   }
 
-  /**
-   * The format each numbered type uses and why, the read-only settings card. Each entry is resolved the
-   * way numbering resolves it, running series included, and its next number comes from the real counter.
-   */
-  async getNumberFormats(companyId: string): Promise<CompanyNumberFormats> {
+  /** The company fields numbering reads (country and stored formats); 404 when it does not exist. */
+  private async loadCompanyNumberingFacts(companyId: string) {
     const company = await prisma.company.findUnique({
       where: { id: companyId },
       select: { country: true, countryCode: true, numberFormats: true },
     });
     if (!company) throw new NotFoundException('Company not found');
+    return company;
+  }
 
-    const countryCode =
-      (company.countryCode || guessCountryCode(company.country ?? undefined) || '').trim().toUpperCase() ||
-      null;
+  /**
+   * The format each numbered type uses and why, the read-only settings card. Each entry is resolved the
+   * way numbering resolves it, running series included, and its next number comes from the real counter.
+   */
+  async getNumberFormats(companyId: string): Promise<CompanyNumberFormats> {
+    const company = await this.loadCompanyNumberingFacts(companyId);
+
+    const countryCode = resolveCountryCode(company.countryCode, company.country) || null;
     const formats = countryCode ? defaultCountryPolicyCatalog.numberFormatsFor(countryCode) : undefined;
     if (!countryCode || !formats) {
       return {
@@ -516,15 +507,9 @@ export class CompanyService {
         `"${request.typeId}" cannot be declared - issue #340's v1 covers "invoice" and "credit-note" only.`,
       );
     }
-    const company = await prisma.company.findUnique({
-      where: { id: companyId },
-      select: { country: true, countryCode: true, numberFormats: true },
-    });
-    if (!company) throw new NotFoundException('Company not found');
+    const company = await this.loadCompanyNumberingFacts(companyId);
 
-    const countryCode = (company.countryCode || guessCountryCode(company.country ?? undefined) || '')
-      .trim()
-      .toUpperCase();
+    const countryCode = resolveCountryCode(company.countryCode, company.country);
     if (!countryCode) {
       throw new BadRequestException(
         "The company's country could not be resolved, so no number format applies yet.",
@@ -670,13 +655,7 @@ export class CompanyService {
     // Checked before the row exists: `upsertPartyIdentifiers` needs a companyId, and a refusal after
     // create would leave an orphan company and its OWNER membership behind.
     if (identifiers) {
-      for (const entry of identifiers) {
-        await assertIdentifierValueMatchesPattern({
-          countryCode: data.countryCode ?? data.country,
-          scheme: entry.scheme,
-          value: entry.value,
-        });
-      }
+      await assertIdentifiersMatchPatterns(identifiers, data.countryCode ?? data.country);
     }
 
     // Same allow-list as `editCompanyInfo`, never `...data`: this route is open to any authenticated

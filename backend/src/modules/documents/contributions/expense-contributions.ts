@@ -1,12 +1,10 @@
-import { fromMinor, toMinor } from '@/utils/financial';
-
 import { buildExpenseDescriptor } from '../descriptors/expense.descriptor';
 import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
 import { serverMessage } from '../messages/server-message';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import {
-  consolidateByCurrency,
+  consolidateMetricWidgets,
   loadCurrencyContext,
   resolveConsolidationInstant,
 } from './currency-consolidation';
@@ -204,31 +202,17 @@ export const buildExpenseDashboardWidgetsWithConsolidation: ContributionHandler 
   if (perCurrencyWidgets.length === 0) return widgets;
 
   const { referenceCurrency, rates } = await loadCurrencyContext(ctx.companyId);
-  const amounts = perCurrencyWidgets.map((widget) => ({
-    currency: widget.unit as string,
-    totalMinor: toMinor(widget.value, widget.unit as string),
-  }));
   // Issue #516: dated, not "today" - see currency-consolidation.ts's own
-  // `resolveConsolidationInstant` header.
-  const { consolidated, warnings } = consolidateByCurrency(
-    amounts,
+  // `resolveConsolidationInstant` header. A missing rate is attached as a warning to every
+  // per-currency metric by `consolidateMetricWidgets` itself (never a partial total); `null` also
+  // covers "no referenceCurrency set" - the default, unchanged behavior.
+  const consolidated = consolidateMetricWidgets(
+    perCurrencyWidgets,
     referenceCurrency,
     rates,
     resolveConsolidationInstant(ctx.period, new Date()),
   );
-
-  if (warnings.length > 0) {
-    // No consolidated widget could be built — see consolidateByCurrency's own "never partial" rule.
-    // The warning still has to be SEEN: attached to every ordinary per-currency metric already being
-    // returned this call, so it surfaces regardless of which currency's card the reader looks at
-    // first, rather than picking one arbitrarily to carry it.
-    for (const widget of perCurrencyWidgets) widget.warnings = warnings;
-    return widgets;
-  }
-
-  if (!consolidated) {
-    return widgets; // No referenceCurrency set — the default, unchanged behavior.
-  }
+  if (!consolidated) return widgets;
 
   // `ctx.period` (issue #418) picks the SAME id/label split the base handler itself applies to its
   // own per-currency metrics above ("this month" vs "in period") - this consolidated figure is a
@@ -239,15 +223,12 @@ export const buildExpenseDashboardWidgetsWithConsolidation: ContributionHandler 
     label: ctx.period
       ? 'Expenses in period (consolidated, converted)'
       : 'Expenses this month (consolidated, converted)',
-    unit: `${consolidated.currency} (converted)`,
-    // Rendered with a leading "≈" (metric-widget.tsx) — a converted figure is, by construction, an
+    // Rendered with a leading "≈" (metric-widget.tsx): a converted figure is, by construction, an
     // approximation of the rate it used, never claimed as exact the way an ORIGINAL currency amount
-    // is (this module's own header: a conversion is information, never a replacement).
-    approx: true,
-    value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
-    // The exact rate(s), their date, and their source — never a bare converted number. See
-    // WidgetBase.warnings' own comment (contributions/widgets.ts).
-    warnings: consolidated.notes,
+    // is (this module's own header: a conversion is information, never a replacement). It carries
+    // the exact rate(s), their date, and their source in `warnings`, never a bare converted number.
+    // See WidgetBase.warnings' own comment (contributions/widgets.ts).
+    ...consolidated,
     // Same window, same list, as every per-currency tile it consolidates: all of them already carry
     // this identical link.
     link: perCurrencyWidgets[0].link,
