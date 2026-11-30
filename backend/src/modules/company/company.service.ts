@@ -403,20 +403,24 @@ export class CompanyService {
     );
   }
 
-  /**
-   * The format each numbered type uses and why, the read-only settings card. Each entry is resolved the
-   * way numbering resolves it, running series included, and its next number comes from the real counter.
-   */
-  async getNumberFormats(companyId: string): Promise<CompanyNumberFormats> {
+  /** The company fields numbering reads (country and stored formats); 404 when it does not exist. */
+  private async loadCompanyNumberingFacts(companyId: string) {
     const company = await prisma.company.findUnique({
       where: { id: companyId },
       select: { country: true, countryCode: true, numberFormats: true },
     });
     if (!company) throw new NotFoundException('Company not found');
+    return company;
+  }
 
-    const countryCode =
-      (company.countryCode || guessCountryCode(company.country ?? undefined) || '').trim().toUpperCase() ||
-      null;
+  /**
+   * The format each numbered type uses and why, the read-only settings card. Each entry is resolved the
+   * way numbering resolves it, running series included, and its next number comes from the real counter.
+   */
+  async getNumberFormats(companyId: string): Promise<CompanyNumberFormats> {
+    const company = await this.loadCompanyNumberingFacts(companyId);
+
+    const countryCode = resolveCountryCode(company.countryCode, company.country) || null;
     const formats = countryCode ? defaultCountryPolicyCatalog.numberFormatsFor(countryCode) : undefined;
     if (!countryCode || !formats) {
       return {
@@ -503,15 +507,9 @@ export class CompanyService {
         `"${request.typeId}" cannot be declared - issue #340's v1 covers "invoice" and "credit-note" only.`,
       );
     }
-    const company = await prisma.company.findUnique({
-      where: { id: companyId },
-      select: { country: true, countryCode: true, numberFormats: true },
-    });
-    if (!company) throw new NotFoundException('Company not found');
+    const company = await this.loadCompanyNumberingFacts(companyId);
 
-    const countryCode = (company.countryCode || guessCountryCode(company.country ?? undefined) || '')
-      .trim()
-      .toUpperCase();
+    const countryCode = resolveCountryCode(company.countryCode, company.country);
     if (!countryCode) {
       throw new BadRequestException(
         "The company's country could not be resolved, so no number format applies yet.",
