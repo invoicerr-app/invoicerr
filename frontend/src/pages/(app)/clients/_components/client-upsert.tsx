@@ -5,6 +5,12 @@ import { Switch } from "@/components/ui/switch"
 import { usePatch, usePost } from "@/hooks/use-fetch"
 import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import { cn } from "@/lib/utils"
+import {
+  type IdentifierRow,
+  identifiersOnFile,
+  syncIdentifierRows,
+  withoutIdentifierAt,
+} from "@/lib/identifier-rows"
 import { queryKeys } from "@/lib/query-keys"
 import { useQueryClient } from "@tanstack/react-query"
 import { DocumentField } from "@/components/documents/document-field"
@@ -416,6 +422,12 @@ function FiscalStep({
   lookupIdentifierLabel: string | undefined
 }>) {
   const { t } = useTranslation()
+  const identifierRows = (form.watch("identifiers") as IdentifierRow[] | undefined) || []
+  const onFile = requiredIdentifiers
+    ? identifiersOnFile(identifierRows, new Set(requiredIdentifiers.map((r) => r.scheme)))
+    : []
+  const removeIdentifierAt = (index: number) =>
+    form.setValue("identifiers", withoutIdentifierAt(identifierRows, index))
   return (
     <div className="space-y-6" data-cy="client-form-fiscal">
       <FormSection title={t("clients.upsert.sections.classification")}>
@@ -594,6 +606,45 @@ function FiscalStep({
           )}
         </p>
       ) : null}
+
+      {onFile.length > 0 && (
+        <FormSection
+          title={t("clients.upsert.fields.identifiers.onFile.label", "Other identifiers on file")}
+          columns="single"
+          dataCy="client-identifiers-on-file"
+        >
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "clients.upsert.fields.identifiers.onFile.description",
+              "Saved on this client before, but not requested for its current country or kind. Kept as-is rather than removed automatically: remove one only if you're sure it's no longer needed.",
+            )}
+          </p>
+          <ul className="divide-y rounded-lg border">
+            {onFile.map((identifier) => (
+              <li key={identifier.index} className="flex items-center justify-between gap-4 p-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium">{identifier.scheme}</p>
+                  <p className="break-all text-muted-foreground">{identifier.value}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  dataCy={`client-identifier-remove-${identifier.scheme}`}
+                  aria-label={t(
+                    "clients.upsert.fields.identifiers.onFile.removeScheme",
+                    "Remove {{scheme}}",
+                    { scheme: identifier.scheme },
+                  )}
+                  onClick={() => removeIdentifierAt(identifier.index)}
+                >
+                  {t("clients.upsert.fields.identifiers.onFile.remove", "Remove")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </FormSection>
+      )}
 
       <FormSection
         title={t("clients.upsert.fields.peppol.label") || "Peppol / Electronic routing (optional)"}
@@ -1545,24 +1596,9 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
   useEffect(() => {
     if (!requiredIdentifiers) return
     const requiredSchemes = new Set(requiredIdentifiers.map((r) => r.scheme))
-    const current: { scheme: string; value: string }[] = form.getValues("identifiers") || []
-    const formSchemes = new Set(current.map((i) => i.scheme))
-    const next = [...current]
-    let changed = false
-    for (const scheme of requiredSchemes) {
-      if (!formSchemes.has(scheme)) {
-        next.push({ scheme, value: "" })
-        changed = true
-      }
-    }
-    for (let i = next.length - 1; i >= 0; i--) {
-      if (next[i].scheme && !requiredSchemes.has(next[i].scheme)) {
-        next.splice(i, 1)
-        changed = true
-      }
-    }
+    const { rows, changed } = syncIdentifierRows(form.getValues("identifiers") || [], requiredSchemes)
     if (changed) {
-      form.setValue("identifiers", next)
+      form.setValue("identifiers", rows)
     }
   }, [requiredIdentifiers, form])
 
