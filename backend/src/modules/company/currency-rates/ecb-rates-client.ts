@@ -9,7 +9,8 @@
  * webhook destination (`webhooks/webhook-url-guard.ts`), there is no SSRF surface here to guard against, so
  * this deliberately does NOT go through that guard.
  */
-import { DOMParser, Document as XmlDocument, Element as XmlElement } from '@xmldom/xmldom';
+import { Element as XmlElement } from '@xmldom/xmldom';
+import { parseXmlDocument } from '@/utils/parse-xml';
 
 const ECB_DAILY_RATES_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
 
@@ -68,19 +69,7 @@ export async function fetchEcbDailyRates(): Promise<EcbDailyRates> {
  * wrapping level, which a positional `childNodes[0].childNodes[1]...` walk would not survive.
  */
 function parseEcbDailyRates(xml: string): EcbDailyRates {
-  const parseErrors: string[] = [];
-  const parser = new DOMParser({
-    onError: (level: string, message: string) => {
-      if (level === 'error' || level === 'fatalError') parseErrors.push(message);
-    },
-  });
-
-  let doc: XmlDocument | undefined;
-  try {
-    doc = parser.parseFromString(xml, 'text/xml');
-  } catch (err) {
-    parseErrors.push(err instanceof Error ? err.message : String(err));
-  }
+  const { doc, errors: parseErrors } = parseXmlDocument(xml);
   if (parseErrors.length > 0 || !doc?.documentElement) {
     throw new Error(
       `ECB daily rates feed returned malformed XML: ${parseErrors.join('; ') || 'no root element'}`,

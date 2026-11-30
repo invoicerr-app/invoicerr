@@ -64,6 +64,7 @@ export function buildFrenchPaDeclarationProvider(deps: FrenchPaDeclarationProvid
       const adapter = deps.adapters.resolve(channel.providerId);
       if (!adapter) {
         throw new ChannelNotConnectedError(
+          FRENCH_PA_PROVIDER_ID,
           `The connected operator "${offering.operator.name}" declares e-reporting support, but this ` +
             'build has no adapter for its API. Nothing was declared; connect an operator this ' +
             'version can speak to, or upgrade.',
@@ -73,6 +74,7 @@ export function buildFrenchPaDeclarationProvider(deps: FrenchPaDeclarationProvid
     }
 
     throw new ChannelNotConnectedError(
+      FRENCH_PA_PROVIDER_ID,
       'No connected operator can declare e-reporting for this company. Connect an accredited ' +
         'platform in company settings (Channels) first.',
     );

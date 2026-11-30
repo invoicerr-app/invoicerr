@@ -27,7 +27,8 @@
  * gets a rate directly usable as "EUR per 1 unit of the invoice's own currency", the same convention
  * `CurrencyRate.rate`/`DocumentPayment.conversionRate` already hold.
  */
-import { DOMParser, Element as XmlElement } from '@xmldom/xmldom';
+import { Element as XmlElement } from '@xmldom/xmldom';
+import { parseXmlDocument } from '@/utils/parse-xml';
 
 export const ECB_HISTORICAL_90D_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml';
 export const ECB_HISTORICAL_FULL_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml';
@@ -70,14 +71,7 @@ type DatedCubes = Map<string, Map<string, number>>;
  * this feature calls only once (two URLs, tried in order).
  */
 export function parseEcbHistoricalRates(xml: string): DatedCubes {
-  const parseErrors: string[] = [];
-  const parser = new DOMParser({
-    onError: (level: string, message: string) => {
-      if (level === 'error' || level === 'fatalError') parseErrors.push(message);
-    },
-  });
-
-  const doc = parser.parseFromString(xml, 'text/xml');
+  const { doc, errors: parseErrors } = parseXmlDocument(xml);
   if (parseErrors.length > 0 || !doc?.documentElement) {
     throw new Error(
       `ECB historical rates feed returned malformed XML: ${parseErrors.join('; ') || 'no root element'}`,

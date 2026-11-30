@@ -41,8 +41,8 @@ export interface RawAuthorityEvent {
  *  every OTHER thrown error is treated the same way ("an event handler never kills the process") but
  *  is logged as a genuine unexpected failure, not merely "not connected". */
 export class ChannelNotConnectedError extends Error {
-  constructor(providerId: string) {
-    super(`The "${providerId}" channel is not connected (or its credentials are incomplete).`);
+  constructor(providerId: string, detail?: string) {
+    super(detail ?? `The "${providerId}" channel is not connected (or its credentials are incomplete).`);
     this.name = 'ChannelNotConnectedError';
   }
 }

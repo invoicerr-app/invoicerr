@@ -131,7 +131,12 @@ describe('buildFrenchPaDeclarationProvider', () => {
       channelCredentials: channels([]),
       adapters: new EReportingAdapterRegistry(),
     });
-    await expect(provider.declare('company-1', invoice)).rejects.toBeInstanceOf(ChannelNotConnectedError);
+
+    const error = await provider.declare('company-1', invoice).catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ChannelNotConnectedError);
+    expect((error as Error).message).toMatch(/No connected operator can declare e-reporting/);
+    expect((error as Error).message).not.toMatch(/channel is not connected/);
   });
 
   it('is blocked when the connected transports declare no e-reporting capability', async () => {
