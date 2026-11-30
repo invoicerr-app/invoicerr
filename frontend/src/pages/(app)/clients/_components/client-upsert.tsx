@@ -422,7 +422,10 @@ function FiscalStep({
     ? identifiersOnFile(identifierRows, new Set(requiredIdentifiers.map((r) => r.scheme)))
     : []
   const removeIdentifierAt = (index: number) =>
-    form.setValue("identifiers", identifierRows.filter((_, i) => i !== index))
+    form.setValue(
+      "identifiers",
+      identifierRows.filter((_, i) => i !== index),
+    )
   return (
     <div className="space-y-6" data-cy="client-form-fiscal">
       <FormSection title={t("clients.upsert.sections.classification")}>
