@@ -10,7 +10,7 @@ import { BadRequestException } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
 
-import { assertIdentifierValueMatchesPattern } from './validate-identifier-value';
+import { assertIdentifiersMatchPatterns, assertIdentifierValueMatchesPattern } from './validate-identifier-value';
 
 vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,
@@ -337,5 +337,41 @@ describe('assertIdentifierValueMatchesPattern', () => {
         }),
       ).rejects.toThrow(BadRequestException);
     });
+  });
+});
+
+describe('assertIdentifiersMatchPatterns', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it.each([
+    { name: 'no party on file yet', existing: undefined },
+    { name: 'a different value on file', existing: [{ scheme: 'IT_SDI', value: 'XYZ' }] },
+  ])('refuses a new or changed value: $name', async ({ existing }) => {
+    findRequirement.mockResolvedValue(IT_SDI_FACT);
+
+    await expect(
+      assertIdentifiersMatchPatterns([{ scheme: 'IT_SDI', value: 'ABC' }], 'IT', existing),
+    ).rejects.toThrow(BadRequestException);
+  });
+
+  it('grandfathers a value unchanged from what is on file for the same scheme', async () => {
+    findRequirement.mockResolvedValue(IT_SDI_FACT);
+
+    const onFile = [{ scheme: 'IT_SDI', value: 'ABC' }];
+
+    await expect(assertIdentifiersMatchPatterns(onFile, 'IT', onFile)).resolves.toBeUndefined();
+    expect(findRequirement).not.toHaveBeenCalled();
+  });
+
+  it('stops at the first refused entry, in submission order', async () => {
+    findRequirement.mockResolvedValue(IT_SDI_FACT);
+
+    const submitted = [
+      { scheme: 'IT_SDI', value: 'BAD' },
+      { scheme: 'IT_SDI', value: 'ABCDEFG' },
+    ];
+
+    await expect(assertIdentifiersMatchPatterns(submitted, 'IT')).rejects.toThrow('received "BAD"');
+    expect(findRequirement).toHaveBeenCalledTimes(1);
   });
 });

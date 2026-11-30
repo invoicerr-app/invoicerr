@@ -38,7 +38,8 @@ import prisma from '@/prisma/prisma.service';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { VatValidationPort } from '../documents/tax/vat-validation';
 import { validateVat } from '../documents/tax/vat-syntax';
-import { assertIdentifierValueMatchesPattern } from '../documents/country-identifiers/validate-identifier-value';
+import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
+import { deleteDroppedIdentifierSchemes } from '@/utils/party-identifiers';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
 import { assertClientCreatable, assertIndividualIdentity } from './client-validation';
@@ -208,23 +209,9 @@ export class ClientsService {
     });
 
     // Validate every entry before writing any: a later failure must not leave earlier rows changed.
-    for (const entry of identifiers) {
-      const before = existing.find((r) => r.scheme === entry.scheme);
-      await assertIdentifierValueMatchesPattern({
-        countryCode,
-        scheme: entry.scheme,
-        value: entry.value,
-        previousValue: before?.value,
-      });
-    }
+    await assertIdentifiersMatchPatterns(identifiers, countryCode, existing);
 
-    const incomingSchemes = new Set(identifiers.map((i) => i.scheme));
-
-    for (const row of existing) {
-      if (!incomingSchemes.has(row.scheme)) {
-        await prisma.partyIdentifier.delete({ where: { id: row.id } });
-      }
-    }
+    await deleteDroppedIdentifierSchemes(existing, identifiers);
 
     for (const entry of identifiers) {
       const before = existing.find((r) => r.scheme === entry.scheme);
