@@ -28,7 +28,7 @@
  * `CurrencyRate.rate`/`DocumentPayment.conversionRate` already hold.
  */
 import { Element as XmlElement } from '@xmldom/xmldom';
-import { parseXmlDocument } from '@/utils/parse-xml';
+import { parseXmlStrict } from '@/modules/documents/xml/strict-parse';
 
 export const ECB_HISTORICAL_90D_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist-90d.xml';
 export const ECB_HISTORICAL_FULL_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.xml';
@@ -71,7 +71,7 @@ type DatedCubes = Map<string, Map<string, number>>;
  * this feature calls only once (two URLs, tried in order).
  */
 export function parseEcbHistoricalRates(xml: string): DatedCubes {
-  const { doc, errors: parseErrors } = parseXmlDocument(xml);
+  const { doc, errors: parseErrors } = parseXmlStrict(xml, { mime: 'text/xml' });
   if (parseErrors.length > 0 || !doc?.documentElement) {
     throw new Error(
       `ECB historical rates feed returned malformed XML: ${parseErrors.join('; ') || 'no root element'}`,

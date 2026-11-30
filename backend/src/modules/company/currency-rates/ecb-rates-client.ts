@@ -10,7 +10,7 @@
  * this deliberately does NOT go through that guard.
  */
 import { Element as XmlElement } from '@xmldom/xmldom';
-import { parseXmlDocument } from '@/utils/parse-xml';
+import { parseXmlStrict } from '@/modules/documents/xml/strict-parse';
 
 const ECB_DAILY_RATES_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
 
@@ -63,13 +63,13 @@ export async function fetchEcbDailyRates(): Promise<EcbDailyRates> {
  * The feed nests THREE same-named `<Cube>` elements — envelope > one dated cube > one per currency
  * (see this file's own module header for the exact shape). Rather than assume that fixed nesting
  * depth, every `<Cube>` in the document (any namespace — `getElementsByTagNameNS('*', ...)`, the
- * identical "read by shape, not by prefix" defensiveness `xml-helpers.ts#firstByLocalName` already
+ * identical "read by shape, not by prefix" defensiveness `xml/strict-parse.ts#firstByLocalName` already
  * holds for a different feed) is inspected for the attributes IT carries: one carries `time`, the
  * rest carry `currency`+`rate`. This is robust to the ECB ever changing element ORDER or adding a
  * wrapping level, which a positional `childNodes[0].childNodes[1]...` walk would not survive.
  */
 function parseEcbDailyRates(xml: string): EcbDailyRates {
-  const { doc, errors: parseErrors } = parseXmlDocument(xml);
+  const { doc, errors: parseErrors } = parseXmlStrict(xml, { mime: 'text/xml' });
   if (parseErrors.length > 0 || !doc?.documentElement) {
     throw new Error(
       `ECB daily rates feed returned malformed XML: ${parseErrors.join('; ') || 'no root element'}`,
