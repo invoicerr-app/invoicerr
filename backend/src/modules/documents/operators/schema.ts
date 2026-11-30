@@ -57,7 +57,8 @@
  * own ("this named entity exists, at this domain, as described"), not a summary or an average of its
  * offerings' provenance kinds.
  */
-import { PolicyProvenance, ProvenanceMessages, provenanceProblem } from '../country-policy/schema';
+import { PolicyProvenance } from '../country-policy/schema';
+import { ProvenanceMessages, provenanceProblem } from '../provenance';
 
 /** What an operator can actually DO once connected, for ONE offering - read, not guessed, from this
  *  repository's own transport code where one exists (a `conformity/pollers/` entry for
