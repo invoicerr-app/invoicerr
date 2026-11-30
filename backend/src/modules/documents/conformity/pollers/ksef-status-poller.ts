@@ -69,8 +69,6 @@ import {
   RawAuthorityEvent,
 } from '../authority-status-poller';
 
-export { KSEF_PROVIDER_ID };
-
 /** Refreshed this far ahead of the cached token's own `expiresAt` — the identical 60s safety margin
  *  `transports/superpdp/superpdp-client.ts`'s own token cache already applies, so a token technically still
  *  valid by KSeF's clock is never handed to a poll that might cross the expiry boundary mid-flight. */

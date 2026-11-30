@@ -154,8 +154,6 @@ export interface SdiPecTransportDeps {
   mailService: MailService;
 }
 
-export { SDI_PEC_PROVIDER_ID };
-
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 interface SdiPecCredentials {

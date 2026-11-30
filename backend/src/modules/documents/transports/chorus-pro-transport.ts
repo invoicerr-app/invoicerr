@@ -171,8 +171,6 @@ export interface ChorusProTransportDeps {
   facturxFormatProvider: DocumentFormatProvider;
 }
 
-export { CHORUS_PRO_PROVIDER_ID };
-
 /** Same "the invoice's OWN base descriptor, module-level constant" choice every sibling transport
  *  makes for the identical reason - see `superpdp-transport.ts`'s own header. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();

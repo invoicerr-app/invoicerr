@@ -82,8 +82,6 @@ import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from '../../queue/do
 import { DocumentEventsPublisher } from '../../queue/document-events-publisher';
 import { NOTIFICA_TYPE_LABELS, ParsedSdiNotifica, parseSdiNotifica, SdiNotificaType } from './sdi-notifiche';
 
-export { SDI_PROVIDER_ID };
-
 interface ResolvedNotificaDocument {
   id: string;
   companyId: string;
