@@ -66,7 +66,7 @@ export function usePortalApiMutation<TVariables = unknown, TData = unknown>(
     },
     ...mutationOptions,
     onSuccess: (data, variables, onMutateResult, context) => {
-      for (const queryKey of invalidateKeys ?? []) queryClient.invalidateQueries({ queryKey })
+      for (const queryKey of invalidateKeys ?? []) void queryClient.invalidateQueries({ queryKey })
       return onSuccess?.(data, variables, onMutateResult, context)
     },
   })

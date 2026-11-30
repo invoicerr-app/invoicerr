@@ -252,6 +252,7 @@ function isPreSerializedBody(value: unknown): value is BodyInit {
 }
 
 function createMethodHook(method: string) {
+  // biome-ignore lint/correctness/noComponentHookFactories: called once per HTTP method at module load, so each exported hook keeps a stable identity
   return function useRequest<T = any>(url: string): UsePostResult<T> {
     const [data, setData] = useState<T | null>(null)
     const [loading, setLoading] = useState(false)

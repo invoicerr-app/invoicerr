@@ -244,7 +244,7 @@ export function ClientImportDialog() {
       }
       setResult({ ...response, rejected: response.rejected + locallyRejectedCount })
       setStage("result")
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
     } catch {
       toast.error(t("clients.import.errors.confirmFailed"))
     } finally {

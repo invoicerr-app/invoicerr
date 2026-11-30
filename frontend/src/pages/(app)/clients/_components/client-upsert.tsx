@@ -1573,7 +1573,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
     // trigger toasts its own failure and resolves null, so this cannot reject.
     void trigger(payload).then((createdClient) => {
       if (!createdClient) return
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
       if (!isEditing && onCreate) {
         onCreate(createdClient)
       }

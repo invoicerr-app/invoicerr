@@ -411,7 +411,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
         if (!result) throw new Error("Create failed")
         toast.success(t("articles.upsert.messages.addSuccess") || "Article added")
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
       onOpenChange(false)
     } catch (err) {
       console.error(err)
