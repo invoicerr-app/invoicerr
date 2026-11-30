@@ -3,8 +3,12 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
 /**
  * A client keeps an identifier its current country no longer asks for (#1091): the edit form lists
  * it under "Other identifiers on file" instead of dropping it. The client is created through the API
- * in the seeded company's own country, with its LEGAL_ID plus an SDI code that country never asks for
- * (left over from a previous Italian address), then opened for edit.
+ * in France, with its LEGAL_ID plus an SDI code France never asks for (left over from a previous
+ * Italian address), then opened for edit.
+ *
+ * `countryCode` is sent alongside the human `country` name, as `resetAndSeed` does: the form asks for
+ * the country's identifier requirements by ISO code only, and without them it cannot tell which
+ * identifiers are "other", so the section would never render.
  *
  * Each theme leaves a viewport screenshot under `pr-screens/1091-*`, uploaded by `cypress.yml` as the
  * `pr-screenshots-shard-*` artifact so the pull request can show the real screen.
@@ -14,27 +18,26 @@ const CLIENT_EMAIL = "identifiers-on-file@example.com";
 const THEME_KEY = "vite-ui-theme";
 
 function createClient() {
-	return cy.request({ url: `${api}/api/company/info` }).then((company) =>
-		cy.request({
-			method: "POST",
-			url: `${api}/api/clients`,
-			body: {
-				name: "Kept Identifiers SAS",
-				contactEmail: CLIENT_EMAIL,
-				currency: "EUR",
-				country: company.body.country,
-				address: "1 Rue de la Paix",
-				city: "Paris",
-				postalCode: "75002",
-				isActive: true,
-				type: "COMPANY",
-				identifiers: [
-					{ scheme: "LEGAL_ID", value: "123456789" },
-					{ scheme: "IT_SDI", value: "ABC1234" },
-				],
-			},
-		}),
-	);
+	return cy.request({
+		method: "POST",
+		url: `${api}/api/clients`,
+		body: {
+			name: "Kept Identifiers SAS",
+			contactEmail: CLIENT_EMAIL,
+			currency: "EUR",
+			country: "France",
+			countryCode: "FR",
+			address: "1 Rue de la Paix",
+			city: "Paris",
+			postalCode: "75002",
+			isActive: true,
+			type: "COMPANY",
+			identifiers: [
+				{ scheme: "LEGAL_ID", value: "123456789" },
+				{ scheme: "IT_SDI", value: "ABC1234" },
+			],
+		},
+	});
 }
 
 function openOnFileSection(theme: "light" | "dark") {
