@@ -153,7 +153,7 @@ import { URL } from 'node:url';
 
 import { create } from 'xmlbuilder2';
 
-import { firstByLocalName, parseXml, textOf } from '../../transports/sdi/xml-helpers';
+import { firstByLocalName, parseXmlStrict, textOf } from '../../xml/strict-parse';
 
 export const PT_AT_TEST_BASE_URL = 'https://servicos.portaldasfinancas.gov.pt:723/fatcorews/ws/';
 export const PT_AT_PROD_BASE_URL = 'https://servicos.portaldasfinancas.gov.pt:423/fatcorews/ws/';
@@ -370,6 +370,10 @@ export function buildPtAtEnvelope(
 // Response parsing — pure, exported for direct unit testing.
 // ---------------------------------------------------------------------------
 
+/** Ceiling on an AT response this module parses: the same 5 MB this parser applied when it went
+ *  through the SdI helpers. A RegisterInvoiceResponse is a few hundred bytes. */
+const PT_AT_RESPONSE_MAX_BYTES = 5 * 1024 * 1024;
+
 export interface PtAtRegisterInvoiceResult {
   codigoResposta: number;
   mensagem?: string;
@@ -380,9 +384,9 @@ export interface PtAtRegisterInvoiceResult {
  *  (namespace-agnostic — see this file's own header on why the response's exact tag
  *  namespace/casing is EXTRAPOLATED, not confirmed by a worked example). */
 export function parsePtAtRegisterInvoiceResponse(xml: string): PtAtRegisterInvoiceResult {
-  const { doc, errors } = parseXml(xml);
-  if (errors.length > 0) {
-    throw new Error(`AT response could not be parsed as XML: ${errors.join('; ')}`);
+  const { doc, errors } = parseXmlStrict(xml, { mime: 'text/xml', maxBytes: PT_AT_RESPONSE_MAX_BYTES });
+  if (!doc) {
+    throw new Error(`AT response could not be parsed as XML: ${errors.join('; ') || 'no root element'}`);
   }
   const codigoText = textOf(firstByLocalName(doc, 'CodigoResposta'));
   if (codigoText === undefined) {

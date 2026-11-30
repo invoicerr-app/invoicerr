@@ -40,7 +40,8 @@
  * the base64 `File` itself, kept verbatim for a human/future-parser to inspect) — never a business
  * verdict (accepted/refused, error detail) this codebase has not actually verified how to read.
  */
-import { firstByLocalName, parseXml, textOf } from './xml-helpers';
+import { firstByLocalName, textOf } from '../../xml/strict-parse';
+import { parseXml } from './xml-helpers';
 
 export type SdiNotificaType = 'RC' | 'MC' | 'NS' | 'NE' | 'DT' | 'AT';
 
