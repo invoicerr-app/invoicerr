@@ -8,8 +8,7 @@ import { format } from "date-fns"
 import { DatePicker } from "@/components/date-picker"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { authenticatedFetch } from "@/hooks/use-fetch"
-import { downloadBlob, responseErrorMessage } from "@/lib/download"
+import { downloadBlob, fetchBlob } from "@/lib/download"
 
 import { SettingsFormFooter, SettingsPage, SettingsSection } from "@/components/settings-section"
 
@@ -47,11 +46,7 @@ export default function AccountingExportSettings() {
 
     setDownloading(true)
     try {
-      const response = await authenticatedFetch(`/api/accounting-export?from=${fromParam}&to=${toParam}`)
-      if (!response.ok) {
-        throw new Error(await responseErrorMessage(response))
-      }
-      const blob = await response.blob()
+      const blob = await fetchBlob(`/api/accounting-export?from=${fromParam}&to=${toParam}`)
       downloadBlob(blob, `accounting-export-${fromParam}_${toParam}.csv`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("settings.accountingExport.messages.error"))

@@ -3,7 +3,7 @@ import { toast } from "sonner"
 
 import { type DocumentInstance, type DocumentTypeDescriptor, statusLabel } from "@/components/documents/types"
 import { authenticatedFetch } from "@/hooks/use-fetch"
-import { downloadBlob, openBlob, responseErrorMessage } from "@/lib/download"
+import { downloadBlob, fetchBlob, openBlob } from "@/lib/download"
 
 /**
  * The two plain-GET downloads a document offers — its rendered PDF, and one of its normalized XML
@@ -110,13 +110,10 @@ export async function downloadManualAcceptanceAttachment(
   t: TFunction,
 ) {
   try {
-    const response = await authenticatedFetch(
-      `/api/documents/${documentId}/manual-acceptance/attachment?typeId=${typeId}`,
+    downloadBlob(
+      await fetchBlob(`/api/documents/${documentId}/manual-acceptance/attachment?typeId=${typeId}`),
+      fileName,
     )
-    if (!response.ok) {
-      throw new Error(await responseErrorMessage(response))
-    }
-    downloadBlob(await response.blob(), fileName)
   } catch (error) {
     toast.error(error instanceof Error ? error.message : t("documents.acceptance.manualAttachmentDownload"))
   }
