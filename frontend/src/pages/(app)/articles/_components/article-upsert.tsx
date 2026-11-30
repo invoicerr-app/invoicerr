@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useCompanyCurrencySymbol } from "@/hooks/queries"
 import { usePatch, usePost } from "@/hooks/use-fetch"
 import { queryKeys } from "@/lib/query-keys"
+import { applyZodIssues } from "@/lib/form-errors"
 import type { Article } from "@/types"
 
 // Basic stock management ("gestion de stock basique") — `number | null` on BOTH sides (never
@@ -381,13 +382,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
     // first one, so that message is never left sitting behind a step the user isn't even looking at.
     const parsed = articleSchema.safeParse(raw)
     if (!parsed.success) {
-      let firstErrorField: string | undefined
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0]
-        if (typeof key !== "string") continue
-        form.setError(key as never, { type: "manual", message: issue.message })
-        firstErrorField ??= key
-      }
+      const firstErrorField = applyZodIssues(form, parsed.error.issues)
       // Attaching the error to the field alone isn't enough — the step currently on screen (Stock,
       // in the exact scenario this guards) may not be the one that RENDERS it, so `FormMessage`
       // would sit invisible until the user happened to click back. Jump to whichever step actually
