@@ -259,7 +259,8 @@
           "onFile": {
             "label": "Other identifiers on file",
             "description": "Saved on this client before, but not requested for its current country or kind. Kept as-is rather than removed automatically: remove one only if you're sure it's no longer needed.",
-            "remove": "Remove"
+            "remove": "Remove",
+            "removeScheme": "Remove {{scheme}}"
           },
           "unknownCountry": "No identifier requirements are known for this country yet — you can save the client without one."
         },

@@ -5,7 +5,12 @@ import { Switch } from "@/components/ui/switch"
 import { usePatch, usePost } from "@/hooks/use-fetch"
 import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import { cn } from "@/lib/utils"
-import { type IdentifierRow, identifiersOnFile, syncIdentifierRows } from "@/lib/identifier-rows"
+import {
+  type IdentifierRow,
+  identifiersOnFile,
+  syncIdentifierRows,
+  withoutIdentifierAt,
+} from "@/lib/identifier-rows"
 import { queryKeys } from "@/lib/query-keys"
 import { useQueryClient } from "@tanstack/react-query"
 import { DocumentField } from "@/components/documents/document-field"
@@ -422,10 +427,7 @@ function FiscalStep({
     ? identifiersOnFile(identifierRows, new Set(requiredIdentifiers.map((r) => r.scheme)))
     : []
   const removeIdentifierAt = (index: number) =>
-    form.setValue(
-      "identifiers",
-      identifierRows.filter((_, i) => i !== index),
-    )
+    form.setValue("identifiers", withoutIdentifierAt(identifierRows, index))
   return (
     <div className="space-y-6" data-cy="client-form-fiscal">
       <FormSection title={t("clients.upsert.sections.classification")}>
@@ -619,7 +621,7 @@ function FiscalStep({
           </p>
           <ul className="divide-y rounded-lg border">
             {onFile.map((identifier) => (
-              <li key={identifier.scheme} className="flex items-center justify-between gap-4 p-3 text-sm">
+              <li key={identifier.index} className="flex items-center justify-between gap-4 p-3 text-sm">
                 <div className="min-w-0">
                   <p className="font-medium">{identifier.scheme}</p>
                   <p className="break-all text-muted-foreground">{identifier.value}</p>
@@ -629,6 +631,11 @@ function FiscalStep({
                   variant="outline"
                   size="sm"
                   dataCy={`client-identifier-remove-${identifier.scheme}`}
+                  aria-label={t(
+                    "clients.upsert.fields.identifiers.onFile.removeScheme",
+                    "Remove {{scheme}}",
+                    { scheme: identifier.scheme },
+                  )}
                   onClick={() => removeIdentifierAt(identifier.index)}
                 >
                   {t("clients.upsert.fields.identifiers.onFile.remove", "Remove")}

@@ -10,8 +10,9 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * the country's identifier requirements by ISO code only, and without them it cannot tell which
  * identifiers are "other", so the section would never render.
  *
- * Each theme leaves a viewport screenshot under `pr-screens/1091-*`, uploaded by `cypress.yml` as the
- * `pr-screenshots-shard-*` artifact so the pull request can show the real screen.
+ * Each theme, and the phone viewport, leaves a viewport screenshot under `pr-screens/1091-*`,
+ * uploaded by `cypress.yml` as the `pr-screenshots-shard-*` artifact so the pull request can show
+ * the real screen.
  */
 const api = Cypress.env("apiUrl");
 const CLIENT_EMAIL = "identifiers-on-file@example.com";
@@ -54,7 +55,9 @@ function openOnFileSection(theme: "light" | "dark") {
 		.should("be.visible")
 		.and("contain.text", "IT_SDI")
 		.and("contain.text", "ABC1234");
-	cy.get('[data-cy="client-identifier-remove-IT_SDI"]').should("be.visible");
+	cy.get('[data-cy="client-identifier-remove-IT_SDI"]')
+		.should("be.visible")
+		.and("have.attr", "aria-label", "Remove IT_SDI");
 }
 
 describe("Client identifiers on file", () => {
@@ -78,5 +81,11 @@ describe("Client identifiers on file", () => {
 		openOnFileSection("dark");
 		cy.get("html").should("have.class", "dark");
 		cy.screenshot("pr-screens/1091-identifiers-on-file-dark", { capture: "viewport" });
+	});
+
+	it("shows a kept identifier on a phone", () => {
+		cy.viewport("iphone-x");
+		openOnFileSection("light");
+		cy.screenshot("pr-screens/1091-identifiers-on-file-phone", { capture: "viewport" });
 	});
 });
