@@ -201,7 +201,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
         credentialRef: certRef,
         action: 'RESOLVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason: 'no_active_cert' },
       });
       return null;
@@ -219,7 +218,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
         credentialRef: row.id,
         action: 'RESOLVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason: 'cert_expired', label: row.label },
       });
       return null;
@@ -238,7 +236,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
         credentialRef: row.id,
         action: 'RESOLVE',
         outcome: 'HIT',
-        timestamp: new Date().toISOString(),
         context: { label: row.label, environment: row.environment },
       });
       return {
@@ -257,7 +254,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
         credentialRef: row.id,
         action: 'RESOLVE',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: 'decrypt_failed' },
       });
       return null;
@@ -338,7 +334,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
       credentialRef: row.id,
       action: 'UPLOAD',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
       context: { label: row.label, applicability, environment },
     });
 
@@ -359,7 +354,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
       credentialRef: certId,
       action: 'DEACTIVATE',
       outcome: count > 0 ? 'HIT' : 'MISS',
-      timestamp: new Date().toISOString(),
     });
     return { deactivated: count > 0 };
   }
