@@ -51,18 +51,12 @@ describe("languageToLocale", () => {
     }
   })
 
-  it.each([
-    "en",
-    "en-US",
-    "zh-Hans",
-    "kab",
-    "rtltest",
-    "xx",
-    "",
-    "constructor",
-  ])("falls back to en-US for %j", (language) => {
-    expect(languageToLocale(language).code).toBe("en-US")
-  })
+  it.each(["en", "en-US", "zh-Hans", "kab", "rtltest", "xx", "", "constructor"])(
+    "falls back to en-US for %j",
+    (language) => {
+      expect(languageToLocale(language).code).toBe("en-US")
+    },
+  )
 
   // Issue #733: a regional browser code whose base language this app ships must use that base
   // language's dates, never English.
@@ -89,17 +83,12 @@ describe("normalizeLanguageTag", () => {
     expect(normalizeLanguageTag(raw)).toBe(expected)
   })
 
-  it.each([
-    "",
-    "  ",
-    "@posix",
-    "not a tag",
-    "constructor",
-    null,
-    undefined,
-  ])("rejects %j, which no Intl constructor may receive", (raw) => {
-    expect(normalizeLanguageTag(raw)).toBeNull()
-  })
+  it.each(["", "  ", "@posix", "not a tag", "constructor", null, undefined])(
+    "rejects %j, which no Intl constructor may receive",
+    (raw) => {
+      expect(normalizeLanguageTag(raw)).toBeNull()
+    },
+  )
 })
 
 describe("detected browser language", () => {
