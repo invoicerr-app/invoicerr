@@ -19,10 +19,6 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString
 const ISSUE_DATE = "2026-08-31";
 const DUE_31_60 = daysAgo(40); // 40 days overdue → bucket 31-60
 const DUE_60_PLUS = daysAgo(72); // 72 days overdue → bucket 60+
-// Fixed, not relative: the French e-invoicing mandate refuses "email" for a domestic invoice issued
-// on or after 2026-09-01 (32-channel-mandate.cy.ts), and this test sends by email.
-const ISSUE_DATE = "2026-08-31";
-
 // The exact same `${(minor/100).toFixed(2)} ${currency}` shape `client-statement.tsx#formatMinor`
 // renders — EUR always has 2 decimals (`totals-calculator.ts#decimalsFor`'s own default). Deriving
 // the expected text from the SAME `minor` value the API step already read, rather than a hand-typed
