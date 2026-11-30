@@ -10,7 +10,10 @@ import { BadRequestException } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
 
-import { assertIdentifiersMatchPatterns, assertIdentifierValueMatchesPattern } from './validate-identifier-value';
+import {
+  assertIdentifiersMatchPatterns,
+  assertIdentifierValueMatchesPattern,
+} from './validate-identifier-value';
 
 vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,

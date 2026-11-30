@@ -12,8 +12,12 @@ function Harness({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   return (
     <>
       <input aria-label="name" {...form.register("name")} />
-      <button type="button" onClick={() => handleOpenChange(true)}>open</button>
-      <button type="button" onClick={() => handleOpenChange(false)}>close</button>
+      <button type="button" onClick={() => handleOpenChange(true)}>
+        open
+      </button>
+      <button type="button" onClick={() => handleOpenChange(false)}>
+        close
+      </button>
       {confirmDialog}
     </>
   )
