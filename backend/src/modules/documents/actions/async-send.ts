@@ -101,7 +101,8 @@ import { logger } from '@/logger/logger.service';
 import { isNumberingAllowedFrom } from '../numbering/only-from';
 import { TakenDocumentNumber } from '../numbering/sequence';
 import { takeDocumentNumberForTransitionWithStatus } from '../numbering/take-number';
-import { applyStockOnIssuance } from '../stock/apply-stock-on-issuance';
+import { DocumentTypeDescriptor, asyncSendNumbering } from '../descriptors/types';
+import { applyStockOnIssuance, decrementsStockOnIssuance } from '../stock/apply-stock-on-issuance';
 import {
   claimDocumentTransition,
   confirmDelivery,
@@ -363,6 +364,21 @@ export interface RunAsyncSendInput {
    * dressed up as a real option, nothing more.
    */
   additionalFromStatuses?: string[];
+}
+
+/**
+ * Every descriptor-derived flag `runAsyncSendAction` takes, read off the type's own descriptor in one
+ * place instead of at every "send" call site: the numbering flags (`asyncSendNumbering`,
+ * descriptors/types.ts) plus `decrementsStock` (issue #579), computed from the descriptor's EXPLICIT
+ * `stockEffect` fact via `decrementsStockOnIssuance` - `true` for the invoice only, `false` for the
+ * quote, the credit note and the purchase order, whose descriptors never set it. See
+ * `RunAsyncSendInput.decrementsStock`'s own header for why it is never inferred from whether a line
+ * can reference an article.
+ */
+export function asyncSendDescriptorFlags(
+  descriptor: DocumentTypeDescriptor,
+): Pick<RunAsyncSendInput, 'numberOnEnqueue' | 'numberingOnlyFrom' | 'decrementsStock'> {
+  return { ...asyncSendNumbering(descriptor), decrementsStock: decrementsStockOnIssuance(descriptor) };
 }
 
 export async function runAsyncSendAction(input: RunAsyncSendInput): Promise<ActionResult> {

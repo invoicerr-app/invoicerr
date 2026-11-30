@@ -11,7 +11,7 @@ import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhoo
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import { SigningCredentialsPort } from '../signing/signing-credentials-port';
-import { runAsyncSendAction } from './async-send';
+import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
 import { ActionRegistry } from './action-registry';
 import {
   registerDeleteAction,
@@ -23,7 +23,6 @@ import {
   buildPurchaseOrderDescriptor,
   PURCHASE_ORDER_CANCELLABLE_FROM,
 } from '../descriptors/purchase-order.descriptor';
-import { asyncSendNumbering } from '../descriptors/types';
 
 /** Same direct-import model as quote-actions.ts's own `QUOTE_DESCRIPTOR` constant: computed once, so
  *  the "send" numbering flags below are read off purchase-order.descriptor.ts, never retyped. */
@@ -80,7 +79,7 @@ export function registerPurchaseOrderActions(registry: ActionRegistry, deps: Pur
       queueDispatcher: deps.queueDispatcher,
       events: deps.events,
       webhooks: deps.webhooks,
-      ...asyncSendNumbering(PURCHASE_ORDER_DESCRIPTOR),
+      ...asyncSendDescriptorFlags(PURCHASE_ORDER_DESCRIPTOR),
       deliver: async ({ companyId: c, document }) => {
         // See quote-actions.ts's own identical comment: `params.recipient` is already validated
         // (required, non-empty text) by DocumentsService.runAction before this closure ever runs.

@@ -7,7 +7,6 @@ import { resolveCorrectionRoutesForCountry } from '../correction-routes/correcti
 import { buildCreditNoteDescriptor } from '../descriptors/credit-note.descriptor';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { lockedStatusConflict } from '../descriptors/lifecycle';
-import { asyncSendNumbering } from '../descriptors/types';
 import { resolveCreditNoteDeliverySource } from '../formats/credit-note-source';
 import { findOwnedDocument } from '../persistence';
 import { DocumentEventPublisher } from '../queue/document-events';
@@ -21,11 +20,10 @@ import { EntityReferenceRegistry } from '../references/reference-registry';
 import { renderDocumentInstance } from '../rendering/render-instance-pdf';
 import { NullSigningCredentials, SigningCredentialsPort } from '../signing/signing-credentials-port';
 import { signRenderedPdfIfConfigured } from '../signing/sign-instance-pdf';
-import { decrementsStockOnIssuance } from '../stock/apply-stock-on-issuance';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { TransportFormatSource, TransportRegistry } from '../transports/transport-registry';
 import { ArchivedArtifactInput } from '../archive/hashing';
-import { runAsyncSendAction } from './async-send';
+import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
 import { attachAtcudToNumberedDocument, runAtcudPreflight } from './atcud-issuance';
 import { ActionRegistry, DocumentInstanceResult } from './action-registry';
 import { performSaveDraft, registerDeleteAction } from './generic-actions';
@@ -41,12 +39,12 @@ import {
  *  `checkAndEmitInvoiceSettledFromCreditNote` below). */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 /** The credit note's OWN descriptor - never `INVOICE_DESCRIPTOR` above, which describes a different
- *  type's field shape. Issue #579: this descriptor never sets `stockEffect: 'decrement'`, so this is
- *  `false` - computed, not hardcoded, so it stays true to the descriptor if that ever changes. A
- *  credit note never moves stock, whatever either of its two line shapes (`lines`, `correctedLines`,
- *  credit-note.descriptor.ts) ends up carrying. */
+ *  type's field shape. Issue #579: this descriptor never sets `stockEffect: 'decrement'`, so
+ *  `asyncSendDescriptorFlags` below gives `decrementsStock: false` - computed, not hardcoded, so it
+ *  stays true to the descriptor if that ever changes. A credit note never moves stock, whatever
+ *  either of its two line shapes (`lines`, `correctedLines`, credit-note.descriptor.ts) ends up
+ *  carrying. */
 const CREDIT_NOTE_DESCRIPTOR = buildCreditNoteDescriptor();
-const CREDIT_NOTE_DECREMENTS_STOCK = decrementsStockOnIssuance(CREDIT_NOTE_DESCRIPTOR);
 
 export interface CreditNoteActionDeps {
   queueDispatcher: DocumentActionQueueDispatcher;
@@ -558,8 +556,7 @@ export function registerCreditNoteActions(registry: ActionRegistry, deps: Credit
       // numbering.onlyFrom === ['draft'] - never renumber a legacy credit note that reached "sending"
       // from "send_failed" while still unnumbered (issued before this feature existed). See that
       // field's own header (descriptors/types.ts) for the full "why".
-      ...asyncSendNumbering(CREDIT_NOTE_DESCRIPTOR),
-      decrementsStock: CREDIT_NOTE_DECREMENTS_STOCK,
+      ...asyncSendDescriptorFlags(CREDIT_NOTE_DESCRIPTOR),
       // "send" (unlike every OTHER action) persists whatever `data` THIS
       // call submits as the record's new "sending" state (async-send.ts's own phase-1 `upsertDocument`
       // call, right after `preflight` runs) — a SEPARATE write path from "save-draft", which

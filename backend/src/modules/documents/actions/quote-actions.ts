@@ -2,15 +2,13 @@ import { ClientsService } from '@/modules/clients/clients.service';
 import { MailService } from '@/mail/mail.service';
 
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
-import { asyncSendNumbering } from '../descriptors/types';
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
 import { DocumentEventPublisher } from '../queue/document-events';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import { SigningCredentialsPort } from '../signing/signing-credentials-port';
-import { decrementsStockOnIssuance } from '../stock/apply-stock-on-issuance';
-import { runAsyncSendAction } from './async-send';
+import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
 import { ActionRegistry } from './action-registry';
 import {
   registerDeleteAction,
@@ -43,12 +41,12 @@ export interface QuoteActionDeps {
 }
 
 /** Same direct-import model as `invoice-actions.ts`'s own `INVOICE_DESCRIPTOR` constant - computed
- *  once, off the type's own descriptor, so `decrementsStockOnIssuance` below reflects whatever
- *  quote.descriptor.ts actually declares. Issue #579: this is `false` - the quote's own `lines` DOES
- *  declare an `articleId` field (for the catalog-prefill picker), but the descriptor never sets
- *  `stockEffect: 'decrement'`, so sending a quote must never move stock; only the invoice does. */
+ *  once, off the type's own descriptor, so `asyncSendDescriptorFlags` below reflects whatever
+ *  quote.descriptor.ts actually declares. Issue #579: its `decrementsStock` is `false` - the quote's
+ *  own `lines` DOES declare an `articleId` field (for the catalog-prefill picker), but the descriptor
+ *  never sets `stockEffect: 'decrement'`, so sending a quote must never move stock; only the invoice
+ *  does. */
 const QUOTE_DESCRIPTOR = buildQuoteDescriptor();
-const QUOTE_DECREMENTS_STOCK = decrementsStockOnIssuance(QUOTE_DESCRIPTOR);
 
 /**
  * Registers the quote type's action IMPLEMENTATIONS. "save-draft" is the generic mechanism
@@ -83,8 +81,7 @@ export function registerQuoteActions(registry: ActionRegistry, deps: QuoteAction
       events: deps.events,
       // See async-send.ts's own `RunAsyncSendInput.webhooks` header.
       webhooks: deps.webhooks,
-      ...asyncSendNumbering(QUOTE_DESCRIPTOR),
-      decrementsStock: QUOTE_DECREMENTS_STOCK,
+      ...asyncSendDescriptorFlags(QUOTE_DESCRIPTOR),
       deliver: async ({ companyId: c, document }) => {
         // `params.recipient` is already validated (required, non-empty text) by
         // DocumentsService.runAction before this handler — and therefore this `deliver` closure —

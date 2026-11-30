@@ -28,8 +28,8 @@ import { TransportRegistry } from './transports/transport-registry';
 
 vi.mock('./persistence');
 // Issue #579: only `applyStockOnIssuance` (the DB-touching half) is mocked - the module's OWN
-// `decrementsStockOnIssuance` predicate stays REAL, so `credit-note-actions.ts`'s module-level
-// `CREDIT_NOTE_DECREMENTS_STOCK` constant (computed from it at import time) reflects the credit
+// `decrementsStockOnIssuance` predicate stays REAL, so `credit-note-actions.ts`'s
+// `asyncSendDescriptorFlags(CREDIT_NOTE_DESCRIPTOR)` (computed from it) reflects the credit
 // note's actual descriptor, exactly like production. A wholesale `vi.mock` would auto-mock that
 // predicate too and pass this suite for the wrong reason (an undefined return value happening to be
 // falsy), never because the descriptor genuinely never sets `stockEffect: 'decrement'`.
