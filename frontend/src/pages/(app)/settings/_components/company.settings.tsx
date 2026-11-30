@@ -26,6 +26,7 @@ import {
   withoutPeppolEndpoint,
 } from "@/lib/peppol-endpoint"
 import { isValidPostalCode } from "@/lib/postal-code"
+import { identifiersOnFile, syncIdentifierRows, withoutIdentifierAt } from "@/lib/identifier-rows"
 import { queryKeys } from "@/lib/query-keys"
 import { Button } from "@/components/ui/button"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -435,57 +436,19 @@ export default function CompanySettings() {
   useEffect(() => {
     if (!requiredIdentifiers) return
     const requiredSchemes = new Set(requiredIdentifiers.map((r) => r.scheme))
-    const current: { scheme: string; value: string }[] = form.getValues("identifiers") || []
-    const formSchemes = new Set(current.map((i) => i.scheme))
-    const next = [...current]
-    let changed = false
-    for (const scheme of requiredSchemes) {
-      if (!formSchemes.has(scheme)) {
-        next.push({ scheme, value: "" })
-        changed = true
-      }
-    }
-    for (let i = next.length - 1; i >= 0; i--) {
-      const entry = next[i]
-      if (!entry.scheme || requiredSchemes.has(entry.scheme)) continue
-      // Never silently discard an identifier that actually carries a value. This effect's job is to
-      // keep the FORM in sync with what the currently-selected country's catalog asks for — adding a
-      // blank row for a newly-required scheme, and pruning an empty placeholder row nobody ever typed
-      // into for a scheme that stopped being required. It must never go further than that: a scheme
-      // required today and dropped from a catalog tomorrow (or one — like VAT for Italy/Poland before
-      // withVatIdentifier existed — that was never in any catalog to begin with) would otherwise
-      // vanish from this company's record the moment someone opens Settings and clicks Save, with no
-      // warning and no way to notice before it's gone. Instead, keep it in the form (so the next
-      // submit still sends it back unchanged) and let the "identifiers on file" section below make it
-      // visible, so a user removes one on purpose rather than losing it by accident.
-      if (entry.value.trim() !== "") continue
-      next.splice(i, 1)
-      changed = true
-    }
+    const { rows, changed } = syncIdentifierRows(form.getValues("identifiers") || [], requiredSchemes)
     if (changed) {
-      form.setValue("identifiers", next)
+      form.setValue("identifiers", rows)
     }
   }, [requiredIdentifiers, form])
 
-  // What the sync effect above keeps instead of deleting: a saved, non-empty identifier whose scheme
-  // the currently-selected country's requirements no longer name. Surfaced here — rather than left
-  // invisible in form state until the next submit re-sends it unchanged — so the user actually SEES
-  // what's on file and can remove one deliberately (see the sync effect's own comment for why deleting
-  // it automatically would be wrong).
-  const requiredSchemesForDisplay = new Set((requiredIdentifiers ?? []).map((r) => r.scheme))
-  const watchedIdentifiers = form.watch("identifiers") || []
-  const orphanedIdentifiers = watchedIdentifiers
-    .map((identifier, index) => ({ ...identifier, index }))
-    .filter(
-      (identifier) => identifier.value.trim() !== "" && !requiredSchemesForDisplay.has(identifier.scheme),
-    )
+  const orphanedIdentifiers = identifiersOnFile(
+    form.watch("identifiers") || [],
+    new Set((requiredIdentifiers ?? []).map((r) => r.scheme)),
+  )
 
   function removeIdentifierAt(index: number) {
-    const current = form.getValues("identifiers") || []
-    form.setValue(
-      "identifiers",
-      current.filter((_, i) => i !== index),
-    )
+    form.setValue("identifiers", withoutIdentifierAt(form.getValues("identifiers") || [], index))
   }
 
   // What was actually on file when this form loaded, keyed by scheme — same client-side twin of the
@@ -869,7 +832,7 @@ export default function CompanySettings() {
                 <SettingsList dataCy="company-identifiers-on-file">
                   {orphanedIdentifiers.map((identifier) => (
                     <SettingsListRow
-                      key={identifier.scheme}
+                      key={identifier.index}
                       title={identifier.scheme}
                       meta={<span className="break-all">{identifier.value}</span>}
                       primary={

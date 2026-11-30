@@ -30,3 +30,8 @@ export function identifiersOnFile(
     .map((row, index) => ({ ...row, index }))
     .filter((row) => row.value.trim() !== "" && !requiredSchemes.has(row.scheme))
 }
+
+/** The rows without the one at `index`: an identifier the user removed on purpose. */
+export function withoutIdentifierAt(rows: IdentifierRow[], index: number): IdentifierRow[] {
+  return rows.filter((_, i) => i !== index)
+}
