@@ -21,6 +21,7 @@ import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
 import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
 import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
+import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
 import { authClient } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
@@ -336,7 +337,7 @@ const Layout = () => {
     seatsErrored &&
     seatsError instanceof ApiError &&
     seatsError.status === 403 &&
-    apiErrorCode(seatsError) === "SEAT_REQUIRED"
+    apiErrorCode(seatsError) === SEAT_REQUIRED_CODE
   if (hasActiveCompany) {
     if (seatsPending) {
       return null

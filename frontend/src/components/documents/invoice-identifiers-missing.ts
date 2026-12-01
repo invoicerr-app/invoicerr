@@ -1,9 +1,5 @@
 import type { TFunction } from "i18next"
 
-/** Server-side code `invoice-identifier-readiness.ts`'s own `INVOICE_IDENTIFIERS_MISSING_CODE` names
- *  a 400 with, mirrored by hand like the other coded refusals of `use-document-action-runner.ts`. */
-export const INVOICE_IDENTIFIERS_MISSING_CODE = "INVOICE_IDENTIFIERS_MISSING"
-
 export interface MissingInvoiceIdentifier {
   party: "SELLER" | "BUYER"
   scheme: string

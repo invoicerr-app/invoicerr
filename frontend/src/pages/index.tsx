@@ -9,7 +9,7 @@ export default function Home() {
     return <Loading />
   }
 
-  if (!session && !isPending) {
+  if (!session) {
     return <Navigate to="/auth/sign-in" replace />
   }
 
