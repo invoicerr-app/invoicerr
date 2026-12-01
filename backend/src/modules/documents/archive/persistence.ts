@@ -73,7 +73,7 @@ function toArtifactMetas(artifacts: ArchivedArtifactInput[]): StoredArtifactMeta
  * header exists to fix. Returns `undefined` — never "now", never a throw — for a document with no
  * parseable `issueDate` at all (a type with no such field, or a genuinely malformed one):
  * `computeRetention` already treats a missing issue date as "cannot resolve this rule" rather than a
- * license to guess, the same posture `transports/channel-policy/mandate.ts#isOnOrAfter` holds for the
+ * license to guess, the same posture `calendar-day.ts#isOnOrAfterCalendarDay` holds for the
  * very same field.
  */
 async function resolveDocumentIssueDate(companyId: string, documentId: string): Promise<Date | undefined> {

@@ -27,6 +27,15 @@ describe('activeContentRequirementFor — the real, shipped FR/BT-23 requirement
     expect(activeContentRequirementFor('FR', 'BT-23', '2026-08-31T23:59:59.999Z')).toBeUndefined();
   });
 
+  // The defect this pins: a non-UTC offset issueDate was compared as an epoch instant, so
+  // "2026-09-01T00:00:00+02:00" (2026-08-31T22:00Z) missed BT-23 on its own issue day, and a negative
+  // offset the day before activated it one day early. The calendar day as written decides, the same
+  // as `channel-policy/mandate.spec.ts`.
+  it('compares an issueDate with a UTC offset by the calendar day it states', () => {
+    expect(activeContentRequirementFor('FR', 'BT-23', '2026-09-01T00:00:00+02:00')?.field).toBe('BT-23');
+    expect(activeContentRequirementFor('FR', 'BT-23', '2026-08-31T23:00:00-02:00')).toBeUndefined();
+  });
+
   it('a different field on the same country is never active — this fact is scoped to BT-23 only', () => {
     expect(activeContentRequirementFor('FR', 'BT-99', '2027-01-15')).toBeUndefined();
   });
