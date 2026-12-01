@@ -100,7 +100,7 @@ export function useApiMutation<TVariables = unknown, TData = unknown>(
     ...mutationOptions,
     onSuccess: (data, variables, onMutateResult, context) => {
       const keys = typeof invalidateKeys === "function" ? invalidateKeys(variables) : (invalidateKeys ?? [])
-      for (const queryKey of keys) queryClient.invalidateQueries({ queryKey })
+      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey })
       return onSuccess?.(data, variables, onMutateResult, context)
     },
   })

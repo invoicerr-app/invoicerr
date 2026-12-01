@@ -259,27 +259,27 @@ describe("company settings save synchronization", () => {
     expect(screen.getByTestId("company-iban-input")).toHaveValue(original.iban)
   })
 
-  it.each([
-    "postStatus",
-    "putStatus",
-  ] as const)("keeps edits and allows retry when %s fails", async (stage) => {
-    const { controls, posts } = setup()
-    await loaded()
-    controls[stage] = 500
-    changeName("Unsaved company")
-    fireEvent.click(saveButton())
-    await waitFor(() => expect(toast.error).toHaveBeenCalled())
-    expect(saveButton()).toBeEnabled()
-    expect(nameInput()).toHaveValue("Unsaved company")
-    expect(toast.success).not.toHaveBeenCalled()
+  it.each(["postStatus", "putStatus"] as const)(
+    "keeps edits and allows retry when %s fails",
+    async (stage) => {
+      const { controls, posts } = setup()
+      await loaded()
+      controls[stage] = 500
+      changeName("Unsaved company")
+      fireEvent.click(saveButton())
+      await waitFor(() => expect(toast.error).toHaveBeenCalled())
+      expect(saveButton()).toBeEnabled()
+      expect(nameInput()).toHaveValue("Unsaved company")
+      expect(toast.success).not.toHaveBeenCalled()
 
-    controls[stage] = 200
-    fireEvent.click(saveButton())
-    await waitFor(() => expect(posts).toHaveLength(2))
-    expect(posts[1].name).toBe("Unsaved company")
-    await waitFor(() => expect(toast.success).toHaveBeenCalled())
-    await waitFor(() => expect(saveButton()).toBeEnabled())
-  })
+      controls[stage] = 200
+      fireEvent.click(saveButton())
+      await waitFor(() => expect(posts).toHaveLength(2))
+      expect(posts[1].name).toBe("Unsaved company")
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+      await waitFor(() => expect(saveButton()).toBeEnabled())
+    },
+  )
 
   it("releases the save button after a failed refresh without losing a later edit", async () => {
     const { controls, posts } = setup()

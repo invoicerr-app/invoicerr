@@ -31,7 +31,7 @@ export function ArticleDeleteDialog({
         method: "DELETE",
       })
       if (!res.ok) throw new Error("Delete failed")
-      queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
       toast.success(t("articles.upsert.messages.deleteSuccess") || "Article deleted")
       onOpenChange(false)
     } catch (err) {

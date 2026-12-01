@@ -30,7 +30,7 @@ function ClientQuickCreate({ open, onOpenChange, onCreated }: ReferenceCreateCom
       open={open}
       onOpenChange={onOpenChange}
       onCreate={(client: Client) => {
-        queryClient.invalidateQueries({ queryKey: queryKeys.documentReferences.entity("client") })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.documentReferences.entity("client") })
         onCreated(client.id)
       }}
     />
