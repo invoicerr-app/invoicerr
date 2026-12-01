@@ -52,6 +52,7 @@
  * `data/<cc>.json` for which choice was made and why.
  */
 import { PolicyProvenance } from '../country-policy/schema';
+import { isValidIsoDay } from '../date-params';
 import { ProvenanceMessages, provenanceProblem } from '../provenance';
 
 export interface DomesticReverseChargeCategoryFact {
@@ -170,8 +171,6 @@ export function assertValidDomesticReverseChargeCategory(
   }
 }
 
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
 /** Shared shape check for `validFrom`/`validUntil` — both are optional, so `undefined` is always
  *  valid; a PRESENT value must be a well-formed, parseable `YYYY-MM-DD` calendar date, since
  *  `isCategoryInForce` (`in-force.ts`) compares these as plain strings and a malformed one would
@@ -183,7 +182,7 @@ function assertValidTemporalBound(
 ): void {
   const value = fact[field];
   if (value === undefined) return;
-  if (!ISO_DATE_PATTERN.test(value) || Number.isNaN(new Date(value).getTime())) {
+  if (!isValidIsoDay(value)) {
     throw new InvalidDomesticReverseChargeProvenanceError(
       `${context}: category "${fact.key}" has an invalid "${field}" ("${value}") — expected an ISO ` +
         '"YYYY-MM-DD" calendar date.',

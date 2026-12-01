@@ -1,15 +1,7 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
 import { transitionsAvailableWhen } from './lifecycle';
 import { standardDocumentEmailTranslations } from './standard-email-translations';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
-import { DOCUMENT_LINE_PREFILL, documentLineFields } from './document-lines';
-
-/**
- * The reference currency list is the existing `Currency` enum (used everywhere else money is
- * entered, e.g. clients/expenses) — reused, not reinvented, and it carries no rate or rule, only
- * the closed list of codes.
- */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
+import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
 
 /**
  * The quote document type, entirely as data: no bespoke service, no controller of its own. Fields:

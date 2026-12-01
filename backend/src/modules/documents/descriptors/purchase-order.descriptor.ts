@@ -1,10 +1,7 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
 import { transitionsAvailableWhen } from './lifecycle';
 import { standardDocumentEmailTranslations } from './standard-email-translations';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
-
-/** Same reused, un-invented list as every other document type's — see quote.descriptor.ts. */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
+import { CURRENCY_OPTIONS } from './document-lines';
 
 /**
  * Purchase orders & goods receipts ("bons de commande / achats fournisseurs") — the SIXTH type written

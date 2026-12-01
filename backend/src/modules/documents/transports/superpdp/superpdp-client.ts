@@ -48,7 +48,8 @@
  * could still answer with a 30x pointing the SAME request at an internal one, which an auto-followed
  * redirect would silently complete.
  */
-import { backoffDelayMs, readResponseBody, sleep } from '@/modules/documents/transports/http-retry';
+import { sleep } from '@/lib/sleep';
+import { backoffDelayMs, readResponseBody } from '@/modules/documents/transports/http-retry';
 import { pinnedDispatcher, ResolvedOutboundUrl } from '@/utils/outbound-url';
 
 import { resolvePublicProviderBaseUrl } from '../public-provider-base-url';

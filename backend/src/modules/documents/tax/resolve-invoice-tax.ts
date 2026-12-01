@@ -116,6 +116,7 @@
  */
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 
+import { extractSupplyType } from '../formats/semantic/supply-type';
 import { ServerMessage, serverMessage } from '../messages/server-message';
 
 import { defaultVatRateCatalog, resolveVatRatePercentage, VatRateCatalog } from '../vat-rates/registry';
@@ -243,10 +244,6 @@ function resolveCountryCode(party: InvoiceTaxPartyInput): string | undefined {
   const explicit = (party.countryCode ?? '').trim().toUpperCase();
   if (explicit) return explicit;
   return guessCountryCode(party.country ?? undefined);
-}
-
-function extractSupplyType(value: unknown): SupplyType | undefined {
-  return value === 'GOODS' || value === 'SERVICES' ? value : undefined;
 }
 
 /**

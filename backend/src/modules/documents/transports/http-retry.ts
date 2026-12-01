@@ -1,10 +1,10 @@
 /**
  * The backoff shared by the HTTP clients of the transports (A-Cube, Iopole, KSeF, SuperPDP).
  *
- * Only the delay, the wait and the reading of a response body are shared. Each client keeps its own
- * retry loop, because the rules for WHEN to retry differ: SuperPDP has single-attempt calls
- * (`retry: false`), and SuperPDP, A-Cube and Iopole drop their cached token on a 401 while KSeF's
- * fetch client has no token to drop. Before this file, the same
+ * Only the delay and the reading of a response body are shared here (the wait is `@/lib/sleep`).
+ * Each client keeps its own retry loop, because the rules for WHEN to retry differ: SuperPDP has
+ * single-attempt calls (`retry: false`), and SuperPDP, A-Cube and Iopole drop their cached token on a
+ * 401 while KSeF's fetch client has no token to drop. Before this file, the same
  * `Math.min(500 * 2 ** (attempt - 1), 5_000)` and the same private `sleep` were written in each of the
  * four clients.
  */
@@ -13,8 +13,6 @@
 export function backoffDelayMs(attempt: number): number {
   return Math.min(500 * 2 ** (attempt - 1), 5_000);
 }
-
-export { sleep } from '@/lib/sleep';
 
 /**
  * Reads a response body: parsed JSON when the `content-type` says so, the raw text otherwise, and
