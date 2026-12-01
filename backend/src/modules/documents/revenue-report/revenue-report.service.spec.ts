@@ -29,9 +29,8 @@ function payment(documentId: string, amountMinor: number) {
 }
 
 beforeEach(() => {
-  (listAllDocuments as Mock).mockImplementation(
-    async (_companyId: string, options: { status?: string[] }) =>
-      INVOICES.filter((invoice) => !options.status || options.status.includes(invoice.status)),
+  (listAllDocuments as Mock).mockImplementation(async (_companyId: string, options: { status?: string[] }) =>
+    INVOICES.filter((invoice) => !options.status || options.status.includes(invoice.status)),
   );
   (listPaymentsInRange as Mock).mockResolvedValue([
     payment('inv-sent', 10000),
