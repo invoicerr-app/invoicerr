@@ -22,6 +22,7 @@ import {
   SemanticBuildError,
   SemanticLineInput,
 } from './semantic/build-semantic-invoice';
+import { extractSupplyType } from './semantic/supply-type';
 import { validateStructural } from './structural-check';
 import { EN16931_UBL_SCH, validateSchematron } from './vendored/validate-schematron';
 
@@ -101,15 +102,6 @@ export function requireDisplayNumber(document: Pick<DocumentInstanceResult, 'dis
  * is honest coupling, not a shortcut around a generic mechanism that exists for a different job
  * (computing totals for ANY document type).
  */
-/** A row's raw `supplyType`, resolved to the strict `SupplyType` union or `undefined` for anything
- *  else (unset, or any other string) — never a guess. Fed only by the FR `country-fields/` overlay's
- *  own `lines[].supplyType` today (see `business-process.ts`'s header); a document type/country with
- *  no such subfield leaves every row's `data.lines[i].supplyType` `undefined`, which is exactly the
- *  "nothing declared" case `frenchBusinessProcessCode` already documents as resolving to 'M1'. */
-function extractSupplyType(value: unknown): SemanticLineInput['supplyType'] {
-  return value === 'GOODS' || value === 'SERVICES' ? value : undefined;
-}
-
 /**
  * `__crossBorderCategory`/`__crossBorderExemptionReason` — the tax engine's OWN sidecar convention,
  * written ONLY by `tax/resolve-invoice-tax.ts` onto the in-memory, never persisted, rewritten `data`

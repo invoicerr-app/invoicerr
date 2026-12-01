@@ -1,11 +1,7 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
 import { BUILT_IN_PAYMENT_METHODS } from '../payment-methods/built-in';
 import { transitionsAvailableWhen } from './lifecycle';
 import { DocumentActionTransition, DocumentFieldDescriptor, DocumentTypeDescriptor } from './types';
-import { documentLineFields } from './document-lines';
-
-/** Same reused, un-invented list as every other document type's — see quote.descriptor.ts. */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
+import { documentLineFields, CURRENCY_OPTIONS } from './document-lines';
 
 /** Same view over `payment-methods/built-in.ts` `invoice.descriptor.ts`'s own `PAYMENT_METHOD_OPTIONS`
  *  already is — see that file's own comment. Recording how THIS company actually paid a SUPPLIER is

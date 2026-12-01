@@ -307,3 +307,9 @@ export function guessCountryCode(freeText: string | null | undefined): string | 
 
   return undefined;
 }
+
+/** The country code passed to VAT syntax and VIES checks: the guessed ISO code, else the stored value
+ *  uppercased. Shared by the client form and the client CSV import. */
+export function vatIsoOf(countryCode: string): string {
+  return guessCountryCode(countryCode) ?? countryCode.toUpperCase();
+}

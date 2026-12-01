@@ -1,3 +1,4 @@
+import { Currency } from '../../../../prisma/generated/prisma/client';
 import { SUGGESTED_UNIT_CODES, SUGGESTED_UNIT_LABELS } from '../formats/semantic/unit-code';
 import { DocumentFieldDescriptor } from './types';
 
@@ -13,6 +14,16 @@ export interface DocumentLineOptions {
   /** Per-type wording, merged onto the shared field of the same key. */
   overrides?: Record<string, Partial<DocumentFieldDescriptor>>;
 }
+
+/**
+ * The currency choices of every document type's currency field: the existing `Currency` enum (used
+ * everywhere else money is entered, e.g. clients/expenses), reused, not reinvented. It carries no
+ * rate or rule, only the closed list of codes. One shared array: a caller that needs to change the
+ * options of one field works on a clone (country-fields/apply-overlay.ts).
+ */
+export const CURRENCY_OPTIONS: NonNullable<DocumentFieldDescriptor['options']> = Object.values(Currency).map(
+  (code) => ({ value: code, label: code }),
+);
 
 export const DOCUMENT_LINE_PREFILL: NonNullable<DocumentFieldDescriptor['prefillFrom']> = {
   entity: 'article',

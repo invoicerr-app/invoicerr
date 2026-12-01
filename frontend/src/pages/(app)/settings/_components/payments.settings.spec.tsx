@@ -11,19 +11,7 @@ vi.mock("@/hooks/queries", () => ({
 }))
 
 import PaymentsSettings from "@/pages/(app)/settings/_components/payments.settings"
-
-/** Same fetch-boundary mocking convention as `danger.settings.spec.tsx`. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL, init?: RequestInit) => { status?: number; body: unknown }
 

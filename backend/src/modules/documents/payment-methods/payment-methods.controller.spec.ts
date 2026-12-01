@@ -34,7 +34,7 @@ import { AuthGuard } from '@/guards/auth.guard';
 import { RolesGuard } from '@/guards/roles.guard';
 import { auth } from '@/lib/auth';
 import prisma from '@/prisma/prisma.service';
-import { generateApiKey, hashApiKey } from '@/utils/api-key';
+import { apiKeyDisplayPrefix, generateApiKey, hashApiKey } from '@/utils/api-key';
 
 import { CompanyRole } from '../../../../prisma/generated/prisma/client';
 import { PaymentMethodsController } from './payment-methods.controller';
@@ -55,7 +55,7 @@ describe('PaymentMethodsController — authorization', () => {
     await prisma.apiKey.create({
       data: {
         name: 'Payment methods authorization key',
-        keyPrefix: rawKey.slice(0, 12),
+        keyPrefix: apiKeyDisplayPrefix(rawKey),
         keyHash: hashApiKey(rawKey),
         userId,
         companyId,

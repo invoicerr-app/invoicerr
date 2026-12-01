@@ -23,7 +23,7 @@ import { ExtractedInvoiceProposal, ExtractorNotReadyError, ReceivedDocumentExtra
  *  not a structurally valid PDF at all — see this file's own header: this fake never parses PDF
  *  structure, only scans raw bytes, exactly like `extraction.ts`'s own regex-based XML reading never
  *  depends on a full XML parser either). */
-export const FAKE_OCR_MARKER = '__INVOICERR_FAKE_OCR_MARKER__';
+const FAKE_OCR_MARKER = '__INVOICERR_FAKE_OCR_MARKER__';
 
 const FAKE_PROPOSAL: ExtractedInvoiceProposal = {
   fields: {

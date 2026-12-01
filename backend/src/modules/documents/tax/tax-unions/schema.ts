@@ -89,7 +89,7 @@ export interface TaxUnionsFile {
   countries: TaxUnionCountryFact[];
 }
 
-export class InvalidTaxUnionsFileError extends Error {}
+class InvalidTaxUnionsFileError extends Error {}
 
 function assertValidProvenanceEntry(provenance: TaxUnionProvenance, aspect: string, context: string): void {
   const p = provenance as { kind?: unknown } | null | undefined;

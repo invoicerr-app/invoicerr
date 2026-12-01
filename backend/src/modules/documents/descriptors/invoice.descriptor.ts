@@ -1,12 +1,8 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
 import { BUILT_IN_PAYMENT_METHODS } from '../payment-methods/built-in';
 import { transitionsAvailableWhen } from './lifecycle';
 import { standardDocumentEmailTranslations } from './standard-email-translations';
 import { DocumentActionTransition, DocumentFieldDescriptor, DocumentTypeDescriptor } from './types';
-import { DOCUMENT_LINE_PREFILL, documentLineFields } from './document-lines';
-
-/** Same reused, un-invented list as the quote's — see quote.descriptor.ts. */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
+import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
 
 /**
  * "record-payment"'s own `method` options — generated from `payment-methods/built-in.ts`'s own list,

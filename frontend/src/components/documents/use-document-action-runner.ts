@@ -8,23 +8,16 @@ import { actionLocksDocument } from "@/components/documents/action-presentation"
 import type { DocumentActionDescriptor, DocumentInstance } from "@/components/documents/types"
 import { countryName, currencyName } from "@/lib/display-names"
 import {
-  INVOICE_IDENTIFIERS_MISSING_CODE,
   type InvoiceIdentifiersMissingParams,
   invoiceIdentifiersMissingNotice,
 } from "@/components/documents/invoice-identifiers-missing"
 import { useResolveActionParamsDefaults, useRunDocumentAction } from "@/hooks/queries"
 import { ApiError, apiErrorCode, apiErrorMessage } from "@/hooks/use-api-query"
-
-/** Server-side code `domestic-currency-issuance.ts`'s own `DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE`
- *  names a 400 with, mirrored by hand, the same "no shared package between the four projects"
- *  convention `billing.settings.tsx`'s own local codes already follow. #566 review: the raw catalog
- *  quote and the bare country code must never reach the toast (#554, #563) - only this translated,
- *  parameterized copy may. */
-const DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE = "DOMESTIC_INVOICE_CURRENCY_MISMATCH"
-
-/** Server-side code `client-issuance-readiness.ts`'s own `CLIENT_INCOMPLETE_CODE` names a 400 with,
- *  mirrored by hand like the code above. */
-const CLIENT_INCOMPLETE_CODE = "CLIENT_INCOMPLETE"
+import {
+  CLIENT_INCOMPLETE_CODE,
+  DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE,
+  INVOICE_IDENTIFIERS_MISSING_CODE,
+} from "@/lib/api-error-codes"
 
 interface ClientIncompleteParams {
   clientId?: string

@@ -53,7 +53,8 @@
  * already carry. `getInvoice()` below is the read side such a poller would build on; nothing calls it
  * in production today, and it is kept rather than trimmed for exactly that reason.
  */
-import { backoffDelayMs, sleep } from '@/modules/documents/transports/http-retry';
+import { sleep } from '@/lib/sleep';
+import { backoffDelayMs } from '@/modules/documents/transports/http-retry';
 
 /** LIVE-confirmed: the two are different HOSTS, not a request parameter - see this file's header. */
 export type AcubeEnvironment = 'sandbox' | 'production';

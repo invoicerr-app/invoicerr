@@ -347,7 +347,7 @@ export function formDriftsFrom(file: CountryIdentifierRequirementsFile): string[
   return [...drifts];
 }
 
-export class IdentifierFormDriftError extends Error {}
+class IdentifierFormDriftError extends Error {}
 
 /** A party saved without a scheme its invoices always require would be refused only at Validate. */
 export function assertFormRequiresInvoiceIdentifiers(

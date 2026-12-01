@@ -2,6 +2,7 @@ import { RequiresScope } from '@/utils/scope-check';
 import { Controller, Get, Post, Delete, Body, Param, Query, BadRequestException } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { STRICT_ANON_THROTTLE } from '@/lib/throttle-presets';
 import { InvitationsService } from './invitations.service';
 import { CanRegisterResponseDto } from './dto/can-register.dto';
 import { ActiveCompany } from '@/decorators/active-company.decorator';
@@ -50,7 +51,7 @@ export class InvitationsController {
   // even though the underlying fact (nobody has registered yet) is inherent to the "first user claims
   // the instance" model and not something this route itself introduces (the identical answer is one
   // signup attempt away regardless).
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: STRICT_ANON_THROTTLE })
   @ApiOperation({
     summary: 'Check if this is the first user',
     description: 'Returns whether any user has been registered yet (public).',

@@ -1,10 +1,6 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
 import { transitionsAvailableWhen } from './lifecycle';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
-import { DOCUMENT_LINE_PREFILL, documentLineFields } from './document-lines';
-
-/** Same reused, un-invented list as the quote's and the invoice's — see quote.descriptor.ts. */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
+import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
 
 /**
  * The credit note document type — the THIRD type written entirely as data, on the model of

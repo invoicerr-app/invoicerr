@@ -1,5 +1,7 @@
 import { toast } from "sonner"
 
+import { COMPANY_BLOCKED_CODE } from "@/lib/api-error-codes"
+
 export type MutationResult<T> = {
   trigger: (body?: any) => Promise<T | null>
   data: T | null
@@ -11,13 +13,6 @@ export type MutationResult<T> = {
    *  `errorMessage` below, same as before this field existed. */
   lastError?: { current: (Error & { code?: string }) | null }
 }
-
-/** Mirrors `backend/src/modules/billing/write-gate.ts`'s own exported `COMPANY_BLOCKED` constant by
- *  name — the four projects in this repo (CLAUDE.md) share no package, so this is the one place the
- *  frontend has to name it by hand, same as any OTHER named backend error code a caller ever branches
- *  on (`TRIAL_SEND_BLOCKED`/`SUBSCRIPTION_SEND_BLOCKED` would need the same treatment if a caller ever
- *  needed to tell them apart from a generic failure). */
-const COMPANY_BLOCKED_CODE = "COMPANY_BLOCKED"
 
 /**
  * Wraps a `usePost`/`usePut`/`usePatch`/`useDelete` result so that failed

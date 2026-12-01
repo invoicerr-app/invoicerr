@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { apiErrorCode, apiErrorMessage } from "@/hooks/use-api-query"
 import { useAcceptCompanyTransfer, useReceivedTransfers, type OwnershipTransferView } from "@/hooks/queries"
+import { LEGAL_ACCEPTANCE_REQUIRED_CODE } from "@/lib/api-error-codes"
 import { authClient } from "@/lib/auth"
 import {
   SettingsIconDisc,
@@ -19,13 +20,6 @@ import {
   SettingsListSkeleton,
   SettingsSection,
 } from "@/components/settings-section"
-
-/** Mirrors `backend/src/lib/legal-signup-policy.ts#LEGAL_ACCEPTANCE_REQUIRED_CODE` by name — the four
- *  projects in this repo share no package (CLAUDE.md), so this is the one place the frontend has to
- *  name it by hand, the same `use-mutation-with-toast.ts#COMPANY_BLOCKED_CODE` treatment any named
- *  backend error code gets. Refused by the GLOBAL `LegalAcceptanceGuard` (hosted-billing mode only)
- *  before `POST /account/transfers/:id/accept` ever runs — see that endpoint's own backend header. */
-const LEGAL_ACCEPTANCE_REQUIRED_CODE = "LEGAL_ACCEPTANCE_REQUIRED"
 
 function statusBadgeVariant(
   status: OwnershipTransferView["status"],

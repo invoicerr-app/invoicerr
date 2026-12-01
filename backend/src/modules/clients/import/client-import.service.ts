@@ -11,7 +11,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
+import { guessCountryCode, vatIsoOf } from '@/utils/country-name-to-iso';
 
 import { Currency, WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { resolveRequiredIdentifiers } from '../../documents/country-identifiers/country-identifiers';
@@ -439,7 +439,7 @@ export class ClientImportService {
         where: { clientId: client.id, scheme: 'VAT', validationStatus: null },
       });
       if (vatIdentifier && client.countryCode) {
-        const iso = guessCountryCode(client.countryCode) ?? client.countryCode.toUpperCase();
+        const iso = vatIsoOf(client.countryCode);
         try {
           const result = await this.vatValidationClient.validate(iso, vatIdentifier.value);
           await prisma.partyIdentifier.update({

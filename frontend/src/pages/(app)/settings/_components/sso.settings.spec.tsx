@@ -6,20 +6,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 import { toast } from "sonner"
 
 import SsoSettings from "@/pages/(app)/settings/_components/sso.settings"
-
-/** Same fetch-boundary mocking convention as `danger.settings.spec.tsx` — `useGet` (`@/hooks/use-fetch`)
- *  goes through the same global `fetch`. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL, init?: RequestInit) => { status?: number; body: unknown }
 

@@ -14,7 +14,7 @@ export interface PriceSlot {
 }
 
 const GRIDS: readonly PriceGrid[] = ['standard', 'founder'];
-export const BILLING_INTERVALS: readonly BillingInterval[] = ['monthly', 'yearly'];
+const BILLING_INTERVALS: readonly BillingInterval[] = ['monthly', 'yearly'];
 
 export function isBillingInterval(value: string): value is BillingInterval {
   return (BILLING_INTERVALS as readonly string[]).includes(value);

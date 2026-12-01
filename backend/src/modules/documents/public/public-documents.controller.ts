@@ -16,6 +16,7 @@
 import { Controller, Get, NotFoundException, Param, Res } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { STRICT_ANON_THROTTLE } from '@/lib/throttle-presets';
 import { Response } from 'express';
 
 import { Public } from '@thallesp/nestjs-better-auth';
@@ -54,7 +55,7 @@ export class PublicDocumentsController {
    */
   @Public()
   @Get(':token/pdf')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: STRICT_ANON_THROTTLE })
   @ApiOperation({
     summary: 'Download a shared document PDF — no session required',
     description:

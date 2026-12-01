@@ -11,6 +11,7 @@ import * as useFetchModule from "@/hooks/use-fetch"
 import DocumentTypePage from "@/pages/(app)/documents/[typeId]/index"
 import DocumentDetailPage from "@/pages/(app)/documents/[typeId]/[id]"
 import NewDocumentPage from "@/pages/(app)/documents/[typeId]/new"
+import { jsonResponse } from "@/test/json-response"
 
 /**
  * Journey coverage, not line coverage: five NAMED tests, one
@@ -52,18 +53,6 @@ function sseResult(data: useFetchModule.useSseResult["data"]): useFetchModule.us
 function SseHost() {
   useDocumentEventsSse()
   return null
-}
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
 }
 
 type FetchHandler = (url: URL, init?: RequestInit) => unknown

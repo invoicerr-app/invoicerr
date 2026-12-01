@@ -43,7 +43,7 @@ import { DocumentsController } from '@/modules/documents/documents.controller';
 import { ProjectsController } from '@/modules/time-tracking/projects.controller';
 import { TimeEntriesController } from '@/modules/time-tracking/time-entries.controller';
 import prisma from '@/prisma/prisma.service';
-import { generateApiKey, hashApiKey } from '@/utils/api-key';
+import { apiKeyDisplayPrefix, generateApiKey, hashApiKey } from '@/utils/api-key';
 
 import { CompanyRole } from '../../prisma/generated/prisma/client';
 
@@ -56,7 +56,7 @@ describe('AuthGuard — the time-tracking scopes gate time tracking and nothing 
     await prisma.apiKey.create({
       data: {
         name: 'Time tracking scope key',
-        keyPrefix: rawKey.slice(0, 12),
+        keyPrefix: apiKeyDisplayPrefix(rawKey),
         keyHash: hashApiKey(rawKey),
         userId,
         companyId,

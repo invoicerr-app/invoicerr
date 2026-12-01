@@ -37,7 +37,7 @@ export const VAT_REVERSE_CHARGE_MENTION =
 
 const rawMode = (env: NodeJS.ProcessEnv): string => (env.BILLING_VAT ?? '').trim().toLowerCase();
 
-export function findBillingVatProblems(env: NodeJS.ProcessEnv = process.env): string[] {
+function findBillingVatProblems(env: NodeJS.ProcessEnv = process.env): string[] {
   const mode = rawMode(env);
   return mode === '' || VAT_MODES.has(mode)
     ? []

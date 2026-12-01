@@ -32,6 +32,13 @@ export function getEnvVariable(key: string): string | undefined {
   return runtime?.[key] || (import.meta.env as unknown as Record<string, string | undefined>)[key]
 }
 
+/** The backend origin for the few raw `fetch` calls made before a session exists (sign-in's SSO lookup,
+ *  the health ping), read at runtime; "" means same origin. Not `use-fetch.ts#apiUrl`, which reads the
+ *  build-time value on purpose. */
+export function runtimeBackendUrl(): string {
+  return getEnvVariable("VITE_BACKEND_URL") || ""
+}
+
 /**
  * The instance-wide OIDC provider id, or undefined when this instance registered none.
  *

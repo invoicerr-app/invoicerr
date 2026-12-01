@@ -123,7 +123,7 @@ function placeholderKey(placeholder: CompanyLawPlaceholder): string {
   return `identifier:${placeholder.scheme}`;
 }
 
-export class InvalidCompanyLawSectionError extends Error {}
+class InvalidCompanyLawSectionError extends Error {}
 
 function assertValidProvenance(mention: CompanyLawMention, fail: Fail): void {
   const provenance = mention.provenance as

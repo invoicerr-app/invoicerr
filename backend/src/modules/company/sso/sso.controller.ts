@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { STRICT_ANON_THROTTLE } from '@/lib/throttle-presets';
 
 import { ActiveCompany } from '@/decorators/active-company.decorator';
 import { Roles } from '@/decorators/roles.decorator';
@@ -194,7 +195,7 @@ export class SsoController {
   @RequiresScope('company:write')
   @HttpCode(200)
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: STRICT_ANON_THROTTLE })
   @ApiOperation({ summary: 'Verify a claimed domain via its DNS TXT record' })
   @ApiParam({ name: 'id', type: String, description: 'Domain claim ID' })
   @ApiResponse({ status: 200, description: 'Domain verified' })

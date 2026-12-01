@@ -18,7 +18,7 @@ import { TotpCodeInput } from "@/components/totp-code-input"
 import { authClient } from "@/lib/auth"
 import { copyToClipboard } from "@/lib/clipboard"
 import { hasSignedOutInThisTab } from "@/lib/sign-out"
-import { envOidcProviderId, getEnvVariable, isOidcOnly } from "@/lib/runtime-config"
+import { envOidcProviderId, isOidcOnly, runtimeBackendUrl } from "@/lib/runtime-config"
 import { useBackendHealth } from "@/hooks/use-backend-health"
 import { type DemoInstanceView, useDemoMode, useRegistrationStatus } from "@/hooks/queries"
 
@@ -142,7 +142,7 @@ export default function LoginPage() {
       return
     }
     try {
-      const backendUrl = getEnvVariable("VITE_BACKEND_URL") || ""
+      const backendUrl = runtimeBackendUrl()
       const response = await fetch(`${backendUrl}/api/sso/lookup?email=${encodeURIComponent(email)}`)
       // 204 means "no provider for this address" — the ordinary answer, not a failure. Any other
       // non-OK response is not worth surfacing on a sign-in page either: password sign-in still works.

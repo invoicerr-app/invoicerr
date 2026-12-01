@@ -13,22 +13,7 @@ vi.mock("@/lib/after-company-gone", () => ({ afterCompanyGone: vi.fn() }))
 import { afterCompanyGone } from "@/lib/after-company-gone"
 
 import DangerZoneSettings from "@/pages/(app)/settings/_components/danger.settings"
-
-/** Same fetch-boundary mocking convention as `client-upsert.spec.tsx` — the hooks under test here
- *  (`usePost`/`useGet`, `@/hooks/use-fetch`) go through the SAME global `fetch`, so intercepting it
- *  (rather than the hooks themselves) is what actually proves where the OTP travels on the wire and
- *  what the preflight read returns. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL, init?: RequestInit) => { status?: number; body: unknown }
 
