@@ -7,6 +7,7 @@ import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/docu
 import { PageHeaderProvider } from "@/components/page-header-provider"
 
 import DocumentDetailPage from "@/pages/(app)/documents/[typeId]/[id]"
+import { jsonResponse } from "@/test/json-response"
 
 /**
  * Issue #858 review (one blocking finding): in demo mode the "send" refusal was only passed to a
@@ -21,18 +22,6 @@ vi.mock("@/hooks/queries", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/hooks/queries")>()
   return { ...actual, useDemoMode: () => ({ demoMode: true, demo: null, isLoading: false }) }
 })
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
 
 const descriptor: DocumentTypeDescriptor = {
   id: "invoice",

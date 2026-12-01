@@ -4,20 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router"
 import { describe, expect, it, vi } from "vitest"
 
 import LegalDocumentPage from "./[slug]"
-
-/** Same fetch-boundary mocking convention as `_accept.spec.tsx` (see that file's own header). Named
- *  with a leading underscore so generouted's route scanner leaves it alone. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL) => unknown
 

@@ -6,21 +6,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.f
 import { toast } from "sonner"
 
 import TransferCompanySection from "./transfer-company.section"
-
-/** Same fetch-boundary mocking convention as `danger.settings.spec.tsx` — the hooks under test here
- *  go through the SAME global `fetch`, so intercepting it (rather than the hooks themselves) is what
- *  actually proves the OTP travels in the body and the request shape reaching the backend. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL, init?: RequestInit) => { status?: number; body: unknown }
 
