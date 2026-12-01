@@ -15,17 +15,19 @@ infrastructure sous la licence figurant dans le fichier `LICENSE` à la racine d
 
 ## 1. Éditeur
 
-- **Roméo Chevrier**, entrepreneur individuel (micro-entreprise) de droit français.
-- Immatriculé sous le numéro **SIREN 982 187 676 (SIRET 982 187 676 00019)**.
-- Adresse enregistrée : **4 rue du Puits, 26120 Montélier, France**.
+- **INVOICERR**, société par actions simplifiée (**SAS**) de droit français au capital de **100 euros**.
+- Immatriculée au registre du commerce et des sociétés de Lyon sous le numéro **133 235 085**
+  (**RCS Lyon 133 235 085**).
+- Siège social : **63 avenue Jules Guesde, 69200 Vénissieux, France**.
+- Représentée par son président, **Roméo Chevrier**.
 - Contact : **contact@invoicerr.app**.
-- TVA : **TVA non applicable — franchise en base, art. 293 B du Code général des impôts (CGI)** ; voir
-  Conditions Générales d'Utilisation, Section 1.1, pour la même déclaration.
+- Numéro de TVA intracommunautaire : **FR83133235085**. INVOICERR est assujettie à la TVA française
+  selon le régime réel.
 
 ## 2. Directeur de la Publication
 
-**Roméo Chevrier**, en sa qualité d'entrepreneur individuel éditant et exploitant le Service, est le
-directeur de la publication au sens de l'article 6-III de la LCEN.
+**Roméo Chevrier**, président d'INVOICERR, est le directeur de la publication au sens de
+l'article 6-III de la LCEN.
 
 ## 3. Hébergeurs
 
@@ -44,7 +46,7 @@ avant son passage en production et, pendant le programme bêta, utilisé par les
 programme — est hébergé par le Prestataire lui-même, sur une infrastructure qu'il exploite, en France :
 **Roméo Chevrier**, entrepreneur individuel (micro-entreprise) de droit français, immatriculé sous le
 numéro **SIREN 982 187 676 (SIRET 982 187 676 00019)**, adresse enregistrée **4 rue du Puits,
-26120 Montélier, France** — la même identité que celle indiquée à la Section 1. Aucun tiers n'héberge
+26120 Montélier, France**. Aucun tiers n'héberge
 cet environnement. Pendant le programme bêta, les données des participants au programme — y compris de
 véritables factures et d'autres données commerciales réelles — résident sur cet environnement, et non
 sur l'infrastructure de production de Scaleway ; voir la
