@@ -18,6 +18,7 @@ vi.mock('better-auth/node', () => ({
 import { WebhooksController } from './webhooks.controller';
 import { WebhooksService } from './webhooks.service';
 import { WebhookDispatcherService } from './webhook-dispatcher.service';
+import { logger } from '@/logger/logger.service';
 
 describe('WebhooksController — never forwards a secret into the dispatch payload', () => {
   let webhooksService: { create: Mock; update: Mock; remove: Mock };
@@ -64,5 +65,44 @@ describe('WebhooksController — never forwards a secret into the dispatch paylo
 
     const dispatchedPayload = dispatcher.dispatch.mock.calls[0][1];
     expect(dispatchedPayload.webhook.secret).toBeUndefined();
+  });
+});
+
+describe('WebhooksController - a failed lifecycle dispatch', () => {
+  // The three routes used to log a failed dispatch through Nest's Logger (stdout only), while every
+  // other webhook call site goes through dispatchWebhookSafely, which records it in the app's logs.
+  it.each([
+    ['create', 'WEBHOOK_CREATED'],
+    ['update', 'WEBHOOK_UPDATED'],
+    ['remove', 'WEBHOOK_DELETED'],
+  ] as const)('%s: still succeeds and logs %s in the app logs', async (route, event) => {
+    const webhooksService = {
+      create: vi.fn(),
+      update: vi.fn(),
+      remove: vi.fn(),
+    };
+    const failure = new Error('dispatch down');
+    const dispatcher = { dispatch: vi.fn().mockRejectedValue(failure) };
+    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+    const webhook = { id: 'wh-1', url: 'https://example.com/hook', secret: 'plain-secret' };
+    webhooksService[route].mockResolvedValue({ webhook, company: { id: 'company-1' } });
+    const controller = new WebhooksController(
+      webhooksService as unknown as WebhooksService,
+      dispatcher as unknown as WebhookDispatcherService,
+    );
+
+    const result =
+      route === 'create'
+        ? await controller.create('company-1', {})
+        : route === 'update'
+          ? await controller.update('company-1', 'wh-1', {})
+          : await controller.remove('company-1', 'wh-1');
+
+    expect(result.success).toBe(true);
+    expect(errorSpy).toHaveBeenCalledWith(`Failed to dispatch ${event} webhook`, {
+      category: 'webhook-dispatcher',
+      details: { error: failure },
+    });
+    errorSpy.mockRestore();
   });
 });
