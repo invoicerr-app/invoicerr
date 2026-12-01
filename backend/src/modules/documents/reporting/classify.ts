@@ -19,7 +19,7 @@
  */
 import { PartyType } from '../country-identifiers/schema';
 import { ReportingObligation } from './obligation-v2';
-import { ReportingObligationFact, ReportingScopeEntry } from './schema';
+import { ReportingScopeEntry } from './schema';
 
 export type LineNature = 'goods' | 'service';
 
@@ -231,11 +231,7 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
   return { status: 'in', scope: entry };
 }
 
-/**
- * What the classifier reads of an obligation, whichever shape it comes from: the legacy fact and the
- * v2 obligation (issue #767) both reduce to this, so there is one decision procedure and never two
- * that could drift apart.
- */
+/** What the classifier reads of an obligation. */
 interface ClassifiableRule {
   scope?: ReportingScopeEntry[];
   windows?: { from: string; until?: string; companyProfile?: Record<string, string[]> }[];
@@ -243,33 +239,9 @@ interface ClassifiableRule {
 }
 
 /**
- * The legacy entry point. Returns the FIRST matching scope entry (file order), the same "first match
- * wins, never merged" convention `channel-policy/mandate.ts` already holds.
- *
- * `applicableFrom` is deliberately not read here, exactly as before v2: no shipped fact carries one,
- * and `upgradeLegacyFacts` turns it into an applicability window that `classifyObligation` does judge.
- */
-export function classifyDeclaration(
-  fact: ReportingObligationFact,
-  operation: DeclarationOperation | undefined,
-): DeclarationVerdict {
-  return classifyRule(
-    {
-      scope: fact.scope,
-      windows: fact.applicability?.map((window) => ({
-        from: window.from.date,
-        companyProfile: window.when?.companyProfile,
-      })),
-    },
-    operation,
-  );
-}
-
-/**
- * The v2 entry point (issue #767): the same verdict `classifyDeclaration` gives the legacy fact an
- * obligation was upgraded from (`classify.spec.ts` pins it on every shipped fact), plus what only v2
- * can say: a window's `until` day and the obligation's own `sellerConditions`. It does not look at the
- * obligation's `trigger` or channels: choosing which obligations a trigger asks about is the caller's job.
+ * Whether an obligation covers this operation: its transaction scope, its applicability windows
+ * (with their `until` day) and its own `sellerConditions`. It does not look at the obligation's
+ * `trigger` or channels: choosing which obligations a trigger asks about is the caller's job.
  */
 export function classifyObligation(
   obligation: ReportingObligation,
@@ -302,9 +274,8 @@ function classifyRule(
   rule: ClassifiableRule,
   operation: DeclarationOperation | undefined,
 ): DeclarationVerdict {
-  // The legacy shape  -  one unscoped, provider-discharged fact that covers every document of its type
-  // (Portugal today)  -  needs no operation facts at all. Short-circuited first so that path never
-  // reads the database and its behaviour stays byte-for-byte what it was before the classifier.
+  // An unscoped obligation with no window and no seller condition (Portugal's) covers every document of
+  // its types and needs no operation facts at all, so that path never reads the database.
   if (!rule.scope && !rule.windows && !rule.sellerConditions) {
     return { status: 'in', scope: 'all' };
   }
@@ -337,8 +308,8 @@ function classifyRule(
     scope = matched;
   }
 
-  // v2 only (no legacy fact has one): a condition on the seller that holds for the whole obligation,
-  // judged after the scope for the same reason as the windows below.
+  // A condition on the seller that holds for the whole obligation, judged after the scope for the same
+  // reason as the windows below.
   if (rule.sellerConditions) {
     const matched = matchesProfileCondition(rule.sellerConditions, operation.companyProfile ?? {});
     if (matched.missing) {
@@ -388,7 +359,7 @@ function classifyRule(
         reason: `This obligation starts on ${matchingWindow.from} for this company.`,
       };
     }
-    // `until` is exclusive (`obligation-v2.ts`), the same convention as every dated window in v2.
+    // `until` is exclusive (`obligation-v2.ts`), the same convention as every dated window there.
     if (matchingWindow.until !== undefined && operation.documentIssueDate >= matchingWindow.until) {
       return {
         status: 'out',

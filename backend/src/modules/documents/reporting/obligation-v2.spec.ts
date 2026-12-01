@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { LEGACY_REPORTING_FILES } from './__fixtures__/legacy-reporting-files';
 import { ALL_REPORTING_OBLIGATION_FILES } from './data/all';
 import {
   assertValidReportingObligation,
   assertValidReportingObligationFileV2,
   CountryReportingObligationFileV2,
   InvalidReportingObligationError,
-  LegacyReportingUpgradeError,
   ReportingObligation,
-  upgradeLegacyFacts,
 } from './obligation-v2';
 import { InvalidReportingObligationProvenanceError } from './schema';
 
@@ -91,6 +88,21 @@ describe('v2 reporting obligation validator', () => {
       'an unknown buyer establishment',
       (o) => (o.scope.transactions = [{ transactions: 'b2c', buyerEstablishment: 'abroad' }]),
       /unknown "scope\.buyerEstablishment"/,
+    ],
+    [
+      'an empty buyer type list',
+      (o) => (o.scope.transactions = [{ transactions: 'b2c', buyerType: [] }]),
+      /empty "scope\.buyerType"/,
+    ],
+    [
+      'an unknown buyer type',
+      (o) => (o.scope.transactions = [{ transactions: 'b2c', buyerType: ['ROBOT'] }]),
+      /unknown "scope\.buyerType" party type "ROBOT"/,
+    ],
+    [
+      'a non-boolean VAT-on-collection condition',
+      (o) => (o.scope.transactions = [{ transactions: 'payments', vatOnCollection: 'yes' }]),
+      /non-boolean "scope\.vatOnCollection"/,
     ],
     [
       'a non-boolean exempt-operation exclusion',
@@ -235,7 +247,7 @@ describe('v2 reporting obligation validator', () => {
     } catch (error) {
       thrown = error;
     }
-    // Provenance and scope-entry rules are shared with the legacy validator and keep its error class.
+    // Provenance and scope-entry rules live in `schema.ts` and throw its error class.
     expect(thrown).toBeInstanceOf(Error);
     expect([InvalidReportingObligationError, InvalidReportingObligationProvenanceError]).toContain(
       (thrown as Error).constructor,
@@ -258,156 +270,63 @@ describe('v2 reporting obligation validator', () => {
   });
 });
 
-describe('upgradeLegacyFacts', () => {
-  // The legacy facts as they last shipped, frozen when #768 rewrote the country files in v2.
-  const byCountry = Object.fromEntries(LEGACY_REPORTING_FILES.map((f) => [f.countryCode, f]));
+describe('the shipped reporting files', () => {
+  const shipped = Object.fromEntries(ALL_REPORTING_OBLIGATION_FILES.map((f) => [f.countryCode, f]));
 
-  it('upgrades every formerly shipped legacy file into a valid v2 file', () => {
-    expect(LEGACY_REPORTING_FILES.length).toBeGreaterThan(0);
-    for (const file of LEGACY_REPORTING_FILES) {
-      const upgraded = upgradeLegacyFacts(file);
-      expect(upgraded.countryCode).toBe(file.countryCode);
-      expect(upgraded.obligations).toHaveLength(file.facts.length);
-    }
-  });
-
-  it('keeps every Portuguese fact as a per-document obligation sent through its provider', () => {
-    const upgraded = upgradeLegacyFacts(byCountry.PT);
-    expect(upgraded.obligations.map((o) => [o.id, o.kind, o.trigger, o.scope, o.channels])).toEqual([
+  it('Portugal declares every invoice and credit note through its provider once issued, by the 5th of next month', () => {
+    expect(
+      shipped.PT.obligations.map((o) => [o.id, o.kind, o.trigger, o.scope, o.channels, o.timing]),
+    ).toEqual([
       [
         'pt-at:invoice',
         'data',
-        'sent',
+        'issued',
         { documentTypes: ['invoice'] },
         [{ dischargedBy: 'provider', id: 'pt-at', unit: 'document' }],
+        { deadline: { monthsAfterTrigger: 1, dayOfMonth: 5 } },
       ],
       [
         'pt-at:credit-note',
         'data',
-        'sent',
+        'issued',
         { documentTypes: ['credit-note'] },
         [{ dischargedBy: 'provider', id: 'pt-at', unit: 'document' }],
+        { deadline: { monthsAfterTrigger: 1, dayOfMonth: 5 } },
       ],
     ]);
-    expect(upgraded.obligations.every((o) => o.authority.countryCode === 'PT')).toBe(true);
+    expect(shipped.PT.obligations.every((o) => o.authority.countryCode === 'PT')).toBe(true);
+    expect(shipped.PT.obligations.every((o) => o.timingNote?.includes('DL 198/2012, art. 3'))).toBe(true);
   });
 
-  it('keeps the French transport fact, the B2C fact and the payment fact apart, with their windows', () => {
-    const legacy = byCountry.FR;
-    const upgraded = upgradeLegacyFacts(legacy);
-    expect(upgraded.obligations.map((o) => [o.id, o.trigger, o.channels[0].dischargedBy])).toEqual([
+  it('France keeps the transport obligation, the B2C obligation and the payment obligation apart', () => {
+    expect(shipped.FR.obligations.map((o) => [o.id, o.trigger, o.channels[0].dischargedBy])).toEqual([
       ['pdp:invoice:b2b-domestic', 'sent', 'transport'],
       ['fr-pa:invoice:b2c', 'sent', 'provider'],
       ['fr-pa:invoice:payments', 'payment', 'provider'],
     ]);
     // One accredited platform behind both registry ids: the transport channel names it.
-    expect(upgraded.obligations.map((o) => o.channels[0].platformId)).toEqual([
+    expect(shipped.FR.obligations.map((o) => o.channels[0].platformId)).toEqual([
       'fr-pa',
       undefined,
       undefined,
     ]);
-    legacy.facts.forEach((fact, index) => {
-      const obligation = upgraded.obligations[index];
-      expect(obligation.scope.transactions).toEqual(fact.scope);
-      expect(obligation.legalBasis.provenance).toBe(fact.provenance);
-      expect(obligation.notes).toBe(fact.notes);
-      expect(obligation.timingNote).toBe(fact.periodicity);
-      expect(obligation.applicability?.map((w) => [w.from, w.when?.companyProfile])).toEqual(
-        fact.applicability?.map((w) => [w.from.date, w.when?.companyProfile]),
-      );
-    });
-  });
-
-  // Issue #768 rewrote the country files through this very upgrade. The only hand edit is Portugal's
-  // trigger: the AT communication is due once the document is issued, not when it is sent, so both
-  // its obligations moved to "issued" with a timing note saying so; the remainder of #768 then gave
-  // them the deadline that note states (the 5th of the following month, `periods.ts`). Issue #761 then
-  // edited France by hand twice: both accredited-platform facts exclude exempt operations, and the
-  // payment timing note names every réel regime. Anything else drifting fails here.
-  it('the shipped v2 files are the upgrade of the legacy facts, but for the PT and FR hand edits', () => {
-    const shipped = Object.fromEntries(ALL_REPORTING_OBLIGATION_FILES.map((f) => [f.countryCode, f]));
-    const upgradedFr = upgradeLegacyFacts(byCountry.FR);
-    const frEdits = shipped.FR.obligations.map((o) => [
-      o.id,
-      o.scope.transactions?.map((entry) => entry.excludesExemptOperations),
-    ]);
-    expect(frEdits).toEqual([
+    expect(
+      shipped.FR.obligations.map((o) => [
+        o.id,
+        o.scope.transactions?.map((entry) => entry.excludesExemptOperations),
+      ]),
+    ).toEqual([
       ['pdp:invoice:b2b-domestic', [undefined]],
       ['fr-pa:invoice:b2c', [true]],
       ['fr-pa:invoice:payments', [true]],
     ]);
     const payments = shipped.FR.obligations.find((o) => o.id === 'fr-pa:invoice:payments');
     expect(payments?.timingNote).toMatch(/^One payment declaration per month under every réel regime/);
-    expect(
-      shipped.FR.obligations.map(({ timingNote, scope, ...rest }) => ({
-        ...rest,
-        scope: {
-          ...scope,
-          transactions: scope.transactions?.map(({ excludesExemptOperations, ...entry }) => entry),
-        },
-        timingNote: rest.id === 'fr-pa:invoice:payments' ? undefined : timingNote,
-      })),
-    ).toEqual(
-      upgradedFr.obligations.map((o) => ({
-        ...o,
-        timingNote: o.id === 'fr-pa:invoice:payments' ? undefined : o.timingNote,
-      })),
-    );
-    const upgradedPt = upgradeLegacyFacts(byCountry.PT);
-    expect(shipped.PT.obligations.map((o) => [o.trigger, o.timingNote, o.timing])).toEqual(
-      upgradedPt.obligations.map(() => [
-        'issued',
-        expect.stringContaining('DL 198/2012, art. 3'),
-        { deadline: { monthsAfterTrigger: 1, dayOfMonth: 5 } },
-      ]),
-    );
-    expect(shipped.PT.obligations.map(({ trigger, timingNote, timing, ...rest }) => rest)).toEqual(
-      upgradedPt.obligations.map(({ trigger, timingNote, timing, ...rest }) => rest),
-    );
-  });
-
-  it('carries a single applicableFrom over as an unconditioned window', () => {
-    const upgraded = upgradeLegacyFacts({
-      countryCode: 'PT',
-      facts: [
-        {
-          providerId: 'pt-at',
-          appliesTo: 'invoice',
-          dischargedBy: 'provider',
-          applicableFrom: { date: '2013-01-01', provenance: legal },
-          provenance: legal,
-        },
-      ],
-    });
-    expect(upgraded.obligations[0].applicability).toEqual([{ from: '2013-01-01', provenance: legal }]);
-  });
-
-  it('refuses a legacy fact that mixes payments with document categories', () => {
-    expect(() =>
-      upgradeLegacyFacts({
-        countryCode: 'FR',
-        facts: [
-          {
-            providerId: 'fr-pa',
-            appliesTo: 'invoice',
-            dischargedBy: 'provider',
-            scope: [{ transactions: 'b2c' }, { transactions: 'payments' }],
-            provenance: legal,
-          },
-        ],
-      }),
-    ).toThrow(LegacyReportingUpgradeError);
-  });
-
-  it('refuses two legacy facts that would upgrade to the same id', () => {
-    const fact = {
-      providerId: 'pt-at',
-      appliesTo: 'invoice' as const,
-      dischargedBy: 'provider' as const,
-      provenance: legal,
-    };
-    expect(() => upgradeLegacyFacts({ countryCode: 'PT', facts: [fact, fact] })).toThrow(
-      /"pt-at:invoice" is used twice/,
-    );
+    // Both accredited-platform obligations start on size-tiered dates read from the company profile.
+    for (const id of ['fr-pa:invoice:b2c', 'fr-pa:invoice:payments']) {
+      const windows = shipped.FR.obligations.find((o) => o.id === id)?.applicability ?? [];
+      expect(windows.length).toBeGreaterThan(0);
+      expect(windows.every((w) => w.when?.companyProfile)).toBe(true);
+    }
   });
 });

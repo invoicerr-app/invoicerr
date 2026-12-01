@@ -49,8 +49,10 @@ import { assertValidChannelPolicyFact } from '../../transports/channel-policy/sc
 import { assertValidRetentionRule } from '../../archive/retention/schema';
 import { assertValidMentionRule } from '../../mentions/schema';
 import { assertValidLocalizedMentions } from '../../tax/localized-mentions';
-import { assertValidReportingObligationFact } from '../../reporting/schema';
-import { assertValidReportingObligationFileV2, isV2ReportingSource } from '../../reporting/obligation-v2';
+import {
+  assertValidReportingObligationFileV2,
+  InvalidReportingObligationError,
+} from '../../reporting/obligation-v2';
 import { assertValidDomesticReverseChargeCategory } from '../../domestic-reverse-charge/schema';
 import { assertValidCountryFields } from '../../country-fields/schema';
 import { assertValidContentRequirementFact } from '../../content-requirements/schema';
@@ -286,14 +288,13 @@ function validateReportingSection(
 ): void {
   if (!reporting) return;
   assertSectionCountryCode(reporting, 'reporting', ctx);
-  if (isV2ReportingSource(reporting)) {
-    assertValidReportingObligationFileV2(reporting, `${filePath}#reporting`);
-    return;
+  if ('facts' in reporting) {
+    throw new InvalidReportingObligationError(
+      `${filePath}#reporting: "facts" is no longer a reporting shape - write each entry as an ` +
+        'obligation under "obligations" (see developer-guide/declarations.md).',
+    );
   }
-  // Legacy `facts`, still accepted until #769 removes the shape.
-  for (const fact of reporting.facts) {
-    assertValidReportingObligationFact(fact, `${filePath}#reporting`);
-  }
+  assertValidReportingObligationFileV2(reporting, `${filePath}#reporting`);
 }
 
 function validateDomesticReverseChargeSection(

@@ -9,7 +9,6 @@ import { vi, type Mock } from 'vitest';
 
 import * as countryPolicy from '../country-policy/country-policy';
 import { CountryReportingObligationFileV2 } from './obligation-v2';
-import { CountryReportingObligationFile } from './schema';
 import { ReportingObligationCatalogV2 } from './obligation-catalog';
 import prisma from '@/prisma/prisma.service';
 import { declarationProviderIds, listDeclarations } from './list-declarations';
@@ -29,44 +28,52 @@ const mockedPrisma = prisma as unknown as {
 
 const mockedResolveCountry = countryPolicy.resolveCompanyCountryCode as Mock;
 
-const fixtureFiles: CountryReportingObligationFile[] = [
+const fixtureFiles: CountryReportingObligationFileV2[] = [
   {
     countryCode: 'PT',
-    facts: [
+    obligations: [
       {
-        providerId: 'pt-at',
-        appliesTo: 'invoice',
-        dischargedBy: 'provider',
-        provenance: { kind: 'legal', sourceText: 'fixture', sourceCheckedAt: '2026-09-11' },
+        id: 'pt-at:invoice',
+        authority: { countryCode: 'PT' },
+        kind: 'data',
+        trigger: 'issued',
+        scope: { documentTypes: ['invoice'] },
+        legalBasis: { provenance: { kind: 'legal', sourceText: 'fixture', sourceCheckedAt: '2026-09-11' } },
+        channels: [{ dischargedBy: 'provider', id: 'pt-at', unit: 'document' }],
       },
     ],
   },
 ];
 
-// France's real shape (`countries/data/fr.json (section "reporting")`): a "transport"-discharged fact whose own
-// `providerId` ("pdp") is ALSO a `transports/transport-registry.ts` id, already used by PDP's own
-// conformity-poll events (`conformity/pollers/`) under that SAME string. `declarationProviderIds`'s
-// own filter (`dischargedBy === 'provider'`) is what keeps that collision from leaking a PDP
-// delivery-conformity event into this "declarations" list — the fixture below proves it directly.
-const transportShapedFiles: CountryReportingObligationFile[] = [
+// France's real shape (`countries/data/fr.json`, section "reporting"): a "transport"-discharged
+// obligation whose channel id ("pdp") is ALSO a `transports/transport-registry.ts` id, already used by
+// PDP's own conformity-poll events (`conformity/pollers/`) under that SAME string.
+// `declarationProviderIds`'s own filter (`dischargedBy === 'provider'`) is what keeps that collision
+// from leaking a PDP delivery-conformity event into this "declarations" list; the fixture below
+// proves it directly.
+const transportShapedFiles: CountryReportingObligationFileV2[] = [
   {
     countryCode: 'FR',
-    facts: [
+    obligations: [
       {
-        providerId: 'pdp',
-        appliesTo: 'invoice',
-        dischargedBy: 'transport',
-        provenance: { kind: 'legal', sourceText: 'fixture: CGI art. 289 E', sourceCheckedAt: '2026-09-16' },
+        id: 'pdp:invoice',
+        authority: { countryCode: 'FR' },
+        kind: 'data',
+        trigger: 'sent',
+        scope: { documentTypes: ['invoice'] },
+        legalBasis: {
+          provenance: { kind: 'legal', sourceText: 'fixture: CGI art. 289 E', sourceCheckedAt: '2026-09-16' },
+        },
+        channels: [{ dischargedBy: 'transport', id: 'pdp', unit: 'document' }],
       },
     ],
   },
 ];
 
 const fixtureCatalog = new ReportingObligationCatalogV2(fixtureFiles);
-const catalogOf = (files: CountryReportingObligationFileV2[] | CountryReportingObligationFile[]) =>
-  new ReportingObligationCatalogV2(files);
+const catalogOf = (files: CountryReportingObligationFileV2[]) => new ReportingObligationCatalogV2(files);
 
-// A v2-only section (issue #767): one obligation, several channels. Only its provider channel names a
+// One obligation, several channels. Only its provider channel names a
 // declaration provider; an export file id or a manual step never reaches the declarations list.
 const v2File: CountryReportingObligationFileV2 = {
   countryCode: 'ZZ',
@@ -88,7 +95,7 @@ const v2File: CountryReportingObligationFileV2 = {
 };
 
 describe('declarationProviderIds', () => {
-  it('collects every providerId across every country file, deduped', () => {
+  it('collects every provider channel id across every country file, deduped', () => {
     expect(declarationProviderIds(catalogOf(fixtureFiles))).toEqual(['pt-at']);
   });
 
@@ -96,14 +103,14 @@ describe('declarationProviderIds', () => {
     expect(declarationProviderIds(catalogOf([]))).toEqual([]);
   });
 
-  // THE MUTATION TARGET: a version of this function that collected EVERY fact's `providerId`
+  // THE MUTATION TARGET: a version of this function that collected EVERY channel id
   // regardless of `dischargedBy` would include "pdp" here — conflating a transport's own
   // conformity-poll id with a genuine tax-authority declaration (see this file's own header).
-  it('excludes a "transport"-discharged fact\'s own providerId — it is not a declaration provider', () => {
+  it('excludes a "transport"-discharged channel id - it is not a declaration provider', () => {
     expect(declarationProviderIds(catalogOf(transportShapedFiles))).toEqual([]);
   });
 
-  it('a mix of "provider" and "transport" facts keeps only the provider-discharged id', () => {
+  it('a mix of "provider" and "transport" obligations keeps only the provider-discharged id', () => {
     expect(declarationProviderIds(catalogOf([...fixtureFiles, ...transportShapedFiles]))).toEqual(['pt-at']);
   });
 
@@ -129,7 +136,7 @@ describe('listDeclarations', () => {
   });
 
   it(
-    'filters providerId to ONLY the ones a reporting/data/*.json fact names — a "pdp"/"ksef" ' +
+    'filters providerId to ONLY the ones a shipped reporting obligation names - a "pdp"/"ksef" ' +
       'conformity-poll event never leaks into this list',
     async () => {
       mockedPrisma.documentAuthorityEvent.findMany.mockResolvedValue([]);
@@ -139,8 +146,8 @@ describe('listDeclarations', () => {
       // `listDeclarations` computes its OWN `providerIds` from the real, shipped catalog
       // (`declarationProviderIds()`, no `files` argument — see that function's own header), never
       // from the `catalog` injected below (that one only drives `hasObligation`) — so this reflects
-      // the REAL `reporting/data/*.json` set: PT's "pt-at" AND France's own "fr-pa"
-      // (`dischargedBy: 'provider'`), but pointedly NOT France's "pdp" fact — that one is
+      // the REAL shipped reporting sections: PT's "pt-at" AND France's own "fr-pa"
+      // (`dischargedBy: 'provider'`), but pointedly NOT France's "pdp" obligation - that one is
       // `dischargedBy: 'transport'`, the exact "pdp"/"ksef" conflation this test's own title names.
       await listDeclarations('company-A', 1, undefined, fixtureCatalog);
 
@@ -299,7 +306,7 @@ describe('listDeclarations', () => {
     expect(findManyArgs.skip).toBe(0);
   });
 
-  it('hasObligation is true for a country the catalog declares a fact for', async () => {
+  it('hasObligation is true for a country the catalog declares an obligation for', async () => {
     mockedPrisma.documentAuthorityEvent.findMany.mockResolvedValue([]);
     mockedPrisma.documentAuthorityEvent.count.mockResolvedValue(0);
     mockedResolveCountry.mockResolvedValue('PT');
@@ -308,7 +315,7 @@ describe('listDeclarations', () => {
     expect(result.hasObligation).toBe(true);
   });
 
-  it('hasObligation is false — plainly, never a silent empty list — for a country with NO fact at all', async () => {
+  it('hasObligation is false - plainly, never a silent empty list - for a country with NO obligation at all', async () => {
     mockedPrisma.documentAuthorityEvent.findMany.mockResolvedValue([]);
     mockedPrisma.documentAuthorityEvent.count.mockResolvedValue(0);
     mockedResolveCountry.mockResolvedValue('FR');

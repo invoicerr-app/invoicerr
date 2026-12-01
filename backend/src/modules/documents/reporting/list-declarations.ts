@@ -26,15 +26,15 @@ import { byCodeUnit } from '@/lib/compare';
 
 const PAGE_SIZE = 10;
 
-/** Every `providerId` ANY country's `reporting/data/*.json` file names — the authoritative boundary
+/** Every provider channel id ANY country's reporting section names - the authoritative boundary
  *  between "a declaration" and "an ordinary conformity poll event" (see this file's own header).
  *  Recomputed on every call, no caching: the same "read straight from these small files, there is no
- *  per-request performance case that would justify a mirror" tradeoff `ReportingObligationCatalog`'s
- *  own header already documents, applied here to a derived index rather than the facts themselves.
+ *  per-request performance case that would justify a mirror" tradeoff `ReportingObligationCatalogV2`'s
+ *  own header already documents, applied here to a derived index rather than the obligations themselves.
  *
- *  Filtered to `dischargedBy === 'provider'` — a `'transport'`-discharged fact's own `providerId`
+ *  Filtered to `dischargedBy === 'provider'` - a `'transport'`-discharged channel's id
  *  names a `transports/transport-registry.ts` id (e.g. France's `"pdp"`), NEVER a genuine
- *  `DeclarationProviderRegistry` one (see `schema.ts`'s own `providerId` doc). Collecting it here
+ *  `DeclarationProviderRegistry` one (see `obligation-v2.ts`'s own channel id doc). Collecting it here
  *  unfiltered would make this function's own boundary claim false: PDP's OWN conformity-poll events
  *  already use `"pdp"` as their `providerId` (`conformity/pollers/`) — including it would silently
  *  leak every French PDP delivery confirmation into the Declarations screen as if it were a
@@ -55,7 +55,7 @@ export function declarationProviderIds(
   return Array.from(ids);
 }
 
-/** The ONE country whose own `reporting/data/*.json` file names this providerId — shown next to each
+/** The ONE country whose own reporting section names this providerId - shown next to each
  *  declaration so the screen never has to re-derive a country from anything else (the document's own
  *  seller country at declaration time could, in principle, have since changed on the company record;
  *  this names the country the OBLIGATION itself belongs to). `undefined` only if a providerId a
@@ -64,8 +64,9 @@ export function declarationProviderIds(
  *  'provider'` filter as `declarationProviderIds` above, for the identical reason: a
  *  `DocumentAuthorityEvent` row this function is ever asked about only ever came from
  *  `reporting-runner.ts`'s own `declare()` call, which never runs for a `'transport'`-discharged
- *  fact in the first place (see `registry.ts#obligationFor`) — so a transport id never legitimately
- *  reaches here, and this filter keeps it that way rather than trusting the caller. */
+ *  obligation in the first place (see `ReportingObligationCatalogV2.providerObligationsFor`) - so a
+ *  transport id never legitimately reaches here, and this filter keeps it that way rather than
+ *  trusting the caller. */
 function countryCodeForProvider(
   providerId: string,
   catalog: ReportingObligationCatalogV2 = defaultReportingObligationCatalogV2,

@@ -1,78 +1,64 @@
 /**
- * The v2 catalog API (issue #767), pinned against the legacy catalog on the shipped files: every v2
- * query must name exactly the obligations its legacy counterpart names facts for, so switching a
- * consumer over is a behaviour-preserving change. Country codes appear here only as test data.
+ * The reporting obligation catalog, read as DATA from the shipped country files: no product code
+ * names a country. Country codes appear here only as test data.
  */
 import { ALL_REPORTING_OBLIGATION_FILES } from './data/all';
 import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from './obligation-catalog';
 import {
   CountryReportingObligationFileV2,
   InvalidReportingObligationError,
-  LegacyReportingUpgradeError,
   ReportingObligation,
-  upgradeLegacyFacts,
 } from './obligation-v2';
-import { LEGACY_REPORTING_FILES } from './__fixtures__/legacy-reporting-files';
-import { ReportingObligationCatalog, reportingObligationsFromComposedCatalog } from './registry';
-import { ReportableDocumentType, ReportingObligationFact } from './schema';
+import { ReportableDocumentType } from './schema';
 
 const DOCUMENT_TYPES: ReportableDocumentType[] = ['invoice', 'credit-note'];
-// The legacy facts as they last shipped: #768 rewrote the country files in v2, which the legacy
-// catalog no longer reads.
-const legacy = new ReportingObligationCatalog(LEGACY_REPORTING_FILES);
 const v2 = defaultReportingObligationCatalogV2;
-
-/** The ids the upgrade gives these legacy facts, in order. */
-function idsOf(countryCode: string, facts: ReportingObligationFact[]): string[] {
-  return upgradeLegacyFacts({ countryCode, facts }).obligations.map((o) => o.id);
-}
 const ids = (obligations: ReportingObligation[]) => obligations.map((o) => o.id);
 
-describe('ReportingObligationCatalogV2: pinned against the legacy catalog on the shipped files', () => {
-  const countries = reportingObligationsFromComposedCatalog().map((f) => f.countryCode.toUpperCase());
+describe('ReportingObligationCatalogV2 on the shipped files', () => {
+  const countries = ALL_REPORTING_OBLIGATION_FILES.map((f) => f.countryCode);
 
-  it('loads every shipped country, and only those', () => {
-    expect(countries.length).toBeGreaterThan(0);
+  // Only FR and PT ship a reporting section; every other country declares nothing.
+  it('loads exactly FR and PT, in load order', () => {
+    expect(countries).toEqual(['FR', 'PT']);
     expect(v2.countries()).toEqual(countries);
-    expect(v2.countries().sort()).toEqual(ALL_REPORTING_OBLIGATION_FILES.map((f) => f.countryCode).sort());
   });
 
-  it.each(countries)(
-    '%s: obligationsFor lists the same entries as factsFor, in file order',
-    (countryCode) => {
-      const facts = legacy.factsFor(countryCode);
-      expect(facts.length).toBeGreaterThan(0);
-      expect(ids(v2.obligationsFor(countryCode))).toEqual(idsOf(countryCode, facts));
-    },
-  );
+  it('PT declares an invoice and a credit note through "pt-at", each with its own legal basis', () => {
+    expect(ids(v2.obligationsFor('PT'))).toEqual(['pt-at:invoice', 'pt-at:credit-note']);
+    for (const typeId of DOCUMENT_TYPES) {
+      const obligation = v2.unscopedProviderObligationFor('PT', typeId);
+      expect(obligation && ReportingObligationCatalogV2.providerChannelId(obligation)).toBe('pt-at');
+      expect(obligation?.legalBasis.provenance.kind).toBe('legal');
+    }
+    // Decreto-Lei n.º 198/2012 extends the communication to "documentos retificativos de fatura".
+    const creditNote = v2.obligation('PT', 'pt-at:credit-note');
+    const provenance = creditNote?.legalBasis.provenance;
+    expect(provenance?.kind === 'legal' && provenance.sourceText).toMatch(
+      /documentos retificativos de fatura[\s\S]*Identificação do documento retificado/,
+    );
+    expect(ids(v2.obligationsForProvider('pt-at', 'credit-note'))).toEqual(['pt-at:credit-note']);
+  });
 
-  it.each(countries.flatMap((c) => DOCUMENT_TYPES.map((t) => [c, t] as const)))(
-    '%s / %s: providerObligationsFor and unscopedProviderObligationFor match their legacy counterparts',
-    (countryCode, typeId) => {
-      expect(ids(v2.providerObligationsFor(countryCode, typeId))).toEqual(
-        idsOf(countryCode, legacy.providerFactsFor(countryCode, typeId)),
-      );
-      const fact = legacy.obligationFor(countryCode, typeId);
-      const obligation = v2.unscopedProviderObligationFor(countryCode, typeId);
-      expect(obligation?.id).toBe(fact ? idsOf(countryCode, [fact])[0] : undefined);
-      if (obligation)
-        expect(ReportingObligationCatalogV2.providerChannelId(obligation)).toBe(fact?.providerId);
-    },
-  );
-
-  it.each(
-    countries.flatMap((c) =>
-      legacy
-        .factsFor(c)
-        .filter((f) => f.dischargedBy === 'provider')
-        .map((f) => [f.providerId, f.appliesTo] as const),
-    ),
-  )('provider %s / %s: obligationsForProvider matches factsForProvider', (providerId, typeId) => {
-    // A legacy id does not depend on the country, so the provider's facts upgrade under any code.
-    const facts = legacy.factsForProvider(providerId, typeId);
-    expect(facts.length).toBeGreaterThan(0);
-    const expected = upgradeLegacyFacts({ countryCode: 'XX', facts }).obligations.map((o) => o.id);
-    expect(ids(v2.obligationsForProvider(providerId, typeId))).toEqual(expected);
+  // Every French obligation is either transport-discharged (the accredited platform already carries
+  // the data) or scoped (classified per operation), so none may be declared without classifying.
+  it('FR has three obligations, two provider ones, and none declarable without classifying', () => {
+    expect(ids(v2.obligationsFor('FR'))).toEqual([
+      'pdp:invoice:b2b-domestic',
+      'fr-pa:invoice:b2c',
+      'fr-pa:invoice:payments',
+    ]);
+    expect(ids(v2.providerObligationsFor('FR', 'invoice'))).toEqual([
+      'fr-pa:invoice:b2c',
+      'fr-pa:invoice:payments',
+    ]);
+    expect(v2.unscopedProviderObligationFor('FR', 'invoice')).toBeUndefined();
+    expect(ids(v2.obligationsForProvider('fr-pa', 'invoice'))).toEqual([
+      'fr-pa:invoice:b2c',
+      'fr-pa:invoice:payments',
+    ]);
+    // A transport id is never a declaration provider.
+    expect(v2.obligationsForProvider('pdp', 'invoice')).toEqual([]);
   });
 
   it('a transport-discharged obligation is never a provider obligation', () => {
@@ -86,9 +72,11 @@ describe('ReportingObligationCatalogV2: pinned against the legacy catalog on the
   });
 
   it('a country with no section, an absent code or a lower-cased code never crashes', () => {
-    const [first] = countries;
-    expect(v2.obligationsFor(first.toLowerCase())).toEqual(v2.obligationsFor(first));
-    expect(v2.obligationsFor('ZZ')).toEqual([]);
+    expect(v2.obligationsFor('pt')).toEqual(v2.obligationsFor('PT'));
+    for (const countryCode of ['DE', 'HU', 'GR', 'ZZ']) {
+      expect(v2.obligationsFor(countryCode)).toEqual([]);
+      expect(v2.unscopedProviderObligationFor(countryCode, 'invoice')).toBeUndefined();
+    }
     expect(v2.obligationsFor(undefined)).toEqual([]);
     expect(v2.providerObligationsFor(undefined, 'invoice')).toEqual([]);
     expect(v2.unscopedProviderObligationFor('', 'invoice')).toBeUndefined();
@@ -126,7 +114,7 @@ describe('ReportingObligationCatalogV2: sources', () => {
     ],
   };
 
-  it('accepts a v2 section as it is, after validating it', () => {
+  it('accepts a section as it is, after validating it', () => {
     const catalog = new ReportingObligationCatalogV2([v2File]);
     expect(catalog.countries()).toEqual(['ZZ']);
     expect(ids(catalog.providerObligationsFor('ZZ', 'credit-note'))).toEqual(['zz-summary']);
@@ -135,41 +123,14 @@ describe('ReportingObligationCatalogV2: sources', () => {
     expect(catalog.unscopedProviderObligationFor('ZZ', 'invoice')?.id).toBe('zz-summary');
   });
 
-  it('upgrades a legacy section and mixes it with a v2 one', () => {
-    const catalog = new ReportingObligationCatalogV2([
-      v2File,
-      {
-        countryCode: 'YY',
-        facts: [{ providerId: 'yy-api', appliesTo: 'invoice', dischargedBy: 'provider', provenance }],
-      },
-    ]);
-    expect(ids(catalog.obligationsFor('YY'))).toEqual(['yy-api:invoice']);
-    expect(catalog.countries()).toEqual(['ZZ', 'YY']);
-  });
-
-  it('refuses an invalid v2 section at load', () => {
+  it('refuses an invalid section at load', () => {
     const broken = { ...v2File, obligations: [{ ...v2File.obligations[0], channels: [] }] };
     expect(() => new ReportingObligationCatalogV2([broken])).toThrow(InvalidReportingObligationError);
   });
 
-  it('refuses a legacy section the upgrade refuses', () => {
-    expect(
-      () =>
-        new ReportingObligationCatalogV2([
-          {
-            countryCode: 'YY',
-            facts: [
-              {
-                providerId: 'yy-api',
-                appliesTo: 'invoice',
-                dischargedBy: 'provider',
-                scope: [{ transactions: 'b2c' }, { transactions: 'payments' }],
-                provenance,
-              },
-            ],
-          },
-        ]),
-    ).toThrow(LegacyReportingUpgradeError);
+  it('refuses a section written as legacy facts', () => {
+    const legacy = { countryCode: 'YY', facts: [] } as unknown as CountryReportingObligationFileV2;
+    expect(() => new ReportingObligationCatalogV2([legacy])).toThrow(/no "obligations" array/);
   });
 
   it('refuses two sections for the same country', () => {

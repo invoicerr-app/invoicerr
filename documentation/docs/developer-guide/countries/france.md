@@ -68,14 +68,14 @@ stay in force until 2026-12-31, so the citations above remain the ones in force 
 E-reporting is the seller's own declaration of data to the tax administration, separate from
 e-invoicing: it is transmitted through the accredited platform the company chose (CGI art. 290, I
 and III, « transmises [...] par la plateforme agréée choisie par la personne assujettie »).
-`countries/data/fr.json` carries two `reporting` facts with `providerId: "fr-pa"`, the legal channel,
+`countries/data/fr.json` carries two `reporting` obligations whose provider channel is `"fr-pa"`, the legal channel,
 never an operator name:
 
 - **Operation data** (CGI art. 290): domestic B2C sales (`scope.transactions: "b2c"`,
   `buyerType: ["INDIVIDUAL"]`, `buyerEstablishment: "domestic"`). The international B2B flows the
-  article also lists (10.1 and 10.2) are a follow-up slice and stay out of this fact, so they are
+  article also lists (10.1 and 10.2) are a follow-up slice and stay out of this obligation, so they are
   never pushed through the B2C transaction route. Operations exempt under CGI art. 261 to 261 E
-  are outside the fact (`scope.excludesExemptOperations: true`, on both facts): an invoice whose
+  are outside the obligation (`scope.excludesExemptOperations: true`, on both obligations): an invoice whose
   every line is at 0% VAT, from a seller outside the franchise en base, is not declared, and neither
   is its payment. An invoice mixing 0% and taxed lines is journaled `report:blocked`, because a 0%
   line may be an exempt operation or an out-of-scope disbursement and the data cannot tell them
