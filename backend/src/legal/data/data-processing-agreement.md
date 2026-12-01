@@ -351,7 +351,7 @@ shall continue to ensure compliance with these Clauses.
 **Processor(s)**
 
 - **Name**: INVOICERR, société par actions simplifiée (SAS) with a share capital of 100
-  euros, RCS Lyon `[to be completed at registration]`, operator of the hosted Invoicerr Service.
+  euros, RCS Lyon 133 235 085, operator of the hosted Invoicerr Service.
 - **Address**: 63 avenue Jules Guesde, 69200 Vénissieux, France.
 - **Contact person’s name, position and contact details**: Roméo Chevrier, president,
   contact@invoicerr.app. No data protection officer has been appointed (Privacy Policy, Section 1).
@@ -699,3 +699,4 @@ this document; they create no separate or additional rights.
   applies. Annex III: an email carries the PDF of a document the Customer sends, and the zip archive or
   export when it is emailed, rather than text only. Annex IV: Resend's entry describes those
   attachments.
+- **2026-12-01**: INVOICERR is registered. Annex I gives its RCS Lyon number (133 235 085).

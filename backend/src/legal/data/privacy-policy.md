@@ -21,7 +21,7 @@ happens to you. Everything below concerns the hosted Service only.
 The data controller for the account and billing data described in Section 3 is **INVOICERR**, a
 société par actions simplifiée (**SAS**) under French law, with a share capital of 100
 euros, registered office at **63 avenue Jules Guesde, 69200 Vénissieux, France**, registered with the
-Lyon Trade and Companies Register (RCS Lyon) under number `[to be completed at registration]`,
+Lyon Trade and Companies Register (RCS Lyon) under number **133 235 085**,
 represented by its president, **Roméo Chevrier** ("**we**", "**us**", "**the Provider**"). Contact:
 **contact@invoicerr.app**.
 
@@ -449,3 +449,4 @@ Nothing in this Section reduces a right the GDPR gives you.
   send, and a Company data export, as email attachments. Section 6: deleting a Company erases
   everything except an archived document whose statutory retention period has not yet run out, which is
   kept until it does. Section 8 names that limit on the right to erasure.
+- **2026-12-01**: INVOICERR is registered. Section 1 gives its RCS Lyon number (133 235 085).

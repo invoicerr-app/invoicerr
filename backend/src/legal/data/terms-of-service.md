@@ -22,8 +22,8 @@ commitments, fees, or limitations below apply to a self-hosted deployment.
 1.1. These Terms form a binding agreement between **INVOICERR**, a société par actions simplifiée
 (**SAS**) under French law, with a share capital of **100 euros**, registered office at
 **63 avenue Jules Guesde, 69200 Vénissieux, France**, registered with the Lyon Trade and Companies
-Register (RCS Lyon) under number `[to be completed at registration]`, intra-EU VAT number
-`[to be completed]`, represented by its president, **Roméo Chevrier** ("**we**", "**us**", "**the
+Register (RCS Lyon) under number **133 235 085**, intra-EU VAT number **FR83133235085**,
+represented by its president, **Roméo Chevrier** ("**we**", "**us**", "**the
 Provider**"), and the entity that uses the Service ("**you**", "**the Customer**"). By creating an
 account, starting a trial, or subscribing to the Service, you accept these Terms in full.
 
@@ -114,13 +114,10 @@ debit. By subscribing, you authorize us to charge the means of payment you regis
 for the Fees of each billing period at its start, and for any other amount due under these Terms.
 
 7.2. **Invoices and taxes.** We issue an invoice for each billing period. **Fees are stated and charged
-in euros, exclusive of VAT.** While we benefit from the French VAT exemption for small businesses
-(*franchise en base*, Art. 293 B of the French General Tax Code), no French VAT is charged, and our
-invoices carry the corresponding mention. If you are a business established in another member state
-of the European Union, the reverse-charge mechanism applies: our invoice carries no VAT and you account
-for the VAT due in your own member state; you must give us your valid intra-EU VAT number for that
-purpose. If we cease to benefit from the franchise en base, VAT at the applicable rate is added to the
-Fees, which remain exclusive of VAT.
+in euros, exclusive of VAT.** French VAT at the applicable rate is added to the Fees and shown on
+each invoice. If you are a business established in another member state of the European Union, the
+reverse-charge mechanism applies: our invoice carries no French VAT and you account for the VAT due in
+your own member state; you must give us your valid intra-EU VAT number for that purpose.
 
 7.3. Your Seat count is kept in sync with your Company's actual membership throughout the billing
 period; changes are reflected in the Fees invoiced for the following billing cycle.
@@ -642,3 +639,7 @@ concluding this Agreement. Nothing in this Section reduces a right that mandator
   document whose statutory retention period has not yet run out is kept until that period ends, then
   erased. Section 14: Resend delivers the PDF of a document you send, and an emailed Company data
   export, as attachments.
+- **2026-12-01**: INVOICERR is registered. Section 1.1 gives its RCS Lyon number (133 235 085) and its
+  intra-EU VAT number. Section 7.2: the company is not under the franchise en base (Art. 293 B of the
+  French General Tax Code); French VAT at the applicable rate is added to the Fees, and the
+  reverse-charge mechanism still applies to a business established in another member state.

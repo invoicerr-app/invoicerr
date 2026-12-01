@@ -10,7 +10,7 @@ Rien ici ne concerne le logiciel auto-hébergé : dans ce cas, nous ne recevons 
 ## 1. Responsable de traitement
 
 **INVOICERR**, société par actions simplifiée (SAS) au capital de 100 euros, 63 avenue Jules Guesde,
-69200 Vénissieux, France, RCS Lyon `[à compléter à l'immatriculation]`, représentée par son président,
+69200 Vénissieux, France, RCS Lyon 133 235 085, représentée par son président,
 Roméo Chevrier. Contact pour toute question ou demande : **contact@invoicerr.app**, ou par courrier à
 cette adresse. Nous n'avons pas désigné de délégué à la protection des données : l'article 37 du RGPD
 ne nous l'impose pas au regard de la nature et de l'échelle de nos traitements.

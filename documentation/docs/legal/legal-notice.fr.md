@@ -7,12 +7,12 @@ Mentions légales de l'offre hébergée d'Invoicerr (art. 6 de la loi n° 2004-5
 **La version anglaise prévaut** en cas de différence, sous réserve des règles impératives.
 
 - **Éditeur :** INVOICERR, société par actions simplifiée (SAS) au capital de 100 euros, 63 avenue Jules
-  Guesde, 69200 Vénissieux, France, RCS Lyon `[à compléter à l'immatriculation]`.
+  Guesde, 69200 Vénissieux, France, RCS Lyon 133 235 085.
 - **Contact :** contact@invoicerr.app. Téléphone : `[à compléter]`.
-- **TVA :** numéro intracommunautaire `[à compléter]`. TVA non applicable, art. 293 B du CGI.
+- **TVA :** numéro intracommunautaire FR83133235085. La TVA française s'applique.
 - **Directeur de la publication :** Roméo Chevrier, président.
 - **Hébergeur du Service :** OVH SAS (OVHcloud), RCS Lille Métropole 424 761 419, 2 rue Kellermann, 59100
-  Roubaix, France. Téléphone : `[à compléter]`. Le Service fonctionne à l'adresse de la région choisie à
+  Roubaix, France. Téléphone : 1007 (depuis la France). Le Service fonctionne à l'adresse de la région choisie à
   la création du compte (par exemple eu.invoicerr.app), accessible depuis invoicerr.app/login.
 - **DNS :** Cloudflare, Inc., 101 Townsend Street, San Francisco, CA 94107, États-Unis.
 - **Sites invoicerr.app et docs.invoicerr.app :** GitHub, Inc., 88 Colin P. Kelly Jr. Street, San

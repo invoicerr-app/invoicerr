@@ -20,12 +20,12 @@ license in the `LICENSE` file at the root of the
 - **INVOICERR**, a société par actions simplifiée (**SAS**) under French law, with a
   share capital of **100 euros**.
 - Registered office: **63 avenue Jules Guesde, 69200 Vénissieux, France**.
-- Registered with the Lyon Trade and Companies Register (**RCS Lyon**) under number
-  `[to be completed at registration]`.
+- Registered with the Lyon Trade and Companies Register under number **133 235 085**
+  (**RCS Lyon 133 235 085**).
 - Represented by its president, **Roméo Chevrier**.
 - Contact: **contact@invoicerr.app**. Telephone: `[to be completed]`.
-- Intra-EU VAT number: `[to be completed]`. VAT: **VAT not applicable, Art. 293 B of the French
-  General Tax Code (franchise en base)**; see Terms of Service, Section 7.2.
+- Intra-EU VAT number: **FR83133235085**. French VAT applies to the Fees; see Terms of Service,
+  Section 7.2.
 
 ## 2. Publication Director
 
@@ -37,7 +37,7 @@ art. 6-III.
 The Service (**my.invoicerr.app**), its database, the storage of its documents, and its backups are
 hosted in France by **OVH SAS** (OVHcloud), a *société par actions simplifiée* registered with the
 Lille Métropole Trade and Companies Register under number **424 761 419**, with registered office at
-**2 rue Kellermann, 59100 Roubaix, France**. Telephone: `[to be completed]`. OVHcloud also hosts the
+**2 rue Kellermann, 59100 Roubaix, France**. Telephone: **1007** (from France). OVHcloud also hosts the
 mailbox that receives correspondence sent to **contact@invoicerr.app**.
 
 The domain names are served by **Cloudflare, Inc.**, 101 Townsend Street, San Francisco, CA 94107, USA,
@@ -154,3 +154,7 @@ Nothing in this Section sets aside a mandatory rule of law.
   "a translation or a summary" wherever it covered a translation, and adds that it sets aside no
   mandatory rule of law. Section 1 now names the société par actions simplifiée (SAS) rather than its
   single-shareholder form (D-262).
+- **2026-12-01**: INVOICERR is registered. Section 1 gives its RCS Lyon number (133 235 085) and its
+  intra-EU VAT number, and states that French VAT applies to the Fees: the company is not under the
+  franchise en base (Art. 293 B of the French General Tax Code). Section 3 gives OVHcloud's telephone
+  number.

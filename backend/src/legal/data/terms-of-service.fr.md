@@ -32,8 +32,9 @@ disponibilité, sous réserve des garanties légales qui ne peuvent être exclue
 
 L'essai gratuit dure 14 jours, sans carte, et ne permet pas d'envoyer ni d'émettre de documents. Ensuite,
 le prix se calcule **par siège**, au tarif publié sur notre page de prix. Ce tarif peut évoluer : celui en
-vigueur au début de chaque période s'applique à cette période. Les prix sont en euros, hors TVA. Tant que
-nous sommes en franchise en base (art. 293 B du CGI), aucune TVA française n'est facturée. Le paiement
+vigueur au début de chaque période s'applique à cette période. Les prix sont en euros, hors TVA ; la TVA
+française au taux applicable s'y ajoute. Une entreprise établie dans un autre État membre de l'UE est
+facturée sans TVA française (autoliquidation), sur son numéro de TVA intracommunautaire. Le paiement
 est pris d'avance, au début de chaque période, par Stripe (carte ou prélèvement SEPA). Une facture
 impayée à l'échéance entraîne des pénalités au taux de refinancement de la BCE majoré de 10 points et
 une indemnité forfaitaire de recouvrement de 40 euros (C. com. art. L441-10).
