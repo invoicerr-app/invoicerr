@@ -52,8 +52,12 @@ describe('parseEcbHistoricalRates', () => {
     expect(parsed.get('2026-09-23')?.has('PLN')).toBe(false);
   });
 
-  it('throws on malformed XML', () => {
-    expect(() => parseEcbHistoricalRates('<not><valid')).toThrow();
+  it('throws the malformed-feed error on malformed XML', () => {
+    expect(() => parseEcbHistoricalRates('<not><valid')).toThrow(/malformed XML/);
+  });
+
+  it('throws the malformed-feed error on an empty body', () => {
+    expect(() => parseEcbHistoricalRates('')).toThrow(/malformed XML/);
   });
 });
 

@@ -12,12 +12,13 @@ const api = Cypress.env("apiUrl");
 const CLIENT_EMAIL = "statement-client@example.com";
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+// Issued BEFORE France's 2026-09-01 PDP mandate (see 32-channel-mandate.cy.ts): the seeded company
+// and the client below are both French, so an invoice issued within the last 90 days is refused on
+// `email`, the transport this spec configures. Only the DUE dates drive the aged buckets, so they
+// stay relative to now; the issue date is pinned before the mandate.
+const ISSUE_DATE = "2026-08-31";
 const DUE_31_60 = daysAgo(40); // 40 days overdue → bucket 31-60
 const DUE_60_PLUS = daysAgo(72); // 72 days overdue → bucket 60+
-// Fixed, not relative: the French e-invoicing mandate refuses "email" for a domestic invoice issued
-// on or after 2026-09-01 (32-channel-mandate.cy.ts), and this test sends by email.
-const ISSUE_DATE = "2026-08-31";
-
 // The exact same `${(minor/100).toFixed(2)} ${currency}` shape `client-statement.tsx#formatMinor`
 // renders — EUR always has 2 decimals (`totals-calculator.ts#decimalsFor`'s own default). Deriving
 // the expected text from the SAME `minor` value the API step already read, rather than a hand-typed
