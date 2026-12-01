@@ -1,7 +1,6 @@
 import { fromMinor } from '@/utils/financial';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
-import { serverMessage } from '../messages/server-message';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
@@ -27,6 +26,8 @@ import {
   TableWidget,
   TimeSeriesWidget,
   Widget,
+  STATISTICS_TABLE_ROW_LIMIT,
+  cappedTableWarning,
 } from './widgets';
 
 /**
@@ -57,13 +58,6 @@ const INVOICE_DATE_FIELD_KEY = resolveDateFieldKey(INVOICE_DESCRIPTOR);
  *  default WHEN NO PERIOD IS SET (issue #418): a period, when picked, replaces this trailing window
  *  with one spanning exactly the period's own calendar months (see `monthsSpanning` below). */
 const CURVE_MONTHS = 6;
-
-/** How many rows the STATISTICS table below lists — a display cap, and the only one left in this
- *  file. The table is a screen listing individual invoices, so showing the most recent N is a real
- *  answer; the widget says so in its own `warnings` the moment the company has more. Every
- *  AGGREGATE here (the dashboard's totals, the curve, the count metric) is computed over the whole
- *  set instead — a sum or a count read off a capped page is simply a wrong number. */
-const STATISTICS_TABLE_ROW_LIMIT = 500;
 
 /** VAT-exclusive, through the same `computeDocumentTotals` the invoice list and the settlement use. */
 function invoiceNetMinor(data: Record<string, unknown>): number {
@@ -665,15 +659,7 @@ export const buildInvoiceStatisticsWidgets: ContributionHandler = async ({ compa
     label: 'All invoices',
     // Named on the widget itself, never left for a reader to infer from a row count — a list that
     // silently stops at its cap reads exactly like a complete one.
-    warnings:
-      invoiceCount > rows.length
-        ? [
-            serverMessage('documents.messages.widgets.invoicesCapped', {
-              shown: rows.length,
-              total: invoiceCount,
-            }),
-          ]
-        : undefined,
+    warnings: cappedTableWarning('documents.messages.widgets.invoicesCapped', rows.length, invoiceCount),
     columns: [
       { key: 'issueDate', label: 'Issue date' },
       { key: 'dueDate', label: 'Due date' },

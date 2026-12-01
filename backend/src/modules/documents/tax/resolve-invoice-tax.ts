@@ -134,7 +134,7 @@ import { validateVat } from './vat-syntax';
 
 export class UnresolvedBuyerCountryError extends Error {}
 export class UnresolvedSellerCountryError extends Error {}
-export class UnresolvedSellerTaxSystemError extends Error {}
+class UnresolvedSellerTaxSystemError extends Error {}
 export class UnsupportedOssDestinationError extends Error {}
 export class UndeclaredDistanceSalesRegimeError extends Error {}
 export class ForeignVatRateError extends Error {}
