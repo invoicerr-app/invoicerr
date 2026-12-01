@@ -1,10 +1,9 @@
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
-import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 
 import { ActiveCompany } from '@/decorators/active-company.decorator';
 import { API_KEY_SCOPES } from '@/modules/api-keys/scopes';
 import { ApiKeysService } from './api-keys.service';
-import { AuthGuard } from '@/guards/auth.guard';
 import { CompanyRole } from '../../../prisma/generated/prisma/client';
 import { CreateApiKeyDto } from './dto/create-api-key.dto';
 import { CurrentUser } from '@/types/user';
@@ -15,7 +14,6 @@ import { DemoRestricted } from '@/decorators/demo-restricted.decorator';
 
 @ApiTags('api-keys')
 @Controller('api-keys')
-@UseGuards(AuthGuard)
 @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
 export class ApiKeysController {
   constructor(private readonly apiKeysService: ApiKeysService) {}

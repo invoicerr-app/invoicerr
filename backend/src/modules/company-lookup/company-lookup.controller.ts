@@ -1,5 +1,6 @@
-import { Controller, Get, HttpException, HttpStatus, Param, Query, SetMetadata } from '@nestjs/common';
+import { Controller, Get, HttpException, HttpStatus, Param, Query } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Public } from '@thallesp/nestjs-better-auth';
 import { CompanyLookupService } from '@/modules/company-lookup/company-lookup.service';
 import {
   CompanyLookupResultDto,
@@ -9,10 +10,8 @@ import { LookupScheme } from '@/modules/company-lookup/types';
 
 const SCHEMES: LookupScheme[] = ['LEGAL_ID', 'VAT'];
 
-// Static reference data the onboarding form needs before a session exists.
-// The lookup itself stays authenticated.
-const Public = () => SetMetadata('PUBLIC', true);
-
+// The capability routes are public: static reference data the onboarding form needs before a session
+// exists. The lookup itself stays authenticated.
 @ApiTags('company-lookup')
 @Controller('company-lookup')
 export class CompanyLookupController {

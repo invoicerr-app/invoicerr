@@ -1,7 +1,6 @@
-import { Controller, Post, Param, Body, Logger, Get, Delete, UseGuards, Patch } from '@nestjs/common';
+import { Controller, Post, Param, Body, Logger, Get, Delete, Patch } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { WebhooksService } from './webhooks.service';
-import { AuthGuard } from '@/guards/auth.guard';
 import {
   Company,
   CompanyRole,
@@ -33,7 +32,6 @@ export class WebhooksController {
   ) {}
 
   @Get('options')
-  @UseGuards(AuthGuard)
   @RequiresScope('webhooks:read')
   @ApiOperation({
     summary: 'List webhook types and events',
@@ -48,7 +46,6 @@ export class WebhooksController {
   }
 
   @Get(':id')
-  @UseGuards(AuthGuard)
   @RequiresScope('webhooks:read')
   @ApiOperation({
     summary: 'Get a webhook by ID',
@@ -63,7 +60,6 @@ export class WebhooksController {
 
   // Protected CRUD endpoints for managing webhooks (company-scoped)
   @Get()
-  @UseGuards(AuthGuard)
   @RequiresScope('webhooks:read')
   @ApiOperation({
     summary: 'List all webhooks',
@@ -75,7 +71,6 @@ export class WebhooksController {
   }
 
   @Post()
-  @UseGuards(AuthGuard)
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
   @RequiresScope('webhooks:write')
   @ApiOperation({
@@ -109,7 +104,6 @@ export class WebhooksController {
   }
 
   @Patch(':id')
-  @UseGuards(AuthGuard)
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
   @RequiresScope('webhooks:write')
   @ApiOperation({
@@ -140,7 +134,6 @@ export class WebhooksController {
   }
 
   @Delete(':id')
-  @UseGuards(AuthGuard)
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
   @RequiresScope('webhooks:write')
   @ApiOperation({ summary: 'Delete a webhook', description: 'Permanently removes a webhook configuration.' })

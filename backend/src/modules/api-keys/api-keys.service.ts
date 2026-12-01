@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { generateApiKey, hashApiKey } from '@/utils/api-key';
+import { apiKeyDisplayPrefix, generateApiKey, hashApiKey } from '@/utils/api-key';
 
 import { ApiKeyScope, isApiKeyScope } from '@/modules/api-keys/scopes';
 import prisma from '@/prisma/prisma.service';
@@ -22,7 +22,7 @@ export class ApiKeysService {
     const apiKey = await prisma.apiKey.create({
       data: {
         name: name.trim(),
-        keyPrefix: key.slice(0, 12),
+        keyPrefix: apiKeyDisplayPrefix(key),
         keyHash,
         userId: creatorUserId,
         companyId,

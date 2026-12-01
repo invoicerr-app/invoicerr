@@ -33,7 +33,7 @@ import { Reflector } from '@nestjs/core';
 
 import { AuthGuard } from './auth.guard';
 import { CompanyRole } from '../../prisma/generated/prisma/client';
-import { generateApiKey, hashApiKey } from '@/utils/api-key';
+import { apiKeyDisplayPrefix, generateApiKey, hashApiKey } from '@/utils/api-key';
 import {
   DOCUMENT_TYPE_SCOPE_BREADTH_KEY,
   REQUIRES_DOCUMENT_TYPE_SCOPE_KEY,
@@ -293,7 +293,7 @@ describe('@RequiresScope / @RequiresDocumentTypeScope — real refusal on a real
     await prisma.apiKey.create({
       data: {
         name: 'Scoped key',
-        keyPrefix: rawKey.slice(0, 12),
+        keyPrefix: apiKeyDisplayPrefix(rawKey),
         keyHash: hashApiKey(rawKey),
         userId,
         companyId,
