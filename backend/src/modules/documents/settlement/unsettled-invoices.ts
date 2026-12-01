@@ -90,8 +90,14 @@ export async function resolveInvoiceBalances(
   });
 }
 
+/**
+ * The invoice statuses whose amounts and payments count as this company's revenue: the dashboard's
+ * figures and the cashed-revenue report both read this one list, so they cannot disagree.
+ */
+export const ISSUED_INVOICE_STATUSES: readonly string[] = ['sent', 'imported'];
+
 export function isIssuedInvoice(invoice: DocumentInstanceResult): boolean {
-  return invoice.status === 'sent' || invoice.status === 'imported';
+  return ISSUED_INVOICE_STATUSES.includes(invoice.status);
 }
 
 /**

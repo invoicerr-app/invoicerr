@@ -462,11 +462,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // header: a metric never carries a link with no exactly-matching list behind it. Static tiles, on
   // purpose - inventing a link to the invoice list (filtered by ISSUE date) would show a different
   // set of documents than the ones this figure actually sums.
-  const issuedInvoiceIds = new Set(
-    invoices
-      .filter((invoice) => invoice.status === 'sent' || invoice.status === 'imported')
-      .map((invoice) => invoice.id),
-  );
+  const issuedInvoiceIds = new Set(invoices.filter(isIssuedInvoice).map((invoice) => invoice.id));
   let collectedWidgets: MetricWidget[];
   if (!period) {
     const thisMonthKey = months[months.length - 1].key;
