@@ -1635,7 +1635,7 @@
                 "htmlPlaceholder": "Ingrese contenido HTML...",
                 "htmlTip": "Puedes usar etiquetas HTML para el formato",
                 "availableVariables": "Variables disponibles",
-                "variablesTip": "Utiliza estas variables en la plantilla envolviéndolas en doble llaves"
+                "variablesTip": "Utiliza estas variables en la plantilla envolviéndolas en llaves simples, como {placeholder}"
             },
             "preview": {
                 "from": "De",
