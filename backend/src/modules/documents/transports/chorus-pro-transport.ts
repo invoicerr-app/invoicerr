@@ -119,6 +119,7 @@ import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { listCompanyPaymentMethods } from '../payment-methods/persistence';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -453,14 +454,12 @@ export function buildChorusProTransport(deps: ChorusProTransportDeps): DocumentT
         );
         numeroFluxDepot = result.numeroFluxDepot;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Chorus Pro deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries get
-        // a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Chorus Pro deposit failed: ${message}`);
+        failDeposit(
+          'Chorus Pro',
+          'Chorus Pro',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       if (!numeroFluxDepot) {

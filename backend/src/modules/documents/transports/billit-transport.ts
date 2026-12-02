@@ -68,6 +68,7 @@ import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { BillitClient, BillitCredentials } from './billit/billit-client';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -205,14 +206,7 @@ export function buildBillitTransport(deps: BillitTransportDeps): DocumentTranspo
         const result = await billitClient.sendPeppolXml(xml);
         inboxItemId = result.inboxItemId;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Billit deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see async-send.ts's own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Billit deposit failed: ${message}`);
+        failDeposit('Billit', 'Billit', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!inboxItemId) {
