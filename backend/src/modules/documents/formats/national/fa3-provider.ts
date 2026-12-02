@@ -68,8 +68,7 @@ import { getIdentifier } from '@/utils/entity-identifiers';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { fromMinor } from '@/utils/financial';
 
-import { DocumentInstanceResult } from '../../actions/action-registry';
-import { DocumentTypeDescriptor } from '../../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { computeDocumentTotals } from '../../totals/compute-totals';
 import { requireDisplayNumber, toDateOnly } from '../shared-build';
 import {
