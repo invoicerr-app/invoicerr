@@ -1960,7 +1960,7 @@
                 "htmlPlaceholder": "Wpisz treść HTML...",
                 "htmlTip": "Możesz używać znaczników HTML do formatowania",
                 "availableVariables": "Dostępne zmienne",
-                "variablesTip": "Użyj tych zmiennych w szablonie, otaczając je podwójnymi nawiasami klamrowymi"
+                "variablesTip": "Użyj tych zmiennych w szablonie, otaczając je pojedynczymi nawiasami klamrowymi, np. {placeholder}"
             },
             "preview": {
                 "from": "Od",
