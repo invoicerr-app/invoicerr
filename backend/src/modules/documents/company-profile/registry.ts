@@ -10,7 +10,7 @@ function profilesFromComposedCatalog(): CountryCompanyProfileFile[] {
   return files;
 }
 
-export class CompanyProfileCatalog {
+class CompanyProfileCatalog {
   private readonly files: Record<string, CountryCompanyProfileFile>;
 
   constructor(files: CountryCompanyProfileFile[] = profilesFromComposedCatalog()) {
