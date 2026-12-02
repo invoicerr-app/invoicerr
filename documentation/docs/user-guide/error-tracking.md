@@ -71,6 +71,13 @@ promise rejections. Before an event leaves the API or the browser, Invoicerr rem
   shared by the server and the browser);
 - every context except the runtime, OS, browser and trace ids.
 
+:::info[The sender's IP address]
+Invoicerr never puts an IP address in an event, but every report is an HTTP request: the tracker sees
+the address it comes from (the user's browser for browser reports, your server for server reports)
+in its own network and access logs, as any web server does. Turn off IP storage on the tracker's
+browser project where it offers the setting, and keep its access logs as short as you can.
+:::
+
 Tags sent with each event:
 
 | Tag | Where | Value |
