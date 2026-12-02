@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { hasAnyScope } from '@/utils/scope-check';
 
 import { ANY_DOCUMENT_SCOPE, assertCanReadDocumentType } from './scope-mapping';
-import { ToolDescriptor } from './types';
+import { documentTypeIdInput, ToolDescriptor } from './types';
 
 const inputSchema = {
-  typeId: z.string().describe('A document type id from list_document_types, e.g. "quote" or "invoice"'),
+  typeId: documentTypeIdInput,
   limit: z
     .number()
     .int()

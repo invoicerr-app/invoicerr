@@ -12,7 +12,11 @@ import {
 } from '../country-identifiers/printed-identifiers';
 import { findClientReferenceField } from '../descriptors/recipient-reference';
 import { resolveDocumentCustomFieldDescriptors } from '../company-custom-fields/persistence';
-import { DocumentFieldDescriptor, DocumentInstanceResult, DocumentTypeDescriptor } from '../descriptors/types';
+import {
+  DocumentFieldDescriptor,
+  DocumentInstanceResult,
+  DocumentTypeDescriptor,
+} from '../descriptors/types';
 import { extractCrossBorderMentions } from '../formats/shared-build';
 import {
   resolveInvoiceNotes,

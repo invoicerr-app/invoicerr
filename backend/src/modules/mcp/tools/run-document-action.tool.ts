@@ -3,10 +3,10 @@ import { z } from 'zod';
 import { DOCUMENT_WRITE_SCOPES, hasAnyScope } from '@/utils/scope-check';
 
 import { assertCanWriteDocumentType } from './scope-mapping';
-import { ToolDescriptor } from './types';
+import { documentTypeIdInput, ToolDescriptor } from './types';
 
 const inputSchema = {
-  typeId: z.string().describe('A document type id from list_document_types, e.g. "quote" or "invoice"'),
+  typeId: documentTypeIdInput,
   actionId: z
     .string()
     .describe('A DECLARED action id from that type\'s descriptor, e.g. "save-draft" or "send"'),

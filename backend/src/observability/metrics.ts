@@ -1,7 +1,7 @@
-import { timingSafeEqual } from 'node:crypto';
-
 import type { NextFunction, Request, Response } from 'express';
 import { collectDefaultMetrics, Counter, Histogram, Registry } from 'prom-client';
+
+import { constantTimeEquals } from '@/lib/constant-time-equals';
 
 import { type MetricsConfig, resolveMetricsConfig } from './observability-config';
 import { routeTemplateOf } from './route-template';
@@ -78,9 +78,7 @@ export function bearerToken(authorization: string | undefined): string | undefin
 function tokenMatches(expected: string, authorization: string | undefined): boolean {
   const token = bearerToken(authorization);
   if (token === undefined) return false;
-  const given = Buffer.from(token);
-  const wanted = Buffer.from(expected);
-  return given.length === wanted.length && timingSafeEqual(given, wanted);
+  return constantTimeEquals(token, expected);
 }
 
 export interface MetricsResponse {

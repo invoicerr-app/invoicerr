@@ -144,12 +144,12 @@ export class InvitationsService {
 
     if (invitation.usedAt) {
       logger.warn('Invitation code already used', { category: 'invitation', details: { id: invitation.id } });
-      throw new BadRequestException('This invitation code has already been used');
+      throw new BadRequestException(registrationDenialMessage('already_used_code'));
     }
 
     if (invitation.expiresAt && invitation.expiresAt < new Date()) {
       logger.warn('Invitation code expired', { category: 'invitation', details: { id: invitation.id } });
-      throw new BadRequestException('This invitation code has expired');
+      throw new BadRequestException(registrationDenialMessage('expired_code'));
     }
 
     // Marking the code used and attaching the caller to the company/role it was issued for happen in
@@ -173,7 +173,7 @@ export class InvitationsService {
           data: { usedAt: new Date(), usedById: userId },
         });
         if (count === 0) {
-          throw new BadRequestException('This invitation code has already been used');
+          throw new BadRequestException(registrationDenialMessage('already_used_code'));
         }
         // Upsert (not a plain create): re-using an invitation link for a user who somehow already
         // belongs to the company is a no-op, never a unique-constraint failure.

@@ -4,7 +4,7 @@
  * with an empty password). Holds no VAT data, so it only answers on the company number.
  */
 import { defaultLookupCoverage } from '../coverage/registry';
-import { DEFAULT_TIMEOUT_MS, fetchJson, toDate } from '../http';
+import { alnum, DEFAULT_TIMEOUT_MS, fetchJson, toDate } from '../http';
 import { CompanyLookupCompany, CompanyLookupQuery, CompanyRegistryProvider, LookupScheme } from '../types';
 import { credentialsPresent, join, readCredentials } from './shared';
 
@@ -31,7 +31,7 @@ export class UkCompaniesHouseProvider implements CompanyRegistryProvider {
 
   /** Numeric numbers are zero-padded to 8; prefixed ones (SC, NI, OC…) are kept as typed. */
   private normalize(value: string): string {
-    const clean = (value ?? '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+    const clean = alnum(value);
     return /^\d+$/.test(clean) ? clean.padStart(8, '0') : clean;
   }
 

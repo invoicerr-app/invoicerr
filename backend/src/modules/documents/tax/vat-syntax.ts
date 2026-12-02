@@ -31,7 +31,7 @@ export interface IdentifierValidationResult {
 // NIP (PL) — 10 digits, weighted checksum mod 11
 // ─────────────────────────────────────────────────────────────────────────────
 
-const NIP_WEIGHTS = [6, 5, 7, 2, 3, 4, 5, 6, 7] as const;
+export const NIP_WEIGHTS = [6, 5, 7, 2, 3, 4, 5, 6, 7] as const;
 
 export function validateNip(value: string): IdentifierValidationResult {
   const clean = value.replace(/[\s-]/g, '');
