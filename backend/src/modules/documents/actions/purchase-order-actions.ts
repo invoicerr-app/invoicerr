@@ -11,14 +11,13 @@ import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhoo
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import { SigningCredentialsPort } from '../signing/signing-credentials-port';
-import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
 import { ActionRegistry } from './action-registry';
+import { registerEmailSendAction } from './email-send-action';
 import {
   registerDeleteAction,
   registerEmailRecipientDefaultFromClient,
   registerSaveDraftAction,
 } from './generic-actions';
-import { sendDocumentInstanceEmail } from './send-document-email';
 import {
   buildPurchaseOrderDescriptor,
   PURCHASE_ORDER_CANCELLABLE_FROM,
@@ -69,32 +68,10 @@ export function registerPurchaseOrderActions(registry: ActionRegistry, deps: Pur
   registerDeleteAction(registry, 'purchase-order', deps.webhooks);
   registerEmailRecipientDefaultFromClient(registry, 'purchase-order', deps.clientsService, 'supplier');
 
-  registry.register('purchase-order', 'send', async ({ companyId, documentId, data, params }) =>
-    runAsyncSendAction({
-      companyId,
-      typeId: 'purchase-order',
-      documentId,
-      data,
-      params,
-      queueDispatcher: deps.queueDispatcher,
-      events: deps.events,
-      webhooks: deps.webhooks,
-      ...asyncSendDescriptorFlags(PURCHASE_ORDER_DESCRIPTOR),
-      deliver: async ({ companyId: c, document }) => {
-        // See quote-actions.ts's own identical comment: `params.recipient` is already validated
-        // (required, non-empty text) by DocumentsService.runAction before this closure ever runs.
-        const recipient = params.recipient as string;
-        return sendDocumentInstanceEmail(
-          {
-            mailService: deps.mailService,
-            typeRegistry: deps.typeRegistry,
-            referenceRegistry: deps.referenceRegistry,
-            signingCertificates: deps.signingCertificates,
-          },
-          { companyId: c, typeId: 'purchase-order', document, recipient, label: 'Purchase order' },
-        );
-      },
-    }),
+  registerEmailSendAction(
+    registry,
+    { typeId: 'purchase-order', descriptor: PURCHASE_ORDER_DESCRIPTOR, label: 'Purchase order' },
+    deps,
   );
 
   /**

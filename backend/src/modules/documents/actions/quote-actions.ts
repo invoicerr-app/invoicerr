@@ -8,14 +8,13 @@ import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import { SigningCredentialsPort } from '../signing/signing-credentials-port';
-import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
 import { ActionRegistry } from './action-registry';
+import { registerEmailSendAction } from './email-send-action';
 import {
   registerDeleteAction,
   registerEmailRecipientDefaultFromClient,
   registerSaveDraftAction,
 } from './generic-actions';
-import { sendDocumentInstanceEmail } from './send-document-email';
 
 export interface QuoteActionDeps {
   clientsService: ClientsService;
@@ -63,43 +62,13 @@ const QUOTE_DESCRIPTOR = buildQuoteDescriptor();
  * shared engine never sees: `deliver()` below always composes and sends a real email (PDF attached,
  * subject/body from quote.descriptor.ts's `email` template or a company override, via
  * `sendDocumentInstanceEmail` — send-document-email.ts) — never a transport lookup, unlike the
- * invoice's own `deliver()`.
+ * invoice's own `deliver()`. That email-only "send" is shared with the purchase order through
+ * `registerEmailSendAction` (email-send-action.ts).
  */
 export function registerQuoteActions(registry: ActionRegistry, deps: QuoteActionDeps): void {
   registerSaveDraftAction(registry, 'quote', deps.webhooks);
   registerDeleteAction(registry, 'quote', deps.webhooks);
   registerEmailRecipientDefaultFromClient(registry, 'quote', deps.clientsService);
 
-  registry.register('quote', 'send', async ({ companyId, documentId, data, params }) =>
-    runAsyncSendAction({
-      companyId,
-      typeId: 'quote',
-      documentId,
-      data,
-      params,
-      queueDispatcher: deps.queueDispatcher,
-      events: deps.events,
-      // See async-send.ts's own `RunAsyncSendInput.webhooks` header.
-      webhooks: deps.webhooks,
-      ...asyncSendDescriptorFlags(QUOTE_DESCRIPTOR),
-      deliver: async ({ companyId: c, document }) => {
-        // `params.recipient` is already validated (required, non-empty text) by
-        // DocumentsService.runAction before this handler — and therefore this `deliver` closure —
-        // ever runs, the exact same trust boundary "save-draft" already has for `data`. Read from
-        // the OUTER `params` (captured by this closure), not `ctx.params`: both are the same value
-        // — the job payload round-trips `params` verbatim (queue.constants.ts) — this just avoids a
-        // second destructure for the one field this type's own delivery actually needs.
-        const recipient = params.recipient as string;
-        return sendDocumentInstanceEmail(
-          {
-            mailService: deps.mailService,
-            typeRegistry: deps.typeRegistry,
-            referenceRegistry: deps.referenceRegistry,
-            signingCertificates: deps.signingCertificates,
-          },
-          { companyId: c, typeId: 'quote', document, recipient, label: 'Quote' },
-        );
-      },
-    }),
-  );
+  registerEmailSendAction(registry, { typeId: 'quote', descriptor: QUOTE_DESCRIPTOR, label: 'Quote' }, deps);
 }
