@@ -9,12 +9,11 @@ an invoice reached its buyer: Portugal's invoice communication to the AT, France
 B2C and payment data, an EC sales list, a VAT return. Delivery to the buyer is covered by
 [Operators and channels](./operators-and-channels.md); this page covers the declaration side.
 
-The model is being rebuilt in five steps (issues #766 to #770). This page describes the v2
-**obligation format** (#767), the catalog API that reads it, the contracts a declaration adapter
-implements, and the document events that fire it (#768). The shipped country files
-are written in v2, and every consumer reads the v2 catalog (`reporting/obligation-catalog.ts`). A
-section still written in legacy `reporting` facts is accepted and upgraded on load by
-`upgradeLegacyFacts`, until #769 removes that shape.
+This page describes the reporting **obligation format**, the catalog API that reads it, the
+contracts a declaration adapter implements, and the document events that fire it. Every country's
+`reporting` section is written in this format and every consumer reads it through one catalog
+(`reporting/obligation-catalog.ts`). A section without an `obligations` list is refused when the country
+file loads.
 
 ## When a declaration is enqueued
 
@@ -27,7 +26,7 @@ declaration due. It never throws: the event has already happened.
 | `sent` | `actions/async-send.ts`, after delivery and the "sent" write | `issued`, `sent` |
 | `payment` | the invoice "record-payment" action, after the payment row is written | `payment` |
 
-A `period-end` obligation is never fired by a document event (#770).
+A `period-end` obligation is never fired by a document event.
 
 For each event the hook takes the seller country's provider-discharged obligations with a matching
 trigger, classifies each against the operation (`classify.ts`), and enqueues the first one that
@@ -114,30 +113,10 @@ error whose message names the file and the obligation:
 - `timing` holds exactly one of `deadline` or `period`, and a deadline is a whole number of days;
 - a `period` channel needs `timing.period`, and a `period-end` trigger accepts only `period` channels.
 
-## Legacy facts
-
-`upgradeLegacyFacts` turns one legacy `reporting` section into v2, one obligation per fact:
-
-| Legacy | v2 |
-| --- | --- |
-| `providerId`, `appliesTo`, scope categories | `id`, e.g. `pt-at:invoice`, `fr-pa:invoice:b2c` |
-| the file's `countryCode` | `authority.countryCode` |
-| (every legacy fact is per-document data) | `kind: "data"`, `unit: "document"` |
-| a `payments` scope, or anything else | `trigger: "payment"`, or `trigger: "sent"`, as the legacy runner applied them |
-| `appliesTo`, `scope` | `scope.documentTypes`, `scope.transactions` |
-| `provenance` | `legalBasis.provenance` |
-| `applicableFrom`, `applicability` | `applicability` windows |
-| `dischargedBy`, `providerId` | one channel |
-| `periodicity`, `notes` | `timingNote`, `notes` |
-
-A legacy fact that mixes `payments` with other categories is refused: one obligation has one trigger,
-and splitting it would invent ids the country file never declared. Two facts that would get the same
-id are refused too.
-
 ## Catalog API
 
 `reporting/obligation-catalog.ts` exposes `ReportingObligationCatalogV2`, built once from the composed
-country catalog (`defaultReportingObligationCatalogV2`). Every file is upgraded or validated at that
+country catalog (`defaultReportingObligationCatalogV2`). Every section is validated at that
 moment, so a malformed file fails at boot with a named error, never at the first send. A country is
 declared at most once. Lookups never fall back: a country with no file, or no country code, has no
 obligation.
@@ -152,9 +131,8 @@ obligation.
 | `obligationsForProvider(provider, type)` | Every obligation, across countries, a provider discharges for a type | `reporting-runner.ts` |
 | `unscopedProviderObligationFor(country, type)` | The first provider obligation with no transaction scope | specs only for now |
 
-`obligation-catalog.spec.ts` pins each query against the legacy facts as they last shipped
-(`__fixtures__/legacy-reporting-files.json`): Portugal's job id is unchanged, and the Declarations rows
-are the same as with the legacy facts.
+`obligation-catalog.spec.ts` pins each query against the shipped country files, and
+`channels.service.spec.ts` pins the rows of the settings Declarations card.
 
 ## Adapter contracts
 

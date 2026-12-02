@@ -1,23 +1,17 @@
+import { ALL_REPORTING_OBLIGATION_FILES } from './data/all';
 import {
   assertValidReportingObligationFileV2,
   ChannelDischarger,
   CountryReportingObligationFileV2,
   InvalidReportingObligationError,
-  isV2ReportingSource,
   ReportingObligation,
-  ReportingObligationSource,
-  upgradeLegacyFacts,
 } from './obligation-v2';
-import { reportingObligationsFromComposedCatalog } from './registry';
 import { ReportableDocumentType } from './schema';
 
-export type { ReportingObligationSource } from './obligation-v2';
-
-function toV2(file: ReportingObligationSource): CountryReportingObligationFileV2 {
-  if (!isV2ReportingSource(file)) return upgradeLegacyFacts(file);
+function validated(file: CountryReportingObligationFileV2): CountryReportingObligationFileV2 {
   assertValidReportingObligationFileV2(
     file,
-    `countries/data/${(file.countryCode ?? '').toLowerCase()}.json#reporting`,
+    `countries/data/${(file?.countryCode ?? '').toLowerCase()}.json#reporting`,
   );
   return file;
 }
@@ -33,22 +27,20 @@ function covers(obligation: ReportingObligation, typeId: ReportableDocumentType 
 }
 
 /**
- * Read API over the v2 obligation format (issue #767). Every country file is upgraded or validated
- * once, when the catalog is built, so a malformed file fails at load with a named error rather than
- * at the first send. Every consumer reads it since #768 (the event hook, the runner, the profile sync,
- * the Declarations screen and the channels settings); the legacy `ReportingObligationCatalog` in
- * `registry.ts` is left for #769 to delete. Each query below answers the same question as its legacy
- * counterpart, which `obligation-catalog.spec.ts` pins against the last shipped legacy facts.
+ * Read API over the reporting obligations: the event hook, the runner, the profile sync, the
+ * Declarations screen and the channels settings all read it. Every country file is validated once,
+ * when the catalog is built, so a malformed file fails at load with a named error rather than at the
+ * first send.
  *
- * Same "no database mirror" choice as the legacy catalog: the files are small and read in memory.
- * Lookups never fall back: a country with no file, or an absent country code, has no obligation.
+ * No database mirror: the files are small and read in memory. Lookups never fall back: a country with
+ * no file, or an absent country code, has no obligation.
  */
 export class ReportingObligationCatalogV2 {
   private readonly files: Record<string, CountryReportingObligationFileV2> = {};
 
-  constructor(sources: ReportingObligationSource[] = reportingObligationsFromComposedCatalog()) {
+  constructor(sources: CountryReportingObligationFileV2[] = ALL_REPORTING_OBLIGATION_FILES) {
     for (const source of sources) {
-      const file = toV2(source);
+      const file = validated(source);
       if (this.files[file.countryCode]) {
         throw new InvalidReportingObligationError(
           `reporting catalog: country "${file.countryCode}" has more than one reporting section.`,
@@ -63,7 +55,7 @@ export class ReportingObligationCatalogV2 {
     return Object.keys(this.files);
   }
 
-  /** Every obligation of a country, in file order. Legacy counterpart: `factsFor`. */
+  /** Every obligation of a country, in file order. */
   obligationsFor(countryCode: string | undefined): ReportingObligation[] {
     return this.files[(countryCode ?? '').toUpperCase()]?.obligations ?? [];
   }
@@ -76,7 +68,6 @@ export class ReportingObligationCatalogV2 {
   /**
    * Every obligation of a country covering this document type that the app declares itself through a
    * provider channel, scoped or not, in file order. The caller classifies each against the operation.
-   * Legacy counterpart: `providerFactsFor`.
    */
   providerObligationsFor(
     countryCode: string | undefined,
@@ -90,7 +81,6 @@ export class ReportingObligationCatalogV2 {
   /**
    * Every obligation, across every country, that a given provider discharges for this document type:
    * what a report job re-reads at run time from the provider id it was enqueued under.
-   * Legacy counterpart: `factsForProvider`.
    */
   obligationsForProvider(providerId: string, typeId: ReportableDocumentType | string): ReportingObligation[] {
     return Object.values(this.files).flatMap((file) =>
@@ -103,7 +93,7 @@ export class ReportingObligationCatalogV2 {
   /**
    * The first obligation that may be declared for every document of this type without classifying
    * the operation: a provider channel and no transaction scope. Transport-discharged obligations are
-   * left out, since the delivery channel already carries the data. Legacy counterpart: `obligationFor`.
+   * left out, since the delivery channel already carries the data.
    */
   unscopedProviderObligationFor(
     countryCode: string | undefined,

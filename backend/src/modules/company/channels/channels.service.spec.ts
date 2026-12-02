@@ -14,11 +14,7 @@ import prisma from '@/prisma/prisma.service';
 import { resolveB2gRoutingRule } from '@/modules/documents/b2g-routing/b2g-routing';
 import { encryptJson } from '@/utils/secret-crypto';
 import { ChannelEnvironment } from '../../../../prisma/generated/prisma/client';
-import { LEGACY_REPORTING_FILES } from '@/modules/documents/reporting/__fixtures__/legacy-reporting-files';
-import {
-  ReportingObligationCatalog,
-  reportingObligationsFromComposedCatalog,
-} from '@/modules/documents/reporting/registry';
+import { ALL_REPORTING_OBLIGATION_FILES } from '@/modules/documents/reporting/data/all';
 import { defaultReportingObligationCatalogV2 } from '@/modules/documents/reporting/obligation-catalog';
 import { ChannelCredentialsService } from './channels.service';
 
@@ -421,33 +417,39 @@ describe('ChannelCredentialsService', () => {
     });
   });
 
-  // Issue #767: the read moved to the v2 catalog. Pinned row for row against what the legacy catalog
-  // returned for every shipped country, so the settings screen sees exactly the same list.
-  describe('reportingObligations(): the v2 catalog returns exactly the legacy rows', () => {
-    // The legacy facts as they last shipped (#768 rewrote the country files in v2).
-    const legacyCatalog = new ReportingObligationCatalog(LEGACY_REPORTING_FILES);
-    it.each(reportingObligationsFromComposedCatalog().map((file) => file.countryCode.toUpperCase()))(
-      '%s: same rows, same order, same provenance',
-      async (countryCode) => {
-        mockedPrisma.company.findUnique.mockResolvedValue({ country: countryCode, countryCode });
-        const expected = legacyCatalog.factsFor(countryCode).map((fact) => ({
-          providerId: fact.providerId,
-          appliesTo: fact.appliesTo,
-          provenance: fact.provenance,
-        }));
-        expect(expected.length).toBeGreaterThan(0);
-        const rows = await service.reportingObligations('company-1');
-        expect(
-          rows.map(({ providerId, appliesTo, provenance }) => ({ providerId, appliesTo, provenance })),
-        ).toEqual(expected);
-      },
-    );
+  // The settings screen lists one row per obligation, document type and channel, in catalog order,
+  // each with its obligation's own legal provenance. Pinned on the shipped files.
+  describe('reportingObligations(): one row per obligation, document type and channel', () => {
+    it.each([
+      [
+        'FR',
+        [
+          { providerId: 'pdp', platformId: 'fr-pa', appliesTo: 'invoice' },
+          { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
+          { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
+        ],
+      ],
+      [
+        'PT',
+        [
+          { providerId: 'pt-at', platformId: 'pt-at', appliesTo: 'invoice' },
+          { providerId: 'pt-at', platformId: 'pt-at', appliesTo: 'credit-note' },
+        ],
+      ],
+    ])('%s: same rows, same order, legal provenance', async (countryCode, expected) => {
+      mockedPrisma.company.findUnique.mockResolvedValue({ country: countryCode, countryCode });
+      const rows = await service.reportingObligations('company-1');
+      expect(
+        rows.map(({ providerId, platformId, appliesTo }) => ({ providerId, platformId, appliesTo })),
+      ).toEqual(expected);
+      for (const row of rows) expect(row.provenance.kind).toBe('legal');
+    });
   });
 
   // The settings card says what each declaration covers and when it happens: every row carries its
   // obligation's id, kind, trigger, who discharges it and, for a periodic one, its period.
   describe('reportingObligations(): each row carries its v2 obligation facts', () => {
-    it.each(reportingObligationsFromComposedCatalog().map((file) => file.countryCode.toUpperCase()))(
+    it.each(ALL_REPORTING_OBLIGATION_FILES.map((file) => file.countryCode.toUpperCase()))(
       '%s: id, kind, trigger, discharger and period come from the obligation',
       async (countryCode) => {
         mockedPrisma.company.findUnique.mockResolvedValue({ country: countryCode, countryCode });
