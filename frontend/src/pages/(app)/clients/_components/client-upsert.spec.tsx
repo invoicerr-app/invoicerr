@@ -413,7 +413,7 @@ describe("<ClientUpsert>", () => {
       ],
     }
 
-    function installIdentifierMocks(patch: ReturnType<typeof vi.fn>) {
+    function installIdentifierMocks(patch: (body: unknown) => void) {
       installFetchMock({
         "GET /api/custom-fields/resolved": () => [],
         "GET /api/documents/required-identifiers": () => ({

@@ -507,7 +507,7 @@ export function Sidebar() {
                   ) : (
                     <div className="grid flex-1 text-start text-sm leading-tight">
                       <span className="truncate font-medium">{fullName}</span>
-                      <span className="truncate text-xs text-muted-foreground">{data?.user?.email}</span>
+                      <span className="truncate text-xs text-muted-foreground">{sessionUser?.email}</span>
                     </div>
                   )}
                   <ChevronsUpDown className="ms-auto size-4" />
@@ -523,7 +523,7 @@ export function Sidebar() {
                   <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                     <div className="grid flex-1 text-start text-sm leading-tight">
                       <span className="truncate font-medium">{fullName}</span>
-                      <span className="truncate text-xs">{data?.user?.email}</span>
+                      <span className="truncate text-xs">{sessionUser?.email}</span>
                     </div>
                   </div>
                 </DropdownMenuLabel>
