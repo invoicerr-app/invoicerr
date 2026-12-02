@@ -6253,7 +6253,7 @@
   },
   "errorTracking": {
     "consent": {
-      "description": "If you allow it, technical error reports from your browser are sent to the team running this Invoicerr instance so they can fix bugs. They never include your name, email address, IP address, or any client or invoice data. You can change your answer at any time in Account > Preferences.",
+      "scopeDescription": "Nothing is sent unless you allow it. If you do, technical error reports are sent to the team running this Invoicerr instance so they can fix bugs: errors from your browser, and server errors raised while handling your own requests. They never include your name, email address, IP address, or any client or invoice data. You can change your answer at any time in Account > Preferences.",
       "saveError": "Your answer couldn't be saved. Please try again.",
       "banner": {
         "title": "Send error reports?",
@@ -6262,7 +6262,7 @@
       },
       "setting": {
         "title": "Error reports",
-        "label": "Send technical error reports from this browser"
+        "toggleLabel": "Send technical error reports (browser and server)"
       }
     }
   }

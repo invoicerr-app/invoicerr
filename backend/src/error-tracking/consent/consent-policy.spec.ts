@@ -4,6 +4,7 @@ import {
   decisionFor,
   ERROR_TRACKING_CONSENT_TEXT_VERSION,
   isDecisionCurrent,
+  isGrantCurrent,
   parseConsentDecisionInput,
   type StoredConsentDecision,
 } from './consent-policy';
@@ -57,9 +58,22 @@ describe('buildConsentView', () => {
     });
   });
 
-  it('reports nothing available, and asks nothing, on an instance without a browser DSN', () => {
+  it('reports nothing available, and asks nothing, on an instance without any DSN', () => {
     const view = buildConsentView(stored('granted'), NOW, {} as NodeJS.ProcessEnv);
     expect(view).toMatchObject({ available: false, granted: false, decisionRequired: false, browser: null });
+  });
+
+  it('asks the question on a server-only instance, and never hands the browser a config there', () => {
+    const env = { SENTRY_DSN: 'https://server-secret@glitchtip.example.test/1' } as NodeJS.ProcessEnv;
+    expect(buildConsentView(null, NOW, env)).toMatchObject({
+      available: true,
+      granted: false,
+      decisionRequired: true,
+      browser: null,
+    });
+    const granted = buildConsentView(stored('granted'), NOW, env);
+    expect(granted).toMatchObject({ available: true, granted: true, browser: null });
+    expect(JSON.stringify(granted)).not.toContain('server-secret');
   });
 
   it('never exposes the server DSN or any other setting', () => {
@@ -71,6 +85,17 @@ describe('buildConsentView', () => {
       'environment',
       'release',
     ]);
+  });
+});
+
+describe('isGrantCurrent', () => {
+  it('is false by default and for anything but a current grant', () => {
+    expect(isGrantCurrent(null, NOW)).toBe(false);
+    expect(isGrantCurrent(stored('refused'), NOW)).toBe(false);
+    expect(isGrantCurrent(stored('withdrawn'), NOW)).toBe(false);
+    expect(isGrantCurrent(stored('granted', new Date('2026-05-20T12:00:00Z')), NOW)).toBe(false);
+    expect(isGrantCurrent(stored('granted', NOW, '2026-11-21'), NOW)).toBe(false);
+    expect(isGrantCurrent(stored('granted'), NOW)).toBe(true);
   });
 });
 

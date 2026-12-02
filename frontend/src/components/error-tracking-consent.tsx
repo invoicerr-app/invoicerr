@@ -10,7 +10,8 @@ import { useDecideErrorTrackingConsent, useErrorTrackingConsent } from "@/hooks/
 import { startErrorTracking, stopErrorTracking } from "@/lib/error-tracking"
 
 /**
- * Starts or stops browser error reporting from the signed-in user's stored decision, and asks for one
+ * Starts or stops browser error reporting from the signed-in user's stored decision (the same decision
+ * gates the server's reports of errors raised by this user's requests), and asks for one
  * when none is current (never asked, older than six months, or made on an older text). Mounted once,
  * in the signed-in layout (`(app)/_layout.tsx`), so nothing about error reporting runs before sign-in
  * or on the portal, signature, sign-in and legal pages, which have their own layouts.
@@ -64,7 +65,7 @@ function ErrorTrackingConsentBanner() {
       <Bug className="hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
       <p className="min-w-0 flex-1">
         <span className="font-semibold">{t("errorTracking.consent.banner.title")}</span>{" "}
-        <span>{t("errorTracking.consent.description")}</span>
+        <span>{t("errorTracking.consent.scopeDescription")}</span>
       </p>
       <div className="flex shrink-0 gap-2">
         <Button
@@ -104,7 +105,7 @@ export function ErrorTrackingConsentSetting() {
   return (
     <SettingsSection
       title={t("errorTracking.consent.setting.title")}
-      help={t("errorTracking.consent.description")}
+      help={t("errorTracking.consent.scopeDescription")}
       dataCy="account-preferences-error-tracking-card"
     >
       <label className="flex items-center gap-3 text-sm">
@@ -119,7 +120,7 @@ export function ErrorTrackingConsentSetting() {
           }
           data-cy="error-tracking-consent-switch"
         />
-        {t("errorTracking.consent.setting.label")}
+        {t("errorTracking.consent.setting.toggleLabel")}
       </label>
     </SettingsSection>
   )

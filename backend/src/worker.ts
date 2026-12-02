@@ -10,7 +10,6 @@ import { redactLogValue } from './logger/redaction';
 import { renderMetrics, startDefaultMetrics } from './observability/metrics';
 import { resolveMetricsConfig } from './observability/observability-config';
 import { SERVICE_NAME } from './observability/service-name';
-import { initErrorTracking, reportBootFailure } from './error-tracking/error-tracking';
 
 /**
  * Bootstrap for the dedicated document-action queue worker process (ROLE=worker).
@@ -33,7 +32,7 @@ import { initErrorTracking, reportBootFailure } from './error-tracking/error-tra
  * unhandled promise rejection.
  */
 async function bootstrap() {
-  initErrorTracking('worker');
+  // No error tracking here: a queue job has no consenting user behind it (error-tracking.ts).
   const app = await NestFactory.createApplicationContext(WorkerModule);
   // Same redaction as the API process: the worker prints the same kind of provider/document payloads.
   app.useLogger(new RedactingConsoleLogger());
@@ -64,8 +63,7 @@ async function bootstrap() {
   console.log(`[worker] ready — health check listening on :${port}`);
 }
 
-bootstrap().catch(async (err) => {
+bootstrap().catch((err) => {
   console.error('Error during worker bootstrap:', redactLogValue(err));
-  await reportBootFailure(err);
   process.exit(1);
 });
