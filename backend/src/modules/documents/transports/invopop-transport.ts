@@ -61,6 +61,7 @@ import { computeDocumentTotals } from '../totals/compute-totals';
 import { GOBL_MIME, GoblLineInput, buildGoblInvoice } from './invopop/gobl-invoice';
 import { InvopopClient, InvopopJob, InvopopSiloEntry } from './invopop/invopop-client';
 import { invopopDeterministicId } from './invopop/invopop-ids';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -265,14 +266,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
         // one the first PUT answered with.
         entry = await invopop.getSiloEntry(entryId);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Invopop deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see async-send.ts's own header: BullMQ's retries get
-        // a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Invopop deposit failed: ${message}`);
+        failDeposit('Invopop', 'Invopop', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       const reference = entry?.id ? String(entry.id) : '';

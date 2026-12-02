@@ -19,6 +19,7 @@ import DataExportSettings from "./data-export.settings"
 import { DatePicker } from "@/components/date-picker"
 import { fromCalendarDate, toCalendarDateInstant } from "@/lib/calendar-date"
 import { applyAddressSuggestion } from "@/lib/apply-address-suggestion"
+import { PHONE_PATTERN } from "@/lib/client-schema"
 import {
   DEFAULT_PEPPOL_SCHEME_ID,
   peppolEndpointIdentifier,
@@ -143,7 +144,7 @@ export default function CompanySettings() {
       .string()
       .min(8, t("settings.company.form.phone.errors.minLength"))
       .refine((val) => {
-        return /^[+]?[0-9\s\-()]{8,20}$/.test(val)
+        return PHONE_PATTERN.test(val)
       }, t("settings.company.form.phone.errors.format")),
     email: z
       .email()

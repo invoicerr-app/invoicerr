@@ -8,6 +8,7 @@ import { buildCreditNoteDescriptor } from '../descriptors/credit-note.descriptor
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { lockedStatusConflict } from '../descriptors/lifecycle';
 import { resolveCreditNoteDeliverySource } from '../formats/credit-note-source';
+import { TransportFormatSource } from '../formats/format-provider';
 import { findOwnedDocument } from '../persistence';
 import { DocumentEventPublisher } from '../queue/document-events';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
@@ -21,7 +22,7 @@ import { renderDocumentInstance } from '../rendering/render-instance-pdf';
 import { NullSigningCredentials, SigningCredentialsPort } from '../signing/signing-credentials-port';
 import { signRenderedPdfIfConfigured } from '../signing/sign-instance-pdf';
 import { computeDocumentTotals } from '../totals/compute-totals';
-import { TransportFormatSource, TransportRegistry } from '../transports/transport-registry';
+import { TransportRegistry } from '../transports/transport-registry';
 import { ArchivedArtifactInput } from '../archive/hashing';
 import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
 import { attachAtcudToNumberedDocument, runAtcudPreflight } from './atcud-issuance';

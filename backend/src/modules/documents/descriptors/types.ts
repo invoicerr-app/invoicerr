@@ -752,8 +752,6 @@ export const CORE_FIELD_KINDS = [
   'file',
 ] as const;
 
-export type CoreFieldKind = (typeof CORE_FIELD_KINDS)[number];
-
 /** Whether `action` may run on a record currently at `status` (undefined = not saved yet). Checks
  *  `availableWhen` first, then `lockedStatuses` (issue #468) as a second, code-only narrowing that
  *  only ever applies to an EXISTING record - a never-saved one (`status === undefined`) can never be

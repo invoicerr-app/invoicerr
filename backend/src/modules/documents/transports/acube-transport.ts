@@ -106,6 +106,7 @@ import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { AcubeClient, AcubeEnvironment } from './acube/acube-client';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -261,14 +262,7 @@ export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport
         const deposited = await acubeClient.sendInvoice(xmlBytes);
         uuid = typeof deposited?.uuid === 'string' ? deposited.uuid : '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('A-Cube deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see async-send.ts's own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`A-Cube deposit failed: ${message}`);
+        failDeposit('A-Cube', 'A-Cube', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!uuid) {

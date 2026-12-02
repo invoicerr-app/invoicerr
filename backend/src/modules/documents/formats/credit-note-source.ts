@@ -29,9 +29,8 @@
  */
 import { BadRequestException } from '@nestjs/common';
 
-import { DocumentInstanceResult } from '../actions/action-registry';
 import { buildCreditNoteDescriptor } from '../descriptors/credit-note.descriptor';
-import { DocumentTypeDescriptor } from '../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveLinkedCreditNote } from '../totals/linked-credit-note';
 import { resolveInvoiceCrossBorderTaxForCompany } from '../tax/load-and-resolve';
 import { isInvoiceTaxBlockError } from '../tax/resolve-invoice-tax';

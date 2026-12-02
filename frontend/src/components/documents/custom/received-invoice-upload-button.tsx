@@ -11,7 +11,7 @@ import { DocumentCreateDialog } from "@/components/documents/document-create-dia
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { toastUploadError } from "@/lib/attachment-rules"
+import { INVOICE_ORIGINAL_ACCEPT, toastUploadError } from "@/lib/attachment-rules"
 import {
   buildFileUploadForm,
   useReceivedInvoiceOcrResult,
@@ -253,7 +253,7 @@ function ReceivedInvoiceUploadButton({ descriptor }: DocumentCustomSlotProps) {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.xml,application/pdf,application/xml,text/xml"
+              accept={INVOICE_ORIGINAL_ACCEPT}
               className="hidden"
               data-cy="received-invoice-upload-file-input"
               onChange={(event) => {

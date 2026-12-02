@@ -5,6 +5,11 @@ import { ClientsService } from '@/modules/clients/clients.service';
 import { DocumentsService } from '@/modules/documents/documents.service';
 import { ShareLinksService } from '@/modules/documents/share-links/share-links.service';
 
+/** The `typeId` input shared by every per-document-type tool, with the one description they all show. */
+export const documentTypeIdInput = z
+  .string()
+  .describe('A document type id from list_document_types, e.g. "quote" or "invoice"');
+
 /**
  * What every tool handler is closed over — built fresh per HTTP request by mcp.controller.ts (see
  * mcp-server.factory.ts's own header on why: stateless, no cross-request state to worry about).

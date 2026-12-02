@@ -46,7 +46,6 @@ import {
 import {
   describeDocumentEmailVocabulary,
   describeSendablePlaceholders,
-  DocumentEmailTemplate,
   EmailTemplateSource,
   renderEmailTemplate,
   resolveEmailTemplate,
@@ -105,6 +104,7 @@ import {
 import { DocumentTypeRegistry, UnknownDocumentTypeError } from './descriptors/type-registry';
 import {
   DocumentActionDescriptor,
+  DocumentEmailTemplate,
   DocumentFieldDescriptor,
   DocumentTypeDescriptor,
   findShareLinkAction,

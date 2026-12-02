@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCreateShareLink, useRevokeShareLink, useShareLinks } from "@/hooks/queries"
+import { apiUrl } from "@/hooks/use-fetch"
 import { copyToClipboard } from "@/lib/clipboard"
 
 interface ShareLinkDialogProps {
@@ -32,12 +33,14 @@ interface ShareLinkDialogProps {
  * EXACT mechanism `authenticatedFetch` already uses to reach the backend cross-origin
  * (`VITE_BACKEND_URL`) — the same trap document-list.tsx's own PDF button comment already names
  * ("the third dead button of this family") for a relative URL resolved against the wrong origin.
- * `window.location.origin` is the correct fallback for the one topology where `VITE_BACKEND_URL` is
+ * `apiUrl` (use-fetch) applies that same `VITE_BACKEND_URL` rule; when it leaves the path relative,
+ * `window.location.origin` is the correct prefix for the one topology where `VITE_BACKEND_URL` is
  * deliberately left empty: production, where nginx proxies "/api" on the SAME origin (nginx.conf).
+ * A link that leaves this dialog has to be absolute, hence the origin.
  */
 function publicUrlFor(path: string): string {
-  const base = import.meta.env.VITE_BACKEND_URL || window.location.origin
-  return `${base}${path}`
+  const url = apiUrl(path)
+  return /^https?:/.test(url) ? url : `${window.location.origin}${url}`
 }
 
 /**

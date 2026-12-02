@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useSessionUser } from "@/hooks/use-session-user"
 import { authClient } from "@/lib/auth"
 import { copyToClipboard } from "@/lib/clipboard"
 import { demoDisabledTooltip } from "@/lib/demo-actions"
@@ -38,9 +39,8 @@ export function TwoFactorSection({
   demoMode,
 }: Readonly<{ hasCredentialAccount: boolean | null; demoMode: boolean }>) {
   const { t } = useTranslation()
-  const { data: session, refetch } = authClient.useSession()
-  const enabled =
-    (session?.user as { twoFactorEnabled?: boolean | null } | undefined)?.twoFactorEnabled === true
+  const { user, refetch } = useSessionUser()
+  const enabled = user?.twoFactorEnabled === true
   const [password, setPassword] = useState("")
   const [code, setCode] = useState("")
   const [busy, setBusy] = useState(false)

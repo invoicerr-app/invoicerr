@@ -12,8 +12,6 @@ import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from '../rendering/language/s
 import { descriptorHasLineTotals, DocumentTotals } from '../totals/compute-totals';
 import { findClientReferenceField } from '../descriptors/recipient-reference';
 
-export type { DocumentEmailTemplate };
-
 export interface RenderedEmailTemplate {
   subject: string;
   /** The text/plain part — ALWAYS a string, derived from `html` when the template carries no text body

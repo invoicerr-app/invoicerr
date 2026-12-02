@@ -72,9 +72,8 @@
 import { getIdentifier } from '@/utils/entity-identifiers';
 import { fromMinor, toMinor } from '@/utils/financial';
 
-import { DocumentInstanceResult } from '../../actions/action-registry';
 import { defaultCompanyLawCatalog, readCompanyLawDetails } from '../../company-law/company-law';
-import { DocumentTypeDescriptor } from '../../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { TaxScheme } from '../../tax/types';
 import { computeDocumentTotals } from '../../totals/compute-totals';
 import {

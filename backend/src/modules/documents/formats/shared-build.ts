@@ -10,9 +10,8 @@ import { InvoiceService as EuInvoiceService } from '@e-invoice-eu/core';
 
 import { logger } from '@/logger/logger.service';
 
-import { DocumentInstanceResult } from '../actions/action-registry';
 import { companyLawMentions } from '../company-law/company-law';
-import { DocumentTypeDescriptor } from '../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveRecipientLanguage } from '../rendering/language/resolve-recipient-language';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { CorrectedInvoiceReference, DocumentFormatParty, DocumentFormatProvider } from './format-provider';

@@ -37,6 +37,7 @@ import { loadSenderAndBuyer } from './load-sender-and-buyer';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
+import { failDeposit } from './submission-failure';
 import { SuperPdpClient } from './superpdp/superpdp-client';
 import {
   CredentialFieldDescriptor,
@@ -177,14 +178,7 @@ export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTra
         });
         depositId = invoice?.id != null ? String(invoice.id) : '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('SuperPDP deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`PDP deposit failed: ${message}`);
+        failDeposit('SuperPDP', 'PDP', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!depositId) {

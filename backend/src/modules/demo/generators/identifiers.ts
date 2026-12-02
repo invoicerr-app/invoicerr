@@ -6,7 +6,13 @@
  * country file's identifier scheme names in its `demoGenerator`.
  */
 import { calculateFrenchVAT, isValidSiret } from '@/utils/fr-identifiers';
-import { validateDeVat, validateFrVat, validateItVat, validateNip } from '@/modules/documents/tax/vat-syntax';
+import {
+  NIP_WEIGHTS,
+  validateDeVat,
+  validateFrVat,
+  validateItVat,
+  validateNip,
+} from '@/modules/documents/tax/vat-syntax';
 
 import { DemoIdentifierGeneratorSpec } from '@/modules/documents/country-identifiers/schema';
 
@@ -101,10 +107,8 @@ export function assertValidItPartitaIva(value: string): void {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Poland: NIP, 10 digits, weighted mod 11 (mirrors `validateNip`'s own weights)
+// Poland: NIP, 10 digits, weighted mod 11 (`validateNip`'s own weights)
 // ─────────────────────────────────────────────────────────────────────────────
-
-const NIP_WEIGHTS = [6, 5, 7, 2, 3, 4, 5, 6, 7] as const;
 
 export function generatePlNip(rng: Rng): string {
   for (;;) {

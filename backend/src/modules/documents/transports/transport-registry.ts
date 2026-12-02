@@ -6,9 +6,6 @@ import { ArchivedArtifactInput } from '../archive/hashing';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { TransportFormatSource } from '../formats/format-provider';
 
-// Moved to `formats/format-provider.ts`; re-exported for existing callers.
-export type { TransportFormatSource } from '../formats/format-provider';
-
 /** The invoice's OWN base descriptor, built once: every transport that builds a format is reached ONLY
  *  through `invoiceTransportId`, so without a `ctx.formatSource` it always builds an invoice. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();

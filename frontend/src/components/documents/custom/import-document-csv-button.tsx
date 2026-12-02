@@ -33,6 +33,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { readCsvFile } from "@/lib/csv-parse"
 import { downloadBlob } from "@/lib/download"
+import { INVOICE_ORIGINAL_ACCEPT } from "@/lib/attachment-rules"
 import { buildFileUploadForm, useUploadAttachment } from "@/hooks/queries/use-attachments"
 import {
   type DocumentImportCsvRow,
@@ -218,7 +219,7 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
                   ref={filesInputRef}
                   type="file"
                   multiple
-                  accept=".pdf,.xml,application/pdf,application/xml,text/xml"
+                  accept={INVOICE_ORIGINAL_ACCEPT}
                   data-cy="import-document-csv-files-input"
                   onChange={(event) => {
                     if (event.target.files) void handleOriginalFiles(event.target.files)
