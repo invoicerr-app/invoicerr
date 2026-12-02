@@ -49,7 +49,7 @@ import { BrandMark } from "./brand-mark"
 import { useOnboardingDialog } from "./onboarding"
 import type React from "react"
 import { Skeleton } from "./ui/skeleton"
-import { authClient } from "@/lib/auth"
+import { useSessionUser } from "@/hooks/use-session-user"
 import { useSignOutAndRedirect } from "@/hooks/use-sign-out-and-redirect"
 import { useEffect, useRef, useState } from "react"
 import { useSwitchCompany } from "@/hooks/use-switch-company"
@@ -65,8 +65,7 @@ export function Sidebar() {
   const isMobile = useIsMobile()
   const location = useLocation()
 
-  const { data, isPending: userLoading } = authClient.useSession()
-  const sessionUser = data?.user as { firstname?: string; lastname?: string; email?: string } | undefined
+  const { user: sessionUser, isPending: userLoading } = useSessionUser()
   const fullName = [sessionUser?.firstname, sessionUser?.lastname].filter(Boolean).join(" ")
   // Where the email is already printed under the name, the name line shows `fullName` alone.
   const accountName = fullName || sessionUser?.email
