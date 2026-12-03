@@ -21,7 +21,11 @@ import prisma from '@/prisma/prisma.service';
 
 import { Prisma } from '../../../../prisma/generated/prisma/client';
 import { resolveCompanyCountryCode } from '../country-policy/country-policy';
-import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from './obligation-catalog';
+import {
+  defaultReportingObligationCatalogV2,
+  hasChannel,
+  ReportingObligationCatalogV2,
+} from './obligation-catalog';
 import { byCodeUnit } from '@/lib/compare';
 
 const PAGE_SIZE = 10;
@@ -71,17 +75,10 @@ function countryCodeForProvider(
   providerId: string,
   catalog: ReportingObligationCatalogV2 = defaultReportingObligationCatalogV2,
 ): string | undefined {
-  return catalog
-    .countries()
-    .find((countryCode) =>
-      catalog
-        .obligationsFor(countryCode)
-        .some((obligation) =>
-          obligation.channels.some(
-            (channel) => channel.dischargedBy === 'provider' && channel.id === providerId,
-          ),
-        ),
-    );
+  return catalog.countries().find((countryCode) => {
+    const obligations = catalog.obligationsFor(countryCode);
+    return obligations.some((obligation) => hasChannel(obligation, 'provider', providerId));
+  });
 }
 
 export interface DeclarationListEntry {
@@ -132,7 +129,7 @@ export async function listDeclarations(
   status: string | undefined,
   catalog: ReportingObligationCatalogV2 = defaultReportingObligationCatalogV2,
 ): Promise<ListDeclarationsResult> {
-  const providerIds = declarationProviderIds();
+  const providerIds = declarationProviderIds(catalog);
   const pageNumber = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
   const skip = (pageNumber - 1) * PAGE_SIZE;
 
@@ -184,7 +181,7 @@ export async function listDeclarations(
       typeId: row.document.typeId,
       displayNumber: row.document.displayNumber,
       providerId: row.providerId,
-      countryCode: countryCodeForProvider(row.providerId),
+      countryCode: countryCodeForProvider(row.providerId, catalog),
       statusCode: row.statusCode,
       statusText: row.statusText,
       reason: row.reason,

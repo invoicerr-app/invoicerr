@@ -16,7 +16,11 @@ function validated(file: CountryReportingObligationFileV2): CountryReportingObli
   return file;
 }
 
-function hasChannel(obligation: ReportingObligation, dischargedBy: ChannelDischarger, id?: string): boolean {
+export function hasChannel(
+  obligation: ReportingObligation,
+  dischargedBy: ChannelDischarger,
+  id?: string,
+): boolean {
   return obligation.channels.some(
     (channel) => channel.dischargedBy === dischargedBy && (id === undefined || channel.id === id),
   );
