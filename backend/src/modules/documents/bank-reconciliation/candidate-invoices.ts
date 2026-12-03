@@ -1,6 +1,6 @@
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { listAllDocuments } from '../persistence';
-import { resolveInvoiceBalances } from '../settlement/unsettled-invoices';
+import { ISSUED_INVOICE_STATUSES, resolveInvoiceBalances } from '../settlement/unsettled-invoices';
 import { resolveClientLabels } from '../accounting-export/client-labels';
 import { MatchCandidateInvoice } from './matching';
 
@@ -32,7 +32,7 @@ export async function resolveOutstandingInvoices(companyId: string): Promise<Mat
   // very population a bank statement is most likely to be paying off.
   const sentInvoices = await listAllDocuments(companyId, {
     typeId: 'invoice',
-    status: ['sent', 'imported'],
+    status: [...ISSUED_INVOICE_STATUSES],
   });
 
   // Payments and credit notes read once for the whole pool, never once per candidate invoice.

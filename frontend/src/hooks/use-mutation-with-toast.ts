@@ -1,18 +1,7 @@
 import { toast } from "sonner"
 
+import type { UsePostResult } from "@/hooks/use-fetch"
 import { COMPANY_BLOCKED_CODE } from "@/lib/api-error-codes"
-
-export type MutationResult<T> = {
-  trigger: (body?: any) => Promise<T | null>
-  data: T | null
-  loading: boolean
-  error: Error | null
-  /** Set by `use-fetch.ts#createMethodHook` — the freshest failure, readable synchronously right
-   *  after `trigger` resolves (see that field's own comment for why `error` state cannot be, in the
-   *  same tick). Optional so a hand-built `MutationResult` without one degrades to the generic
-   *  `errorMessage` below, same as before this field existed. */
-  lastError?: { current: (Error & { code?: string }) | null }
-}
 
 /**
  * Wraps a `usePost`/`usePut`/`usePatch`/`useDelete` result so that failed
@@ -31,22 +20,20 @@ export type MutationResult<T> = {
  *     const created = await trigger(body)
  *     if (!created) return // error already toasted
  */
-export function useMutationWithToast<T>(
-  mutation: MutationResult<T>,
-  errorMessage: string,
-): MutationResult<T> {
+export function useMutationWithToast<T>(mutation: UsePostResult<T>, errorMessage: string): UsePostResult<T> {
   const trigger = async (body?: any): Promise<T | null> => {
     let result: T | null = null
     try {
       result = await mutation.trigger(body)
     } catch {
+      // `trigger` never rejects today; kept so a future rejection still ends in the toast below.
       result = null
     }
     if (result === null) {
       // A company-blocked refusal gets the SERVER's own specific message (write-gate.ts) instead of
       // this call site's generic `errorMessage` — every other failure keeps the generic one, exactly
       // as before this field existed.
-      const lastError = mutation.lastError?.current
+      const lastError = mutation.lastError.current
       toast.error(lastError?.code === COMPANY_BLOCKED_CODE ? lastError.message : errorMessage)
     }
     return result

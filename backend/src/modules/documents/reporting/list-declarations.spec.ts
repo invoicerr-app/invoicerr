@@ -136,23 +136,21 @@ describe('listDeclarations', () => {
   });
 
   it(
-    'filters providerId to ONLY the ones a shipped reporting obligation names - a "pdp"/"ksef" ' +
+    'filters providerId to ONLY the ones a reporting obligation names - a "pdp"/"ksef" ' +
       'conformity-poll event never leaks into this list',
     async () => {
       mockedPrisma.documentAuthorityEvent.findMany.mockResolvedValue([]);
       mockedPrisma.documentAuthorityEvent.count.mockResolvedValue(0);
       mockedResolveCountry.mockResolvedValue('PT');
 
-      // `listDeclarations` computes its OWN `providerIds` from the real, shipped catalog
-      // (`declarationProviderIds()`, no `files` argument — see that function's own header), never
-      // from the `catalog` injected below (that one only drives `hasObligation`) — so this reflects
-      // the REAL shipped reporting sections: PT's "pt-at" AND France's own "fr-pa"
-      // (`dischargedBy: 'provider'`), but pointedly NOT France's "pdp" obligation - that one is
-      // `dischargedBy: 'transport'`, the exact "pdp"/"ksef" conflation this test's own title names.
-      await listDeclarations('company-A', 1, undefined, fixtureCatalog);
+      // The injected catalog holds PT's "pt-at" (`dischargedBy: 'provider'`) and France's "pdp"
+      // (`dischargedBy: 'transport'`): only the first is a declaration, the exact "pdp"/"ksef"
+      // conflation this test's own title names.
+      const catalog = catalogOf([...fixtureFiles, ...transportShapedFiles]);
+      await listDeclarations('company-A', 1, undefined, catalog);
 
       const findManyArgs = mockedPrisma.documentAuthorityEvent.findMany.mock.calls[0][0];
-      expect(findManyArgs.where.providerId).toEqual({ in: ['fr-pa', 'pt-at'] });
+      expect(findManyArgs.where.providerId).toEqual({ in: ['pt-at'] });
       expect(findManyArgs.where.providerId.in).not.toContain('pdp');
     },
   );
@@ -274,11 +272,10 @@ describe('listDeclarations', () => {
     await listDeclarations('company-A', 1, 'report:blocked', fixtureCatalog);
 
     // The SECOND findMany call (the distinct statusCodes query) must never carry the `status` filter.
-    // Same real-catalog `providerIds` set as the test above — see that test's own comment.
     const distinctCallArgs = mockedPrisma.documentAuthorityEvent.findMany.mock.calls[1][0];
     expect(distinctCallArgs.where).toEqual({
       companyId: 'company-A',
-      providerId: { in: ['fr-pa', 'pt-at'] },
+      providerId: { in: ['pt-at'] },
     });
     expect(distinctCallArgs.distinct).toEqual(['statusCode']);
   });

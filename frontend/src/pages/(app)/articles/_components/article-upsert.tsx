@@ -392,9 +392,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
         const stepIndex = stepForField(steps, firstErrorField)
         if (stepIndex !== undefined) dialogRef.current?.goToStep(stepIndex)
       }
-      toast.error(
-        t("articles.upsert.messages.validationError") || "Please fix the highlighted fields before saving",
-      )
+      toast.error(t("articles.upsert.messages.validationError"))
       return
     }
     const data = parsed.data
@@ -405,21 +403,17 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
       if (isEdit) {
         const result = await updateTrigger({ ...data })
         if (!result) throw new Error("Update failed")
-        toast.success(t("articles.upsert.messages.updateSuccess") || "Article updated")
+        toast.success(t("articles.upsert.messages.updateSuccess"))
       } else {
         const result = await createTrigger(data)
         if (!result) throw new Error("Create failed")
-        toast.success(t("articles.upsert.messages.addSuccess") || "Article added")
+        toast.success(t("articles.upsert.messages.addSuccess"))
       }
       void queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
       onOpenChange(false)
     } catch (err) {
       console.error(err)
-      toast.error(
-        isEdit
-          ? t("articles.upsert.messages.updateError") || "Failed to update article"
-          : t("articles.upsert.messages.addError") || "Failed to add article",
-      )
+      toast.error(isEdit ? t("articles.upsert.messages.updateError") : t("articles.upsert.messages.addError"))
     }
   }
 

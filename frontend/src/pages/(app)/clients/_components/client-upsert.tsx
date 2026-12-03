@@ -544,7 +544,7 @@ function FiscalStep({
       </FormSection>
 
       {requiredIdentifiers?.length ? (
-        <FormSection title={t("clients.upsert.fields.identifiers.label") || "Country-specific identifiers"}>
+        <FormSection title={t("clients.upsert.fields.identifiers.label")}>
           {requiredIdentifiers.map((req) => {
             const current = form.watch("identifiers" as never) || []
             const formIndex = (current as { scheme: string }[]).findIndex((i) => i.scheme === req.scheme)
@@ -646,15 +646,13 @@ function FiscalStep({
         </FormSection>
       )}
 
-      <FormSection
-        title={t("clients.upsert.fields.peppol.label") || "Peppol / Electronic routing (optional)"}
-      >
+      <FormSection title={t("clients.upsert.fields.peppol.label")}>
         <FormField
           control={form.control}
           name="peppolSchemeId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t("clients.upsert.fields.peppolSchemeId.label") || "Peppol scheme"}</FormLabel>
+              <FormLabel>{t("clients.upsert.fields.peppolSchemeId.label")}</FormLabel>
               <Select value={field.value || DEFAULT_PEPPOL_SCHEME_ID} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger data-cy="client-peppol-scheme-select">
@@ -752,14 +750,12 @@ function FiscalStep({
                   "Leave blank if this client is not on the Peppol network"
                 }
               >
-                {t("clients.upsert.fields.peppolEndpointId.label") || "Peppol endpoint ID"}
+                {t("clients.upsert.fields.peppolEndpointId.label")}
               </FormLabel>
               <FormControl>
                 <Input
                   {...field}
-                  placeholder={
-                    t("clients.upsert.fields.peppolEndpointId.placeholder") || "e.g. 7300010000001"
-                  }
+                  placeholder={t("clients.upsert.fields.peppolEndpointId.placeholder")}
                   data-cy="client-peppol-endpoint-input"
                 />
               </FormControl>

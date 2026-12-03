@@ -18,6 +18,8 @@
  */
 import { S3Client } from '@aws-sdk/client-s3';
 
+import { isEnvFlagOn } from '@/utils/read-bool-env';
+
 /** Builds the error message for a missing env var, from that var's name. */
 export type MissingS3EnvMessage = (name: string) => string;
 
@@ -29,10 +31,6 @@ export function requireEnv(name: string, missingMessage: MissingS3EnvMessage): s
   return value;
 }
 
-function isTruthyFlag(value: string | undefined): boolean {
-  return value === '1' || value?.toLowerCase() === 'true';
-}
-
 /** Reads `<envPrefix>_REGION` / `_ENDPOINT` / `_ACCESS_KEY_ID` / `_SECRET_ACCESS_KEY` /
  *  `_FORCE_PATH_STYLE`. Everything needed to talk to S3 EXCEPT the bucket name, which each caller
  *  resolves itself (from `<envPrefix>_BUCKET` for a write, or from a stored `s3://` uri). */
@@ -40,7 +38,7 @@ export function buildS3ClientFromEnv(envPrefix: string, missingMessage: MissingS
   return new S3Client({
     region: requireEnv(`${envPrefix}_REGION`, missingMessage),
     endpoint: process.env[`${envPrefix}_ENDPOINT`] || undefined,
-    forcePathStyle: isTruthyFlag(process.env[`${envPrefix}_FORCE_PATH_STYLE`]),
+    forcePathStyle: isEnvFlagOn(process.env, `${envPrefix}_FORCE_PATH_STYLE`),
     credentials: {
       accessKeyId: requireEnv(`${envPrefix}_ACCESS_KEY_ID`, missingMessage),
       secretAccessKey: requireEnv(`${envPrefix}_SECRET_ACCESS_KEY`, missingMessage),

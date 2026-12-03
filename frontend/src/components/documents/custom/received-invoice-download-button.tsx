@@ -51,5 +51,3 @@ function ReceivedInvoiceDownloadButton({ instance }: DocumentCustomSlotProps) {
 }
 
 registerDocumentCustomComponent("received-invoice", "list-row-extra", ReceivedInvoiceDownloadButton)
-
-export { ReceivedInvoiceDownloadButton }

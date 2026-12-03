@@ -41,6 +41,7 @@ export interface SetBrandingInput {
 }
 
 const STATUS_KEY = ["company", "branding"] as const
+// Invalidating STATUS_KEY also refreshes PREVIEW_KEY: react-query matches keys by prefix.
 const PREVIEW_KEY = ["company", "branding", "preview"] as const
 
 /** Current status PLUS the full preset/font catalogs — the settings screen never hardcodes a second
@@ -54,7 +55,7 @@ export function useCompanyBranding() {
  *  color/font change must be reflected the next time the preview is shown. */
 export function useSetCompanyBranding() {
   return useApiMutation<SetBrandingInput, BrandingStatus>("PUT", "/api/company/branding", {
-    invalidateKeys: [STATUS_KEY, PREVIEW_KEY],
+    invalidateKeys: [STATUS_KEY],
   })
 }
 
@@ -63,14 +64,14 @@ export function useSetCompanyBranding() {
  *  allow-list, 10 MB ceiling), refused as a NAMED `ApiError` otherwise. */
 export function useUploadBrandingLogo() {
   return useApiMutation<FormData, BrandingStatus>("POST", "/api/company/branding/logo", {
-    invalidateKeys: [STATUS_KEY, PREVIEW_KEY],
+    invalidateKeys: [STATUS_KEY],
   })
 }
 
 /** `DELETE /api/company/branding/logo`. */
 export function useClearBrandingLogo() {
   return useApiMutation<void, BrandingStatus>("DELETE", "/api/company/branding/logo", {
-    invalidateKeys: [STATUS_KEY, PREVIEW_KEY],
+    invalidateKeys: [STATUS_KEY],
   })
 }
 

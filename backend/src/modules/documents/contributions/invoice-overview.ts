@@ -11,6 +11,7 @@ import { fromMinor } from '@/utils/financial';
 
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
+import { isIssuedInvoice } from '../settlement/unsettled-invoices';
 import { computeDocumentTotals } from '../totals/compute-totals';
 
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
@@ -116,7 +117,7 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
   let invoicedThisMonthMinor = 0;
   let invoicedLastMonthMinor = 0;
   for (const invoice of input.invoices) {
-    if (invoice.status !== 'sent' && invoice.status !== 'imported') continue;
+    if (!isIssuedInvoice(invoice)) continue;
     const data = dataOf(invoice);
     if (data.currency !== currency) continue;
     const issued = dateOnly(data.issueDate).slice(0, 7);
@@ -189,10 +190,7 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
   }
 
   const rejected: OverviewRejectedRow[] = input.invoices
-    .filter(
-      (invoice) =>
-        invoice.conformityRejectedAt && (invoice.status === 'sent' || invoice.status === 'imported'),
-    )
+    .filter((invoice) => invoice.conformityRejectedAt && isIssuedInvoice(invoice))
     .map((invoice) => {
       const clientId = dataOf(invoice).client;
       return {

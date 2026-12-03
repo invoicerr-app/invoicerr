@@ -22,7 +22,7 @@ export function ClientTypeAndNameFields({ form, clientType }: ClientTypeAndNameF
         name="type"
         render={({ field }) => (
           <FormItem>
-            <FormLabel>{t("clients.upsert.fields.type.label") || "Client type"}</FormLabel>
+            <FormLabel>{t("clients.upsert.fields.type.label")}</FormLabel>
             <Select value={field.value || "COMPANY"} onValueChange={(value) => field.onChange(value)}>
               <FormControl>
                 <SelectTrigger dataCy="client-type-select">
@@ -31,10 +31,10 @@ export function ClientTypeAndNameFields({ form, clientType }: ClientTypeAndNameF
               </FormControl>
               <SelectContent>
                 <SelectItem value="COMPANY" dataCy="client-type-company">
-                  {t("clients.upsert.fields.type.company") || "Company"}
+                  {t("clients.upsert.fields.type.company")}
                 </SelectItem>
                 <SelectItem value="INDIVIDUAL" dataCy="client-type-individual">
-                  {t("clients.upsert.fields.type.individual") || "Individual"}
+                  {t("clients.upsert.fields.type.individual")}
                 </SelectItem>
               </SelectContent>
             </Select>

@@ -25,6 +25,7 @@
  */
 import type Stripe from 'stripe';
 
+import { defaultTaxUnionRegistry } from '../documents/tax/tax-unions/registry';
 import { isBillingEnabled } from './billing-flag';
 
 export type BillingVatMode = 'franchise' | 'charge';
@@ -78,36 +79,6 @@ export function vatCheckoutSessionParams(mode: BillingVatMode): Stripe.Checkout.
   };
 }
 
-/** EU member states (ISO 3166-1 alpha-2). Greece is `GR` here; Stripe and VIES prefixes say `EL`. */
-const EU_MEMBER_STATES = new Set([
-  'AT',
-  'BE',
-  'BG',
-  'CY',
-  'CZ',
-  'DE',
-  'DK',
-  'EE',
-  'ES',
-  'FI',
-  'FR',
-  'GR',
-  'HR',
-  'HU',
-  'IE',
-  'IT',
-  'LT',
-  'LU',
-  'LV',
-  'MT',
-  'NL',
-  'PL',
-  'PT',
-  'RO',
-  'SE',
-  'SI',
-  'SK',
-]);
 const PUBLISHER_COUNTRY = 'FR';
 
 /** What the tax of a company's subscription is decided from: its own record in Invoicerr. */
@@ -135,7 +106,7 @@ export function isReverseChargeCompany(profile: CompanyTaxProfile): boolean {
   const country = countryOf(profile);
   return (
     country !== PUBLISHER_COUNTRY &&
-    EU_MEMBER_STATES.has(country) &&
+    defaultTaxUnionRegistry.taxUnionOf(country) === 'EU' &&
     profile.vat !== null &&
     profile.vat.value.trim() !== '' &&
     profile.vat.validationStatus === 'VALID'
@@ -151,7 +122,7 @@ export function customerVatFooter(mode: BillingVatMode, profile: CompanyTaxProfi
 /** A VAT number as Stripe's `eu_vat` type wants it: country prefix included, no spaces. */
 export function stripeEuVatValue(profile: CompanyTaxProfile): string {
   const raw = (profile.vat?.value ?? '').replace(/[\s.-]/g, '').toUpperCase();
-  const prefix = countryOf(profile) === 'GR' ? 'EL' : countryOf(profile);
+  const prefix = defaultTaxUnionRegistry.vatPrefixFor(countryOf(profile));
   return /^[A-Z]{2}/.test(raw) ? raw : `${prefix}${raw}`;
 }
 

@@ -2,7 +2,7 @@ import { wholeUtcDaysSince } from '../date-params';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { listAllDocuments } from '../persistence';
 import { listCreditNotes } from './credits';
-import { resolveInvoiceBalances } from './unsettled-invoices';
+import { ISSUED_INVOICE_STATUSES, resolveInvoiceBalances } from './unsettled-invoices';
 
 /**
  * "Client account statement" — a PER-CLIENT aggregation of facts that
@@ -183,7 +183,7 @@ export async function resolveClientStatement(
   // nothing on the statement indicating a single row was missing.
   const invoices = await listAllDocuments(companyId, {
     typeId: 'invoice',
-    status: ['sent', 'imported'],
+    status: [...ISSUED_INVOICE_STATUSES],
     dataEquals: { client: clientId },
   });
 

@@ -42,6 +42,7 @@ export interface UpdateCompanyCustomFieldInput {
   order?: number
 }
 
+// Invalidating LIST_KEY also refreshes ["custom-fields", "resolved", ...]: keys match by prefix.
 const LIST_KEY = ["custom-fields"] as const
 
 /** Every definition for this company (settings screen's own list) — includes archived rows so the
@@ -76,7 +77,7 @@ export function useCreateCompanyCustomField() {
   return useApiMutation<CreateCompanyCustomFieldInput, CompanyCustomFieldDefinition>(
     "POST",
     () => "/api/custom-fields",
-    { invalidateKeys: [LIST_KEY, ["custom-fields", "resolved"]] },
+    { invalidateKeys: [LIST_KEY] },
   )
 }
 
@@ -88,7 +89,7 @@ export function useUpdateCompanyCustomField() {
   return useApiMutation<UpdateVariables, CompanyCustomFieldDefinition>(
     "PATCH",
     (vars) => `/api/custom-fields/${vars.id}`,
-    { invalidateKeys: [LIST_KEY, ["custom-fields", "resolved"]] },
+    { invalidateKeys: [LIST_KEY] },
   )
 }
 
@@ -96,7 +97,7 @@ export function useArchiveCompanyCustomField() {
   return useApiMutation<{ id: string }, CompanyCustomFieldDefinition>(
     "DELETE",
     (vars) => `/api/custom-fields/${vars.id}`,
-    { invalidateKeys: [LIST_KEY, ["custom-fields", "resolved"]] },
+    { invalidateKeys: [LIST_KEY] },
   )
 }
 
@@ -104,6 +105,6 @@ export function useRestoreCompanyCustomField() {
   return useApiMutation<{ id: string }, CompanyCustomFieldDefinition>(
     "POST",
     (vars) => `/api/custom-fields/${vars.id}/restore`,
-    { invalidateKeys: [LIST_KEY, ["custom-fields", "resolved"]] },
+    { invalidateKeys: [LIST_KEY] },
   )
 }

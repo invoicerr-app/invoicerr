@@ -39,18 +39,11 @@ export interface EcbDailyRates {
  * from this function as "this pass could not refresh rates", never a crash.
  */
 export async function fetchEcbDailyRates(): Promise<EcbDailyRates> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  let xml: string;
-  try {
-    const response = await fetch(ECB_DAILY_RATES_URL, { signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(`ECB daily rates feed responded with HTTP ${response.status}`);
-    }
-    xml = await response.text();
-  } finally {
-    clearTimeout(timer);
+  const response = await fetch(ECB_DAILY_RATES_URL, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!response.ok) {
+    throw new Error(`ECB daily rates feed responded with HTTP ${response.status}`);
   }
+  const xml = await response.text();
   return parseEcbDailyRates(xml);
 }
 

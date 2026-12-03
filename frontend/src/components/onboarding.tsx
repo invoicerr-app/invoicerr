@@ -591,7 +591,7 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
               {requiredIdentifiers?.filter((r) => r.scheme !== "LEGAL_ID").length ? (
                 <div className="space-y-4 border rounded-lg p-4 bg-muted/30">
                   <p className="text-sm font-medium text-muted-foreground">
-                    {t("settings.company.form.identifiers.label") || "Country-specific identifiers"}
+                    {t("settings.company.form.identifiers.label")}
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {requiredIdentifiers

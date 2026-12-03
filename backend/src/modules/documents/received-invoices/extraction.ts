@@ -601,7 +601,9 @@ async function extractEmbeddedXmlFromPdf(bytes: Uint8Array): Promise<string | un
     try {
       const decoded: Uint8Array = decodePDFRawStream(obj).decode();
       return Buffer.from(decoded).toString('utf-8');
-    } catch {}
+    } catch {
+      // An embedded stream that cannot be decoded: try the next one.
+    }
   }
   return undefined;
 }
