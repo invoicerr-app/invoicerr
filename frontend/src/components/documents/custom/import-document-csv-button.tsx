@@ -378,5 +378,3 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
 
 registerDocumentCustomComponent("invoice", "list-header-extra", ImportDocumentCsvButton)
 registerDocumentCustomComponent("credit-note", "list-header-extra", ImportDocumentCsvButton)
-
-export { ImportDocumentCsvButton }

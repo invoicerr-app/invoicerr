@@ -38,5 +38,3 @@ function ClientQuickCreate({ open, onOpenChange, onCreated }: ReferenceCreateCom
 }
 
 registerReferenceCreateComponent("client", ClientQuickCreate)
-
-export { ClientQuickCreate }

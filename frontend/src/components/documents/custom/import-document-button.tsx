@@ -471,5 +471,3 @@ function ImportDocumentButton({ descriptor }: DocumentCustomSlotProps) {
 
 registerDocumentCustomComponent("invoice", "list-header-extra", ImportDocumentButton)
 registerDocumentCustomComponent("credit-note", "list-header-extra", ImportDocumentButton)
-
-export { ImportDocumentButton }
