@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 
-import { decodeCsvBytes, detectDelimiter, parseCsv, stripFormulaGuard } from "./csv-parse"
+import { decodeCsvBytes, detectDelimiter, parseCsv, readCsvFile, stripFormulaGuard } from "./csv-parse"
 import { mapRow } from "./csv-import/client-rows"
 
 function fixtureBuffer(name: string): ArrayBuffer {
@@ -121,5 +121,12 @@ describe("stripFormulaGuard - undoes toCsvLine's own formula-injection prefix", 
     const csv = "type,contactPhone\r\nCOMPANY,'+33 1 23 45 67 89\r\n"
     const { rows } = parseCsv(csv, ",")
     expect(rows[0][1]).toBe("+33 1 23 45 67 89")
+  })
+})
+
+describe("readCsvFile - local limits", () => {
+  it("refuses a file over maxBytes before parsing it", async () => {
+    const file = new File(["name\nAcme\n"], "clients.csv", { type: "text/csv" })
+    expect(await readCsvFile(file, { maxRows: 10, maxBytes: 4 })).toEqual({ refused: "tooLarge" })
   })
 })
