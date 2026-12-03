@@ -21,7 +21,8 @@
  */
 import { isSensitiveKey, REDACTED, redactText } from './redaction-rules';
 
-export { REDACTED, REDACTED_EMAIL, REDACTED_SECRET } from './redaction-rules';
+/** `redactLogText` is the log boundary's name for `redactText`: free text in, redacted free text out. */
+export { REDACTED, REDACTED_EMAIL, REDACTED_SECRET, redactText as redactLogText } from './redaction-rules';
 
 /** Depth beyond which a nested object is summarised rather than walked. */
 const MAX_DEPTH = 6;
@@ -30,18 +31,13 @@ const MAX_ARRAY_ITEMS = 50;
 /** Objects are capped for the same reason. */
 const MAX_OBJECT_KEYS = 50;
 
-/** Free text → redacted free text. Never throws, never returns something longer than the cap. */
-export function redactLogText(value: string): string {
-  return redactText(value);
-}
-
 function redactError(error: Error): Record<string, unknown> {
   const result: Record<string, unknown> = {
     name: error.name,
-    message: redactLogText(error.message),
+    message: redactText(error.message),
   };
   if (typeof error.stack === 'string') {
-    result.stack = redactLogText(error.stack);
+    result.stack = redactText(error.stack);
   }
   // A driver's own error object sometimes carries the failing query or a connection string on extra
   // enumerable fields (`code`, `detail`, `meta`) — copy the ones that are not sensitive by name, and
@@ -62,7 +58,7 @@ function redactError(error: Error): Record<string, unknown> {
 export function redactLogValue(value: unknown, depth = 0): unknown {
   if (value === null || value === undefined) return value ?? null;
 
-  if (typeof value === 'string') return redactLogText(value);
+  if (typeof value === 'string') return redactText(value);
   if (typeof value === 'number' || typeof value === 'boolean') return value;
   if (typeof value === 'bigint') return value.toString();
   if (typeof value === 'function' || typeof value === 'symbol') return '[unserializable]';
