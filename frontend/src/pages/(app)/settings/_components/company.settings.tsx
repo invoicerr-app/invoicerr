@@ -731,9 +731,7 @@ export default function CompanySettings() {
             </div>
 
             {requiredIdentifiers?.length ? (
-              <SettingsFieldGroup
-                legend={t("settings.company.form.identifiers.label") || "Country-specific identifiers"}
-              >
+              <SettingsFieldGroup legend={t("settings.company.form.identifiers.label")}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {requiredIdentifiers.map((req) => {
                     const current = form.watch("identifiers") || []
@@ -853,18 +851,14 @@ export default function CompanySettings() {
               </SettingsFieldGroup>
             )}
 
-            <SettingsFieldGroup
-              legend={t("settings.company.form.peppol.label") || "Peppol / Electronic routing (optional)"}
-            >
+            <SettingsFieldGroup legend={t("settings.company.form.peppol.label")}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="peppolSchemeId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>
-                        {t("settings.company.form.peppolSchemeId.label") || "Peppol scheme"}
-                      </FormLabel>
+                      <FormLabel>{t("settings.company.form.peppolSchemeId.label")}</FormLabel>
                       <Select value={field.value || DEFAULT_PEPPOL_SCHEME_ID} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger data-cy="company-peppol-scheme-select">
@@ -952,14 +946,12 @@ export default function CompanySettings() {
                           "Leave blank if your company is not registered on the Peppol network"
                         }
                       >
-                        {t("settings.company.form.peppolEndpointId.label") || "Peppol endpoint ID"}
+                        {t("settings.company.form.peppolEndpointId.label")}
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
-                          placeholder={
-                            t("settings.company.form.peppolEndpointId.placeholder") || "e.g. 7300010000001"
-                          }
+                          placeholder={t("settings.company.form.peppolEndpointId.placeholder")}
                           data-cy="company-peppol-endpoint-input"
                         />
                       </FormControl>

@@ -103,7 +103,7 @@ export default function WebhooksSettings() {
   }
 
   const handleEdit = async (id: string, currentUrl: string) => {
-    const newUrl = window.prompt(t("settings.webhooks.card.editPrompt") || "New webhook URL", currentUrl)
+    const newUrl = window.prompt(t("settings.webhooks.card.editPrompt"), currentUrl)
     if (!newUrl) return
     setEditingId(id)
     try {
