@@ -20,10 +20,7 @@ import { COMPANY_BLOCKED_CODE } from "@/lib/api-error-codes"
  *     const created = await trigger(body)
  *     if (!created) return // error already toasted
  */
-export function useMutationWithToast<T>(
-  mutation: UsePostResult<T>,
-  errorMessage: string,
-): UsePostResult<T> {
+export function useMutationWithToast<T>(mutation: UsePostResult<T>, errorMessage: string): UsePostResult<T> {
   const trigger = async (body?: any): Promise<T | null> => {
     let result: T | null = null
     try {
