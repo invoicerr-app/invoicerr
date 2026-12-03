@@ -222,7 +222,7 @@ export interface ApiHookError extends Error {
   status?: number
 }
 
-type UsePostResult<T> = {
+export type UsePostResult<T> = {
   trigger: (body?: any) => Promise<T | null>
   data: T | null
   loading: boolean
