@@ -23,5 +23,10 @@ export function fromMinor(minor: number, currency: string): number {
  *  differently from one view to the next. The currency is printed as given (callers that want a
  *  placeholder for an empty one pass it themselves). */
 export function formatMinor(minor: number, currency: string): string {
-  return `${fromMinor(minor, currency).toFixed(decimalsFor(currency))} ${currency}`
+  return formatMajor(fromMinor(minor, currency), currency)
+}
+
+/** `formatMinor` for an amount already in major units (`12.5` for 12.50 EUR). */
+export function formatMajor(value: number, currency: string): string {
+  return `${value.toFixed(decimalsFor(currency))} ${currency}`
 }
