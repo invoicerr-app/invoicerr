@@ -6,6 +6,7 @@ import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
 import { listPaymentsInRange } from '../settlement/payments';
 import {
+  ISSUED_INVOICE_STATUSES,
   isIssuedInvoice,
   isOverdueInvoice,
   resolveInvoiceBalances,
@@ -217,7 +218,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // would silently drop rows the tile just counted.
   const overdueLink: MetricWidgetLink = {
     typeId: 'invoice',
-    status: ['sent', 'imported'],
+    status: [...ISSUED_INVOICE_STATUSES],
     settlement: 'overdue',
     ...period,
   };
@@ -258,7 +259,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // these, to feed multi-currency consolidation.
   const pendingLink: MetricWidgetLink = {
     typeId: 'invoice',
-    status: ['sent', 'imported'],
+    status: [...ISSUED_INVOICE_STATUSES],
     settlement: 'unsettled',
     ...period,
   };
@@ -332,7 +333,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // invoiced last month only would otherwise read "0" next to a "-100%" badge.
     const invoicedThisMonth = new Set<string>();
     for (const invoice of invoices) {
-      if (invoice.status !== 'sent' && invoice.status !== 'imported') continue;
+      if (!isIssuedInvoice(invoice)) continue;
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const key = monthKey(data.issueDate);
       if (key !== thisMonthKey && key !== lastMonthKey) continue;
@@ -353,7 +354,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // link never drifts from the number it decorates.
     const issuedLink: MetricWidgetLink = {
       typeId: 'invoice',
-      status: ['sent', 'imported'],
+      status: [...ISSUED_INVOICE_STATUSES],
       ...monthRange(thisMonthKey),
     };
     issuedWidgets =
@@ -386,16 +387,18 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // chosen range) and giving them the same id would make a consumer (a test, an i18n key, a future
     // "pin this metric") unable to tell which one it was actually looking at, especially since both
     // can never be present in the same response (this branch replaces the other, never adds to it).
-    const sentInPeriod = periodInvoices.filter(
-      (invoice) => invoice.status === 'sent' || invoice.status === 'imported',
-    );
+    const sentInPeriod = periodInvoices.filter(isIssuedInvoice);
     const issuedByCurrency = new Map<string, number>();
     for (const invoice of sentInPeriod) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const currency = currencyOf(data);
       issuedByCurrency.set(currency, (issuedByCurrency.get(currency) ?? 0) + invoiceNetMinor(data));
     }
-    const issuedLink: MetricWidgetLink = { typeId: 'invoice', status: ['sent', 'imported'], ...period };
+    const issuedLink: MetricWidgetLink = {
+      typeId: 'invoice',
+      status: [...ISSUED_INVOICE_STATUSES],
+      ...period,
+    };
     issuedWidgets =
       issuedByCurrency.size === 0
         ? [
@@ -595,7 +598,12 @@ export const buildInvoiceDashboardWidgetsWithConsolidation: ContributionHandler 
         // `invoice:pending-total:*` tiles above already link to: same list, same filter -
         // `...ctx.period` carries the active period onto it too (issue #418), same as those tiles'
         // own link.
-        link: { typeId: 'invoice', status: ['sent', 'imported'], settlement: 'unsettled', ...ctx.period },
+        link: {
+          typeId: 'invoice',
+          status: [...ISSUED_INVOICE_STATUSES],
+          settlement: 'unsettled',
+          ...ctx.period,
+        },
       });
     }
   }
