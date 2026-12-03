@@ -3,8 +3,7 @@
  * ticket builds (see `format-registry.spec.ts`'s own header for what is deliberately NOT branched
  * here — Factur-X/ZUGFeRD PDF/A-3 embedding, XRechnung, Peppol BIS).
  */
-import { DocumentInstanceResult } from '../actions/action-registry';
-import { DocumentTypeDescriptor } from '../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../descriptors/types';
 import {
   DocumentFormatBuildOptions,
   DocumentFormatBuildResult,

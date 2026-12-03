@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query"
 import { Copy, UserRoundCheck } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -16,7 +15,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
-  portalAccessKey,
   useCreatePortalAccess,
   usePortalAccess,
   useRevokeAllPortalAccess,
@@ -53,7 +51,6 @@ function publicUrlFor(path: string): string {
  */
 export function ClientPortalAccessDialog({ client, onOpenChange }: ClientPortalAccessDialogProps) {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
   const clientId = client?.id ?? ""
   const { data: invites, isLoading } = usePortalAccess(clientId, !!client)
   const createAccess = useCreatePortalAccess()
@@ -70,13 +67,10 @@ export function ClientPortalAccessDialog({ client, onOpenChange }: ClientPortalA
 
   const activeInvites = (invites ?? []).filter((invite) => invite.active)
 
-  const invalidateList = () => queryClient.invalidateQueries({ queryKey: portalAccessKey(clientId) })
-
   const handleCreate = async () => {
     try {
       const result = await createAccess.mutateAsync({ clientId })
       setJustCreated({ url: publicUrlFor(result.path), emailStatus: result.emailStatus })
-      invalidateList()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("clients.portalAccess.createError"))
     }
@@ -95,7 +89,6 @@ export function ClientPortalAccessDialog({ client, onOpenChange }: ClientPortalA
   const handleRevoke = async (tokenId: string) => {
     try {
       await revokeAccess.mutateAsync({ clientId, tokenId })
-      invalidateList()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("clients.portalAccess.revokeError"))
     }
@@ -104,7 +97,6 @@ export function ClientPortalAccessDialog({ client, onOpenChange }: ClientPortalA
   const handleRevokeAll = async () => {
     try {
       await revokeAllAccess.mutateAsync({ clientId })
-      invalidateList()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("clients.portalAccess.revokeError"))
     }

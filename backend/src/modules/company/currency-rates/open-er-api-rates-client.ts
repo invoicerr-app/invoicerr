@@ -48,18 +48,11 @@ interface OpenErApiResponseBody {
  * partial map, so the caller treats a throw like an ECB failure and skips the fallback this pass.
  */
 export async function fetchOpenErApiRates(): Promise<OpenErApiRates> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  let body: OpenErApiResponseBody;
-  try {
-    const response = await fetch(OPEN_ER_API_RATES_URL, { signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(`open.er-api.com rates feed responded with HTTP ${response.status}`);
-    }
-    body = (await response.json()) as OpenErApiResponseBody;
-  } finally {
-    clearTimeout(timer);
+  const response = await fetch(OPEN_ER_API_RATES_URL, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!response.ok) {
+    throw new Error(`open.er-api.com rates feed responded with HTTP ${response.status}`);
   }
+  const body = (await response.json()) as OpenErApiResponseBody;
   return parseOpenErApiRates(body);
 }
 

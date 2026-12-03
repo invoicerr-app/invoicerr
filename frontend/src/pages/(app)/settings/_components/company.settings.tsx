@@ -13,13 +13,21 @@ import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
 import CurrencySelect from "@/components/currency-select"
 import DocumentLanguageSelect from "@/components/document-language-select"
-import { fromMinor, toMinor } from "@/components/documents/totals-calculator"
+import { fromMinor, toMinor } from "@/lib/money"
 import CurrencyRatesSettings from "./currency-rates.settings"
 import DataExportSettings from "./data-export.settings"
 import { DatePicker } from "@/components/date-picker"
 import { fromCalendarDate, toCalendarDateInstant } from "@/lib/calendar-date"
 import { applyAddressSuggestion } from "@/lib/apply-address-suggestion"
+import { PHONE_PATTERN } from "@/lib/client-schema"
+import {
+  DEFAULT_PEPPOL_SCHEME_ID,
+  peppolEndpointIdentifier,
+  splitPeppolEndpoint,
+  withoutPeppolEndpoint,
+} from "@/lib/peppol-endpoint"
 import { isValidPostalCode } from "@/lib/postal-code"
+import { identifiersOnFile, syncIdentifierRows, withoutIdentifierAt } from "@/lib/identifier-rows"
 import { queryKeys } from "@/lib/query-keys"
 import { Button } from "@/components/ui/button"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -136,7 +144,7 @@ export default function CompanySettings() {
       .string()
       .min(8, t("settings.company.form.phone.errors.minLength"))
       .refine((val) => {
-        return /^[+]?[0-9\s\-()]{8,20}$/.test(val)
+        return PHONE_PATTERN.test(val)
       }, t("settings.company.form.phone.errors.format")),
     email: z
       .email()
@@ -281,7 +289,7 @@ export default function CompanySettings() {
       invoicePDFFormat: "",
       identifiers: [],
       companyLaw: { legalForm: "", values: {} },
-      peppolSchemeId: "0088",
+      peppolSchemeId: DEFAULT_PEPPOL_SCHEME_ID,
       peppolEndpointId: "",
       invoiceTransportId: "",
       referenceCurrency: "",
@@ -320,11 +328,7 @@ export default function CompanySettings() {
   useEffect(() => {
     if (data && Object.keys(data).length > 0) {
       // Parse Peppol endpoint from partyIdentifiers (format: 'schemeId:value')
-      const peppolEntry = (data.partyIdentifiers || []).find((pi) => pi.scheme === "PEPPOL_ENDPOINT")
-      const peppolRaw: string = peppolEntry?.value || ""
-      const colonIdx = peppolRaw.indexOf(":")
-      const parsedPeppolSchemeId = colonIdx >= 0 ? peppolRaw.slice(0, colonIdx) : "0088"
-      const parsedPeppolEndpointId = colonIdx >= 0 ? peppolRaw.slice(colonIdx + 1) : ""
+      const peppol = splitPeppolEndpoint(data.partyIdentifiers || [])
       const nextValues = {
         ...data,
         countryCode: data.countryCode ?? undefined,
@@ -354,14 +358,12 @@ export default function CompanySettings() {
           data.approvalThresholdMinor != null
             ? fromMinor(data.approvalThresholdMinor, data.currency || "EUR")
             : undefined,
-        identifiers: (data.partyIdentifiers || [])
-          .filter((pi) => pi.scheme !== "PEPPOL_ENDPOINT")
-          .map((pi) => ({
-            scheme: pi.scheme,
-            value: pi.value,
-          })),
-        peppolSchemeId: parsedPeppolSchemeId,
-        peppolEndpointId: parsedPeppolEndpointId,
+        identifiers: withoutPeppolEndpoint(data.partyIdentifiers || []).map((pi) => ({
+          scheme: pi.scheme,
+          value: pi.value,
+        })),
+        peppolSchemeId: peppol.schemeId,
+        peppolEndpointId: peppol.endpointId,
         companyLaw: toCompanyLawForm(data.companyLaw),
         // This field belongs to its own endpoint, not the company snapshot.
         reconciliationTolerancePercent: reconciliationToleranceDefault.current,
@@ -410,18 +412,10 @@ export default function CompanySettings() {
   const {
     lookup: onCompanyLookup,
     isLoading: companyLookupLoading,
-    isAvailable: canLookupCompany,
-    schemes: lookupSchemes,
     identifierLabel: lookupIdentifierLabel,
+    canLookupScheme,
   } = useCompanyLookup(form, {
     countryCode: form.watch("countryCode"),
-    messages: {
-      invalid: t("clients.upsert.messages.lookupInvalid"),
-      notFound: t("clients.upsert.messages.lookupNotFound"),
-      success: t("clients.upsert.messages.lookupSuccess"),
-      error: t("clients.upsert.messages.lookupError"),
-      unavailable: t("clients.upsert.messages.lookupUnavailable"),
-    },
   })
 
   const countryCodeValue = form.watch("countryCode")
@@ -443,60 +437,19 @@ export default function CompanySettings() {
   useEffect(() => {
     if (!requiredIdentifiers) return
     const requiredSchemes = new Set(requiredIdentifiers.map((r) => r.scheme))
-    const current: { scheme: string; value: string }[] = form.getValues("identifiers") || []
-    const formSchemes = new Set(current.map((i) => i.scheme))
-    const next = [...current]
-    let changed = false
-    for (const scheme of requiredSchemes) {
-      if (!formSchemes.has(scheme)) {
-        next.push({ scheme, value: "" })
-        changed = true
-      }
-    }
-    for (let i = next.length - 1; i >= 0; i--) {
-      const entry = next[i]
-      if (!entry.scheme || requiredSchemes.has(entry.scheme)) continue
-      // Never silently discard an identifier that actually carries a value. This effect's job is to
-      // keep the FORM in sync with what the currently-selected country's catalog asks for — adding a
-      // blank row for a newly-required scheme, and pruning an empty placeholder row nobody ever typed
-      // into for a scheme that stopped being required. It must never go further than that: a scheme
-      // required today and dropped from a catalog tomorrow (or one — like VAT for Italy/Poland before
-      // withVatIdentifier existed — that was never in any catalog to begin with) would otherwise
-      // vanish from this company's record the moment someone opens Settings and clicks Save, with no
-      // warning and no way to notice before it's gone. Instead, keep it in the form (so the next
-      // submit still sends it back unchanged) and let the "identifiers on file" section below make it
-      // visible, so a user removes one on purpose rather than losing it by accident.
-      if (entry.value.trim() !== "") continue
-      next.splice(i, 1)
-      changed = true
-    }
+    const { rows, changed } = syncIdentifierRows(form.getValues("identifiers") || [], requiredSchemes)
     if (changed) {
-      form.setValue("identifiers", next)
+      form.setValue("identifiers", rows)
     }
   }, [requiredIdentifiers, form])
 
-  // The backend owns the per-country format rules; the button only needs a value.
-  const canLookupScheme = (scheme: string) => canLookupCompany && lookupSchemes.includes(scheme as never)
-
-  // What the sync effect above keeps instead of deleting: a saved, non-empty identifier whose scheme
-  // the currently-selected country's requirements no longer name. Surfaced here — rather than left
-  // invisible in form state until the next submit re-sends it unchanged — so the user actually SEES
-  // what's on file and can remove one deliberately (see the sync effect's own comment for why deleting
-  // it automatically would be wrong).
-  const requiredSchemesForDisplay = new Set((requiredIdentifiers ?? []).map((r) => r.scheme))
-  const watchedIdentifiers = form.watch("identifiers") || []
-  const orphanedIdentifiers = watchedIdentifiers
-    .map((identifier, index) => ({ ...identifier, index }))
-    .filter(
-      (identifier) => identifier.value.trim() !== "" && !requiredSchemesForDisplay.has(identifier.scheme),
-    )
+  const orphanedIdentifiers = identifiersOnFile(
+    form.watch("identifiers") || [],
+    new Set((requiredIdentifiers ?? []).map((r) => r.scheme)),
+  )
 
   function removeIdentifierAt(index: number) {
-    const current = form.getValues("identifiers") || []
-    form.setValue(
-      "identifiers",
-      current.filter((_, i) => i !== index),
-    )
+    form.setValue("identifiers", withoutIdentifierAt(form.getValues("identifiers") || [], index))
   }
 
   // What was actually on file when this form loaded, keyed by scheme — same client-side twin of the
@@ -552,10 +505,7 @@ export default function CompanySettings() {
 
     setIsLoading(true)
     // Merge Peppol endpoint into identifiers (stored as PEPPOL_ENDPOINT party identifier)
-    const peppolEntry =
-      values.peppolSchemeId && values.peppolEndpointId?.trim()
-        ? { scheme: "PEPPOL_ENDPOINT", value: `${values.peppolSchemeId}:${values.peppolEndpointId.trim()}` }
-        : null
+    const peppolEntry = peppolEndpointIdentifier(values.peppolSchemeId, values.peppolEndpointId)
     // `approvalThreshold` is form-only (MAJOR units) — never sent as-is, replaced by
     // `approvalThresholdMinor` below (MINOR units, the column the backend actually reads).
     const {
@@ -781,9 +731,7 @@ export default function CompanySettings() {
             </div>
 
             {requiredIdentifiers?.length ? (
-              <SettingsFieldGroup
-                legend={t("settings.company.form.identifiers.label") || "Country-specific identifiers"}
-              >
+              <SettingsFieldGroup legend={t("settings.company.form.identifiers.label")}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   {requiredIdentifiers.map((req) => {
                     const current = form.watch("identifiers") || []
@@ -883,7 +831,7 @@ export default function CompanySettings() {
                 <SettingsList dataCy="company-identifiers-on-file">
                   {orphanedIdentifiers.map((identifier) => (
                     <SettingsListRow
-                      key={identifier.scheme}
+                      key={identifier.index}
                       title={identifier.scheme}
                       meta={<span className="break-all">{identifier.value}</span>}
                       primary={
@@ -903,19 +851,15 @@ export default function CompanySettings() {
               </SettingsFieldGroup>
             )}
 
-            <SettingsFieldGroup
-              legend={t("settings.company.form.peppol.label") || "Peppol / Electronic routing (optional)"}
-            >
+            <SettingsFieldGroup legend={t("settings.company.form.peppol.label")}>
               <div className="grid gap-4 sm:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="peppolSchemeId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>
-                        {t("settings.company.form.peppolSchemeId.label") || "Peppol scheme"}
-                      </FormLabel>
-                      <Select value={field.value || "0088"} onValueChange={field.onChange}>
+                      <FormLabel>{t("settings.company.form.peppolSchemeId.label")}</FormLabel>
+                      <Select value={field.value || DEFAULT_PEPPOL_SCHEME_ID} onValueChange={field.onChange}>
                         <FormControl>
                           <SelectTrigger data-cy="company-peppol-scheme-select">
                             <SelectValue />
@@ -1002,14 +946,12 @@ export default function CompanySettings() {
                           "Leave blank if your company is not registered on the Peppol network"
                         }
                       >
-                        {t("settings.company.form.peppolEndpointId.label") || "Peppol endpoint ID"}
+                        {t("settings.company.form.peppolEndpointId.label")}
                       </FormLabel>
                       <FormControl>
                         <Input
                           {...field}
-                          placeholder={
-                            t("settings.company.form.peppolEndpointId.placeholder") || "e.g. 7300010000001"
-                          }
+                          placeholder={t("settings.company.form.peppolEndpointId.placeholder")}
                           data-cy="company-peppol-endpoint-input"
                         />
                       </FormControl>

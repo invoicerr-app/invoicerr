@@ -8,16 +8,20 @@ let sentry: typeof SentryNode | null = null;
  * Starts the Sentry-compatible SDK when `SENTRY_DSN` is set, and does nothing otherwise: the SDK is
  * only loaded in that case, so an instance without error tracking pays nothing for it.
  *
- * This is the operator's choice, made for the server under legitimate interest: no end-user consent
- * is asked for it, so the events it sends must not identify anyone (see `scrub-event.ts`). It never
- * reports anything from the routes that serve people outside the account (client portal, public
- * signature and document links, sign-in, legal pages): see `error-tracking.interceptor.ts`.
+ * Starting the SDK sends nothing by itself. The owner's rule (2026-12-02): nothing is sent unless the
+ * user has explicitly said yes. So the only thing ever reported is a server error raised while
+ * serving a signed-in user whose own grant is current, checked by `ErrorTrackingInterceptor` on every
+ * failure. No operator setting replaces that yes. Errors with no consenting user behind them are never
+ * sent: crashes, boot failures, queue jobs, webhooks, anonymous requests. That is why there is no
+ * uncaught-exception integration and why the worker does not start the SDK at all. Reporting those
+ * under a separate, explicit instance-admin agreement would be a new decision of the owner's, not a
+ * default.
  *
- * Errors only. Unhandled promise rejections are not reported: the ones that matter reach the
- * interceptor or the uncaught-exception handler, and the others are mostly noise. Tracing, breadcrumbs and the auto-instrumentation integrations stay off: they would
+ * Errors only. Tracing, breadcrumbs and the auto-instrumentation integrations stay off: they would
  * duplicate what the metrics and logs already carry, and every one of them is another place a
  * request detail could leak from. `enableOpenTelemetrySetup` stays false so the SDK never registers
- * a tracer provider competing with an OpenTelemetry exporter.
+ * a tracer provider competing with an OpenTelemetry exporter. The events it sends must not identify
+ * anyone even then (see `scrub-event.ts`).
  */
 export function initErrorTracking(role: ErrorTrackingRole): boolean {
   const config = readErrorTrackingConfig(role);
@@ -45,8 +49,9 @@ export function initErrorTracking(role: ErrorTrackingRole): boolean {
     },
     enableOpenTelemetrySetup: false,
     defaultIntegrations: false,
+    // No `onUncaughtExceptionIntegration` / `onUnhandledRejectionIntegration`: a crash has no
+    // consenting user behind it, see the function comment.
     integrations: [
-      sdk.onUncaughtExceptionIntegration(),
       sdk.linkedErrorsIntegration(),
       sdk.dedupeIntegration(),
       sdk.eventFiltersIntegration(),
@@ -63,8 +68,14 @@ export function initErrorTracking(role: ErrorTrackingRole): boolean {
   return true;
 }
 
+/** Whether the SDK is running (`SENTRY_DSN` set): lets callers skip the consent lookup when it is not. */
+export function isErrorTrackingRunning(): boolean {
+  return sentry !== null;
+}
+
 /**
- * Reports an error the application caught itself. No-op when error tracking is off. `route` is the
+ * Reports an error the application caught itself. No-op when error tracking is off. Callers check the
+ * user's consent first: this function sends whatever it is given. `route` is the
  * route template (`/api/documents/:id`), never the concrete path, which would carry record ids.
  */
 export function captureServerError(error: unknown, context: { route?: string } = {}): void {
@@ -78,18 +89,4 @@ export function captureServerError(error: unknown, context: { route?: string } =
     scope.setTag('route', route);
     sentry?.captureException(error);
   });
-}
-
-export function isErrorTrackingEnabled(): boolean {
-  return sentry !== null;
-}
-
-/**
- * A failed boot exits right after logging, so the event has to be flushed first or it is lost with the
- * process. Bounded so an unreachable tracker never holds the exit.
- */
-export async function reportBootFailure(error: unknown): Promise<void> {
-  if (!sentry) return;
-  sentry.captureException(error);
-  await sentry.flush(2_000).catch(() => undefined);
 }

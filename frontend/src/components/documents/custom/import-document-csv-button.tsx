@@ -33,6 +33,7 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { readCsvFile } from "@/lib/csv-parse"
 import { downloadBlob } from "@/lib/download"
+import { INVOICE_ORIGINAL_ACCEPT } from "@/lib/attachment-rules"
 import { buildFileUploadForm, useUploadAttachment } from "@/hooks/queries/use-attachments"
 import {
   type DocumentImportCsvRow,
@@ -124,16 +125,17 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
   }
 
   const handleCsv = async (file: File) => {
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
-      toast.error(
-        t("documents.custom.importCsv.fileTooLarge", { maxKb: Math.round(MAX_IMPORT_FILE_BYTES / 1000) }),
-      )
-      return
-    }
     setBusy(true)
-    setCsvFileName(file.name)
     try {
-      const csv = await readCsvFile(file, MAX_IMPORT_ROWS)
+      const csv = await readCsvFile(file, { maxRows: MAX_IMPORT_ROWS, maxBytes: MAX_IMPORT_FILE_BYTES })
+      // Refused for its size before its name is shown, as when this check lived here.
+      if ("refused" in csv && csv.refused === "tooLarge") {
+        toast.error(
+          t("documents.custom.importCsv.fileTooLarge", { maxKb: Math.round(MAX_IMPORT_FILE_BYTES / 1000) }),
+        )
+        return
+      }
+      setCsvFileName(file.name)
       if ("refused" in csv) {
         toast.error(
           csv.refused === "empty"
@@ -218,7 +220,7 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
                   ref={filesInputRef}
                   type="file"
                   multiple
-                  accept=".pdf,.xml,application/pdf,application/xml,text/xml"
+                  accept={INVOICE_ORIGINAL_ACCEPT}
                   data-cy="import-document-csv-files-input"
                   onChange={(event) => {
                     if (event.target.files) void handleOriginalFiles(event.target.files)
@@ -377,5 +379,3 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
 
 registerDocumentCustomComponent("invoice", "list-header-extra", ImportDocumentCsvButton)
 registerDocumentCustomComponent("credit-note", "list-header-extra", ImportDocumentCsvButton)
-
-export { ImportDocumentCsvButton }

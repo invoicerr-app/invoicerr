@@ -56,7 +56,6 @@ import {
 import { resolveChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
@@ -81,7 +80,7 @@ import {
  *  SAME stored config blob by `pec-notifiche.service.ts` once SdI's own first reply names it, never
  *  typed by a human, so a connect form must read it back (to show it) but never render an editable
  *  input for it. */
-export const SDI_PEC_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const SDI_PEC_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'pecAddress',
     kind: 'text',
@@ -153,10 +152,6 @@ export interface SdiPecTransportDeps {
   fatturapaFormatProvider: DocumentFormatProvider;
   mailService: MailService;
 }
-
-export { SDI_PEC_PROVIDER_ID };
-
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 interface SdiPecCredentials {
   /** This company's OWN PEC mailbox address — the SMTP envelope/header From, and the account whose
@@ -250,7 +245,7 @@ export function buildSdiPecTransport(deps: SdiPecTransportDeps): DocumentTranspo
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot submit to SdI via PEC');
 

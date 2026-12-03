@@ -32,8 +32,20 @@ export function allowPrivateOutboundForTesting(): boolean {
   return process.env.ALLOW_PRIVATE_OUTBOUND_URLS === '1';
 }
 
+/** Every reason `OutboundUrlValidationError` can carry, so a caller that switches on it is checked. */
+export type OutboundRefusalReason =
+  | 'blocked hostname'
+  | 'literal address is private/internal'
+  | 'hostname does not resolve'
+  | 'hostname resolves to a private/internal address'
+  | 'malformed host'
+  | 'invalid port'
+  | 'malformed URL'
+  | 'unsupported URL scheme'
+  | 'disallowed port';
+
 export class OutboundUrlValidationError extends Error {
-  constructor(public readonly reason: string) {
+  constructor(public readonly reason: OutboundRefusalReason) {
     super(`outbound URL rejected: ${reason}`);
     this.name = 'OutboundUrlValidationError';
   }

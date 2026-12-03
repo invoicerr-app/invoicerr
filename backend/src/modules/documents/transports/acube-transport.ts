@@ -102,11 +102,11 @@ import {
 import { resolveChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { AcubeClient, AcubeEnvironment } from './acube/acube-client';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -118,7 +118,7 @@ import {
 /** Issue #526 - exactly the two fields `extractAcubeCredentials` below reads. No frontend entry
  * existed for this provider before this catalogue - `channels.settings.tsx`'s own `PROVIDER_FIELDS`
  *  never had an "acube" key. */
-export const ACUBE_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const ACUBE_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'email',
     kind: 'text',
@@ -150,11 +150,6 @@ export interface AcubeTransportDeps {
 }
 
 const PROVIDER_ID = ACUBE_PROVIDER_ID;
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice `superpdp-transport.ts` makes
- *  for the identical reason: this transport is reached ONLY through `invoiceTransportId`, so it is
- *  always an invoice, never another document type, that it ever builds a payload for. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 export interface AcubeCredentials {
   email: string;
@@ -224,7 +219,7 @@ export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to A-Cube');
 
@@ -267,14 +262,7 @@ export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport
         const deposited = await acubeClient.sendInvoice(xmlBytes);
         uuid = typeof deposited?.uuid === 'string' ? deposited.uuid : '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('A-Cube deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see async-send.ts's own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`A-Cube deposit failed: ${message}`);
+        failDeposit('A-Cube', 'A-Cube', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!uuid) {

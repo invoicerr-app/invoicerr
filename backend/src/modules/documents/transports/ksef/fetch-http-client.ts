@@ -2,7 +2,8 @@
  * Fetch-based HTTP client adapter for the KSeF client.
  * Wraps the global `fetch` with timeout and retry logic.
  */
-import { backoffDelayMs, readResponseBody, sleep } from '@/modules/documents/transports/http-retry';
+import { sleep } from '@/lib/sleep';
+import { backoffDelayMs, readResponseBody } from '@/modules/documents/transports/http-retry';
 import { KsefHttpClient, HttpRequest, HttpResponse } from './ksef-client';
 
 export interface FetchHttpClientOpts {

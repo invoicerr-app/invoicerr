@@ -9,7 +9,7 @@ import { PanelSection } from "../../_shared/data-list"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { decimalsFor, fromMinor } from "@/components/documents/totals-calculator"
+import { formatMinor } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { ApiError, apiErrorMessage } from "@/hooks/use-api-query"
 import { useBankStatementLines, useReconcileBankStatementLine } from "@/hooks/queries"
@@ -44,8 +44,6 @@ export function StatementLines({ statementId }: StatementLinesProps) {
   }
 
   const { statement, candidates, lines } = data
-  const decimals = decimalsFor(statement.currency)
-  const formatAmount = (minor: number) => fromMinor(minor, statement.currency).toFixed(decimals)
 
   const handleReconcile = async (lineId: string, documentId: string | undefined) => {
     if (!documentId) return
@@ -99,7 +97,7 @@ export function StatementLines({ statementId }: StatementLinesProps) {
                       line.amountMinor < 0 && "text-destructive",
                     )}
                   >
-                    {formatAmount(line.amountMinor)} {statement.currency}
+                    {formatMinor(line.amountMinor, statement.currency)}
                   </TableCell>
                   <TableCell className="min-w-64">
                     {line.status === "RECONCILED" ? (

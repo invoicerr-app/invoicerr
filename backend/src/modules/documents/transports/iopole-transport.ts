@@ -61,11 +61,11 @@ import {
 import { resolveChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { IopoleClient, IopoleClientConfig, iopoleFileExtensionFor } from './iopole/iopole-client';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -76,7 +76,7 @@ import {
 
 /** Issue #526 - exactly the three fields `extractIopoleCredentials` below reads, replacing the
  *  frontend's own hard-coded `iopole` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const IOPOLE_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const IOPOLE_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'clientId',
     kind: 'text',
@@ -108,12 +108,6 @@ export interface IopoleTransportDeps {
    *  format, and why the artifact is gated before it is ever deposited. */
   facturxFormatProvider: DocumentFormatProvider;
 }
-
-export { IOPOLE_PROVIDER_ID };
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice every sibling transport
- *  makes for the identical reason - see `superpdp-transport.ts`'s own header. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /**
  * Iopole's own hosts, fixed per environment - never a user-editable field, the same convention
@@ -228,7 +222,7 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Iopole');
 
@@ -265,14 +259,7 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
         });
         invoiceId = created?.id != null ? String(created.id) : '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Iopole deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see `async-send.ts`'s own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Iopole deposit failed: ${message}`);
+        failDeposit('Iopole', 'Iopole', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!invoiceId) {

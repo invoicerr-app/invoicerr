@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Param, Post } from '@nestjs/common';
+import { Body, Controller, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { ActiveCompany } from '@/decorators/active-company.decorator';
@@ -6,7 +6,8 @@ import { RequiresDocumentTypeScope } from '@/utils/scope-check';
 
 import { DocumentImportCsvService } from './document-import-csv.service';
 import { DocumentImportCsvRow } from './document-import-csv.types';
-import { ImportOriginalFileRef, isImportableTypeId } from './document-import.types';
+import { ImportOriginalFileRef } from './document-import.types';
+import { assertImportableTypeId } from './import-type-guard';
 
 /** `rows`/`files` mirror `document-import-csv.types.ts#DocumentImportCsvRequest` minus `typeId`
  *  (the route param already carries it) - plain interface, no class-validator, same convention as
@@ -36,11 +37,7 @@ export class DocumentImportCsvController {
     @Param('typeId') typeId: string,
     @Body() body: DocumentImportCsvRowsDto,
   ) {
-    if (!isImportableTypeId(typeId)) {
-      throw new BadRequestException(
-        `"${typeId}" cannot be imported - issue #340's v1 covers "invoice" and "credit-note" only.`,
-      );
-    }
+    assertImportableTypeId(typeId);
     return this.csvService.preview(companyId, {
       typeId,
       rows: body.rows ?? [],
@@ -64,11 +61,7 @@ export class DocumentImportCsvController {
     @Param('typeId') typeId: string,
     @Body() body: DocumentImportCsvRowsDto,
   ) {
-    if (!isImportableTypeId(typeId)) {
-      throw new BadRequestException(
-        `"${typeId}" cannot be imported - issue #340's v1 covers "invoice" and "credit-note" only.`,
-      );
-    }
+    assertImportableTypeId(typeId);
     return this.csvService.confirm(companyId, {
       typeId,
       rows: body.rows ?? [],

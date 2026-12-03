@@ -131,16 +131,17 @@ export function ClientImportDialog() {
   }
 
   async function handleFile(file: File) {
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
-      toast.error(
-        t("clients.import.errors.fileTooLarge", { maxKb: Math.round(MAX_IMPORT_FILE_BYTES / 1000) }),
-      )
-      return
-    }
     setBusy(true)
-    setFileName(file.name)
     try {
-      const csv = await readCsvFile(file, MAX_IMPORT_ROWS)
+      const csv = await readCsvFile(file, { maxRows: MAX_IMPORT_ROWS, maxBytes: MAX_IMPORT_FILE_BYTES })
+      // Refused for its size before its name is shown, as when this check lived here.
+      if ("refused" in csv && csv.refused === "tooLarge") {
+        toast.error(
+          t("clients.import.errors.fileTooLarge", { maxKb: Math.round(MAX_IMPORT_FILE_BYTES / 1000) }),
+        )
+        return
+      }
+      setFileName(file.name)
       if ("refused" in csv) {
         toast.error(
           csv.refused === "empty"
@@ -244,7 +245,7 @@ export function ClientImportDialog() {
       }
       setResult({ ...response, rejected: response.rejected + locallyRejectedCount })
       setStage("result")
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
     } catch {
       toast.error(t("clients.import.errors.confirmFailed"))
     } finally {

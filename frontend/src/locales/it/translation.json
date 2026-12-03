@@ -1960,7 +1960,7 @@
                 "htmlPlaceholder": "Inserisci il contenuto HTML...",
                 "htmlTip": "Puoi usare i tag HTML per la formattazione",
                 "availableVariables": "Variabili disponibili",
-                "variablesTip": "Usa queste variabili nel modello racchiudendole tra doppie parentesi graffe"
+                "variablesTip": "Usa queste variabili nel modello racchiudendole tra parentesi graffe singole, come {placeholder}"
             },
             "preview": {
                 "from": "Da",

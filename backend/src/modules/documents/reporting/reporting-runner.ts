@@ -401,6 +401,7 @@ export class ReportingRunner {
   ): Promise<DeclarationResult> {
     if (!provider.declarePayment) {
       throw new ChannelNotConnectedError(
+        data.providerId,
         `The declaration provider "${data.providerId}" cannot declare payment data  -  nothing was ` +
           'sent. Connect a channel that declares payments, or this obligation stays blocked.',
       );

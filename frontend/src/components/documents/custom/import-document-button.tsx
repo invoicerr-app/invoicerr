@@ -39,6 +39,7 @@ import { ProseHelp } from "@/components/ui/prose-help"
 import { Separator } from "@/components/ui/separator"
 import { apiErrorMessage, useApiMutation } from "@/hooks/use-api-query"
 import { buildFileUploadForm, useUploadAttachment } from "@/hooks/queries/use-attachments"
+import { INVOICE_ORIGINAL_ACCEPT } from "@/lib/attachment-rules"
 import {
   type ImportPrefillResult,
   useImportDocument,
@@ -261,7 +262,7 @@ function ImportDocumentButton({ descriptor }: DocumentCustomSlotProps) {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.xml,application/pdf,application/xml,text/xml"
+              accept={INVOICE_ORIGINAL_ACCEPT}
               className="hidden"
               data-cy="import-document-file-input"
               onChange={(event) => {
@@ -470,5 +471,3 @@ function ImportDocumentButton({ descriptor }: DocumentCustomSlotProps) {
 
 registerDocumentCustomComponent("invoice", "list-header-extra", ImportDocumentButton)
 registerDocumentCustomComponent("credit-note", "list-header-extra", ImportDocumentButton)
-
-export { ImportDocumentButton }

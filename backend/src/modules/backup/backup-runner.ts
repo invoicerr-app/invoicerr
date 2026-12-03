@@ -57,23 +57,21 @@
  */
 import { Injectable } from '@nestjs/common';
 
-import { BackupRunStatus } from '../../../prisma/generated/prisma/client';
 import { BACKUP_ENCRYPTION_OVERHEAD_BYTES, isBackupEncryptionAvailable } from './backup-crypto';
 import { BackupDestination } from './backup-destination';
-import { BackupRunError, finishBackupRun, startBackupRun } from './backup-runs.persistence';
+import {
+  BackupRunError,
+  FinishBackupRunInput,
+  finishBackupRun,
+  startBackupRun,
+} from './backup-runs.persistence';
 import { listArchiveBackupSources } from './sources/archive-source';
 import { BackupSourceFile } from './sources/backup-source';
 import { listInboundBackupSources } from './sources/inbound-source';
 
-export interface RunBackupSweepResult {
+/** What `finishBackupRun` persists, plus the run's id: the result is handed to it as is. */
+export interface RunBackupSweepResult extends FinishBackupRunInput {
   runId: string;
-  status: BackupRunStatus;
-  filesScanned: number;
-  filesUploaded: number;
-  filesSkipped: number;
-  filesFailed: number;
-  bytesUploaded: bigint;
-  errors: BackupRunError[];
 }
 
 @Injectable()

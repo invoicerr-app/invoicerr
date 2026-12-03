@@ -59,6 +59,7 @@ async function requireCredentials(
   if (!credentials) {
     // Let the runner classify this as `report:blocked`, never as a declaration.
     throw new ChannelNotConnectedError(
+      TRANSPORT_ID,
       'The French accredited platform is not connected for this company. Connect it in company ' +
         'settings (Channels) before its e-reporting obligation can be declared.',
     );

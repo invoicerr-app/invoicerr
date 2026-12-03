@@ -10,6 +10,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import { Label } from "@/components/ui/label"
 import { PublicPageShell } from "@/components/public-page-shell"
 import { Skeleton } from "@/components/ui/skeleton"
+import { DOCUMENT_CHANGED_CODE } from "@/lib/api-error-codes"
 import { cn } from "@/lib/utils"
 import { apiErrorCode, apiErrorMessage } from "@/hooks/use-api-query"
 import { formatTotal } from "@/components/documents/document-totals"
@@ -23,13 +24,6 @@ import {
 
 type SignatureStep = "review" | "verify" | "signed"
 const STEP_ORDER: SignatureStep[] = ["review", "verify", "signed"]
-
-/** Issue #477 - the backend's own `signatures/signed-version.ts#DOCUMENT_CHANGED_CODE`, hand-mirrored
- *  here (no shared package between the two projects - the same convention `billing.settings.tsx`'s
- *  own `BILLING_EMAIL_TAKEN_CODE` already documents). Carried by the 409 the backend answers once the
- *  document changed since this link was sent, on a code request or a sign attempt; every OTHER sign
- *  refusal (wrong/expired code, locked, already signed) keeps its plain, generic message and no code. */
-const DOCUMENT_CHANGED_CODE = "DOCUMENT_CHANGED_SINCE_REQUEST"
 
 /** The same "fait / en cours / à venir" dot-and-line stepper the company-onboarding wizard uses
  *  (`components/onboarding.tsx`) — three fixed steps here (no branching, unlike onboarding), so no
@@ -184,7 +178,7 @@ function SignatureOptionChooser({
         {chosen
           ? t("documents.publicSignature.chosenOptionLabel", {
               name: chosen.name,
-              amount: formatTotal(chosen.grossMinor, chosen.currency || ""),
+              amount: formatTotal(chosen.grossMinor, chosen.currency),
             })
           : t("documents.publicSignature.chooseOptionLabel")}
       </p>
@@ -206,7 +200,7 @@ function SignatureOptionChooser({
             />
             <span className="min-w-0 flex-1 truncate">{option.name}</span>
             <span className="amount shrink-0 font-medium" data-cy="signature-option-total">
-              {formatTotal(option.grossMinor, option.currency || "")}
+              {formatTotal(option.grossMinor, option.currency)}
             </span>
           </label>
         ))}

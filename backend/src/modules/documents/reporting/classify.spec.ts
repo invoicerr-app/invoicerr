@@ -4,10 +4,9 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { LEGACY_REPORTING_FILES } from './__fixtures__/legacy-reporting-files';
 import { ALL_REPORTING_OBLIGATION_FILES } from './data/all';
-import { classifyDeclaration, classifyObligation, DeclarationOperation } from './classify';
-import { ReportingObligation, upgradeLegacyFacts } from './obligation-v2';
+import { classifyObligation, DeclarationOperation } from './classify';
+import { ReportingObligation } from './obligation-v2';
 
 const FR = ALL_REPORTING_OBLIGATION_FILES.find((file) => file.countryCode === 'FR');
 if (!FR) throw new Error('The French reporting file is missing.');
@@ -229,63 +228,7 @@ describe('classifyObligation  -  exempt operations (CGI art. 290 excludes art. 2
   });
 });
 
-/**
- * The v2 entry point (issue #767), pinned against the legacy one: for every shipped fact, its upgraded
- * obligation gets the same verdict, reason included, on every operation of a grid that crosses each
- * input the classifier reads. Switching a trigger from facts to obligations is then behaviour-preserving.
- */
-describe('classifyObligation  -  the same verdict as classifyDeclaration on every shipped fact', () => {
-  const profiles: Record<string, string>[] = [
-    {},
-    { sizeCategory: 'SME', vatGroupMember: 'NOT_MEMBER', vatRegime: 'REAL_MONTHLY' },
-    { sizeCategory: 'LARGE' },
-    { vatGroupMember: 'MEMBER' },
-    { sizeCategory: 'MICRO', vatRegime: 'FRANCHISE' },
-  ];
-  const grid: (DeclarationOperation | undefined)[] = [undefined];
-  for (const kind of ['invoice', 'payment'] as const)
-    for (const buyerType of ['INDIVIDUAL', 'COMPANY', undefined] as const)
-      for (const buyerCountryCode of ['FR', 'DE', undefined])
-        for (const documentIssueDate of ['2026-08-01', '2026-10-01', '2027-10-01'])
-          for (const companyProfile of profiles)
-            for (const vatOnCollection of [true, false])
-              for (const lineNatures of [['service'], ['goods'], undefined] as const)
-                grid.push({
-                  kind,
-                  sellerCountryCode: 'FR',
-                  buyerType,
-                  buyerCountryCode,
-                  documentIssueDate,
-                  companyProfile,
-                  vatOnCollection,
-                  lineNatures: lineNatures && [...lineNatures],
-                  ...(kind === 'payment'
-                    ? { payment: { amountMinor: 1000, paidAt: documentIssueDate } }
-                    : {}),
-                });
-
-  // The legacy facts as they last shipped (frozen by #768, which rewrote the country files in v2).
-  const cases = LEGACY_REPORTING_FILES.flatMap((file) =>
-    file.facts.map((fact, index) => ({
-      label: `${file.countryCode} ${fact.providerId}/${fact.appliesTo} #${index}`,
-      fact,
-      obligation: upgradeLegacyFacts(file).obligations[index],
-    })),
-  );
-
-  it('covers at least one scoped and one unscoped fact', () => {
-    expect(cases.some((c) => c.fact.scope)).toBe(true);
-    expect(cases.some((c) => !c.fact.scope && !c.fact.applicability)).toBe(true);
-  });
-
-  it.each(cases)('$label', ({ fact, obligation }) => {
-    for (const operation of grid) {
-      expect(classifyObligation(obligation, operation)).toEqual(classifyDeclaration(fact, operation));
-    }
-  });
-});
-
-describe('classifyObligation  -  what only v2 can say', () => {
+describe('classifyObligation  -  windows and seller conditions', () => {
   const provenance = { kind: 'unverified' as const, resolutionNote: 'fixture' };
   const base: ReportingObligation = {
     id: 'zz-data',

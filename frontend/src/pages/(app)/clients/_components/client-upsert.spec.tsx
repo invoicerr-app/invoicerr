@@ -4,25 +4,14 @@ import i18n from "i18next"
 import { MemoryRouter } from "react-router"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { syncIdentifierRows } from "@/lib/identifier-rows"
+import countries from "@/lib/reference/countries.json"
 import { ClientUpsert } from "@/pages/(app)/clients/_components/client-upsert"
 import type { Client } from "@/types"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 import { toast } from "sonner"
-
-/** Same fetch-boundary mocking convention as `article-upsert.spec.tsx` (kept local, same
- *  convention — see that file's own header). */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL, init?: RequestInit) => unknown
 
@@ -412,6 +401,64 @@ describe("<ClientUpsert>", () => {
 
     expect(screen.queryByTestId("client-vat-registered-switch")).not.toBeInTheDocument()
   })
+
+  describe("identifiers the current country no longer requires", () => {
+    const [storedCountry] = Object.keys(countries)
+    const clientWithIdentifiers: Client = {
+      ...CLIENT,
+      countryCode: storedCountry,
+      partyIdentifiers: [
+        { scheme: "TAX_ID", value: "T-1" },
+        { scheme: "LEGACY_ID", value: "L-42" },
+      ],
+    }
+
+    function installIdentifierMocks(patch: (body: unknown) => void) {
+      installFetchMock({
+        "GET /api/custom-fields/resolved": () => [],
+        "GET /api/documents/required-identifiers": () => ({
+          requirements: [{ scheme: "TAX_ID", label: "Tax ID", appliesTo: "BOTH", required: false }],
+        }),
+        "GET /api/clients/duplicates": () => [],
+        "PATCH /api/clients/client-1": (_url, init) => {
+          patch(JSON.parse(init?.body as string))
+          return clientWithIdentifiers
+        },
+      })
+    }
+
+    it("keeps a filled identifier and sends it back on save", async () => {
+      const patch = vi.fn()
+      installIdentifierMocks(patch)
+      renderDialog(clientWithIdentifiers)
+
+      const onFile = await screen.findByTestId("client-identifiers-on-file")
+      expect(within(onFile).getByText("LEGACY_ID")).toBeInTheDocument()
+      expect(within(onFile).getByText("L-42")).toBeInTheDocument()
+      fireEvent.click(await screen.findByTestId("client-submit"))
+
+      await waitFor(() => expect(patch).toHaveBeenCalled())
+      expect(patch.mock.calls[0][0].identifiers).toEqual(
+        expect.arrayContaining([
+          { scheme: "TAX_ID", value: "T-1" },
+          { scheme: "LEGACY_ID", value: "L-42" },
+        ]),
+      )
+    })
+
+    it("removes a kept identifier from the form only when asked", async () => {
+      const patch = vi.fn()
+      installIdentifierMocks(patch)
+      renderDialog(clientWithIdentifiers)
+
+      fireEvent.click(await screen.findByTestId("client-identifier-remove-LEGACY_ID"))
+      await waitFor(() => expect(screen.queryByTestId("client-identifiers-on-file")).not.toBeInTheDocument())
+      fireEvent.click(await screen.findByTestId("client-submit"))
+
+      await waitFor(() => expect(patch).toHaveBeenCalled())
+      expect(patch.mock.calls[0][0].identifiers).toEqual([{ scheme: "TAX_ID", value: "T-1" }])
+    })
+  })
 })
 
 describe("<ClientUpsert quick>", () => {
@@ -495,5 +542,28 @@ describe("<ClientUpsert quick>", () => {
     await screen.findByTestId("client-dialog-step-body-identity")
     expect(screen.queryByTestId("client-quick-dialog")).not.toBeInTheDocument()
     expect(fieldInput("name").value).toBe("Kept Name")
+  })
+})
+
+describe("syncIdentifierRows", () => {
+  it("prunes an empty row whose scheme is no longer required, and keeps a filled one", () => {
+    const { rows, changed } = syncIdentifierRows(
+      [
+        { scheme: "OLD_EMPTY", value: "  " },
+        { scheme: "OLD_FILLED", value: "X-1" },
+      ],
+      new Set(["NEW_ID"]),
+    )
+
+    expect(changed).toBe(true)
+    expect(rows).toEqual([
+      { scheme: "OLD_FILLED", value: "X-1" },
+      { scheme: "NEW_ID", value: "" },
+    ])
+  })
+
+  it("reports no change when the rows already match the requirements", () => {
+    const current = [{ scheme: "TAX_ID", value: "" }]
+    expect(syncIdentifierRows(current, new Set(["TAX_ID"])).changed).toBe(false)
   })
 })

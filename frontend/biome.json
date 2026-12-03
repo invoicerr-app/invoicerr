@@ -1,5 +1,5 @@
 {
-  "$schema": "https://biomejs.dev/schemas/2.5.2/schema.json",
+  "$schema": "https://biomejs.dev/schemas/2.6.9/schema.json",
   "files": {
     "includes": ["src/**", "*.ts", "*.json", "!src/locales", "!dist", "!**/*.css", "!src/router.ts"]
   },
@@ -39,6 +39,18 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["**/*.spec.tsx", "**/*.spec.ts", "**/*.test.tsx", "**/*.test.ts"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noComponentHookFactories": "off"
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "enabled": false
   }

@@ -3,7 +3,8 @@ import { toast } from "sonner"
 
 import { type DocumentInstance, type DocumentTypeDescriptor, statusLabel } from "@/components/documents/types"
 import { authenticatedFetch } from "@/hooks/use-fetch"
-import { downloadBlob, openBlob, responseErrorMessage } from "@/lib/download"
+import { IMPORT_ORIGINAL_NOT_PDF_CODE } from "@/lib/api-error-codes"
+import { downloadBlob, fetchBlob, openBlob } from "@/lib/download"
 
 /**
  * The two plain-GET downloads a document offers — its rendered PDF, and one of its normalized XML
@@ -46,10 +47,10 @@ async function fetchDocumentPdf(typeId: string, documentId: string, t: TFunction
   if (!response.ok) {
     // The backend names the ONE refusal with a translated message worth surfacing:
     // an imported document whose original isn't a PDF (`documents.service.ts#renderInstancePdf`'s
-    // own `code: "IMPORT_ORIGINAL_NOT_PDF"`). Every other refusal keeps the generic HTTP error -
+    // own `code: IMPORT_ORIGINAL_NOT_PDF_CODE`). Every other refusal keeps the generic HTTP error -
     // this route, unlike downloadDocumentXml below, otherwise has no per-cause messages to relay.
     const body = await response.json().catch(() => null)
-    if (body?.code === "IMPORT_ORIGINAL_NOT_PDF") {
+    if (body?.code === IMPORT_ORIGINAL_NOT_PDF_CODE) {
       throw new Error(t("documents.list.downloadPdfNotPdfOriginal"))
     }
     throw new Error(`HTTP ${response.status}`)
@@ -110,13 +111,10 @@ export async function downloadManualAcceptanceAttachment(
   t: TFunction,
 ) {
   try {
-    const response = await authenticatedFetch(
-      `/api/documents/${documentId}/manual-acceptance/attachment?typeId=${typeId}`,
+    downloadBlob(
+      await fetchBlob(`/api/documents/${documentId}/manual-acceptance/attachment?typeId=${typeId}`),
+      fileName,
     )
-    if (!response.ok) {
-      throw new Error(await responseErrorMessage(response))
-    }
-    downloadBlob(await response.blob(), fileName)
   } catch (error) {
     toast.error(error instanceof Error ? error.message : t("documents.acceptance.manualAttachmentDownload"))
   }

@@ -9,7 +9,8 @@
  * webhook destination (`webhooks/webhook-url-guard.ts`), there is no SSRF surface here to guard against, so
  * this deliberately does NOT go through that guard.
  */
-import { DOMParser, Document as XmlDocument, Element as XmlElement } from '@xmldom/xmldom';
+import { Element as XmlElement } from '@xmldom/xmldom';
+import { parseXmlStrict } from '@/modules/documents/xml/strict-parse';
 
 const ECB_DAILY_RATES_URL = 'https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml';
 
@@ -38,18 +39,11 @@ export interface EcbDailyRates {
  * from this function as "this pass could not refresh rates", never a crash.
  */
 export async function fetchEcbDailyRates(): Promise<EcbDailyRates> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  let xml: string;
-  try {
-    const response = await fetch(ECB_DAILY_RATES_URL, { signal: controller.signal });
-    if (!response.ok) {
-      throw new Error(`ECB daily rates feed responded with HTTP ${response.status}`);
-    }
-    xml = await response.text();
-  } finally {
-    clearTimeout(timer);
+  const response = await fetch(ECB_DAILY_RATES_URL, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+  if (!response.ok) {
+    throw new Error(`ECB daily rates feed responded with HTTP ${response.status}`);
   }
+  const xml = await response.text();
   return parseEcbDailyRates(xml);
 }
 
@@ -62,25 +56,13 @@ export async function fetchEcbDailyRates(): Promise<EcbDailyRates> {
  * The feed nests THREE same-named `<Cube>` elements — envelope > one dated cube > one per currency
  * (see this file's own module header for the exact shape). Rather than assume that fixed nesting
  * depth, every `<Cube>` in the document (any namespace — `getElementsByTagNameNS('*', ...)`, the
- * identical "read by shape, not by prefix" defensiveness `xml-helpers.ts#firstByLocalName` already
+ * identical "read by shape, not by prefix" defensiveness `xml/strict-parse.ts#firstByLocalName` already
  * holds for a different feed) is inspected for the attributes IT carries: one carries `time`, the
  * rest carry `currency`+`rate`. This is robust to the ECB ever changing element ORDER or adding a
  * wrapping level, which a positional `childNodes[0].childNodes[1]...` walk would not survive.
  */
 function parseEcbDailyRates(xml: string): EcbDailyRates {
-  const parseErrors: string[] = [];
-  const parser = new DOMParser({
-    onError: (level: string, message: string) => {
-      if (level === 'error' || level === 'fatalError') parseErrors.push(message);
-    },
-  });
-
-  let doc: XmlDocument | undefined;
-  try {
-    doc = parser.parseFromString(xml, 'text/xml');
-  } catch (err) {
-    parseErrors.push(err instanceof Error ? err.message : String(err));
-  }
+  const { doc, errors: parseErrors } = parseXmlStrict(xml, { mime: 'text/xml' });
   if (parseErrors.length > 0 || !doc?.documentElement) {
     throw new Error(
       `ECB daily rates feed returned malformed XML: ${parseErrors.join('; ') || 'no root element'}`,

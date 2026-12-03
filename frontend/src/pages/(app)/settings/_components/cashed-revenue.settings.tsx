@@ -6,14 +6,14 @@ import { toast } from "sonner"
 
 import { Wallet } from "lucide-react"
 
-import { formatMinor } from "@/components/documents/totals-calculator"
+import { formatMinor } from "@/lib/money"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { authenticatedFetch, useGet } from "@/hooks/use-fetch"
-import { downloadBlob, responseErrorMessage } from "@/lib/download"
+import { useGet } from "@/hooks/use-fetch"
+import { downloadBlob, fetchBlob } from "@/lib/download"
 import type { CashedRevenueReport } from "@/types"
 
 import { SettingsList, SettingsListRow, SettingsPage, SettingsSection } from "@/components/settings-section"
@@ -44,11 +44,7 @@ export default function CashedRevenueSettings() {
   const handleDownload = async () => {
     setDownloading(true)
     try {
-      const response = await authenticatedFetch(`/api/revenue/cashed/export${query}`)
-      if (!response.ok) {
-        throw new Error(await responseErrorMessage(response))
-      }
-      const blob = await response.blob()
+      const blob = await fetchBlob(`/api/revenue/cashed/export${query}`)
       downloadBlob(blob, `cashed-revenue-${report?.granularity ?? "export"}.csv`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("settings.cashedRevenue.messages.exportError"))

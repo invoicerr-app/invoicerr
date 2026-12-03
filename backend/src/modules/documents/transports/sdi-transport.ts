@@ -49,7 +49,6 @@ import {
 import { resolveChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
@@ -67,7 +66,7 @@ import {
  *  real PFX legitimately can carry an empty one (see `SdiCredentials.certificatePassword`'s own
  * header). The frontend's OLD hard-coded copy did not mark it optional - a drift this catalogue now
  *  makes visible and fixes at the source. */
-export const SDI_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const SDI_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'idTrasmittente',
     kind: 'text',
@@ -113,8 +112,6 @@ export interface SdiTransportDeps {
 }
 
 const PROVIDER_ID = SDI_PROVIDER_ID;
-
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 interface SdiCredentials {
   idTrasmittente: string;
@@ -189,7 +186,7 @@ export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot submit to SdI');
 

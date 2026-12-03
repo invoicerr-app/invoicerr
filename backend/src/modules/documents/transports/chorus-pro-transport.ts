@@ -115,11 +115,11 @@ import {
   FetchChorusProHttpPort,
   resolveChorusProSyntax,
 } from './chorus-pro/choruspro-client';
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { listCompanyPaymentMethods } from '../payment-methods/persistence';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -130,7 +130,7 @@ import {
 
 /** Issue #526 - exactly the four fields `extractChorusProCredentials` below reads, replacing the
  *  frontend's own hard-coded `chorus-pro` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const CHORUS_PRO_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const CHORUS_PRO_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'clientId',
     kind: 'text',
@@ -170,12 +170,6 @@ export interface ChorusProTransportDeps {
    *  vendored EN 16931 Schematron before this file ever sees the bytes. */
   facturxFormatProvider: DocumentFormatProvider;
 }
-
-export { CHORUS_PRO_PROVIDER_ID };
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice every sibling transport
- *  makes for the identical reason - see `superpdp-transport.ts`'s own header. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /**
  * BT-1 (Invoice number) — Chorus Pro's OWN length/charset limit, independent of the base EN 16931
@@ -359,7 +353,7 @@ export function buildChorusProTransport(deps: ChorusProTransportDeps): DocumentT
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Chorus Pro');
 
@@ -460,14 +454,12 @@ export function buildChorusProTransport(deps: ChorusProTransportDeps): DocumentT
         );
         numeroFluxDepot = result.numeroFluxDepot;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Chorus Pro deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries get
-        // a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Chorus Pro deposit failed: ${message}`);
+        failDeposit(
+          'Chorus Pro',
+          'Chorus Pro',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       if (!numeroFluxDepot) {

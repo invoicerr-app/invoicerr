@@ -483,5 +483,3 @@ function InvoiceRejectionCorrectButton({ instance }: DocumentCustomSlotProps) {
 
 registerDocumentCustomComponent("invoice", "list-row-extra", InvoiceCorrectionRoutesButton)
 registerDocumentCustomComponent("invoice", "rejection-actions", InvoiceRejectionCorrectButton)
-
-export { InvoiceCorrectionRoutesButton, InvoiceRejectionCorrectButton }

@@ -52,6 +52,8 @@
  * `data/<cc>.json` for which choice was made and why.
  */
 import { PolicyProvenance } from '../country-policy/schema';
+import { isValidIsoDay } from '../date-params';
+import { ProvenanceMessages, provenanceProblem } from '../provenance';
 
 export interface DomesticReverseChargeCategoryFact {
   /** Stable slug, unique within one country's file — see this file's own header for what it does and
@@ -108,6 +110,21 @@ export interface CountryDomesticReverseChargeFile {
 
 export class InvalidDomesticReverseChargeProvenanceError extends Error {}
 
+/** The messages of the provenance part of `assertValidDomesticReverseChargeCategory` below; the
+ *  validity rule itself is the shared `provenanceProblem` (`../provenance.ts`). */
+const DOMESTIC_REVERSE_CHARGE_PROVENANCE_MESSAGES: ProvenanceMessages = {
+  'no-kind': (context, key) =>
+    `${context}: category "${key}" has no valid provenance (kind must be "legal" or ` +
+    '"unverified") — a domestic reverse-charge category may never exist without saying where it ' +
+    'came from.',
+  'legal-incomplete': (context, key) =>
+    `${context}: category "${key}" claims "legal" provenance but is missing sourceText ` +
+    'and/or sourceCheckedAt.',
+  'unverified-no-note': (context, key) =>
+    `${context}: category "${key}" is "unverified" but has no resolutionNote — an unverified ` +
+    'category must say what would settle it.',
+};
+
 /**
  * The one gate a category cannot get past without a real provenance — same role
  * `country-policy/schema.ts#assertValidProvenance` and
@@ -146,36 +163,13 @@ export function assertValidDomesticReverseChargeCategory(
     );
   }
 
-  const provenance = fact.provenance as { kind?: unknown } | null | undefined;
-  if (!provenance || (provenance.kind !== 'legal' && provenance.kind !== 'unverified')) {
+  const problem = provenanceProblem(fact.provenance);
+  if (problem) {
     throw new InvalidDomesticReverseChargeProvenanceError(
-      `${context}: category "${fact.key}" has no valid provenance (kind must be "legal" or ` +
-        '"unverified") — a domestic reverse-charge category may never exist without saying where it ' +
-        'came from.',
-    );
-  }
-
-  if (provenance.kind === 'legal') {
-    const legal = fact.provenance as Extract<PolicyProvenance, { kind: 'legal' }>;
-    if (!legal.sourceText?.trim() || !legal.sourceCheckedAt?.trim()) {
-      throw new InvalidDomesticReverseChargeProvenanceError(
-        `${context}: category "${fact.key}" claims "legal" provenance but is missing sourceText ` +
-          'and/or sourceCheckedAt.',
-      );
-    }
-    return;
-  }
-
-  const unverified = fact.provenance as Extract<PolicyProvenance, { kind: 'unverified' }>;
-  if (!unverified.resolutionNote?.trim()) {
-    throw new InvalidDomesticReverseChargeProvenanceError(
-      `${context}: category "${fact.key}" is "unverified" but has no resolutionNote — an unverified ` +
-        'category must say what would settle it.',
+      DOMESTIC_REVERSE_CHARGE_PROVENANCE_MESSAGES[problem](context, fact.key),
     );
   }
 }
-
-const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Shared shape check for `validFrom`/`validUntil` — both are optional, so `undefined` is always
  *  valid; a PRESENT value must be a well-formed, parseable `YYYY-MM-DD` calendar date, since
@@ -188,7 +182,7 @@ function assertValidTemporalBound(
 ): void {
   const value = fact[field];
   if (value === undefined) return;
-  if (!ISO_DATE_PATTERN.test(value) || Number.isNaN(new Date(value).getTime())) {
+  if (!isValidIsoDay(value)) {
     throw new InvalidDomesticReverseChargeProvenanceError(
       `${context}: category "${fact.key}" has an invalid "${field}" ("${value}") — expected an ISO ` +
         '"YYYY-MM-DD" calendar date.',

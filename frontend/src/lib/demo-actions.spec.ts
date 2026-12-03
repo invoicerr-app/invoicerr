@@ -11,13 +11,10 @@ describe("isDemoBlockedAction", () => {
     expect(isDemoBlockedAction("send", false)).toBe(false)
   })
 
-  it.each([
-    "validate",
-    "record-payment",
-    "save-draft",
-    "download-xml",
-    "delete",
-  ])("keeps the local action %s enabled in demo mode", (actionId) => {
-    expect(isDemoBlockedAction(actionId, true)).toBe(false)
-  })
+  it.each(["validate", "record-payment", "save-draft", "download-xml", "delete"])(
+    "keeps the local action %s enabled in demo mode",
+    (actionId) => {
+      expect(isDemoBlockedAction(actionId, true)).toBe(false)
+    },
+  )
 })

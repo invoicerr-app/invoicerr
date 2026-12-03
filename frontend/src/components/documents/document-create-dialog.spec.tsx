@@ -8,23 +8,7 @@ import { DocumentCreateDialog } from "@/components/documents/document-create-dia
 import type { DocumentTypeDescriptor } from "@/components/documents/types"
 
 import DocumentTypePage from "@/pages/(app)/documents/[typeId]/index"
-
-/**
- * Same fetch-boundary mocking as `__tests__/document-journeys.spec.tsx` (kept local to this file
- * rather than shared, since only this one scenario needs it here): the app's real screens, the API
- * mocked at `fetch`.
- */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL, init?: RequestInit) => unknown
 

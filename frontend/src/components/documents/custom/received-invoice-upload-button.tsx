@@ -11,7 +11,7 @@ import { DocumentCreateDialog } from "@/components/documents/document-create-dia
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Spinner } from "@/components/ui/spinner"
-import { toastUploadError } from "@/lib/attachment-rules"
+import { INVOICE_ORIGINAL_ACCEPT, toastUploadError } from "@/lib/attachment-rules"
 import {
   buildFileUploadForm,
   useReceivedInvoiceOcrResult,
@@ -227,9 +227,9 @@ function ReceivedInvoiceUploadButton({ descriptor }: DocumentCustomSlotProps) {
             <DialogTitle>{t("documents.custom.receivedInvoiceUpload.title")}</DialogTitle>
           </DialogHeader>
 
-          {/* A drag/drop zone is inherently a plain container with drag handlers — the file input
-              right below it is the real, keyboard-reachable control (clicking this zone just
-              forwards to it). */}
+          {/* A drag/drop zone is a plain container with drag handlers; the "Browse" button inside
+              it is the real keyboard-reachable control (clicking the zone forwards to the hidden
+              file input). */}
           <div
             className={`flex flex-col items-center justify-center gap-3 rounded-lg border-2 border-dashed p-10 text-center transition-colors ${
               dragOver ? "border-primary bg-primary/5" : "border-muted-foreground/25"
@@ -253,7 +253,7 @@ function ReceivedInvoiceUploadButton({ descriptor }: DocumentCustomSlotProps) {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".pdf,.xml,application/pdf,application/xml,text/xml"
+              accept={INVOICE_ORIGINAL_ACCEPT}
               className="hidden"
               data-cy="received-invoice-upload-file-input"
               onChange={(event) => {

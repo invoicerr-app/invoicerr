@@ -23,6 +23,7 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Res } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { STRICT_ANON_THROTTLE } from '@/lib/throttle-presets';
 import { Response } from 'express';
 
 import { Public } from '@thallesp/nestjs-better-auth';
@@ -55,7 +56,7 @@ export class PublicSignaturesController {
 
   @Public()
   @Get(':token/document')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: STRICT_ANON_THROTTLE })
   @ApiOperation({
     summary: 'The exact PDF this signature will seal — no session required',
     description:
@@ -100,7 +101,7 @@ export class PublicSignaturesController {
   @Public()
   @Post(':token/sign')
   @HttpCode(200)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: STRICT_ANON_THROTTLE })
   @ApiOperation({
     summary: 'Verify the submitted OTP and, on success, sign the document — no session required',
     description:

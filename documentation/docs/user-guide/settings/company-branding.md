@@ -181,9 +181,11 @@ company that invoices in several currencies.
 ### Cashed revenue
 
 The **Cashed revenue** settings tab lists, period by period, what was actually received against
-sent invoices, as opposed to what was invoiced, converted into your reference currency at each
+sent and imported invoices, as opposed to what was invoiced, converted into your reference currency at each
 payment's own rate, dated to when that payment arrived. Each period shows the rate, its date and
 its source, and a period where nothing was cashed still shows as zero rather than being left out.
+A payment recorded on an invoice imported from another tool counts here exactly as it does in the
+dashboard's **Collected** figure; a payment left on a cancelled invoice counts in neither.
 Export the whole thing as a CSV for your own records; the view and the export both say plainly that
 this is an aid, never your official declaration.
 

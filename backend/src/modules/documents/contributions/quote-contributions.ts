@@ -5,21 +5,23 @@ import { countDocuments, listAllDocuments, listRecentDocuments } from '../persis
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { acceptedOptionTotals, deriveQuoteOptions } from '../options/quote-options';
 import { fromMinor } from '@/utils/financial';
-import { serverMessage } from '../messages/server-message';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import { restrictToPeriod } from './period';
-import { MetricWidget, MetricWidgetLink, ShortListWidget, TableWidget, Widget } from './widgets';
+import {
+  MetricWidget,
+  MetricWidgetLink,
+  ShortListWidget,
+  TableWidget,
+  Widget,
+  STATISTICS_TABLE_ROW_LIMIT,
+  cappedTableWarning,
+} from './widgets';
 
 /**
  * The THIRD real contribution — see invoice-contributions.ts's own header for the model this one
  * follows. Still arithmetic only: counting quotes, and reusing (never reinventing) the one place
  * that already computes a document's fiscal total.
  */
-
-/** How many rows the STATISTICS table below lists — a display cap on a screen listing individual
- *  quotes, named in the widget's own `warnings` when the company has more. The counts beside it are
- *  counted in SQL over every quote, never off this page. */
-const STATISTICS_TABLE_ROW_LIMIT = 500;
 
 /** How many draft quotes the dashboard shortlist shows — "the handful a dashboard glance needs"
  *  (widgets.ts's own words for `ShortListWidget`), not every draft a company has ever saved. */
@@ -217,15 +219,7 @@ export const buildQuoteStatisticsWidgets: ContributionHandler = async ({ company
     label: 'All quotes',
     // See invoice-contributions.ts's identical caveat: a list that silently stops at its cap reads
     // exactly like a complete one, so the widget says which it is.
-    warnings:
-      quoteCount > rows.length
-        ? [
-            serverMessage('documents.messages.widgets.quotesCapped', {
-              shown: rows.length,
-              total: quoteCount,
-            }),
-          ]
-        : undefined,
+    warnings: cappedTableWarning('documents.messages.widgets.quotesCapped', rows.length, quoteCount),
     columns: [
       { key: 'issueDate', label: 'Issue date' },
       { key: 'dueDate', label: 'Due date' },

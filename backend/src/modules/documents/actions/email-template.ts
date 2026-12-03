@@ -12,8 +12,6 @@ import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from '../rendering/language/s
 import { descriptorHasLineTotals, DocumentTotals } from '../totals/compute-totals';
 import { findClientReferenceField } from '../descriptors/recipient-reference';
 
-export type { DocumentEmailTemplate };
-
 export interface RenderedEmailTemplate {
   subject: string;
   /** The text/plain part — ALWAYS a string, derived from `html` when the template carries no text body
@@ -313,9 +311,6 @@ function formatEmailAmount(minor: number, currency: string | null): string {
   const amount = formatMinorFixed(minor, code);
   return code ? `${amount} ${code}` : amount;
 }
-
-// Moved to `descriptors/recipient-reference.ts`; re-exported for existing callers.
-export { findClientReferenceField } from '../descriptors/recipient-reference';
 
 /**
  * The fixed vocabulary `renderEmailTemplate` fills in for a document SEND — `displayNumber`,

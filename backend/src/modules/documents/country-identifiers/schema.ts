@@ -27,6 +27,8 @@
  *    countries/data/fr.json (section "policy") already documents for Légifrance specifically).
  */
 
+import { ProvenanceMessages, provenanceProblem } from '../provenance';
+
 export type PartyType = 'COMPANY' | 'INDIVIDUAL';
 
 export interface LegalProvenance {
@@ -184,40 +186,31 @@ export function assertPatternIsExplainable(fact: IdentifierSchemeFact, context: 
   }
 }
 
+const IDENTIFIER_PROVENANCE_MESSAGES: ProvenanceMessages = {
+  'no-kind': (context, scheme) =>
+    `${context}: identifier scheme "${scheme}" has no valid provenance (kind must be ` +
+    '"legal" or "unverified") — an identifier requirement may never exist without saying where ' +
+    'it came from.',
+  'legal-incomplete': (context, scheme) =>
+    `${context}: identifier scheme "${scheme}" claims "legal" provenance but is missing ` +
+    'sourceText and/or sourceCheckedAt.',
+  'unverified-no-note': (context, scheme) =>
+    `${context}: identifier scheme "${scheme}" is "unverified" but has no resolutionNote — ` +
+    'an unverified fact must say what would settle it.',
+};
+
 /**
  * The one gate a fact cannot get past without a real provenance — see this file's header for why
- * it is called from two independent places rather than trusted to only ever run once.
+ * it is called from two independent places rather than trusted to only ever run once. The validity
+ * rule itself is the shared `provenanceProblem` (`../provenance.ts`); only the messages are local.
  */
 export function assertValidProvenance(
   fact: Pick<IdentifierSchemeFact, 'scheme' | 'provenance'>,
   context: string,
 ): void {
-  const provenance = fact.provenance as { kind?: unknown } | null | undefined;
-  if (!provenance || (provenance.kind !== 'legal' && provenance.kind !== 'unverified')) {
-    throw new InvalidIdentifierProvenanceError(
-      `${context}: identifier scheme "${fact.scheme}" has no valid provenance (kind must be ` +
-        '"legal" or "unverified") — an identifier requirement may never exist without saying where ' +
-        'it came from.',
-    );
-  }
-
-  if (provenance.kind === 'legal') {
-    const legal = fact.provenance as LegalProvenance;
-    if (!legal.sourceText?.trim() || !legal.sourceCheckedAt?.trim()) {
-      throw new InvalidIdentifierProvenanceError(
-        `${context}: identifier scheme "${fact.scheme}" claims "legal" provenance but is missing ` +
-          'sourceText and/or sourceCheckedAt.',
-      );
-    }
-    return;
-  }
-
-  const unverified = fact.provenance as UnverifiedProvenance;
-  if (!unverified.resolutionNote?.trim()) {
-    throw new InvalidIdentifierProvenanceError(
-      `${context}: identifier scheme "${fact.scheme}" is "unverified" but has no resolutionNote — ` +
-        'an unverified fact must say what would settle it.',
-    );
+  const problem = provenanceProblem(fact.provenance);
+  if (problem) {
+    throw new InvalidIdentifierProvenanceError(IDENTIFIER_PROVENANCE_MESSAGES[problem](context, fact.scheme));
   }
 }
 
@@ -354,7 +347,7 @@ export function formDriftsFrom(file: CountryIdentifierRequirementsFile): string[
   return [...drifts];
 }
 
-export class IdentifierFormDriftError extends Error {}
+class IdentifierFormDriftError extends Error {}
 
 /** A party saved without a scheme its invoices always require would be refused only at Validate. */
 export function assertFormRequiresInvoiceIdentifiers(

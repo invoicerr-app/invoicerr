@@ -32,24 +32,23 @@ import {
 } from '@/modules/clients/dto/clients.dto';
 import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service';
 import { dispatchWebhookSafely } from '../webhooks/dispatch-webhook-safely';
-import { Prisma, WebhookEvent } from '../../../prisma/generated/prisma/client';
+import { WebhookEvent } from '../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
+import { vatIsoOf } from '@/utils/country-name-to-iso';
 import { VatValidationPort } from '../documents/tax/vat-validation';
 import { validateVat } from '../documents/tax/vat-syntax';
-import { assertIdentifierValueMatchesPattern } from '../documents/country-identifiers/validate-identifier-value';
+import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
+import { deleteDroppedIdentifierSchemes } from '@/utils/party-identifiers';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
 import { assertClientCreatable, assertIndividualIdentity } from './client-validation';
 import { DUPLICATE_CANDIDATE_SELECT, duplicateCandidateWhere, duplicateIdentityKey } from './duplicate-match';
-import { writeClientContacts } from './contacts/client-contacts';
+import { CONTACTS_INCLUDE, writeClientContacts } from './contacts/client-contacts';
 import { withDerivedContactFields } from './primary-contact';
 
-/** Primary first, then position: the order every client read expects. */
-const CONTACTS_INCLUDE = {
-  orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }],
-} satisfies Prisma.Client$contactsArgs;
+/** What every client read returns: identifiers, and contacts in their expected order. */
+const CLIENT_READ_INCLUDE = { partyIdentifiers: true, contacts: CONTACTS_INCLUDE } as const;
 
 @Injectable()
 export class ClientsService {
@@ -62,7 +61,7 @@ export class ClientsService {
   async getClientById(companyId: string, id: string) {
     const client = await prisma.client.findFirst({
       where: { id, companyId },
-      include: { partyIdentifiers: true, contacts: CONTACTS_INCLUDE },
+      include: CLIENT_READ_INCLUDE,
     });
     return client ? withDerivedContactFields(client) : null;
   }
@@ -89,7 +88,7 @@ export class ClientsService {
       orderBy: {
         name: 'asc',
       },
-      include: { partyIdentifiers: true, contacts: CONTACTS_INCLUDE },
+      include: CLIENT_READ_INCLUDE,
     });
 
     const totalClients = await prisma.client.count({ where: { companyId } });
@@ -111,7 +110,7 @@ export class ClientsService {
         orderBy: {
           name: 'asc',
         },
-        include: { partyIdentifiers: true, contacts: CONTACTS_INCLUDE },
+        include: CLIENT_READ_INCLUDE,
       });
       return clients.map(withDerivedContactFields);
     }
@@ -138,7 +137,7 @@ export class ClientsService {
       orderBy: {
         name: 'asc',
       },
-      include: { partyIdentifiers: true, contacts: CONTACTS_INCLUDE },
+      include: CLIENT_READ_INCLUDE,
     });
 
     await dispatchWebhookSafely(
@@ -208,23 +207,9 @@ export class ClientsService {
     });
 
     // Validate every entry before writing any: a later failure must not leave earlier rows changed.
-    for (const entry of identifiers) {
-      const before = existing.find((r) => r.scheme === entry.scheme);
-      await assertIdentifierValueMatchesPattern({
-        countryCode,
-        scheme: entry.scheme,
-        value: entry.value,
-        previousValue: before?.value,
-      });
-    }
+    await assertIdentifiersMatchPatterns(identifiers, countryCode, existing);
 
-    const incomingSchemes = new Set(identifiers.map((i) => i.scheme));
-
-    for (const row of existing) {
-      if (!incomingSchemes.has(row.scheme)) {
-        await prisma.partyIdentifier.delete({ where: { id: row.id } });
-      }
-    }
+    await deleteDroppedIdentifierSchemes(existing, identifiers);
 
     for (const entry of identifiers) {
       const before = existing.find((r) => r.scheme === entry.scheme);
@@ -239,7 +224,7 @@ export class ClientsService {
       const valueChanged = before?.value !== entry.value;
       if (entry.scheme === 'VAT' && countryCode && (valueChanged || needsRevalidation(before))) {
         // Syntax before network: an invalid number is B2C and never worth a VIES round-trip.
-        const iso = guessCountryCode(countryCode) ?? countryCode.toUpperCase();
+        const iso = vatIsoOf(countryCode);
         const syntax = validateVat(entry.value, iso);
 
         if (!syntax.valid) {

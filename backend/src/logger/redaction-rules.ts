@@ -13,13 +13,13 @@
 export const REDACTED = '[redacted]';
 export const REDACTED_EMAIL = '[redacted-email]';
 export const REDACTED_SECRET = '[redacted-secret]';
-export const REDACTED_IBAN = '[redacted-iban]';
-export const REDACTED_PHONE = '[redacted-phone]';
-export const REDACTED_COMPANY_ID = '[redacted-company-id]';
-export const REDACTED_IP = '[redacted-ip]';
+const REDACTED_IBAN = '[redacted-iban]';
+const REDACTED_PHONE = '[redacted-phone]';
+const REDACTED_COMPANY_ID = '[redacted-company-id]';
+const REDACTED_IP = '[redacted-ip]';
 
 /** Values longer than this are truncated: a log line or an error report is not a place to dump a document. */
-export const MAX_REDACTED_TEXT_LENGTH = 2_000;
+const MAX_REDACTED_TEXT_LENGTH = 2_000;
 
 /**
  * Exact key matches, normalized (`lowercased`, non-alphanumerics stripped): `new_email`, `newEmail`
@@ -32,7 +32,7 @@ export const MAX_REDACTED_TEXT_LENGTH = 2_000;
  * is still caught by the 32-hex rule below when it appears as a VALUE under any key. The
  * unambiguous fragments are handled by `SENSITIVE_KEY_FRAGMENTS`.
  */
-export const SENSITIVE_KEYS: ReadonlySet<string> = new Set([
+const SENSITIVE_KEYS: ReadonlySet<string> = new Set([
   'email',
   'newemail',
   'oldemail',
@@ -122,7 +122,7 @@ export function isSensitiveKey(key: string): boolean {
  * email rule is what keeps the common case (`... for user@example.com`) out of both sinks even when a
  * call site interpolates it into the sentence instead of passing it in `details`.
  */
-export const TEXT_PATTERNS: readonly { pattern: RegExp; replacement: string }[] = [
+const TEXT_PATTERNS: readonly { pattern: RegExp; replacement: string }[] = [
   // RFC-5322-ish, deliberately conservative: needs a dot in the domain so file paths and versions
   // are left alone.
   { pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, replacement: REDACTED_EMAIL },
@@ -194,12 +194,12 @@ const IPV6 =
  * IP addresses. Not part of `TEXT_PATTERNS`: the logs keep them on purpose (abuse and rate-limit
  * investigations), error reports never need them.
  */
-export function redactIpAddresses(text: string): string {
+function redactIpAddresses(text: string): string {
   return text.replace(IPV4, REDACTED_IP).replace(IPV6, (match) => (match.length > 2 ? REDACTED_IP : match));
 }
 
 /** The text rules plus IP addresses: what an error report's free text goes through. */
-export function redactErrorReportText(value: string): string {
+function redactErrorReportText(value: string): string {
   return redactIpAddresses(redactText(value));
 }
 

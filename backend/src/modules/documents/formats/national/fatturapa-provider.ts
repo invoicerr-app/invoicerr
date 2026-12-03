@@ -72,9 +72,8 @@
 import { getIdentifier } from '@/utils/entity-identifiers';
 import { fromMinor, toMinor } from '@/utils/financial';
 
-import { DocumentInstanceResult } from '../../actions/action-registry';
 import { defaultCompanyLawCatalog, readCompanyLawDetails } from '../../company-law/company-law';
-import { DocumentTypeDescriptor } from '../../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { TaxScheme } from '../../tax/types';
 import { computeDocumentTotals } from '../../totals/compute-totals';
 import {
@@ -391,7 +390,7 @@ async function build(
     'p:FatturaElettronica': {
       '@': {
         versione: formatoTrasmissione,
-        'xmlns:p': 'http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2',
+        'xmlns:p': 'http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2', // NOSONAR - XML namespace identifier fixed by the published schema, never fetched
         'xmlns:ds': 'http://www.w3.org/2000/09/xmldsig#',
         'xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
         // The schema itself judges BOTH FormatoTrasmissione values identically (see this file's own

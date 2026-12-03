@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -22,7 +21,6 @@ import {
   usePaymentMethods,
   useUpdateClientPaymentMethodRestriction,
 } from "@/hooks/queries"
-import { queryKeys } from "@/lib/query-keys"
 import type { Client } from "@/types"
 
 interface ClientPaymentMethodsDialogProps {
@@ -48,7 +46,6 @@ interface ClientPaymentMethodsDialogProps {
  */
 export function ClientPaymentMethodsDialog({ client, onOpenChange }: ClientPaymentMethodsDialogProps) {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
   const clientId = client?.id ?? ""
   const { data: companyMethods, isLoading: methodsLoading } = usePaymentMethods()
   const { data: restriction, isLoading: restrictionLoading } = useClientPaymentMethodRestriction(
@@ -92,9 +89,6 @@ export function ClientPaymentMethodsDialog({ client, onOpenChange }: ClientPayme
         clientId,
         methodIds: restricted ? [...selected] : [],
       })
-      // The query key is per-CLIENT, only known from these variables - not something a static
-      // `invalidateKeys` on the mutation hook could express, see that hook's own header.
-      queryClient.invalidateQueries({ queryKey: queryKeys.paymentMethods.clientRestriction(clientId) })
       toast.success(t("clients.paymentMethods.messages.updateSuccess"))
       onOpenChange(false)
     } catch (error) {

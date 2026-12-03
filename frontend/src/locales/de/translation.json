@@ -1636,7 +1636,7 @@
                 "htmlPlaceholder": "HTML-Inhalt eingeben...",
                 "htmlTip": "Sie können HTML-Tags zur Formatierung verwenden",
                 "availableVariables": "Verfügbare Variablen",
-                "variablesTip": "Verwenden Sie diese Variablen in Ihrer Vorlage, indem Sie sie in doppelte geschweifte Klammern einschließen"
+                "variablesTip": "Verwenden Sie diese Variablen in Ihrer Vorlage, indem Sie sie in einfache geschweifte Klammern einschließen, z. B. {placeholder}"
             },
             "preview": {
                 "from": "Von",

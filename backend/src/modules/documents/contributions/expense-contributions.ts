@@ -1,17 +1,17 @@
-import { fromMinor, toMinor } from '@/utils/financial';
-
 import { buildExpenseDescriptor } from '../descriptors/expense.descriptor';
 import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
-import { serverMessage } from '../messages/server-message';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
-import {
-  consolidateByCurrency,
-  loadCurrencyContext,
-  resolveConsolidationInstant,
-} from './currency-consolidation';
+import { withConsolidation } from './currency-consolidation';
 import { monthKey, monthRange, restrictToPeriod } from './period';
-import { MetricWidget, MetricWidgetLink, TableWidget, Widget } from './widgets';
+import {
+  MetricWidget,
+  MetricWidgetLink,
+  TableWidget,
+  Widget,
+  STATISTICS_TABLE_ROW_LIMIT,
+  cappedTableWarning,
+} from './widgets';
 
 /**
  * The SECOND real contribution, calqued on invoice-contributions.ts (see that file's own header for
@@ -26,11 +26,6 @@ import { MetricWidget, MetricWidgetLink, TableWidget, Widget } from './widgets';
  * worse than not using it at all. So this file reads `data.amount` directly, the correct arithmetic
  * for THIS shape, rather than reaching for a shared helper that does not fit it.
  */
-
-/** How many rows the STATISTICS table below lists — a display cap on a screen listing individual
- *  expenses, named in the widget's own `warnings` when the company has more. The dashboard's monthly
- *  totals do NOT use it: a sum over a page is a wrong sum. */
-const STATISTICS_TABLE_ROW_LIMIT = 500;
 
 /** Built once - see `list-filters.ts#resolveDateFieldKey`'s own header: `'date'` for this type (the
  *  expense descriptor has no `issueDate`), the exact field `GET /documents`'s own `dateFrom`/`dateTo`
@@ -191,70 +186,16 @@ export const buildExpenseDashboardWidgets: ContributionHandler = async ({ compan
  * comment for why a database that cannot even be reached (the offline `backend-tests` CI job) also
  * collapses to this exact same no-op path rather than throwing.
  */
-export const buildExpenseDashboardWidgetsWithConsolidation: ContributionHandler = async (ctx) => {
-  const widgets = await buildExpenseDashboardWidgets(ctx);
-
-  // Every per-currency metric carries its own currency in `unit` and its total (major units) in
-  // `value` — reused here rather than re-deriving totals a second time from the raw documents. The
-  // currency-less "no expenses this month" zero metric has no `unit` at all and is excluded: there is
-  // nothing to convert, and `perCurrencyWidgets.length === 0` below is exactly that case.
-  const perCurrencyWidgets = widgets.filter(
-    (widget): widget is MetricWidget => widget.kind === 'metric' && typeof widget.unit === 'string',
-  );
-  if (perCurrencyWidgets.length === 0) return widgets;
-
-  const { referenceCurrency, rates } = await loadCurrencyContext(ctx.companyId);
-  const amounts = perCurrencyWidgets.map((widget) => ({
-    currency: widget.unit as string,
-    totalMinor: toMinor(widget.value, widget.unit as string),
-  }));
-  // Issue #516: dated, not "today" - see currency-consolidation.ts's own
-  // `resolveConsolidationInstant` header.
-  const { consolidated, warnings } = consolidateByCurrency(
-    amounts,
-    referenceCurrency,
-    rates,
-    resolveConsolidationInstant(ctx.period, new Date()),
-  );
-
-  if (warnings.length > 0) {
-    // No consolidated widget could be built — see consolidateByCurrency's own "never partial" rule.
-    // The warning still has to be SEEN: attached to every ordinary per-currency metric already being
-    // returned this call, so it surfaces regardless of which currency's card the reader looks at
-    // first, rather than picking one arbitrarily to carry it.
-    for (const widget of perCurrencyWidgets) widget.warnings = warnings;
-    return widgets;
-  }
-
-  if (!consolidated) {
-    return widgets; // No referenceCurrency set — the default, unchanged behavior.
-  }
-
+export const buildExpenseDashboardWidgetsWithConsolidation: ContributionHandler = withConsolidation(
+  buildExpenseDashboardWidgets,
   // `ctx.period` (issue #418) picks the SAME id/label split the base handler itself applies to its
-  // own per-currency metrics above ("this month" vs "in period") - this consolidated figure is a
-  // converted sum of exactly those, so it must say which question it is answering too.
-  const consolidatedMetric: MetricWidget = {
-    id: ctx.period ? 'expense:in-period:consolidated' : 'expense:this-month:consolidated',
-    kind: 'metric',
-    label: ctx.period
-      ? 'Expenses in period (consolidated, converted)'
-      : 'Expenses this month (consolidated, converted)',
-    unit: `${consolidated.currency} (converted)`,
-    // Rendered with a leading "≈" (metric-widget.tsx) — a converted figure is, by construction, an
-    // approximation of the rate it used, never claimed as exact the way an ORIGINAL currency amount
-    // is (this module's own header: a conversion is information, never a replacement).
-    approx: true,
-    value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
-    // The exact rate(s), their date, and their source — never a bare converted number. See
-    // WidgetBase.warnings' own comment (contributions/widgets.ts).
-    warnings: consolidated.notes,
-    // Same window, same list, as every per-currency tile it consolidates: all of them already carry
-    // this identical link.
-    link: perCurrencyWidgets[0].link,
-  };
-
-  return [...widgets, consolidatedMetric];
-};
+  // own per-currency metrics ("this month" vs "in period") - this consolidated figure is a converted
+  // sum of exactly those, so it must say which question it is answering too.
+  (ctx) =>
+    ctx.period
+      ? { id: 'expense:in-period:consolidated', label: 'Expenses in period (consolidated, converted)' }
+      : { id: 'expense:this-month:consolidated', label: 'Expenses this month (consolidated, converted)' },
+);
 
 /**
  * STATISTICS: "all of it, ultra-detailed" — one row per expense: date, description, category,
@@ -296,15 +237,7 @@ export const buildExpenseStatisticsWidgets: ContributionHandler = async ({ compa
     label: 'All expenses',
     // See invoice-contributions.ts's identical caveat: a list that silently stops at its cap reads
     // exactly like a complete one, so the widget says which it is.
-    warnings:
-      expenseCount > rows.length
-        ? [
-            serverMessage('documents.messages.widgets.expensesCapped', {
-              shown: rows.length,
-              total: expenseCount,
-            }),
-          ]
-        : undefined,
+    warnings: cappedTableWarning('documents.messages.widgets.expensesCapped', rows.length, expenseCount),
     columns: [
       { key: 'date', label: 'Date' },
       { key: 'description', label: 'Description' },

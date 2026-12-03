@@ -77,4 +77,43 @@ describe('ErrorTrackingConsentService', () => {
     );
     expect(view).toMatchObject({ granted: false, decisionRequired: false, decision: 'refused' });
   });
+
+  describe('hasCurrentGrant (read before every server report)', () => {
+    it('is false for a user who never decided', async () => {
+      findFirst.mockResolvedValue(null);
+      expect(await service.hasCurrentGrant('u1', NOW)).toBe(false);
+      expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: 'u1' } }));
+    });
+
+    it('is true only for a current grant', async () => {
+      findFirst.mockResolvedValue({
+        decision: 'granted',
+        textVersion: ERROR_TRACKING_CONSENT_TEXT_VERSION,
+        decidedAt: NOW,
+      });
+      expect(await service.hasCurrentGrant('u1', NOW)).toBe(true);
+    });
+
+    it('is false after a refusal, a withdrawal, an expired grant or a grant on an older text', async () => {
+      for (const latest of [
+        { decision: 'refused', textVersion: ERROR_TRACKING_CONSENT_TEXT_VERSION, decidedAt: NOW },
+        { decision: 'withdrawn', textVersion: ERROR_TRACKING_CONSENT_TEXT_VERSION, decidedAt: NOW },
+        {
+          decision: 'granted',
+          textVersion: ERROR_TRACKING_CONSENT_TEXT_VERSION,
+          decidedAt: new Date('2026-05-20T12:00:00Z'),
+        },
+        { decision: 'granted', textVersion: '2026-11-21', decidedAt: NOW },
+      ]) {
+        findFirst.mockResolvedValue(latest);
+        expect(await service.hasCurrentGrant('u1', NOW)).toBe(false);
+      }
+    });
+
+    it('does not depend on the browser DSN: a server-only instance still needs the yes', async () => {
+      delete process.env.SENTRY_FRONTEND_DSN;
+      findFirst.mockResolvedValue(null);
+      expect(await service.hasCurrentGrant('u1', NOW)).toBe(false);
+    });
+  });
 });

@@ -7,6 +7,7 @@ import { resolveRecipientLanguage } from '@/modules/documents/rendering/language
 import { RenderLanguage } from '@/modules/documents/rendering/language/supported-languages';
 import prisma from '@/prisma/prisma.service';
 import { withDerivedContactFields } from '@/modules/clients/primary-contact';
+import { CONTACTS_INCLUDE } from '@/modules/clients/contacts/client-contacts';
 
 import { buildPortalInviteEmail } from './portal-invite-email';
 import { generatePortalToken } from './portal-token';
@@ -96,7 +97,7 @@ export class PortalTokensService {
     // `client.contactEmail` exactly as it always has, now resolved from the PRIMARY contact.
     const client = await prisma.client.findFirst({
       where: { id: clientId, companyId },
-      include: { contacts: { orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }] } },
+      include: { contacts: CONTACTS_INCLUDE },
     });
     if (!client) {
       throw new NotFoundException(`Client "${clientId}" not found for this company.`);

@@ -21,6 +21,7 @@ import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
 import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
 import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
+import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
 import { authClient } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
@@ -39,34 +40,26 @@ const PageHeaderTitle = () => {
   )
 }
 
-const PageHeaderActions = () => {
-  const { actions } = usePageHeaderContext()
-
-  if (!actions) return null
-
-  return <div className="flex items-center gap-2 ms-auto">{actions}</div>
-}
-
 /**
- * Issue #512 - `UnauthenticatedLayout`'s own header bar, but skipped ENTIRELY once neither
- * `PageHeaderTitle` nor `PageHeaderActions` has anything to show - the one route this layout serves
- * today (`/signature/:token`, `ALLOWED_PATHS` below) never calls `useSetPageHeader`, so the bar
- * rendered a bare `p-4 border-b` strip with nothing in it. That empty 33px (padding + border) sat
- * directly above `PublicPageShell`'s OWN header on every load, and was measured as part of why the
- * next required step on the signing page needed a scroll to reach on common laptop heights - the
- * shell's `h-dvh` sized itself against the full viewport while this layout's own nested
- * `h-full`/`overflow-y-auto` chain had already spent 33px of it here. Conditional rather than a flat
- * removal: a future path added to `ALLOWED_PATHS` that DOES set a title keeps its bar.
+ * Issue #512 - `UnauthenticatedLayout`'s own header bar, but skipped ENTIRELY once
+ * `PageHeaderTitle` has nothing to show (pages set a title and an icon, nothing else) - the one
+ * route this layout serves today (`/signature/:token`, `ALLOWED_PATHS` below) never calls
+ * `useSetPageHeader`, so the bar rendered a bare `p-4 border-b` strip with nothing in it. That
+ * empty 33px (padding + border) sat directly above `PublicPageShell`'s OWN header on every load,
+ * and was measured as part of why the next required step on the signing page needed a scroll to
+ * reach on common laptop heights - the shell's `h-dvh` sized itself against the full viewport while
+ * this layout's own nested `h-full`/`overflow-y-auto` chain had already spent 33px of it here.
+ * Conditional rather than a flat removal: a future path added to `ALLOWED_PATHS` that DOES set a
+ * title keeps its bar.
  */
 const UnauthenticatedHeader = () => {
-  const { title, actions } = usePageHeaderContext()
+  const { title } = usePageHeaderContext()
 
-  if (!title && !actions) return null
+  if (!title) return null
 
   return (
     <header className="p-4 bg-header border-b flex items-center gap-4">
       <PageHeaderTitle />
-      <PageHeaderActions />
     </header>
   )
 }
@@ -136,7 +129,6 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
                 <header className="flex min-h-16 items-center gap-3 px-4 pt-4 pb-1 md:px-6 md:pt-6">
                   <SidebarTrigger className="-ms-1.5 hidden text-muted-foreground md:inline-flex" />
                   <PageHeaderTitle />
-                  <PageHeaderActions />
                 </header>
                 <section
                   className={cn(
@@ -336,7 +328,7 @@ const Layout = () => {
     seatsErrored &&
     seatsError instanceof ApiError &&
     seatsError.status === 403 &&
-    apiErrorCode(seatsError) === "SEAT_REQUIRED"
+    apiErrorCode(seatsError) === SEAT_REQUIRED_CODE
   if (hasActiveCompany) {
     if (seatsPending) {
       return null

@@ -1,14 +1,8 @@
-import { fromMinor, toMinor } from '@/utils/financial';
-
 import { buildReceivedInvoiceDescriptor } from '../descriptors/received-invoice.descriptor';
 import { resolveDateFieldKey } from '../list-filters';
 import { listAllDocuments } from '../persistence';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
-import {
-  consolidateByCurrency,
-  loadCurrencyContext,
-  resolveConsolidationInstant,
-} from './currency-consolidation';
+import { withConsolidation } from './currency-consolidation';
 import { restrictToPeriod } from './period';
 import { MetricWidget, MetricWidgetLink, Widget } from './widgets';
 
@@ -86,55 +80,18 @@ export const buildReceivedInvoiceDashboardWidgets: ContributionHandler = async (
 };
 
 /**
- * Wraps `buildReceivedInvoiceDashboardWidgets` with multi-currency consolidation
- * — identical shape to `expense-contributions.ts`'s own
- * `buildExpenseDashboardWidgetsWithConsolidation` (see that function's own header for the full
- * reasoning this reuses verbatim): purely ADDITIVE over the base handler's own output, and a no-op
- * whenever no `referenceCurrency` is configured or a rate is missing. The count metric carries no
- * `unit`, so `perCurrencyWidgets` below naturally excludes it — no special-casing needed.
+ * Wraps `buildReceivedInvoiceDashboardWidgets` with multi-currency consolidation, through the same
+ * `withConsolidation` (currency-consolidation.ts) as expense-contributions.ts: purely ADDITIVE over
+ * the base handler's own output, and a no-op whenever no `referenceCurrency` is configured or a rate
+ * is missing. The count metric carries no `unit`, so it is never consolidated.
  */
-export const buildReceivedInvoiceDashboardWidgetsWithConsolidation: ContributionHandler = async (ctx) => {
-  const widgets = await buildReceivedInvoiceDashboardWidgets(ctx);
-
-  const perCurrencyWidgets = widgets.filter(
-    (widget): widget is MetricWidget => widget.kind === 'metric' && typeof widget.unit === 'string',
-  );
-  if (perCurrencyWidgets.length === 0) return widgets;
-
-  const { referenceCurrency, rates } = await loadCurrencyContext(ctx.companyId);
-  const amounts = perCurrencyWidgets.map((widget) => ({
-    currency: widget.unit as string,
-    totalMinor: toMinor(widget.value, widget.unit as string),
-  }));
-  // Issue #516: dated, not "today" - see currency-consolidation.ts's own
-  // `resolveConsolidationInstant` header.
-  const { consolidated, warnings } = consolidateByCurrency(
-    amounts,
-    referenceCurrency,
-    rates,
-    resolveConsolidationInstant(ctx.period, new Date()),
-  );
-
-  if (warnings.length > 0) {
-    for (const widget of perCurrencyWidgets) widget.warnings = warnings;
-    return widgets;
-  }
-
-  if (!consolidated) return widgets; // No referenceCurrency set — the default, unchanged behavior.
-
-  const consolidatedMetric: MetricWidget = {
+const buildReceivedInvoiceDashboardWidgetsWithConsolidation: ContributionHandler = withConsolidation(
+  buildReceivedInvoiceDashboardWidgets,
+  () => ({
     id: 'received-invoice:pending-amount:consolidated',
-    kind: 'metric',
     label: 'Received invoices pending (consolidated, converted)',
-    unit: `${consolidated.currency} (converted)`,
-    approx: true,
-    value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
-    warnings: consolidated.notes,
-    link: perCurrencyWidgets[0].link,
-  };
-
-  return [...widgets, consolidatedMetric];
-};
+  }),
+);
 
 export function registerReceivedInvoiceContributions(registry: ContributionRegistry): void {
   registry.register('received-invoice', 'dashboard', buildReceivedInvoiceDashboardWidgetsWithConsolidation);

@@ -50,7 +50,8 @@
  * answers with an ARRAY of one metadata object where the OpenAPI document declares a single object.
  * See `getInvoice()`'s own comment.
  */
-import { backoffDelayMs, readResponseBody, sleep } from '@/modules/documents/transports/http-retry';
+import { sleep } from '@/lib/sleep';
+import { backoffDelayMs, readResponseBody } from '@/modules/documents/transports/http-retry';
 
 /** Everything this client needs to talk to one Iopole account. `apiBaseUrl`/`tokenUrl` are fixed per
  *  environment by the transport, never company-supplied - see this file's own header on SSRF. */

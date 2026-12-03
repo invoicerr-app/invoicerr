@@ -22,6 +22,8 @@
  * in that country can hold) — those stay in this catalog's own JSON, sourced independently.
  */
 
+import { ProvenanceMessages, provenanceProblem } from '../../provenance';
+
 export interface LegalProvenance {
   kind: 'legal';
   /** The exact text this fact is based on — quoted, not paraphrased. */
@@ -63,30 +65,26 @@ export interface CountryTaxSystemFact {
 
 export class InvalidTaxSystemProvenanceError extends Error {}
 
+const TAX_SYSTEM_PROVENANCE_MESSAGES: ProvenanceMessages = {
+  'no-kind': (context, countryCode) =>
+    `${context}: tax-system fact for "${countryCode}" has no valid provenance (kind must be ` +
+    '"legal" or "unverified") — a country tax-system fact may never exist without saying where ' +
+    'it came from.',
+  'legal-incomplete': (context, countryCode) =>
+    `${context}: tax-system fact for "${countryCode}" claims "legal" provenance but is ` +
+    'missing sourceText and/or sourceCheckedAt.',
+  'unverified-no-note': (context, countryCode) =>
+    `${context}: tax-system fact for "${countryCode}" is "unverified" but has no ` +
+    'resolutionNote — an unverified fact must say what would settle it.',
+};
+
+/** The validity rule itself is the shared `provenanceProblem` (`../../provenance.ts`); only the
+ *  error class and the messages above are this catalog's own. */
 export function assertValidTaxSystemProvenance(fact: CountryTaxSystemFact, context: string): void {
-  const provenance = fact.provenance as { kind?: unknown } | null | undefined;
-  if (!provenance || (provenance.kind !== 'legal' && provenance.kind !== 'unverified')) {
+  const problem = provenanceProblem(fact.provenance);
+  if (problem) {
     throw new InvalidTaxSystemProvenanceError(
-      `${context}: tax-system fact for "${fact.countryCode}" has no valid provenance (kind must be ` +
-        '"legal" or "unverified") — a country tax-system fact may never exist without saying where ' +
-        'it came from.',
-    );
-  }
-  if (provenance.kind === 'legal') {
-    const legal = fact.provenance as LegalProvenance;
-    if (!legal.sourceText?.trim() || !legal.sourceCheckedAt?.trim()) {
-      throw new InvalidTaxSystemProvenanceError(
-        `${context}: tax-system fact for "${fact.countryCode}" claims "legal" provenance but is ` +
-          'missing sourceText and/or sourceCheckedAt.',
-      );
-    }
-    return;
-  }
-  const unverified = fact.provenance as UnverifiedProvenance;
-  if (!unverified.resolutionNote?.trim()) {
-    throw new InvalidTaxSystemProvenanceError(
-      `${context}: tax-system fact for "${fact.countryCode}" is "unverified" but has no ` +
-        'resolutionNote — an unverified fact must say what would settle it.',
+      TAX_SYSTEM_PROVENANCE_MESSAGES[problem](context, fact.countryCode),
     );
   }
 }

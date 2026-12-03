@@ -1,9 +1,6 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
 import { transitionsAvailableWhen } from './lifecycle';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
-
-/** Same reused, un-invented list as every other document type's — see quote.descriptor.ts. */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
+import { CURRENCY_OPTIONS } from './document-lines';
 
 /**
  * The expense document type — the FOURTH type written entirely as data, and the first one that used

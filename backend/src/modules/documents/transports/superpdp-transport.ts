@@ -34,10 +34,10 @@ import {
 import { resolveChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
+import { failDeposit } from './submission-failure';
 import { SuperPdpClient } from './superpdp/superpdp-client';
 import {
   CredentialFieldDescriptor,
@@ -49,7 +49,7 @@ import {
 
 /** Issue #526 - exactly the three fields `extractSuperPdpCredentials` below reads, replacing the
  *  frontend's own hard-coded `pdp` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const SUPER_PDP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const SUPER_PDP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'baseUrl',
     kind: 'text',
@@ -84,13 +84,6 @@ export interface SuperPdpTransportDeps {
 }
 
 const PROVIDER_ID = PDP_PROVIDER_ID;
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice `invoice-actions.ts` makes
- *  for the identical reason — this transport is reached ONLY through `invoiceTransportId` (see
- *  `transport-registry.ts`'s own header: "See invoice-actions.ts's 'send' for the one caller
- *  today"), so it is always an invoice, never another document type, that this file ever builds a
- *  payload for. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 export interface SuperPdpCredentials {
   baseUrl: string;
@@ -154,7 +147,7 @@ export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTra
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to PDP');
 
@@ -185,14 +178,7 @@ export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTra
         });
         depositId = invoice?.id != null ? String(invoice.id) : '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('SuperPDP deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`PDP deposit failed: ${message}`);
+        failDeposit('SuperPDP', 'PDP', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!depositId) {

@@ -8,14 +8,17 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
+export { FilterChip, FilterChipGroup } from "@/components/filter-chips"
+
 /**
  * The list grammar every data screen shares with the document list (components/documents/
  * document-list.tsx): a header with a search box, filter chips carrying counts and ONE filled
  * "New …" button; rows made of an identity block, a figures slot in the mono face, one contextual
  * outline action and a "more" menu; a skeleton shaped like a row. Below `sm` the same DOM re-flows
  * into a card per element through grid `order`/`col-span` alone, so every `data-cy` exists exactly
- * once whatever the viewport. The document list keeps its own copy of these pieces because its
- * rows are driven by descriptors; the shapes here are the plain-data twin.
+ * once whatever the viewport. The document list shares the filter chips (components/filter-chips.tsx)
+ * but keeps its own copy of the row pieces because its rows are driven by descriptors; the shapes
+ * here are the plain-data twin.
  */
 
 /** A row's grid — see `ListRow` on why the desktop columns beyond the first are `auto`. */
@@ -47,67 +50,6 @@ export function ListSearch({ value, onChange, placeholder, dataCy, className }: 
         className="w-full ps-9"
         data-cy={dataCy}
       />
-    </div>
-  )
-}
-
-interface FilterChipProps {
-  label: string
-  count?: number
-  active: boolean
-  onClick: () => void
-  dataCy?: string
-  /** A state (not a category) shows a coloured dot before its label: `success` for the live one,
-   *  `muted` for the dormant one. A category (a role, a type) carries no dot at all — colour
-   *  means "state" here and nowhere else, which is what the old three-coloured chips lost. */
-  tone?: "success" | "muted" | "warning"
-}
-
-const DOT_CLASSES: Record<NonNullable<FilterChipProps["tone"]>, string> = {
-  success: "bg-success-foreground",
-  muted: "bg-muted-foreground",
-  warning: "bg-warning-foreground",
-}
-
-/** One filter as a segment of a segmented control — a real `<button aria-pressed>`, never a `Badge`
- *  with an onClick. Active = lifted onto the card, so the header keeps a single blue control. */
-export function FilterChip({ label, count, active, onClick, dataCy, tone }: FilterChipProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium outline-none transition-colors duration-150",
-        active
-          ? "bg-card text-foreground shadow-[0_1px_2px_oklch(0.2_0.03_230/15%)] dark:bg-raised"
-          : "text-ink-2 hover:text-foreground",
-      )}
-      data-cy={dataCy}
-    >
-      {tone && <span aria-hidden="true" className={cn("size-1.5 rounded-full", DOT_CLASSES[tone])} />}
-      <span>{label}</span>
-      {count !== undefined && <span className="tabular-nums text-xs text-muted-foreground">{count}</span>}
-    </button>
-  )
-}
-
-interface FilterChipGroupProps {
-  label: string
-  dataCy?: string
-  children: React.ReactNode
-}
-
-/** A single scrolling segmented control rather than a wrapping cloud of pills. */
-export function FilterChipGroup({ label, dataCy, children }: FilterChipGroupProps) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] [scrollbar-width:none]"
-      data-cy={dataCy}
-    >
-      {children}
     </div>
   )
 }

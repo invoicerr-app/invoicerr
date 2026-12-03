@@ -3,7 +3,6 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import prisma from '@/prisma/prisma.service';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 
-import { DocumentInstanceResult } from '../actions/action-registry';
 import { companyLawMentions } from '../company-law/company-law';
 import {
   PrintedIdentifier,
@@ -13,7 +12,11 @@ import {
 } from '../country-identifiers/printed-identifiers';
 import { findClientReferenceField } from '../descriptors/recipient-reference';
 import { resolveDocumentCustomFieldDescriptors } from '../company-custom-fields/persistence';
-import { DocumentFieldDescriptor, DocumentTypeDescriptor } from '../descriptors/types';
+import {
+  DocumentFieldDescriptor,
+  DocumentInstanceResult,
+  DocumentTypeDescriptor,
+} from '../descriptors/types';
 import { extractCrossBorderMentions } from '../formats/shared-build';
 import {
   resolveInvoiceNotes,

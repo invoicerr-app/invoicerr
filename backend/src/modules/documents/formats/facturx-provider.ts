@@ -63,8 +63,7 @@
  * are computed ONCE in `build-semantic-invoice.ts` and reused everywhere else that identifier appears
  * (`cac:PartyIdentification`, `cbc:EndpointID`), so this one override point is sufficient.
  */
-import { DocumentInstanceResult } from '../actions/action-registry';
-import { DocumentTypeDescriptor } from '../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../descriptors/types';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import { renderDocumentInstance } from '../rendering/render-instance-pdf';
 import {

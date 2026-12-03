@@ -6,6 +6,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
+import { readApiError } from "@/lib/api-error"
+
 import { authenticatedFetch } from "./use-fetch"
 
 export class ApiError extends Error {
@@ -41,12 +43,7 @@ export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
     // Nest exceptions (NotFoundException, ConflictException, NotImplementedException, ...) reply
     // with a JSON body carrying a human-readable `message` — surfacing it is what turns "an action
     // is blocked" from a fact only the server log knows into something the caller can show.
-    const body = await res
-      .clone()
-      .json()
-      .catch(() => undefined)
-    const message =
-      typeof body?.message === "string" ? body.message : `${init?.method || "GET"} ${url} failed`
+    const { body, message } = await readApiError(res, init?.method || "GET", url)
     throw new ApiError(res.status, message, body)
   }
   if (res.status === 204) {
@@ -70,7 +67,10 @@ export function useApiQuery<T>(
 }
 
 interface UseApiMutationOptions<TVariables, TData> extends UseMutationOptions<TData, ApiError, TVariables> {
-  invalidateKeys?: (readonly unknown[])[]
+  /** Query keys invalidated once the mutation succeeds. A function of the mutation's own variables
+   *  for a key only those variables can name (one client's portal invites, one document's share
+   *  links), resolved in `onSuccess` from the variables that call actually used. */
+  invalidateKeys?: (readonly unknown[])[] | ((variables: TVariables) => (readonly unknown[])[])
 }
 
 export function useApiMutation<TVariables = unknown, TData = unknown>(
@@ -99,7 +99,8 @@ export function useApiMutation<TVariables = unknown, TData = unknown>(
     },
     ...mutationOptions,
     onSuccess: (data, variables, onMutateResult, context) => {
-      for (const queryKey of invalidateKeys ?? []) queryClient.invalidateQueries({ queryKey })
+      const keys = typeof invalidateKeys === "function" ? invalidateKeys(variables) : (invalidateKeys ?? [])
+      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey })
       return onSuccess?.(data, variables, onMutateResult, context)
     },
   })

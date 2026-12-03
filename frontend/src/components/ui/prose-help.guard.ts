@@ -1,5 +1,7 @@
 // Text-based, like field-help.guard.ts, so it runs in the unit test job without a TypeScript program.
 
+import { lineOf, openingTagEnd } from "./guard-source"
+
 export type ProseHit = { line: number; text: string }
 
 // An English text at least this long is explanatory prose, not a label or a status line.
@@ -17,10 +19,6 @@ const LABELS = new Set(["FormLabel", "FieldLabel"])
 
 type Range = readonly [number, number]
 
-function lineOf(source: string, index: number): number {
-  return source.slice(0, index).split("\n").length
-}
-
 // Comments are blanked, newlines kept, so a comment naming a field is not a hit and line numbers hold.
 function withoutComments(source: string): string {
   const blank = (text: string) => text.replace(/[^\n]/g, " ")
@@ -34,17 +32,6 @@ function matchingBrace(source: string, open: number): number {
   for (let i = open; i < source.length; i++) {
     if (source[i] === "{") depth++
     else if (source[i] === "}" && --depth === 0) return i
-  }
-  return source.length
-}
-
-function openingTagEnd(source: string, start: number): number {
-  let depth = 0
-  for (let i = start; i < source.length; i++) {
-    const char = source[i]
-    if (char === "{") depth++
-    else if (char === "}") depth--
-    else if (char === ">" && depth === 0) return i + 1
   }
   return source.length
 }

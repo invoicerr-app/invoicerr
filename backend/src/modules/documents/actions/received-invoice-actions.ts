@@ -11,7 +11,7 @@ import { markClientAsSupplier } from '../received-invoices/supplier-reconciliati
 import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settlement/payments';
 import { SuperPdpReceptionStatusPusher } from '../transports/superpdp/superpdp-reception';
 import { ActionRegistry } from './action-registry';
-import { registerDeleteAction } from './generic-actions';
+import { registerDeleteAction, registerRecordPaymentParamsDefaults } from './generic-actions';
 
 /**
  * Registers the "received-invoice" type's action IMPLEMENTATIONS. Four bespoke
@@ -47,15 +47,7 @@ export function registerReceivedInvoiceActions(
   // user types into `amount`. A best-effort pre-fill (this resolver failing still opens the dialog,
   // just empty) is not required for the action to be usable, only for it to be usable WITHOUT first
   // retyping two fields the record already answers for itself.
-  registry.registerParamsDefaults('received-invoice', 'record-payment', async ({ companyId, documentId }) => {
-    if (!documentId) return {};
-    const document = await findOwnedDocument(companyId, 'received-invoice', documentId);
-    const currency = (document.data as Record<string, unknown> | null)?.currency;
-    return {
-      paidAt: new Date().toISOString(),
-      ...(typeof currency === 'string' ? { currency } : {}),
-    };
-  });
+  registerRecordPaymentParamsDefaults(registry, 'received-invoice');
 
   /**
    * "receive": this type's create/edit action — the same role `registerSaveDraftAction`

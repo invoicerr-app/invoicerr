@@ -51,7 +51,7 @@ import {
 
 /** Issue #526 - exactly the two fields `extractKsefCredentials` below reads, replacing the
  *  frontend's own hard-coded `ksef` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const KSEF_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const KSEF_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'nip',
     kind: 'text',
@@ -83,8 +83,8 @@ export interface KsefTransportDeps {
 
 const PROVIDER_ID = KSEF_PROVIDER_ID;
 
-/** Same "module-level constant, reached only through invoiceTransportId" choice `superpdp-transport.ts`
- *  makes for the identical reason — see that file's own header. */
+/** Same "module-level constant, reached only through invoiceTransportId" choice `transport-registry.ts`
+ *  makes for the identical reason - see its own `INVOICE_DESCRIPTOR`. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /** Max attempts / interval polling the SHORT-LIVED auth handshake (challenge → token → status →

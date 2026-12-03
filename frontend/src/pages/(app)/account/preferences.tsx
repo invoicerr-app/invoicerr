@@ -4,7 +4,7 @@ import { toast } from "sonner"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { applyUiLanguage, isSupportedLanguage, SUPPORTED_LANGUAGES } from "@/lib/i18n"
-import { authClient } from "@/lib/auth"
+import { useSessionUser } from "@/hooks/use-session-user"
 import { cn } from "@/lib/utils"
 import { usePatch } from "@/hooks/use-fetch"
 import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
@@ -21,7 +21,7 @@ const THEME_OPTIONS = [
 export default function AccountPreferencesPage() {
   const { t, i18n } = useTranslation()
   const { theme, setTheme } = useTheme()
-  const { data: session } = authClient.useSession()
+  const { user } = useSessionUser()
   const { trigger: savePreferences, lastError: savePreferencesError } = usePatch(
     "/api/auth-extended/preferences",
   )
@@ -30,7 +30,7 @@ export default function AccountPreferencesPage() {
   // header. Runs here too (not only once, in the app shell) so this screen shows the right
   // selection even when rendered on its own (this file's own vitest spec), and so a browser that
   // never visited the app shell at all still catches up the moment it lands here.
-  const accountLocale = (session as { user?: { locale?: string | null } } | null)?.user?.locale
+  const accountLocale = user?.locale
   useApplyAccountLocale(accountLocale)
 
   const currentLanguage = isSupportedLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : "en"

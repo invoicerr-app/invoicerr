@@ -35,6 +35,20 @@ SonarCloud's automatic analysis only analyzes pull requests and the default bran
 reports on a queue branch. Its result gates the pull request itself, before it is queued.
 :::
 
+### SonarCloud false positives
+
+A finding that is not a real problem is marked on its own line with `NOSONAR` and a one-line reason
+(`// NOSONAR - XML namespace identifier, never fetched`, `# NOSONAR - ...` in a Dockerfile, a shell
+script or YAML), never worked around by changing behavior. Typical cases in this repository: XML
+namespace and schema URIs (`http://...` identifiers imposed by a published schema), cipher modes a
+government API imposes (AT, KSeF), and test or operator tooling resolved from the `PATH`. The comment
+has to sit on the line SonarCloud reports, so a call the formatter would split goes through a small
+helper whose single line carries it (see `execPrisma` in `backend/src/prisma/sync-schema.ts`).
+
+Archived load-test results under `e2e/load/results/**` are kept as evidence of past campaigns and are
+not maintained code. They are excluded from the analysis in the SonarCloud project settings (Analysis
+scope), not edited.
+
 ## Promotion to main
 
 `main` only receives `dev`: a pull request targeting `main` has to come from this repository's `dev`
@@ -275,6 +289,32 @@ fails if:
 
 A second job renders the Helm chart and checks the api and worker pods keep `runAsNonRoot`, uid
 `10001`, `allowPrivilegeEscalation: false` and every capability dropped.
+
+## Upgrade test
+
+`upgrade-test.yml` proves that an instance on the previous stable release upgrades cleanly to the
+candidate. `docker-publish.yml` calls it for every tag, and its `merge` job, which creates the tag
+anyone can pull, needs it: a red upgrade test publishes nothing. It also runs on a pull request that
+touches it, and by hand (`workflow_dispatch`, with an optional `previous` release).
+
+The previous release is the newest published GitHub release that is neither a draft nor a
+pre-release, other than the candidate; a beta or rc is measured against it too. With no such release,
+or no image for it on ghcr.io, the job fails and says so. Each of its three shards:
+
+1. boots the previous release's published image with `--network host`, Postgres, Redis and a named
+   volume on `/data`, waits for `/api/health`, signs up an account through its API and records the
+   row count of every table;
+2. stops it, keeping the database and the volume;
+3. creates a container from the image built from the commit under test on the same database and
+   volume, after the documented `chown` when the previous image ran as root;
+4. starts it (its migrations run at boot), waits for `/api/health`, signs in with the account from
+   step 1 and fails if a table present on both sides has fewer rows;
+5. restarts the same image with `backend/.env.test`'s settings on port 4000 and runs its third of the
+   numbered e2e suite, split exactly like `cypress-run`, with the frontend served from source by
+   `npm run start:test` (the image's bundle carries no `data-cy` attributes).
+
+`upgrade-green` aggregates the shards. The `upgrade-logs-shard-N` artifacts hold each container's
+logs and the Cypress screenshots.
 
 ## API latency
 

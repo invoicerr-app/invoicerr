@@ -17,6 +17,9 @@ export const ATTACHMENT_MIMES: readonly string[] = [
  *  limit, `backend/src/modules/documents/attachments/attachments.service.ts#MAX_ATTACHMENT_BYTES`. */
 export const ACCEPTANCE_ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024
 
+/** The file picker filter of the three "import an original invoice" buttons: a PDF or an XML. */
+export const INVOICE_ORIGINAL_ACCEPT = ".pdf,.xml,application/pdf,application/xml,text/xml"
+
 /**
  * The toast for a failed upload. A 413 is refused by multer at the multipart wire itself
  * (limits.fileSize): its body carries the generic "File too large" rather than this app's own

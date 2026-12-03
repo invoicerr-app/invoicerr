@@ -20,7 +20,6 @@ import { resolveInvoiceValidationTransmission } from '../country-policy/invoice-
 import { runDomesticInvoiceCurrencyPreflight } from '../country-policy/domestic-currency-issuance';
 import { buildInvoiceDescriptor, INVOICE_CANCELLABLE_FROM } from '../descriptors/invoice.descriptor';
 import { lockedStatusConflict } from '../descriptors/lifecycle';
-import { asyncSendNumbering } from '../descriptors/types';
 import { stripSidecarKeys } from '../descriptors/validate';
 import { takeDocumentNumberForTransitionWithStatus } from '../numbering/take-number';
 import { findOwnedDocument, updateDocumentStatus } from '../persistence';
@@ -49,12 +48,16 @@ import {
   attachVatNationalCurrencyToNumberedDocument,
   runVatCurrencyPreflight,
 } from '../vat-currency/vat-currency-issuance';
-import { runAsyncSendAction } from './async-send';
+import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
 import { ActionContext, ActionRegistry, ActionResult } from './action-registry';
 import { attachAtcudToNumberedDocument, runAtcudPreflight } from './atcud-issuance';
 import { assertClientReadyForInvoice } from './client-issuance-readiness';
 import { assertInvoiceIdentifiersPresent } from './invoice-identifier-readiness';
-import { performSaveDraft, registerDeleteAction } from './generic-actions';
+import {
+  performSaveDraft,
+  registerDeleteAction,
+  registerRecordPaymentParamsDefaults,
+} from './generic-actions';
 
 export interface InvoiceActionDeps {
   transportRegistry: TransportRegistry;
@@ -733,13 +736,13 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
     // (`documents-core.module.ts`) always provides one.
     // See async-send.ts's own `RunAsyncSendInput.webhooks` header.
     webhooks: deps.webhooks,
-    ...asyncSendNumbering(INVOICE_DESCRIPTOR),
+    // Numbering and `decrementsStock` (the same fact as `INVOICE_DECREMENTS_STOCK` above).
+    ...asyncSendDescriptorFlags(INVOICE_DESCRIPTOR),
     // Issue #581 - "send" also starts from "validated" now (invoice.descriptor.ts's own
     // SEND_TRANSITIONS header): a validated-but-unsent invoice is already numbered, so this never
     // re-numbers it (see async-send.ts's own `additionalFromStatuses` header for why only the plain
     // status compare-and-swap needs widening, never the atomic-numbering branch).
     additionalFromStatuses: ['validated'],
-    decrementsStock: INVOICE_DECREMENTS_STOCK,
     // The country-mandate check runs as part of THIS preflight - see
     // `runInvoiceSendPreflight`'s own header. `data.issueDate` is the submitted field value at
     // ENQUEUE time; `descriptors/invoice.descriptor.ts` requires it, so by the time "send" can even
@@ -1016,15 +1019,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
   // `currencyField: 'currency'` (invoice.descriptor.ts) show the right symbol from the moment the
   // dialog opens, without the invoice's `data` ever being reachable from the params dialog's own,
   // separate form.
-  registry.registerParamsDefaults('invoice', 'record-payment', async ({ companyId, documentId }) => {
-    if (!documentId) return {};
-    const document = await findOwnedDocument(companyId, 'invoice', documentId);
-    const currency = (document.data as Record<string, unknown> | null)?.currency;
-    return {
-      paidAt: new Date().toISOString(),
-      ...(typeof currency === 'string' ? { currency } : {}),
-    };
-  });
+  registerRecordPaymentParamsDefaults(registry, 'invoice');
 
   /**
    * Records a payment against an ALREADY-SENT invoice (availableWhen: ['sent'] — see

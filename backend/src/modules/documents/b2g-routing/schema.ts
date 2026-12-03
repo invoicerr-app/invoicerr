@@ -91,12 +91,6 @@ export interface B2gRoutingRuleFact {
   notes?: string;
 }
 
-export interface CountryB2gRoutingFile {
-  /** ISO 3166-1 alpha-2, uppercase — must match the file's own name (data/all.ts checks this). */
-  countryCode: string;
-  rule: B2gRoutingRuleFact;
-}
-
 export class InvalidB2gRoutingProvenanceError extends Error {}
 
 /**

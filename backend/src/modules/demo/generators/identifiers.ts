@@ -1,12 +1,18 @@
 /**
  * Forward generators for the national identifiers the demo seed fills in. Each checksummed one mirrors
- * this codebase's own offline validator (`sirene.utils.ts`, `tax/vat-syntax.ts`) so a generated value
- * always passes it; the PT NIF has no validator elsewhere, so `validatePtNif` below implements the
+ * this codebase's own offline validator (`utils/fr-identifiers.ts`, `tax/vat-syntax.ts`) so a generated
+ * value always passes it; the PT NIF has no validator elsewhere, so `validatePtNif` below implements the
  * published Modulo 11 algorithm. `DEMO_IDENTIFIER_GENERATORS` exposes them by algorithm id, the id a
  * country file's identifier scheme names in its `demoGenerator`.
  */
-import { calculateFrenchVAT, isValidSiret } from '@/modules/sirene/sirene.utils';
-import { validateDeVat, validateFrVat, validateItVat, validateNip } from '@/modules/documents/tax/vat-syntax';
+import { calculateFrenchVAT, isValidSiret } from '@/utils/fr-identifiers';
+import {
+  NIP_WEIGHTS,
+  validateDeVat,
+  validateFrVat,
+  validateItVat,
+  validateNip,
+} from '@/modules/documents/tax/vat-syntax';
 
 import { DemoIdentifierGeneratorSpec } from '@/modules/documents/country-identifiers/schema';
 
@@ -101,10 +107,8 @@ export function assertValidItPartitaIva(value: string): void {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Poland: NIP, 10 digits, weighted mod 11 (mirrors `validateNip`'s own weights)
+// Poland: NIP, 10 digits, weighted mod 11 (`validateNip`'s own weights)
 // ─────────────────────────────────────────────────────────────────────────────
-
-const NIP_WEIGHTS = [6, 5, 7, 2, 3, 4, 5, 6, 7] as const;
 
 export function generatePlNip(rng: Rng): string {
   for (;;) {

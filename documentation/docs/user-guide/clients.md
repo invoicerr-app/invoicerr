@@ -73,6 +73,10 @@ enabled on your instance, picking one fills the whole block.
   in is printed on the client's documents. Where
   your instance supports it, **Look up** fills the client's name, address and founded date from the
   official business registry
+- **Other identifiers on file**: an identifier already saved on the client that its current country
+  or kind no longer asks for (after you change the country, or switch the client from government to
+  business). It is kept as it is and saved again unchanged; click **Remove** next to it only if the
+  client no longer needs it
 - **Peppol**: an optional electronic routing address
 
 ### Contact & portal

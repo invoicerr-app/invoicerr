@@ -38,11 +38,11 @@
  */
 import { logger } from '@/logger/logger.service';
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
+import { CHORUS_PRO_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
 
 import { mapChorusProStatus } from '../../transports/chorus-pro/choruspro-client';
 import {
   buildChorusProClient,
-  CHORUS_PRO_PROVIDER_ID,
   ChorusProCredentials,
   extractChorusProCredentials,
 } from '../../transports/chorus-pro-transport';
@@ -52,8 +52,6 @@ import {
   ChannelNotConnectedError,
   RawAuthorityEvent,
 } from '../authority-status-poller';
-
-export { CHORUS_PRO_PROVIDER_ID };
 
 /** A `statutFlux` is terminal exactly when `mapChorusProStatus` calls it CLEARED
  *  (VALIDE/MISE_EN_PAIEMENT/MANDATEE/COMPTABILISEE/IN_INTEGRE) or REJECTED (REJETE/IN_REJETE) — the

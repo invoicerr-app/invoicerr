@@ -18,7 +18,8 @@
 import { vi, type Mock } from 'vitest';
 import * as persistence from '../../conformity/authority-events.persistence';
 import { PecInboundMessage } from './pec-inbox-port';
-import { PecNotificheService, SDI_PEC_PROVIDER_ID } from './pec-notifiche.service';
+import { SDI_PEC_PROVIDER_ID } from '../provider-ids';
+import { PecNotificheService } from './pec-notifiche.service';
 
 vi.mock('../../conformity/authority-events.persistence');
 

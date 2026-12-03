@@ -23,6 +23,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useCompanyCurrencySymbol } from "@/hooks/queries"
 import { usePatch, usePost } from "@/hooks/use-fetch"
 import { queryKeys } from "@/lib/query-keys"
+import { applyZodIssues } from "@/lib/form-errors"
 import type { Article } from "@/types"
 
 // Basic stock management ("gestion de stock basique") — `number | null` on BOTH sides (never
@@ -381,13 +382,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
     // first one, so that message is never left sitting behind a step the user isn't even looking at.
     const parsed = articleSchema.safeParse(raw)
     if (!parsed.success) {
-      let firstErrorField: string | undefined
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0]
-        if (typeof key !== "string") continue
-        form.setError(key as never, { type: "manual", message: issue.message })
-        firstErrorField ??= key
-      }
+      const firstErrorField = applyZodIssues(form, parsed.error.issues)
       // Attaching the error to the field alone isn't enough — the step currently on screen (Stock,
       // in the exact scenario this guards) may not be the one that RENDERS it, so `FormMessage`
       // would sit invisible until the user happened to click back. Jump to whichever step actually
@@ -397,9 +392,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
         const stepIndex = stepForField(steps, firstErrorField)
         if (stepIndex !== undefined) dialogRef.current?.goToStep(stepIndex)
       }
-      toast.error(
-        t("articles.upsert.messages.validationError") || "Please fix the highlighted fields before saving",
-      )
+      toast.error(t("articles.upsert.messages.validationError"))
       return
     }
     const data = parsed.data
@@ -410,21 +403,17 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
       if (isEdit) {
         const result = await updateTrigger({ ...data })
         if (!result) throw new Error("Update failed")
-        toast.success(t("articles.upsert.messages.updateSuccess") || "Article updated")
+        toast.success(t("articles.upsert.messages.updateSuccess"))
       } else {
         const result = await createTrigger(data)
         if (!result) throw new Error("Create failed")
-        toast.success(t("articles.upsert.messages.addSuccess") || "Article added")
+        toast.success(t("articles.upsert.messages.addSuccess"))
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
       onOpenChange(false)
     } catch (err) {
       console.error(err)
-      toast.error(
-        isEdit
-          ? t("articles.upsert.messages.updateError") || "Failed to update article"
-          : t("articles.upsert.messages.addError") || "Failed to add article",
-      )
+      toast.error(isEdit ? t("articles.upsert.messages.updateError") : t("articles.upsert.messages.addError"))
     }
   }
 

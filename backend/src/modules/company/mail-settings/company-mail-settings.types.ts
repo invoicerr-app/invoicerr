@@ -1,3 +1,5 @@
+import { SmtpOverrides } from '@/mail/types';
+
 /**
  * A company's own mail-server override — the company-level step of the mail-server cascade
  * ("Mail server — instance then company": company → instance → named refusal). Stored in the
@@ -9,19 +11,11 @@
  * table already enforces, so no migration is needed. `providerId` is `'mail'` (channel `'MAIL'`),
  * always written/read under the fixed `environment: 'PROD'` (`company-mail-settings.service.ts`'s own
  * header explains why a mail server has no sandbox/production split to key on, unlike PDP/KSeF/SdI).
+ *
+ * The SMTP variant is exactly the `SmtpOverrides` the mail service sends with, tagged `kind: 'smtp'`.
+ * Its `password` (SMTP AUTH password) is NEVER logged; encrypted at rest via `CompanyChannelConfig.config`.
  */
-export interface CompanyMailSmtpSettings {
-  kind: 'smtp';
-  host: string;
-  port: number;
-  secure: boolean;
-  /** SMTP AUTH username. */
-  username: string;
-  /** SMTP AUTH password — NEVER logged; encrypted at rest via `CompanyChannelConfig.config`. */
-  password: string;
-  /** Envelope From address. */
-  fromAddress: string;
-}
+export type CompanyMailSmtpSettings = SmtpOverrides & { kind: 'smtp' };
 
 export interface CompanyMailResendSettings {
   kind: 'resend';

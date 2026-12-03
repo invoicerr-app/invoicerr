@@ -30,45 +30,57 @@ const mockedLoadOperation = operationContext.loadDeclarationOperation as Mock;
 const fixtureCatalog = new ReportingObligationCatalogV2([
   {
     countryCode: 'HU',
-    facts: [
+    obligations: [
       {
-        providerId: 'nav',
-        appliesTo: 'invoice',
-        dischargedBy: 'provider',
-        provenance: { kind: 'legal', sourceText: 'fixture', sourceCheckedAt: '2026-09-02' },
+        id: 'nav:invoice',
+        authority: { countryCode: 'HU' },
+        kind: 'data',
+        trigger: 'sent',
+        scope: { documentTypes: ['invoice'] },
+        legalBasis: { provenance: { kind: 'legal', sourceText: 'fixture', sourceCheckedAt: '2026-09-02' } },
+        channels: [{ dischargedBy: 'provider', id: 'nav', unit: 'document' }],
       },
     ],
   },
 ]);
 
-// The real shape France's own `countries/data/fr.json (section "reporting")` ships — a transport-discharged fact AND a
-// scope-restricted one, both for "invoice" — used by the two dedicated tests below to prove the
-// TRIGGER itself never fires for either, independently of `registry.spec.ts`'s own unit coverage of
-// `obligationFor`'s filter.
+// The real shape France's own `countries/data/fr.json` (section "reporting") ships: a
+// transport-discharged obligation AND a scope-restricted one, both for "invoice". Used by the two
+// dedicated tests below to prove the TRIGGER itself never fires for either, independently of
+// `obligation-catalog.spec.ts`'s own unit coverage of `unscopedProviderObligationFor`.
 const frShapedCatalog = new ReportingObligationCatalogV2([
   {
     countryCode: 'FR',
-    facts: [
+    obligations: [
       {
-        providerId: 'pdp',
-        appliesTo: 'invoice',
-        dischargedBy: 'transport',
-        scope: [{ transactions: 'b2b-domestic' }],
-        provenance: { kind: 'legal', sourceText: 'fixture: CGI art. 289 E', sourceCheckedAt: '2026-09-16' },
+        id: 'pdp:invoice:b2b-domestic',
+        authority: { countryCode: 'FR' },
+        kind: 'data',
+        trigger: 'sent',
+        scope: { documentTypes: ['invoice'], transactions: [{ transactions: 'b2b-domestic' }] },
+        legalBasis: {
+          provenance: { kind: 'legal', sourceText: 'fixture: CGI art. 289 E', sourceCheckedAt: '2026-09-16' },
+        },
+        channels: [{ dischargedBy: 'transport', id: 'pdp', unit: 'document' }],
       },
       {
-        providerId: 'fr-pa',
-        appliesTo: 'invoice',
-        dischargedBy: 'provider',
-        scope: [{ transactions: 'b2c' }, { transactions: 'international' }],
-        provenance: { kind: 'unverified', resolutionNote: 'fixture: CGI art. 290' },
+        id: 'fr-pa:invoice:b2c-international',
+        authority: { countryCode: 'FR' },
+        kind: 'data',
+        trigger: 'sent',
+        scope: {
+          documentTypes: ['invoice'],
+          transactions: [{ transactions: 'b2c' }, { transactions: 'international' }],
+        },
+        legalBasis: { provenance: { kind: 'unverified', resolutionNote: 'fixture: CGI art. 290' } },
+        channels: [{ dischargedBy: 'provider', id: 'fr-pa', unit: 'document' }],
       },
     ],
   },
 ]);
 
-// A v2-only obligation (issue #767): the legacy fact shape could not say any of this. Built once and
-// varied per test, so each test names the one field it is about.
+// One obligation with several channels. Built once and varied per test, so each test names the one
+// field it is about.
 const v2Obligation: ReportingObligation = {
   id: 'zz-data',
   authority: { countryCode: 'ZZ' },
@@ -91,7 +103,7 @@ describe('reportOnSendIfObligated', () => {
   });
 
   // THE MUTATION TARGET the task's own brief names: a trigger that declares for EVERY country (not
-  // only one with a shipped fact) would make this test fail — the seller is French, `factsFor('FR')`
+  // only one with an obligation) would make this test fail - the seller is French, `obligationsFor('FR')`
   // on the fixture catalog is empty, and `enqueueReport` must never be called.
   it('a French invoice-seller: nothing is enqueued at all — "pays sans obligation, rien ne change"', async () => {
     mockedResolveCountry.mockResolvedValue('FR');
@@ -159,7 +171,7 @@ describe('reportOnSendIfObligated', () => {
   // THE MUTATION TARGET here: a trigger that ignores `scope` would fire "fr-pa" on EVERY
   // French invoice — including a B2B-domestic one already covered by the transport fact above — with
   // no way to know from `(companyId, typeId, documentId)` alone whether THIS invoice is actually B2C
-  // or international. Nothing enqueues until that classifier exists (see `registry.ts#obligationFor`).
+  // or international. Nothing enqueues here: a scoped obligation is declared only after classification.
   it('a French invoice-seller with only scope-restricted "provider" facts: nothing is enqueued either', async () => {
     mockedResolveCountry.mockResolvedValue('FR');
     const enqueueReport = vi.fn().mockResolvedValue(true);

@@ -57,7 +57,7 @@ export function SubscriptionActions({ companyId, status, priceGrid }: Subscripti
     if (searchParams.get("checkout") === "success") {
       toast.success(t("settings.billing.actions.checkoutSuccess"))
     }
-    queryClient.invalidateQueries({ queryKey: queryKeys.billing.all() })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.billing.all() })
     const next = new URLSearchParams(searchParams)
     next.delete("checkout")
     next.delete("cancel")

@@ -1,0 +1,329 @@
+name: Upgrade test
+
+# Proves that an instance running the previous stable release survives an upgrade to the candidate:
+# the previous release's published image boots on an empty database and a named volume, gets data
+# through its own API, is stopped, and the candidate image built from this commit starts on the same
+# database and volume (its migrations run there), keeps that data, and then passes the full numbered
+# e2e suite. docker-publish.yml calls it for every tag and will not publish an image it failed for.
+#
+# The previous release is the newest published GitHub release that is neither a draft nor a
+# pre-release (.github/upgrade/resolve-previous.sh), the one self-hosters on `latest` run.
+#
+# The e2e run reuses the `cypress-run` lane of cypress.yml: the same services, the same three-shard
+# split, the same run-specs.sh and Firefox. Two things differ, both because the backend under test is
+# the candidate IMAGE rather than a source build. It runs with `--network host`, so the fake servers
+# the specs start on 127.0.0.1 and the Postgres, Redis and Mailpit services stay reachable from inside
+# it at the addresses backend/.env.test names. And the browser loads the frontend from this commit's
+# source through `npm run start:test`, because the image's own bundle is built without the
+# `data-cy` attributes the specs select on; the image's backend, migrations and boot path are what an
+# upgrade changes, and those are what run here.
+on:
+  workflow_call:
+    inputs:
+      candidate:
+        description: Tag (or name) of the release being tested
+        required: true
+        type: string
+      previous:
+        description: Release to upgrade from; empty means the newest stable release
+        required: false
+        type: string
+        default: ''
+  workflow_dispatch:
+    inputs:
+      previous:
+        description: Release to upgrade from; empty means the newest stable release
+        required: false
+        default: ''
+  pull_request:
+    paths:
+      - .github/upgrade/**
+      - .github/workflows/upgrade-test.yml
+
+concurrency:
+  group: upgrade-test-${{ github.event.pull_request.number || inputs.candidate || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY_IMAGE: ghcr.io/invoicerr-app/invoicerr
+  CANDIDATE_IMAGE: invoicerr:upgrade-candidate
+
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      previous: ${{ steps.previous.outputs.previous }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Find the release to upgrade from
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE: ${{ inputs.candidate || github.ref_name }}
+          PREVIOUS: ${{ inputs.previous }}
+        run: |
+          set -euo pipefail
+          if [ -n "$PREVIOUS" ]; then
+            docker manifest inspect "$REGISTRY_IMAGE:$PREVIOUS" > /dev/null
+          else
+            PREVIOUS=$(.github/upgrade/resolve-previous.sh "$CANDIDATE" "$REGISTRY_IMAGE")
+          fi
+          echo "::notice::Upgrade test: $PREVIOUS -> $CANDIDATE ($GITHUB_SHA)"
+          echo "previous=$PREVIOUS" >> "$GITHUB_OUTPUT"
+
+  # Builds the candidate once into the Actions cache, so the three shards below load it from there
+  # instead of building it three times in parallel.
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+      - name: Build the candidate image
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: .
+          platforms: linux/amd64
+          build-args: |
+            GIT_REVISION=${{ github.sha }}
+            GIT_REF_NAME=${{ inputs.candidate || github.ref_name }}
+          outputs: type=cacheonly
+          cache-from: |
+            type=gha,scope=upgrade-test
+            type=gha,scope=release-linux/amd64
+          cache-to: type=gha,mode=max,scope=upgrade-test
+
+  upgrade:
+    needs: [resolve, image]
+    runs-on: ubuntu-24.04
+    # A full cypress-run shard (75 minutes, see cypress.yml) plus the image load and two boots.
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      PREVIOUS_IMAGE: ghcr.io/invoicerr-app/invoicerr:${{ needs.resolve.outputs.previous }}
+      DATABASE_URL: postgresql://invoicerr@localhost:5433/invoicerr_db
+      REDIS_URL: redis://localhost:6379
+      ADDRESS_AUTOCOMPLETE_URL: http://127.0.0.1:19876
+      UPGRADE_EMAIL: upgrade-test@example.com
+      UPGRADE_PASSWORD: upgrade-test-password-1
+      SNAPSHOT: ${{ github.workspace }}/logs/rows-before.txt
+    services:
+      postgres-test:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_USER: invoicerr
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: invoicerr_db
+        ports:
+          - "5433:5432"
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        ports:
+          - "8025:8025"
+          - "1025:1025"
+      redis:
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        ports:
+          - "6379:6379"
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Select this shard's specs
+        id: shard
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: |
+          set -euo pipefail
+          cd e2e
+          # cypress.yml's split rule, unchanged: same glob, same exclusion, same modulo.
+          all=$(printf '%s\n' cypress/e2e/*.cy.ts | grep -v '^cypress/e2e/100-demo-mode\.cy\.ts$' | LC_ALL=C sort)
+          specs=$(echo "$all" | awk -v shard="$SHARD" 'NR % 3 == shard % 3')
+          if [ -z "$specs" ]; then
+            echo "::error::shard $SHARD/3 selected no spec out of $(echo "$all" | wc -l)"
+            exit 1
+          fi
+          echo "shard $SHARD/3: $(echo "$specs" | wc -l) of $(echo "$all" | wc -l) specs:"
+          echo "$specs"
+          echo "spec=$(echo "$specs" | paste -sd, -)" >> "$GITHUB_OUTPUT"
+          mkdir -p "$GITHUB_WORKSPACE/logs"
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Load the candidate image
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
+        with:
+          context: .
+          platforms: linux/amd64
+          build-args: |
+            GIT_REVISION=${{ github.sha }}
+            GIT_REF_NAME=${{ inputs.candidate || github.ref_name }}
+          load: true
+          tags: ${{ env.CANDIDATE_IMAGE }}
+          cache-from: type=gha,scope=upgrade-test
+
+      - name: Pull the previous release
+        run: docker pull "$PREVIOUS_IMAGE"
+
+      # Both images run with --network host (see this file's header). The candidate's nginx runs as
+      # uid 10001 and binds port 80, which inside the host's network namespace needs the host to allow
+      # unprivileged ports; Docker sets this per container only on its own networks.
+      - name: Allow unprivileged port 80
+        run: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=0
+
+      - name: Boot previous release (P)
+        run: |
+          set -euo pipefail
+          secret=$(openssl rand -hex 32)
+          echo "::add-mask::$secret"
+          # The same environment for both images: what an operator keeps when only the image changes.
+          # JWT_SECRET is the 1.x name of the session secret, BETTER_AUTH_SECRET the current one.
+          cat > "$RUNNER_TEMP/invoicerr.env" <<ENV
+          DATABASE_URL=$DATABASE_URL
+          APP_URL=http://localhost
+          BETTER_AUTH_SECRET=$secret
+          JWT_SECRET=$secret
+          REDIS_HOST=localhost
+          REDIS_PORT=6379
+          WORKER_INLINE=true
+          SMTP_HOST=localhost
+          SMTP_PORT=1025
+          SMTP_USER=upgrade@local.dev
+          SMTP_SECURE=false
+          DOCUMENTS_ARCHIVE_DIR=/data/documents-archive
+          DOCUMENTS_INBOUND_DIR=/data/documents-inbound
+          ENV
+          docker run -d --name invoicerr-previous --network host \
+            -v invoicerr_data:/data --env-file "$RUNNER_TEMP/invoicerr.env" "$PREVIOUS_IMAGE"
+          .github/upgrade/wait-healthy.sh invoicerr-previous http://localhost/api/health
+          .github/upgrade/seed.sh http://localhost "$SNAPSHOT"
+
+      - name: Stop previous release
+        run: |
+          set -euo pipefail
+          docker stop invoicerr-previous
+          docker volume inspect invoicerr_data --format 'volume {{.Name}} kept'
+          psql "$DATABASE_URL" -At -c "SELECT 'database kept, ' || count(*) || ' users' FROM \"user\";"
+
+      - name: Update to N
+        run: |
+          set -euo pipefail
+          # An image older than the non-root change left the volume owned by root; the upgrade guide
+          # (docker-installation.md, "Upgrading to an image that runs as non-root") hands it to uid
+          # 10001 once, with this exact command.
+          user=$(docker image inspect -f '{{.Config.User}}' "$PREVIOUS_IMAGE")
+          if [ -z "$user" ] || [ "$user" = "0" ] || [ "$user" = "root" ]; then
+            echo "previous image runs as root: applying the documented chown"
+            docker run --rm -u 0 -v invoicerr_data:/data "$CANDIDATE_IMAGE" chown -R 10001:10001 /data
+          fi
+          docker create --name invoicerr-candidate --network host \
+            -v invoicerr_data:/data --env-file "$RUNNER_TEMP/invoicerr.env" "$CANDIDATE_IMAGE"
+          docker image inspect -f 'candidate {{index .Config.Labels "org.opencontainers.image.revision"}}' "$CANDIDATE_IMAGE" || true
+
+      - name: Restart N
+        run: |
+          set -euo pipefail
+          docker start invoicerr-candidate
+          .github/upgrade/wait-healthy.sh invoicerr-candidate http://localhost/api/health
+          .github/upgrade/verify.sh http://localhost "$SNAPSHOT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@3235b876344d2a9aa001b8d1453c930bba69e610 # v3
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install frontend and e2e dependencies
+        run: |
+          (cd frontend && npm ci --ignore-scripts)
+          (cd e2e && npm ci --ignore-scripts && ./node_modules/.bin/cypress install)
+
+      # The upgraded database is kept as it is; the suite truncates what it needs itself. The backend
+      # is the candidate image again, now with backend/.env.test's settings (NODE_ENV=test and its
+      # network-free fakes) on port 4000, which is what every spec expects.
+      #
+      # INVOICERR_REF_NAME is the one exception to "keep the image as it was built". The image bakes
+      # it from the build ref, and on a pull_request that ref is "<n>/merge", not a SemVer, so
+      # version.service.ts refuses to compare it (updateAvailable is then always false) and
+      # 82-version-check.cy.ts test (2) fails. "unknown" is the value lib/app-version.ts treats as
+      # "no build ref" (the Dockerfile's own ARG default), falling back to the image's
+      # backend/package.json version exactly like cypress.yml's source build does.
+      - name: Restart N in e2e mode
+        run: |
+          set -euo pipefail
+          docker stop invoicerr-candidate
+          # docker --env-file takes values verbatim: drop comments and quotes, and the four settings
+          # that point at this runner rather than at a developer machine.
+          sed -E -e '/^[[:space:]]*(#|$)/d' -e 's/[[:space:]]+#.*$//' -e 's/"//g' backend/.env.test \
+            | grep -Ev '^(DATABASE_URL|REDIS_URL|APP_URL|PORT)=' > "$RUNNER_TEMP/e2e.env"
+          cat >> "$RUNNER_TEMP/e2e.env" <<ENV
+          DATABASE_URL=$DATABASE_URL
+          REDIS_URL=$REDIS_URL
+          APP_URL=http://localhost:6284
+          PORT=4000
+          INVOICERR_REF_NAME=unknown
+          ADDRESS_AUTOCOMPLETE_URL=$ADDRESS_AUTOCOMPLETE_URL
+          DOCUMENTS_ARCHIVE_DIR=/data/documents-archive
+          DOCUMENTS_INBOUND_DIR=/data/documents-inbound
+          ENV
+          docker run -d --name invoicerr-e2e --network host \
+            -v invoicerr_data:/data --env-file "$RUNNER_TEMP/e2e.env" "$CANDIDATE_IMAGE"
+          .github/upgrade/wait-healthy.sh invoicerr-e2e http://localhost:4000/api/health
+
+      - name: Full e2e suite against N (shard ${{ matrix.shard }}/3)
+        env:
+          SPECS: ${{ steps.shard.outputs.spec }}
+          CYPRESS_BIN: ./node_modules/.bin/cypress
+        run: |
+          (cd frontend && npm run start:test > "$GITHUB_WORKSPACE/logs/frontend.log" 2>&1 &)
+          e2e/node_modules/.bin/wait-on http-get://localhost:6284 --timeout 120000
+          cd e2e && scripts/run-specs.sh "$SPECS" --browser firefox --config trashAssetsBeforeRuns=false
+
+      - name: Container logs
+        if: always()
+        run: |
+          for c in invoicerr-previous invoicerr-candidate invoicerr-e2e; do
+            docker logs "$c" > "$GITHUB_WORKSPACE/logs/$c.log" 2>&1 || true
+          done
+          tail -n 60 "$GITHUB_WORKSPACE/logs/invoicerr-candidate.log" || true
+
+      - name: Upload logs
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: upgrade-logs-shard-${{ matrix.shard }}
+          path: |
+            ${{ github.workspace }}/logs
+            ${{ github.workspace }}/e2e/cypress/screenshots
+
+  # One fixed name for docker-publish.yml to depend on, whatever the shard count becomes.
+  upgrade-green:
+    needs: [resolve, image, upgrade]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if echo "$RESULTS" | grep -Eq 'failure|cancelled|skipped'; then
+            echo "::error::the upgrade test did not pass"
+            exit 1
+          fi

@@ -5,11 +5,8 @@ import { ActiveCompany } from '@/decorators/active-company.decorator';
 import { RequiresDocumentTypeScope } from '@/utils/scope-check';
 
 import { DocumentImportService } from './document-import.service';
-import {
-  ImportOriginalFileRef,
-  ImportTransmissionEvidence,
-  isImportableTypeId,
-} from './document-import.types';
+import { ImportOriginalFileRef, ImportTransmissionEvidence } from './document-import.types';
+import { assertImportableTypeId } from './import-type-guard';
 
 /** The single-document import request body, the per-document form's own submission
  *  (`documents.custom.importDocument` on the frontend). Plain interface, not a class-validator DTO:
@@ -52,11 +49,7 @@ export class DocumentImportController {
     @Param('typeId') typeId: string,
     @Body() body: ImportPrefillDto,
   ) {
-    if (!isImportableTypeId(typeId)) {
-      throw new BadRequestException(
-        `"${typeId}" cannot be imported - issue #340's v1 covers "invoice" and "credit-note" only.`,
-      );
-    }
+    assertImportableTypeId(typeId);
     if (!body?.originalFile?.fileRef) {
       throw new BadRequestException('An uploaded original file is required to pre-fill an import.');
     }
@@ -81,11 +74,7 @@ export class DocumentImportController {
     @Param('typeId') typeId: string,
     @Body() body: ImportDocumentDto,
   ) {
-    if (!isImportableTypeId(typeId)) {
-      throw new BadRequestException(
-        `"${typeId}" cannot be imported - issue #340's v1 covers "invoice" and "credit-note" only.`,
-      );
-    }
+    assertImportableTypeId(typeId);
     return this.importService.importDocument({
       companyId,
       typeId,

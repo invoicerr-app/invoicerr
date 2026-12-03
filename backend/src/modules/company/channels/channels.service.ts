@@ -193,7 +193,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:${environment}`,
         action: 'RESOLVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
       });
       return null;
     }
@@ -220,7 +219,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:*`,
         action: 'RESOLVE_ACTIVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
       });
       return null;
     }
@@ -237,7 +235,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:*`,
         action: 'RESOLVE_ACTIVE',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: 'multiple_active', count: active.length },
       });
       return null;
@@ -301,7 +298,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:${environment}`,
         action: 'ROTATE',
         outcome: 'HIT',
-        timestamp: new Date().toISOString(),
       });
       return true;
     } catch (err) {
@@ -313,7 +309,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:${environment}`,
         action: 'ROTATE',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
       });
       return false;
     }
@@ -612,7 +607,6 @@ export class ChannelCredentialsService {
       credentialRef: `${providerId}:${environment}`,
       action: 'UPLOAD',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
     return {
@@ -647,7 +641,6 @@ export class ChannelCredentialsService {
       credentialRef: `${providerId}:*`,
       action: 'DELETE',
       outcome: count > 0 ? 'HIT' : 'MISS',
-      timestamp: new Date().toISOString(),
     });
     return { deleted: count > 0 };
   }
@@ -692,7 +685,6 @@ export class ChannelCredentialsService {
         credentialRef,
         action,
         outcome: 'HIT',
-        timestamp: new Date().toISOString(),
         ...(reasons.hit ? { context: { reason: reasons.hit } } : {}),
       });
       return { config };
@@ -702,7 +694,6 @@ export class ChannelCredentialsService {
         credentialRef,
         action,
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: reasons.error },
       });
       return null;

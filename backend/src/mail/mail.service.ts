@@ -381,14 +381,7 @@ export class MailService {
     };
 
     if (companySettings?.kind === 'smtp') {
-      await this.deliverViaSmtp(optionsWithReplyTo, {
-        host: companySettings.host,
-        port: companySettings.port,
-        secure: companySettings.secure,
-        username: companySettings.username,
-        password: companySettings.password,
-        fromAddress: companySettings.fromAddress,
-      });
+      await this.deliverViaSmtp(optionsWithReplyTo, companySettings);
       return { message: 'Email sent successfully' };
     }
 

@@ -1,12 +1,12 @@
-import { fromMinor, toMinor } from '@/utils/financial';
+import { fromMinor } from '@/utils/financial';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
-import { serverMessage } from '../messages/server-message';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
 import { listPaymentsInRange } from '../settlement/payments';
 import {
+  ISSUED_INVOICE_STATUSES,
   isIssuedInvoice,
   isOverdueInvoice,
   resolveInvoiceBalances,
@@ -14,7 +14,7 @@ import {
 } from '../settlement/unsettled-invoices';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import {
-  consolidateByCurrency,
+  consolidateMetricWidgets,
   loadCurrencyContext,
   resolveConsolidationInstant,
 } from './currency-consolidation';
@@ -27,6 +27,8 @@ import {
   TableWidget,
   TimeSeriesWidget,
   Widget,
+  STATISTICS_TABLE_ROW_LIMIT,
+  cappedTableWarning,
 } from './widgets';
 
 /**
@@ -57,13 +59,6 @@ const INVOICE_DATE_FIELD_KEY = resolveDateFieldKey(INVOICE_DESCRIPTOR);
  *  default WHEN NO PERIOD IS SET (issue #418): a period, when picked, replaces this trailing window
  *  with one spanning exactly the period's own calendar months (see `monthsSpanning` below). */
 const CURVE_MONTHS = 6;
-
-/** How many rows the STATISTICS table below lists — a display cap, and the only one left in this
- *  file. The table is a screen listing individual invoices, so showing the most recent N is a real
- *  answer; the widget says so in its own `warnings` the moment the company has more. Every
- *  AGGREGATE here (the dashboard's totals, the curve, the count metric) is computed over the whole
- *  set instead — a sum or a count read off a capped page is simply a wrong number. */
-const STATISTICS_TABLE_ROW_LIMIT = 500;
 
 /** VAT-exclusive, through the same `computeDocumentTotals` the invoice list and the settlement use. */
 function invoiceNetMinor(data: Record<string, unknown>): number {
@@ -223,7 +218,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // would silently drop rows the tile just counted.
   const overdueLink: MetricWidgetLink = {
     typeId: 'invoice',
-    status: ['sent', 'imported'],
+    status: [...ISSUED_INVOICE_STATUSES],
     settlement: 'overdue',
     ...period,
   };
@@ -264,7 +259,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // these, to feed multi-currency consolidation.
   const pendingLink: MetricWidgetLink = {
     typeId: 'invoice',
-    status: ['sent', 'imported'],
+    status: [...ISSUED_INVOICE_STATUSES],
     settlement: 'unsettled',
     ...period,
   };
@@ -338,7 +333,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // invoiced last month only would otherwise read "0" next to a "-100%" badge.
     const invoicedThisMonth = new Set<string>();
     for (const invoice of invoices) {
-      if (invoice.status !== 'sent' && invoice.status !== 'imported') continue;
+      if (!isIssuedInvoice(invoice)) continue;
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const key = monthKey(data.issueDate);
       if (key !== thisMonthKey && key !== lastMonthKey) continue;
@@ -359,7 +354,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // link never drifts from the number it decorates.
     const issuedLink: MetricWidgetLink = {
       typeId: 'invoice',
-      status: ['sent', 'imported'],
+      status: [...ISSUED_INVOICE_STATUSES],
       ...monthRange(thisMonthKey),
     };
     issuedWidgets =
@@ -392,16 +387,18 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // chosen range) and giving them the same id would make a consumer (a test, an i18n key, a future
     // "pin this metric") unable to tell which one it was actually looking at, especially since both
     // can never be present in the same response (this branch replaces the other, never adds to it).
-    const sentInPeriod = periodInvoices.filter(
-      (invoice) => invoice.status === 'sent' || invoice.status === 'imported',
-    );
+    const sentInPeriod = periodInvoices.filter(isIssuedInvoice);
     const issuedByCurrency = new Map<string, number>();
     for (const invoice of sentInPeriod) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const currency = currencyOf(data);
       issuedByCurrency.set(currency, (issuedByCurrency.get(currency) ?? 0) + invoiceNetMinor(data));
     }
-    const issuedLink: MetricWidgetLink = { typeId: 'invoice', status: ['sent', 'imported'], ...period };
+    const issuedLink: MetricWidgetLink = {
+      typeId: 'invoice',
+      status: [...ISSUED_INVOICE_STATUSES],
+      ...period,
+    };
     issuedWidgets =
       issuedByCurrency.size === 0
         ? [
@@ -468,11 +465,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // header: a metric never carries a link with no exactly-matching list behind it. Static tiles, on
   // purpose - inventing a link to the invoice list (filtered by ISSUE date) would show a different
   // set of documents than the ones this figure actually sums.
-  const issuedInvoiceIds = new Set(
-    invoices
-      .filter((invoice) => invoice.status === 'sent' || invoice.status === 'imported')
-      .map((invoice) => invoice.id),
-  );
+  const issuedInvoiceIds = new Set(invoices.filter(isIssuedInvoice).map((invoice) => invoice.id));
   let collectedWidgets: MetricWidget[];
   if (!period) {
     const thisMonthKey = months[months.length - 1].key;
@@ -561,7 +554,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
  * Only the `invoice:pending-total:*` and `invoice:collected-{this-month,in-period}:*` metrics (this
  * file's own, just above) feed consolidation - the shortList and timeSeries widgets have no
  * per-currency total to convert in the first place. Both families are consolidated independently
- * (their own `consolidateByCurrency` call each, sharing the one `referenceCurrency`/`rates` read):
+ * (their own `consolidateMetricWidgets` call each, sharing the one `referenceCurrency`/`rates` read):
  * "pending" and "collected" answer different questions (owed vs. actually received) and a currency
  * missing a rate for one must never suppress the other's otherwise-honest consolidated total.
  */
@@ -591,55 +584,40 @@ export const buildInvoiceDashboardWidgetsWithConsolidation: ContributionHandler 
   const extraWidgets: MetricWidget[] = [];
 
   if (pendingCurrencyWidgets.length > 0) {
-    const amounts = pendingCurrencyWidgets.map((widget) => ({
-      currency: widget.unit as string,
-      totalMinor: toMinor(widget.value, widget.unit as string),
-    }));
-    const { consolidated, warnings } = consolidateByCurrency(amounts, referenceCurrency, rates, now);
-
-    if (warnings.length > 0) {
-      for (const widget of pendingCurrencyWidgets) widget.warnings = warnings;
-    } else if (consolidated) {
+    // `null` on a missing rate (warned on every pending tile by `consolidateMetricWidgets` itself) or
+    // when no referenceCurrency is set at all: the default, unchanged behavior (nothing pushed).
+    const consolidated = consolidateMetricWidgets(pendingCurrencyWidgets, referenceCurrency, rates, now);
+    if (consolidated) {
       extraWidgets.push({
         id: 'invoice:pending-total:consolidated',
         kind: 'metric',
         label: 'Pending invoices total (consolidated, converted)',
         basis: 'inclVat',
-        unit: `${consolidated.currency} (converted)`,
-        approx: true,
-        value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
-        warnings: consolidated.notes,
+        ...consolidated,
         // The consolidated figure is a currency-converted SUM of the exact same set the per-currency
         // `invoice:pending-total:*` tiles above already link to: same list, same filter -
         // `...ctx.period` carries the active period onto it too (issue #418), same as those tiles'
         // own link.
-        link: { typeId: 'invoice', status: ['sent', 'imported'], settlement: 'unsettled', ...ctx.period },
+        link: {
+          typeId: 'invoice',
+          status: [...ISSUED_INVOICE_STATUSES],
+          settlement: 'unsettled',
+          ...ctx.period,
+        },
       });
     }
-    // `!consolidated && warnings.length === 0` -> no referenceCurrency set at all: the default,
-    // unchanged behavior (nothing pushed, nothing warned).
   }
 
   if (collectedCurrencyWidgets.length > 0) {
-    const amounts = collectedCurrencyWidgets.map((widget) => ({
-      currency: widget.unit as string,
-      totalMinor: toMinor(widget.value, widget.unit as string),
-    }));
-    const { consolidated, warnings } = consolidateByCurrency(amounts, referenceCurrency, rates, now);
-
-    if (warnings.length > 0) {
-      for (const widget of collectedCurrencyWidgets) widget.warnings = warnings;
-    } else if (consolidated) {
+    const consolidated = consolidateMetricWidgets(collectedCurrencyWidgets, referenceCurrency, rates, now);
+    if (consolidated) {
       extraWidgets.push({
         id: 'invoice:collected:consolidated',
         kind: 'metric',
         label: ctx.period
           ? 'Collected in period (consolidated, converted)'
           : 'Collected this month (consolidated, converted)',
-        unit: `${consolidated.currency} (converted)`,
-        approx: true,
-        value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
-        warnings: consolidated.notes,
+        ...consolidated,
         // NO `link` - same reasoning as the per-currency collected tiles: no payments list exists
         // anywhere in the app for a click to open, converted total or not.
       });
@@ -685,15 +663,7 @@ export const buildInvoiceStatisticsWidgets: ContributionHandler = async ({ compa
     label: 'All invoices',
     // Named on the widget itself, never left for a reader to infer from a row count — a list that
     // silently stops at its cap reads exactly like a complete one.
-    warnings:
-      invoiceCount > rows.length
-        ? [
-            serverMessage('documents.messages.widgets.invoicesCapped', {
-              shown: rows.length,
-              total: invoiceCount,
-            }),
-          ]
-        : undefined,
+    warnings: cappedTableWarning('documents.messages.widgets.invoicesCapped', rows.length, invoiceCount),
     columns: [
       { key: 'issueDate', label: 'Issue date' },
       { key: 'dueDate', label: 'Due date' },

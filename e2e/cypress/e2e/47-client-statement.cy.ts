@@ -5,16 +5,20 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * invoices, balance, and aged balance (current / 0-30 / 31-60 / 60+). The aggregation (buckets,
  * company isolation) is covered in jest (`settlement/client-statement.spec.ts`); here the real
  * journey is proven: two "sent" invoices with different due dates → the endpoint sorts them into
- * the right buckets, and the statement opens and displays them on screen. Dates are computed
+ * the right buckets, and the statement opens and displays them on screen. Due dates are computed
  * relative to now so the aged classification stays stable whatever the day of execution.
  */
 const api = Cypress.env("apiUrl");
 const CLIENT_EMAIL = "statement-client@example.com";
 
 const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10);
+// Issued BEFORE France's 2026-09-01 PDP mandate (see 32-channel-mandate.cy.ts): the seeded company
+// and the client below are both French, so an invoice issued within the last 90 days is refused on
+// `email`, the transport this spec configures. Only the DUE dates drive the aged buckets, so they
+// stay relative to now; the issue date is pinned before the mandate.
+const ISSUE_DATE = "2026-08-31";
 const DUE_31_60 = daysAgo(40); // 40 days overdue → bucket 31-60
 const DUE_60_PLUS = daysAgo(72); // 72 days overdue → bucket 60+
-
 // The exact same `${(minor/100).toFixed(2)} ${currency}` shape `client-statement.tsx#formatMinor`
 // renders — EUR always has 2 decimals (`totals-calculator.ts#decimalsFor`'s own default). Deriving
 // the expected text from the SAME `minor` value the API step already read, rather than a hand-typed
@@ -46,7 +50,7 @@ function createClient() {
 function createSentInvoice(clientId: string, dueDate: string, unitPrice: number) {
 	const data = {
 		client: clientId,
-		issueDate: daysAgo(90),
+		issueDate: ISSUE_DATE,
 		dueDate,
 		currency: "EUR",
 		lines: [{ description: "Consulting", quantity: 1, unit: "day", unitPrice, vatRate: "0" }],

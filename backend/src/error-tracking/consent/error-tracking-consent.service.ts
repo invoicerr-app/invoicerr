@@ -8,6 +8,7 @@ import {
   type StoredConsentDecision,
   buildConsentView,
   decisionFor,
+  isGrantCurrent,
 } from './consent-policy';
 
 const STORED_DECISION_SELECT = { decision: true, textVersion: true, decidedAt: true } as const;
@@ -16,6 +17,14 @@ const STORED_DECISION_SELECT = { decision: true, textVersion: true, decidedAt: t
 export class ErrorTrackingConsentService {
   async getView(userId: string, now: Date = new Date()): Promise<ErrorTrackingConsentView> {
     return buildConsentView(await this.latestDecision(userId), now);
+  }
+
+  /**
+   * Whether this user has said yes, and the yes still holds. Read on every server error, so a
+   * withdrawal stops server reports from the next failed request on.
+   */
+  async hasCurrentGrant(userId: string, now: Date = new Date()): Promise<boolean> {
+    return isGrantCurrent(await this.latestDecision(userId), now);
   }
 
   /**
