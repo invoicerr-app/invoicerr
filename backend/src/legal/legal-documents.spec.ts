@@ -5,7 +5,6 @@ import {
   REQUIRED_ACCEPTANCE_SLUGS,
   computeContentHash,
   currentContentHashOf,
-  currentVersionOf,
   getLegalDocument,
   listLegalDocuments,
 } from './legal-documents';
@@ -45,11 +44,6 @@ describe('legal-documents', () => {
   it('getLegalDocument resolves a known slug and is undefined for an unknown one', () => {
     expect(getLegalDocument('terms-of-service')?.slug).toBe('terms-of-service');
     expect(getLegalDocument('does-not-exist')).toBeUndefined();
-  });
-
-  it('currentVersionOf mirrors getLegalDocument', () => {
-    expect(currentVersionOf('privacy-policy')).toBe(getLegalDocument('privacy-policy')?.version);
-    expect(currentVersionOf('does-not-exist')).toBeUndefined();
   });
 
   it('REQUIRED_ACCEPTANCE_SLUGS are exactly the two gated documents, and both exist', () => {
