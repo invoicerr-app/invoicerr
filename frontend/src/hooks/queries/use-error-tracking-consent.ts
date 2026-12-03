@@ -7,7 +7,7 @@ export type ErrorTrackingConsentChannel = "banner" | "settings"
 
 /** Mirrors backend `error-tracking/consent/consent-policy.ts#ErrorTrackingConsentView`. */
 export interface ErrorTrackingConsentView {
-  /** False when this instance collects no browser error reports: no banner, no setting. */
+  /** False when this instance collects no error reports at all (no DSN): no banner, no setting. */
   available: boolean
   /** True only for a grant still valid (current text, less than six months old). */
   granted: boolean
@@ -16,7 +16,7 @@ export interface ErrorTrackingConsentView {
   textVersion: string
   decision: "granted" | "refused" | "withdrawn" | null
   decidedAt: string | null
-  /** Filled in only when `granted`: what the SDK needs to start. */
+  /** Filled in only when `granted` and the instance collects browser reports: what the SDK needs to start. */
   browser: BrowserErrorTrackingConfig | null
 }
 

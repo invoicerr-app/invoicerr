@@ -1,11 +1,12 @@
 import { sentryEnvironment, sentryRelease } from '../error-tracking-config';
 
 /**
- * Version of the text a user is shown when asked about browser error reporting (the banner and the
- * account setting). Bump it whenever that text changes in substance: every stored decision made
- * against an older version is then asked again.
+ * Version of the text a user is shown when asked about error reporting (the banner and the account
+ * setting). Bump it whenever that text changes in substance: every stored decision made against an
+ * older version is then asked again. 2026-12-02: the question now covers the server errors raised
+ * while serving the user's own requests, not only the browser's.
  */
-export const ERROR_TRACKING_CONSENT_TEXT_VERSION = '2026-11-21';
+export const ERROR_TRACKING_CONSENT_TEXT_VERSION = '2026-12-02';
 
 /**
  * A decision, granted or refused, is asked again after six months. Legal advice on this feature: a
@@ -32,7 +33,7 @@ export interface BrowserErrorTrackingConfig {
 }
 
 export interface ErrorTrackingConsentView {
-  /** Whether this instance collects browser error reports at all (`SENTRY_FRONTEND_DSN` set). */
+  /** Whether this instance collects error reports at all (`SENTRY_DSN` or `SENTRY_FRONTEND_DSN` set). */
   available: boolean;
   /** True only for a grant that is still valid: current text version and less than six months old. */
   granted: boolean;
@@ -43,8 +44,9 @@ export interface ErrorTrackingConsentView {
   decision: ErrorTrackingConsentDecision | null;
   decidedAt: string | null;
   /**
-   * What the browser needs to start the SDK. Null unless `granted` is true, so the collection
-   * address never reaches a browser whose user has not agreed, nor an anonymous visitor.
+   * What the browser needs to start the SDK. Null unless `granted` is true and the instance collects
+   * browser reports, so the collection address never reaches a browser whose user has not agreed,
+   * nor an anonymous visitor.
    */
   browser: BrowserErrorTrackingConfig | null;
 }
@@ -60,6 +62,20 @@ export function isDecisionCurrent(decision: StoredConsentDecision | null, now: D
   if (!decision) return false;
   if (decision.textVersion !== ERROR_TRACKING_CONSENT_TEXT_VERSION) return false;
   return addMonths(decision.decidedAt, ERROR_TRACKING_CONSENT_REASK_MONTHS) > now;
+}
+
+/**
+ * The one test every report goes through, server and browser alike: the user's latest decision is a
+ * grant, on the current text and younger than six months. No decision, a refusal, a withdrawal or an
+ * expired grant all mean nothing is sent.
+ */
+export function isGrantCurrent(latest: StoredConsentDecision | null, now: Date): boolean {
+  return latest?.decision === 'granted' && isDecisionCurrent(latest, now);
+}
+
+/** Whether the server reports anything at all: `SENTRY_DSN` set. */
+function serverErrorTrackingConfigured(env: NodeJS.ProcessEnv): boolean {
+  return Boolean(env.SENTRY_DSN?.trim());
 }
 
 function readBrowserErrorTrackingConfig(
@@ -80,12 +96,15 @@ export function buildConsentView(
   env: NodeJS.ProcessEnv = process.env,
 ): ErrorTrackingConsentView {
   const browser = readBrowserErrorTrackingConfig(env);
+  // Either DSN makes the question relevant: with only `SENTRY_DSN` set, the user still has to say
+  // yes before any server error raised by their requests is reported.
+  const available = browser !== null || serverErrorTrackingConfigured(env);
   const current = isDecisionCurrent(latest, now);
-  const granted = browser !== null && current && latest?.decision === 'granted';
+  const granted = available && isGrantCurrent(latest, now);
   return {
-    available: browser !== null,
+    available,
     granted,
-    decisionRequired: browser !== null && !current,
+    decisionRequired: available && !current,
     textVersion: ERROR_TRACKING_CONSENT_TEXT_VERSION,
     decision: latest ? latest.decision : null,
     decidedAt: latest ? latest.decidedAt.toISOString() : null,

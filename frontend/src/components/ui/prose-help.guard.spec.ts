@@ -20,7 +20,7 @@ const KEPT_VISIBLE = new Set([
   "pages/(app)/settings/_components/danger.settings.tsx|settings.dangerZone.resetCompanyData.detail",
   "pages/(app)/settings/_components/danger.settings.tsx|settings.dangerZone.resetCompanyData.countsSummary",
   "pages/(app)/settings/_components/danger.settings.tsx|settings.dangerZone.deleteCompany.detail",
-  "components/error-tracking-consent.tsx|errorTracking.consent.description",
+  "components/error-tracking-consent.tsx|errorTracking.consent.scopeDescription",
 ])
 
 function sourceFiles(dir: string): string[] {

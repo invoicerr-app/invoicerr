@@ -8,7 +8,8 @@ import {
 import { type Observable, throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { routeTemplateOf } from '../observability/route-template';
-import { captureServerError } from './error-tracking';
+import { ErrorTrackingConsentService } from './consent/error-tracking-consent.service';
+import { captureServerError, isErrorTrackingRunning } from './error-tracking';
 
 /**
  * Reports what reaches the client as a 5xx: anything that is not an `HttpException`, and an
@@ -23,9 +24,9 @@ export function shouldReport(error: unknown): boolean {
 /**
  * Path prefixes never reported, whatever fails there: they serve people outside the account (a client
  * on the portal, a signer or a reader on a public link) or people not signed in yet (sign-in, legal
- * pages). Those people never agreed to anything, and the URL itself carries their access token.
- * Machine callbacks under `/api/public/` (payment and e-invoicing network webhooks) stay reported:
- * nobody is behind them.
+ * pages). Those people never agreed to anything, and the URL itself carries their access token. A
+ * signed-in user who granted consent can still reach some of them (`/api/auth`), so the consent
+ * check alone is not enough: these stay out whoever calls them.
  */
 const UNTRACKED_PATH_PREFIXES: readonly string[] = [
   '/api/portal',
@@ -42,7 +43,13 @@ export function isUntrackedPath(path: string): boolean {
   return UNTRACKED_PATH_PREFIXES.some((prefix) => bare === prefix || bare.startsWith(prefix));
 }
 
-type HttpRequest = { originalUrl?: string; url?: string; baseUrl?: string; route?: { path?: unknown } };
+type HttpRequest = {
+  originalUrl?: string;
+  url?: string;
+  baseUrl?: string;
+  route?: { path?: unknown };
+  user?: { id?: unknown };
+};
 
 /** The HTTP request behind the context; undefined outside HTTP (a queue handler). */
 function httpRequest(context: ExecutionContext): HttpRequest | undefined {
@@ -50,18 +57,42 @@ function httpRequest(context: ExecutionContext): HttpRequest | undefined {
   return context.switchToHttp().getRequest<HttpRequest>();
 }
 
+/** The signed-in user behind the request (set by `AuthGuard`, API keys included), if any. */
+function requestUserId(request: HttpRequest | undefined): string | undefined {
+  const id = request?.user?.id;
+  return typeof id === 'string' && id !== '' ? id : undefined;
+}
+
+/**
+ * Reports a server error only when the signed-in user who made the request has said yes and the yes
+ * still holds (owner's rule, 2026-12-02: nothing is sent without the user's explicit consent). No
+ * user (a webhook, an anonymous call, anything outside HTTP), no current grant, or a failed lookup:
+ * nothing is sent. The consent is read on every failure, so a withdrawal applies from the next one.
+ * The lookup runs after the error is rethrown and never delays or changes the response.
+ */
 @Injectable()
 export class ErrorTrackingInterceptor implements NestInterceptor {
+  constructor(private readonly consent: ErrorTrackingConsentService) {}
+
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     return next.handle().pipe(
       catchError((error: unknown) => {
         const request = httpRequest(context);
         const path = request?.originalUrl ?? request?.url;
-        if (shouldReport(error) && !(path && isUntrackedPath(path))) {
-          captureServerError(error, { route: routeTemplateOf(request) });
+        const userId = requestUserId(request);
+        if (userId && isErrorTrackingRunning() && shouldReport(error) && !(path && isUntrackedPath(path))) {
+          void this.reportIfConsented(error, userId, routeTemplateOf(request));
         }
         return throwError(() => error);
       }),
     );
+  }
+
+  private async reportIfConsented(error: unknown, userId: string, route: string | undefined): Promise<void> {
+    try {
+      if (await this.consent.hasCurrentGrant(userId)) captureServerError(error, { route });
+    } catch {
+      // Consent unknown (database down): treated as no consent. Reporting must never break a request.
+    }
   }
 }

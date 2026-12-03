@@ -6,11 +6,11 @@ sidebar_position: 0.75
 
 Invoicerr can report unexpected errors to any Sentry-compatible server, such as a self-hosted
 [GlitchTip](https://glitchtip.com/) or Sentry. It is off by default: nothing is sent anywhere until
-you set a DSN, and nothing is sent from a user's browser until that user agrees.
+you set a DSN, and even then nothing is sent about a user until that user explicitly agrees.
 
 | Variable | Description |
 | --- | --- |
-| `SENTRY_DSN` | Optional. The backend project's DSN. The API and the queue worker report errors that end in a 5xx response, crash the process or fail its startup. |
+| `SENTRY_DSN` | Optional. The backend project's DSN. The API reports errors that end in a 5xx response on a request made by a signed-in user who agreed to error reports. Nothing else is reported: no crash, no startup failure, no queue worker error. |
 | `SENTRY_FRONTEND_DSN` | Optional. The browser project's DSN. It is never published in `/config.json` or in the bundle: the API hands it only to a signed-in user who agreed to error reports. Its origin is added to the page's `connect-src` Content Security Policy at container start. |
 | `SENTRY_ENVIRONMENT` | Optional. The environment name shown on each event (`production`, `staging`...). Defaults to `NODE_ENV` for the backend and `production` for the browser. |
 
@@ -18,18 +18,28 @@ The release shown on each event is the image's version.
 
 ## Consent
 
-**Server errors** are the operator's choice, made for the instance as a whole (legitimate interest):
-setting `SENTRY_DSN` turns them on. They carry nothing that identifies the user who made the request,
-and nothing is ever reported from the pages that serve people outside the account or not signed in
-yet: the client portal, public signature and document links, sign-in, and the legal pages.
+Nothing is reported about anyone who has not explicitly said yes. Setting a DSN only makes the
+question available; no operator setting replaces a user's own answer.
 
-**Browser errors** need each user's own consent, and are off until they give it:
+- **Server errors** are reported only when they are raised while handling a request made by a
+  signed-in user whose consent is current. The API reads that user's latest answer on every failure,
+  so a withdrawal applies from the next failed request.
+- **Errors with nobody behind them are never reported**: process crashes, startup failures, queue
+  worker jobs, webhooks and anonymous requests. Reporting those under a separate agreement of the
+  instance administrator would be a new decision, not something Invoicerr does today.
+- Nothing is ever reported from the pages that serve people outside the account or not signed in
+  yet (the client portal, public signature and document links, sign-in, and the legal pages), even
+  for a user who agreed.
+- **Browser errors** follow the same answer, and the error-reporting code only starts in the
+  browser after it.
+
+How a user answers:
 
 - After signing in, a banner asks the question, with **Allow** and **Don't allow** side by side, the
   same size and style. Nothing is loaded before sign-in, and the error-reporting code is not even
   downloaded before a "yes".
 - The answer can be changed at any time in **Account > Preferences > Error reports**. Withdrawing
-  stops reporting in that browser at once.
+  stops reporting in that browser at once, and on the server from the next failed request.
 - Every answer is stored as a new row, never overwritten, in the `error_tracking_consent` table:
   user, decision (`granted`, `refused` or `withdrawn`), date, version of the text shown, and where it
   was given (`banner` or `settings`). A withdrawal is the `decidedAt` of its `withdrawn` row. No IP
@@ -38,12 +48,13 @@ yet: the client portal, public signature and document links, sign-in, and the le
 - The browser never reports from the portal, signature, sign-in or legal pages, even if the user
   agreed.
 
-The banner and the setting only appear when `SENTRY_FRONTEND_DSN` is set.
+The banner and the setting appear when `SENTRY_DSN` or `SENTRY_FRONTEND_DSN` is set. A user who
+answered before the question covered server errors (text version `2026-11-21`) is asked again.
 
 ## What is sent, and what never is
 
 Only errors are reported: no performance tracing, no session replay, no breadcrumbs, no unhandled
-promise rejections. Before an event leaves the API, the worker or the browser, Invoicerr removes:
+promise rejections. Before an event leaves the API or the browser, Invoicerr removes:
 
 - the user, including any IP address and the `{{auto}}` marker that asks the server to infer one;
 - request bodies, cookies, headers, and URL query strings and fragments; on the server the request
@@ -60,11 +71,18 @@ promise rejections. Before an event leaves the API, the worker or the browser, I
   shared by the server and the browser);
 - every context except the runtime, OS, browser and trace ids.
 
+:::info[The sender's IP address]
+Invoicerr never puts an IP address in an event, but every report is an HTTP request: the tracker sees
+the address it comes from (the user's browser for browser reports, your server for server reports)
+in its own network and access logs, as any web server does. Turn off IP storage on the tracker's
+browser project where it offers the setting, and keep its access logs as short as you can.
+:::
+
 Tags sent with each event:
 
 | Tag | Where | Value |
 | --- | --- | --- |
-| `role` | Server | `api` or `worker` |
+| `role` | Server | `api` |
 | `route` | Server | The route template of the failed request, such as `/api/clients/:id` |
 
 The `release` and `environment` fields are also set on every event. The browser sends no tags.

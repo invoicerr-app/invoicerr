@@ -285,7 +285,8 @@ const workerInline = process.env.WORKER_INLINE !== 'false';
       provide: APP_INTERCEPTOR,
       useClass: CompanyContextInterceptor,
     },
-    // Reports 5xx errors to the error tracker; a pass-through when `SENTRY_DSN` is unset.
+    // Reports 5xx errors to the error tracker, only for a signed-in user whose consent is current; a
+    // pass-through when `SENTRY_DSN` is unset.
     {
       provide: APP_INTERCEPTOR,
       useClass: ErrorTrackingInterceptor,
