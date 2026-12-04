@@ -28,6 +28,7 @@ import {
   NameCountryPair,
 } from '../duplicate-match';
 import { withDerivedContactFields } from '../primary-contact';
+import { syntaxInvalidVerdict, vatVerdictData } from '../vat-verdict';
 import {
   ClientImportConfirmResult,
   ClientImportPreviewResult,
@@ -378,20 +379,15 @@ export class ClientImportService {
 
         for (const entry of row.identifiers ?? []) {
           // Syntax only here; VIES runs after commit. `countryCode` is already the resolved ISO.
-          let validationStatus: string | null = null;
           const iso = client.countryCode ?? undefined;
-          if (entry.scheme === 'VAT' && iso) {
-            const syntax = validateVat(entry.value, iso);
-            if (!syntax.valid) validationStatus = 'INVALID';
-          }
+          const syntaxInvalid = entry.scheme === 'VAT' && !!iso && !validateVat(entry.value, iso).valid;
           await tx.partyIdentifier.create({
             data: {
               clientId: client.id,
               scheme: entry.scheme,
               value: entry.value,
-              validationStatus,
-              validatedAt: validationStatus === 'INVALID' ? new Date() : undefined,
-              validationSource: validationStatus === 'INVALID' ? 'syntax-check' : undefined,
+              validationStatus: null,
+              ...(syntaxInvalid ? syntaxInvalidVerdict(new Date()) : {}),
             },
           });
         }
@@ -444,11 +440,7 @@ export class ClientImportService {
           const result = await this.vatValidationClient.validate(iso, vatIdentifier.value);
           await prisma.partyIdentifier.update({
             where: { id: vatIdentifier.id },
-            data: {
-              validationStatus: result.status,
-              validatedAt: result.checkedAt,
-              validationSource: result.source,
-            },
+            data: vatVerdictData(result),
           });
         } catch (error) {
           logger.error('Post-import VAT validation failed', {

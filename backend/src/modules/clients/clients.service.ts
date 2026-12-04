@@ -47,6 +47,7 @@ import { assertClientCreatable, assertIndividualIdentity } from './client-valida
 import { DUPLICATE_CANDIDATE_SELECT, duplicateCandidateWhere, duplicateIdentityKey } from './duplicate-match';
 import { CONTACTS_INCLUDE, writeClientContacts } from './contacts/client-contacts';
 import { withDerivedContactFields } from './primary-contact';
+import { syntaxInvalidVerdict, vatVerdictData } from './vat-verdict';
 
 /** What every client read returns: identifiers, and contacts in their expected order. */
 const CLIENT_READ_INCLUDE = { partyIdentifiers: true, contacts: CONTACTS_INCLUDE } as const;
@@ -231,7 +232,7 @@ export class ClientsService {
         if (!syntax.valid) {
           await prisma.partyIdentifier.update({
             where: { id: row.id },
-            data: { validationStatus: 'INVALID', validatedAt: new Date(), validationSource: 'syntax-check' },
+            data: syntaxInvalidVerdict(new Date()),
           });
           logger.warn('VAT number failed its own syntax check — treated as unverified (B2C)', {
             category: 'client',
@@ -241,14 +242,7 @@ export class ClientsService {
         }
 
         const result = await this.vatValidationClient.validate(iso, entry.value);
-        await prisma.partyIdentifier.update({
-          where: { id: row.id },
-          data: {
-            validationStatus: result.status,
-            validatedAt: result.checkedAt,
-            validationSource: result.source,
-          },
-        });
+        await prisma.partyIdentifier.update({ where: { id: row.id }, data: vatVerdictData(result) });
         if (result.status !== 'VALID') {
           logger.warn('VAT number not verified', {
             category: 'client',
