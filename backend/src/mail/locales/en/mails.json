@@ -121,7 +121,7 @@
     "body": "This is a test email confirming your mail server configuration works."
   },
   "billingZipExport": {
-    "body": "Your Invoicerr subscription has been blocked for 14 days. Attached is a full export of your company's documents. If you do not act, this data will be permanently deleted."
+    "body": "Your Invoicerr subscription has been blocked for {{days}} days. Attached is a full export of your company's documents. If you do not act, this data will be permanently deleted."
   },
   "reminders": {
     "tier7": {

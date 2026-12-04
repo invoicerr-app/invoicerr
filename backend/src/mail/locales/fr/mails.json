@@ -120,7 +120,7 @@
     "body": "Ceci est un e-mail de test confirmant que la configuration de votre serveur de messagerie fonctionne."
   },
   "billingZipExport": {
-    "body": "L'abonnement Invoicerr de votre société est bloqué depuis 14 jours. Vous trouverez ci-joint un export complet des documents de votre société. Si vous n'agissez pas, ces données seront définitivement supprimées."
+    "body": "L'abonnement Invoicerr de votre société est bloqué depuis {{days}} jours. Vous trouverez ci-joint un export complet des documents de votre société. Si vous n'agissez pas, ces données seront définitivement supprimées."
   },
   "reminders": {
     "tier7": {

@@ -6,6 +6,7 @@ import { ForbiddenException } from '@nestjs/common';
 
 import { isBillingEnabled } from './billing-flag';
 import { getOrCreateCompanySubscription } from './company-subscription.store';
+import { TRIAL_DAYS } from './lifecycle';
 
 /** Stable code clients rely on to mean "in trial; sending is the one thing trial does not allow". */
 export const TRIAL_SEND_BLOCKED = 'TRIAL_SEND_BLOCKED';
@@ -24,7 +25,7 @@ export async function assertCanSend(companyId: string): Promise<void> {
   if (sub.status === 'TRIAL') {
     throw new ForbiddenException({
       message:
-        'This company is still on its 14-day trial — every other action works, but sending a ' +
+        `This company is still on its ${TRIAL_DAYS}-day trial — every other action works, but sending a ` +
         'document (email, PDP/Chorus Pro/KSeF deposit…) requires an active subscription first.',
       code: TRIAL_SEND_BLOCKED,
     });
