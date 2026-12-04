@@ -35,6 +35,7 @@ import {
   readConformitySweepIntervalMs,
   readMaxPollAgeMs,
 } from './conformity-sweep';
+import { DAY_MS } from '@/lib/time';
 import { archiveTerminalAuthorityVerdictIfAny } from '../archive/archive-verdict-on-terminal';
 import { announceAuthorityEvent } from '../queue/document-authority-webhook';
 import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from '../queue/document-webhooks';
@@ -149,7 +150,7 @@ export class ConformitySweepRunner {
           candidate.id,
           candidate.channelProviderId,
           GAVE_UP_STATUS_CODE,
-          `No terminal conformity verdict after ${Math.round(maxPollAgeMs / (24 * 60 * 60 * 1000))} day(s) — giving up.`,
+          `No terminal conformity verdict after ${Math.round(maxPollAgeMs / DAY_MS)} day(s) — giving up.`,
           now,
         );
         // Unconditional on `created` (unlike the SSE/webhook nudges below): this document IS gave-up

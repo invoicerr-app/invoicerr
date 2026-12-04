@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { DAY_MS } from '@/lib/time';
 
 /** A VALID verdict is re-asked after this long; UNAVAILABLE is retried on every edit. */
 const REVALIDATE_AFTER_DAYS = 90;
@@ -7,7 +8,7 @@ function needsRevalidation(row?: { validationStatus: string | null; validatedAt:
   if (!row) return true;
   if (row.validationStatus !== 'VALID') return true;
   if (!row.validatedAt) return true;
-  const ageDays = (Date.now() - row.validatedAt.getTime()) / 86_400_000;
+  const ageDays = (Date.now() - row.validatedAt.getTime()) / DAY_MS;
   return ageDays > REVALIDATE_AFTER_DAYS;
 }
 

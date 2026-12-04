@@ -37,6 +37,7 @@
  * `BankStatementLineStatus.UNMATCHED` schema comment).
  */
 import { utcDayMs } from '../date-params';
+import { DAY_MS } from '@/lib/time';
 
 export type MatchReason = 'reference' | 'date-window';
 
@@ -76,7 +77,6 @@ const DAYS_BEFORE_ISSUE = 30;
 /** How far AFTER an invoice's own `dueDate` a line may still date — covers a genuinely late payer
  *  without stretching the window so wide it starts qualifying unrelated old invoices. */
 const DAYS_AFTER_DUE = 90;
-const MS_PER_DAY = 86_400_000;
 
 function normalize(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -95,9 +95,9 @@ function withinDateWindow(candidate: MatchCandidateInvoice, line: BankLineForMat
   if (!issue && !due) return false; // an honest "cannot judge" — never a guessed window.
 
   const lineDayMs = utcDayMs(line.date);
-  const earliestMs = issue ? utcDayMs(issue) - DAYS_BEFORE_ISSUE * MS_PER_DAY : -Infinity;
+  const earliestMs = issue ? utcDayMs(issue) - DAYS_BEFORE_ISSUE * DAY_MS : -Infinity;
   const anchorForLatest = due ?? issue!;
-  const latestMs = utcDayMs(anchorForLatest) + DAYS_AFTER_DUE * MS_PER_DAY;
+  const latestMs = utcDayMs(anchorForLatest) + DAYS_AFTER_DUE * DAY_MS;
   return lineDayMs >= earliestMs && lineDayMs <= latestMs;
 }
 

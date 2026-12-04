@@ -8,6 +8,7 @@
  * are never added up. The two lists carry each invoice's own currency instead.
  */
 import { fromMinor } from '@/utils/financial';
+import { DAY_MS } from '@/lib/time';
 
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
@@ -100,11 +101,11 @@ function amount(minor: number, currency: string): number {
 }
 
 function daysBetween(fromIso: string, toIso: string): number {
-  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000);
+  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / DAY_MS);
 }
 
 function addDays(iso: string, days: number): string {
-  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOverview {

@@ -7,6 +7,7 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { decideRegistration, registrationDenialMessage } from '@/lib/registration-policy';
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '@/modules/billing/seat-sync';
 import { logger } from '@/logger/logger.service';
+import { DAY_MS } from '@/lib/time';
 import { hashInvitationCode, invitationCodePrefix, invitationCodesMatch } from '@/lib/invitation-code';
 
 @Injectable()
@@ -102,7 +103,7 @@ export class InvitationsService {
         createdById,
         companyId,
         role,
-        expiresAt: expiresInDays ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000) : null,
+        expiresAt: expiresInDays ? new Date(Date.now() + expiresInDays * DAY_MS) : null,
       },
     });
 
