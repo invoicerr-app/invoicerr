@@ -141,8 +141,8 @@ export interface ReminderEmailContent {
  *
  * The day count itself is NOT a manually-built "day(s)" string any more: `{{count}}` is i18next's own
  * CLDR-plural interpolation (`mail/i18n.ts`'s own header on why `{{ }}` is reserved for it), fed
- * `daysOverdue` directly — one `_one`/default pair per tier, same convention every other counted mail
- * in this catalog already uses (`billingWarning.blockedZip.subject_one`/`subject`). The other four
+ * `daysOverdue` directly, one `_one`/`_other` pair per tier, same convention every other counted mail
+ * in this catalog already uses (`billingWarning.blockedZip.subject_one`/`subject_other`). The other four
  * facts (`displayNumber`, `amountOutstanding`, `dueDate`, `companyName`) are plain, PLAIN-TEXT values
  * (this email has no html part — see `ReminderEmailContent`), so they stay OUTSIDE i18next's own
  * interpolation, as literal `{token}`s substituted by hand AFTER translation — the same "manual token
