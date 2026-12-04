@@ -11,7 +11,7 @@
  */
 import { CompanyRole } from '../../../prisma/generated/prisma/client';
 import { mailT } from '@/mail/i18n';
-import { layoutFooterHtml, layoutFooterText } from '@/mail/system-email-templates';
+import { ctaButtonHtml, layoutFooterHtml, layoutFooterText } from '@/mail/system-email-templates';
 import { MailOptions } from '@/mail/types';
 import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
@@ -49,9 +49,9 @@ export function buildChangeEmailMail(params: {
       layoutFooterText(t, appUrl),
     html:
       `<h2>${t('changeEmail.subject')}</h2><p>${t('layout.greeting')}</p><p>${t('changeEmail.htmlIntro')}</p>` +
-      `<div style="text-align: center; margin: 30px 0;"><a href="${url}" style="background: #007bff; ` +
-      'color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; ' +
-      `display: inline-block;">${t('changeEmail.buttonLabel')}</a></div>` +
+      '<div style="text-align: center; margin: 30px 0;">' +
+      ctaButtonHtml(url, t('changeEmail.buttonLabel')) +
+      '</div>' +
       `<p>${t('changeEmail.ignoreNotice')}</p>` +
       layoutFooterHtml(t, appUrl),
   };
