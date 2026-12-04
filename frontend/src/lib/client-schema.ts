@@ -2,6 +2,7 @@ import { z } from "zod"
 import type { TFunction } from "i18next"
 
 import { isValidPostalCode } from "@/lib/postal-code"
+import { identifierFailsPattern } from "@/lib/identifier-rows"
 
 /** The phone number shape every form accepts (client contact, client phone, company phone). */
 export const PHONE_PATTERN = /^[+]?[0-9\s\-()]{8,20}$/
@@ -161,16 +162,7 @@ export function buildClientSchema(
           })
           continue
         }
-        if (!req.pattern || req.scheme === "VAT") continue
-        if (!value || value.trim() === "") continue
-        if (value === originalIdentifierValues.get(req.scheme)) continue
-        let matches = true
-        try {
-          matches = new RegExp(req.pattern).test(value)
-        } catch {
-          matches = true
-        }
-        if (!matches) {
+        if (identifierFailsPattern(req, value, originalIdentifierValues)) {
           ctx.addIssue({
             code: "custom",
             path: ["identifiers", idx, "value"],

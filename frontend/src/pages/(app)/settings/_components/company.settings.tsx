@@ -27,7 +27,12 @@ import {
   withoutPeppolEndpoint,
 } from "@/lib/peppol-endpoint"
 import { isValidPostalCode } from "@/lib/postal-code"
-import { identifiersOnFile, syncIdentifierRows, withoutIdentifierAt } from "@/lib/identifier-rows"
+import {
+  identifierFailsPattern,
+  identifiersOnFile,
+  syncIdentifierRows,
+  withoutIdentifierAt,
+} from "@/lib/identifier-rows"
 import { queryKeys } from "@/lib/query-keys"
 import { Button } from "@/components/ui/button"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -473,21 +478,11 @@ export default function CompanySettings() {
         }
       }
 
-      // A same-origin, best-effort ECHO of the server's own pattern gate — see client-upsert.tsx's
-      // identical loop for the full reasoning (VAT exemption, unchanged-value grandfather clause).
+      // A same-origin, best-effort ECHO of the server's own pattern gate: see identifierFailsPattern
+      // for the full reasoning (VAT exemption, unchanged-value grandfather clause).
       for (const req of requiredIdentifiers) {
-        if (!req.pattern || req.scheme === "VAT") continue
         const val = (values.identifiers || []).find((i) => i.scheme === req.scheme)?.value
-        if (!val || val.trim() === "") continue
-        if (val === originalIdentifierValues.get(req.scheme)) continue
-
-        let matches = true
-        try {
-          matches = new RegExp(req.pattern).test(val)
-        } catch {
-          matches = true
-        }
-        if (!matches) {
+        if (identifierFailsPattern(req, val, originalIdentifierValues)) {
           const idx = (values.identifiers || []).findIndex((i) => i.scheme === req.scheme)
           const message = t(
             "settings.company.form.identifiers.patternMismatch",
