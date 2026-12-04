@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { __resetDefaultLocaleForTests } from '@/modules/documents/rendering/language/default-locale';
+import { SUPPORTED_RENDER_LANGUAGES } from '@/modules/documents/rendering/language/supported-languages';
 
 import { mailT } from './i18n';
 
@@ -88,6 +92,82 @@ describe('mailT — plurals (i18next native, no extra library)', () => {
     expect(t('demo.itemCount', { count: 0 })).toBe('0 article');
     expect(t('demo.itemCount', { count: 1 })).toBe('1 article');
     expect(t('demo.itemCount', { count: 2 })).toBe('2 articles');
+  });
+});
+
+type Catalog = { [key: string]: string | Catalog };
+
+function readCatalog(language: string): Catalog {
+  return JSON.parse(readFileSync(join(__dirname, 'locales', language, 'mails.json'), 'utf-8'));
+}
+
+function flatten(catalog: Catalog, prefix = ''): Map<string, string> {
+  const flat = new Map<string, string>();
+  for (const [key, value] of Object.entries(catalog)) {
+    if (typeof value === 'string') flat.set(prefix + key, value);
+    else for (const [k, v] of flatten(value, `${prefix}${key}.`)) flat.set(k, v);
+  }
+  return flat;
+}
+
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+const ENGLISH = flatten(readCatalog('en'));
+const PLURAL_BASES = [
+  ...new Set(
+    [...ENGLISH.keys()].filter((k) => PLURAL_SUFFIX.test(k)).map((k) => k.replace(PLURAL_SUFFIX, '')),
+  ),
+];
+const TRANSLATED = SUPPORTED_RENDER_LANGUAGES.filter((language) => language !== 'en');
+
+describe('mails catalog: plural keys in the English source', () => {
+  // Weblate's i18next v4 format maps both `key` and `key_one` to the same unit `key`, and reports
+  // every such pair as a duplicated string in each language of the component.
+  it('never keeps an unsuffixed key next to its plural forms', () => {
+    expect(PLURAL_BASES.filter((base) => ENGLISH.has(base))).toEqual([]);
+  });
+
+  it('gives every plural key both its _one and _other forms', () => {
+    for (const base of PLURAL_BASES) {
+      expect(ENGLISH.has(`${base}_one`), `${base}_one`).toBe(true);
+      expect(ENGLISH.has(`${base}_other`), `${base}_other`).toBe(true);
+    }
+  });
+});
+
+describe('mailT: plural mails render the same text as before', () => {
+  it('keeps the English singular and plural copy of the counted mails', () => {
+    const t = mailT('en');
+    expect(t('legalChanged.heading', { count: 1 })).toBe('Updated legal document');
+    expect(t('legalChanged.heading', { count: 2 })).toBe('Updated legal documents');
+    expect(t('billingWarning.blockedZip.subject', { count: 1 })).toBe(
+      'Action needed: your Invoicerr data will be archived in 1 day',
+    );
+    expect(t('billingWarning.blockedZip.subject', { count: 14 })).toBe(
+      'Action needed: your Invoicerr data will be archived in 14 days',
+    );
+    expect(t('billingWarning.deletion.subject', { count: 7 })).toBe(
+      'Final notice: your Invoicerr company will be permanently deleted in 7 days',
+    );
+    expect(t('reminders.tier7.body', { count: 9 })).toContain('and is now 9 days overdue.');
+    expect(t('reminders.tier30.body', { count: 1 })).toContain('and is now 1 day overdue.');
+  });
+
+  it('resolves every English plural key to its own _one and _other text', () => {
+    const t = mailT('en');
+    for (const base of PLURAL_BASES) {
+      expect(t(base, { count: 1 }), base).toBe(ENGLISH.get(`${base}_one`)!.replaceAll('{{count}}', '1'));
+      expect(t(base, { count: 5 }), base).toBe(ENGLISH.get(`${base}_other`)!.replaceAll('{{count}}', '5'));
+    }
+  });
+
+  it.each(TRANSLATED)('keeps the %s plural translations instead of English', (language) => {
+    const own = flatten(readCatalog(language));
+    const t = mailT(language);
+    for (const base of PLURAL_BASES) {
+      const plural = own.get(`${base}_other`) ?? own.get(base);
+      if (plural === undefined) continue;
+      expect(t(base, { count: 5 }), `${language} ${base}`).toBe(plural.replaceAll('{{count}}', '5'));
+    }
   });
 });
 
