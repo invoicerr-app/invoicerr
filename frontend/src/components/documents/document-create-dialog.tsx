@@ -21,6 +21,7 @@ import type {
   DocumentInstance,
   DocumentTypeDescriptor,
 } from "@/components/documents/types"
+import { findClientReferenceField } from "@/components/documents/types"
 import { useDocumentForm, type LineTotalWarning } from "@/components/documents/use-document-form"
 import { Button } from "@/components/ui/button"
 import { LtrValue } from "@/components/ui/ltr-value"
@@ -161,9 +162,7 @@ function DocumentLivePreview({ descriptor }: { descriptor: DocumentTypeDescripto
   // Scoped to this component so a keystroke re-renders the preview, never the whole dialog.
   const values = useWatch() as Record<string, unknown>
 
-  const clientField = descriptor.fields.find(
-    (field) => field.kind === "reference" && field.entity === "client" && !field.entities,
-  )
+  const clientField = findClientReferenceField(descriptor)
   const clientId = clientField ? (values[clientField.key] as string | undefined) : undefined
   const { data: resolvedClient } = useReferenceResolve(
     clientField ? "client" : undefined,
@@ -271,9 +270,7 @@ export function DocumentCreateDialog({
   const currencyField = effectiveDescriptor.fields.find(
     (field) => field.kind === "select" && field.key === "currency",
   )
-  const invoiceClientField = effectiveDescriptor.fields.find(
-    (field) => field.kind === "reference" && field.entity === "client" && !field.entities,
-  )
+  const invoiceClientField = findClientReferenceField(effectiveDescriptor)
   // Watches the WHOLE form (never a conditional `name` filter, which would call this hook a
   // different number of times depending on whether `invoiceClientField` exists), same pattern
   // RecapStep below already uses for the identical reason.
