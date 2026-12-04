@@ -8,7 +8,7 @@
  */
 import prisma from '@/prisma/prisma.service';
 
-import { MAX_FAILED_ATTEMPTS } from '@/lib/otp';
+import { MAX_FAILED_ATTEMPTS, OtpChallengeStore } from '@/lib/otp';
 
 /** 10 minutes — the product's own pre-existing window (unchanged from the removed in-memory
  *  implementation); deliberately NOT `documents/signatures/otp.ts#OTP_WINDOW_MS` (5 minutes), which is
@@ -163,3 +163,12 @@ export async function recordDangerOtpFailedAttempt(companyId: string): Promise<{
 export async function clearDangerOtp(companyId: string): Promise<void> {
   await prisma.dangerOtp.deleteMany({ where: { companyId } });
 }
+
+/** This company's own challenge (never a different one - see `DangerOtp.companyId`'s own uniqueness),
+ *  as `lib/otp.ts#verifyAndConsumeOtp` reads, burns and consumes it. The one store both the danger
+ *  zone (`danger.service.ts`) and ownership transfer (`danger-otp-check.ts`) verify against. */
+export const DANGER_OTP_STORE: OtpChallengeStore = {
+  find: findDangerOtp,
+  recordFailure: recordDangerOtpFailedAttempt,
+  clear: clearDangerOtp,
+};
