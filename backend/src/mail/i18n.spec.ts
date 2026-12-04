@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { __resetDefaultLocaleForTests } from '@/modules/documents/rendering/language/default-locale';
@@ -119,11 +119,16 @@ const PLURAL_BASES = [
 ];
 const TRANSLATED = SUPPORTED_RENDER_LANGUAGES.filter((language) => language !== 'en');
 
-describe('mails catalog: plural keys in the English source', () => {
+const CATALOG_LANGUAGES = readdirSync(join(__dirname, 'locales'));
+
+describe('mails catalog: plural keys', () => {
   // Weblate's i18next v4 format maps both `key` and `key_one` to the same unit `key`, and reports
   // every such pair as a duplicated string in each language of the component.
-  it('never keeps an unsuffixed key next to its plural forms', () => {
-    expect(PLURAL_BASES.filter((base) => ENGLISH.has(base))).toEqual([]);
+  it.each(CATALOG_LANGUAGES)('never keeps an unsuffixed key next to its plural forms in %s', (language) => {
+    const catalog = flatten(readCatalog(language));
+    const suffixed = [...catalog.keys()].filter((k) => PLURAL_SUFFIX.test(k));
+    const bases = suffixed.map((k) => k.replace(PLURAL_SUFFIX, ''));
+    expect(bases.filter((base) => catalog.has(base))).toEqual([]);
   });
 
   it('gives every plural key both its _one and _other forms', () => {
@@ -160,13 +165,19 @@ describe('mailT: plural mails render the same text as before', () => {
     }
   });
 
+  // Every plural category of the language (Polish few and many, French many) must resolve in the
+  // language itself: a missing category falls back to English, not to the language's own _other.
   it.each(TRANSLATED)('keeps the %s plural translations instead of English', (language) => {
     const own = flatten(readCatalog(language));
     const t = mailT(language);
     for (const base of PLURAL_BASES) {
-      const plural = own.get(`${base}_other`) ?? own.get(base);
+      const plural = own.get(`${base}_other`);
       if (plural === undefined) continue;
-      expect(t(base, { count: 5 }), `${language} ${base}`).toBe(plural.replaceAll('{{count}}', '5'));
+      for (const count of [2, 5, 22, 1_000_000]) {
+        expect(t(base, { count }), `${language} ${base} ${count}`).toBe(
+          plural.replaceAll('{{count}}', String(count)),
+        );
+      }
     }
   });
 });
