@@ -6,7 +6,7 @@ import { resolveCompanyCurrency } from '@/modules/company/resolve-company-curren
 import prisma from '@/prisma/prisma.service';
 
 import { computeGeneratedInvoiceLines, TimeEntryForBilling } from './generate-invoice-lines';
-import { minorToRate, patchRateMinor, rateToMinor } from './hourly-rate';
+import { effectiveRateMinor, minorToRate, patchRateMinor, rateToMinor } from './hourly-rate';
 
 export interface CreateTimeEntryDto {
   projectId: string;
@@ -67,7 +67,7 @@ type RawTimeEntry = TimeEntry & {
 function withRate(entry: RawTimeEntry, currency: string): TimeEntryWithRate {
   const { hourlyRateMinor, project, ...rest } = entry;
   const { hourlyRateMinor: projectHourlyRateMinor, ...projectSummary } = project;
-  const effectiveMinor = hourlyRateMinor ?? projectHourlyRateMinor;
+  const effectiveMinor = effectiveRateMinor(hourlyRateMinor, projectHourlyRateMinor);
   return {
     ...rest,
     hourlyRate: minorToRate(hourlyRateMinor, currency),

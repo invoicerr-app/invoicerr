@@ -96,9 +96,8 @@ export function buildSystemEmailDefault(
         `border-radius: 8px; margin: 20px 0;">  <strong>${t('signatureRequest.documentLabel')}</strong> ` +
         `{signatureNumber}<br>  <strong>${t('signatureRequest.signatureIdLabel')}</strong> {signatureId}</div>` +
         `<p>${t('signatureRequest.clickBelow')}</p><div style="text-align: center; margin: 30px 0;">  ` +
-        `<a href="{signatureUrl}" style="background: #007bff; color: white; padding: 12px 24px; ` +
-        `text-decoration: none; border-radius: 6px; display: inline-block;">` +
-        `${t('signatureRequest.buttonLabel')}</a></div>` +
+        ctaButtonHtml('{signatureUrl}', t('signatureRequest.buttonLabel')) +
+        '</div>' +
         `<p>${t('signatureRequest.contactHtml')}</p><p>${t('layout.signOffHtml')}</p><hr>` +
         `<p style="font-size: 12px; color: #666;">${sentFrom}</p>`,
     };
@@ -227,6 +226,15 @@ export function layoutFooterHtml(t: ReturnType<typeof mailT>, appUrl: string): s
   );
 }
 
+/** The blue call-to-action link every system mail uses; each caller keeps its own wrapper around it.
+ *  `href` and `label` go in as given (a template may pass a `{placeholder}` href). */
+export function ctaButtonHtml(href: string, label: string): string {
+  return (
+    `<a href="${href}" style="background: #007bff; color: white; padding: 12px 24px; ` +
+    `text-decoration: none; border-radius: 6px; display: inline-block;">${label}</a>`
+  );
+}
+
 /**
  * The two hosted-billing OWNER warning emails (`billing-lifecycle-sweep-runner.ts`'s own J-7/J-1
  * milestones, `lifecycle.ts#computeDueBillingWarnings`) — sent through this INSTANCE's own mail
@@ -279,8 +287,7 @@ export function buildBlockedZipWarningEmail(params: BillingWarningEmailParams): 
     html:
       `<h2>${t('billingWarning.blockedZip.heading')}</h2>` +
       `<p>${t('layout.greeting')}</p><p>${t('billingWarning.blockedZip.introHtml', { count })}</p>` +
-      `<p><a href="${settingsUrl}" style="background: #007bff; color: white; padding: 12px 24px; ` +
-      `text-decoration: none; border-radius: 6px; display: inline-block;">${t('billingWarning.ctaLabel')}</a></p>` +
+      `<p>${ctaButtonHtml(settingsUrl, t('billingWarning.ctaLabel'))}</p>` +
       layoutFooterHtml(t, appUrl),
   };
 }
@@ -392,8 +399,7 @@ export function buildLegalDocumentChangedEmail(params: LegalDocumentChangedEmail
   const acceptText = requiresAcceptance ? `\n${t('legalChanged.acceptNotice')}\n${acceptUrl}\n` : '';
   const acceptHtml = requiresAcceptance
     ? `<p>${t('legalChanged.acceptNotice')}</p>` +
-      `<p><a href="${acceptUrl}" style="background: #007bff; color: white; padding: 12px 24px; ` +
-      `text-decoration: none; border-radius: 6px; display: inline-block;">${t('legalChanged.acceptButton')}</a></p>`
+      `<p>${ctaButtonHtml(acceptUrl, t('legalChanged.acceptButton'))}</p>`
     : '';
 
   return {
@@ -480,8 +486,7 @@ export function buildOwnershipTransferRequestEmail(params: {
       `<h2>${t('ownershipTransfer.request.heading')}</h2>` +
       `<p>${t('layout.greeting')}</p><p>${htmlIntro}</p>` +
       `<p>${t('ownershipTransfer.request.expiryNotice')}</p>` +
-      `<p><a href="${url}" style="background: #007bff; color: white; padding: 12px 24px; ` +
-      `text-decoration: none; border-radius: 6px; display: inline-block;">${t('ownershipTransfer.request.buttonLabel')}</a></p>` +
+      `<p>${ctaButtonHtml(url, t('ownershipTransfer.request.buttonLabel'))}</p>` +
       `<p>${t('ownershipTransfer.request.ignoreNotice')}</p>` +
       layoutFooterHtml(t, appUrl),
   };

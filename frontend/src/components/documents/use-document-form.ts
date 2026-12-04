@@ -11,7 +11,7 @@ import {
   isRowOrDetailAction,
   RECORD_PAYMENT_ACTION_ID,
 } from "@/components/documents/action-presentation"
-import { isActionAvailable } from "@/components/documents/types"
+import { findClientReferenceField, isActionAvailable } from "@/components/documents/types"
 import { useDueDateDefault } from "@/components/documents/use-due-date-default"
 import { useDocumentActionRunner } from "@/components/documents/use-document-action-runner"
 import { useSelectAllRowsOfSource } from "@/components/documents/use-select-all-rows-of-source"
@@ -123,9 +123,7 @@ export function useDocumentForm({
   // first, which is exactly the ordering this avoids. Seeded from `initialData` so an EXISTING
   // government-client document already shows its B2G field(s) on the first paint, not only after the
   // user re-touches the client field.
-  const clientFieldKey = descriptor.fields.find(
-    (field) => field.kind === "reference" && field.entity === "client" && !field.entities,
-  )?.key
+  const clientFieldKey = findClientReferenceField(descriptor)?.key
   const [watchedClientId, setWatchedClientId] = useState<string | undefined>(() => {
     if (!clientFieldKey) return undefined
     const raw = (initialData as Record<string, unknown> | undefined)?.[clientFieldKey]

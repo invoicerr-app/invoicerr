@@ -9,6 +9,7 @@ import { ALL_CHANNEL_POLICY_FILES } from '@/modules/documents/transports/channel
 import { ALL_MENTIONS_FILES } from '@/modules/documents/mentions/data/all';
 import { CountryMentionsFile, TemporalValue } from '@/modules/documents/mentions/schema';
 import { byCodeUnit } from '@/lib/compare';
+import { DAY_MS } from '@/lib/time';
 
 /**
  * The six CŒUR mechanisms a country needs to be "complete" — a business decision, NOT something
@@ -231,7 +232,7 @@ export function computeMentionWindowAlerts(
         (latest, entry) => (entry.validTo > latest ? entry.validTo : latest),
         boundedEntries[0].validTo,
       );
-      const daysRemaining = Math.floor((new Date(horizon).getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
+      const daysRemaining = Math.floor((new Date(horizon).getTime() - now.getTime()) / DAY_MS);
       if (daysRemaining <= MENTION_WINDOW_ALERT_THRESHOLD_DAYS) {
         alerts.push({
           countryCode: file.countryCode.toUpperCase(),

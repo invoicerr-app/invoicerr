@@ -41,6 +41,7 @@
  */
 import type { CompanySubscriptionStatus } from '../../../prisma/generated/prisma/client';
 import { isPaidPeriodStillRunning } from './paid-period-grace';
+import { addDays, DAY_MS } from '@/lib/time';
 
 export interface CompanySubscriptionLifecycleFacts {
   status: CompanySubscriptionStatus;
@@ -64,15 +65,12 @@ export const BLOCKED_DAYS = 14;
 export const MIN_RETRIEVAL_DAYS = 30;
 export const PAID_ZIP_GRACE_DAYS = 180;
 
-export const DAY_MS = 24 * 60 * 60 * 1000;
+/** Re-exported so this module's own callers keep one import for the lifecycle's calendar. */
+export { addDays, DAY_MS };
 
 /** `blocked` and `zipped` are the read-only suspension: every write is refused. */
 export function isSuspended(status: CompanySubscriptionStatus): boolean {
   return status === 'BLOCKED' || status === 'ZIPPED';
-}
-
-export function addDays(date: Date, days: number): Date {
-  return new Date(date.getTime() + days * DAY_MS);
 }
 
 export type LifecycleAction =

@@ -29,3 +29,13 @@ export function patchRateMinor(
 export function minorToRate(minor: number | null, currency: string): number | null {
   return minor !== null ? fromMinor(minor, currency) : null;
 }
+
+/** The rate an entry is actually billed at: its own override, else its project's default, else
+ *  `null` (no rate set yet). Shared by the list view's `effectiveHourlyRate` and invoice generation so
+ *  the preview always matches the billed line. */
+export function effectiveRateMinor(
+  entryMinor: number | null | undefined,
+  projectMinor: number | null | undefined,
+): number | null {
+  return entryMinor ?? projectMinor ?? null;
+}

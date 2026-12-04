@@ -7,6 +7,8 @@ import { PrismaService } from '@/prisma/prisma.service';
 import { decideRegistration, registrationDenialMessage } from '@/lib/registration-policy';
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '@/modules/billing/seat-sync';
 import { logger } from '@/logger/logger.service';
+import { DAY_MS } from '@/lib/time';
+import { consumeInvitationInTx } from './consume-invitation';
 import { hashInvitationCode, invitationCodePrefix, invitationCodesMatch } from '@/lib/invitation-code';
 
 @Injectable()
@@ -49,7 +51,7 @@ export class InvitationsService {
     // This parameter crosses the HTTP boundary: `@Query()` hands a repeated key over as an array,
     // and the value is digested below. Only a non-empty string is a code; anything else is none.
     const code = typeof invitationCode === 'string' && invitationCode.length > 0 ? invitationCode : undefined;
-    const isFirstUser = (await this.prisma.user.count()) === 0;
+    const isFirstUser = await this.isFirstUser();
 
     let invitation:
       | { found: true; usedAt: Date | null; expiresAt: Date | null }
@@ -102,7 +104,7 @@ export class InvitationsService {
         createdById,
         companyId,
         role,
-        expiresAt: expiresInDays ? new Date(Date.now() + expiresInDays * 24 * 60 * 60 * 1000) : null,
+        expiresAt: expiresInDays ? new Date(Date.now() + expiresInDays * DAY_MS) : null,
       },
     });
 
@@ -152,36 +154,14 @@ export class InvitationsService {
       throw new BadRequestException(registrationDenialMessage('expired_code'));
     }
 
-    // Marking the code used and attaching the caller to the company/role it was issued for happen in
-    // the SAME transaction as the seat reservation — a `NoFreeSeatError` (thrown before either write
-    // runs, see `withSeatReservation`'s own header) rolls the invitation's own `usedAt` back too, so a
-    // refused code stays valid to retry once a seat frees up rather than being burned for nothing.
-    //
-    // `updateMany` guarded on `usedAt: null`, never a plain `update` — the `usedAt` check just above
-    // this block is OUTSIDE the transaction, so two concurrent requests for the SAME still-unused code
-    // (two tabs opening one invitation link at once) would otherwise both pass it and both write,
-    // minting two `UserCompany` rows for one nominative invitation. `withSeatReservation`'s own row
-    // lock only serializes concurrent reservations for the SAME company when billing is enabled (see
-    // that function's own header); self-hosted mode — the default — runs with no lock at all, so this
-    // guarded `WHERE usedAt IS NULL` is what actually makes consumption atomic in every mode. Mirrors
-    // the identical fix in `lib/auth.ts#markInvitationAsUsed`.
+    // Consumption, its seat-reservation rollback and its concurrency guard are
+    // `consumeInvitationInTx`'s (see its header), shared with `lib/auth.ts#markInvitationAsUsed`.
     let updatedInvitation: InvitationCode;
     try {
       updatedInvitation = await withSeatReservation(invitation.companyId, userId, async (tx) => {
-        const { count } = await tx.invitationCode.updateMany({
-          where: { id: invitation.id, usedAt: null },
-          data: { usedAt: new Date(), usedById: userId },
-        });
-        if (count === 0) {
+        if (!(await consumeInvitationInTx(tx, invitation, userId))) {
           throw new BadRequestException(registrationDenialMessage('already_used_code'));
         }
-        // Upsert (not a plain create): re-using an invitation link for a user who somehow already
-        // belongs to the company is a no-op, never a unique-constraint failure.
-        await tx.userCompany.upsert({
-          where: { userId_companyId: { userId, companyId: invitation.companyId } },
-          create: { userId, companyId: invitation.companyId, role: invitation.role },
-          update: {},
-        });
         return tx.invitationCode.findUniqueOrThrow({ where: { id: invitation.id } });
       });
     } catch (error) {

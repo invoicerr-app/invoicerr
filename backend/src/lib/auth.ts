@@ -42,6 +42,7 @@ import {
   sendChangeEmailMail,
 } from '../modules/auth-extended/account-lifecycle';
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '../modules/billing/seat-sync';
+import { consumeInvitationInTx } from '../modules/invitations/consume-invitation';
 import { MailService } from '../mail/mail.service';
 import { servedOverHttps } from './app-url-scheme';
 import { deleteOrphanedUserAfterSeatRefusal, isNoFreeSeatRefusal } from './seat-refusal-cleanup';
@@ -157,35 +158,12 @@ const markInvitationAsUsed = async (email: string, userId: string) => {
       // stack trace the moment this throws.
       if (!invitation) throw new Error('Pending invitation code not found');
 
-      // Marking the code used and attaching the new user to the company/role it was issued for happen
-      // in the SAME transaction as the seat reservation — a `NoFreeSeatError` (thrown before either
-      // write runs, see `withSeatReservation`'s own header) rolls the invitation's own `usedAt` back
-      // too, so a refused code stays valid to retry once a seat frees up rather than being burned for
-      // nothing. Upsert (not a plain create): re-using an invitation link for a user who somehow
-      // already belongs to that company stays the harmless no-op it always was (no capacity check, no
-      // desk reassignment either — see that same header).
-      //
-      // `updateMany` guarded on `usedAt: null`, never a plain `update` — the earlier `findUnique`
-      // above already read `usedAt: null`, but that read is OUTSIDE this transaction, so two concurrent
-      // sign-ups for the same still-unused code (or a concurrent `useInvitation` accepting the same
-      // link) would otherwise both pass the check and both write, minting two `UserCompany` rows for
-      // one nominative invitation. `withSeatReservation`'s own row lock only serializes concurrent
-      // reservations for the SAME company when billing is enabled (see that function's own header) —
-      // self-hosted mode runs with no lock at all, so the guarded `WHERE usedAt IS NULL` here is what
-      // actually makes consumption atomic in every mode, not merely a belt-and-suspenders check.
+      // Consumption, its seat-reservation rollback and its concurrency guard are
+      // `consumeInvitationInTx`'s (see its header), shared with `InvitationsService.useInvitation`.
       await withSeatReservation(invitation.companyId, userId, async (tx) => {
-        const { count } = await tx.invitationCode.updateMany({
-          where: { id: invitation.id, usedAt: null },
-          data: { usedAt: new Date(), usedById: userId },
-        });
-        if (count === 0) {
+        if (!(await consumeInvitationInTx(tx, invitation, userId))) {
           throw new Error('Pending invitation code has already been used');
         }
-        return tx.userCompany.upsert({
-          where: { userId_companyId: { userId, companyId: invitation.companyId } },
-          create: { userId, companyId: invitation.companyId, role: invitation.role },
-          update: {},
-        });
       });
     } catch (error) {
       await pendingSignupStore.deletePendingInvitationCode(email);

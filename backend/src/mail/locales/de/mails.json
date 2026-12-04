@@ -120,7 +120,7 @@
     "body": "Dies ist eine Test-E-Mail zur Bestätigung, dass die Konfiguration Ihres Mailservers funktioniert."
   },
   "billingZipExport": {
-    "body": "Das Invoicerr-Abonnement Ihres Unternehmens ist seit 14 Tagen blockiert. Im Anhang finden Sie einen vollständigen Export der Dokumente Ihres Unternehmens. Wenn Sie nicht handeln, werden diese Daten endgültig gelöscht."
+    "body": "Das Invoicerr-Abonnement Ihres Unternehmens ist seit {{days}} Tagen blockiert. Im Anhang finden Sie einen vollständigen Export der Dokumente Ihres Unternehmens. Wenn Sie nicht handeln, werden diese Daten endgültig gelöscht."
   },
   "reminders": {
     "tier7": {

@@ -120,7 +120,7 @@
     "body": "To jest wiadomość testowa potwierdzająca, że konfiguracja Twojego serwera pocztowego działa poprawnie."
   },
   "billingZipExport": {
-    "body": "Subskrypcja Invoicerr Twojej firmy jest zablokowana od 14 dni. W załączniku znajdziesz pełny eksport dokumentów Twojej firmy. Jeśli nie podejmiesz działania, te dane zostaną trwale usunięte."
+    "body": "Subskrypcja Invoicerr Twojej firmy jest zablokowana od {{days}} dni. W załączniku znajdziesz pełny eksport dokumentów Twojej firmy. Jeśli nie podejmiesz działania, te dane zostaną trwale usunięte."
   },
   "reminders": {
     "tier7": {

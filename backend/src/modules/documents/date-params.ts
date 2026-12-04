@@ -5,6 +5,8 @@
  * are part of each endpoint's API contract; only the shape check and the day conversion are shared.
  */
 
+import { DAY_MS } from '@/lib/time';
+
 /** `YYYY-MM-DD`, nothing looser: these params name a CALENDAR DAY, never an instant. */
 export const DATE_PARAM_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -40,7 +42,7 @@ export function wholeUtcDaysSince(dueIso: string | null | undefined, asOf: Date)
   if (!dueIso) return null;
   const due = new Date(dueIso);
   if (Number.isNaN(due.getTime())) return null;
-  return Math.floor((utcDayMs(asOf) - utcDayMs(due)) / 86_400_000);
+  return Math.floor((utcDayMs(asOf) - utcDayMs(due)) / DAY_MS);
 }
 
 /** Whether `dateValue` (whatever a document's date field currently holds, normally an ISO string,

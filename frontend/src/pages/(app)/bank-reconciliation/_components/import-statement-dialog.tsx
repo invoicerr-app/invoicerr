@@ -246,8 +246,9 @@ function buildOfxPreview(text: string, currency: string): PreviewResult {
   return { lines, errorCount, totalMinor: lines.reduce((sum, line) => sum + (line.amountMinor ?? 0), 0) }
 }
 
-const DATE_FORMATS = ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"] as const
-const DECIMAL_SEPARATORS = [".", ","] as const
+// Tied to the shared types: a value the backend does not accept fails the typecheck here.
+const DATE_FORMATS = ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"] as const satisfies readonly CsvDateFormat[]
+const DECIMAL_SEPARATORS = [".", ","] as const satisfies readonly CsvDecimalSeparator[]
 const NO_REFERENCE_COLUMN = "__none__"
 
 interface ImportFormValues {

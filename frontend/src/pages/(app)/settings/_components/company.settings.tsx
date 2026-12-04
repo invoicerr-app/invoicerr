@@ -27,7 +27,12 @@ import {
   withoutPeppolEndpoint,
 } from "@/lib/peppol-endpoint"
 import { isValidPostalCode } from "@/lib/postal-code"
-import { identifiersOnFile, syncIdentifierRows, withoutIdentifierAt } from "@/lib/identifier-rows"
+import {
+  identifierFailsPattern,
+  identifiersOnFile,
+  syncIdentifierRows,
+  withoutIdentifierAt,
+} from "@/lib/identifier-rows"
 import { queryKeys } from "@/lib/query-keys"
 import { Button } from "@/components/ui/button"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
@@ -89,6 +94,27 @@ const USE_DEFAULT_REVENUE_BASIS = "__default_basis__"
 const USE_DEFAULT_REVENUE_PERIOD = "__default_period__"
 const UNDECLARED_PROFILE_VALUE = "__undeclared__"
 
+const ALLOWED_DATE_FORMATS = [
+  "dd/MM/yyyy",
+  "MM/dd/yyyy",
+  "yyyy/MM/dd",
+  "dd.MM.yyyy",
+  "dd-MM-yyyy",
+  "yyyy-MM-dd",
+  "EEEE, dd MMM yyyy",
+]
+
+// One list drives both the schema check and the select options. The i18n keys stay literal so the
+// i18n check still sees them.
+const INVOICE_PDF_FORMATS = [
+  { value: "pdf", labelKey: "settings.company.form.invoicePDFFormat.options.pdf" },
+  { value: "facturx", labelKey: "settings.company.form.invoicePDFFormat.options.facturx" },
+  { value: "zugferd", labelKey: "settings.company.form.invoicePDFFormat.options.zugferd" },
+  { value: "xrechnung", labelKey: "settings.company.form.invoicePDFFormat.options.xrechnung" },
+  { value: "ubl", labelKey: "settings.company.form.invoicePDFFormat.options.ubl" },
+  { value: "cii", labelKey: "settings.company.form.invoicePDFFormat.options.cii" },
+]
+
 function rebaseDefaults<T extends FieldValues>(
   form: UseFormReturn<T>,
   defaults: DefaultValues<T>,
@@ -101,16 +127,6 @@ function rebaseDefaults<T extends FieldValues>(
 
 export default function CompanySettings() {
   const { t, i18n } = useTranslation()
-
-  const ALLOWED_DATE_FORMATS = [
-    "dd/MM/yyyy",
-    "MM/dd/yyyy",
-    "yyyy/MM/dd",
-    "dd.MM.yyyy",
-    "dd-MM-yyyy",
-    "yyyy-MM-dd",
-    "EEEE, dd MMM yyyy",
-  ]
 
   const companySchema = z.object({
     name: z
@@ -164,8 +180,7 @@ export default function CompanySettings() {
         return /^[A-Za-z]{2}[0-9]{2}[A-Za-z0-9]{1,30}$/.test(val.replace(/\s+/g, ""))
       }, t("settings.company.form.iban.errors.format")),
     invoicePDFFormat: z.string().refine((val) => {
-      const validFormats = ["pdf", "facturx", "zugferd", "xrechnung", "ubl", "cii"]
-      return validFormats.includes(val.toLowerCase())
+      return INVOICE_PDF_FORMATS.some((format) => format.value === val.toLowerCase())
     }, t("settings.company.form.invoicePDFFormat.errors.format")),
     dateFormat: z
       .string()
@@ -473,21 +488,11 @@ export default function CompanySettings() {
         }
       }
 
-      // A same-origin, best-effort ECHO of the server's own pattern gate — see client-upsert.tsx's
-      // identical loop for the full reasoning (VAT exemption, unchanged-value grandfather clause).
+      // A same-origin, best-effort ECHO of the server's own pattern gate: see identifierFailsPattern
+      // for the full reasoning (VAT exemption, unchanged-value grandfather clause).
       for (const req of requiredIdentifiers) {
-        if (!req.pattern || req.scheme === "VAT") continue
         const val = (values.identifiers || []).find((i) => i.scheme === req.scheme)?.value
-        if (!val || val.trim() === "") continue
-        if (val === originalIdentifierValues.get(req.scheme)) continue
-
-        let matches = true
-        try {
-          matches = new RegExp(req.pattern).test(val)
-        } catch {
-          matches = true
-        }
-        if (!matches) {
+        if (identifierFailsPattern(req, val, originalIdentifierValues)) {
           const idx = (values.identifiers || []).findIndex((i) => i.scheme === req.scheme)
           const message = t(
             "settings.company.form.identifiers.patternMismatch",
@@ -1159,24 +1164,11 @@ export default function CompanySettings() {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent data-cy="company-pdfformat-options">
-                      <SelectItem value="pdf" data-cy="company-pdfformat-option-pdf">
-                        {t("settings.company.form.invoicePDFFormat.options.pdf")}
-                      </SelectItem>
-                      <SelectItem value="facturx" data-cy="company-pdfformat-option-facturx">
-                        {t("settings.company.form.invoicePDFFormat.options.facturx")}
-                      </SelectItem>
-                      <SelectItem value="zugferd" data-cy="company-pdfformat-option-zugferd">
-                        {t("settings.company.form.invoicePDFFormat.options.zugferd")}
-                      </SelectItem>
-                      <SelectItem value="xrechnung" data-cy="company-pdfformat-option-xrechnung">
-                        {t("settings.company.form.invoicePDFFormat.options.xrechnung")}
-                      </SelectItem>
-                      <SelectItem value="ubl" data-cy="company-pdfformat-option-ubl">
-                        {t("settings.company.form.invoicePDFFormat.options.ubl")}
-                      </SelectItem>
-                      <SelectItem value="cii" data-cy="company-pdfformat-option-cii">
-                        {t("settings.company.form.invoicePDFFormat.options.cii")}
-                      </SelectItem>
+                      {INVOICE_PDF_FORMATS.map(({ value, labelKey }) => (
+                        <SelectItem key={value} value={value} data-cy={`company-pdfformat-option-${value}`}>
+                          {t(labelKey)}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                   <FormMessage />

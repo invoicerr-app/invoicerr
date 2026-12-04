@@ -20,21 +20,11 @@ import {
 import { BillingExportService, exportZipAttachment } from '@/modules/billing/export-zip.service';
 import { deleteCompanyPermanentlyNow } from '@/modules/billing/deletion';
 import {
-  clearDangerOtp,
   DANGER_OTP_LOCKOUT_HOURS,
+  DANGER_OTP_STORE,
   DANGER_OTP_WINDOW_MINUTES,
-  findDangerOtp,
   mintDangerOtp,
-  recordDangerOtpFailedAttempt,
 } from './danger-otp.persistence';
-
-/** This company's own challenge (never a different one - see `DangerOtp.companyId`'s own uniqueness),
- *  as `lib/otp.ts#verifyAndConsumeOtp` reads, burns and consumes it. */
-const DANGER_OTP_STORE = {
-  find: findDangerOtp,
-  recordFailure: recordDangerOtpFailedAttempt,
-  clear: clearDangerOtp,
-};
 
 /** The one code a caller can rely on to mean "this company still has documents under legal
  *  retention" — mirrors `billing/write-gate.ts#COMPANY_BLOCKED`'s own "a named code, not just a

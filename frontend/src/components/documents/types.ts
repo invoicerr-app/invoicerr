@@ -139,6 +139,15 @@ export function isMultiTargetReference(field: DocumentFieldDescriptor): boolean 
   return !!field.entities?.length
 }
 
+/** The document's single-target client reference field, the one that drives client-aware behaviour. */
+export function findClientReferenceField(
+  descriptor: Pick<DocumentTypeDescriptor, "fields">,
+): DocumentFieldDescriptor | undefined {
+  return descriptor.fields.find(
+    (field) => field.kind === "reference" && field.entity === "client" && !field.entities,
+  )
+}
+
 export interface DocumentActionDescriptor {
   id: string
   label: string

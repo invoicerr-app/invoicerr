@@ -5,21 +5,13 @@
  * than minting a second, parallel OTP scheme for one more destructive-ish action.
  *
  * The check itself is `lib/otp.ts#verifyAndConsumeOtp`, the very same helper `danger.service.ts` calls
- * for its own confirm endpoints, fed the very same persistence functions - so the two can never
+ * for its own confirm endpoints, fed the very same `DANGER_OTP_STORE` - so the two can never
  * disagree on what counts as a valid, live code. The one difference kept here is the `?? ''` guard on
  * `submittedOtp`, which this entry point has always had and `danger.service.ts` never did.
  */
 import { verifyAndConsumeOtp } from '@/lib/otp';
-import {
-  clearDangerOtp,
-  findDangerOtp,
-  recordDangerOtpFailedAttempt,
-} from '@/modules/danger/danger-otp.persistence';
+import { DANGER_OTP_STORE } from '@/modules/danger/danger-otp.persistence';
 
 export async function verifyAndConsumeDangerOtp(companyId: string, submittedOtp: string): Promise<void> {
-  await verifyAndConsumeOtp(
-    { find: findDangerOtp, recordFailure: recordDangerOtpFailedAttempt, clear: clearDangerOtp },
-    companyId,
-    submittedOtp ?? '',
-  );
+  await verifyAndConsumeOtp(DANGER_OTP_STORE, companyId, submittedOtp ?? '');
 }

@@ -41,6 +41,7 @@
  * it had simply not run that tick.
  */
 import { readIntEnv } from '@/utils/read-int-env';
+import { DAY_MS } from '@/lib/time';
 
 /** How many rows ONE company's own batch deletes AT MOST, per sweep pass — never the whole backlog in
  *  one statement (locks and bloats the table, see this file's own header) and never so small that a
@@ -98,5 +99,5 @@ export function isLogPurgeEnabled(retentionDays: number): boolean {
  *  same reason every other sweep's own `runSweep(now: Date = new Date())` takes one: a test drives a
  *  deterministic clock instead of racing the real one. */
 export function computeLogPurgeCutoff(now: Date, retentionDays: number): Date {
-  return new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000);
+  return new Date(now.getTime() - retentionDays * DAY_MS);
 }

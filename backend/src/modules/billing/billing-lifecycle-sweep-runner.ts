@@ -12,7 +12,7 @@ import {
   ExportZipTooLargeError,
   exportZipAttachment,
 } from './export-zip.service';
-import { computeDueBillingWarnings, computeLifecycleTransition } from './lifecycle';
+import { BLOCKED_DAYS, computeDueBillingWarnings, computeLifecycleTransition } from './lifecycle';
 import { listAdvanceableCompanySubscriptions } from './company-subscription.store';
 import { deleteCompanyPermanently } from './deletion';
 import { MailService } from '@/mail/mail.service';
@@ -180,7 +180,7 @@ export class BillingLifecycleSweepRunner {
       await this.mailService.sendForCompany(companyId, {
         to: owner.email,
         subject: t('dataExport.subject'),
-        text: t('billingZipExport.body'),
+        text: t('billingZipExport.body', { days: BLOCKED_DAYS }),
         attachments: [exportZipAttachment(zip)],
       });
       return true;

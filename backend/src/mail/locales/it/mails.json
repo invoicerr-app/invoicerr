@@ -120,7 +120,7 @@
     "body": "Questa è un'email di prova che conferma il corretto funzionamento della configurazione del tuo server di posta."
   },
   "billingZipExport": {
-    "body": "L'abbonamento Invoicerr della tua azienda è bloccato da 14 giorni. In allegato trovi un'esportazione completa dei documenti della tua azienda. Se non agisci, questi dati saranno eliminati definitivamente."
+    "body": "L'abbonamento Invoicerr della tua azienda è bloccato da {{days}} giorni. In allegato trovi un'esportazione completa dei documenti della tua azienda. Se non agisci, questi dati saranno eliminati definitivamente."
   },
   "reminders": {
     "tier7": {
