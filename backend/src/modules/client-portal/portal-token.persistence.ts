@@ -96,7 +96,7 @@ export async function findPortalTokenByHash(tokenHash: string): Promise<PortalTo
 }
 
 /** Fire-and-forget — a portal session touching its own `lastUsedAt` must never fail, or slow down,
- *  the request it is riding along with. Mirrors `AuthGuard`'s own identical treatment of an API key's
+ *  the request it is riding along with. Mirrors `touchApiKeyLastUsed` in `AuthGuard` for an API key's
  *  `lastUsedAt`. */
 export function touchPortalTokenLastUsed(id: string): void {
   prisma.clientPortalToken.update({ where: { id }, data: { lastUsedAt: new Date() } }).catch(() => undefined);

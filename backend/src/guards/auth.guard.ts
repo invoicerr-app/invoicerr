@@ -30,6 +30,13 @@ import {
 // Use the same metadata key as @thallesp/nestjs-better-auth
 const IS_PUBLIC_KEY = 'PUBLIC';
 
+/** Fire-and-forget: an API-key request touching its key's `lastUsedAt` must never fail, or slow down,
+ *  the request it is riding along with. Mirrors `touchPortalTokenLastUsed`'s identical treatment of a
+ *  portal token's `lastUsedAt`. */
+function touchApiKeyLastUsed(id: string): void {
+  prisma.apiKey.update({ where: { id }, data: { lastUsedAt: new Date() } }).catch(() => undefined);
+}
+
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(private reflector: Reflector) {}
@@ -135,12 +142,7 @@ export class AuthGuard implements CanActivate {
           throw new UnauthorizedException();
         }
 
-        prisma.apiKey
-          .update({
-            where: { id: apiKey.id },
-            data: { lastUsedAt: new Date() },
-          })
-          .catch(() => undefined);
+        touchApiKeyLastUsed(apiKey.id);
 
         request.user = apiKey.user;
         request.companyId = apiKey.companyId;
