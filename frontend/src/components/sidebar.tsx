@@ -343,7 +343,9 @@ export function Sidebar() {
       <SidebarContent className="px-2">
         <SidebarGroup className="px-0">
           <SidebarMenu>
-            {items.map((item) => <SidebarNavLink key={item.url} item={item} />)}
+            {items.map((item) => (
+              <SidebarNavLink key={item.url} item={item} />
+            ))}
 
             {/* The Documents group: collapsible, and populated from whatever the active company's
                 country makes available — never a fixed list of urls. See useAvailableDocumentTypes'
@@ -450,13 +452,17 @@ export function Sidebar() {
             {t("sidebar.groups.account")}
           </SidebarGroupLabel>
           <SidebarMenu>
-            {accountItems.map((item) => <SidebarNavLink key={item.url} item={item} />)}
+            {accountItems.map((item) => (
+              <SidebarNavLink key={item.url} item={item} />
+            ))}
           </SidebarMenu>
         </SidebarGroup>
 
         <SidebarGroup className="px-0">
           <SidebarMenu>
-            {trailingItems.map((item) => <SidebarNavLink key={item.url} item={item} />)}
+            {trailingItems.map((item) => (
+              <SidebarNavLink key={item.url} item={item} />
+            ))}
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
