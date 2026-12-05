@@ -100,11 +100,10 @@ import {
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
 import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { AcubeClient, AcubeEnvironment } from './acube/acube-client';
 import { failDeposit } from './submission-failure';
 import {
@@ -223,22 +222,16 @@ export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to A-Cube');
 
-      const buildResult = await deps.fatturapaFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(withIssuedBuyerIdentifiers(client, ctx.document)),
-        ctx.companyId,
-        buildInput.options,
+      // Same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download -
+      // an invalid FatturaPA artifact is never deposited either, just like it is never served.
+      const buildResult = await buildValidatedArtifact(
+        deps.fatturapaFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot deposit to A-Cube: the generated FatturaPA document failed XSD validation.',
       );
-      if (!buildResult.validation.valid) {
-        // Same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download -
-        // an invalid FatturaPA artifact is never deposited either, just like it is never served.
-        throw new BadRequestException({
-          message: 'Cannot deposit to A-Cube: the generated FatturaPA document failed XSD validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const xmlBytes = Buffer.from(buildResult.bytes);
       const acubeClient = deps.clientFactory

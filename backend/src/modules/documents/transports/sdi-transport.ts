@@ -47,11 +47,10 @@ import {
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
 import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -190,20 +189,14 @@ export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot submit to SdI');
 
-      const buildResult = await deps.fatturapaFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(withIssuedBuyerIdentifiers(client, ctx.document)),
-        ctx.companyId,
-        buildInput.options,
+      const buildResult = await buildValidatedArtifact(
+        deps.fatturapaFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot submit to SdI: the generated FatturaPA document failed XSD validation.',
       );
-      if (!buildResult.validation.valid) {
-        throw new BadRequestException({
-          message: 'Cannot submit to SdI: the generated FatturaPA document failed XSD validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const xmlBytes = Buffer.from(buildResult.bytes);
       // Canonical SdI filename pattern: IT{VAT}_{progressive}.xml — the progressive here is derived
