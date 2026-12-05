@@ -663,8 +663,9 @@ export interface DocumentActionDescriptor {
    * fact about when it may run — exactly as before this field existed.
    *
    * When PRESENT, `availableWhen` must be exactly `lifecycle.ts`'s `transitionsAvailableWhen(transitions)`
-   * — descriptors set it by calling that helper (never by hand-typing a second, possibly-drifting
-   * copy), and `validateLifecycle` re-derives it at registration to catch a mismatch.
+   * - descriptors build the action with `lifecycle.ts`'s `transitionAction`, which fills it in (never
+   * a hand-typed second, possibly-drifting copy), and `validateLifecycle` re-derives it at registration
+   * to catch a mismatch.
    */
   transitions?: DocumentActionTransition[];
   /**

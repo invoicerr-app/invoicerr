@@ -106,6 +106,7 @@ import {
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
 import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 import { getIdentifier } from '@/utils/entity-identifiers';
 
@@ -116,8 +117,6 @@ import {
   resolveChorusProSyntax,
 } from './chorus-pro/choruspro-client';
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { listCompanyPaymentMethods } from '../payment-methods/persistence';
 import { failDeposit } from './submission-failure';
 import {
@@ -407,23 +406,16 @@ export function buildChorusProTransport(deps: ChorusProTransportDeps): DocumentT
         );
       }
 
-      const buildResult = await deps.facturxFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(withIssuedBuyerIdentifiers(client, ctx.document)),
-        ctx.companyId,
-        buildInput.options,
+      // Same gate `superpdp-transport.ts` enforces for its own build - an
+      // artifact that fails the EN 16931 Schematron is NEVER deposited, only refused, named.
+      const buildResult = await buildValidatedArtifact(
+        deps.facturxFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot deposit to Chorus Pro: the generated Factur-X document failed EN 16931 validation.',
       );
-      if (!buildResult.validation.valid) {
-        // Same gate `superpdp-transport.ts` enforces for its own build - an
-        // artifact that fails the EN 16931 Schematron is NEVER deposited, only refused, named.
-        throw new BadRequestException({
-          message:
-            'Cannot deposit to Chorus Pro: the generated Factur-X document failed EN 16931 validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const syntaxeFlux = resolveChorusProSyntax(deps.facturxFormatProvider.syntax);
       const fileName = `facturx-${ctx.document.id.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;

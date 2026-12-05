@@ -1,4 +1,4 @@
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
 import { CURRENCY_OPTIONS } from './document-lines';
 
@@ -204,12 +204,11 @@ export function buildExpenseDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'save-draft',
         label: 'Save',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SAVE_DRAFT_TRANSITIONS),
-      },
+      }),
       {
         id: 'delete',
         label: 'Delete',

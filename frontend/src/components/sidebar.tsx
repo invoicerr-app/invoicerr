@@ -60,6 +60,23 @@ import { useTranslation } from "react-i18next"
 import { isRtlLocale } from "@/lib/i18n"
 import { initialsOf } from "@/lib/initials"
 
+type SidebarNavItem = { title: string; icon: React.ReactNode; url: string; dataCy: string }
+
+function SidebarNavLink({ item }: { item: SidebarNavItem }) {
+  const location = useLocation()
+  const isActive = location.pathname.startsWith(item.url)
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={isActive}>
+        <Link data-cy={item.dataCy} to={item.url} aria-current={isActive ? "page" : undefined}>
+          {item.icon}
+          <span>{item.title}</span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
 export function Sidebar() {
   const { t, i18n } = useTranslation()
   const isMobile = useIsMobile()
@@ -112,7 +129,7 @@ export function Sidebar() {
   // all removed along with the screens they pointed to (see git history's
   // "suppression des documents légaux et du moteur de conformité"). A link to a page that no longer
   // exists is worse than no link at all, so none of them were kept as placeholders.
-  const items: { title: string; icon: React.ReactNode; url: string; dataCy: string }[] = [
+  const items: SidebarNavItem[] = [
     {
       title: t("sidebar.navigation.dashboard"),
       icon: <LayoutDashboard className="w-4 h-4" />,
@@ -121,7 +138,7 @@ export function Sidebar() {
     },
   ]
 
-  const dataItems: { title: string; icon: React.ReactNode; url: string; dataCy: string }[] = [
+  const dataItems: SidebarNavItem[] = [
     {
       title: t("sidebar.navigation.clients"),
       icon: <Users className="w-4 h-4" />,
@@ -160,7 +177,7 @@ export function Sidebar() {
     },
   ]
 
-  const trailingItems: { title: string; icon: React.ReactNode; url: string; dataCy: string }[] = [
+  const trailingItems: SidebarNavItem[] = [
     {
       title: t("sidebar.navigation.stats"),
       icon: <TrendingUp className="w-4 h-4" />,
@@ -178,7 +195,7 @@ export function Sidebar() {
   // The Account group: the signed-in person's own screens, visible as a labelled group again.
   // The footer avatar menu still opens the same destinations (its own data-cy keys are what the
   // existing specs read), this group is the always-visible path to them.
-  const accountItems: { title: string; icon: React.ReactNode; url: string; dataCy: string }[] = [
+  const accountItems: SidebarNavItem[] = [
     {
       title: t("sidebar.userMenu.account"),
       icon: <User className="w-4 h-4" />,
@@ -327,18 +344,7 @@ export function Sidebar() {
         <SidebarGroup className="px-0">
           <SidebarMenu>
             {items.map((item) => (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton asChild isActive={location.pathname.startsWith(item.url)}>
-                  <Link
-                    data-cy={item.dataCy}
-                    to={item.url}
-                    aria-current={location.pathname.startsWith(item.url) ? "page" : undefined}
-                  >
-                    {item.icon}
-                    <span>{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarNavLink key={item.url} item={item} />
             ))}
 
             {/* The Documents group: collapsible, and populated from whatever the active company's
@@ -447,18 +453,7 @@ export function Sidebar() {
           </SidebarGroupLabel>
           <SidebarMenu>
             {accountItems.map((item) => (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton asChild isActive={location.pathname.startsWith(item.url)}>
-                  <Link
-                    data-cy={item.dataCy}
-                    to={item.url}
-                    aria-current={location.pathname.startsWith(item.url) ? "page" : undefined}
-                  >
-                    {item.icon}
-                    <span>{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarNavLink key={item.url} item={item} />
             ))}
           </SidebarMenu>
         </SidebarGroup>
@@ -466,18 +461,7 @@ export function Sidebar() {
         <SidebarGroup className="px-0">
           <SidebarMenu>
             {trailingItems.map((item) => (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton asChild isActive={location.pathname.startsWith(item.url)}>
-                  <Link
-                    data-cy={item.dataCy}
-                    to={item.url}
-                    aria-current={location.pathname.startsWith(item.url) ? "page" : undefined}
-                  >
-                    {item.icon}
-                    <span>{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarNavLink key={item.url} item={item} />
             ))}
           </SidebarMenu>
         </SidebarGroup>

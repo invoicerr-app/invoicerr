@@ -1,4 +1,4 @@
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
 import { standardDocumentEmailTranslations } from './standard-email-translations';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
 import { CURRENCY_OPTIONS } from './document-lines';
@@ -232,17 +232,15 @@ export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SAVE_DRAFT_TRANSITIONS),
-      },
-      {
+      }),
+      transitionAction({
         id: 'send',
         label: 'Send',
         transitions: SEND_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SEND_TRANSITIONS),
         // Reuses the exact same field vocabulary as the document's own `fields` above, the same
         // convention quote.descriptor.ts's own "send" already holds. `recipient` is pre-filled from
         // the supplier's own contact email when one is set (see actions/purchase-order-actions.ts's
@@ -256,15 +254,14 @@ export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
             required: true,
           },
         ],
-      },
-      {
+      }),
+      transitionAction({
         id: 'cancel-order',
         label: 'Cancel',
         transitions: CANCEL_ORDER_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(CANCEL_ORDER_TRANSITIONS),
         // No params — a plain, irreversible status flip, exactly like the invoice's own "cancel"
         // (invoice-actions.ts) — see this file's own header for why the id itself is NOT "cancel".
-      },
+      }),
       {
         id: 'delete',
         label: 'Delete',
