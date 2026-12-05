@@ -1,4 +1,4 @@
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
 import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
 
@@ -354,25 +354,23 @@ export function buildCreditNoteDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SAVE_DRAFT_TRANSITIONS),
         // Issue #468: an issued credit note is legally an invoice (CGI art. 289, I, 5) and must never
         // be rewritten - code-level guard, independent of country policy (there was previously no
         // country-data line protecting a credit note at all). See `SAVE_DRAFT_LOCKED_STATUSES`.
         lockedStatuses: SAVE_DRAFT_LOCKED_STATUSES,
-      },
-      {
+      }),
+      transitionAction({
         id: 'send',
         label: 'Send',
         transitions: SEND_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SEND_TRANSITIONS),
         // No params, see this file's own "Actions" paragraph: the recipient is never typed in. It is
         // the corrected invoice's client when there is one, else this note's own `client`, reached
         // the way an invoice to that client is reached.
-      },
+      }),
       {
         id: 'download-xml',
         label: 'Download normalized XML',

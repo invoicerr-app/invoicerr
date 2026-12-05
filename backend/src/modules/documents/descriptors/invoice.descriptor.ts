@@ -1,4 +1,5 @@
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
+import { CLIENT_REFERENCE_FIELD } from './client-reference-field';
 import { standardDocumentEmailTranslations } from './standard-email-translations';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
 import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
@@ -421,7 +422,7 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
     listItem: {
       titleFields: ['client'],
       // `clientReference` last and `hideWhenEmpty` — see quote.descriptor.ts's own identical comment.
-      secondaryFields: ['issueDate', 'dueDate', 'currency', 'clientReference'],
+      secondaryFields: ['issueDate', 'dueDate', 'currency', CLIENT_REFERENCE_FIELD.key],
     },
     fields: [
       {
@@ -489,18 +490,8 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         label: 'Notes',
         required: false,
       },
-      // "client reference / PO number" — see quote.descriptor.ts's own
-      // comment on this exact field for the full reasoning, including why this is deliberately NOT
-      // the same key as the DE country-fields overlay's own `buyerReference` (BT-10/Leitweg-ID/Chorus
-      // Pro "code service" — a compliance-wired field this descriptor must not touch or collide with).
-      {
-        key: 'clientReference',
-        kind: 'text',
-        label: 'Client reference / PO number',
-        required: false,
-        helpText: "The buyer's own reference for this document: their purchase order or file number.",
-        hideWhenEmpty: true,
-      },
+      // See client-reference-field.ts.
+      { ...CLIENT_REFERENCE_FIELD },
       {
         key: 'lines',
         kind: 'array',
@@ -512,29 +503,26 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SAVE_DRAFT_TRANSITIONS),
         // Issue #468: code-level guard, independent of any country policy - see
         // `SAVE_DRAFT_LOCKED_STATUSES`'s own comment above for why it is derived, and
         // `lockedStatuses`'s own comment (types.ts) for why country data alone was never enough.
         lockedStatuses: SAVE_DRAFT_LOCKED_STATUSES,
-      },
-      {
+      }),
+      transitionAction({
         id: 'send',
         label: 'Send',
         transitions: SEND_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SEND_TRANSITIONS),
         // No params — see this file's header comment: which transport runs, and what it needs to
         // address the delivery, is read from the company's own configuration, not typed here.
-      },
-      {
+      }),
+      transitionAction({
         id: 'validate',
         label: 'Validate',
         transitions: VALIDATE_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(VALIDATE_TRANSITIONS),
         // No params - a plain, number-and-lock status flip for the ordinary case (the handler decides
         // on its own, from the invoice's own data, whether this country's own declared
         // `invoiceValidation` fact AND an active channel mandate together route this through the real
@@ -551,16 +539,15 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         // section describes ("Menu Actions avant/apres (ajout de 'Valider')"), never a new top-level
         // button. Existing specs that find "Send" as a draft invoice's own plain, un-menued button
         // (100-demo-mode.cy.ts) stay correct unchanged.
-      },
-      {
+      }),
+      transitionAction({
         id: 'cancel',
         label: 'Cancel',
         transitions: CANCEL_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(CANCEL_TRANSITIONS),
         // No params — this is a plain, irreversible status flip; the
         // screen's own confirmation ("this is irreversible") lives in the correction-routes dialog
         // (custom/invoice-correction-routes-button.tsx), never a typed input here.
-      },
+      }),
       {
         id: 'record-payment',
         label: 'Record payment',

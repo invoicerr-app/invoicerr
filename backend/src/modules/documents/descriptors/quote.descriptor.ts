@@ -1,4 +1,5 @@
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
+import { CLIENT_REFERENCE_FIELD } from './client-reference-field';
 import { standardDocumentEmailTranslations } from './standard-email-translations';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
 import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
@@ -143,10 +144,10 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
     // without (required) and the one a reader actually wants to see first in a list of quotes.
     listItem: {
       titleFields: ['client'],
-      // `clientReference` is last and `hideWhenEmpty` (see that field's own comment above) — most
+      // `clientReference` is last and `hideWhenEmpty` (see client-reference-field.ts) - most
       // quotes will never set it, so it never crowds the line for the common case, and the frontend's
       // own `document-list.tsx` honors the SAME hint to skip it there too.
-      secondaryFields: ['issueDate', 'dueDate', 'currency', 'clientReference'],
+      secondaryFields: ['issueDate', 'dueDate', 'currency', CLIENT_REFERENCE_FIELD.key],
     },
     fields: [
       {
@@ -181,32 +182,8 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
         label: 'Notes',
         required: false,
       },
-      // "client reference / PO number" — a free-text slot for the
-      // BUYER's own internal reference (their purchase order, a file/dossier number): quasi-universal
-      // on a competitor's quote/invoice form, and required in practice by most B2G/B2B buyers for
-      // their OWN reconciliation, even though nothing in French or EU law forces a seller to carry it.
-      // Deliberately NOT `notes` (free text already exists and nobody types a PO number into it in
-      // practice — the whole point is a field a buyer's accounts-payable system can find at a FIXED
-      // key) and deliberately NOT the same key as the DE country-fields overlay's own `buyerReference`
-      // (countries/data/de.json (section "countryFields")): that field is wired into a REAL compliance mechanism this descriptor
-      // must not touch — EN 16931's BT-10 on the CII/UBL export (`formats/shared-build.ts`), XRechnung's
-      // BR-DE-15, Peppol's PEPPOL-EN16931-R003, and Germany's/France's own B2G required-field rules
-      // (`b2g-routing/data/*.json`) all read `data.buyerReference` specifically. Reusing that key here
-      // would either silently feed a user-typed convenience note into a legal EN 16931 field it was
-      // never vetted for, or — worse — collide outright: `country-fields/apply-overlay.ts`'s own `add`
-      // operation THROWS when a key it is about to add already exists on the trunk descriptor, so a DE
-      // company would get a hard 500 building its OWN invoice form the moment this field's key matched.
-      // `clientReference` stays a distinct, purely product-level fact: universal, optional, carrying no
-      // legal citation and touching no format/transport/B2G mechanism at all — see this field's own
-      // `hideWhenEmpty` for why it degrades to invisible rather than a permanent empty placeholder.
-      {
-        key: 'clientReference',
-        kind: 'text',
-        label: 'Client reference / PO number',
-        required: false,
-        helpText: "The buyer's own reference for this document: their purchase order or file number.",
-        hideWhenEmpty: true,
-      },
+      // See client-reference-field.ts.
+      { ...CLIENT_REFERENCE_FIELD },
       {
         key: 'lines',
         kind: 'array',
@@ -245,11 +222,10 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
       // entry, precisely so nothing ever mistakes it for one.
     ],
     actions: [
-      {
+      transitionAction({
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SAVE_DRAFT_TRANSITIONS),
         // Issue #468: unlike the invoice/credit-note, a quote's lock is NOT "everything but draft" -
 
         // "sent" stays editable on purpose (fixing a typo on a quote the client hasn't answered yet
@@ -261,12 +237,11 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
         // no legal weight (nothing was signed or accepted), so re-editing and re-sending it is a
         // normal "try again" flow, not a rewrite of anything binding.
         lockedStatuses: ['signed', 'accepted'],
-      },
-      {
+      }),
+      transitionAction({
         id: 'send',
         label: 'Send',
         transitions: SEND_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SEND_TRANSITIONS),
         // Reuses the exact same field vocabulary as the document's own `fields` above — this is not
         // a second, action-specific shape. `recipient` is deliberately not sourced from `client`
         // automatically: the params-defaults resolver (registerQuoteActions) pre-fills it from the
@@ -279,7 +254,7 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
             required: true,
           },
         ],
-      },
+      }),
       {
         id: 'convert-to-invoice',
         label: 'Convert to invoice',
@@ -373,11 +348,10 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
         // anonymous client verifies their OTP - see quote.descriptor.ts's own "signed" status comment
         // above and signatures.service.ts#markSigned.
       },
-      {
+      transitionAction({
         id: 'accept-manually',
         label: 'Mark as accepted',
         transitions: ACCEPT_MANUALLY_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(ACCEPT_MANUALLY_TRANSITIONS),
         // The ONE input this action needs - see actions/quote-manual-acceptance.ts's own header for
         // why "required, non-empty, bounded length" is enforced there rather than trusted to this
         // descriptor's own generic 'longText' validator (which only checks the value IS a string, not
@@ -417,7 +391,7 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
             required: false,
           },
         ],
-      },
+      }),
       {
         id: 'share-link',
         label: 'Share link',

@@ -1,4 +1,4 @@
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
 import { DocumentActionTransition, DocumentFieldDescriptor, DocumentTypeDescriptor } from './types';
 import { documentLineFields, CURRENCY_OPTIONS } from './document-lines';
 import { RECORD_PAYMENT_PARAMS } from './payment-fields';
@@ -338,25 +338,22 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'receive',
         label: 'Save',
         transitions: RECEIVE_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(RECEIVE_TRANSITIONS),
-      },
-      {
+      }),
+      transitionAction({
         id: 'approve',
         label: 'Approve',
         transitions: APPROVE_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(APPROVE_TRANSITIONS),
-      },
-      {
+      }),
+      transitionAction({
         id: 'reject',
         label: 'Reject',
         transitions: REJECT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(REJECT_TRANSITIONS),
         params: REJECT_PARAMS,
-      },
+      }),
       {
         id: 'record-payment',
         label: 'Record payment',
