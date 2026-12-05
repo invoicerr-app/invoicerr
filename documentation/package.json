@@ -69,6 +69,8 @@
     "yaml@^2": "^2.8.3",
     "@docusaurus/core": {
       "tinypool": "^2.2.0"
-    }
+    },
+    "cross-spawn": "^7.1.1",
+    "websocket-driver": "^0.8.3"
   }
 }

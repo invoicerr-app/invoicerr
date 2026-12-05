@@ -133,6 +133,7 @@
     "hono": "^4.11.4",
     "mysql2": "^3.24.6",
     "deepmerge-ts": "^8.0.2",
-    "multer": "$multer"
+    "multer": "$multer",
+    "cross-spawn": "^7.1.1"
   }
 }
