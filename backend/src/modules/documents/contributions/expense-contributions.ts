@@ -2,7 +2,7 @@ import { buildExpenseDescriptor } from '../descriptors/expense.descriptor';
 import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
-import { withConsolidation } from './currency-consolidation';
+import { currencyBucketOf, withConsolidation } from './currency-consolidation';
 import { monthKey, monthRange, restrictToPeriod } from './period';
 import {
   MetricWidget,
@@ -86,7 +86,7 @@ export const buildExpenseDashboardWidgets: ContributionHandler = async ({ compan
     for (const expense of expenses) {
       const data = (expense.data ?? {}) as Record<string, unknown>;
       const month = monthKey(data.date);
-      const currency = typeof data.currency === 'string' && data.currency ? data.currency : 'UNKNOWN';
+      const currency = currencyBucketOf(data);
       if (month === thisMonth) {
         totalsByCurrency.set(currency, (totalsByCurrency.get(currency) ?? 0) + expenseAmount(data));
       } else if (month === lastMonth) {
@@ -140,7 +140,7 @@ export const buildExpenseDashboardWidgets: ContributionHandler = async ({ compan
   const totalsByCurrency = new Map<string, number>();
   for (const expense of periodExpenses) {
     const data = (expense.data ?? {}) as Record<string, unknown>;
-    const currency = typeof data.currency === 'string' && data.currency ? data.currency : 'UNKNOWN';
+    const currency = currencyBucketOf(data);
     totalsByCurrency.set(currency, (totalsByCurrency.get(currency) ?? 0) + expenseAmount(data));
   }
 
@@ -258,5 +258,4 @@ export function registerExpenseContributions(registry: ContributionRegistry): vo
 
 // Re-exported for tests that want to prove the arithmetic directly — same convention
 // invoice-contributions.ts's own bottom export follows.
-export type { Widget };
 export { expenseAmount };

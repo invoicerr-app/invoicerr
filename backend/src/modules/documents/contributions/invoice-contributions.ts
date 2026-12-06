@@ -15,6 +15,7 @@ import {
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import {
   consolidateMetricWidgets,
+  currencyBucketOf,
   loadCurrencyContext,
   resolveConsolidationInstant,
 } from './currency-consolidation';
@@ -63,10 +64,6 @@ const CURVE_MONTHS = 6;
 /** VAT-exclusive, through the same `computeDocumentTotals` the invoice list and the settlement use. */
 function invoiceNetMinor(data: Record<string, unknown>): number {
   return computeDocumentTotals(INVOICE_DESCRIPTOR, data).netMinor;
-}
-
-function currencyOf(data: Record<string, unknown>): string {
-  return typeof data.currency === 'string' && data.currency ? data.currency : 'UNKNOWN';
 }
 
 /** Sums stay in minor units; this is the one conversion, at the widget. */
@@ -224,7 +221,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   };
   const overdueTotalsByCurrency = new Map<string, number>();
   for (const { invoice, settlement } of pendingBalances) {
-    const currency = currencyOf((invoice.data ?? {}) as Record<string, unknown>);
+    const currency = currencyBucketOf((invoice.data ?? {}) as Record<string, unknown>);
     const overdueMinor = isOverdueInvoice(invoice, todayIso) ? settlement.outstandingMinor : 0;
     overdueTotalsByCurrency.set(currency, (overdueTotalsByCurrency.get(currency) ?? 0) + overdueMinor);
   }
@@ -265,7 +262,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   };
   const pendingTotalsByCurrency = new Map<string, number>();
   for (const { invoice, settlement } of pendingBalances) {
-    const currency = currencyOf((invoice.data ?? {}) as Record<string, unknown>);
+    const currency = currencyBucketOf((invoice.data ?? {}) as Record<string, unknown>);
     pendingTotalsByCurrency.set(
       currency,
       (pendingTotalsByCurrency.get(currency) ?? 0) + settlement.outstandingMinor,
@@ -337,7 +334,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const key = monthKey(data.issueDate);
       if (key !== thisMonthKey && key !== lastMonthKey) continue;
-      const currency = currencyOf(data);
+      const currency = currencyBucketOf(data);
       const bucket = issuedByCurrency.get(currency) ?? { thisMonth: 0, lastMonth: 0 };
       if (key === thisMonthKey) {
         bucket.thisMonth += invoiceNetMinor(data);
@@ -391,7 +388,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     const issuedByCurrency = new Map<string, number>();
     for (const invoice of sentInPeriod) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
-      const currency = currencyOf(data);
+      const currency = currencyBucketOf(data);
       issuedByCurrency.set(currency, (issuedByCurrency.get(currency) ?? 0) + invoiceNetMinor(data));
     }
     const issuedLink: MetricWidgetLink = {
@@ -692,5 +689,4 @@ export function registerInvoiceContributions(registry: ContributionRegistry): vo
 
 // Re-exported for tests that want to prove the arithmetic directly, the same way
 // actions/email-template.ts exports its own pure pieces for email-template.spec.ts.
-export type { Widget };
 export { monthsSpanning, recentMonths };

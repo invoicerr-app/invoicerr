@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 import * as countryPolicy from '../../country-policy/country-policy';
-import { ChannelNotConnectedError, DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
+import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
 import { EReportingAdapterRegistry } from '../ereporting-adapter';
 import { buildFrenchPaDeclarationProvider } from './fr-pa-declaration-provider';
 

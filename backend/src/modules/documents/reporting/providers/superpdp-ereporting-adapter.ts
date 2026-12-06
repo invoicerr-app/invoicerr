@@ -16,12 +16,8 @@ import { PDP_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 import { resolveChannelCredentials } from '../../transports/resolve-channel-credentials';
 
-import {
-  ChannelNotConnectedError,
-  DeclaredInvoice,
-  DeclaredPayment,
-  DeclarationResult,
-} from '../declaration-provider';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
+import { DeclaredInvoice, DeclaredPayment, DeclarationResult } from '../declaration-provider';
 import { EReportingAdapter } from '../ereporting-adapter';
 import { SuperPdpClient, SuperPdpB2cTransactionInput } from '../../transports/superpdp/superpdp-client';
 import { extractSuperPdpCredentials } from '../../transports/superpdp-transport';

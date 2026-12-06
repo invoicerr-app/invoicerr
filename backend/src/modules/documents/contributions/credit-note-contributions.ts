@@ -97,5 +97,4 @@ export function registerCreditNoteContributions(registry: ContributionRegistry):
 
 // Re-exported for tests that want to prove the arithmetic directly — same convention
 // invoice-contributions.ts's own bottom export follows.
-export type { Widget };
 export { resolveInvoiceLabel };

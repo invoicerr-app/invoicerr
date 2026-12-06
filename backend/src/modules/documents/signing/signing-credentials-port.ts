@@ -48,7 +48,7 @@ export interface SigningCredentialsPort {
 
 /**
  * Default implementation — always returns null (no cert configured). Used wherever a real
- * credentials store is not wired up (every non-PAdES caller today — see registry.ts's own header),
+ * credentials store is not wired up (every non-PAdES caller; only `sign-instance-pdf.ts` signs today),
  * and as the "no cert" default for the PAdES wiring itself. The signing providers pass artifacts
  * through unsigned with a warn log in that case.
  */

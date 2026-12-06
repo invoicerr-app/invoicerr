@@ -28,7 +28,8 @@
  * try/catch-and-warn swallowed that case identically to "no cert configured", which is no longer
  * acceptable for the ONE algorithm actually wired to a live flow (`sign-instance-pdf.ts`).
  * XAdES and CAdES keep the reference's graceful-swallow contract verbatim — neither is wired to any flow
- * today (see registry.ts's own header), so only PAdES's real-world behavior matters end-to-end.
+ * today (only `sign-instance-pdf.ts` signs, with PAdES), so only PAdES's real-world behavior matters
+ * end-to-end.
  */
 import * as forge from 'node-forge';
 import { Application as XmldsigApp, Parse as XmlParse } from 'xmldsigjs';
@@ -80,7 +81,7 @@ let _engineInitialised = false;
  *  signing did, briefly, for Spain's now-deleted FACe channel — see
  *  `documentation/docs/developer-guide/live-testing.md`) can reuse the SAME one-time setup rather
  *  than a second, drifting copy. */
-export function ensureXmlCryptoEngine(): void {
+function ensureXmlCryptoEngine(): void {
   if (_engineInitialised) return;
 
   const xmlDomDeps = { DOMParser, XMLSerializer } as Parameters<typeof setNodeDependencies>[0];
@@ -254,7 +255,7 @@ async function applyTimestampCades(p7mDer: Buffer, tsa: TsaPort): Promise<Buffer
 
 // ---------------------------------------------------------------------------
 // XAdES provider — enveloped XAdES-BES over XML documents. NOT wired to any flow today (no channel
-// in this product needs it — see registry.ts's own header); reprised, tested, registered so the
+// in this product needs it: only `sign-instance-pdf.ts` signs, with PAdES); reprised and tested so the
 // capability exists the day one does.
 // ---------------------------------------------------------------------------
 
@@ -327,8 +328,8 @@ export class XadesSigningProvider implements SigningProvider {
 }
 
 // ---------------------------------------------------------------------------
-// CAdES provider — CAdES-BES PKCS#7 (.p7m) enveloping signature. NOT wired to any flow today — see
-// registry.ts's own header (SdI accepts CAdES but that channel is not accredited).
+// CAdES provider — CAdES-BES PKCS#7 (.p7m) enveloping signature. NOT wired to any flow today: only
+// `sign-instance-pdf.ts` signs, with PAdES (SdI accepts CAdES but that channel is not accredited).
 // ---------------------------------------------------------------------------
 
 export class CadesSigningProvider implements SigningProvider {

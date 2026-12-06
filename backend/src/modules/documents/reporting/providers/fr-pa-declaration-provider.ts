@@ -18,8 +18,8 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 
 import { resolveCompanyCountryCode, resolveCompanyProfile } from '../../country-policy/country-policy';
 import { defaultOperatorCatalog, OperatorCatalog } from '../../operators/registry';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import {
-  ChannelNotConnectedError,
   DeclarationProvider,
   DeclaredInvoice,
   DeclaredPayment,

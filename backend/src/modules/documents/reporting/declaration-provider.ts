@@ -21,8 +21,6 @@
 import { ChannelNotConnectedError, RawAuthorityEvent } from '../conformity/authority-status-poller';
 import { assertDemoSendingAllowed } from '@/modules/demo/demo-blocked';
 
-export { ChannelNotConnectedError };
-
 /** One line's declared arithmetic — see `build-declared-invoice.ts`'s own header: every figure here
  *  comes from `totals/compute-totals.ts`, NEVER recomputed by a provider. Major currency units
  *  (e.g. 1200.50), matching `SemanticLineInput`'s own convention for `unitPrice`. */

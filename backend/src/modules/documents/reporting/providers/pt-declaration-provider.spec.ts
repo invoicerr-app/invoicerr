@@ -27,7 +27,8 @@ import {
 
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 
-import { ChannelNotConnectedError, DeclaredInvoice } from '../declaration-provider';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
+import { DeclaredInvoice } from '../declaration-provider';
 import {
   buildPtAtDeclarationProvider,
   buildPtAtInvoiceRequestFields,

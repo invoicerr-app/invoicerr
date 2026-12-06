@@ -2,7 +2,7 @@ import { buildReceivedInvoiceDescriptor } from '../descriptors/received-invoice.
 import { resolveDateFieldKey } from '../list-filters';
 import { listAllDocuments } from '../persistence';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
-import { withConsolidation } from './currency-consolidation';
+import { currencyBucketOf, withConsolidation } from './currency-consolidation';
 import { restrictToPeriod } from './period';
 import { MetricWidget, MetricWidgetLink, Widget } from './widgets';
 
@@ -57,7 +57,7 @@ export const buildReceivedInvoiceDashboardWidgets: ContributionHandler = async (
   for (const invoice of pending) {
     const data = (invoice.data ?? {}) as Record<string, unknown>;
     if (typeof data.grossAmount !== 'number') continue; // no amount recorded yet — nothing to sum
-    const currency = typeof data.currency === 'string' && data.currency ? data.currency : 'UNKNOWN';
+    const currency = currencyBucketOf(data);
     totalsByCurrency.set(currency, (totalsByCurrency.get(currency) ?? 0) + grossAmount(data));
   }
 
@@ -99,5 +99,4 @@ export function registerReceivedInvoiceContributions(registry: ContributionRegis
 
 // Re-exported for tests that want to prove the arithmetic directly — same convention
 // expense-contributions.ts's own bottom export follows.
-export type { Widget };
 export { grossAmount };

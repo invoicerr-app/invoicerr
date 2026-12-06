@@ -45,8 +45,8 @@ import {
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
 
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import {
-  ChannelNotConnectedError,
   DeclarationProvider,
   DeclarationResult,
   DeclaredInvoice,
