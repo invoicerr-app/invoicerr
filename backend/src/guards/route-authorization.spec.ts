@@ -159,6 +159,10 @@ const NO_SCOPE_IS_CORRECT: Record<string, string> = {
   'CountryReadinessController#getMentionWindowAlerts':
     'Reports which shipped legal-mention value tables are about to stop covering new invoices — an ' +
     'operational fact about the catalogs themselves, not about any company.',
+  'CountryReadinessController#listSellerCountries':
+    'Lists the seller countries this instance refuses (`DISABLED_SELLER_COUNTRIES`) - an ' +
+    'instance-wide setting, identical for every company, read at company creation before any ' +
+    'company exists. Reads no company row and writes nothing.',
   'CompanyLookupController#lookup':
     'Queries PUBLIC company registries by a caller-supplied identifier; its two sibling routes are ' +
     '`@Public()` outright. It reads nothing belonging to the calling company.',
