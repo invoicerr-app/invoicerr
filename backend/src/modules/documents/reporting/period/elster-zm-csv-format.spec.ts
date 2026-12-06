@@ -80,7 +80,9 @@ describe('elster-zm-csv-v3 period export format', () => {
 
   it('writes a minus sign for a credit note that outweighs the sales of its buyer', () => {
     const file = elsterZmCsvFormat.build(
-      inputFor([{ keys: { buyerVatId: 'AAU12345678', supplyKind: 'goods' }, amountMinor: -4000, documentCount: 1 }]),
+      inputFor([
+        { keys: { buyerVatId: 'AAU12345678', supplyKind: 'goods' }, amountMinor: -4000, documentCount: 1 },
+      ]),
     );
     expect(file.content).toBe(`${HEADER}AA,U12345678,-40,L\n`);
   });
@@ -99,7 +101,9 @@ describe('elster-zm-csv-v3 period export format', () => {
   }
 
   it('accepts 1500 rows and refuses 1501 by name', () => {
-    expect(elsterZmCsvFormat.build(inputFor(rowsOf(ZM_MAX_ROWS))).content.split('\n')).toHaveLength(ZM_MAX_ROWS + 3);
+    expect(elsterZmCsvFormat.build(inputFor(rowsOf(ZM_MAX_ROWS))).content.split('\n')).toHaveLength(
+      ZM_MAX_ROWS + 3,
+    );
     const refuse = () => elsterZmCsvFormat.build(inputFor(rowsOf(ZM_MAX_ROWS + 1)));
     expect(refuse).toThrow(ZmRowLimitExceededError);
     expect(refuse).toThrow(PeriodExportRefusedError);
@@ -108,11 +112,15 @@ describe('elster-zm-csv-v3 period export format', () => {
   it('refuses an empty period, a VAT ID the import cannot read and a supply kind without a code', () => {
     expect(() => elsterZmCsvFormat.build(inputFor([]))).toThrow(ZmNoRowsError);
     expect(() =>
-      elsterZmCsvFormat.build(inputFor([{ keys: { buyerVatId: '12', supplyKind: 'goods' }, amountMinor: 100, documentCount: 1 }])),
+      elsterZmCsvFormat.build(
+        inputFor([{ keys: { buyerVatId: '12', supplyKind: 'goods' }, amountMinor: 100, documentCount: 1 }]),
+      ),
     ).toThrow(ZmRowNotImportableError);
     expect(() =>
       elsterZmCsvFormat.build(
-        inputFor([{ keys: { buyerVatId: 'AAU12345678', supplyKind: 'other' }, amountMinor: 100, documentCount: 1 }]),
+        inputFor([
+          { keys: { buyerVatId: 'AAU12345678', supplyKind: 'other' }, amountMinor: 100, documentCount: 1 },
+        ]),
       ),
     ).toThrow(ZmRowNotImportableError);
   });
@@ -145,7 +153,9 @@ describe('the ZM obligation', () => {
     const smallBusiness = companyProfileValues(undefined, attributes, { exemptVat: true });
     expect(classifyObligation(obligation, operation({ companyProfile: smallBusiness })).status).toBe('out');
     expect(classifyObligation(obligation, operation({ buyerType: 'INDIVIDUAL' })).status).toBe('out');
-    expect(classifyObligation(obligation, operation({ buyerCountryCode: sellerCountryCode })).status).toBe('out');
+    expect(classifyObligation(obligation, operation({ buyerCountryCode: sellerCountryCode })).status).toBe(
+      'out',
+    );
     expect(classifyObligation(obligation, operation({ buyerInSellerTaxUnion: false })).status).toBe('out');
   });
 
