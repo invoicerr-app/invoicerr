@@ -212,9 +212,8 @@ describe('classifyObligation  -  domestic B2B payment status (CGI art. 290 A)', 
   });
 
   it('never covers the invoice data itself', () => {
-    expect(classifyObligation(b2bPaymentObligation, payment({ kind: 'invoice', payment: undefined })).status).toBe(
-      'out',
-    );
+    const invoiceData = payment({ kind: 'invoice', payment: undefined });
+    expect(classifyObligation(b2bPaymentObligation, invoiceData).status).toBe('out');
   });
 
   it('declares the payment as the lifecycle status of the deposited invoice', () => {

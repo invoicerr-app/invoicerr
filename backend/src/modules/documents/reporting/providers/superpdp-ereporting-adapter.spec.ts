@@ -220,7 +220,8 @@ describe('SuperPDP e-reporting adapter  -  domestic B2B payment status', () => {
   }
 
   it('attaches the status to the deposited invoice, never through the B2C payment route', async () => {
-    const pushLifecycleStatus = vi.fn().mockResolvedValue({ id: 777, invoice_id: 4242, status_code: 'fr:212' });
+    const event = { id: 777, invoice_id: 4242, status_code: 'fr:212' };
+    const pushLifecycleStatus = vi.fn().mockResolvedValue(event);
     const createB2cPayments = vi.fn();
 
     const result = await adapter({ pushLifecycleStatus, createB2cPayments }).declarePayment(
@@ -276,15 +277,14 @@ describe('SuperPDP e-reporting adapter  -  domestic B2B payment status', () => {
 
   it('propagates a platform error so the job retries, then journals report:failed', async () => {
     const pushLifecycleStatus = vi.fn().mockRejectedValue(new Error('SuperPDP 500'));
-    await expect(adapter({ pushLifecycleStatus }).declarePayment('company-1', b2bPayment())).rejects.toThrow(
-      'SuperPDP 500',
-    );
+    const declared = adapter({ pushLifecycleStatus }).declarePayment('company-1', b2bPayment());
+    await expect(declared).rejects.toThrow('SuperPDP 500');
   });
 
   it('refuses an accepted status with no event id', async () => {
-    await expect(
-      adapter({ pushLifecycleStatus: vi.fn().mockResolvedValue({}) }).declarePayment('company-1', b2bPayment()),
-    ).rejects.toThrow(/without returning an event id/);
+    const pushLifecycleStatus = vi.fn().mockResolvedValue({});
+    const declared = adapter({ pushLifecycleStatus }).declarePayment('company-1', b2bPayment());
+    await expect(declared).rejects.toThrow(/without returning an event id/);
   });
 });
 

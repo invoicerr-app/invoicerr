@@ -857,6 +857,8 @@ describe('ReportingRunner.runReport: French exempt operations', () => {
 // that carried it, never a B2C payment record.
 describe('ReportingRunner.runReport: French domestic B2B payment status', () => {
   const FR_PAYMENT_JOB: ReportJobData = { ...JOB_DATA, providerId: 'fr-pa', paymentId: 'payment-1' };
+  const taxedLine = { ...FIXTURE_DOCUMENT.data.lines[0], vatRate: 20 };
+  const notDeposited = 'not delivered through the accredited platform';
   const operation = (buyerType: 'COMPANY' | 'INDIVIDUAL') => ({
     kind: 'payment' as const,
     sellerCountryCode: 'FR',
@@ -875,7 +877,7 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
       ...FIXTURE_DOCUMENT,
       transportRef: '4242',
       channelProviderId: 'pdp',
-      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [{ ...FIXTURE_DOCUMENT.data.lines[0], vatRate: 20 }] },
+      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine] },
     });
     mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(FIXTURE_COMPANY);
     mockedPrisma.client.findFirstOrThrow.mockResolvedValue(FIXTURE_CLIENT);
@@ -918,9 +920,7 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
 
   it('journals report:blocked with the reason when the platform holds no deposit', async () => {
     mockedLoadOperation.mockResolvedValue(operation('COMPANY'));
-    const declarePayment = vi
-      .fn()
-      .mockRejectedValue(new ChannelNotConnectedError('pdp', 'not delivered through the accredited platform'));
+    const declarePayment = vi.fn().mockRejectedValue(new ChannelNotConnectedError('pdp', notDeposited));
     const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
 
     expect(await runner.runReport(FR_PAYMENT_JOB)).toEqual({ journaled: 1 });
@@ -929,7 +929,7 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
       'doc-1',
       'fr-pa',
       REPORT_BLOCKED_STATUS_CODE,
-      expect.stringContaining('not delivered through the accredited platform'),
+      expect.stringContaining(notDeposited),
       undefined,
       'payment-1',
     );

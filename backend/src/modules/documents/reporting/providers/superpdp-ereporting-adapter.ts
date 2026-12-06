@@ -251,7 +251,8 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
         const code = paymentStatusCode(payment.lifecycleStatus);
         const invoiceId = depositedInvoiceId(payment);
         const client = await clientFor(companyId);
-        const event = await client.pushLifecycleStatus(invoiceId, code, undefined, paymentStatusData(payment));
+        const reportedData = paymentStatusData(payment);
+        const event = await client.pushLifecycleStatus(invoiceId, code, undefined, reportedData);
         if (!event || typeof event.id !== 'number') {
           throw new Error(
             'The accredited platform accepted the payment status without returning an event id  -  ' +
