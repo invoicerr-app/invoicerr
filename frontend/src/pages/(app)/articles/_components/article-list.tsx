@@ -31,6 +31,7 @@ function ArticleRow({
   onDelete: (article: Article) => void
 }) {
   const { t } = useTranslation()
+  const price = formatMajor(article.unitPrice, currency ?? "")
   return (
     <ListRow
       dataCy="article-item"
@@ -59,9 +60,7 @@ function ArticleRow({
       }
       figures={
         <div className="text-end text-sm">
-          <div className="amount text-[15px]">
-            {formatMajor(article.unitPrice, currency ?? "")}
-          </div>
+          <div className="amount text-[15px]">{price}</div>
           <div className="text-xs text-muted-foreground">
             {t("articles.fields.vatRate.label")}: {article.vatRate}
           </div>

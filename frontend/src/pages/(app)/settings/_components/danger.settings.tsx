@@ -170,9 +170,7 @@ export default function DangerZoneSettings() {
 
   const canConfirm = isOtpComplete(otp) && confirmText === confirmKeyword
   const resetBlocked = preflight?.blocked ?? false
-  const retentionDate = preflight?.retentionUntil
-    ? formatDate(preflight.retentionUntil)
-    : null
+  const retentionDate = preflight?.retentionUntil ? formatDate(preflight.retentionUntil) : null
 
   return (
     <SettingsPage title={t("settings.dangerZone.title")} description={t("settings.dangerZone.description")}>

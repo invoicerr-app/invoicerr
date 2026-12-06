@@ -56,9 +56,7 @@ export function StatementList({ statements, loading, selectedStatementId, onSele
                 </div>
                 <div className="mt-1 text-sm text-muted-foreground">
                   <span>{statement.currency}</span>
-                  <span className="ms-3 tabular-nums">
-                    {formatDate(statement.importedAt)}
-                  </span>
+                  <span className="ms-3 tabular-nums">{formatDate(statement.importedAt)}</span>
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">

@@ -85,9 +85,7 @@ export function StatementLines({ statementId }: StatementLinesProps) {
             <TableBody>
               {lines.map(({ line, suggestions, reconciledInvoiceLabel }) => (
                 <TableRow key={line.id} data-cy={`bank-reconciliation-line-${line.id}`}>
-                  <TableCell dir="ltr" className="tabular-nums">
-                    {formatDate(line.date)}
-                  </TableCell>
+                  <TableCell dir="ltr" className="tabular-nums">{formatDate(line.date)}</TableCell>
                   <TableCell className="max-w-xs truncate" title={line.label}>
                     {line.label}
                   </TableCell>
