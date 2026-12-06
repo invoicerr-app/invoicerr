@@ -68,9 +68,9 @@ import {
   useDocumentTotals,
 } from "@/components/documents/document-totals"
 import { decimalsFor } from "@/lib/money"
-import { DocumentFieldValue } from "@/components/documents/field-value"
+import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { hasUnsavedChanges } from "@/components/documents/form-dirty"
-import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { MarkQuoteAcceptedDialog } from "@/components/documents/mark-quote-accepted-dialog"
 import { SectionCard } from "@/components/documents/section-card"
 import { ShareLinkDialog } from "@/components/documents/share-link-dialog"
@@ -463,7 +463,7 @@ function DocumentDetailHeader({ descriptor, instance, state, children }: Documen
   const { t } = useTranslation()
   const titleFields = resolveListFields(descriptor, descriptor.listItem?.titleFields)
   const secondaryFields = resolveListFields(descriptor, descriptor.listItem?.secondaryFields)
-  const hasTitle = titleFields.some((field) => !isEmptyFieldValue(instance.data[field.key]))
+  const hasTitle = hasAnyValue(titleFields, instance.data)
 
   return (
     <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -511,12 +511,7 @@ function DocumentDetailHeader({ descriptor, instance, state, children }: Documen
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
           {hasTitle && (
             <span className="font-medium text-foreground" data-cy="document-detail-title">
-              {titleFields.map((field, index) => (
-                <span key={field.key}>
-                  {index > 0 && <span className="text-muted-foreground"> · </span>}
-                  <DocumentFieldValue field={field} value={instance.data[field.key]} data={instance.data} />
-                </span>
-              ))}
+              <TitleFieldValues fields={titleFields} data={instance.data} />
             </span>
           )}
           {secondaryFields.map((field) => {

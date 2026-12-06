@@ -4,7 +4,7 @@ import { useLocation, useNavigate, useParams } from "react-router"
 
 import { DocumentCreateDialog } from "@/components/documents/document-create-dialog"
 import { DocumentTypeIcon } from "@/components/documents/document-type-icon"
-import { DocumentLoadState } from "@/components/documents/document-load-state"
+import { UnknownDocumentType } from "@/components/documents/document-load-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useDocumentType, useDocumentTypeSummary } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
@@ -42,16 +42,7 @@ export default function NewDocumentPage() {
   }
 
   if (error || !descriptor) {
-    return (
-      <div className="page-content">
-        <DocumentLoadState
-          error={error}
-          notFoundTitle={t("documents.form.unknownType", { typeId })}
-          notFoundDataCy="document-type-unknown"
-          onRetry={() => void refetch()}
-        />
-      </div>
-    )
+    return <UnknownDocumentType typeId={typeId} error={error} onRetry={() => void refetch()} />
   }
 
   return (

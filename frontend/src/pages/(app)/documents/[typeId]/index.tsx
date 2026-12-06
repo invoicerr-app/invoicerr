@@ -1,10 +1,9 @@
 import { DocumentTypeIcon } from "@/components/documents/document-type-icon"
 import { useEffect, useRef, useState } from "react"
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router"
-import { useTranslation } from "react-i18next"
 
 import { DocumentList, type SortKey } from "@/components/documents/document-list"
-import { DocumentLoadState } from "@/components/documents/document-load-state"
+import { UnknownDocumentType } from "@/components/documents/document-load-state"
 import { useOnline } from "@/components/offline-banner"
 import type { DocumentInstance } from "@/components/documents/types"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -52,7 +51,6 @@ const OFFLINE_ERROR = new Error("offline")
  * one place allowed to name a type).
  */
 export default function DocumentTypePage() {
-  const { t } = useTranslation()
   const { typeId } = useParams()
   const navigate = useNavigate()
   const location = useLocation()
@@ -181,16 +179,7 @@ export default function DocumentTypePage() {
   }
 
   if (error || !descriptor) {
-    return (
-      <div className="page-content">
-        <DocumentLoadState
-          error={error}
-          notFoundTitle={t("documents.form.unknownType", { typeId })}
-          notFoundDataCy="document-type-unknown"
-          onRetry={() => void refetchDescriptor()}
-        />
-      </div>
-    )
+    return <UnknownDocumentType typeId={typeId} error={error} onRetry={() => void refetchDescriptor()} />
   }
 
   const handleRowActionSuccess = (result: DocumentInstance) => {

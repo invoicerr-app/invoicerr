@@ -10,7 +10,7 @@ import { NoFreeSeatNotice } from "@/components/no-free-seat-notice"
 import { useCompanies } from "@/hooks/queries"
 import { isCompanyAdmin } from "@/hooks/queries/use-companies"
 import { authenticatedFetch, useGet } from "@/hooks/use-fetch"
-import { authClient } from "@/lib/auth"
+import { useSessionUser } from "@/hooks/use-session-user"
 import type { CompanyMember, CompanyRole } from "@/types"
 import {
   SettingsIconDisc,
@@ -26,12 +26,12 @@ import { CompanyRoleSelectItems } from "./company-role-select-items"
 
 export default function MembersSettings() {
   const { t } = useTranslation()
-  const { data: session } = authClient.useSession()
+  const { user } = useSessionUser()
   const { activeRole } = useCompanies()
 
   const { data: members, loading, error, mutate } = useGet<CompanyMember[]>("/api/companies/members")
 
-  const currentUserId = (session as { user?: { id?: string } } | null)?.user?.id
+  const currentUserId = user?.id
   const isOwner = activeRole === "OWNER"
 
   const changeMemberRole = async (userId: string, role: CompanyRole) => {

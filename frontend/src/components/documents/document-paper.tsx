@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { DocumentFieldValue } from "@/components/documents/field-value"
 import { computeDocumentTotals, formatTotal, fromDerivedTotals } from "@/components/documents/document-totals"
-import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { toMinor } from "@/lib/money"
 import { findLineArrayFields } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
@@ -80,7 +80,7 @@ export function DocumentPaper({
       </header>
 
       <div className="mt-10 grid gap-6 sm:grid-cols-2">
-        {titleFields.some((field) => !isEmptyFieldValue(data[field.key])) && (
+        {hasAnyValue(titleFields, data) && (
           <div>
             <p className="text-xs text-muted-foreground">{t("documents.paper.for")}</p>
             <p className="mt-1 font-semibold">
