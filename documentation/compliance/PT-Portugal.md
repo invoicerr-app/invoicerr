@@ -44,9 +44,9 @@ full design. Another country would turn the feature on for itself by declaring t
 its own scheme name, never by adding a second country-code branch here.
 
 **Still not implemented**: the **fiscal QR code** printed on the document itself (a separate
-requirement from the ATCUD declaration above), the **certified-software** status required once
-turnover exceeds €50,000 and organized accounting applies (Decreto-Lei n.º 28/2019 art. 4.º; this
-app is not AT-certified), and the **chained RSA signature** every certified program must print as a
+requirement from the ATCUD declaration above), the **certified-software** status every taxpayer
+needs from the first invoice it issues with invoicing software (Decreto-Lei n.º 28/2019 art. 4.º
+n.º 1 b); this app is not AT-certified), and the **chained RSA signature** every certified program must print as a
 4-character hash on each document, each one cryptographically tied to the previous document in its
 series (Portaria n.º 363/2010 art. 6.º).
 
@@ -60,9 +60,18 @@ series (Portaria n.º 363/2010 art. 6.º).
   Italy's SdI, so nothing here constrains which channel a Portuguese seller uses for an ordinary B2B
   invoice. The file's own notes carry the retrieval and the quotations.
 - What Portuguese law *does* impose at this level is a **certified invoicing software** obligation
-  above a turnover threshold (same decree, art. 4.º), a fact about the software, not about the
-  transport, and one this app does not satisfy today (it is not AT-certified). The two must not be
-  conflated.
+  (same decree, art. 4.º n.º 1), a fact about the software, not about the transport, and one this
+  app does not satisfy today (it is not AT-certified). The two must not be conflated.
+- That obligation does **not** start at a turnover threshold. Art. 4.º n.º 1 lists three
+  alternative conditions, any one of which binds the taxpayer: a turnover above €50,000 in the
+  previous year (a), *"Utilizem programas informáticos de faturação"* (b), or organized accounting
+  (c). The AT reads it the same way in its binding information PIV 29974, point 11: a taxpayer that
+  invoices through a program must use a certified one, whatever its turnover. Every Portuguese
+  company issuing its invoices with Invoicerr falls under (b) from its first invoice, so the €50,000
+  figure only matters to a taxpayer invoicing without any software.
+- The product does not surface this yet: the country readiness screen only lists which catalogs
+  exist for a country and has no place for a fact about the software itself. The obligation lives in
+  `countries/data/pt.json` (channel policy notes and the `invoice.send` rule notes).
 
 ## Selling to a government client (B2G): a named, sourced, unwired channel
 
