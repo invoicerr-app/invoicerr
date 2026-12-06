@@ -90,13 +90,6 @@ export function declarationReferenceKindOf(result: DeclarationResult): Declarati
 }
 
 /**
- * Splits a received amount across the invoice's own VAT rates, proportionally to each rate's share of
- * the invoice's gross total. The taxable and VAT parts follow from the received amount, never from
- * the invoice's own totals: a partial payment declares only the money actually collected.
- *
- * Exported for the runner's own spec: the arithmetic is the part a provider must never re-derive.
- */
-/**
  * The lifecycle status the first covering obligation's channel for this provider names, if any. An
  * obligation the catalog no longer names (an in-flight job) has no verdict here and declares as a
  * separate payment record, the behaviour it was enqueued under.
@@ -111,6 +104,13 @@ export function lifecycleStatusOf(
   )?.lifecycleStatus;
 }
 
+/**
+ * Splits a received amount across the invoice's own VAT rates, proportionally to each rate's share of
+ * the invoice's gross total. The taxable and VAT parts follow from the received amount, never from
+ * the invoice's own totals: a partial payment declares only the money actually collected.
+ *
+ * Exported for the runner's own spec: the arithmetic is the part a provider must never re-derive.
+ */
 export function splitPaymentByVatRate(
   invoice: DeclaredInvoice,
   amount: number,
