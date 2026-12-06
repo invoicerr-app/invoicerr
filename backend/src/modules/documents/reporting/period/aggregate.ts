@@ -104,6 +104,17 @@ interface Contribution {
   amountMinor: number;
 }
 
+/** Largest remainder first; equal remainders keep line order. */
+interface LineRemainder {
+  index: number;
+  fraction: bigint;
+}
+
+function byLargestFraction(a: LineRemainder, b: LineRemainder): number {
+  if (a.fraction === b.fraction) return a.index - b.index;
+  return a.fraction > b.fraction ? -1 : 1;
+}
+
 /**
  * Splits a stored whole-document amount over the document's lines in proportion to each line's own
  * amount, to the minor unit and without losing or adding any: the stored figure stays the total.
@@ -127,7 +138,7 @@ function allocateByLine(
   let remainder = Number(magnitude - shares.reduce((sum, share) => sum + share, 0n));
   const byRemainder = weights
     .map((weight, index) => ({ index, fraction: (magnitude * weight) % weightSum }))
-    .sort((a, b) => (a.fraction === b.fraction ? a.index - b.index : a.fraction > b.fraction ? -1 : 1));
+    .sort(byLargestFraction);
   for (const { index } of byRemainder) {
     if (remainder === 0) break;
     shares[index] += 1n;
@@ -140,44 +151,64 @@ function allocateByLine(
   }));
 }
 
-/** What one document adds to the rows, or the reason it cannot be counted. */
-function contributionsOf(
+/** The buyer key values a document is grouped under, or the reason one is missing. */
+function buyerKeysOf(
+  document: AggregationDocument,
+  groupBy: AggregationGroupKey[],
+): Record<string, string> | string {
+  const buyerKeys: Record<string, string> = {};
+  for (const key of groupBy) {
+    if (key === 'buyerVatId') {
+      const vatId = document.buyerVatId?.trim();
+      if (!vatId) return 'The buyer has no VAT number on this document.';
+      buyerKeys[key] = vatId;
+    } else if (key === 'buyerCountryCode') {
+      const country = document.buyerCountryCode?.trim();
+      if (!country) return 'The buyer country cannot be resolved.';
+      buyerKeys[key] = country.toUpperCase();
+    }
+  }
+  return buyerKeys;
+}
+
+/** The amount the stored conversion holds for the counted field, or undefined when it does not hold it. */
+function frozenAmount(frozen: FrozenConversion, field: AggregationAmountField): number | undefined {
+  const { taxableMinor, vatMinor } = frozen;
+  if (field === 'net') return taxableMinor ?? undefined;
+  if (field === 'vat') return vatMinor ?? undefined;
+  if (taxableMinor != null && vatMinor != null) return taxableMinor + vatMinor;
+  return undefined;
+}
+
+/** Contributions of a document in another currency, from the conversion stored on it. */
+function convertedContributions(
   document: AggregationDocument,
   aggregation: ObligationAggregation,
+  buyerKeys: Record<string, string>,
+  bySupplyKind: boolean,
 ): Contribution[] | string {
-  const buyerKeys: Record<string, string> = {};
-  for (const key of aggregation.groupBy) {
-    if (key === 'buyerVatId') {
-      if (!document.buyerVatId?.trim()) return 'The buyer has no VAT number on this document.';
-      buyerKeys[key] = document.buyerVatId.trim();
-    } else if (key === 'buyerCountryCode') {
-      if (!document.buyerCountryCode?.trim()) return 'The buyer country cannot be resolved.';
-      buyerKeys[key] = document.buyerCountryCode.trim().toUpperCase();
-    }
+  const frozen = document.frozenConversion;
+  if (!frozen || frozen.currency !== aggregation.currency) {
+    return (
+      `The document is in ${document.currency} and this obligation is counted in ${aggregation.currency}; ` +
+      'no conversion is stored on the document and none is guessed.'
+    );
   }
-
-  const bySupplyKind = aggregation.groupBy.includes('supplyKind');
-
-  if (document.currency !== aggregation.currency) {
-    const frozen = document.frozenConversion;
-    if (!frozen || frozen.currency !== aggregation.currency) {
-      return (
-        `The document is in ${document.currency} and this obligation is counted in ${aggregation.currency}; ` +
-        'no conversion is stored on the document and none is guessed.'
-      );
-    }
-    const { taxableMinor, vatMinor } = frozen;
-    let amount: number | undefined;
-    if (aggregation.amountField === 'net') amount = taxableMinor ?? undefined;
-    else if (aggregation.amountField === 'vat') amount = vatMinor ?? undefined;
-    else if (taxableMinor != null && vatMinor != null) amount = taxableMinor + vatMinor;
-    if (amount === undefined) {
-      return `The stored conversion does not hold the ${aggregation.amountField} amount this obligation counts.`;
-    }
-    if (!bySupplyKind) return [{ keys: buyerKeys, amountMinor: document.sign * amount }];
-    return allocateByLine(document, aggregation.amountField, buyerKeys, amount);
+  const amount = frozenAmount(frozen, aggregation.amountField);
+  if (amount === undefined) {
+    return `The stored conversion does not hold the ${aggregation.amountField} amount this obligation counts.`;
   }
+  if (!bySupplyKind) return [{ keys: buyerKeys, amountMinor: document.sign * amount }];
+  return allocateByLine(document, aggregation.amountField, buyerKeys, amount);
+}
 
+/** Contributions of a document in the obligation's own currency, one per line. */
+function lineContributions(
+  document: AggregationDocument,
+  field: AggregationAmountField,
+  buyerKeys: Record<string, string>,
+  bySupplyKind: boolean,
+): Contribution[] | string {
   const contributions: Contribution[] = [];
   for (const line of document.lines) {
     const keys = { ...buyerKeys };
@@ -185,9 +216,23 @@ function contributionsOf(
       if (!line.nature) return 'A line has no article, so its supply kind (goods or services) is unknown.';
       keys.supplyKind = line.nature;
     }
-    contributions.push({ keys, amountMinor: document.sign * amountOf(line, aggregation.amountField) });
+    contributions.push({ keys, amountMinor: document.sign * amountOf(line, field) });
   }
   return contributions;
+}
+
+/** What one document adds to the rows, or the reason it cannot be counted. */
+function contributionsOf(
+  document: AggregationDocument,
+  aggregation: ObligationAggregation,
+): Contribution[] | string {
+  const buyerKeys = buyerKeysOf(document, aggregation.groupBy);
+  if (typeof buyerKeys === 'string') return buyerKeys;
+  const bySupplyKind = aggregation.groupBy.includes('supplyKind');
+  if (document.currency !== aggregation.currency) {
+    return convertedContributions(document, aggregation, buyerKeys, bySupplyKind);
+  }
+  return lineContributions(document, aggregation.amountField, buyerKeys, bySupplyKind);
 }
 
 function rowId(keys: Record<string, string>, groupBy: AggregationGroupKey[]): string {

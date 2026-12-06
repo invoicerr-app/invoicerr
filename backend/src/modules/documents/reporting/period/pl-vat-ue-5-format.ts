@@ -6,8 +6,10 @@ import { PeriodExportFile, PeriodExportFormat, PeriodExportInput, PeriodExportRe
 
 export const PL_VAT_UE_5_FORMAT_ID = 'pl-vat-ue-5-xml';
 
-const SCHEMA_NAMESPACE = 'http://crd.gov.pl/wzor/2020/07/03/9690/';
-const TYPES_NAMESPACE = 'http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2020/03/11/eD/DefinicjeTypy/';
+// XML namespace identifiers fixed by the VAT-UE(5) schema: compared as opaque strings, never fetched,
+// and an https form would make the file invalid against the schema.
+const SCHEMA_NAMESPACE = 'http://crd.gov.pl/wzor/2020/07/03/9690/'; // NOSONAR: schema-mandated xmlns
+const TYPES_NAMESPACE = 'http://crd.gov.pl/xml/schematy/dziedzinowe/mf/2020/03/11/eD/DefinicjeTypy/'; // NOSONAR: schema-mandated xmlns
 const REQUIRED_KEYS = ['buyerCountryCode', 'buyerVatId', 'supplyKind'];
 const TAXPAYER_ID = /^[1-9]((\d[1-9])|([1-9]\d))\d{7}$/;
 const COUNTERPARTY_ID = /^[0-9A-Z+*]{1,12}$/;
