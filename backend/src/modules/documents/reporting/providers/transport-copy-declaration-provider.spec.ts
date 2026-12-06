@@ -43,7 +43,7 @@ const file: CountryReportingObligationFileV2 = {
 };
 const catalog = new ReportingObligationCatalogV2([file]);
 
-function invoice(vatNumber: string | undefined = 'DE123456789'): DeclaredInvoice {
+function invoice({ vatNumber }: { vatNumber?: string } = { vatNumber: 'DE123456789' }): DeclaredInvoice {
   return {
     documentId: 'doc-1',
     typeId: 'invoice',
@@ -166,7 +166,7 @@ describe('buildTransportCopyDeclarationProvider', () => {
       loadDocument: vi.fn().mockResolvedValue(document()),
     });
 
-    const error = await provider.declare('company-1', invoice(undefined)).catch((e: unknown) => e);
+    const error = await provider.declare('company-1', invoice({})).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(ChannelNotConnectedError);
     expect((error as Error).message).toContain('VAT number');
