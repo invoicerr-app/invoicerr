@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { type Log, levelBadgeProps } from "./log-level"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { formatDateTime } from "@/lib/format"
 
 type LogDetailsDialogProps = {
   log: Log | null
@@ -29,7 +30,7 @@ export function LogDetailsDialog({ log, onClose }: LogDetailsDialogProps) {
               <span className="text-[13px] font-medium text-muted-foreground">
                 {t("settings.logs.details.timestamp")}
               </span>
-              <p className="mt-1 text-sm tabular-nums text-foreground">{log.timestamp.toLocaleString()}</p>
+              <p className="mt-1 text-sm tabular-nums text-foreground">{formatDateTime(log.timestamp)}</p>
             </div>
             <div>
               <span className="text-[13px] font-medium text-muted-foreground">

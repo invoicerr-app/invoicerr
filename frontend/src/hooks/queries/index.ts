@@ -168,4 +168,4 @@ export {
   type OwnershipTransferView,
 } from "./use-company-transfer"
 export { usePaymentTerms } from "./use-payment-terms"
-export { useCompanyCurrencySymbol } from "./use-company"
+export { useCompanyCurrency, useCompanyCurrencySymbol } from "./use-company"

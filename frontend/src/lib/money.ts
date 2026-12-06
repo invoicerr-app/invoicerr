@@ -1,3 +1,5 @@
+import { interfaceLocale } from "./interface-locale"
+
 const CURRENCY_DECIMALS: Record<string, number> = {
   JPY: 0,
   KRW: 0,
@@ -19,14 +21,25 @@ export function fromMinor(minor: number, currency: string): number {
   return minor / 10 ** decimalsFor(currency)
 }
 
-/** `1234.50 EUR`, the one money formatter every screen uses, so a minor-unit amount never rounds
- *  differently from one view to the next. The currency is printed as given (callers that want a
- *  placeholder for an empty one pass it themselves). */
-export function formatMinor(minor: number, currency: string): string {
-  return formatMajor(fromMinor(minor, currency), currency)
+/** The one money formatter every screen uses, so a minor-unit amount never rounds differently from
+ *  one view to the next. Formatted for the interface language (`€1,234.50` in English, `1 234,50 €`
+ *  in French). A value that is not an ISO 4217 code (a placeholder such as an em dash) is printed
+ *  after the localized number instead. */
+export function formatMinor(minor: number, currency: string, locale?: string): string {
+  return formatMajor(fromMinor(minor, currency), currency, locale)
 }
 
 /** `formatMinor` for an amount already in major units (`12.5` for 12.50 EUR). */
-export function formatMajor(value: number, currency: string): string {
-  return `${value.toFixed(decimalsFor(currency))} ${currency}`
+export function formatMajor(value: number, currency: string, locale: string = interfaceLocale()): string {
+  const decimals = decimalsFor(currency)
+  const digits = { minimumFractionDigits: decimals, maximumFractionDigits: decimals }
+  if (/^[A-Za-z]{3}$/.test(currency ?? "")) {
+    try {
+      return new Intl.NumberFormat(locale, { style: "currency", currency, ...digits }).format(value)
+    } catch {
+      // An unknown locale falls through to the plain rendering below.
+    }
+  }
+  const number = new Intl.NumberFormat(locale, digits).format(value)
+  return currency ? `${number} ${currency}` : number
 }

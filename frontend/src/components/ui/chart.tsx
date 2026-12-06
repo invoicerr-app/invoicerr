@@ -7,6 +7,7 @@ import * as RechartsPrimitive from "recharts"
 import type { NameType, ValueType } from "recharts/types/component/DefaultTooltipContent"
 
 import { cn } from "@/lib/utils"
+import { interfaceLocale } from "@/lib/interface-locale"
 
 // Format: { THEME_NAME: CSS_SELECTOR }
 const THEMES = { light: "", dark: ".dark" } as const
@@ -206,7 +207,9 @@ function ChartTooltipContent({
                     </div>
                     {item.value != null && (
                       <span className="font-medium text-foreground tabular-nums">
-                        {typeof item.value === "number" ? item.value.toLocaleString() : String(item.value)}
+                        {typeof item.value === "number"
+                          ? item.value.toLocaleString(interfaceLocale())
+                          : String(item.value)}
                       </span>
                     )}
                   </div>

@@ -6,7 +6,8 @@ import { FilterChip, FilterChipGroup } from "@/components/filter-chips"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
-import { useArticles, useCompanyCurrencySymbol } from "@/hooks/queries"
+import { useArticles, useCompanyCurrency } from "@/hooks/queries"
+import { formatMajor } from "@/lib/money"
 import type { Article } from "@/types"
 
 import { ListRow, ListSearch, ListSkeleton } from "../../_shared/data-list"
@@ -20,12 +21,12 @@ import { ArticleUpsert } from "./article-upsert"
  *  node, not only a `ListRowMenu`). */
 function ArticleRow({
   article,
-  currencySymbol,
+  currency,
   onEdit,
   onDelete,
 }: {
   article: Article
-  currencySymbol?: string
+  currency?: string
   onEdit: (article: Article) => void
   onDelete: (article: Article) => void
 }) {
@@ -59,8 +60,7 @@ function ArticleRow({
       figures={
         <div className="text-end text-sm">
           <div className="amount text-[15px]">
-            {article.unitPrice}
-            {currencySymbol}
+            {formatMajor(article.unitPrice, currency ?? "")}
           </div>
           <div className="text-xs text-muted-foreground">
             {t("articles.fields.vatRate.label")}: {article.vatRate}
@@ -112,7 +112,7 @@ function ArticleRow({
 export function ArticlesList() {
   const { t } = useTranslation()
   const { data: articles = [], isLoading } = useArticles()
-  const currencySymbol = useCompanyCurrencySymbol("")
+  const currency = useCompanyCurrency()
 
   const [searchTerm, setSearchTerm] = useState("")
   const [lowStockOnly, setLowStockOnly] = useState(false)
@@ -220,7 +220,7 @@ export function ArticlesList() {
                 <ArticleRow
                   key={article.id}
                   article={article}
-                  currencySymbol={currencySymbol}
+                  currency={currency}
                   onEdit={setEditDialog}
                   onDelete={setDeleteDialog}
                 />

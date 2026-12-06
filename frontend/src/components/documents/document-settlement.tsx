@@ -14,6 +14,7 @@ import type { ClientStatementDocumentRow } from "@/types"
 import { SectionCard } from "./section-card"
 import type { DocumentSettlement } from "./types"
 import { formatMinor } from "@/lib/money"
+import { formatDate } from "@/lib/format"
 
 /**
  * The SOLDE — a PROJECTION derived from `computeSettlement` (backend) at read time, never a document
@@ -248,7 +249,7 @@ export function DocumentSettlementSection({ typeId, documentId, dueDate }: Docum
                   data-cy={`document-settlement-payment-${payment.id}`}
                 >
                   <span className="text-muted-foreground">
-                    {new Date(payment.paidAt).toLocaleDateString()}
+                    {formatDate(payment.paidAt)}
                   </span>
                   <span className="flex flex-col items-end">
                     <span className="amount font-medium">

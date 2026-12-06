@@ -23,10 +23,10 @@ function renderMoney(value: number, currency: string) {
  */
 describe("DocumentFieldValue, money kind", () => {
   it.each([
-    [1500, "JPY", "1500 JPY"],
-    [12.5, "EUR", "12.50 EUR"],
-    [1.234, "KWD", "1.234 KWD"],
+    [1500, "JPY", "¥1,500"],
+    [12.5, "EUR", "€12.50"],
+    [1.234, "KWD", "KWD 1.234"],
   ])("formats %s %s as %s", (value, currency, expected) => {
-    expect(renderMoney(value, currency)).toBe(expected)
+    expect(renderMoney(value, currency)?.replace(/\u00a0/g, " ")).toBe(expected)
   })
 })
