@@ -51,12 +51,12 @@
  * render then fails exactly as it does today, with `render-pdf.ts`'s own named error, neither better
  * nor worse off for the warm-up having been attempted.
  */
-import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
 
-import { warmUpPdfRenderer } from './render-pdf';
+import { closePdfRenderer, warmUpPdfRenderer } from './render-pdf';
 
 @Injectable()
-export class PdfRendererWarmupService implements OnApplicationBootstrap {
+export class PdfRendererWarmupService implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(PdfRendererWarmupService.name);
 
   /**
@@ -70,6 +70,15 @@ export class PdfRendererWarmupService implements OnApplicationBootstrap {
     // Intentionally not returned: returning the promise is what would make Nest await it, and this
     // must not delay the health server worker.ts binds after `init()`. See this file's own header.
     this.warmUp = this.runWarmUp();
+  }
+
+  /**
+   * Closes the shared Chromium on shutdown. `render-pdf.ts` launches it without Playwright's own
+   * signal handlers (see `launchChromium`), so nothing else closes it, and an open browser keeps the
+   * process from exiting after Nest has finished its hooks.
+   */
+  async onApplicationShutdown(): Promise<void> {
+    await closePdfRenderer();
   }
 
   private async runWarmUp(): Promise<void> {
