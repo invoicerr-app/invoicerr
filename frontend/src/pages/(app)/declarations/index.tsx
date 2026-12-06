@@ -10,9 +10,12 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useDeclarations } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
+
+import PeriodsTab from "./_components/periods-tab"
 
 /**
  * Makes visible what `reporting/report-on-send.ts` already does silently
@@ -84,88 +87,103 @@ export default function DeclarationsPage() {
         {t("declarations.help")}
       </ProseHelp>
 
-      <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Select value={status ?? ALL_STATUSES_VALUE} onValueChange={handleStatusChange}>
-          <SelectTrigger className="w-full sm:w-64" dataCy="declarations-status-filter">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL_STATUSES_VALUE} dataCy="declarations-status-option-all">
-              {t("declarations.filters.allStatuses")}
-            </SelectItem>
-            {statusCodes.map((code) => (
-              <SelectItem key={code} value={code} dataCy={`declarations-status-option-${code}`}>
-                {statusLabel(code)}
+      <Tabs defaultValue="events" className="space-y-5">
+        <TabsList>
+          <TabsTrigger value="events" data-cy="declarations-tab-events">
+            {t("declarations.tabs.events")}
+          </TabsTrigger>
+          <TabsTrigger value="periods" data-cy="declarations-tab-periods">
+            {t("declarations.tabs.periods")}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="events" className="space-y-5">
+        <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Select value={status ?? ALL_STATUSES_VALUE} onValueChange={handleStatusChange}>
+            <SelectTrigger className="w-full sm:w-64" dataCy="declarations-status-filter">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL_STATUSES_VALUE} dataCy="declarations-status-option-all">
+                {t("declarations.filters.allStatuses")}
               </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="overflow-hidden rounded-xl border bg-card shadow-sheet">
-        {isLoading ? (
-          <div className="space-y-2 p-6" data-cy="declarations-loading">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-          </div>
-        ) : declarations.length === 0 ? (
-          <EmptyState
-            icon={status ? SearchX : Gavel}
-            title={emptyMessage}
-            action={
-              status && (
-                <Button variant="outline" onClick={() => handleStatusChange(ALL_STATUSES_VALUE)}>
-                  {t("common.emptyState.clearFilters")}
-                </Button>
-              )
-            }
-            data-cy={!status && !data?.hasObligation ? "declarations-no-obligation" : "declarations-empty"}
-          />
-        ) : (
-          <Table data-cy="declarations-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("declarations.table.document")}</TableHead>
-                <TableHead>{t("declarations.table.country")}</TableHead>
-                <TableHead>{t("declarations.table.provider")}</TableHead>
-                <TableHead>{t("declarations.table.status")}</TableHead>
-                <TableHead>{t("declarations.table.date")}</TableHead>
-                <TableHead>{t("declarations.table.error")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {declarations.map((declaration) => (
-                <TableRow key={declaration.id} data-cy={`declaration-row-${declaration.id}`}>
-                  <TableCell data-cy="declaration-document">
-                    {declaration.displayNumber ?? declaration.documentId}
-                  </TableCell>
-                  <TableCell>{declaration.countryCode ?? "-"}</TableCell>
-                  <TableCell className="font-mono text-xs">{declaration.providerId}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant={STATUS_APPEARANCE[declaration.statusCode]?.variant ?? "secondary"}
-                      data-cy="declaration-status-badge"
-                    >
-                      {statusLabel(declaration.statusCode)}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    {new Date(declaration.observedAt).toLocaleString()}
-                  </TableCell>
-                  <TableCell className="max-w-[280px] truncate text-destructive" data-cy="declaration-error">
-                    {declaration.reason ?? "-"}
-                  </TableCell>
-                </TableRow>
+              {statusCodes.map((code) => (
+                <SelectItem key={code} value={code} dataCy={`declarations-status-option-${code}`}>
+                  {statusLabel(code)}
+                </SelectItem>
               ))}
-            </TableBody>
-          </Table>
-        )}
-      </div>
+            </SelectContent>
+          </Select>
+        </div>
 
-      {data && data.pageCount > 1 && (
-        <BetterPagination pageCount={data.pageCount} page={page} setPage={setPage} />
-      )}
+        <div className="overflow-hidden rounded-xl border bg-card shadow-sheet">
+          {isLoading ? (
+            <div className="space-y-2 p-6" data-cy="declarations-loading">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : declarations.length === 0 ? (
+            <EmptyState
+              icon={status ? SearchX : Gavel}
+              title={emptyMessage}
+              action={
+                status && (
+                  <Button variant="outline" onClick={() => handleStatusChange(ALL_STATUSES_VALUE)}>
+                    {t("common.emptyState.clearFilters")}
+                  </Button>
+                )
+              }
+              data-cy={!status && !data?.hasObligation ? "declarations-no-obligation" : "declarations-empty"}
+            />
+          ) : (
+            <Table data-cy="declarations-table">
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("declarations.table.document")}</TableHead>
+                  <TableHead>{t("declarations.table.country")}</TableHead>
+                  <TableHead>{t("declarations.table.provider")}</TableHead>
+                  <TableHead>{t("declarations.table.status")}</TableHead>
+                  <TableHead>{t("declarations.table.date")}</TableHead>
+                  <TableHead>{t("declarations.table.error")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {declarations.map((declaration) => (
+                  <TableRow key={declaration.id} data-cy={`declaration-row-${declaration.id}`}>
+                    <TableCell data-cy="declaration-document">
+                      {declaration.displayNumber ?? declaration.documentId}
+                    </TableCell>
+                    <TableCell>{declaration.countryCode ?? "-"}</TableCell>
+                    <TableCell className="font-mono text-xs">{declaration.providerId}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={STATUS_APPEARANCE[declaration.statusCode]?.variant ?? "secondary"}
+                        data-cy="declaration-status-badge"
+                      >
+                        {statusLabel(declaration.statusCode)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="tabular-nums">
+                      {new Date(declaration.observedAt).toLocaleString()}
+                    </TableCell>
+                    <TableCell className="max-w-[280px] truncate text-destructive" data-cy="declaration-error">
+                      {declaration.reason ?? "-"}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+
+        {data && data.pageCount > 1 && (
+          <BetterPagination pageCount={data.pageCount} page={page} setPage={setPage} />
+        )}
+        </TabsContent>
+        <TabsContent value="periods">
+          <PeriodsTab />
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

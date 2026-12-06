@@ -6094,6 +6094,37 @@
   "declarations": {
     "description": "Tax-authority declarations Invoicerr filed for you. One row per attempt, most recent first.",
     "help": "Invoicerr files each declaration automatically, at the point the country requires: for example when a document is issued, or when it is sent.",
+    "tabs": {
+      "events": "Filed declarations",
+      "periods": "Periods"
+    },
+    "periods": {
+      "empty": "No period to declare yet.",
+      "table": {
+        "period": "Period",
+        "authority": "Authority",
+        "documents": "Documents",
+        "due": "Due",
+        "status": "Status",
+        "version": "Version"
+      },
+      "status": {
+        "due": "Due",
+        "overdue": "Overdue",
+        "exported": "Exported",
+        "changed": "Changed since export",
+        "filed": "Filed"
+      },
+      "actions": {
+        "export": "Export",
+        "exportAgain": "Export again",
+        "markFiled": "Mark as filed"
+      },
+      "messages": {
+        "exported": "Period exported.",
+        "filed": "Period marked as filed."
+      }
+    },
     "filters": {
       "allStatuses": "All statuses"
     },

@@ -69,6 +69,7 @@ export const queryKeys = {
   declarations: {
     all: () => ["declarations"] as const,
     list: (page: number, status?: string) => ["declarations", "list", page, status] as const,
+    periods: () => ["declarations", "periods"] as const,
   },
   legal: {
     // `lang` folded into the key (not just the URL) so switching a document-language selector reuses

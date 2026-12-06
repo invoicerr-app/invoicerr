@@ -330,3 +330,67 @@ describe('the shipped reporting files', () => {
     }
   });
 });
+
+describe('v2 obligation aggregation block', () => {
+  function aggregated(): ReportingObligation {
+    return {
+      ...valid(),
+      aggregation: {
+        groupBy: ['buyerVatId', 'supplyKind'],
+        amountField: 'net',
+        currency: 'EUR',
+        rounding: { to: 'major', method: 'half-up' },
+        due: { monthsAfterPeriodEnd: 1, dayOfMonth: 25 },
+      },
+    };
+  }
+
+  function aggregatedWith(change: (o: Loose) => void): ReportingObligation {
+    const copy = structuredClone(aggregated()) as Loose;
+    change(copy);
+    return copy as ReportingObligation;
+  }
+
+  it('accepts a summary obligation with a per-period export channel and a full aggregation', () => {
+    expect(() => assertValidReportingObligation(aggregated(), CONTEXT)).not.toThrow();
+  });
+
+  const refusals: [string, (o: Loose) => void, RegExp][] = [
+    ['a non-summary obligation', (o) => (o.kind = 'return'), /is not a "summary" obligation/],
+    [
+      'no per-period export channel',
+      (o) => (o.channels = [{ dischargedBy: 'manual', id: 'step', unit: 'period' }]),
+      /no "export" channel with unit "period"/,
+    ],
+    ['no group keys', (o) => (o.aggregation.groupBy = []), /no "groupBy" keys/],
+    ['an unknown group key', (o) => (o.aggregation.groupBy = ['colour']), /unknown "aggregation\.groupBy" key "colour"/],
+    [
+      'a repeated group key',
+      (o) => (o.aggregation.groupBy = ['supplyKind', 'supplyKind']),
+      /lists a key twice/,
+    ],
+    ['an unknown amount field', (o) => (o.aggregation.amountField = 'tip'), /unknown "aggregation\.amountField"/],
+    ['a lowercase currency', (o) => (o.aggregation.currency = 'eur'), /no valid "aggregation\.currency"/],
+    ['an unknown rounding target', (o) => (o.aggregation.rounding.to = 'tenth'), /"aggregation\.rounding\.to"/],
+    [
+      'an unknown rounding method',
+      (o) => (o.aggregation.rounding.method = 'up'),
+      /"aggregation\.rounding\.method"/,
+    ],
+    ['a missing rounding', (o) => delete o.aggregation.rounding, /"aggregation\.rounding\.to"/],
+    ['a due day of 29', (o) => (o.aggregation.due.dayOfMonth = 29), /"dayOfMonth" is not an integer from 1 to 28/],
+    [
+      'a negative due month offset',
+      (o) => (o.aggregation.due.monthsAfterPeriodEnd = -1),
+      /"monthsAfterPeriodEnd" is not a non-negative integer/,
+    ],
+    ['a missing due', (o) => delete o.aggregation.due, /"monthsAfterPeriodEnd"/],
+  ];
+
+  it.each(refusals)('refuses %s with a named error naming the obligation', (_name, change, message) => {
+    const obligation = aggregatedWith(change);
+    expect(() => assertValidReportingObligation(obligation, CONTEXT)).toThrow(InvalidReportingObligationError);
+    expect(() => assertValidReportingObligation(obligation, CONTEXT)).toThrow(message);
+    expect(() => assertValidReportingObligation(obligation, CONTEXT)).toThrow(/obligation "vies:summary"/);
+  });
+});

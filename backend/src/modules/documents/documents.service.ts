@@ -55,6 +55,8 @@ import {
 import { ActionExtensionRegistry } from './actions/action-extensions';
 import { DocumentAuthorityEventResult, listAuthorityEvents } from './conformity/authority-events.persistence';
 import { listDeclarations, ListDeclarationsResult } from './reporting/list-declarations';
+import { PeriodDeclarationRecord, PeriodExportRequest, PeriodExportResult, PeriodListEntry } from './reporting/period/period-declarations';
+import { exportPeriod, listPeriods, markPeriodAsFiled } from './reporting/period/period-declarations.service';
 import {
   ActionRegistry,
   ActionResult,
@@ -2415,5 +2417,20 @@ export class DocumentsService implements OnModuleInit {
    */
   async listDeclarations(companyId: string, page: number, status?: string): Promise<ListDeclarationsResult> {
     return listDeclarations(companyId, page, status);
+  }
+
+  async listPeriodDeclarations(companyId: string): Promise<PeriodListEntry[]> {
+    return listPeriods(companyId);
+  }
+
+  async exportPeriodDeclaration(companyId: string, request: PeriodExportRequest): Promise<PeriodExportResult> {
+    return exportPeriod(companyId, request);
+  }
+
+  async markPeriodDeclarationFiled(
+    companyId: string,
+    request: Pick<PeriodExportRequest, 'obligationId' | 'periodKey'>,
+  ): Promise<PeriodDeclarationRecord> {
+    return markPeriodAsFiled(companyId, request);
   }
 }

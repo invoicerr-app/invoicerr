@@ -185,3 +185,65 @@ that names an establishment never matches it.
 The reporting scope keeps its own, coarser `buyerEstablishment` (`domestic` or `foreign`,
 `reporting/schema.ts`): a declaration slice only needs to know whether the buyer is in the seller's
 country.
+
+## Period declarations
+
+A `summary` obligation with a channel `{ "dischargedBy": "export", "unit": "period" }` and a `period`
+timing may carry an `aggregation` block. It is data: the code reads it and applies no country rule.
+
+```json
+"aggregation": {
+  "groupBy": ["buyerVatId", "buyerCountryCode", "supplyKind"],
+  "amountField": "net",
+  "currency": "EUR",
+  "rounding": { "to": "major", "method": "half-up" },
+  "due": { "monthsAfterPeriodEnd": 1, "dayOfMonth": 25 }
+}
+```
+
+`reporting/obligation-v2.ts` refuses, with a named error, an `aggregation` on a non-summary obligation
+or without a period export channel, an empty, unknown or repeated `groupBy` key, an unknown
+`amountField`, a currency that is not three uppercase letters, an unknown rounding, a negative or
+fractional `monthsAfterPeriodEnd` and a `dayOfMonth` outside 1 to 28.
+
+The code lives in `reporting/period/`:
+
+| File | Role |
+| --- | --- |
+| `period-calendar.ts` | Period keys (`YYYY-MM`, `YYYY-Qn`, `YYYY`), bounds and due date, in UTC |
+| `aggregate.ts` | Groups the documents of a period by the declared keys and sums the declared amount, credit notes negative, rounding once per row |
+| `export-format.ts` | The `PeriodExportFormat` seam and its registry, keyed by export channel id |
+| `generic-csv-format.ts` | The `generic-csv` format |
+| `period-status.ts` | The status, computed from the calendar and the stored export |
+| `period-declarations.ts` | List, export and mark filed, against an injected store and loaders |
+| `load-period-sources.ts`, `period-declarations.persistence.ts`, `period-declarations.service.ts` | Prisma loading and storage, and the wiring |
+
+A document counts in the period of its issue date. A document whose currency differs from the
+aggregation currency is `undetermined` with its reason, unless a converted amount was frozen at
+issue; the export is refused while any document is undetermined.
+
+### Status
+
+Only `exported` and `filed` are stored, one `PeriodDeclaration` row per export version
+(`companyId`, `obligationId`, `periodKey`, `version`), with a `sourceHash`. Everything else is
+computed when listing: `due` and `overdue` from the due date, and `changed` when the hash of the
+documents now in the period differs from the latest version's. There is no scheduled job.
+
+### Adding an export format
+
+Implement `PeriodExportFormat` (`id`, `build(input)`), where `input` carries the aggregated rows, the
+period and the obligation metadata, and return `{ filename, mimeType, content }` or throw
+`PeriodExportRefusedError` with the reason. Register it in `period-export-formats.ts` under the
+channel id that obligations name. An obligation whose channel id has no registered format is refused
+with `UnknownPeriodExportFormatError`.
+
+### API
+
+| Route | Role |
+| --- | --- |
+| `GET /api/documents/declarations/periods` | Recent periods with status, version and undetermined documents |
+| `POST /api/documents/declarations/periods/export` | Records a new version and returns the file; the version is in `X-Period-Version` |
+| `POST /api/documents/declarations/periods/filed` | Marks the latest version as filed |
+
+Export and mark filed are for owners and admins.
+
