@@ -43,6 +43,9 @@ function inlineScriptProblems(doc: Document): string[] {
 
 describe("Settings pages carry no script the production CSP would refuse (#870)", () => {
 	beforeEach(() => {
+		// The settings sidebar this test walks is shown from the `lg` breakpoint (1024px) up; the CI
+		// default viewport (1000x660) shows the mobile picker instead and hides the sidebar links.
+		cy.viewport(1280, 800);
 		cy.login();
 	});
 
