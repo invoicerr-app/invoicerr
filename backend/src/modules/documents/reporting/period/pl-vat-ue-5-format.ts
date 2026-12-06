@@ -2,7 +2,12 @@ import { byCodeUnit } from '@/lib/compare';
 import { decimalsFor } from '@/utils/financial';
 
 import { defaultTaxUnionRegistry } from '../../tax/tax-unions/registry';
-import { PeriodExportFile, PeriodExportFormat, PeriodExportInput, PeriodExportRefusedError } from './export-format';
+import {
+  PeriodExportFile,
+  PeriodExportFormat,
+  PeriodExportInput,
+  PeriodExportRefusedError,
+} from './export-format';
 
 export const PL_VAT_UE_5_FORMAT_ID = 'pl-vat-ue-5-xml';
 
@@ -76,25 +81,35 @@ export const plVatUe5Format: PeriodExportFormat = {
     const groupBy: string[] = input.aggregation.groupBy;
     const missingKey = REQUIRED_KEYS.find((key) => !groupBy.includes(key));
     if (missingKey) {
-      throw new PeriodExportRefusedError(`The obligation does not group by "${missingKey}", which the statement needs.`);
+      throw new PeriodExportRefusedError(
+        `The obligation does not group by "${missingKey}", which the statement needs.`,
+      );
     }
     if (input.aggregation.rounding.to !== 'major') {
-      throw new PeriodExportRefusedError('The statement carries whole zloty amounts, so the obligation must round to the major unit.');
+      throw new PeriodExportRefusedError(
+        'The statement carries whole zloty amounts, so the obligation must round to the major unit.',
+      );
     }
     const nip = taxpayerId(input.company.legalId);
     const name = input.company.name.trim().replace(/\s+/g, ' ');
     if (!name || name.length > MAX_NAME_LENGTH) {
-      throw new PeriodExportRefusedError(`The company name must be 1 to ${MAX_NAME_LENGTH} characters to be written in the statement.`);
+      throw new PeriodExportRefusedError(
+        `The company name must be 1 to ${MAX_NAME_LENGTH} characters to be written in the statement.`,
+      );
     }
     const taxOfficeCode = input.company.profile.taxOfficeCode;
     if (!taxOfficeCode) {
-      throw new PeriodExportRefusedError('The company has not chosen its tax office in its settings, so the statement has no addressee.');
+      throw new PeriodExportRefusedError(
+        'The company has not chosen its tax office in its settings, so the statement has no addressee.',
+      );
     }
 
     const goods = positionsOf(input, 'goods');
     const services = positionsOf(input, 'service');
     if (goods.length + services.length === 0) {
-      throw new PeriodExportRefusedError('Every buyer of this period nets to zero, so there is nothing to declare.');
+      throw new PeriodExportRefusedError(
+        'Every buyer of this period nets to zero, so there is nothing to declare.',
+      );
     }
 
     const [year, month] = input.period.key.split('-');

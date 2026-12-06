@@ -44,7 +44,13 @@ function harness(today = '2026-04-10') {
         return matching.sort((a, b) => b.version - a.version)[0] ?? null;
       },
       async create(input: NewPeriodDeclaration) {
-        const record = { ...input, id: `p-${records.length + 1}`, status: 'exported' as const, exportedAt: new Date('2026-04-10T08:00:00Z'), filedAt: null };
+        const record = {
+          ...input,
+          id: `p-${records.length + 1}`,
+          status: 'exported' as const,
+          exportedAt: new Date('2026-04-10T08:00:00Z'),
+          filedAt: null,
+        };
         records.push(record);
         return record;
       },
@@ -58,7 +64,14 @@ function harness(today = '2026-04-10') {
     },
     obligationsFor: async () => [obligation],
     loadSources: async (_companyId, _obligation, keys) =>
-      new Map(keys.map((key) => [key, key === PERIOD ? { documents: state.documents, undetermined: state.undetermined } : { documents: [], undetermined: [] }])),
+      new Map(
+        keys.map((key) => [
+          key,
+          key === PERIOD
+            ? { documents: state.documents, undetermined: state.undetermined }
+            : { documents: [], undetermined: [] },
+        ]),
+      ),
     loadCompany: async () => ({ name: 'Seller', profile: {} }),
     formats: new PeriodExportFormatRegistry([genericCsvFormat]),
     today: () => state.today,
@@ -70,7 +83,14 @@ function harness(today = '2026-04-10') {
 const request = { obligationId: 'fixture:summary', periodKey: PERIOD };
 
 function lateInvoice(): AggregationDocument {
-  return { documentId: 'inv-3', label: 'INV-3', sign: 1, currency: 'EUR', buyerVatId: 'BUYER-B', lines: [line('goods', 1000)] };
+  return {
+    documentId: 'inv-3',
+    label: 'INV-3',
+    sign: 1,
+    currency: 'EUR',
+    buyerVatId: 'BUYER-B',
+    lines: [line('goods', 1000)],
+  };
 }
 
 async function statusOf(deps: PeriodDeclarationDeps) {
@@ -135,9 +155,9 @@ describe('exportPeriodDeclaration', () => {
     await expect(
       exportPeriodDeclaration(deps, COMPANY, { obligationId: 'other', periodKey: PERIOD }),
     ).rejects.toBeInstanceOf(PeriodObligationNotFoundError);
-    await expect(exportPeriodDeclaration(deps, COMPANY, { ...request, periodKey: '2026-Q1' })).rejects.toThrow(
-      /not a valid month period key/,
-    );
+    await expect(
+      exportPeriodDeclaration(deps, COMPANY, { ...request, periodKey: '2026-Q1' }),
+    ).rejects.toThrow(/not a valid month period key/);
   });
 
   it('refuses a channel the obligation does not have', async () => {
@@ -158,7 +178,9 @@ describe('markPeriodFiled', () => {
     const { deps, state } = harness();
     await exportPeriodDeclaration(deps, COMPANY, request);
     state.documents = [...state.documents, lateInvoice()];
-    await expect(markPeriodFiled(deps, COMPANY, request)).rejects.toBeInstanceOf(PeriodChangedSinceExportError);
+    await expect(markPeriodFiled(deps, COMPANY, request)).rejects.toBeInstanceOf(
+      PeriodChangedSinceExportError,
+    );
   });
 
   it('is idempotent on a period already filed', async () => {

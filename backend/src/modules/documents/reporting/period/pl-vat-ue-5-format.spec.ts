@@ -139,7 +139,9 @@ describe('pl-vat-ue-5-xml period export format', () => {
 
   it('escapes the company name', () => {
     const built = plVatUe5Format.build(
-      inputFor({ company: { name: 'A & B <Co>', legalId: '5261040828', profile: { taxOfficeCode: '0202' } } }),
+      inputFor({
+        company: { name: 'A & B <Co>', legalId: '5261040828', profile: { taxOfficeCode: '0202' } },
+      }),
     );
     expect(built.content).toContain('<etd:PelnaNazwa>A &amp; B &lt;Co&gt;</etd:PelnaNazwa>');
   });
@@ -178,7 +180,10 @@ describe('pl-vat-ue-5-xml period export format', () => {
         inputFor({ aggregation: { ...aggregation, groupBy: ['buyerCountryCode', 'buyerVatId'] } }),
         /supplyKind/,
       );
-      refused(inputFor({ aggregation: { ...aggregation, rounding: { to: 'minor', method: 'down' } } }), /whole zloty/);
+      refused(
+        inputFor({ aggregation: { ...aggregation, rounding: { to: 'minor', method: 'down' } } }),
+        /whole zloty/,
+      );
     });
   });
 });
@@ -201,7 +206,9 @@ describe('the Polish VAT-UE obligation on the real country file', () => {
     expect(obligation.kind).toBe('summary');
     expect(obligation.trigger).toBe('period-end');
     expect(obligation.timing).toEqual({ period: 'month' });
-    expect(obligation.channels).toEqual([{ dischargedBy: 'export', id: PL_VAT_UE_5_FORMAT_ID, unit: 'period' }]);
+    expect(obligation.channels).toEqual([
+      { dischargedBy: 'export', id: PL_VAT_UE_5_FORMAT_ID, unit: 'period' },
+    ]);
     expect(obligation.legalBasis.provenance.kind).toBe('legal');
     expect(aggregation.due).toEqual({ monthsAfterPeriodEnd: 1, dayOfMonth: 25 });
   });
@@ -209,7 +216,8 @@ describe('the Polish VAT-UE obligation on the real country file', () => {
   it('depends on the VAT UE registration alone, so a VAT-exempt company registered for it is covered', () => {
     expect(classifyObligation(obligation, operation({ vatOnCollection: false })).status).toBe('in');
     expect(
-      classifyObligation(obligation, operation({ companyProfile: { vatUeRegistration: 'NOT_REGISTERED' } })).status,
+      classifyObligation(obligation, operation({ companyProfile: { vatUeRegistration: 'NOT_REGISTERED' } }))
+        .status,
     ).toBe('out');
   });
 

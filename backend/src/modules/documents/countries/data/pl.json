@@ -1630,9 +1630,7 @@
           }
         ],
         "askedWhen": {
-          "vatUeRegistration": [
-            "REGISTERED"
-          ]
+          "vatUeRegistration": ["REGISTERED"]
         },
         "provenance": {
           "kind": "legal",
@@ -1654,16 +1652,11 @@
         "kind": "summary",
         "trigger": "period-end",
         "scope": {
-          "documentTypes": [
-            "invoice",
-            "credit-note"
-          ],
+          "documentTypes": ["invoice", "credit-note"],
           "transactions": [
             {
               "transactions": "international",
-              "buyerType": [
-                "COMPANY"
-              ],
+              "buyerType": ["COMPANY"],
               "buyerEstablishment": "foreign",
               "buyerTaxUnion": "EU"
             }
@@ -1671,9 +1664,7 @@
         },
         "sellerConditions": {
           "companyProfile": {
-            "vatUeRegistration": [
-              "REGISTERED"
-            ]
+            "vatUeRegistration": ["REGISTERED"]
           }
         },
         "legalBasis": {
@@ -1694,11 +1685,7 @@
           }
         ],
         "aggregation": {
-          "groupBy": [
-            "buyerCountryCode",
-            "buyerVatId",
-            "supplyKind"
-          ],
+          "groupBy": ["buyerCountryCode", "buyerVatId", "supplyKind"],
           "amountField": "net",
           "currency": "PLN",
           "rounding": {

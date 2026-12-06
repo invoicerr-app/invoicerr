@@ -122,6 +122,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'channelPolicy',
         'retention',
         'localizedMentions',
+        'reporting',
         'countryFields',
         'b2gRouting',
         'companyLookup',

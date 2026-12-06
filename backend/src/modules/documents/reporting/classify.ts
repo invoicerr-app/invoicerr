@@ -177,7 +177,8 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
   if (entry.buyerTaxUnion !== undefined && !operation.buyerCountryCode) {
     return {
       status: 'undetermined',
-      reason: 'The buyer country cannot be resolved, so it cannot be told whether the buyer is in the tax union.',
+      reason:
+        'The buyer country cannot be resolved, so it cannot be told whether the buyer is in the tax union.',
     };
   }
   if (

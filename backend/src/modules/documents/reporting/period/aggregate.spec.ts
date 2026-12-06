@@ -17,14 +17,23 @@ describe('aggregatePeriod', () => {
   });
 
   it('sums the chosen amount field', () => {
-    const { rows } = aggregatePeriod({ ...aggregation, amountField: 'gross', rounding: { to: 'minor', method: 'down' } }, monthSource());
+    const { rows } = aggregatePeriod(
+      { ...aggregation, amountField: 'gross', rounding: { to: 'minor', method: 'down' } },
+      monthSource(),
+    );
     expect(rows[2].amountMinor).toBe(6000);
   });
 
   it('leaves a row negative when credits exceed sales', () => {
     const source = {
       documents: [
-        { ...monthDocuments()[2], documentId: 'cn-2', label: 'CN-2', buyerVatId: 'BUYER-C', lines: [line('goods', 4000)] },
+        {
+          ...monthDocuments()[2],
+          documentId: 'cn-2',
+          label: 'CN-2',
+          buyerVatId: 'BUYER-C',
+          lines: [line('goods', 4000)],
+        },
       ],
       undetermined: [],
     };
@@ -51,12 +60,18 @@ describe('aggregatePeriod', () => {
   });
 
   it('keeps a document with a line of unknown supply kind out when grouping by supply kind', () => {
-    const source = { documents: [{ ...monthDocuments()[1], lines: [line(undefined, 5000)] }], undetermined: [] };
+    const source = {
+      documents: [{ ...monthDocuments()[1], lines: [line(undefined, 5000)] }],
+      undetermined: [],
+    };
     expect(aggregatePeriod(aggregation, source).undetermined[0].reason).toMatch(/supply kind/);
   });
 
   it('does not need a line nature when the obligation does not group by supply kind', () => {
-    const source = { documents: [{ ...monthDocuments()[1], lines: [line(undefined, 5000)] }], undetermined: [] };
+    const source = {
+      documents: [{ ...monthDocuments()[1], lines: [line(undefined, 5000)] }],
+      undetermined: [],
+    };
     const result = aggregatePeriod({ ...aggregation, groupBy: ['buyerVatId'] }, source);
     expect(result.rows).toEqual([{ keys: { buyerVatId: 'BUYER-B' }, amountMinor: 5000, documentCount: 1 }]);
   });
@@ -68,7 +83,10 @@ describe('aggregatePeriod', () => {
   });
 
   it('passes through the documents the classifier already left undetermined', () => {
-    const source = { documents: [], undetermined: [{ documentId: 'x', label: 'X', reason: 'no client type' }] };
+    const source = {
+      documents: [],
+      undetermined: [{ documentId: 'x', label: 'X', reason: 'no client type' }],
+    };
     expect(aggregatePeriod(aggregation, source).undetermined).toHaveLength(1);
   });
 });
@@ -86,27 +104,41 @@ describe('aggregatePeriod, foreign currency', () => {
   });
 
   it('is undetermined when the stored conversion is into another currency', () => {
-    const converted = { ...foreign, frozenConversion: { currency: 'GBP', taxableMinor: 4500, vatMinor: 900 } };
-    expect(aggregatePeriod(byBuyer, { documents: [converted], undetermined: [] }).undetermined).toHaveLength(1);
+    const converted = {
+      ...foreign,
+      frozenConversion: { currency: 'GBP', taxableMinor: 4500, vatMinor: 900 },
+    };
+    expect(aggregatePeriod(byBuyer, { documents: [converted], undetermined: [] }).undetermined).toHaveLength(
+      1,
+    );
   });
 
   it('counts the frozen converted amount when the document stores one', () => {
-    const converted = { ...foreign, frozenConversion: { currency: 'EUR', taxableMinor: 4500, vatMinor: 900 } };
+    const converted = {
+      ...foreign,
+      frozenConversion: { currency: 'EUR', taxableMinor: 4500, vatMinor: 900 },
+    };
     const result = aggregatePeriod(byBuyer, { documents: [converted], undetermined: [] });
     expect(result.rows).toEqual([{ keys: { buyerVatId: 'BUYER-B' }, amountMinor: 4500, documentCount: 1 }]);
-    const gross = aggregatePeriod({ ...byBuyer, amountField: 'gross' }, { documents: [converted], undetermined: [] });
+    const gross = aggregatePeriod(
+      { ...byBuyer, amountField: 'gross' },
+      { documents: [converted], undetermined: [] },
+    );
     expect(gross.rows[0].amountMinor).toBe(5400);
   });
 
   it('is undetermined when the stored conversion lacks the counted amount', () => {
     const converted = { ...foreign, frozenConversion: { currency: 'EUR', vatMinor: 900 } };
-    expect(aggregatePeriod(byBuyer, { documents: [converted], undetermined: [] }).undetermined[0].reason).toMatch(
-      /does not hold the net amount/,
-    );
+    expect(
+      aggregatePeriod(byBuyer, { documents: [converted], undetermined: [] }).undetermined[0].reason,
+    ).toMatch(/does not hold the net amount/);
   });
 
   it('gives a single-kind document its whole stored conversion when grouped by supply kind', () => {
-    const converted = { ...foreign, frozenConversion: { currency: 'EUR', taxableMinor: 4500, vatMinor: 900 } };
+    const converted = {
+      ...foreign,
+      frozenConversion: { currency: 'EUR', taxableMinor: 4500, vatMinor: 900 },
+    };
     expect(aggregatePeriod(aggregation, { documents: [converted], undetermined: [] }).rows).toEqual([
       { keys: { buyerVatId: 'BUYER-B', supplyKind: 'goods' }, amountMinor: 4500, documentCount: 1 },
     ]);
@@ -134,7 +166,9 @@ describe('aggregatePeriod, foreign currency', () => {
       lines: [line(undefined, 1000)],
       frozenConversion: { currency: 'EUR', taxableMinor: 4500, vatMinor: 900 },
     };
-    expect(aggregatePeriod(aggregation, { documents: [converted], undetermined: [] }).undetermined).toHaveLength(1);
+    expect(
+      aggregatePeriod(aggregation, { documents: [converted], undetermined: [] }).undetermined,
+    ).toHaveLength(1);
   });
 });
 
