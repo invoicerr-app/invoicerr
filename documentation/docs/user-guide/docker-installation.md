@@ -195,6 +195,8 @@ migrations automatically on the container's next boot — same as any other rest
 Stopping the container (an update, `docker compose down`, `docker stop`) is graceful: nginx stops
 accepting connections and finishes the requests already in progress, for up to 20 seconds, then the
 backend closes its queues and database connections, for up to 10 seconds (`BACKEND_STOP_TIMEOUT`).
+A background job still running after 7 seconds (`SHUTDOWN_HOOK_TIMEOUT_MS`) is left to the queue,
+which runs it again once the next backend or worker is up.
 The example `docker-compose.yml` sets `stop_grace_period: 40s` for that. Keep it if you write your
 own compose file, and pass `-t 40` to a plain `docker stop`: Docker's default of 10 seconds kills the container before a long request (a PDF
 render, an export) can finish.
