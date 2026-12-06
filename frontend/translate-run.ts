@@ -175,7 +175,9 @@ async function send(kind: BatchRecord["kind"], model: string, requests: BatchReq
   const log = readJson<BatchRecord[]>(join(STATE, "batches.json"), [])
   log.push({ id: batch.id, kind, model, submittedAt: new Date().toISOString() })
   writeJson(join(STATE, "batches.json"), log)
-  console.log(`Submitted ${batch.id}. Check it with: node translate-run.ts collect ${batch.id}`)
+  // The id comes from the API response: keep only id characters before logging it.
+  const safeId = String(batch.id).replaceAll(/[^\w-]/g, "")
+  console.log(`Submitted ${safeId}. Check it with: node translate-run.ts collect ${safeId}`)
 }
 
 async function submit(): Promise<void> {

@@ -35,7 +35,7 @@ export function unflatten(entries: Iterable<[string, string]>): Catalog {
       node[part] = next ?? {}
       node = node[part] as Catalog
     }
-    node[parts[parts.length - 1]] = value
+    node[parts.at(-1) as string] = value
   }
   return root
 }
@@ -58,10 +58,19 @@ export function pluralForms(locale: string): string[] {
  */
 export function placeholders(text: string): string[] {
   const found: string[] = []
-  for (const match of text.matchAll(/\{\{\s*([^,}\s]+)[^}]*\}\}/g)) found.push(`{{${match[1]}}}`)
+  for (const match of text.matchAll(/\{\{([^}]*)\}\}/g)) {
+    // The name is the first token: `{{ count, number }}` -> `count`.
+    const name = match[1].trim().split(/[\s,]/)[0]
+    if (name) found.push(`{{${name}}}`)
+  }
   for (const match of text.matchAll(/\$t\(([^)]+)\)/g)) found.push(`$t(${match[1]})`)
   for (const match of text.matchAll(/<\/?[a-zA-Z0-9]+\s*\/?>/g)) found.push(match[0].replace(/\s/g, ""))
-  return found.sort()
+  // Code-unit order, not locale order: only a stable order matters here, and it must not
+  // depend on the runtime's collation.
+  return found.sort((a, b) => {
+    if (a === b) return 0
+    return a < b ? -1 : 1
+  })
 }
 
 /**
@@ -339,7 +348,7 @@ export function estimateCost(requests: BatchRequest[], model: string): number {
 
 /** Weblate names locales with an underscore (`pt_BR`, `zh_Hans`). */
 export function weblateLanguage(locale: string): string {
-  return locale.replace(/-/g, "_")
+  return locale.replaceAll("-", "_")
 }
 
 /**
