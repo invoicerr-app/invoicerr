@@ -40,8 +40,10 @@ import {
 import { UnusedSeatsBanner } from "@/components/unused-seats-banner"
 import { useBillingStatus, useCompanies } from "@/hooks/queries"
 import { useGet } from "@/hooks/use-fetch"
+import { requiresAtcud } from "@/lib/atcud"
 import { usePageHeader } from "@/hooks/use-page-header"
 import { cn } from "@/lib/utils"
+import type { Company } from "@/types"
 
 import AccountingExportSettings from "./_components/accounting-export.settings"
 import ApiKeysSettings from "./_components/api-keys.settings"
@@ -66,12 +68,6 @@ import SigningCertificatesSettings from "./_components/signing-certificates.sett
 import SsoSettings from "./_components/sso.settings"
 import EmailTemplatesSettings from "./_components/templates.settings"
 import WebhooksSettings from "./_components/webhooks.settings"
-
-/** Just enough of `GET /api/company/info` to gate the "atcud" tab below — see `atcud.settings.tsx`'s
- *  own `requiresAtcud` for the backend-computed fact this mirrors (issue #603). */
-interface CompanyCountryInfo {
-  documentValidationCode?: { scheme: string } | null
-}
 
 type TabId =
   | "company"
@@ -272,8 +268,8 @@ export default function Settings() {
   const navigate = useNavigate()
   const { activeRole } = useCompanies()
   const isMember = activeRole === "MEMBER"
-  const { data: company } = useGet<CompanyCountryInfo>("/api/company/info")
-  const requiresAtcud = company?.documentValidationCode?.scheme === "ATCUD"
+  const { data: company } = useGet<Pick<Company, "documentValidationCode">>("/api/company/info")
+  const atcudRequired = requiresAtcud(company)
   // Hosted billing (product decision 2026-09-15) — `GET /api/billing/status` 200 is the ONLY signal
   // this frontend has that the feature exists on this instance at all (`use-billing.ts`'s own
   // header). `isSuccess` false (404 on a self-hosted instance, or still loading) hides the tab
@@ -296,7 +292,7 @@ export default function Settings() {
         (!isMember || !item.adminOnly) &&
         (item.value !== "billing" || billingAvailable) &&
         (item.value !== "seats" || billingAvailable) &&
-        (item.value !== "atcud" || requiresAtcud),
+        (item.value !== "atcud" || atcudRequired),
     ),
   })).filter((group) => group.tabs.length > 0)
   const visibleTabs = groups.flatMap((group) => group.tabs)

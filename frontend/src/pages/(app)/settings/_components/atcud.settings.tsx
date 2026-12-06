@@ -1,5 +1,3 @@
-"use client"
-
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -12,7 +10,8 @@ import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useGet, usePut, useDelete } from "@/hooks/use-fetch"
 import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
-import type { CompanyNumberFormats } from "@/types"
+import { requiresAtcud } from "@/lib/atcud"
+import type { Company, CompanyNumberFormats } from "@/types"
 import { Hash, Info, Trash2 } from "lucide-react"
 
 import {
@@ -24,10 +23,6 @@ import {
   useSavedFlash,
 } from "@/components/settings-section"
 
-interface CompanyInfo {
-  documentValidationCode?: { scheme: string } | null
-}
-
 interface AtcudSeriesRow {
   id: string
   typeId: string
@@ -35,20 +30,6 @@ interface AtcudSeriesRow {
   validationCode: string
   createdAt: string
   updatedAt: string
-}
-
-/** Whether this company's country requires the "ATCUD" validation-code scheme (issue #603) - reads
- *  the SAME backend-computed fact `GET /api/company/info` already carries
- *  (`country-policy/schema.ts#DocumentValidationCodeFact`), never a country-code literal decided
- *  here. A UX convenience only, never the enforcement:
- *  `documents/actions/atcud-issuance.ts#ensureAtcudIssuable` is the one place that ACTUALLY decides
- *  whether an invoice can be issued, from the exact same fact, looked up server-side from the
- *  company's real, server-resolved country
- *  (`country-policy/country-policy.ts#resolveCompanyCountryCode`). A company reaching this screen
- *  with a country that declares no such scheme simply sees the same "not applicable" message a
- *  French or German company would - never a hard error. */
-function requiresAtcud(company: CompanyInfo | null): boolean {
-  return company?.documentValidationCode?.scheme === "ATCUD"
 }
 
 /**
@@ -199,7 +180,7 @@ function SeriesRow({ series, onDeleted }: { series: AtcudSeriesRow; onDeleted: (
  */
 export default function AtcudSettings() {
   const { t } = useTranslation()
-  const { data: company } = useGet<CompanyInfo>("/api/company/info")
+  const { data: company } = useGet<Pick<Company, "documentValidationCode">>("/api/company/info")
   const { data: numberFormats } = useGet<CompanyNumberFormats>("/api/company/number-formats")
   const { data: seriesList, mutate: refetchSeries } = useGet<AtcudSeriesRow[]>("/api/company/atcud-series")
   const series = seriesList ?? []
@@ -231,7 +212,7 @@ export default function AtcudSettings() {
     flashAdd()
   }
 
-  if (!requiresAtcud(company ?? null)) {
+  if (!requiresAtcud(company)) {
     return (
       <SettingsPage title={t("settings.atcud.title", "ATCUD (Portugal)")} dataCy="atcud-section">
         <SettingsSection>

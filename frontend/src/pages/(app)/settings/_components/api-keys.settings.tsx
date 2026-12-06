@@ -1,5 +1,3 @@
-"use client"
-
 import { Copy, ExternalLink, KeyRound, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"

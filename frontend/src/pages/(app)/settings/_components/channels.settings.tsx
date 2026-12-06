@@ -1,5 +1,3 @@
-"use client"
-
 import { AlertTriangle, CheckCircle2, Info, Radio, Search } from "lucide-react"
 import type { TFunction } from "i18next"
 import { type ReactNode, useMemo, useState } from "react"

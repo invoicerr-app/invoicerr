@@ -2,13 +2,14 @@ import { Package, Pencil, Plus, SearchX, Trash2, TriangleAlert } from "lucide-re
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { FilterChip, FilterChipGroup } from "@/components/filter-chips"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useArticles, useCompanyCurrencySymbol } from "@/hooks/queries"
 import type { Article } from "@/types"
 
-import { FilterChip, FilterChipGroup, ListRow, ListSearch, ListSkeleton } from "../../_shared/data-list"
+import { ListRow, ListSearch, ListSkeleton } from "../../_shared/data-list"
 import { ArticleDeleteDialog } from "./article-delete"
 import { ArticleUpsert } from "./article-upsert"
 

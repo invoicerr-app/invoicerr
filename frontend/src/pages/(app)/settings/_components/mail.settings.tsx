@@ -1,5 +1,3 @@
-"use client"
-
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckCircle2, Mail } from "lucide-react"
 import { useMemo, useState } from "react"

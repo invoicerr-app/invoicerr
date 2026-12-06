@@ -1,5 +1,3 @@
-"use client"
-
 import { Calendar, RefreshCw, Search } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
