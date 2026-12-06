@@ -192,6 +192,13 @@ The repository's [`docker-compose.yml`](https://github.com/invoicerr-app/invoice
 `docker compose pull && docker compose up -d` picks up a new image and re-applies pending database
 migrations automatically on the container's next boot — same as any other restart.
 
+Stopping the container (an update, `docker compose down`, `docker stop`) is graceful: nginx stops
+accepting connections and finishes the requests already in progress, for up to 20 seconds, then the
+backend closes its queues and database connections. The example `docker-compose.yml` sets
+`stop_grace_period: 30s` for that. Keep it if you write your own compose file, and pass `-t 30` to a
+plain `docker stop`: Docker's default of 10 seconds kills the container before a long request (a PDF
+render, an export) can finish.
+
 :::warning[Upgrading from a version with no POSTGRES_PASSWORD]
 Versions before this change hardcoded the database password to `invoicerr`. Postgres only applies
 `POSTGRES_PASSWORD` the first time it initialises its volume, so an existing deployment's database

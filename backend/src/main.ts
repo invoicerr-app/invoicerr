@@ -62,6 +62,10 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, buildSwaggerDocument(app));
   }
 
+  // On SIGTERM, close queues, Redis and Prisma before exiting. entrypoint.sh sends it only after
+  // nginx has drained, so no request is still in flight by then.
+  app.enableShutdownHooks();
+
   await app.listen(process.env.PORT || 3000);
 }
 // `NestFactory.create()` (inside `createApp()`, `./create-app.ts`) runs every `OnModuleInit` hook in

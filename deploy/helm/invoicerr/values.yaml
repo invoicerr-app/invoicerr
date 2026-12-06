@@ -131,6 +131,14 @@ api:
     periodSeconds: 15
     timeoutSeconds: 5
     failureThreshold: 6
+  # Graceful stop on a rollout or scale-down. Kubernetes removes the pod from the Service endpoints
+  # and sends SIGTERM at the same time, so for a few seconds kube-proxy and ingress controllers still
+  # route new requests to it: `preStopSleepSeconds` keeps serving them before the stop starts. Then
+  # the container drains nginx (up to 20 s, the image's worker_shutdown_timeout) and stops the
+  # backend. `terminationGracePeriodSeconds` must cover the sleep plus that drain, or the kubelet
+  # SIGKILLs the pod mid-request. Set `preStopSleepSeconds: 0` to drop the hook.
+  preStopSleepSeconds: 5
+  terminationGracePeriodSeconds: 40
   service:
     type: ClusterIP
     port: 80
