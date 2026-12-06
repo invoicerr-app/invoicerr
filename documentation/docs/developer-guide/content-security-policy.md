@@ -65,6 +65,6 @@ Never add `'unsafe-inline'` to `script-src` to silence it.
 
 `e2e/cypress/e2e/130-settings-no-inline-script.cy.ts` opens every settings tab the test user can
 reach and fails if the page holds an inline `<script>`, an inline event handler attribute or a
-`javascript:` link. The e2e stack runs the Vite dev server, which sends no CSP (and Cypress removes
+`javascript:`, `vbscript:` or `data:` link. The e2e stack runs the Vite dev server, which sends no CSP (and Cypress removes
 one anyway), so the spec checks the page itself rather than waiting for a refusal. The React Fast
 Refresh preamble, the one inline script the dev server adds, is skipped: a production build has none.

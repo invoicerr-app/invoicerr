@@ -6,13 +6,16 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * in the console. The e2e stack runs the Vite dev server, which sends no CSP header (and Cypress strips
  * one anyway), so a refused script would never fail a test on its own. This spec checks the page
  * itself instead, on every settings tab the signed-in user can open: no inline `<script>`, no inline
- * event handler attribute (`onclick="..."`, refused as `script-src-attr`) and no `javascript:` link.
+ * event handler attribute (`onclick="..."`, refused as `script-src-attr`) and no `javascript:`,
+ * `vbscript:` or `data:` link.
  *
  * The one inline script the dev server adds is the React Fast Refresh preamble
  * (`import ... from "/@react-refresh"`); a production build has no such script, so it is skipped here.
  */
 
 const DEV_ONLY_INLINE_SCRIPT = "/@react-refresh";
+// URL schemes that run code or load inline content when followed: never in an app link.
+const SCRIPT_URL_SCHEMES = ["javascript:", "vbscript:", "data:"];
 
 function inlineScriptProblems(doc: Document): string[] {
 	const problems: string[] = [];
@@ -31,8 +34,9 @@ function inlineScriptProblems(doc: Document): string[] {
 	}
 	for (const link of Array.from(doc.querySelectorAll("[href]"))) {
 		const href = (link.getAttribute("href") ?? "").replace(/\s/g, "").toLowerCase();
-		if (!href.startsWith("javascript:")) continue;
-		problems.push(`javascript: link on <${link.tagName.toLowerCase()}>`);
+		const scheme = SCRIPT_URL_SCHEMES.find((prefix) => href.startsWith(prefix));
+		if (!scheme) continue;
+		problems.push(`${scheme} link on <${link.tagName.toLowerCase()}>`);
 	}
 	return problems;
 }
@@ -42,7 +46,7 @@ describe("Settings pages carry no script the production CSP would refuse (#870)"
 		cy.login();
 	});
 
-	it("has no inline script, inline handler or javascript: link on any settings tab", () => {
+	it("has no inline script, inline handler or script URL link on any settings tab", () => {
 		cy.visit("/settings/company");
 		cy.get('a[href^="/settings/"]', { timeout: 20000 }).should("have.length.greaterThan", 3);
 		cy.get('a[href^="/settings/"]').then(($links) => {
