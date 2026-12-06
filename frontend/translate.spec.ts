@@ -1,0 +1,231 @@
+import { describe, expect, it } from "vitest"
+import {
+  buildContexts,
+  buildRequest,
+  DEFAULT_MODEL,
+  estimateCost,
+  findUsages,
+  flatten,
+  missingKeys,
+  placeholders,
+  pluralBase,
+  pluralForms,
+  screenOf,
+  sourceFor,
+  unflatten,
+  uploadable,
+  validateAnswer,
+  validateString,
+  weblateLanguage,
+} from "./translate.ts"
+
+const SETTINGS_FILE = "src/pages/(app)/settings/_components/branding.settings.tsx"
+
+const source = flatten({
+  settings: {
+    title: "Branding",
+    save: "Save",
+    hint: "Shown on {{count}} documents",
+  },
+  invoices: { items_one: "{{count}} item", items_other: "{{count}} items" },
+})
+
+const files = new Map([
+  [
+    SETTINGS_FILE,
+    ['<h2>{t("settings.title")}</h2>', "<Button>", '  {t("settings.save")}', "</Button>"].join("\n"),
+  ],
+  ["src/pages/(app)/invoices/index.tsx", 'const label = t("invoices.items", { count })'],
+])
+
+describe("flatten and unflatten", () => {
+  it("round-trips a nested catalog through dotted keys", () => {
+    const catalog = { a: { b: "B", c: { d: "D" } }, e: "E" }
+    const flat = flatten(catalog)
+    expect([...flat]).toEqual([
+      ["a.b", "B"],
+      ["a.c.d", "D"],
+      ["e", "E"],
+    ])
+    expect(unflatten(flat)).toEqual(catalog)
+  })
+
+  it("refuses a key that would nest under a string", () => {
+    const entries: [string, string][] = [
+      ["a", "A"],
+      ["a.b", "B"],
+    ]
+    expect(() => unflatten(entries)).toThrow(/collides/)
+  })
+})
+
+describe("plurals", () => {
+  it("recognises i18next plural suffixes only", () => {
+    expect(pluralBase("invoices.items_few")).toBe("invoices.items")
+    expect(pluralBase("invoices.items")).toBeNull()
+    expect(pluralBase("settings.one")).toBeNull()
+  })
+
+  it("asks the runtime which forms a language needs", () => {
+    expect(pluralForms("en")).toEqual(["one", "other"])
+    expect(pluralForms("pl")).toEqual(["one", "few", "many", "other"])
+    expect(pluralForms("ja")).toEqual(["other"])
+    expect(pluralForms("ar")).toEqual(["zero", "one", "two", "few", "many", "other"])
+  })
+})
+
+describe("placeholders", () => {
+  it("collects interpolations by name, nesting and Trans tags, sorted", () => {
+    expect(placeholders("Hi {{name}}, {{ count, number }} $t(common.ok) <0>x</0>")).toEqual([
+      "$t(common.ok)",
+      "</0>",
+      "<0>",
+      "{{count}}",
+      "{{name}}",
+    ])
+    expect(placeholders("No placeholder here")).toEqual([])
+  })
+})
+
+describe("missingKeys", () => {
+  it("lists absent or empty keys and every plural form the target language needs", () => {
+    const target = flatten({
+      settings: { title: "Marka", save: "" },
+      invoices: { items_one: "{{count}} pozycja" },
+    })
+    expect(missingKeys(source, target, "pl")).toEqual([
+      "settings.save",
+      "settings.hint",
+      "invoices.items_few",
+      "invoices.items_many",
+      "invoices.items_other",
+    ])
+  })
+
+  it("asks Japanese for its single plural form only", () => {
+    expect(missingKeys(source, new Map(), "ja")).toEqual([
+      "settings.title",
+      "settings.save",
+      "settings.hint",
+      "invoices.items_other",
+    ])
+  })
+})
+
+describe("sourceFor", () => {
+  it("gives a plural form the English one and other strings", () => {
+    expect(sourceFor("settings.save", source)).toBe("Save")
+    expect(sourceFor("invoices.items_few", source)).toBe("one: {{count}} item | other: {{count}} items")
+  })
+})
+
+describe("usages and screens", () => {
+  it("finds where a key is rendered, plural groups by their base", () => {
+    const usages = findUsages(files, source.keys())
+    const snippet = '<h2>{t("settings.title")}</h2>\n<Button>\n  {t("settings.save")}'
+    expect(usages.get("settings.save")).toEqual([{ file: SETTINGS_FILE, line: 3, snippet }])
+    expect(usages.get("invoices.items")?.[0].file).toBe("src/pages/(app)/invoices/index.tsx")
+    expect(usages.has("settings.hint")).toBe(false)
+  })
+
+  it("names the screen from the route file", () => {
+    expect(screenOf(SETTINGS_FILE)).toBe("settings / branding")
+    expect(screenOf("src/pages/(app)/invoices/index.tsx")).toBe("invoices")
+  })
+})
+
+describe("buildContexts", () => {
+  const usages = findUsages(files, source.keys())
+  const [save, few] = buildContexts(["settings.save", "invoices.items_few"], source, usages)
+
+  it("caps the length of a string that sits in a button", () => {
+    expect(save.screens).toEqual(["settings / branding"])
+    expect(save.maxLength).toBe(12)
+    expect(save.neighbours.map((neighbour) => neighbour.key)).toEqual(["settings.title", "settings.hint"])
+  })
+
+  it("carries the English placeholders of a plural form", () => {
+    expect(few.source).toBe("one: {{count}} item | other: {{count}} items")
+    expect(few.placeholders).toEqual(["{{count}}"])
+    expect(few.maxLength).toBeNull()
+  })
+})
+
+describe("validation", () => {
+  const usages = findUsages(files, source.keys())
+  const [save, hint] = buildContexts(["settings.save", "settings.hint"], source, usages)
+
+  it("accepts a string with the same placeholders that fits its element", () => {
+    expect(validateString(save, "Speichern")).toEqual([])
+    expect(validateString(hint, "Auf {{count}} Dokumenten angezeigt")).toEqual([])
+  })
+
+  it("rejects a lost or renamed placeholder, an empty string and a string too long", () => {
+    expect(validateString(hint, "Auf {{anzahl}} Dokumenten")[0]).toMatch(/placeholders differ/)
+    expect(validateString(save, " ")).toContain("empty")
+    expect(validateString(save, "Diese Einstellungen speichern")[0]).toMatch(/too long/)
+  })
+
+  it("checks a whole answer: missing, extra and duplicate keys are rejected", () => {
+    const result = validateAnswer(
+      [save, hint],
+      [
+        { key: "settings.save", text: "Speichern" },
+        { key: "settings.save", text: "Sichern" },
+        { key: "settings.other", text: "Andere" },
+      ],
+    )
+    expect([...result.accepted]).toEqual([["settings.save", "Speichern"]])
+    expect(result.rejected).toEqual([
+      { key: "settings.save", problems: ["returned twice"] },
+      { key: "settings.other", problems: ["not requested"] },
+      { key: "settings.hint", problems: ["missing from the answer"] },
+    ])
+  })
+})
+
+describe("buildRequest", () => {
+  it("builds one structured output request with the glossary in the cached system block", () => {
+    const contexts = buildContexts(["settings.save"], source, new Map())
+    const request = buildRequest({
+      customId: "t-de-0",
+      locale: "de",
+      languageName: "German",
+      glossary: [{ term: "invoice", definition: "A bill." }],
+      localGlossary: { invoice: "Rechnung" },
+      contexts,
+      model: DEFAULT_MODEL,
+    })
+    const params = request.params as {
+      model: string
+      output_config: { format: { type: string } }
+      system: { text: string; cache_control?: unknown }[]
+      messages: { content: string }[]
+    }
+    expect(request.custom_id).toBe("t-de-0")
+    expect(params.model).toBe("claude-sonnet-5-5")
+    expect(params.output_config.format.type).toBe("json_schema")
+    expect(params.system[1].cache_control).toEqual({ type: "ephemeral" })
+    expect(params.system[1].text).toContain("German (de)")
+    expect(params.system[1].text).toContain("Rechnung")
+    expect(JSON.parse(params.messages[0].content).strings[0].key).toBe("settings.save")
+    expect(estimateCost([request], DEFAULT_MODEL)).toBeGreaterThan(0)
+  })
+})
+
+describe("upload helpers", () => {
+  it("never offers a string for a key a translator filled since the job ran", () => {
+    const accepted = new Map([
+      ["settings.save", "Speichern"],
+      ["settings.title", "Marke"],
+    ])
+    const target = flatten({ settings: { title: "Branding (de)" } })
+    expect([...uploadable(accepted, target)]).toEqual([["settings.save", "Speichern"]])
+  })
+
+  it("uses Weblate's underscore language codes", () => {
+    expect(weblateLanguage("pt-BR")).toBe("pt_BR")
+    expect(weblateLanguage("zh-Hans")).toBe("zh_Hans")
+    expect(weblateLanguage("de")).toBe("de")
+  })
+})
