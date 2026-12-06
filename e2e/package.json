@@ -31,6 +31,6 @@
     "wait-on": "^9.5.1"
   },
   "overrides": {
-    "cross-spawn": "^7.1.1"
+    "cross-spawn": "^7.1.2"
   }
 }
