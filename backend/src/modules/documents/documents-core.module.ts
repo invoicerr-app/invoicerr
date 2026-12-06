@@ -754,7 +754,7 @@ function buildEntityReferenceRegistry(
     {
       provide: DeclarationProviderRegistry,
       useFactory: buildDeclarationProviderRegistry,
-      inject: [ChannelCredentialsService],
+      inject: [ChannelCredentialsService, TRANSPORT_REGISTRY],
     },
     {
       provide: ReportingRunner,

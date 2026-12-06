@@ -2914,6 +2914,10 @@
           "explanation": "Your sales to private individuals, and the payments you receive when VAT is due on payment, must be reported to the tax administration through your accredited platform (e-reporting). When this applies to you depends on your company size, set in your company settings. (CGI art. 290 and 290 A)",
           "label": "French accredited platform (PA)"
         },
+        "sdi": {
+          "explanation": "Each invoice to a business established outside Italy must also reach the SdI (the \"esterometro\"). Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
+          "label": "Italian exchange system (SdI)"
+        },
         "pdp": {
           "explanation": "For an invoice to another business established in France, the accredited platform that delivers it also passes its data to the tax administration: you have nothing more to declare. (CGI art. 289 E)",
           "label": "Accredited platform (PDP)"
