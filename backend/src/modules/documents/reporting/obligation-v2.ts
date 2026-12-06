@@ -71,7 +71,8 @@ export interface ObligationChannel {
   /** The platform the settings card groups this channel under, when it is not `id` itself: a
    *  transport and a declaration provider that are the same legal entity, such as France's "pdp"
    *  transport and "fr-pa" provider. A display key only, never resolved at runtime. */
-  platformId?: string;  /**
+  platformId?: string;
+  /**
    * The document lifecycle status that discharges a payment obligation, when the law carries payment
    * data as a status of the e-invoice already deposited on the platform rather than as a separate
    * record. Only on a `provider` channel of a `payment` obligation; the provider attaches it to the

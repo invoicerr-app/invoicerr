@@ -193,9 +193,9 @@ describe('classifyObligation  -  domestic B2B payment status (CGI art. 290 A)', 
   });
 
   it('is undetermined when the buyer country is unknown', () => {
-    expect(
-      classifyObligation(b2bPaymentObligation, payment({ buyerCountryCode: undefined })).status,
-    ).toBe('undetermined');
+    expect(classifyObligation(b2bPaymentObligation, payment({ buyerCountryCode: undefined })).status).toBe(
+      'undetermined',
+    );
   });
 
   it('is out for a seller under the franchise en base, pending counsel on art. 290 A', () => {
