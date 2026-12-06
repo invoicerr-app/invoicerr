@@ -1,0 +1,57 @@
+[
+  { "term": "invoice", "definition": "A bill the company issues to a client, numbered once sent." },
+  { "term": "quote", "definition": "A priced offer the client can sign before any invoice." },
+  {
+    "term": "credit note",
+    "definition": "A document that cancels or reduces an invoice already issued, in whole or in part."
+  },
+  { "term": "receipt", "definition": "A proof of payment sent to the client once an invoice is paid." },
+  { "term": "client", "definition": "The company or person the documents are issued to (the buyer)." },
+  { "term": "draft", "definition": "A document still being edited, not yet issued, with no legal number." },
+  {
+    "term": "issue",
+    "definition": "To finalize a document so it gets its number and can no longer be edited.",
+    "note": "The verb, as in issuing an invoice. Not the noun meaning a problem."
+  },
+  { "term": "due date", "definition": "The date by which the client must pay the invoice." },
+  { "term": "payment method", "definition": "How the client pays: bank transfer, card, cash, and so on." },
+  { "term": "deposit", "definition": "An advance payment the client makes before the final invoice." },
+  { "term": "recurring invoice", "definition": "An invoice generated again automatically on a schedule." },
+  { "term": "discount", "definition": "A reduction of the price of a line or of the whole document." },
+  { "term": "VAT", "definition": "Value added tax.", "note": "Use the local name and abbreviation of VAT." },
+  { "term": "tax rate", "definition": "The percentage of VAT applied to a line." },
+  {
+    "term": "reverse charge",
+    "definition": "The rule under which the buyer, not the seller, accounts for the VAT."
+  },
+  {
+    "term": "e-invoicing",
+    "definition": "Sending invoices as structured data (Factur-X, UBL) through a regulated channel."
+  },
+  {
+    "term": "e-reporting",
+    "definition": "Reporting transaction data to the tax authority, separately from sending the invoice."
+  },
+  {
+    "term": "legal mention",
+    "definition": "A sentence the law requires on an invoice, such as late payment penalties."
+  },
+  {
+    "term": "accredited platform",
+    "definition": "A platform the tax authority approves to exchange e-invoices.",
+    "note": "Keep the acronyms PDP and PA as they are."
+  },
+  {
+    "term": "company",
+    "definition": "The business that uses Invoicerr and issues the documents (the seller)."
+  },
+  {
+    "term": "API key",
+    "definition": "A secret token another application uses to call the Invoicerr API."
+  },
+  {
+    "term": "Invoicerr",
+    "definition": "The name of the application.",
+    "note": "Never translate. Also keep KSeF, SDI, Chorus Pro, Peppol, Factur-X, SIRET as they are."
+  }
+]

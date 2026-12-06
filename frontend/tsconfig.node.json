@@ -21,5 +21,12 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "precompress.ts", "precompress.spec.ts"]
+  "include": [
+    "vite.config.ts",
+    "precompress.ts",
+    "precompress.spec.ts",
+    "translate.ts",
+    "translate-run.ts",
+    "translate.spec.ts"
+  ]
 }
