@@ -7,6 +7,7 @@
  */
 
 import { Prisma } from '../../../../prisma/generated/prisma/client';
+import { readIntEnv } from '@/utils/read-int-env';
 
 export const CURRENCY_RATE_SWEEP_JOB_NAME = 'currency-rate-sweep';
 export const CURRENCY_RATE_SWEEP_JOB_ID = 'currency-rate-sweep-singleton';
@@ -27,10 +28,14 @@ export const EXCHANGERATE_API_SOURCE = 'exchangerate-api';
  *  `listCurrencyRatePairsWithoutAutomaticRate`, surfaced by the settings screen). */
 export const AUTOMATIC_RATE_SOURCES: ReadonlySet<string> = new Set([ECB_SOURCE, EXCHANGERATE_API_SOURCE]);
 
+/** The base every rate feed is fetched in, and the leg `computeCrossRate` crosses through. Both feeds
+ *  (ECB, open.er-api.com) are EUR-based; the fallback client requests and checks this same value. */
+export const RATE_PIVOT_CURRENCY = 'EUR';
+
 /** Default 24h: the ECB publishes once a business day, so sweeping more often only re-observes the same
  *  reference date at the cost of an HTTP call. Env-overridable. */
 export function readCurrencyRateSweepIntervalMs(): number {
-  return parseInt(process.env.CURRENCY_RATE_SWEEP_INTERVAL_MS ?? '86400000', 10);
+  return readIntEnv('CURRENCY_RATE_SWEEP_INTERVAL_MS', 86400000);
 }
 
 /**
@@ -47,12 +52,12 @@ export function readCurrencyRateSweepIntervalMs(): number {
 export function computeCrossRate(from: string, to: string, ecbRates: Map<string, number>): string | null {
   if (from === to) return '1';
 
-  if (from === 'EUR') {
+  if (from === RATE_PIVOT_CURRENCY) {
     const toRate = ecbRates.get(to);
     return toRate === undefined ? null : new Prisma.Decimal(toRate).toString();
   }
 
-  if (to === 'EUR') {
+  if (to === RATE_PIVOT_CURRENCY) {
     const fromRate = ecbRates.get(from);
     return fromRate === undefined ? null : new Prisma.Decimal(1).dividedBy(fromRate).toString();
   }

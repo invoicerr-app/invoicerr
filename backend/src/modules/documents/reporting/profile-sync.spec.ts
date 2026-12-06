@@ -3,27 +3,34 @@ import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import * as countryPolicy from '../country-policy/country-policy';
 import { DeclarationProviderRegistry } from './declaration-provider';
 import { syncDeclaredCompanyProfile } from './profile-sync';
-import { ReportingObligationCatalog } from './registry';
+import { ReportingObligationCatalogV2 } from './obligation-catalog';
 
 vi.mock('../country-policy/country-policy');
 
 const mockedResolveCountry = countryPolicy.resolveCompanyCountryCode as Mock;
 
-const catalog = new ReportingObligationCatalog([
+// One transport-discharged and one provider-discharged obligation for the same country.
+const catalog = new ReportingObligationCatalogV2([
   {
     countryCode: 'ZZ',
-    facts: [
+    obligations: [
       {
-        providerId: 'zz-transport',
-        appliesTo: 'invoice',
-        dischargedBy: 'transport',
-        provenance: { kind: 'unverified', resolutionNote: 'fixture: transport' },
+        id: 'zz-transport:invoice',
+        authority: { countryCode: 'ZZ' },
+        kind: 'data',
+        trigger: 'sent',
+        scope: { documentTypes: ['invoice'] },
+        legalBasis: { provenance: { kind: 'unverified', resolutionNote: 'fixture: transport' } },
+        channels: [{ dischargedBy: 'transport', id: 'zz-transport', unit: 'document' }],
       },
       {
-        providerId: 'zz-provider',
-        appliesTo: 'invoice',
-        dischargedBy: 'provider',
-        provenance: { kind: 'unverified', resolutionNote: 'fixture: provider' },
+        id: 'zz-provider:invoice',
+        authority: { countryCode: 'ZZ' },
+        kind: 'data',
+        trigger: 'sent',
+        scope: { documentTypes: ['invoice'] },
+        legalBasis: { provenance: { kind: 'unverified', resolutionNote: 'fixture: provider' } },
+        channels: [{ dischargedBy: 'provider', id: 'zz-provider', unit: 'document' }],
       },
     ],
   },

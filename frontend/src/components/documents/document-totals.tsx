@@ -3,16 +3,18 @@ import { useMemo } from "react"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
-import type { DerivedDocumentTotals, DocumentTypeDescriptor } from "@/components/documents/types"
+import type {
+  DerivedDocumentTotals,
+  DocumentFieldDescriptor,
+  DocumentTypeDescriptor,
+} from "@/components/documents/types"
 import {
   type ClientDocumentTotals,
   type VatRateFieldOptions,
   computeTotals,
-  decimalsFor,
-  formatMinor,
-  fromMinor,
   looksNumeric,
 } from "@/components/documents/totals-calculator"
+import { decimalsFor, formatMinor, fromMinor } from "@/lib/money"
 import { extractCurrency, findLineArrayFields } from "@/components/documents/totals-shape"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { commonLinesOf, deriveQuoteOptions, linesForOption } from "@/components/documents/quote-options"
@@ -52,18 +54,6 @@ export function useDocumentOptionTotals(descriptor: DocumentTypeDescriptor) {
   const { data: company } = useCompany()
   return useMemo(
     () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat),
-    [formValues, descriptor, t, company?.exemptVat],
-  )
-}
-
-/** The LIVE mirror of `useDocumentOptionTotals`, for the common (untagged) lines' own informational
- *  total - see `computeCommonLineTotals`'s own header. */
-export function useCommonLineTotals(descriptor: DocumentTypeDescriptor) {
-  const { t } = useTranslation()
-  const formValues = useWatch()
-  const { data: company } = useCompany()
-  return useMemo(
-    () => computeCommonLineTotals(descriptor, formValues, t, company?.exemptVat),
     [formValues, descriptor, t, company?.exemptVat],
   )
 }
@@ -149,6 +139,26 @@ export interface DocumentOptionTotals {
   totals: ClientDocumentTotals
 }
 
+/** The shared first step of the three option-aware readers below: the type's first line array field
+ *  and that field's rows in `values`. Null when there are no values, no line array, or a line shape
+ *  with no `option` subfield (every type but "quote" today). */
+function optionLineRows(
+  descriptor: DocumentTypeDescriptor,
+  values: Record<string, unknown> | undefined,
+): { firstArrayField: DocumentFieldDescriptor; rows: Record<string, unknown>[] } | null {
+  const arrayFields = findLineArrayFields(descriptor)
+  if (!values || arrayFields.length === 0) return null
+
+  const firstArrayField = arrayFields[0]
+  const hasOptionSubfield = firstArrayField.fields?.some((f) => f.key === "option")
+  if (!hasOptionSubfield) return null
+
+  const rows = Array.isArray(values[firstArrayField.key])
+    ? (values[firstArrayField.key] as Record<string, unknown>[])
+    : []
+  return { firstArrayField, rows }
+}
+
 /**
  * The pure half of `useDocumentOptionTotals`: per-option totals for ANY `values` object shaped like
  * the quote's own data - the live form above, or a SAVED record's `instance.data` (the detail page's
@@ -170,16 +180,9 @@ export function computeDocumentOptionTotals(
   t?: TFunction,
   sellerExemptVat?: boolean,
 ): DocumentOptionTotals[] | null {
-  const arrayFields = findLineArrayFields(descriptor)
-  if (!values || arrayFields.length === 0) return null
-
-  const firstArrayField = arrayFields[0]
-  const hasOptionSubfield = firstArrayField.fields?.some((f) => f.key === "option")
-  if (!hasOptionSubfield) return null
-
-  const rows = Array.isArray(values[firstArrayField.key])
-    ? (values[firstArrayField.key] as Record<string, unknown>[])
-    : []
+  const lineRows = optionLineRows(descriptor, values)
+  if (!lineRows) return null
+  const { firstArrayField, rows } = lineRows
   const options = deriveQuoteOptions(rows)
   if (options.length < 2) return null
 
@@ -240,16 +243,9 @@ export function computeCommonLineTotals(
   t?: TFunction,
   sellerExemptVat?: boolean,
 ): ClientDocumentTotals | null {
-  const arrayFields = findLineArrayFields(descriptor)
-  if (!values || arrayFields.length === 0) return null
-
-  const firstArrayField = arrayFields[0]
-  const hasOptionSubfield = firstArrayField.fields?.some((f) => f.key === "option")
-  if (!hasOptionSubfield) return null
-
-  const rows = Array.isArray(values[firstArrayField.key])
-    ? (values[firstArrayField.key] as Record<string, unknown>[])
-    : []
+  const lineRows = optionLineRows(descriptor, values)
+  if (!lineRows) return null
+  const { firstArrayField, rows } = lineRows
   if (deriveQuoteOptions(rows).length < 2) return null
 
   const commonRows = commonLinesOf(rows)
@@ -279,16 +275,9 @@ export function commonLineDescriptions(
   descriptor: DocumentTypeDescriptor,
   values: Record<string, unknown> | undefined,
 ): string[] | null {
-  const arrayFields = findLineArrayFields(descriptor)
-  if (!values || arrayFields.length === 0) return null
-
-  const firstArrayField = arrayFields[0]
-  const hasOptionSubfield = firstArrayField.fields?.some((f) => f.key === "option")
-  if (!hasOptionSubfield) return null
-
-  const rows = Array.isArray(values[firstArrayField.key])
-    ? (values[firstArrayField.key] as Record<string, unknown>[])
-    : []
+  const lineRows = optionLineRows(descriptor, values)
+  if (!lineRows) return null
+  const { firstArrayField, rows } = lineRows
   if (deriveQuoteOptions(rows).length < 2) return null
 
   const commonRows = commonLinesOf(rows)
@@ -305,16 +294,16 @@ export function commonLineDescriptions(
 }
 
 /** The LIVE mirror of `commonLineDescriptions` above, for the form currently mounted. */
-export function useCommonLineDescriptions(descriptor: DocumentTypeDescriptor): string[] | null {
+function useCommonLineDescriptions(descriptor: DocumentTypeDescriptor): string[] | null {
   const formValues = useWatch()
   return useMemo(() => commonLineDescriptions(descriptor, formValues), [descriptor, formValues])
 }
 
-/** `1234.50 EUR` — one formatter for every figure this module shows, so the header amount and the
- *  totals block never round differently. */
 const EMPTY_CURRENCY_PLACEHOLDER = "\u2014"
 
-export function formatTotal(minor: number, currency: string): string {
+/** `1234.50 EUR` - one formatter for every figure this module shows, so the header amount and the
+ *  totals block never round differently. */
+export function formatTotal(minor: number, currency?: string | null): string {
   return formatMinor(minor, currency || EMPTY_CURRENCY_PLACEHOLDER)
 }
 
@@ -358,7 +347,7 @@ interface DocumentTotalsProps {
  * merged one, `computeDocumentOptionTotals`'s own header - only the label. */
 function TotalsRows({ totals, includesCommon }: { totals: ClientDocumentTotals; includesCommon?: boolean }) {
   const { t } = useTranslation()
-  const currency = totals.currency || "—"
+  const currency = totals.currency || EMPTY_CURRENCY_PLACEHOLDER
   const decimals = decimalsFor(currency)
   const showVat = totals.showVat
 

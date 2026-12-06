@@ -1,5 +1,5 @@
 import { useApiMutation } from "@/hooks/use-api-query"
-import { authenticatedFetch } from "@/hooks/use-fetch"
+import { fetchBlob } from "@/lib/download"
 
 /**
  * Backs the 'file' field kind (field-renderers/file-field.tsx) — a company-scoped, content-addressed
@@ -44,12 +44,5 @@ export function buildFileUploadForm(file: File): FormData {
  *  `custom/received-invoice-download-button.tsx`'s own `handleDownload` already follows for its file
  *  download. */
 export async function downloadAttachment(fileRef: string, mime: string): Promise<Blob> {
-  const response = await authenticatedFetch(
-    `/api/documents/attachments/${fileRef}?mime=${encodeURIComponent(mime)}`,
-  )
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new Error(body?.message || `HTTP ${response.status}`)
-  }
-  return response.blob()
+  return fetchBlob(`/api/documents/attachments/${fileRef}?mime=${encodeURIComponent(mime)}`)
 }

@@ -1,5 +1,6 @@
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { CompanyContextInterceptor } from '@/interceptors/company-context.interceptor';
+import { ErrorTrackingInterceptor } from './error-tracking/error-tracking.interceptor';
 import { AddressAutocompleteModule } from './modules/address-autocomplete/address-autocomplete.module';
 import { ApiKeysModule } from './modules/api-keys/api-keys.module';
 import { ArticlesModule } from './modules/articles/articles.module';
@@ -17,6 +18,7 @@ import { CompanyModule } from './modules/company/company.module';
 import { CountryReadinessModule } from './modules/country-readiness/country-readiness.module';
 import { ConfigModule } from '@nestjs/config';
 import { AccountingExportModule } from './modules/documents/accounting-export/accounting-export.module';
+import { PaymentLedgerModule } from './modules/documents/payment-ledger/payment-ledger.module';
 import { RevenueReportModule } from './modules/documents/revenue-report/revenue-report.module';
 import { BankReconciliationModule } from './modules/documents/bank-reconciliation/bank-reconciliation.module';
 import { PaymentsModule } from './modules/documents/payments/payments.module';
@@ -29,9 +31,11 @@ import { PublicDocumentsModule } from './modules/documents/public/public-documen
 import { SdiNotificheModule } from './modules/documents/transports/sdi/sdi-notifiche.module';
 import { DocumentsQueueWorkerModule } from './modules/documents/queue/document-queue-worker.module';
 import { HealthModule } from './modules/health/health.module';
+import { ObservabilityModule } from './observability/observability.module';
 import { InstanceModule } from './modules/instance/instance.module';
 import { InvitationsModule } from './modules/invitations/invitations.module';
 import { LegalModule } from './legal/legal.module';
+import { ErrorTrackingConsentModule } from './error-tracking/consent/error-tracking-consent.module';
 import { MailService } from './mail/mail.service';
 import { McpModule } from './modules/mcp/mcp.module';
 import { TransferModule } from './modules/company/transfer/transfer.module';
@@ -105,7 +109,7 @@ const workerInline = process.env.WORKER_INLINE !== 'false';
       isGlobal: true,
     }),
     // Defense in depth on top of the
-    // real, mathematical bound `documents/signatures/otp.ts#MAX_FAILED_ATTEMPTS` already gives the
+    // real, mathematical bound `lib/otp.ts#MAX_FAILED_ATTEMPTS` already gives the
     // signature OTP flow (see that constant's own header). This is a GLOBAL default (every route gets
     // it, `ThrottlerGuard` is a global `APP_GUARD` — the FIRST one, see `guards/global-guards.ts` for
     // why the order matters); `PublicSignaturesController`'s own two
@@ -176,6 +180,7 @@ const workerInline = process.env.WORKER_INLINE !== 'false';
     // own module (see accounting-export.module.ts's own header for why it never joins DocumentsModule).
     AccountingExportModule,
     RevenueReportModule,
+    PaymentLedgerModule,
     PublicDocumentsModule,
     // The ONE `@Public()` route for the six `TrasmissioneFatture`
     // notifiche SdI pushes at us (see `sdi-notifiche.module.ts`'s own header on why its own module,
@@ -253,7 +258,9 @@ const workerInline = process.env.WORKER_INLINE !== 'false';
     // module's own header for why, unlike BillingModule right above, this one is never conditioned on
     // `billingEnabled`).
     LegalModule,
+    ErrorTrackingConsentModule,
     HealthModule,
+    ObservabilityModule,
     // `GET /api/version` — issue #371, installed version + update-availability check. Always
     // imported, no flag: see `version.module.ts`'s own header.
     VersionModule,
@@ -277,6 +284,12 @@ const workerInline = process.env.WORKER_INLINE !== 'false';
     {
       provide: APP_INTERCEPTOR,
       useClass: CompanyContextInterceptor,
+    },
+    // Reports 5xx errors to the error tracker, only for a signed-in user whose consent is current; a
+    // pass-through when `SENTRY_DSN` is unset.
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: ErrorTrackingInterceptor,
     },
   ],
 })

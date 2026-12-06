@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { NoFreeSeatNotice } from "@/components/no-free-seat-notice"
 import { authenticatedFetch, useGet, usePost } from "@/hooks/use-fetch"
 import { copyToClipboard } from "@/lib/clipboard"
@@ -18,12 +18,15 @@ import {
   SettingsFormFooter,
   SettingsIconDisc,
   SettingsList,
+  SettingsListError,
   SettingsListRow,
   SettingsListSkeleton,
   SettingsPage,
   SettingsRowMenu,
   SettingsSection,
-} from "./settings-section"
+} from "@/components/settings-section"
+
+import { CompanyRoleSelectItems } from "./company-role-select-items"
 
 type InvitationCode = {
   id: string
@@ -45,7 +48,7 @@ export default function InvitationsSettings() {
   const [expiresInDays, setExpiresInDays] = useState<number | "">("")
   const [role, setRole] = useState<CompanyRole>("MEMBER")
 
-  const { data: invitations, loading, mutate } = useGet<InvitationCode[]>("/api/invitations")
+  const { data: invitations, loading, error, mutate } = useGet<InvitationCode[]>("/api/invitations")
   const { trigger: createInvitationApi, loading: creating } = usePost<InvitationCode>("/api/invitations")
   // The plaintext code leaves the API exactly once, in the create response. Keeping it here is the
   // only place a human can still read it: the list below is fed by rows that hold a digest.
@@ -71,8 +74,7 @@ export default function InvitationsSettings() {
 
   const deleteInvitation = async (id: string) => {
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
-      const response = await authenticatedFetch(`${backendUrl}/api/invitations/${id}`, {
+      const response = await authenticatedFetch(`/api/invitations/${id}`, {
         method: "DELETE",
       })
       if (response.ok) {
@@ -139,9 +141,7 @@ export default function InvitationsSettings() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="MEMBER">{t("settings.invitations.roles.member")}</SelectItem>
-              <SelectItem value="ADMIN">{t("settings.invitations.roles.admin")}</SelectItem>
-              <SelectItem value="OWNER">{t("settings.invitations.roles.owner")}</SelectItem>
+              <CompanyRoleSelectItems />
             </SelectContent>
           </Select>
         </div>
@@ -197,6 +197,8 @@ export default function InvitationsSettings() {
       >
         {loading ? (
           <SettingsListSkeleton rows={3} />
+        ) : !invitations && error ? (
+          <SettingsListError onRetry={mutate} dataCy="invitations-load-error" />
         ) : !invitations || invitations.length === 0 ? (
           <EmptyState
             icon={TicketIcon}

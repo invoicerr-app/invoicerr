@@ -1,9 +1,8 @@
 import { vi, type Mock } from 'vitest';
 
-import { BadGatewayException, BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { NO_MAIL_SERVER_CONFIGURED_MESSAGE } from '@/mail/mail.service';
-import { PolarCancellationFailedError } from '@/modules/billing/deletion';
-import { DangerService, RETENTION_BLOCKED } from './danger.service';
+import { DangerService, PAYMENT_LEDGER_BLOCKED, RETENTION_BLOCKED } from './danger.service';
 
 /** A minimal, in-memory stand-in for `prisma.dangerOtp` — just enough of Prisma's own API surface
  *  (`findUnique`, `upsert`, `updateMany`, `findUniqueOrThrow`, `deleteMany`) for
@@ -161,6 +160,7 @@ let prismaMock: {
   dangerOtp: ReturnType<typeof fakeDangerOtpTable>;
   company: { findUnique: Mock };
   documentArchive: ReturnType<typeof fakeScopedTable> & { findMany: Mock };
+  documentPayment: { count: Mock };
   pendingStorageErasure: ReturnType<typeof fakePendingStorageErasureTable>;
   documentInstance: ReturnType<typeof fakeScopedTable>;
   documentSchedule: ReturnType<typeof fakeScopedTable>;
@@ -217,6 +217,7 @@ function build() {
     company: { findUnique: vi.fn().mockResolvedValue({ name: 'Acme Corp' }) },
     documentArchive: { ...fakeScopedTable(deleteCalls, 'documentArchive'), findMany: vi.fn() },
     pendingStorageErasure: fakePendingStorageErasureTable(),
+    documentPayment: { count: vi.fn().mockResolvedValue(0) },
     documentInstance: fakeScopedTable(deleteCalls, 'documentInstance'),
     documentSchedule: fakeScopedTable(deleteCalls, 'documentSchedule'),
     documentNumberSequence: fakeScopedTable(deleteCalls, 'documentNumberSequence'),
@@ -360,7 +361,7 @@ describe('DangerService — OTP hardening', () => {
     expect(stored.codeHash).toHaveLength(64); // sha256 hex digest
   });
 
-  it('is a CSPRNG 8-digit code (documents/signatures/otp.ts#generateOtpCode), never Math.random', async () => {
+  it('is a CSPRNG 8-digit code (lib/otp.ts#generateOtpCode), never Math.random', async () => {
     const { service, mailService } = build();
     const code = await requestAndExtractOtp(service, mailService, 'co-1');
     expect(code).toMatch(/^\d{8}$/);
@@ -392,7 +393,7 @@ describe('DangerService — OTP hardening', () => {
     const { service, mailService } = build();
     await requestAndExtractOtp(service, mailService, 'co-1');
 
-    // Five wrong guesses (MAX_FAILED_ATTEMPTS, documents/signatures/otp.ts) exhaust the budget.
+    // Five wrong guesses (MAX_FAILED_ATTEMPTS, lib/otp.ts) exhaust the budget.
     for (let i = 0; i < 5; i++) {
       await expect(service.resetCompanyData(USER, 'co-1', '00000000')).rejects.toBeInstanceOf(
         BadRequestException,
@@ -453,6 +454,24 @@ describe('DangerService#resetCompanyData — retention block', () => {
 
     const err = await service.resetCompanyData(USER, 'co-1', otp).catch((e) => e);
     expect(err.getResponse()).toMatchObject({ retainedDocuments: 1 });
+  });
+});
+
+describe('DangerService#resetCompanyData: payment ledger block', () => {
+  it('refuses (409, PAYMENT_LEDGER_BLOCKED) when the company has recorded payments, nothing deleted', async () => {
+    const { service, mailService } = build();
+    const otp = await requestAndExtractOtp(service, mailService, 'co-1');
+    prismaMock.documentPayment.count.mockResolvedValue(3);
+
+    const preflight = await service.getCompanyDataResetPreflight('co-1');
+    expect(preflight).toMatchObject({ blocked: true, retainedDocuments: 0, paymentRecords: 3 });
+
+    const err = await service.resetCompanyData(USER, 'co-1', otp).catch((e) => e);
+
+    expect(err).toBeInstanceOf(ConflictException);
+    expect(err.getResponse()).toMatchObject({ code: PAYMENT_LEDGER_BLOCKED, paymentRecords: 3 });
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    expect(prismaMock.documentPayment.count).toHaveBeenCalledWith({ where: { companyId: 'co-1' } });
   });
 });
 
@@ -624,22 +643,9 @@ describe('DangerService#deleteCompany — reuses the SaaS export + deletion path
     expect(deleteCompanyPermanentlyNow).not.toHaveBeenCalled();
   });
 
-  it('refuses (never deletes) when the Polar subscription cannot be cancelled', async () => {
-    const { service, mailService } = build();
-    const otp = await requestAndExtractOtp(service, mailService, 'co-1');
-    deleteCompanyPermanentlyNow.mockRejectedValue(
-      new PolarCancellationFailedError('co-1', new Error('down')),
-    );
-
-    await expect(service.deleteCompany(USER, 'co-1', otp, 'Acme Corp')).rejects.toBeInstanceOf(
-      BadGatewayException,
-    );
-  });
-
-  it('self-hosted without billing: the exact same call, deleteCompanyPermanentlyNow itself skips Polar', async () => {
-    // `deleteCompanyPermanentlyNow` is mocked here (see this file's own `vi.mock` above) — its own
-    // "no CompanySubscription row => never call Polar" behavior is proven directly by
-    // `billing/deletion.spec.ts`. This test only proves `deleteCompany` calls it the SAME way
+  it('self-hosted without billing: the exact same call', async () => {
+    // `deleteCompanyPermanentlyNow` is mocked here (see this file's own `vi.mock` above), its own
+    // behavior is proven directly by `billing/deletion.spec.ts`. This test only proves `deleteCompany` calls it the SAME way
     // regardless of hosting mode — no self-hosted-specific branch exists in this service at all.
     const { service, mailService } = build();
     const otp = await requestAndExtractOtp(service, mailService, 'co-1');

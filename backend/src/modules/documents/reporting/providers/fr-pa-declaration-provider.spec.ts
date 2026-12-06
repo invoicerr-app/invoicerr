@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 import * as countryPolicy from '../../country-policy/country-policy';
-import { ChannelNotConnectedError, DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
+import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
 import { EReportingAdapterRegistry } from '../ereporting-adapter';
 import { buildFrenchPaDeclarationProvider } from './fr-pa-declaration-provider';
 
@@ -131,7 +132,12 @@ describe('buildFrenchPaDeclarationProvider', () => {
       channelCredentials: channels([]),
       adapters: new EReportingAdapterRegistry(),
     });
-    await expect(provider.declare('company-1', invoice)).rejects.toBeInstanceOf(ChannelNotConnectedError);
+
+    const error = await provider.declare('company-1', invoice).catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ChannelNotConnectedError);
+    expect((error as Error).message).toMatch(/No connected operator can declare e-reporting/);
+    expect((error as Error).message).not.toMatch(/channel is not connected/);
   });
 
   it('is blocked when the connected transports declare no e-reporting capability', async () => {

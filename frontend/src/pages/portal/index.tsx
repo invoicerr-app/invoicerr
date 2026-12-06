@@ -9,12 +9,16 @@ import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { PublicPageShell } from "@/components/public-page-shell"
 import { Skeleton } from "@/components/ui/skeleton"
-import { formatMinor } from "@/components/documents/totals-calculator"
-import { localIsoDate, settlementBadgeInfo } from "@/components/documents/document-settlement"
+import { formatMinor } from "@/lib/money"
+import {
+  isPastDue,
+  settlementBadgeInfo,
+  statementRowSettlement,
+} from "@/components/documents/document-settlement"
 import { statusPresentation } from "@/components/documents/status-presentation"
 import { StatusMark } from "@/components/ui/status-mark"
 import { DocumentStatusBadge } from "@/components/documents/document-status-badge"
-import { ApiError } from "@/hooks/use-api-query"
+import { apiErrorMessage } from "@/hooks/use-api-query"
 import {
   useCreatePortalCheckoutSession,
   usePortalProfile,
@@ -24,6 +28,8 @@ import {
   useRequestPortalQuoteSignature,
 } from "@/hooks/queries"
 import { clearPortalToken, getPortalToken, portalFetch } from "@/hooks/use-portal-fetch"
+import { todayCalendarDate } from "@/lib/calendar-date"
+import { openBlob } from "@/lib/download"
 import { cn } from "@/lib/utils"
 import type { ClientStatementCurrencyTotals, ClientStatementDocumentRow, PortalQuoteRow } from "@/types"
 
@@ -89,22 +95,12 @@ function PaymentReturnBanner({ kind, onDismiss }: { kind: PaymentReturn; onDismi
 
 function StatementRowBadge({ row }: { row: ClientStatementDocumentRow }) {
   const { t } = useTranslation()
-  const { labelKey } = settlementBadgeInfo(
-    {
-      totalGrossMinor: row.amountMinor,
-      paidMinor: row.paidMinor,
-      creditedMinor: 0,
-      outstandingMinor: row.outstandingMinor,
-      excessMinor: 0,
-      settled: row.settled,
-    },
-    { dueDate: row.dueDate, today: localIsoDate() },
-  )
+  const { status, labelKey } = settlementBadgeInfo(statementRowSettlement(row), {
+    dueDate: row.dueDate,
+    today: todayCalendarDate(),
+  })
   return (
-    <StatusMark
-      {...statusPresentation(labelKey.split(".").pop() ?? "")}
-      data-cy={`portal-document-status-${row.id}`}
-    >
+    <StatusMark {...statusPresentation(status)} data-cy={`portal-document-status-${row.id}`}>
       {t(labelKey)}
     </StatusMark>
   )
@@ -126,16 +122,14 @@ function CurrencyTotalsCard({ totals }: { totals: ClientStatementCurrencyTotals 
 }
 
 /** Downloads one document's PDF through the portal's own bearer-token transport, then opens it —
- *  identical `blob` + `URL.createObjectURL` + `window.open` mechanism `document-list.tsx`'s own
- *  authenticated download button already uses, since a plain `<a href>` cannot carry the
- *  `Authorization` header this route requires. */
+ *  the same `openBlob` (lib/download.ts) `document-list.tsx`'s own authenticated download button
+ *  already uses, since a plain `<a href>` cannot carry the `Authorization` header this route
+ *  requires. */
 async function downloadPortalPdf(typeId: string, id: string, errorMessage: string) {
   try {
     const response = await portalFetch(`/api/portal/documents/${typeId}/${id}/pdf`)
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const blob = await response.blob()
-    const url = URL.createObjectURL(blob)
-    window.open(url, "_blank")
+    openBlob(await response.blob())
   } catch (error) {
     toast.error(error instanceof Error ? error.message : errorMessage)
   }
@@ -167,8 +161,7 @@ function PayButton({ row }: { row: ClientStatementDocumentRow }) {
         onSuccess: (data) => {
           window.open(data.checkoutUrl, "_blank", "noopener,noreferrer")
         },
-        onError: (error) =>
-          toast.error(error instanceof ApiError ? error.message : t("clientPortal.statement.payError")),
+        onError: (error) => toast.error(apiErrorMessage(error, t("clientPortal.statement.payError"))),
       },
     )
   }
@@ -197,7 +190,7 @@ function PayButton({ row }: { row: ClientStatementDocumentRow }) {
  *  a desktop. */
 function DocumentRow({ row }: { row: ClientStatementDocumentRow }) {
   const { t } = useTranslation()
-  const overdue = !row.settled && !!row.dueDate && new Date(row.dueDate) < new Date()
+  const overdue = !row.settled && isPastDue(row.dueDate, todayCalendarDate())
 
   return (
     <li
@@ -257,7 +250,7 @@ function QuoteRowActions({ quote }: { quote: PortalQuoteRow }) {
       { quoteId: quote.id },
       {
         onSuccess: () => toast.success(t("clientPortal.quotes.signatureRequested")),
-        onError: (error) => toast.error(error instanceof ApiError ? error.message : String(error)),
+        onError: (error) => toast.error(apiErrorMessage(error, String(error))),
       },
     )
   }
@@ -267,7 +260,7 @@ function QuoteRowActions({ quote }: { quote: PortalQuoteRow }) {
       { quoteId: quote.id },
       {
         onSuccess: () => toast.success(t("clientPortal.quotes.refused")),
-        onError: (error) => toast.error(error instanceof ApiError ? error.message : String(error)),
+        onError: (error) => toast.error(apiErrorMessage(error, String(error))),
       },
     )
   }

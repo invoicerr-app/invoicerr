@@ -1,25 +1,37 @@
-import { Controller, Post, Param, Body, Logger, Get, Delete, UseGuards, Patch } from '@nestjs/common';
+import { Controller, Post, Param, Body, Get, Delete, Patch } from '@nestjs/common';
 import { ApiBody, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { WebhooksService } from './webhooks.service';
-import { AuthGuard } from '@/guards/auth.guard';
-import { WebhookEvent, WebhookType, CompanyRole } from '../../../prisma/generated/prisma/client';
+import {
+  Company,
+  CompanyRole,
+  Webhook,
+  WebhookEvent,
+  WebhookType,
+} from '../../../prisma/generated/prisma/client';
 import { WebhookDispatcherService } from './webhook-dispatcher.service';
+import { dispatchWebhookSafely } from './dispatch-webhook-safely';
 import { ActiveCompany } from '@/decorators/active-company.decorator';
 import { Roles } from '@/decorators/roles.decorator';
 import { RequiresScope } from '@/utils/scope-check';
 
+/**
+ * Other webhooks subscribed to the WEBHOOK_* events receive this payload, never the secret, which
+ * belongs to the caller of the request alone. A failed dispatch is logged (in the app's own logs, like
+ * every other webhook call site) and never fails the request.
+ */
+function lifecyclePayload(webhook: Webhook, company: Company) {
+  return { webhook: { ...webhook, secret: undefined }, company };
+}
+
 @ApiTags('webhooks')
 @Controller('webhooks')
 export class WebhooksController {
-  private readonly logger = new Logger(WebhooksController.name);
-
   constructor(
     private readonly webhooksService: WebhooksService,
     private readonly webhookDispatcher: WebhookDispatcherService,
   ) {}
 
   @Get('options')
-  @UseGuards(AuthGuard)
   @RequiresScope('webhooks:read')
   @ApiOperation({
     summary: 'List webhook types and events',
@@ -34,7 +46,6 @@ export class WebhooksController {
   }
 
   @Get(':id')
-  @UseGuards(AuthGuard)
   @RequiresScope('webhooks:read')
   @ApiOperation({
     summary: 'Get a webhook by ID',
@@ -49,7 +60,6 @@ export class WebhooksController {
 
   // Protected CRUD endpoints for managing webhooks (company-scoped)
   @Get()
-  @UseGuards(AuthGuard)
   @RequiresScope('webhooks:read')
   @ApiOperation({
     summary: 'List all webhooks',
@@ -61,7 +71,6 @@ export class WebhooksController {
   }
 
   @Post()
-  @UseGuards(AuthGuard)
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
   @RequiresScope('webhooks:write')
   @ApiOperation({
@@ -87,23 +96,17 @@ export class WebhooksController {
   @ApiResponse({ status: 201, description: 'Webhook created' })
   async create(@ActiveCompany() companyId: string, @Body() body: any) {
     const { webhook, company } = await this.webhooksService.create(companyId, body);
-
-    try {
-      // Other webhooks subscribed to WEBHOOK_CREATED receive this payload, never the plaintext secret
-      // that belongs to the caller of this request alone.
-      await this.webhookDispatcher.dispatch(WebhookEvent.WEBHOOK_CREATED, {
-        webhook: { ...webhook, secret: undefined },
-        company,
-      });
-    } catch (err) {
-      this.logger.error('Failed to dispatch WEBHOOK_CREATED', err);
-    }
+    await dispatchWebhookSafely(
+      this.webhookDispatcher,
+      WebhookEvent.WEBHOOK_CREATED,
+      lifecyclePayload(webhook, company),
+      { message: 'Failed to dispatch WEBHOOK_CREATED webhook', category: 'webhook-dispatcher' },
+    );
 
     return { success: true, data: { ...webhook } };
   }
 
   @Patch(':id')
-  @UseGuards(AuthGuard)
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
   @RequiresScope('webhooks:write')
   @ApiOperation({
@@ -126,22 +129,17 @@ export class WebhooksController {
   @ApiResponse({ status: 404, description: 'Webhook not found' })
   async update(@ActiveCompany() companyId: string, @Param('id') id: string, @Body() body: any) {
     const { webhook, company } = await this.webhooksService.update(companyId, id, body);
-
-    try {
-      // Same as `create`: never forward the secret to another webhook's payload.
-      await this.webhookDispatcher.dispatch(WebhookEvent.WEBHOOK_UPDATED, {
-        webhook: { ...webhook, secret: undefined },
-        company,
-      });
-    } catch (err) {
-      this.logger.error('Failed to dispatch WEBHOOK_UPDATED', err);
-    }
+    await dispatchWebhookSafely(
+      this.webhookDispatcher,
+      WebhookEvent.WEBHOOK_UPDATED,
+      lifecyclePayload(webhook, company),
+      { message: 'Failed to dispatch WEBHOOK_UPDATED webhook', category: 'webhook-dispatcher' },
+    );
 
     return { success: true, data: { ...webhook, secret: undefined } };
   }
 
   @Delete(':id')
-  @UseGuards(AuthGuard)
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
   @RequiresScope('webhooks:write')
   @ApiOperation({ summary: 'Delete a webhook', description: 'Permanently removes a webhook configuration.' })
@@ -150,16 +148,12 @@ export class WebhooksController {
   @ApiResponse({ status: 404, description: 'Webhook not found' })
   async remove(@ActiveCompany() companyId: string, @Param('id') id: string) {
     const { webhook, company } = await this.webhooksService.remove(companyId, id);
-
-    try {
-      // Same reasoning as `create` above.
-      await this.webhookDispatcher.dispatch(WebhookEvent.WEBHOOK_DELETED, {
-        webhook: { ...webhook, secret: undefined },
-        company,
-      });
-    } catch (err) {
-      this.logger.error('Failed to dispatch WEBHOOK_DELETED', err);
-    }
+    await dispatchWebhookSafely(
+      this.webhookDispatcher,
+      WebhookEvent.WEBHOOK_DELETED,
+      lifecyclePayload(webhook, company),
+      { message: 'Failed to dispatch WEBHOOK_DELETED webhook', category: 'webhook-dispatcher' },
+    );
 
     return { success: true };
   }

@@ -1,5 +1,4 @@
-"use client"
-
+import { fileToBase64 } from "@/lib/file-to-base64"
 import { formatShortDate } from "@/lib/format"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -19,12 +18,13 @@ import {
   SettingsFormFooter,
   SettingsIconDisc,
   SettingsList,
+  SettingsListError,
   SettingsListRow,
   SettingsListSkeleton,
   SettingsPage,
   SettingsSection,
   useSavedFlash,
-} from "./settings-section"
+} from "@/components/settings-section"
 
 type Applicability = "*" | "XAdES" | "CAdES" | "PAdES"
 type Environment = "TEST" | "PROD"
@@ -149,7 +149,7 @@ function CertificateRow({ cert, onDeactivated }: { cert: CertificateMeta; onDeac
  */
 export default function SigningCertificatesSettings() {
   const { t } = useTranslation()
-  const { data, loading, mutate } = useGet<CertificateMeta[]>("/api/company/signing-certificates")
+  const { data, loading, error, mutate } = useGet<CertificateMeta[]>("/api/company/signing-certificates")
   const certs = data ?? []
   const [saved, flash] = useSavedFlash()
 
@@ -180,11 +180,7 @@ export default function SigningCertificatesSettings() {
       return
     }
 
-    const arrayBuffer = await file.arrayBuffer()
-    let binary = ""
-    const bytes = new Uint8Array(arrayBuffer)
-    for (const byte of bytes) binary += String.fromCharCode(byte)
-    const pfxBase64 = btoa(binary)
+    const pfxBase64 = await fileToBase64(file)
 
     const result = await upload({ label, applicability, environment, pfxBase64, pfxPassword: password })
     if (!result) return // a named error (corrupt file, wrong password, expired cert) already toasted
@@ -306,6 +302,10 @@ export default function SigningCertificatesSettings() {
       <div data-cy="signing-cert-list">
         {loading ? (
           <SettingsListSkeleton rows={2} />
+        ) : !data && error ? (
+          <SettingsSection>
+            <SettingsListError onRetry={mutate} dataCy="signing-cert-load-error" />
+          </SettingsSection>
         ) : certs.length > 0 ? (
           <SettingsList>
             {certs.map((cert) => (

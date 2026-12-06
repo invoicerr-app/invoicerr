@@ -1,4 +1,4 @@
-import { Log, LogLevel } from 'prisma/generated/prisma/client';
+import { Log, LogLevel, Prisma } from 'prisma/generated/prisma/client';
 
 import { Logger } from '@nestjs/common';
 import prisma from '@/prisma/prisma.service';
@@ -19,8 +19,7 @@ interface LogOptions {
    * (`CompanyContextInterceptor`), or the one a background job/webhook handler explicitly entered via
    * `runWithCompanyId` before calling this. Passed explicitly only where a single function's own
    * logger calls span MORE than one company fact in the same execution (a webhook resolving a
-   * DIFFERENT company than the one on its own payload, e.g. `billing/webhook-handlers.ts`'s legacy-
-   * customer recovery path) — there, the value already being threaded into `details` for readability
+   * DIFFERENT company than the one on its own payload) - there, the value already being threaded into `details` for readability
    * is reused here too, never a second, independently-computed value.
    *
    * `null` (as opposed to omitting the key) means "no company — genuinely instance-level", and is
@@ -32,11 +31,23 @@ interface LogOptions {
   companyId?: string | null;
 }
 
+/** What `info`, `warn`, `error` and `debug` accept (`audit` narrows `details` to `unknown` values). */
+type LogCallOptions = Omit<LogOptions, 'details'> & { details?: Record<string, any> };
+
+/** What `fetchLogs` can filter on. */
+export interface LogFilters {
+  level?: LogLevel;
+  category?: string;
+  userId?: string;
+  /** Scopes to exactly one company's own rows: see `modules/logger/logger.controller.ts#streamLogs`,
+   *  the one caller that passes this, for why a direct DB-level filter now replaces the userId-
+   *  membership post-filter that file used to need before this column existed. */
+  companyId?: string;
+}
+
 export class LoggerService {
   private prisma = prisma;
   private inLogger = new Logger();
-
-  constructor() {}
 
   /** Resolves once the row is written or its failure reported; never rejects. */
   private createLog(level: LogLevel, message: string, options: LogOptions): Promise<void> {
@@ -108,31 +119,21 @@ export class LoggerService {
     }
   }
 
-  public info(
-    message: string,
-    options: Omit<LogOptions, 'details'> & { details?: Record<string, any> },
-  ): void {
+  public info(message: string, options: LogCallOptions): void {
     this.inLogger.log(`[${options.category}] ${redactLogText(message)}`);
     void this.createLog('INFO', message, options);
   }
 
-  public warn(
-    message: string,
-    options: Omit<LogOptions, 'details'> & { details?: Record<string, any> },
-  ): void {
+  public warn(message: string, options: LogCallOptions): void {
     this.inLogger.warn(`[${options.category}] ${redactLogText(message)}`);
     void this.createLog('WARN', message, options);
   }
 
-  public error(
-    message: string,
-    options: Omit<LogOptions, 'details'> & { details?: Record<string, any> },
-  ): void {
+  public error(message: string, options: LogCallOptions): void {
     this.inLogger.error(`[${options.category}] ${redactLogText(message)}`);
-    const errorDetails = options.details || {};
-    if (errorDetails.stack === undefined) {
-      errorDetails.stack = new Error().stack;
-    }
+    // A copy: the caller's own `details` object is never written to.
+    const details = options.details ?? {};
+    const errorDetails = details.stack === undefined ? { ...details, stack: new Error().stack } : details;
     void this.createLog('ERROR', message, { ...options, details: errorDetails });
   }
 
@@ -145,10 +146,7 @@ export class LoggerService {
     return this.createLog('INFO', message, options);
   }
 
-  public debug(
-    message: string,
-    options: Omit<LogOptions, 'details'> & { details?: Record<string, any> },
-  ): void {
+  public debug(message: string, options: LogCallOptions): void {
     if (process.env.NODE_ENV !== 'production' || process.env.FORCE_DEBUG_LOGS === 'true') {
       this.inLogger.debug(`[${options.category}] ${redactLogText(message)}`);
     }
@@ -156,31 +154,15 @@ export class LoggerService {
   }
 
   public async fetchLogs(
-    filters: {
-      level?: LogLevel;
-      category?: string;
-      userId?: string;
-      startDate?: Date;
-      endDate?: Date;
-      /** Scopes to exactly one company's own rows — see `modules/logger/logger.controller.ts#streamLogs`,
-       *  the one caller that passes this, for why a direct DB-level filter now replaces the userId-
-       *  membership post-filter that file used to need before this column existed. */
-      companyId?: string;
-    } = {},
+    filters: LogFilters = {},
     pagination: { skip: number; take: number } = { skip: 0, take: 50 },
   ): Promise<Log[]> {
-    const whereClause: any = {};
+    const whereClause: Prisma.LogWhereInput = {};
 
     if (filters.level) whereClause.level = filters.level;
     if (filters.category) whereClause.category = filters.category;
     if (filters.userId) whereClause.userId = filters.userId;
     if (filters.companyId) whereClause.companyId = filters.companyId;
-
-    if (filters.startDate || filters.endDate) {
-      whereClause.timestamp = {};
-      if (filters.startDate) whereClause.timestamp.gte = filters.startDate; // greater than or equal
-      if (filters.endDate) whereClause.timestamp.lte = filters.endDate; // less than or equal
-    }
 
     return this.prisma.log.findMany({
       where: whereClause,

@@ -41,21 +41,20 @@ describe("envOidcProviderId", () => {
     expect(envOidcProviderId()).toBe("from-config-json")
   })
 
-  it.each([
-    undefined,
-    "",
-    "   ",
-  ])("is undefined for the published value %p when nothing is baked in either, so no button is offered", (value) => {
-    // entrypoint.sh publishes an EMPTY value when OIDC_CLIENT_ID is unset, and treating "" as
-    // "configured" is the bug that produced a sign-in button leading straight to PROVIDER_NOT_FOUND.
-    // The build-time variable is stubbed empty too: this repository's own frontend environment
-    // defines one, so without the stub this would be asserting against the dev fallback rather than
-    // against the rule.
-    vi.stubEnv("VITE_OIDC_PROVIDER_ID", "")
-    setConfig({ VITE_OIDC_PROVIDER_ID: value })
+  it.each([undefined, "", "   "])(
+    "is undefined for the published value %p when nothing is baked in either, so no button is offered",
+    (value) => {
+      // entrypoint.sh publishes an EMPTY value when OIDC_CLIENT_ID is unset, and treating "" as
+      // "configured" is the bug that produced a sign-in button leading straight to PROVIDER_NOT_FOUND.
+      // The build-time variable is stubbed empty too: this repository's own frontend environment
+      // defines one, so without the stub this would be asserting against the dev fallback rather than
+      // against the rule.
+      vi.stubEnv("VITE_OIDC_PROVIDER_ID", "")
+      setConfig({ VITE_OIDC_PROVIDER_ID: value })
 
-    expect(envOidcProviderId()).toBeUndefined()
-  })
+      expect(envOidcProviderId()).toBeUndefined()
+    },
+  )
 })
 
 describe("isOidcOnly", () => {

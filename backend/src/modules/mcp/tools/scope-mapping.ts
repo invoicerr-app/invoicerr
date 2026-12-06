@@ -35,23 +35,20 @@
  * naming it there (a one-line, type-checked change) to extend both the registration gate and the
  * per-call gate to it; nothing in THIS file is ever edited by hand for a new document type.
  *
- * `DOCUMENT_READ_SCOPES`/`DOCUMENT_WRITE_SCOPES`/`scopeForDocumentType` themselves now live in
- * `utils/scope-check.ts` (re-exported below, unchanged, for every existing import site in this
- * module) — `documents.controller.ts`'s own `@RequiresDocumentTypeScope` needs the EXACT same
+ * `DOCUMENT_READ_SCOPES`/`DOCUMENT_WRITE_SCOPES`/`scopeForDocumentType` themselves live in
+ * `utils/scope-check.ts`, imported from there by every caller, this module included:
+ * `documents.controller.ts`'s own `@RequiresDocumentTypeScope` needs the EXACT same
  * per-typeId computation this MCP layer pioneered, and a REST controller has no business importing
  * from the `mcp/` module to get it (the dependency belongs the other way around).
  */
 import { ApiKeyScope } from '@/modules/api-keys/scopes';
-import { hasScope, scopeForDocumentType } from '@/utils/scope-check';
-
-export { DOCUMENT_READ_SCOPES, DOCUMENT_WRITE_SCOPES, scopeForDocumentType } from '@/utils/scope-check';
-
-/** Registration-time predicate: at least one of `candidates` is granted. `scopes === null` (session
- *  auth) is never scope-restricted — see hasScope's own header; unreachable in practice since only
- *  API keys ever call the MCP endpoint, kept here only for consistency with hasScope itself. */
-export function hasAnyScope(candidates: readonly ApiKeyScope[], scopes: string[] | null): boolean {
-  return candidates.some((scope) => hasScope({ scopes }, scope));
-}
+import {
+  DOCUMENT_READ_SCOPES,
+  DOCUMENT_WRITE_SCOPES,
+  documentTypeScopeName,
+  hasScope,
+  scopeForDocumentType,
+} from '@/utils/scope-check';
 
 /** Call-time predicate for a READ operation on `typeId` — granted by EITHER the read OR the write
  *  scope for that type (a key allowed to WRITE a document type can certainly read it back). Used by
@@ -62,9 +59,40 @@ export function canReadDocumentType(scopes: string[] | null, typeId: string): bo
   return (!!read && hasScope({ scopes }, read)) || (!!write && hasScope({ scopes }, write));
 }
 
+/** Step 1's coarse gate for the read tools (`list_document_types`, `list_documents`, `get_document`,
+ *  `get_document_pdf_link`): any document-domain scope at all, read or write. */
+export const ANY_DOCUMENT_SCOPE: readonly ApiKeyScope[] = [...DOCUMENT_READ_SCOPES, ...DOCUMENT_WRITE_SCOPES];
+
+/**
+ * Step 2 for a READ tool: throws unless `canReadDocumentType` grants `typeId`. The message names the
+ * read scope to grant (`documentTypeScopeName`, so the pluralised id even for a type `API_KEY_SCOPES`
+ * does not declare) and ends with `purpose`, the one part each tool words for itself ("read it",
+ * "list its documents", "create a share link for it").
+ */
+export function assertCanReadDocumentType(scopes: string[] | null, typeId: string, purpose: string): void {
+  if (canReadDocumentType(scopes, typeId)) return;
+  const required = documentTypeScopeName(typeId, 'read');
+  throw new Error(
+    `This API key's scopes do not cover document type "${typeId}" — grant "${required}" ` +
+      `(or its write equivalent) to ${purpose}.`,
+  );
+}
+
 /** Call-time predicate for a WRITE operation on `typeId` — used by `run_document_action`, which
  *  always mutates or creates (there is no read-only action registered anywhere today). */
 export function canWriteDocumentType(scopes: string[] | null, typeId: string): boolean {
   const write = scopeForDocumentType(typeId, 'write');
   return !!write && hasScope({ scopes }, write);
+}
+
+/** Step 2 for `run_document_action`: throws unless `canWriteDocumentType` grants `typeId`, naming the
+ *  write scope to grant (`documentTypeScopeName`, declared or not), the write counterpart of
+ *  `assertCanReadDocumentType` above. */
+export function assertCanWriteDocumentType(scopes: string[] | null, typeId: string): void {
+  if (canWriteDocumentType(scopes, typeId)) return;
+  const required = documentTypeScopeName(typeId, 'write');
+  throw new Error(
+    `This API key's scopes do not include "${required}" — required to run actions on document ` +
+      `type "${typeId}".`,
+  );
 }

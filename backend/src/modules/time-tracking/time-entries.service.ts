@@ -2,11 +2,11 @@ import { DocumentInstance, Prisma, TimeEntry } from '../../../prisma/generated/p
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
+import { resolveCompanyCurrency } from '@/modules/company/resolve-company-currency';
 import prisma from '@/prisma/prisma.service';
-import { fromMinor, toMinor } from '@/utils/financial';
 
 import { computeGeneratedInvoiceLines, TimeEntryForBilling } from './generate-invoice-lines';
-import { resolveCompanyCurrency } from './resolve-company-currency';
+import { effectiveRateMinor, minorToRate, patchRateMinor, rateToMinor } from './hourly-rate';
 
 export interface CreateTimeEntryDto {
   projectId: string;
@@ -17,7 +17,7 @@ export interface CreateTimeEntryDto {
   /** Defaults to true — most logged time is billable; an internal meeting is the exception, not the
    *  rule, so a caller has to opt OUT rather than everyone opting in every time. */
   billable?: boolean;
-  /** MAJOR units — see resolve-company-currency.ts's own header; null clears any override. */
+  /** MAJOR units, see hourly-rate.ts's own header; null clears any override. */
   hourlyRate?: number | null;
 }
 
@@ -67,11 +67,11 @@ type RawTimeEntry = TimeEntry & {
 function withRate(entry: RawTimeEntry, currency: string): TimeEntryWithRate {
   const { hourlyRateMinor, project, ...rest } = entry;
   const { hourlyRateMinor: projectHourlyRateMinor, ...projectSummary } = project;
-  const effectiveMinor = hourlyRateMinor ?? projectHourlyRateMinor;
+  const effectiveMinor = effectiveRateMinor(hourlyRateMinor, projectHourlyRateMinor);
   return {
     ...rest,
-    hourlyRate: hourlyRateMinor !== null ? fromMinor(hourlyRateMinor, currency) : null,
-    effectiveHourlyRate: effectiveMinor !== null ? fromMinor(effectiveMinor, currency) : null,
+    hourlyRate: minorToRate(hourlyRateMinor, currency),
+    effectiveHourlyRate: minorToRate(effectiveMinor, currency),
     project: projectSummary,
   };
 }
@@ -129,7 +129,7 @@ export class TimeEntriesService {
         durationMinutes: dto.durationMinutes,
         description: dto.description ?? null,
         billable: dto.billable ?? true,
-        hourlyRateMinor: dto.hourlyRate != null ? toMinor(dto.hourlyRate, currency) : null,
+        hourlyRateMinor: rateToMinor(dto.hourlyRate, currency),
       },
       include: { project: { select: PROJECT_SELECT } },
     });
@@ -182,12 +182,7 @@ export class TimeEntriesService {
         durationMinutes: dto.durationMinutes ?? existing.durationMinutes,
         description: dto.description !== undefined ? dto.description : existing.description,
         billable: dto.billable ?? existing.billable,
-        hourlyRateMinor:
-          dto.hourlyRate !== undefined
-            ? dto.hourlyRate !== null
-              ? toMinor(dto.hourlyRate, currency)
-              : null
-            : existing.hourlyRateMinor,
+        hourlyRateMinor: patchRateMinor(dto.hourlyRate, existing.hourlyRateMinor, currency),
       },
     });
     if (claimed.count === 0) {

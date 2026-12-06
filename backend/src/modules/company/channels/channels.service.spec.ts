@@ -14,6 +14,8 @@ import prisma from '@/prisma/prisma.service';
 import { resolveB2gRoutingRule } from '@/modules/documents/b2g-routing/b2g-routing';
 import { encryptJson } from '@/utils/secret-crypto';
 import { ChannelEnvironment } from '../../../../prisma/generated/prisma/client';
+import { ALL_REPORTING_OBLIGATION_FILES } from '@/modules/documents/reporting/data/all';
+import { defaultReportingObligationCatalogV2 } from '@/modules/documents/reporting/obligation-catalog';
 import { ChannelCredentialsService } from './channels.service';
 
 // `legalChannels()`'s "automatic" flag reads the database-backed B2G rule, never the in-memory
@@ -412,6 +414,91 @@ describe('ChannelCredentialsService', () => {
           provenance: expect.objectContaining({ kind: 'legal' }),
         }),
       ]);
+    });
+  });
+
+  // The settings screen lists one row per obligation, document type and channel, in catalog order,
+  // each with its obligation's own legal provenance. Pinned on the shipped files.
+  describe('reportingObligations(): one row per obligation, document type and channel', () => {
+    it.each([
+      [
+        'FR',
+        [
+          { providerId: 'pdp', platformId: 'fr-pa', appliesTo: 'invoice' },
+          { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
+          { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
+        ],
+      ],
+      [
+        'PT',
+        [
+          { providerId: 'pt-at', platformId: 'pt-at', appliesTo: 'invoice' },
+          { providerId: 'pt-at', platformId: 'pt-at', appliesTo: 'credit-note' },
+        ],
+      ],
+    ])('%s: same rows, same order, legal provenance', async (countryCode, expected) => {
+      mockedPrisma.company.findUnique.mockResolvedValue({ country: countryCode, countryCode });
+      const rows = await service.reportingObligations('company-1');
+      expect(
+        rows.map(({ providerId, platformId, appliesTo }) => ({ providerId, platformId, appliesTo })),
+      ).toEqual(expected);
+      for (const row of rows) expect(row.provenance.kind).toBe('legal');
+    });
+  });
+
+  // The settings card says what each declaration covers and when it happens: every row carries its
+  // obligation's id, kind, trigger, who discharges it and, for a periodic one, its period.
+  describe('reportingObligations(): each row carries its v2 obligation facts', () => {
+    it.each(ALL_REPORTING_OBLIGATION_FILES.map((file) => file.countryCode.toUpperCase()))(
+      '%s: id, kind, trigger, discharger and period come from the obligation',
+      async (countryCode) => {
+        mockedPrisma.company.findUnique.mockResolvedValue({ country: countryCode, countryCode });
+        const expected = defaultReportingObligationCatalogV2
+          .obligationsFor(countryCode)
+          .flatMap((obligation) =>
+            obligation.scope.documentTypes.flatMap(() =>
+              obligation.channels.map((channel) => ({
+                obligationId: obligation.id,
+                kind: obligation.kind,
+                trigger: obligation.trigger,
+                dischargedBy: channel.dischargedBy,
+                period:
+                  obligation.timing && 'period' in obligation.timing ? obligation.timing.period : undefined,
+              })),
+            ),
+          );
+        const rows = await service.reportingObligations('company-1');
+        expect(
+          rows.map(({ obligationId, kind, trigger, dischargedBy, period }) => ({
+            obligationId,
+            kind,
+            trigger,
+            dischargedBy,
+            period,
+          })),
+        ).toEqual(expected);
+      },
+    );
+
+    it('a French company sees its payment declaration as its own row, triggered by the payment', async () => {
+      mockedPrisma.company.findUnique.mockResolvedValue({ country: 'France', countryCode: 'FR' });
+      const rows = await service.reportingObligations('company-1');
+      expect(rows.map((row) => row.trigger)).toEqual(['sent', 'sent', 'payment']);
+      expect(rows.map((row) => row.dischargedBy)).toEqual(['transport', 'provider', 'provider']);
+    });
+
+    it('a French company sees one accredited platform: the transport row is shown under "fr-pa"', async () => {
+      mockedPrisma.company.findUnique.mockResolvedValue({ country: 'France', countryCode: 'FR' });
+      const rows = await service.reportingObligations('company-1');
+      expect(rows.map((row) => row.providerId)).toEqual(['pdp', 'fr-pa', 'fr-pa']);
+      expect(new Set(rows.map((row) => row.platformId))).toEqual(new Set(['fr-pa']));
+    });
+
+    it('a Portuguese company keeps its provider as its platform', async () => {
+      mockedPrisma.company.findUnique.mockResolvedValue({ country: 'Portugal', countryCode: 'PT' });
+      const rows = await service.reportingObligations('company-1');
+      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.every((row) => row.platformId === row.providerId)).toBe(true);
     });
   });
 

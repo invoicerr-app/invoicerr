@@ -6,6 +6,7 @@
  * touches Prisma.
  */
 import { fromMinor } from '@/utils/financial';
+import { effectiveRateMinor } from './hourly-rate';
 
 /** One TimeEntry, narrowed to what this module needs — never the raw Prisma row (see
  *  time-entries.service.ts's own mapping): both rate columns are read defensively because either can
@@ -84,8 +85,8 @@ export function computeGeneratedInvoiceLines(
   const errors: TimeEntryBillingError[] = [];
 
   for (const entry of entries) {
-    const rateMinor = entry.hourlyRateMinor ?? entry.projectHourlyRateMinor;
-    if (rateMinor === null || rateMinor === undefined) {
+    const rateMinor = effectiveRateMinor(entry.hourlyRateMinor, entry.projectHourlyRateMinor);
+    if (rateMinor === null) {
       errors.push({
         entryId: entry.id,
         message: 'has no hourly rate — set one on the entry or on its project before billing it.',

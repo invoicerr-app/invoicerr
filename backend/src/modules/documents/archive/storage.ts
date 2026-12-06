@@ -38,6 +38,9 @@ import {
   persistArtifactsS3,
   readArchivedArtifactS3,
 } from './s3-storage';
+import { extFor } from './storage-path';
+
+export { extFor };
 
 /** Root of the LOCAL archive store. `DOCUMENTS_ARCHIVE_DIR` when set (tests repoint it at a
  *  subdirectory of `os.tmpdir()`); otherwise `<cwd>/.documents-archive` — the same "dev-friendly"
@@ -48,10 +51,6 @@ import {
 export function archiveRoot(): string {
   return resolve(process.env.DOCUMENTS_ARCHIVE_DIR ?? join(process.cwd(), '.documents-archive'));
 }
-
-import { extFor } from './storage-path';
-
-export { extFor };
 
 /** The directory where one LOCAL archive's bytes live: content-hash-addressed, like the removed
  *  compliance engine — re-archiving a byte-identical artifact set lands back on the SAME path
@@ -64,6 +63,16 @@ export { extFor };
  *  layout as its own object key prefix, for the identical reason. */
 function archiveDir(documentId: string, contentHash: string): string {
   return join(archiveRoot(), documentId, contentHash);
+}
+
+/** The file name one artifact is stored under, inside its archive directory: `<role>.<ext>`, lowercased. */
+function artifactFileName(role: string, mime: string): string {
+  return `${role}.${extFor(mime)}`.toLowerCase();
+}
+
+/** The local directory a `file://` archive uri points at. */
+function localPathOf(uri: string): string {
+  return uri.replace(/^file:\/\//, '');
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -82,34 +91,28 @@ async function persistArtifactsLocal(
   const dir = archiveDir(documentId, contentHash);
   mkdirSync(dir, { recursive: true });
   for (const artifact of artifacts) {
-    const fileName = `${artifact.role}.${extFor(artifact.mime)}`.toLowerCase();
-    writeFileSync(join(dir, fileName), Buffer.from(artifact.bytes));
+    writeFileSync(join(dir, artifactFileName(artifact.role, artifact.mime)), Buffer.from(artifact.bytes));
   }
   return { uri: `file://${dir}`, contentHash };
 }
 
 async function readArchivedArtifactLocal(uri: string, role: string, mime: string): Promise<Buffer | null> {
-  const dir = uri.replace(/^file:\/\//, '');
-  const fileName = `${role}.${extFor(mime)}`.toLowerCase();
   try {
-    return readFileSync(join(dir, fileName));
+    return readFileSync(join(localPathOf(uri), artifactFileName(role, mime)));
   } catch {
     return null;
   }
 }
 
 async function artifactExistsLocal(uri: string, role: string, mime: string): Promise<boolean> {
-  const dir = uri.replace(/^file:\/\//, '');
-  const fileName = `${role}.${extFor(mime)}`.toLowerCase();
-  return existsSync(join(dir, fileName));
+  return existsSync(join(localPathOf(uri), artifactFileName(role, mime)));
 }
 
 /** Deletes the WHOLE directory for this archive's uri — every artifact it holds, in one call. See
  *  `deleteArchivedArtifacts`'s own doc comment below on why a delete function exists here at all
  *  despite `persistence.ts`'s own "no update or delete" WORM discipline. */
 async function deleteArchivedArtifactsLocal(uri: string): Promise<void> {
-  const dir = uri.replace(/^file:\/\//, '');
-  rmSync(dir, { recursive: true, force: true });
+  rmSync(localPathOf(uri), { recursive: true, force: true });
 }
 
 /** Recursively walks `archiveRoot()` and returns one `file://<path>` entry per artifact FILE found
@@ -177,11 +180,11 @@ export async function artifactExists(uri: string, role: string, mime: string): P
 /** Deletes every artifact stored under this archive's `uri` (the whole directory, locally; every
  *  object under the key prefix, on S3). Added for interface PARITY across providers, NOT because
  *  `persistence.ts` gained a delete path: see that file's own header — "NO update or delete function
- *  exists here", and that remains true. Nothing in this codebase calls this function; it exists so a
- *  future, deliberate deletion path (e.g. a retention-expiry sweep, if one is ever built — see
- *  `archive/retention/**`'s own "computes a date, purges nothing" scope note) has a provider-agnostic
- *  primitive to call rather than reinventing per-provider deletion at that point. Dispatches on
- *  `uri`'s scheme, same reasoning as the read/exists functions above. */
+ *  exists here", and that remains true. Its callers are the deliberate deletion paths that remove a
+ *  whole company's or instance's data (`company-storage-erasure.ts`, `instance/instance-reset.service.ts`
+ *  and the demo's `seed-runtime/retire-companies.ts`), which get one provider-agnostic primitive rather
+ *  than reinventing per-provider deletion. Dispatches on `uri`'s scheme, same reasoning as the
+ *  read/exists functions above. */
 export async function deleteArchivedArtifacts(uri: string): Promise<void> {
   if (uri.startsWith('s3://')) return deleteArchivedArtifactsS3(uri);
   return deleteArchivedArtifactsLocal(uri);
@@ -224,6 +227,12 @@ const WITNESS_FILE_PREFIX = '.archive-storage-witness-';
 
 function witnessFileName(role: string): string {
   return `${WITNESS_FILE_PREFIX}${role}.json`;
+}
+
+/** Whether `name` is a witness file of ANY role: operational bookkeeping, not an archived artifact. Exported
+ *  so the backup source (`backup/sources/archive-source.ts`) skips it by this prefix, never a copy of it. */
+export function isArchiveWitnessFile(name: string): boolean {
+  return name.startsWith(WITNESS_FILE_PREFIX);
 }
 
 export interface ArchiveStorageSharingCheck {
@@ -281,7 +290,7 @@ export function checkArchiveStorageSharing(role: string): ArchiveStorageSharingC
   }
 
   const otherWitnesses = entries.filter(
-    (name) => name.startsWith(WITNESS_FILE_PREFIX) && name !== witnessFileName(role),
+    (name) => isArchiveWitnessFile(name) && name !== witnessFileName(role),
   );
   for (const name of otherWitnesses) {
     try {

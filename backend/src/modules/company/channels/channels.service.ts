@@ -17,12 +17,19 @@ import {
 import { defaultChannelPolicyCatalog } from '@/modules/documents/transports/channel-policy/registry';
 import { ChannelPolicyFact, ChannelRequirement } from '@/modules/documents/transports/channel-policy/schema';
 import { defaultOperatorCatalog } from '@/modules/documents/operators/registry';
-import { defaultReportingObligationCatalog } from '@/modules/documents/reporting/registry';
+import { defaultReportingObligationCatalogV2 } from '@/modules/documents/reporting/obligation-catalog';
+import type {
+  ChannelDischarger,
+  ObligationKind,
+  ObligationPeriod,
+  ObligationTrigger,
+} from '@/modules/documents/reporting/obligation-v2';
 import { ReportableDocumentType } from '@/modules/documents/reporting/schema';
 import { decryptJson, encryptJson, isEncryptionAvailable } from '@/utils/secret-crypto';
 import { credentialAudit } from '@/utils/credential-access-audit';
 import { ChannelEnvironment, CompanyChannelConfig } from '../../../../prisma/generated/prisma/client';
 import { byCodeUnit } from '@/lib/compare';
+import { toChannelEnvironment } from '../channel-environment';
 
 /** What a transport gets back once credentials are resolved: `config` is already decrypted, and this
  *  shape never leaves the server. */
@@ -120,20 +127,26 @@ export interface ChannelPolicyBanner {
  */
 export interface ReportingObligationStatus {
   providerId: string;
+  /** The platform the card shows this row under: the channel's `platformId`, else `providerId`.
+   *  France's "pdp" transport rows carry "fr-pa", so the one accredited platform shows once. */
+  platformId: string;
   appliesTo: ReportableDocumentType;
   provenance: PolicyProvenance;
+  /** The v2 obligation this row comes from (issue #767). */
+  obligationId: string;
+  kind: ObligationKind;
+  /** The event that creates the duty: the settings card says "when sent", "when paid", ... */
+  trigger: ObligationTrigger;
+  /** Who discharges it: `transport` means the delivery itself declares, nothing else to do. */
+  dischargedBy: ChannelDischarger;
+  /** Only for a periodic obligation (`timing.period`). */
+  period?: ObligationPeriod;
 }
 
 export interface UpsertChannelConfigBody {
   environment?: string;
   config: Record<string, unknown>;
   isActive?: boolean;
-}
-
-/** Coerce an untrusted string to ChannelEnvironment, defaulting to TEST. */
-function toChannelEnvironment(value: string | undefined): ChannelEnvironment {
-  if (value === ChannelEnvironment.PROD) return ChannelEnvironment.PROD;
-  return ChannelEnvironment.TEST;
 }
 
 /** 256 random bits, hex-encoded. Kept in the clear because it is a scoping label, not a secret, and the
@@ -180,7 +193,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:${environment}`,
         action: 'RESOLVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
       });
       return null;
     }
@@ -207,7 +219,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:*`,
         action: 'RESOLVE_ACTIVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
       });
       return null;
     }
@@ -224,7 +235,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:*`,
         action: 'RESOLVE_ACTIVE',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: 'multiple_active', count: active.length },
       });
       return null;
@@ -233,42 +243,27 @@ export class ChannelCredentialsService {
     return this.decryptRow(active[0], 'RESOLVE_ACTIVE');
   }
 
-  /** Every active config of a provider across all companies. Unused today; a future inbound poller
-   *  needs exactly this shape. */
+  /** Every active config of a provider across all companies, for an inbound poller sweeping every
+   *  company at once (`documents/conformity/reception-sweep-runner.ts`). */
   async listActiveByProvider(providerId: string): Promise<ActiveChannelConfig[]> {
     if (!isEncryptionAvailable()) return [];
 
     const rows = await prisma.companyChannelConfig.findMany({ where: { providerId, isActive: true } });
     const results: ActiveChannelConfig[] = [];
     for (const row of rows) {
-      try {
-        const config = decryptJson<Record<string, unknown>>(row.config);
-        credentialAudit.emit({
-          companyId: row.companyId,
-          credentialRef: `${providerId}:${row.environment}`,
-          action: 'RESOLVE_ACTIVE',
-          outcome: 'HIT',
-          timestamp: new Date().toISOString(),
-          context: { reason: 'listActiveByProvider' },
-        });
-        results.push({
-          companyId: row.companyId,
-          providerId: row.providerId,
-          channel: row.channel,
-          environment: row.environment,
-          config,
-          isActive: row.isActive,
-        });
-      } catch {
-        credentialAudit.emit({
-          companyId: row.companyId,
-          credentialRef: `${providerId}:${row.environment}`,
-          action: 'RESOLVE_ACTIVE',
-          outcome: 'ERROR',
-          timestamp: new Date().toISOString(),
-          context: { reason: 'decrypt_failed_listActiveByProvider' },
-        });
-      }
+      const decrypted = this.decryptConfig(row, 'RESOLVE_ACTIVE', {
+        hit: 'listActiveByProvider',
+        error: 'decrypt_failed_listActiveByProvider',
+      });
+      if (!decrypted) continue;
+      results.push({
+        companyId: row.companyId,
+        providerId: row.providerId,
+        channel: row.channel,
+        environment: row.environment,
+        config: decrypted.config,
+        isActive: row.isActive,
+      });
     }
     return results;
   }
@@ -303,7 +298,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:${environment}`,
         action: 'ROTATE',
         outcome: 'HIT',
-        timestamp: new Date().toISOString(),
       });
       return true;
     } catch (err) {
@@ -315,7 +309,6 @@ export class ChannelCredentialsService {
         credentialRef: `${providerId}:${environment}`,
         action: 'ROTATE',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
       });
       return false;
     }
@@ -388,28 +381,14 @@ export class ChannelCredentialsService {
     if (candidates.length === 0) return null;
     if (candidates.length === 1) return candidates[0].operator.id;
 
-    try {
-      const config = decryptJson<Record<string, unknown>>(row.config);
-      credentialAudit.emit({
-        companyId: row.companyId,
-        credentialRef: `${row.providerId}:${row.environment}`,
-        action: 'RESOLVE',
-        outcome: 'HIT',
-        timestamp: new Date().toISOString(),
-        context: { reason: 'resolveOperatorId' },
-      });
-      return defaultOperatorCatalog.resolveForTransportConfig(row.providerId, config)?.operator.id ?? null;
-    } catch {
-      credentialAudit.emit({
-        companyId: row.companyId,
-        credentialRef: `${row.providerId}:${row.environment}`,
-        action: 'RESOLVE',
-        outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
-        context: { reason: 'resolveOperatorId_decrypt_failed' },
-      });
-      return null;
-    }
+    const decrypted = this.decryptConfig(row, 'RESOLVE', {
+      hit: 'resolveOperatorId',
+      error: 'resolveOperatorId_decrypt_failed',
+    });
+    if (!decrypted) return null;
+    return (
+      defaultOperatorCatalog.resolveForTransportConfig(row.providerId, decrypted.config)?.operator.id ?? null
+    );
   }
 
   /**
@@ -551,17 +530,30 @@ export class ChannelCredentialsService {
    * `channel-policy/data/*.json` just above, but a categorically different fact: NEVER a hint about
    * which TRANSPORT to use, always "declare this invoice's data to this authority, regardless of how
    * it was delivered". Empty for every country with no reporting-obligation file (the overwhelming
-   * majority) — see `ReportingObligationCatalog.factsFor`'s own header.
+   * majority): see `ReportingObligationCatalogV2.obligationsFor`.
+   *
+   * Read from the v2 catalog (issue #767), one row per document type and channel of each obligation:
+   * an upgraded legacy fact has exactly one of each, so the rows are the legacy facts, in file order.
    */
   async reportingObligations(companyId: string): Promise<ReportingObligationStatus[]> {
     const countryCode = await resolveCompanyCountryCode(companyId);
     if (!countryCode) return [];
 
-    return defaultReportingObligationCatalog.factsFor(countryCode).map((fact) => ({
-      providerId: fact.providerId,
-      appliesTo: fact.appliesTo,
-      provenance: fact.provenance,
-    }));
+    return defaultReportingObligationCatalogV2.obligationsFor(countryCode).flatMap((obligation) =>
+      obligation.scope.documentTypes.flatMap((appliesTo) =>
+        obligation.channels.map((channel) => ({
+          providerId: channel.id,
+          platformId: channel.platformId ?? channel.id,
+          appliesTo,
+          provenance: obligation.legalBasis.provenance,
+          obligationId: obligation.id,
+          kind: obligation.kind,
+          trigger: obligation.trigger,
+          dischargedBy: channel.dischargedBy,
+          period: obligation.timing && 'period' in obligation.timing ? obligation.timing.period : undefined,
+        })),
+      ),
+    );
   }
 
   /**
@@ -615,7 +607,6 @@ export class ChannelCredentialsService {
       credentialRef: `${providerId}:${environment}`,
       action: 'UPLOAD',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
     return {
@@ -650,7 +641,6 @@ export class ChannelCredentialsService {
       credentialRef: `${providerId}:*`,
       action: 'DELETE',
       outcome: count > 0 ? 'HIT' : 'MISS',
-      timestamp: new Date().toISOString(),
     });
     return { deleted: count > 0 };
   }
@@ -663,32 +653,48 @@ export class ChannelCredentialsService {
     row: CompanyChannelConfig,
     action: 'RESOLVE' | 'RESOLVE_ACTIVE',
   ): ResolvedChannelConfig | null {
+    // Corrupted blob or wrong key: treat as unconfigured rather than crash, the same "not connected"
+    // outcome a transport's preflight expects for a missing row.
+    const decrypted = this.decryptConfig(row, action, { error: 'decrypt_failed' });
+    if (!decrypted) return null;
+    return {
+      providerId: row.providerId,
+      channel: row.channel,
+      environment: row.environment,
+      config: decrypted.config,
+      isActive: row.isActive,
+    };
+  }
+
+  /**
+   * Decrypts one row's config and records the access: a HIT (carrying `reasons.hit` as its context
+   * reason when given, no context otherwise) or, on any failure, an ERROR carrying `reasons.error`.
+   * The reasons are audit strings read downstream: each caller passes its own, unchanged. Returns the
+   * config wrapped, so a stored JSON `null` stays distinguishable from a failed decrypt.
+   */
+  private decryptConfig(
+    row: CompanyChannelConfig,
+    action: 'RESOLVE' | 'RESOLVE_ACTIVE',
+    reasons: { hit?: string; error: string },
+  ): { config: Record<string, unknown> } | null {
+    const credentialRef = `${row.providerId}:${row.environment}`;
     try {
       const config = decryptJson<Record<string, unknown>>(row.config);
       credentialAudit.emit({
         companyId: row.companyId,
-        credentialRef: `${row.providerId}:${row.environment}`,
+        credentialRef,
         action,
         outcome: 'HIT',
-        timestamp: new Date().toISOString(),
+        ...(reasons.hit ? { context: { reason: reasons.hit } } : {}),
       });
-      return {
-        providerId: row.providerId,
-        channel: row.channel,
-        environment: row.environment,
-        config,
-        isActive: row.isActive,
-      };
+      return { config };
     } catch {
-      // Corrupted blob or wrong key: treat as unconfigured rather than crash, the same "not connected"
-      // outcome a transport's preflight expects for a missing row.
       credentialAudit.emit({
         companyId: row.companyId,
-        credentialRef: `${row.providerId}:${row.environment}`,
+        credentialRef,
         action,
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
-        context: { reason: 'decrypt_failed' },
+        context: { reason: reasons.error },
       });
       return null;
     }

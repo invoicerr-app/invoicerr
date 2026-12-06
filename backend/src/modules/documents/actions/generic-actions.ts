@@ -1,10 +1,10 @@
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 
 import { ClientsService } from '@/modules/clients/clients.service';
-import { logger } from '@/logger/logger.service';
 
-import { deleteDocument, upsertDocument } from '../persistence';
-import { buildDocumentWebhookPayload, DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { deleteDocument, findOwnedDocument, upsertDocument } from '../persistence';
+import { DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
 import { ActionRegistry } from './action-registry';
 
 /**
@@ -52,23 +52,17 @@ export async function performSaveDraft(
         referencedDocumentIds,
       })
     : await upsertDocument(companyId, typeId, documentId, 'draft', data, fromStatuses);
-  if (creating && webhooks) {
-    try {
-      await webhooks.dispatch(
-        WebhookEvent.DOCUMENT_CREATED,
-        buildDocumentWebhookPayload(companyId, typeId, document),
-      );
-    } catch (error) {
-      logger.error('Failed to dispatch a DOCUMENT_CREATED webhook — the document was still created', {
-        category: 'documents',
-        details: {
-          companyId,
-          typeId,
-          documentId: document.id,
-          message: error instanceof Error ? error.message : String(error),
-        },
-      });
-    }
+  if (creating) {
+    await dispatchDocumentWebhookSafely(
+      webhooks,
+      WebhookEvent.DOCUMENT_CREATED,
+      companyId,
+      typeId,
+      document,
+      {
+        failureMessage: 'Failed to dispatch a DOCUMENT_CREATED webhook — the document was still created',
+      },
+    );
   }
   return { document, changed: true };
 }
@@ -137,24 +131,16 @@ export function registerDeleteAction(
     }
 
     const document = await deleteDocument(companyId, typeId, documentId, currentStatus);
-    if (webhooks) {
-      try {
-        await webhooks.dispatch(
-          WebhookEvent.DOCUMENT_DELETED,
-          buildDocumentWebhookPayload(companyId, typeId, document),
-        );
-      } catch (error) {
-        logger.error('Failed to dispatch a DOCUMENT_DELETED webhook — the document was still deleted', {
-          category: 'documents',
-          details: {
-            companyId,
-            typeId,
-            documentId,
-            message: error instanceof Error ? error.message : String(error),
-          },
-        });
-      }
-    }
+    await dispatchDocumentWebhookSafely(
+      webhooks,
+      WebhookEvent.DOCUMENT_DELETED,
+      companyId,
+      typeId,
+      document,
+      {
+        failureMessage: 'Failed to dispatch a DOCUMENT_DELETED webhook — the document was still deleted',
+      },
+    );
     return { changed: true, message: 'Deleted.' };
   });
 }
@@ -201,5 +187,24 @@ export function registerEmailRecipientDefaultFromClient(
     if (!clientId) return {};
     const client = await clientsService.getClientById(companyId, clientId);
     return client?.contactEmail ? { recipient: client.contactEmail } : {};
+  });
+}
+
+/**
+ * The "record-payment" params-dialog pre-fill shared by every type that records payments against
+ * its own records (the invoice and the received invoice): `paidAt` defaults to NOW and `currency` to
+ * the record's OWN currency, read from the CURRENT record. Best-effort, like
+ * `registerEmailRecipientDefaultFromClient` above: a resolver failing to run still opens the dialog,
+ * just empty. See each caller's own comment for why its type needs it.
+ */
+export function registerRecordPaymentParamsDefaults(registry: ActionRegistry, typeId: string): void {
+  registry.registerParamsDefaults(typeId, 'record-payment', async ({ companyId, documentId }) => {
+    if (!documentId) return {};
+    const document = await findOwnedDocument(companyId, typeId, documentId);
+    const currency = (document.data as Record<string, unknown> | null)?.currency;
+    return {
+      paidAt: new Date().toISOString(),
+      ...(typeof currency === 'string' ? { currency } : {}),
+    };
   });
 }

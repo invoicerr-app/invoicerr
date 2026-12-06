@@ -1,5 +1,3 @@
-"use client"
-
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -8,10 +6,9 @@ import { format } from "date-fns"
 import { DatePicker } from "@/components/date-picker"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { authenticatedFetch } from "@/hooks/use-fetch"
-import { downloadBlob } from "@/lib/download"
+import { downloadBlob, fetchBlob } from "@/lib/download"
 
-import { SettingsFormFooter, SettingsPage, SettingsSection } from "./settings-section"
+import { SettingsFormFooter, SettingsPage, SettingsSection } from "@/components/settings-section"
 
 /**
  * The GENERIC accounting CSV export's own download UI (the CSV slice only;
@@ -47,12 +44,7 @@ export default function AccountingExportSettings() {
 
     setDownloading(true)
     try {
-      const response = await authenticatedFetch(`/api/accounting-export?from=${fromParam}&to=${toParam}`)
-      if (!response.ok) {
-        const body = await response.json().catch(() => null)
-        throw new Error(body?.message || `HTTP ${response.status}`)
-      }
-      const blob = await response.blob()
+      const blob = await fetchBlob(`/api/accounting-export?from=${fromParam}&to=${toParam}`)
       downloadBlob(blob, `accounting-export-${fromParam}_${toParam}.csv`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("settings.accountingExport.messages.error"))

@@ -86,6 +86,8 @@
  * not a CLEARED/REJECTED verdict, so it needs no change either way.
  */
 
+import type { SdiNotificaType } from './sdi-notifiche';
+
 // ---------------------------------------------------------------------------
 // SdI submission types
 // ---------------------------------------------------------------------------
@@ -115,8 +117,6 @@ export interface SdiSubmitResult {
 // ---------------------------------------------------------------------------
 // SdI notifica (notification) types
 // ---------------------------------------------------------------------------
-
-export type SdiNotificaType = 'RC' | 'NS' | 'MC' | 'NE' | 'DT' | 'AT';
 
 export interface SdiNotifica {
   type: SdiNotificaType;

@@ -3,7 +3,6 @@ import { mailT } from '@/mail/i18n';
 import prisma from '@/prisma/prisma.service';
 import { CurrentUser } from '@/types/user';
 import {
-  BadGatewayException,
   BadRequestException,
   ConflictException,
   HttpException,
@@ -13,32 +12,28 @@ import {
 import { logger } from '@/logger/logger.service';
 import { resolveUserLanguage } from '@/modules/documents/rendering/language/resolve-user-language';
 
-import { generateOtpCode, hashOtpCode, otpCodeMatches } from '@/modules/documents/signatures/otp';
+import { generateOtpCode, hashOtpCode, verifyAndConsumeOtp } from '@/lib/otp';
 import {
   drainStorageErasureJournal,
   journalCompanyStorageObjects,
 } from '@/modules/documents/archive/company-storage-erasure';
-import { BillingExportService } from '@/modules/billing/export-zip.service';
-import { deleteCompanyPermanentlyNow, PolarCancellationFailedError } from '@/modules/billing/deletion';
+import { BillingExportService, exportZipAttachment } from '@/modules/billing/export-zip.service';
+import { deleteCompanyPermanentlyNow } from '@/modules/billing/deletion';
 import {
-  clearDangerOtp,
   DANGER_OTP_LOCKOUT_HOURS,
-  findDangerOtp,
+  DANGER_OTP_STORE,
+  DANGER_OTP_WINDOW_MINUTES,
   mintDangerOtp,
-  recordDangerOtpFailedAttempt,
 } from './danger-otp.persistence';
-
-const OTP_EXPIRATION_MINUTES = 10;
-
-/** Same generic refusal regardless of WHY the check failed (wrong code, expired, never requested, or
- *  already locked out) — the identical "one outcome" discipline `signatures.service.ts#GENERIC_BLOCK_
- *  MESSAGE` documents, so a caller can never learn from the response alone which of those it hit. */
-const GENERIC_OTP_FAILURE_MESSAGE = 'Invalid or expired OTP';
 
 /** The one code a caller can rely on to mean "this company still has documents under legal
  *  retention" — mirrors `billing/write-gate.ts#COMPANY_BLOCKED`'s own "a named code, not just a
  *  message to string-match" convention. */
 export const RETENTION_BLOCKED = 'RETENTION_BLOCKED';
+
+/** "This company has recorded payments": the payment ledger is append-only (`documents/payment-ledger/`),
+ *  so deleting the documents those payments settle is refused. Deleting the whole company is not. */
+export const PAYMENT_LEDGER_BLOCKED = 'PAYMENT_LEDGER_BLOCKED';
 
 /** The one code a caller can rely on to mean "this company burnt its guesses and must wait the
  *  cooldown out" — same "a named code, not just a message to string-match" convention as
@@ -67,6 +62,8 @@ export interface CompanyDataResetPreflight {
   /** The LATEST `retentionUntil` among every retained archive — the date the screen shows the owner
    *  as "come back after this". `null` only when `blocked` is `false`. */
   retentionUntil: string | null;
+  /** Payments recorded by this company. Any at all blocks the reset: they are append-only. */
+  paymentRecords: number;
   counts: CompanyDataResetCounts;
 }
 
@@ -131,7 +128,7 @@ export class DangerService {
         // authorise; the requester could not.
         to: user.email,
         subject: t('dangerOtp.subject'),
-        text: t('dangerOtp.body', { code, minutes: OTP_EXPIRATION_MINUTES }),
+        text: t('dangerOtp.body', { code, minutes: DANGER_OTP_WINDOW_MINUTES }),
       });
     } catch (error) {
       // `sendForCompany`'s own named refusal (no mail server configured anywhere) is a
@@ -149,36 +146,6 @@ export class DangerService {
   }
 
   /**
-   * Verifies `submittedOtp` against this COMPANY's own current challenge (never a different one — see
-   * `DangerOtp.companyId`'s own uniqueness) and, on success, consumes it — a code authorises exactly
-   * ONE destructive action, never a replay. A code is "live" only while it exists, is not locked, and
-   * has not expired; `otpCodeMatches` is only ever evaluated once all three hold, mirroring
-   * `signatures.service.ts#verifyAndSign`'s own "no digest comparison is even meaningful against a
-   * hash that no longer represents the current, live challenge" discipline.
-   *
-   * Every non-succeeding call consumes one lifetime attempt — wrong code, expired code, or no code at
-   * all — folded into the SAME counter and the SAME generic message for the same reason
-   * `signatures.service.ts` folds its own three failure modes together: never give a caller a signal
-   * to narrow their next guess by.
-   */
-  private async verifyAndConsumeOtp(companyId: string, submittedOtp: string): Promise<void> {
-    const normalized = submittedOtp.replace(/-/g, '');
-    const record = await findDangerOtp(companyId);
-
-    const codeIsLive = !!record && !record.lockedAt && record.expiresAt.getTime() > Date.now();
-    const matches = codeIsLive && otpCodeMatches(normalized, record!.codeHash);
-
-    if (!matches) {
-      if (record && !record.lockedAt) {
-        await recordDangerOtpFailedAttempt(companyId);
-      }
-      throw new BadRequestException(GENERIC_OTP_FAILURE_MESSAGE);
-    }
-
-    await clearDangerOtp(companyId);
-  }
-
-  /**
    * What a company would lose (and what blocks it) if "Reset company data" ran RIGHT NOW — read by
    * `GET /danger/reset/company-data/preflight`, called by the settings screen BEFORE the OTP flow
    * even starts, so a company under legal retention sees why it cannot reset before it ever types a
@@ -193,8 +160,8 @@ export class DangerService {
     });
     const retainedDocumentIds = new Set(retainedArchives.map((archive) => archive.documentId));
 
-    const [documents, clients, articles, projects, timeEntries, bankStatements, archives] = await Promise.all(
-      [
+    const [documents, clients, articles, projects, timeEntries, bankStatements, archives, paymentRecords] =
+      await Promise.all([
         prisma.documentInstance.count({ where: { companyId } }),
         prisma.client.count({ where: { companyId } }),
         prisma.article.count({ where: { companyId } }),
@@ -202,15 +169,16 @@ export class DangerService {
         prisma.timeEntry.count({ where: { companyId } }),
         prisma.bankStatement.count({ where: { companyId } }),
         prisma.documentArchive.count({ where: { companyId } }),
-      ],
-    );
+        prisma.documentPayment.count({ where: { companyId } }),
+      ]);
 
     return {
-      blocked: retainedDocumentIds.size > 0,
+      blocked: retainedDocumentIds.size > 0 || paymentRecords > 0,
       retainedDocuments: retainedDocumentIds.size,
       // Rows are ordered `retentionUntil desc` above, so the first one is the LATEST date — the one
       // the owner actually needs to wait out (the shortest-lived retained document is not the blocker).
       retentionUntil: retainedArchives[0]?.retentionUntil?.toISOString() ?? null,
+      paymentRecords,
       counts: { documents, clients, articles, projects, timeEntries, bankStatements, archives },
     };
   }
@@ -236,17 +204,22 @@ export class DangerService {
    * company-DELETION path cannot fire here.
    */
   async resetCompanyData(user: CurrentUser, companyId: string, otp: string) {
-    try {
-      await this.verifyAndConsumeOtp(companyId, otp);
-    } catch (error) {
-      logger.warn('Invalid or expired OTP for resetCompanyData', {
-        category: 'danger',
-        details: { userId: user.id },
-      });
-      throw error;
-    }
+    await this.consumeOtpOrWarn(user, companyId, otp, 'resetCompanyData');
 
     const preflight = await this.getCompanyDataResetPreflight(companyId);
+    if (preflight.retainedDocuments === 0 && preflight.paymentRecords > 0) {
+      logger.warn('Company data reset refused: the company has recorded payments', {
+        category: 'danger',
+        details: { userId: user.id, companyId, paymentRecords: preflight.paymentRecords },
+      });
+      throw new ConflictException({
+        message:
+          `${preflight.paymentRecords} payment record(s) cannot be deleted, refusing to reset. ` +
+          'Nothing was deleted.',
+        code: PAYMENT_LEDGER_BLOCKED,
+        paymentRecords: preflight.paymentRecords,
+      });
+    }
     if (preflight.blocked) {
       // Defense in depth, not the primary guard — the SCREEN already disables this action once
       // `GET .../preflight` reports `blocked` (see danger.settings.tsx), so reaching this branch means
@@ -326,11 +299,9 @@ export class DangerService {
    * "Delete company" — the irreversible one. Reuses the exact same SaaS path a company already goes
    * through when its own billing lifecycle deletes it (`billing/billing-lifecycle-sweep-runner.ts`):
    * mail the OWNER a full data export FIRST (`BillingExportService`, this company's last copy), then
-   * cancel any live Polar subscription and delete the `Company` row (`billing/deletion.ts#
-   * deleteCompanyPermanentlyNow`) — refusing outright, at every step, rather than deleting anything
-   * while the export or the cancellation could not be confirmed. On a self-hosted instance with no
-   * billing configured, `deleteCompanyPermanentlyNow` finds no `CompanySubscription` row at all and
-   * simply never calls Polar — the SAME code path, not a separate one.
+   * delete the `Company` row (`billing/deletion.ts#deleteCompanyPermanentlyNow`), refusing outright
+   * rather than deleting anything while the export could not be confirmed. A self-hosted instance with
+   * no billing configured takes the SAME code path, not a separate one.
    *
    * This is also the route a customer invokes to exercise erasure, so it must take the STORED BYTES
    * with it and not merely the rows: `deleteCompanyPermanentlyNow` inventories this company's archived
@@ -348,15 +319,7 @@ export class DangerService {
    * accepted because a valid code happened to be in hand.
    */
   async deleteCompany(user: CurrentUser, companyId: string, otp: string, companyName: string) {
-    try {
-      await this.verifyAndConsumeOtp(companyId, otp);
-    } catch (error) {
-      logger.warn('Invalid or expired OTP for deleteCompany', {
-        category: 'danger',
-        details: { userId: user.id },
-      });
-      throw error;
-    }
+    await this.consumeOtpOrWarn(user, companyId, otp, 'deleteCompany');
 
     const company = await prisma.company.findUnique({
       where: { id: companyId },
@@ -407,7 +370,7 @@ export class DangerService {
           companyName: company.name,
           interpolation: { escapeValue: false },
         }),
-        attachments: [{ filename: 'invoicerr-export.zip', content: zip, contentType: 'application/zip' }],
+        attachments: [exportZipAttachment(zip)],
       });
     } catch (error) {
       if (error instanceof HttpException) throw error; // e.g. NO_MAIL_SERVER_CONFIGURED_MESSAGE, already named
@@ -424,20 +387,7 @@ export class DangerService {
       );
     }
 
-    try {
-      await deleteCompanyPermanentlyNow(companyId);
-    } catch (error) {
-      if (error instanceof PolarCancellationFailedError) {
-        logger.error("Company deletion refused — this company's Polar subscription could not be cancelled", {
-          category: 'danger',
-          details: { userId: user.id, companyId, error: error.message },
-        });
-        throw new BadGatewayException(
-          "Could not cancel this company's subscription — deletion refused. Nothing was deleted; try again shortly.",
-        );
-      }
-      throw error;
-    }
+    await deleteCompanyPermanentlyNow(companyId);
 
     // `companyId` omitted, deliberately — it defers to the ambient request context (see
     // `logger.service.ts#LogOptions.companyId`'s own header), which already holds this exact id: the
@@ -448,5 +398,23 @@ export class DangerService {
       details: { userId: user.id, companyId },
     });
     return { message: 'Company deleted successfully' };
+  }
+
+  /** Consumes the danger-zone OTP, logging which destructive action a wrong or expired code was for. */
+  private async consumeOtpOrWarn(
+    user: CurrentUser,
+    companyId: string,
+    otp: string,
+    action: 'resetCompanyData' | 'deleteCompany',
+  ) {
+    try {
+      await verifyAndConsumeOtp(DANGER_OTP_STORE, companyId, otp);
+    } catch (error) {
+      logger.warn(`Invalid or expired OTP for ${action}`, {
+        category: 'danger',
+        details: { userId: user.id },
+      });
+      throw error;
+    }
   }
 }

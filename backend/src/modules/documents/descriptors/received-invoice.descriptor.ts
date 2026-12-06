@@ -1,25 +1,12 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
-import { BUILT_IN_PAYMENT_METHODS } from '../payment-methods/built-in';
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
 import { DocumentActionTransition, DocumentFieldDescriptor, DocumentTypeDescriptor } from './types';
-import { documentLineFields } from './document-lines';
+import { documentLineFields, CURRENCY_OPTIONS } from './document-lines';
+import { RECORD_PAYMENT_PARAMS } from './payment-fields';
 
-/** Same reused, un-invented list as every other document type's — see quote.descriptor.ts. */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
-
-/** Same view over `payment-methods/built-in.ts` `invoice.descriptor.ts`'s own `PAYMENT_METHOD_OPTIONS`
- *  already is — see that file's own comment. Recording how THIS company actually paid a SUPPLIER is
- *  exactly as much "a bookkeeping fact, not a country fact" as recording how a client paid us. */
-const PAYMENT_METHOD_OPTIONS = BUILT_IN_PAYMENT_METHODS.map((method) => ({
-  value: method.id,
-  label: method.label,
-}));
-
-/**
- * "record-payment"'s own params — same four-field shape `invoice.descriptor.ts`'s own
- * `RECORD_PAYMENT_PARAMS` already declares (amount/currency/paidAt/method/note), for the identical
- * reason: this is the SAME `DocumentPayment` model (schema.prisma — not scoped to any one document
- * type), recording money THIS company sent to a SUPPLIER rather than money a client sent to it. Two
+/*
+ * "record-payment"'s own params: the shared `RECORD_PAYMENT_PARAMS` (payment-fields.ts), the same
+ * shape the invoice uses (amount/currency/paidAt/method/note), for the identical reason: this is
+ * the SAME `DocumentPayment` model (schema.prisma, not scoped to any one document type), recording money THIS company sent to a SUPPLIER rather than money a client sent to it. Two
  * deliberate deltas from the invoice's own version:
  *  - no cross-currency conversion support (`actions/received-invoice-actions.ts`'s own handler
  *    refuses a payment whose currency does not match the record's own `currency` field outright,
@@ -43,41 +30,6 @@ const PAYMENT_METHOD_OPTIONS = BUILT_IN_PAYMENT_METHODS.map((method) => ({
  * generic engine, so it stays correct regardless. Revisit if a real need makes this badge's own
  * accuracy matter for a lines-less record specifically.
  */
-const RECORD_PAYMENT_PARAMS: DocumentFieldDescriptor[] = [
-  {
-    key: 'amount',
-    kind: 'money',
-    label: 'Amount',
-    required: true,
-    currencyField: 'currency',
-  },
-  {
-    key: 'currency',
-    kind: 'select',
-    label: 'Currency',
-    required: true,
-    options: CURRENCY_OPTIONS,
-  },
-  {
-    key: 'paidAt',
-    kind: 'date',
-    label: 'Paid at',
-    required: true,
-  },
-  {
-    key: 'method',
-    kind: 'select',
-    label: 'Method',
-    required: false,
-    options: PAYMENT_METHOD_OPTIONS,
-  },
-  {
-    key: 'note',
-    kind: 'text',
-    label: 'Note',
-    required: false,
-  },
-];
 
 /**
  * "reject"'s own single param — a free-text MOTIF, required: the DGFiP practical guide for the
@@ -386,25 +338,22 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'receive',
         label: 'Save',
         transitions: RECEIVE_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(RECEIVE_TRANSITIONS),
-      },
-      {
+      }),
+      transitionAction({
         id: 'approve',
         label: 'Approve',
         transitions: APPROVE_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(APPROVE_TRANSITIONS),
-      },
-      {
+      }),
+      transitionAction({
         id: 'reject',
         label: 'Reject',
         transitions: REJECT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(REJECT_TRANSITIONS),
         params: REJECT_PARAMS,
-      },
+      }),
       {
         id: 'record-payment',
         label: 'Record payment',

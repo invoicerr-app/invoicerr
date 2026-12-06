@@ -3,13 +3,14 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { LANGUAGE_STORAGE_KEY, SUPPORTED_LANGUAGES } from "@/lib/i18n"
-import { authClient } from "@/lib/auth"
+import { applyUiLanguage, isSupportedLanguage, SUPPORTED_LANGUAGES } from "@/lib/i18n"
+import { useSessionUser } from "@/hooks/use-session-user"
 import { cn } from "@/lib/utils"
 import { usePatch } from "@/hooks/use-fetch"
 import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
 import { useTheme } from "@/components/theme-provider"
-import { SettingsSection } from "../settings/_components/settings-section"
+import { SettingsSection } from "@/components/settings-section"
+import { ErrorTrackingConsentSetting } from "@/components/error-tracking-consent"
 
 const THEME_OPTIONS = [
   { value: "light", icon: Sun, labelKey: "sidebar.theme.light" },
@@ -20,7 +21,7 @@ const THEME_OPTIONS = [
 export default function AccountPreferencesPage() {
   const { t, i18n } = useTranslation()
   const { theme, setTheme } = useTheme()
-  const { data: session } = authClient.useSession()
+  const { user } = useSessionUser()
   const { trigger: savePreferences, lastError: savePreferencesError } = usePatch(
     "/api/auth-extended/preferences",
   )
@@ -29,19 +30,16 @@ export default function AccountPreferencesPage() {
   // header. Runs here too (not only once, in the app shell) so this screen shows the right
   // selection even when rendered on its own (this file's own vitest spec), and so a browser that
   // never visited the app shell at all still catches up the moment it lands here.
-  const accountLocale = (session as { user?: { locale?: string | null } } | null)?.user?.locale
+  const accountLocale = user?.locale
   useApplyAccountLocale(accountLocale)
 
-  const currentLanguage = SUPPORTED_LANGUAGES.some((l) => l.code === i18n.resolvedLanguage)
-    ? i18n.resolvedLanguage
-    : "en"
+  const currentLanguage = isSupportedLanguage(i18n.resolvedLanguage) ? i18n.resolvedLanguage : "en"
 
   const handleLanguageChange = async (code: string) => {
     // Applied locally FIRST and unconditionally: this is a real UI language this picker offers,
     // regardless of whether the backend's own (narrower — five countries + English) render-language
     // catalog happens to carry mail/PDF strings for it too.
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, code)
-    i18n.changeLanguage(code)
+    applyUiLanguage(code)
 
     const result = await savePreferences({ locale: code })
     if (result === null && savePreferencesError.current?.status !== 400) {
@@ -116,6 +114,8 @@ export default function AccountPreferencesPage() {
           })}
         </div>
       </SettingsSection>
+
+      <ErrorTrackingConsentSetting />
     </div>
   )
 }

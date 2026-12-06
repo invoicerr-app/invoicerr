@@ -44,6 +44,15 @@ skip versions when upgrading: pull the new image and restart.
 
 ## Quick start
 
+:::danger[The latest tag still points at 1.x for now]
+Until the first CalVer stable release (`26.11.0`) is published, `:latest` is still `v1.4.5c`, and so
+is the release GitHub marks as "Latest". The 1.x line has three published security advisories that
+are not patched there and never will be, listed in the project's
+[security policy](https://github.com/invoicerr-app/invoicerr/blob/dev/SECURITY.md#known-unpatched-issues-on-the-current-release-line).
+The compose file below also expects the v2 line. Until then, replace `:latest` with the newest v2
+tag from the [releases page](https://github.com/invoicerr-app/invoicerr/releases).
+:::
+
 1. Create a `.env` file next to where `docker-compose.yml` will live, holding the two secrets the
    compose file below reads:
 
@@ -100,6 +109,38 @@ skip versions when upgrading: pull the new image and restart.
        volumes:
          - db_data:/var/lib/postgresql/data
 
+     # Database dump on a schedule, kept in the db_backups volume: see the Backups page.
+     invoicerr_db_backup:
+       image: postgres:15
+       environment:
+         PGHOST: invoicerr_db
+         PGUSER: invoicerr
+         PGDATABASE: invoicerr_db
+         PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in a .env file next to this one}
+         DB_BACKUP_INTERVAL_SECONDS: ${DB_BACKUP_INTERVAL_SECONDS:-86400}
+         DB_BACKUP_KEEP_DAYS: ${DB_BACKUP_KEEP_DAYS:-14}
+       entrypoint: ["/bin/sh", "-c"]
+       command:
+         - |
+           until pg_isready -q; do sleep 5; done
+           while true; do
+             file="/backups/invoicerr_db-$$(date -u +%Y%m%dT%H%M%SZ).dump"
+             if pg_dump --format=custom --file="$$file.partial"; then
+               mv "$$file.partial" "$$file"
+               echo "Database backup written: $$file"
+             else
+               rm -f "$$file.partial"
+               echo "Database backup FAILED" >&2
+             fi
+             find /backups -name 'invoicerr_db-*.dump' -mtime +"$$DB_BACKUP_KEEP_DAYS" -delete
+             sleep "$$DB_BACKUP_INTERVAL_SECONDS"
+           done
+       volumes:
+         - db_backups:/backups
+       depends_on:
+         - invoicerr_db
+       restart: unless-stopped
+
      redis:
        image: bitnami/redis:latest
        environment:
@@ -110,6 +151,8 @@ skip versions when upgrading: pull the new image and restart.
    volumes:
      db_data:
        driver: local
+     db_backups:
+       driver: local
      redis_data:
        driver: local
      documents_data:
@@ -118,6 +161,10 @@ skip versions when upgrading: pull the new image and restart.
 
    The app will not boot at all without a reachable Redis — it is not optional, and there is no
    degraded fallback if it is missing.
+
+   The `invoicerr_db_backup` service dumps the database once a day and keeps two weeks of dumps.
+   See [Database backups with Docker Compose](./backups.md#database-backups-with-docker-compose) to
+   change that, copy the dumps off the host and restore one.
 
    :::warning[No quotes in list-style values]
    In the `- KEY=value` form used above, Docker Compose keeps quotes as part of the value:
@@ -160,6 +207,24 @@ Setting a `POSTGRES_PASSWORD` that does not match what is actually inside the da
 fail to connect; it does not reset anything inside Postgres by itself.
 :::
 
+:::warning[Upgrading to an image that runs as non-root]
+The image runs as the unprivileged user `invoicerr` (uid/gid `10001`), no longer as root. A volume
+created by an older image is still owned by root, and the container stops at boot with an error that
+names the directory it cannot write. Hand the volume to that user once, then start again:
+
+```bash
+docker compose down
+docker run --rm -u 0 -v <project>_documents_data:/data ghcr.io/invoicerr-app/invoicerr:latest \
+  chown -R 10001:10001 /data
+docker compose up -d
+```
+
+(`docker volume ls` shows the volume's real name.) A bind mount needs the same `chown` on the host
+directory. If you cannot change ownership right away, `user: "0:0"` under the `invoicerr` service runs
+the container as root, exactly like the older images, until you can. A volume created by the new
+image is owned by `10001` from the start and needs nothing.
+:::
+
 One thing that is **not** automatic: if a release actually **drops a country** from one of the
 document-action policy / identifier-requirements / B2G-routing catalogs, removing that country's
 database rows is a deliberate, separate step — every automatic boot path only ever adds/updates
@@ -192,11 +257,36 @@ These are set under the `invoicerr` service's `environment` key.
 | `DOCUMENTS_INBOUND_DIR` | Where received invoices, expense attachments and company logos are stored. Same rule: inside the volume (`/data/documents-inbound`). |
 | `DOCUMENTS_TEMP_DIR` | Optional. The one directory this process uses for short-lived files: today, the ZIP built for a company data export before it is streamed or mailed. Defaults to `<system temp>/invoicerr-temp`; point it at a tmpfs or a size-capped volume on a small host. Each unit of work gets its own `0700` subdirectory, deleted as soon as it is read back, and a directory left by a crash is deleted after 24 hours. The root must be a real directory, not a symlink, owned by the user the backend runs as and with mode `0700`; the sweep only removes directories the application created, so anything else under that root is left alone. |
 | `DEFAULT_LOCALE` | Optional. Instance-wide fallback language (`en`, `fr`, `it`, `pl`, `de`, or `pt`) for any document or system email whose client/company/user never set one of their own — see [Document Language](./document-language.md) for the full cascade. Left unset, everything renders in English exactly as before. |
+| `CHROMIUM_SANDBOX` | Optional, `auto` by default. Whether the Chromium that renders PDFs runs inside its own sandbox, an extra wall between a malicious document and the rest of the container. `auto` uses the sandbox when the kernel and the container runtime allow it, and otherwise renders without it and logs a warning once. `on` refuses to render without it; `off` never uses it. Docker's default seccomp profile blocks the user namespaces the sandbox needs, so `auto` falls back; see [Chromium sandbox](#chromium-sandbox) to turn it on. |
 | `PDF_RENDER_CONCURRENCY` | Optional, `4` by default. How many PDFs one process renders at once; further requests wait their turn. Up to this many Chromium pages stay open between renders so the next one starts faster, which costs memory even when idle. |
 | `SESSION_CACHE_TTL_MS` | Optional, `10000` (10 seconds) by default. How long the API keeps a signed-in session in memory instead of reading it from the database on every request. Sign-outs, company switches and membership or role changes are still seen by the very next request. `0` turns the cache off. |
 | `ADDRESS_AUTOCOMPLETE_URL` | Optional, empty by default. Turns on address suggestions (street, house number, postcode, city, country) while typing a client's or your company's address - see [Address autocomplete](#address-autocomplete) below. |
+| `CASH_RECORDING_PUBLISHER_NAME` / `CASH_RECORDING_PUBLISHER_REPRESENTATIVE` / `CASH_RECORDING_PUBLISHER_CITY` / `CASH_RECORDING_MARKETED_SINCE` | Optional. The publisher's details printed on the French payment-records attestation: company name, signatory, city of signature, first marketing date. Left unset, the line stays blank - see [Payment records](./billing/payment-records.md). |
+| `METRICS_ENABLED` / `METRICS_TOKEN` / `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional, off by default. Prometheus metrics and OpenTelemetry traces for a monitoring stack you run yourself - see [Monitoring](./monitoring.md). |
+| `SENTRY_DSN` / `SENTRY_FRONTEND_DSN` / `SENTRY_ENVIRONMENT` | Optional, off by default. Report backend and browser errors to a Sentry-compatible server such as GlitchTip, only for users who explicitly agreed, with users, IP addresses, cookies, headers and request bodies removed - see [Error tracking](./error-tracking.md). |
 
 Make sure port 80 is available on your host machine, or change the port mapping.
+
+## Chromium sandbox
+
+PDFs are rendered by a headless Chromium inside the container, which runs as a non-root user. On top of
+that, Chromium can isolate each page in its own sandbox, which needs Linux user namespaces. Docker's
+default seccomp profile blocks them, so with the default `CHROMIUM_SANDBOX=auto` the log says
+`Chromium sandbox unavailable, falling back to --no-sandbox` and PDFs render without it. To render
+inside the sandbox, relax seccomp for the `invoicerr` service and make the sandbox mandatory:
+
+```yaml
+services:
+  invoicerr:
+    security_opt:
+      - seccomp=unconfined # or seccomp=/path/to/profile.json allowing clone/unshare with CLONE_NEWUSER
+    environment:
+      - CHROMIUM_SANDBOX=on
+```
+
+No extra capability (`cap_add`) is needed. `seccomp=unconfined` lifts the system call filter for the
+whole container: a custom profile, Docker's default one plus `clone`, `unshare` and `setns`, is the
+narrower choice. CI renders a PDF both ways on every change to the image (`docker-smoke.yml`).
 
 ## HTTP on a LAN or HTTPS behind a reverse proxy
 
@@ -240,6 +330,22 @@ The sign-in page names the cause:
   `APP_URL` says `https://` while the page was opened over `http://`. Open the `https://` address,
   or set `APP_URL` to the `http://` one.
 :::
+
+## Response compression
+
+The container's nginx compresses what it sends when the browser asks for it (`Accept-Encoding: gzip`),
+with nothing to configure:
+
+- The app's JavaScript, CSS and HTML are compressed once when the image is built, and nginx sends the
+  stored `.gz` file. The first page load drops from about 1.5 MB to about 420 KB.
+- API responses over 1 KB in JSON, XML, CSV or plain text are compressed on the fly, typically by 70
+  to 85 percent.
+- PDFs, zip archives, images and the live event streams are sent as they are, as are sign-in and
+  session responses (`/api/auth`).
+
+A reverse proxy in front (Caddy, Traefik, nginx, Cloudflare) passes these responses through unchanged:
+it does not compress them a second time. API clients that send no `Accept-Encoding` header, such as
+`curl` without `--compressed`, keep receiving uncompressed responses.
 
 ## Address autocomplete
 

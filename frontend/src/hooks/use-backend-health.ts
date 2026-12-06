@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import { getEnvVariable } from "@/lib/runtime-config"
+import { runtimeBackendUrl } from "@/lib/runtime-config"
 
 export type BackendHealthStatus = "checking" | "ok" | "unavailable"
 
@@ -15,7 +15,7 @@ export function useBackendHealth(): BackendHealthStatus {
 
   useEffect(() => {
     let cancelled = false
-    const backendUrl = getEnvVariable("VITE_BACKEND_URL") || ""
+    const backendUrl = runtimeBackendUrl()
 
     fetch(`${backendUrl}/api/health`)
       .then((response) => {

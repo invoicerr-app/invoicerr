@@ -36,13 +36,10 @@ import { User } from '@/decorators/user.decorator';
 import { CurrentUser } from '@/types/user';
 import { RequiresDocumentTypeScope } from '@/utils/scope-check';
 
-import {
-  ALLOWED_ATTACHMENT_MIMES,
-  AttachmentRef,
-  AttachmentsService,
-  MAX_ATTACHMENT_BYTES,
-} from './attachments/attachments.service';
-import { buildOriginalContentDisposition, DocumentsService } from './documents.service';
+import { AttachmentRef, AttachmentsService, MAX_ATTACHMENT_BYTES } from './attachments/attachments.service';
+import { sendInlinePdf } from './attachments/content-disposition';
+import { sendInertFile } from './attachments/send-inert-file';
+import { DocumentsService } from './documents.service';
 import { parseDashboardQuery, RawDashboardQuery } from './dto/dashboard-query.dto';
 import { RunActionDto, UpdateDocumentEmailTemplateDto } from './dto/documents.dto';
 import {
@@ -784,13 +781,8 @@ export class DocumentsController {
     // what the BROWSER is told they are changes. `Content-Disposition: attachment` and `nosniff` are
     // kept regardless, as defense in depth: even a mime this app trusts should not execute in a page
     // navigated to directly, and `nosniff` stops the browser from ever second-guessing either header.
-    const safeMime = ALLOWED_ATTACHMENT_MIMES.includes(resolvedMime)
-      ? resolvedMime
-      : 'application/octet-stream';
-    res.setHeader('Content-Type', safeMime);
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Content-Disposition', 'attachment');
-    res.send(bytes);
+    // All three are written by `sendInertFile` (`safeOriginalMime`, bare `attachment`, `nosniff`).
+    sendInertFile(res, { mime: resolvedMime, bytes });
   }
 
   @Post('types/:typeId/actions/:actionId')
@@ -1079,9 +1071,7 @@ export class DocumentsController {
     @Res() res: Response,
   ): Promise<void> {
     const pdfBuffer = await this.documentsService.renderInstancePdf(companyId, typeId, id);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${typeId}-${id}.pdf"`);
-    res.send(pdfBuffer);
+    sendInlinePdf(res, typeId, id, pdfBuffer);
   }
 
   @Get(':id/original')
@@ -1116,15 +1106,16 @@ export class DocumentsController {
     @Res() res: Response,
   ): Promise<void> {
     const original = await this.documentsService.downloadImportOriginal(companyId, typeId, id);
-    res.setHeader('Content-Type', original.mime);
-    res.setHeader('Content-Disposition', buildOriginalContentDisposition(original.filename));
     // The stored mime came from whatever the original upload declared (attachments.service.ts),
     // never re-verified against the bytes themselves - `safeOriginalMime` already narrows it to a
     // known allow-list, and `nosniff` stops a browser from second-guessing it against the bytes on
     // its own, which is exactly how a stray `text/html` mime on an old row could have become a
-    // reflected-content risk otherwise.
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.send(Buffer.from(original.bytes));
+    // reflected-content risk otherwise. `sendInertFile` writes both headers.
+    sendInertFile(res, {
+      mime: original.mime,
+      filename: original.filename,
+      bytes: Buffer.from(original.bytes),
+    });
   }
 
   @Get(':id/formats/:syntax')
@@ -1232,6 +1223,32 @@ export class DocumentsController {
     @Query('typeId') typeId: string,
   ) {
     return this.documentsService.getManualAcceptance(companyId, typeId, id);
+  }
+
+  @Get(':id/manual-acceptance/attachment')
+  @RequiresDocumentTypeScope('read')
+  @ApiOperation({
+    summary: 'Download the file attached to a manual acceptance',
+    description:
+      'Issue #364 - the proof file the issuer attached when marking the quote accepted manually, ' +
+      'read back from the ACCEPTANCE archive row, so the bytes are exactly the ones that were hashed.',
+  })
+  @ApiParam({ name: 'id', type: String })
+  @ApiQuery({ name: 'typeId', required: true, type: String })
+  @ApiResponse({
+    status: 200,
+    description: 'Attachment retrieved',
+    schema: { type: 'string', format: 'binary' },
+  })
+  @ApiResponse({ status: 404, description: 'No such document, or no attachment on its manual acceptance' })
+  async downloadManualAcceptanceAttachment(
+    @ActiveCompany() companyId: string,
+    @Param('id') id: string,
+    @Query('typeId') typeId: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const file = await this.documentsService.downloadManualAcceptanceAttachment(companyId, typeId, id);
+    sendInertFile(res, { mime: file.mime, filename: file.filename, bytes: Buffer.from(file.bytes) });
   }
 
   @Post(':id/archives/:archiveId/verify')

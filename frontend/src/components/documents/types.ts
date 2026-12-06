@@ -139,6 +139,15 @@ export function isMultiTargetReference(field: DocumentFieldDescriptor): boolean 
   return !!field.entities?.length
 }
 
+/** The document's single-target client reference field, the one that drives client-aware behaviour. */
+export function findClientReferenceField(
+  descriptor: Pick<DocumentTypeDescriptor, "fields">,
+): DocumentFieldDescriptor | undefined {
+  return descriptor.fields.find(
+    (field) => field.kind === "reference" && field.entity === "client" && !field.entities,
+  )
+}
+
 export interface DocumentActionDescriptor {
   id: string
   label: string
@@ -365,6 +374,12 @@ export interface DocumentInstance {
    *  is the preservation that has a gap. Shown verbatim, like `lastActionError` — the backend rewrites
    *  it from a bare driver message into a full sentence once automatic retries stop explaining it. */
   lastArchiveError?: string | null
+  /** Mirrors the backend's `DocumentInstance.conformityRejectedAt`: set while the e-invoicing
+   *  platform's latest verdict on this document is a rejection, cleared once it (or a document
+   *  correcting it) is accepted. The lifecycle status stays "sent" meanwhile. */
+  conformityRejectedAt?: string | null
+  /** The platform's own rejection reason, shown verbatim. */
+  conformityRejectedReason?: string | null
   /** Issue #373 ("quotes with options") - mirrors the backend's `DocumentInstance.acceptedOption`:
    *  the option name the client chose when accepting a quote offering 2+ of them, written only by the
    *  OTP signature or the manual acceptance, never editable. Null/absent for every quote with fewer
@@ -530,6 +545,8 @@ export interface ManualAcceptance {
   actorEmail: string
   note: string
   acceptedAt: string
+  /** Issue #364 - the proof file attached at acceptance, archived in the same row. */
+  attachment?: { fileName: string; mime: string; byteLength: number; sha256: string }
 }
 
 /** What `POST /documents/:id/archives/:archiveId/verify` returns — mirrors the backend's

@@ -46,11 +46,10 @@ jobs:
       DATABASE_URL: postgresql://postgres@localhost:5432/invoicerr_openapi?schema=public
       REDIS_URL: redis://localhost:6379
       BETTER_AUTH_SECRET: docs-deploy-openapi-dump-throwaway-secret-0000000000000000
-      CREDENTIALS_ENCRYPTION_KEY: e2896d60a5fe20415931030ea7eadb3352f2698948ba29948a9f2e04b8840e6d
       APP_URL: http://localhost:3000
     services:
       postgres:
-        image: postgres:16@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -63,7 +62,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       redis:
-        image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - "6379:6379"
         options: >-
@@ -72,6 +71,10 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
+      # A fresh throwaway key per run for the openapi-dump boot: nothing is ever encrypted with it.
+      - name: Generate throwaway credentials key
+        run: echo "CREDENTIALS_ENCRYPTION_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Node.js

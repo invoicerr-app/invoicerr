@@ -27,7 +27,8 @@
  * never a silent extra value in a per-country file.
  */
 
-import { LegalProvenance, PolicyProvenance, UnverifiedProvenance } from '../country-policy/schema';
+import { PolicyProvenance } from '../country-policy/schema';
+import { LegalProvenance, UnverifiedProvenance } from '../provenance';
 
 export { LegalProvenance, UnverifiedProvenance };
 

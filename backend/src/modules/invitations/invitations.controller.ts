@@ -2,6 +2,7 @@ import { RequiresScope } from '@/utils/scope-check';
 import { Controller, Get, Post, Delete, Body, Param, Query, BadRequestException } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { STRICT_ANON_THROTTLE } from '@/lib/throttle-presets';
 import { InvitationsService } from './invitations.service';
 import { CanRegisterResponseDto } from './dto/can-register.dto';
 import { ActiveCompany } from '@/decorators/active-company.decorator';
@@ -17,9 +18,9 @@ import { hashInvitationCode } from '@/lib/invitation-code';
 // a shared singleton, deliberately: this controller runs inside Nest DI (unlike `lib/auth.ts`, which
 // runs outside it entirely — see that file's own header), and the two never need to share a live
 // client object to agree on the same DATA, only on the same key names (`pending-signup-store.ts`'s
-// own `invitationCodeKey`), which they do by construction. Mirrors how `modules/documents/queue/redis.
-// config.ts#createIoredisClient` is already called independently by more than one consumer in this
-// codebase rather than threaded through as a single shared instance.
+// own `invitationCodeKey`), which they do by construction. Mirrors how `lib/redis-connection.ts#
+// createLibRedisClient` is already called independently by more than one consumer in this codebase
+// rather than threaded through as a single shared instance.
 const pendingSignupStore = createPendingSignupStore(createRedisClientForPendingSignups());
 
 @ApiTags('invitations')
@@ -50,7 +51,7 @@ export class InvitationsController {
   // even though the underlying fact (nobody has registered yet) is inherent to the "first user claims
   // the instance" model and not something this route itself introduces (the identical answer is one
   // signup attempt away regardless).
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: STRICT_ANON_THROTTLE })
   @ApiOperation({
     summary: 'Check if this is the first user',
     description: 'Returns whether any user has been registered yet (public).',

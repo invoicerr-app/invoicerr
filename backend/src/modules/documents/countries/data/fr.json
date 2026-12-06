@@ -1009,134 +1009,192 @@
   },
   "reporting": {
     "countryCode": "FR",
-    "facts": [
+    "obligations": [
       {
-        "providerId": "pdp",
-        "appliesTo": "invoice",
-        "dischargedBy": "transport",
-        "scope": [
+        "id": "pdp:invoice:b2b-domestic",
+        "authority": {
+          "countryCode": "FR"
+        },
+        "kind": "data",
+        "trigger": "sent",
+        "scope": {
+          "documentTypes": ["invoice"],
+          "transactions": [
+            {
+              "transactions": "b2b-domestic"
+            }
+          ]
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Code général des impôts, art. 289 E : « Les données des factures électroniques émises en application du I de l'article 289 bis sont transmises à l'administration par la plateforme agréée choisie par l'assujetti. » - texte consolidé en vigueur, issu de la LOI n° 2026-103 du 19 février 2026, art. 123, lu directement à la source primaire (codes.droit.org, PDF officiel du Code général des impôts, 15 Mo, HTTP 200, extrait via pdftotext -layout). Légifrance and the JORF were retried the same day and, from this environment, returned either a Cloudflare wall (\"Just a moment...\") or an empty JavaScript shell - never the text itself.",
+            "sourceCheckedAt": "2026-09-16"
+          }
+        },
+        "channels": [
           {
-            "transactions": "b2b-domestic"
+            "dischargedBy": "transport",
+            "id": "pdp",
+            "unit": "document",
+            "platformId": "fr-pa"
           }
         ],
-        "periodicity": "None — discharged continuously, as a legal side effect of the PDP transport's own delivery of each invoice; never a separate periodic act, and never triggered by this catalog's own send-time hook (report-on-send.ts excludes every 'transport'-discharged fact — see registry.ts#obligationFor's own header).",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "Code général des impôts, art. 289 E : « Les données des factures électroniques émises en application du I de l'article 289 bis sont transmises à l'administration par la plateforme agréée choisie par l'assujetti. » — texte consolidé en vigueur, issu de la LOI n° 2026-103 du 19 février 2026, art. 123, lu directement à la source primaire (codes.droit.org, PDF officiel du Code général des impôts, 15 Mo, HTTP 200, extrait via pdftotext -layout). Légifrance and the JORF were retried the same day and, from this environment, returned either a Cloudflare wall (\"Just a moment...\") or an empty JavaScript shell — never the text itself.",
-          "sourceCheckedAt": "2026-09-16"
-        },
-        "notes": "Art. 289 bis I mandates e-invoicing through an accredited platform (PDP) between two VAT-liable persons established in France ('B2B domestic') — the scope this fact covers. Art. 289 E (quoted above) then puts the duty to TRANSMIT that invoice's data to the tax administration on the PDP itself, never on the issuing company — exactly what `dischargedBy: \"transport\"` expresses: this catalog has nothing to enqueue for a B2B-domestic French invoice, because the transport that already carries it (transports/pdp-transport.ts, proven live end to end on 2026-08-29) is itself the party the law makes responsible on the administration side. `providerId` names a `transports/transport-registry.ts` id here (\"pdp\"), never a `DeclarationProviderRegistry` one — see schema.ts's own header on this deliberate field reuse. `applicableFrom` is deliberately omitted: art. 289 bis's own size-tiered rollout (large/mid companies first, small/micro a year later) is fixed by décret n° 2022-1299 as later modified, and by LOI n° 2026-103's own art. 123 transitional provisions — neither was readable in brut text from this environment on 2026-09-16 (a Légifrance JORFTEXT/LODA id for the décret, and a guessed codes.droit.org codified-article path, were both tried; the former returned only Légifrance's own navigation shell, the latter 404'd) — so no date is asserted, honestly, rather than guessed from secondary commentary."
+        "timingNote": "None - discharged continuously, as a legal side effect of the PDP transport's own delivery of each invoice; never a separate periodic act, and never triggered by this catalog's own send-time hook (report-on-send.ts declares only provider-discharged obligations).",
+        "notes": "Art. 289 bis I mandates e-invoicing through an accredited platform (PDP) between two VAT-liable persons established in France ('B2B domestic') - the scope this obligation covers. Art. 289 E (quoted above) then puts the duty to TRANSMIT that invoice's data to the tax administration on the PDP itself, never on the issuing company - exactly what `dischargedBy: \"transport\"` expresses: this catalog has nothing to enqueue for a B2B-domestic French invoice, because the transport that already carries it (transports/pdp-transport.ts, proven live end to end on 2026-08-29) is itself the party the law makes responsible on the administration side. The channel id names a `transports/transport-registry.ts` id here (\"pdp\"), never a `DeclarationProviderRegistry` one. No applicability window is declared: art. 289 bis's own size-tiered rollout (large/mid companies first, small/micro a year later) is fixed by décret n° 2022-1299 as later modified, and by LOI n° 2026-103's own art. 123 transitional provisions - neither was readable in brut text from this environment on 2026-09-16 (a Légifrance JORFTEXT/LODA id for the décret, and a guessed codes.droit.org codified-article path, were both tried; the former returned only Légifrance's own navigation shell, the latter 404'd) - so no date is asserted, honestly, rather than guessed from secondary commentary."
       },
       {
-        "providerId": "fr-pa",
-        "appliesTo": "invoice",
-        "dischargedBy": "provider",
-        "scope": [
+        "id": "fr-pa:invoice:b2c",
+        "authority": {
+          "countryCode": "FR"
+        },
+        "kind": "data",
+        "trigger": "sent",
+        "scope": {
+          "documentTypes": ["invoice"],
+          "transactions": [
+            {
+              "transactions": "b2c",
+              "buyerType": ["INDIVIDUAL"],
+              "buyerEstablishment": "domestic",
+              "excludesExemptOperations": true
+            }
+          ]
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "CGI art. 290, I: the assujettis established or domiciled in France communicate to the administration, in electronic form, the data of the listed operations, including 2° les ventes de biens et prestations de services aux personnes non assujetties; the article excludes operations exempt under CGI art. 261 to 261 E. CGI art. 290, III states that the data are « transmises [...] par la plateforme agréée choisie par la personne assujettie ». Fields and frequency: CGI ann. II art. 242 nonies M (fields) and O (frequency), created by décret n° 2026-677 du 27 juillet 2026. XML format and per-day aggregation of B2C data: CGI ann. IV art. 41 septies L, M, O and P, arrêté du 27 juillet 2026. Read on 2026-10-24 from codes.droit.org (consolidated CGI and annexes, official PDFs) and from the DILA open-data JORF and LEGI archives (echanges.dila.gouv.fr/OPENDATA), which serve the JORF text Légifrance blocks. Penalty: CGI art. 1788 D, 500 EUR per missed transmission, capped at 15 000 EUR a year.",
+            "sourceCheckedAt": "2026-10-24"
+          }
+        },
+        "channels": [
           {
-            "transactions": "b2c",
-            "buyerType": ["INDIVIDUAL"],
-            "buyerEstablishment": "domestic"
+            "dischargedBy": "provider",
+            "id": "fr-pa",
+            "unit": "document"
           }
         ],
         "applicability": [
           {
-            "when": { "companyProfile": { "sizeCategory": ["LARGE", "MID"] } },
-            "from": {
-              "date": "2026-09-01",
-              "provenance": {
-                "kind": "legal",
-                "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: the e-reporting obligation starts on 1 September 2026 for large companies and intermediate-sized companies (ETI), and on 1 September 2027 for small and medium-sized enterprises and micro-enterprises. The category is assessed on 1 January 2025 under LME art. 51 (loi n° 2008-776 du 4 août 2008).",
-                "sourceCheckedAt": "2026-10-24"
-              }
-            }
-          },
-          {
-            "when": { "companyProfile": { "vatGroupMember": ["MEMBER"] } },
-            "from": {
-              "date": "2026-09-01",
-              "provenance": {
-                "kind": "legal",
-                "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: a member of an assujetti unique is bound with the large-company tier on 1 September 2026, whatever its own size category.",
-                "sourceCheckedAt": "2026-10-24"
-              }
-            }
-          },
-          {
+            "from": "2026-09-01",
             "when": {
-              "companyProfile": { "sizeCategory": ["SME", "MICRO"], "vatGroupMember": ["NOT_MEMBER"] }
-            },
-            "from": {
-              "date": "2027-09-01",
-              "provenance": {
-                "kind": "legal",
-                "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: small and medium-sized enterprises and micro-enterprises that are not members of an assujetti unique are bound from 1 September 2027.",
-                "sourceCheckedAt": "2026-10-24"
+              "companyProfile": {
+                "sizeCategory": ["LARGE", "MID"]
               }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: the e-reporting obligation starts on 1 September 2026 for large companies and intermediate-sized companies (ETI), and on 1 September 2027 for small and medium-sized enterprises and micro-enterprises. The category is assessed on 1 January 2025 under LME art. 51 (loi n° 2008-776 du 4 août 2008).",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2026-09-01",
+            "when": {
+              "companyProfile": {
+                "vatGroupMember": ["MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: a member of an assujetti unique is bound with the large-company tier on 1 September 2026, whatever its own size category.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2027-09-01",
+            "when": {
+              "companyProfile": {
+                "sizeCategory": ["SME", "MICRO"],
+                "vatGroupMember": ["NOT_MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: small and medium-sized enterprises and micro-enterprises that are not members of an assujetti unique are bound from 1 September 2027.",
+              "sourceCheckedAt": "2026-10-24"
             }
           }
         ],
-        "periodicity": "Each operation is declared as it is issued: the accredited platform stores it and aggregates it to the tax administration on the schedule its own company record declares (CGI ann. II art. 242 nonies O, created by décret n° 2026-677 du 27 juillet 2026): three transmissions per month for the réel normal mensuel regime, one per month for the réel normal trimestriel and réel simplifié regimes, and one per two calendar months under the franchise en base.",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "CGI art. 290, I: the assujettis established or domiciled in France communicate to the administration, in electronic form, the data of the listed operations, including 2° les ventes de biens et prestations de services aux personnes non assujetties; the article excludes operations exempt under CGI art. 261 to 261 E. CGI art. 290, III states that the data are « transmises [...] par la plateforme agréée choisie par la personne assujettie ». Fields and frequency: CGI ann. II art. 242 nonies M (fields) and O (frequency), created by décret n° 2026-677 du 27 juillet 2026. XML format and per-day aggregation of B2C data: CGI ann. IV art. 41 septies L, M, O and P, arrêté du 27 juillet 2026. Read on 2026-10-24 from codes.droit.org (consolidated CGI and annexes, official PDFs) and from the DILA open-data JORF and LEGI archives (echanges.dila.gouv.fr/OPENDATA), which serve the JORF text Légifrance blocks. Penalty: CGI art. 1788 D, 500 EUR per missed transmission, capped at 15 000 EUR a year.",
-          "sourceCheckedAt": "2026-10-24"
-        },
+        "timingNote": "Each operation is declared as it is issued: the accredited platform stores it and aggregates it to the tax administration on the schedule its own company record declares (CGI ann. II art. 242 nonies O, created by décret n° 2026-677 du 27 juillet 2026): three transmissions per month for the réel normal mensuel regime, one per month for the réel normal trimestriel and réel simplifié regimes, and one per two calendar months under the franchise en base.",
         "notes": "Slice 1 covers domestic B2C sales (buyer INDIVIDUAL, established in France) only. The international B2B flows art. 290 I 1° also lists (10.1 and 10.2 of the DGFiP external specifications) are deliberately out of this ticket and left to their own adapter work: they must not be pushed through the B2C transaction route. The scope uses the same buyer-type vocabulary as the channel mandate. Limit: CGI art. 290 I 2° is drawn by the place of taxation (goods taxed in France, services located in France), not by the buyer's establishment; this product stores the buyer's country only, so a French consumer is taken as domestic and a foreign consumer stays out of this fact. B2C operations exempt under art. 261 to 261 E (including a seller under the franchise en base) are outside this fact and the classifier answers out, never declares them. The provider id names the legal channel (plateforme agréée), never an operator: operators/data/*.json decides which connected platform can discharge it."
       },
       {
-        "providerId": "fr-pa",
-        "appliesTo": "invoice",
-        "dischargedBy": "provider",
-        "scope": [
+        "id": "fr-pa:invoice:payments",
+        "authority": {
+          "countryCode": "FR"
+        },
+        "kind": "data",
+        "trigger": "payment",
+        "scope": {
+          "documentTypes": ["invoice"],
+          "transactions": [
+            {
+              "transactions": "payments",
+              "buyerType": ["INDIVIDUAL"],
+              "vatOnCollection": true,
+              "excludesExemptOperations": true
+            }
+          ]
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "CGI art. 290 A, I: payment data of operations covered by art. 289 bis and art. 290 « pour lesquelles la taxe est exigible à l'encaissement », except reverse charge, are transmitted through the same accredited platform. Payment fields and frequency: CGI ann. II art. 242 nonies P, created by décret n° 2026-677 du 27 juillet 2026. Payment XML and deadlines: CGI ann. IV art. 41 septies P, arrêté du 27 juillet 2026. Read on 2026-10-24 from codes.droit.org (consolidated CGI and annexes, official PDFs) and from the DILA open-data JORF and LEGI archives. The start dates come from loi n° 2022-1157 art. 26 III B as applied by LOI n° 2026-103 art. 123 V B.",
+            "sourceCheckedAt": "2026-10-24"
+          }
+        },
+        "channels": [
           {
-            "transactions": "payments",
-            "buyerType": ["INDIVIDUAL"],
-            "vatOnCollection": true
+            "dischargedBy": "provider",
+            "id": "fr-pa",
+            "unit": "document"
           }
         ],
         "applicability": [
           {
-            "when": { "companyProfile": { "sizeCategory": ["LARGE", "MID"] } },
-            "from": {
-              "date": "2026-09-01",
-              "provenance": {
-                "kind": "legal",
-                "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: payment data follows the same size-tiered calendar, 1 September 2026 for large and intermediate-sized companies and 1 September 2027 for SMEs and micro-enterprises.",
-                "sourceCheckedAt": "2026-10-24"
-              }
-            }
-          },
-          {
-            "when": { "companyProfile": { "vatGroupMember": ["MEMBER"] } },
-            "from": {
-              "date": "2026-09-01",
-              "provenance": {
-                "kind": "legal",
-                "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: a member of an assujetti unique is bound with the large-company tier on 1 September 2026.",
-                "sourceCheckedAt": "2026-10-24"
-              }
-            }
-          },
-          {
+            "from": "2026-09-01",
             "when": {
-              "companyProfile": { "sizeCategory": ["SME", "MICRO"], "vatGroupMember": ["NOT_MEMBER"] }
-            },
-            "from": {
-              "date": "2027-09-01",
-              "provenance": {
-                "kind": "legal",
-                "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: SMEs and micro-enterprises that are not members of an assujetti unique are bound from 1 September 2027.",
-                "sourceCheckedAt": "2026-10-24"
+              "companyProfile": {
+                "sizeCategory": ["LARGE", "MID"]
               }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: payment data follows the same size-tiered calendar, 1 September 2026 for large and intermediate-sized companies and 1 September 2027 for SMEs and micro-enterprises.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2026-09-01",
+            "when": {
+              "companyProfile": {
+                "vatGroupMember": ["MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: a member of an assujetti unique is bound with the large-company tier on 1 September 2026.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2027-09-01",
+            "when": {
+              "companyProfile": {
+                "sizeCategory": ["SME", "MICRO"],
+                "vatGroupMember": ["NOT_MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: SMEs and micro-enterprises that are not members of an assujetti unique are bound from 1 September 2027.",
+              "sourceCheckedAt": "2026-10-24"
             }
           }
         ],
-        "periodicity": "One payment declaration per month under the réel normal mensuel regime, and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "CGI art. 290 A, I: payment data of operations covered by art. 289 bis and art. 290 « pour lesquelles la taxe est exigible à l'encaissement », except reverse charge, are transmitted through the same accredited platform. Payment fields and frequency: CGI ann. II art. 242 nonies P, created by décret n° 2026-677 du 27 juillet 2026. Payment XML and deadlines: CGI ann. IV art. 41 septies P, arrêté du 27 juillet 2026. Read on 2026-10-24 from codes.droit.org (consolidated CGI and annexes, official PDFs) and from the DILA open-data JORF and LEGI archives. The start dates come from loi n° 2022-1157 art. 26 III B as applied by LOI n° 2026-103 art. 123 V B.",
-          "sourceCheckedAt": "2026-10-24"
-        },
+        "timingNote": "One payment declaration per month under every réel regime (normal mensuel, normal trimestriel and simplifié), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
         "notes": "Payment data is only due when VAT is exigible on collection: the classifier answers out when the company exercised the option for VAT on debits, and out for a goods-only invoice. Slice 1 declares domestic B2C service payments; the domestic B2B service payment slice art. 290 A also covers is deliberately left to its own ticket. A company under the franchise en base is not declared before legal counsel answers whether art. 290 A reaches it (open question on the issue), and its obligation starts 2027-09-01 anyway. The amount is split by VAT rate from the invoice's own lines, never recomputed."
       }
     ]
@@ -1701,5 +1759,105 @@
         }
       }
     ]
+  },
+  "cashRecording": {
+    "countryCode": "FR",
+    "obligation": {
+      "conditions": ["inalterability", "security", "retention", "archiving"],
+      "summary": "A VAT-registered business that records payments from consumers in software must use software meeting the four conditions, whatever the payment method, bank transfer included.",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "CGI art. 286, I, 3° bis: « 3° bis Si elle effectue des livraisons de biens et des prestations de services ne donnant pas lieu à facturation conformément à l'article 289 du présent code et enregistre ces opérations au moyen d'un logiciel ou d'un système de caisse, utiliser un logiciel ou un système satisfaisant à des conditions d'inaltérabilité, de sécurisation, de conservation et d'archivage des données en vue du contrôle de l'administration fiscale, attestées par un certificat délivré par un organisme accrédité dans les conditions prévues à l'article L. 433-4 du code de la consommation ou par une attestation individuelle de l'éditeur, conforme à un modèle fixé par l'administration ; Les données archivées mentionnées au premier alinéa du présent 3° bis sont restituées dans un format répondant aux normes établies par l'administration. » BOI-TVA-DECLA-30-10-30-20260325, https://bofip.impots.gouv.fr/bofip/10691-PGP.html/identifiant=BOI-TVA-DECLA-30-10-30-20260325 § 30: « quel que soit le mode de règlement (espèces, chèques, cartes bancaires, virements, prélèvements, etc.) » ; § 40: « Un logiciel, quelle que soit sa qualification (de caisse, comptable, de gestion ou de facturation), qui dispose d'une fonctionnalité de caisse doit satisfaire aux conditions »",
+        "sourceCheckedAt": "2026-10-24"
+      }
+    },
+    "exclusions": [
+      {
+        "id": "business-customers-only",
+        "summary": "Businesses whose whole turnover is made with professional customers.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "BOI-TVA-DECLA-30-10-30-20260325, https://bofip.impots.gouv.fr/bofip/10691-PGP.html/identifiant=BOI-TVA-DECLA-30-10-30-20260325 § 10: « En conséquence, les assujettis qui réalisent l'intégralité de leur chiffre d'affaires avec un ou des professionnels sont exclus du dispositif, puisque les opérations réalisées entre professionnels uniquement (« B to B ») font obligatoirement l'objet d'une facturation. »",
+          "sourceCheckedAt": "2026-11-17"
+        }
+      },
+      {
+        "id": "franchise-flat-rate-or-exempt",
+        "summary": "Businesses under the VAT franchise, the agricultural flat-rate refund scheme, or making only VAT-exempt supplies.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "CGI art. 286, II, 2: « 2. Les assujettis bénéficiant d'une franchise de taxe mentionnée aux articles 293 B et 293 B bis, ceux placés sous le régime du remboursement forfaitaire prévu aux articles 298 quater et 298 quinquies et ceux effectuant exclusivement des opérations ou des prestations exonérées de taxe sur la valeur ajoutée sont dispensés de l'obligation mentionnée au 3° bis du I. »",
+          "sourceCheckedAt": "2026-10-24"
+        }
+      },
+      {
+        "id": "foreign-not-established",
+        "summary": "Foreign businesses registered for VAT in France but not established there.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "BOI-TVA-DECLA-30-10-30-20260325, https://bofip.impots.gouv.fr/bofip/10691-PGP.html/identifiant=BOI-TVA-DECLA-30-10-30-20260325 § 20: « Toutefois, par mesure de tempérament, les entreprises étrangères immatriculées à la TVA non établies en France sont hors champ du dispositif. »",
+          "sourceCheckedAt": "2026-11-17"
+        }
+      }
+    ],
+    "attestation": {
+      "availableFrom": "2026-02-21",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "BOI-TVA-DECLA-30-10-30-20260325, https://bofip.impots.gouv.fr/bofip/10691-PGP.html/identifiant=BOI-TVA-DECLA-30-10-30-20260325 § 270: « L'article 125 de la loi n° 2026-103 du 19 février 2026 de finances pour 2026 a rétabli la possibilité, à compter du 21 février 2026, de justifier du respect des conditions d'inaltérabilité, de sécurisation, de conservation et d'archivage des données d'un logiciel ou d'un système de caisse par la production d'une attestation individuelle délivrée par l'éditeur. »",
+        "sourceCheckedAt": "2026-11-17"
+      },
+      "model": {
+        "reference": "BOI-LETTRE-000242-20260325",
+        "fileName": "attestation-individuelle-logiciel-caisse",
+        "blocks": [
+          {
+            "heading": "Attestation individuelle relative à l'utilisation d'un logiciel ou d'un système de caisse sécurisé",
+            "text": "Les volets 1 et 2 de cette attestation doivent être présentés à l'administration fiscale en cas de contrôle. Elle n'a de valeur que si son volet 2 est dûment complété et signé par l'entreprise utilisatrice du logiciel / système."
+          },
+          {
+            "heading": "Volet 1 : Partie à remplir par l'éditeur ou intégrateur du logiciel ou du système de caisse",
+            "text": "Je soussigné, {publisherRepresentative}, représentant légal de la société {publisherName}, éditeur du logiciel {softwareName}, atteste que les fonctionnalités de caisse de ce logiciel, mises sur le marché à compter du {marketedSince}, dans sa version n° {softwareVersion}, satisfont aux conditions d'inaltérabilité, de sécurisation, de conservation et d'archivage des données en vue du contrôle de l'administration fiscale, prévues au 3° bis du I de l'article 286 du code général des impôts."
+          },
+          {
+            "text": "Le périmètre couvert par cette attestation concerne les fonctionnalités suivantes :\n- l'enregistrement des règlements reçus sur les factures et autres documents (saisie manuelle, rapprochement bancaire, paiement en ligne) ;\n- l'inaltérabilité de ces enregistrements : aucune modification ni suppression, correction par une écriture d'annulation qui référence l'enregistrement d'origine ;\n- la sécurisation par chaînage (empreinte SHA-256 de l'enregistrement précédent) et signature de chaque enregistrement, avec vérification de la chaîne ;\n- les clôtures journalières, mensuelles et annuelles, avec totaux de la période et cumul perpétuel, elles-mêmes chaînées et signées ;\n- l'archivage périodique des enregistrements et des clôtures dans un format ouvert (JSON), accompagné d'une notice en français et d'une empreinte, chaque génération étant tracée."
+          },
+          {
+            "text": "Les fonctionnalités suivantes ne sont pas couvertes par cette attestation :\n- les données saisies ou modifiées en dehors du logiciel, notamment directement dans la base de données ;\n- les modules et extensions de tiers."
+          },
+          {
+            "text": "Fait à {publisherCity}, le {generatedOn},\n\nSignature du représentant légal de l'éditeur du logiciel ou système de caisse :"
+          },
+          {
+            "text": "Il est rappelé que l'établissement d'une fausse attestation est un délit pénal passible de trois ans d'emprisonnement et de 45 000 € d'amende (code pénal [C. pén.], art. 441-1). L'usage d'une fausse attestation est passible des mêmes peines."
+          },
+          {
+            "heading": "Volet 2 : Partie à remplir par l'entreprise qui utilise le logiciel ou le système de caisse",
+            "text": "Je soussigné, ________, représentant légal de la société {companyName}, certifie avoir acquis ou téléchargé le ________, auprès de ________, le logiciel / système de caisse mentionné au volet 1 de cette attestation. J'atteste utiliser ce logiciel / système de caisse pour enregistrer les règlements de mes clients particuliers, conformément à la réglementation fiscale en vigueur, depuis le ________."
+          },
+          {
+            "text": "Fait à ________, le ________,\n\nSignature du représentant légal :"
+          },
+          {
+            "text": "Il est rappelé que l'établissement d'une fausse attestation est un délit pénal passible de trois ans d'emprisonnement et de 45 000 € d'amende (C. pén., art. 441-1). L'usage d'une fausse attestation est passible des mêmes peines."
+          }
+        ],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "BOI-LETTRE-000242-20260325, https://bofip.impots.gouv.fr/bofip/10692-PGP.html/identifiant=BOI-LETTRE-000242-20260325, volet 1, § 10: « Je soussigné, NOM Prénom, représentant légal de la société RAISON SOCIALE, éditeur du logiciel / système de caisse nom et références caractérisant le logiciel ou système, atteste que ce logiciel/système OU les fonctionnalités de caisse de ce logiciel/système (1), mis sur le marché à compter du DATE, dans sa version n° nom et références caractérisant la version du logiciel OU système, sous le numéro de licence (2), satisfait OU satisfont aux conditions d'inaltérabilité, de sécurisation, de conservation et d'archivage des données en vue du contrôle de l'administration fiscale, prévues au 3° bis du I de l'article 286 du code général des impôts. » Volet 2, § 20: « Je soussigné, NOM Prénom, représentant légal de la société RAISON SOCIALE, certifie avoir acquis ou téléchargé le DATE, auprès de RAISON SOCIALE du distributeur, le logiciel / système de caisse mentionné au volet 1 de cette attestation. J'atteste utiliser ce logiciel / système de caisse pour enregistrer les règlements de mes clients particuliers, conformément à la réglementation fiscale en vigueur, depuis le DATE. » The optional version-root mention (note 3, tolerance of § 380) and the licence number (note 2, « Quand il existe une licence ») are left out: Invoicerr is distributed without a licence number.",
+          "sourceCheckedAt": "2026-11-17"
+        }
+      }
+    },
+    "archive": {
+      "language": "fr",
+      "notice": "Cette archive contient, pour la période indiquée, les enregistrements de règlements de l'entreprise et les clôtures de période, au format JSON (format ouvert, encodage UTF-8). « payments » liste chaque règlement dans l'ordre de son numéro de séquence : identifiant, document réglé, montant reçu en unités mineures (centimes) et sa devise, montant converti dans la devise du document, taux de conversion éventuel, mode de règlement, date de règlement déclarée (paidAt), date d'enregistrement (createdAt), règlement annulé le cas échéant (reversesPaymentId), empreinte de l'enregistrement précédent (previousHash), empreinte SHA-256 de l'enregistrement (hash) et signature HMAC-SHA256 de cette empreinte (signature). Une annulation est un règlement de montant négatif qui référence le règlement d'origine ; aucun enregistrement n'est jamais modifié ni supprimé. « closures » liste les clôtures journalières (DAILY), mensuelles (MONTHLY) et annuelles (YEARLY), calculées en temps universel (UTC) sur la date d'enregistrement : nombre de règlements, totaux par devise de la période, cumul perpétuel par devise, premier et dernier numéro de séquence couverts, chaînage et signature. « verification » donne le résultat du contrôle de la chaîne complète au moment de la génération. L'empreinte SHA-256 du fichier est restituée avec le téléchargement et conservée dans le journal des archives.",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "BOI-TVA-DECLA-30-10-30-20260325, https://bofip.impots.gouv.fr/bofip/10691-PGP.html/identifiant=BOI-TVA-DECLA-30-10-30-20260325 § 230: « Les archives doivent pouvoir être lues aisément par l'administration en cas de contrôle, y compris lorsque l'entreprise a changé de logiciel ou de système de caisse. À cette fin, les données d'archivage doivent être enregistrées dans un format ouvert. Une notice explicative en langue française doit être jointe au contenu de l'archive. » § 240: « Le logiciel ou système de caisse doit prévoir une traçabilité de la génération des données d'archives, selon un procédé fiable. »",
+        "sourceCheckedAt": "2026-11-17"
+      }
+    },
+    "notes": "Every payment row is append-only in the database for every country; this section only says what French law asks of it and renders the attestation and archive notice. Closures are written on the recording date in UTC: § 170 of the same BOFiP does not require closures from invoicing software able to give the total of a period, so they are an addition, not the basis of compliance."
   }
 }

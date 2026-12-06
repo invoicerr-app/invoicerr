@@ -8,17 +8,19 @@ import {
 } from '@/modules/company/revenue-basis/resolve-revenue-basis';
 
 import { loadCurrencyContext } from '../contributions/currency-consolidation';
+import { isValidIsoDay } from '../date-params';
 import { listAllDocuments } from '../persistence';
 import { listPaymentsInRange } from '../settlement/payments';
-import { decimalsFor, fromMinor } from '@/utils/financial';
+import { ISSUED_INVOICE_STATUSES } from '../settlement/unsettled-invoices';
+import { formatMinorFixed } from '@/utils/financial';
 import { toCsvLine } from '@/utils/csv';
 import { buildCashedRevenuePeriods, CashedPaymentLike, CashedRevenuePeriod } from './cashed-revenue';
 
 /**
  * Issue #516's "a cashed-revenue view per period" - the DB-touching half; `cashed-revenue.ts` carries
  * every arithmetic/bucketing rule, pure and directly testable. This file only decides WHICH payments
- * count (mirrors `invoice-contributions.ts`'s own `issuedInvoiceIds` filter verbatim: a payment
- * counts as revenue only when it settles a "sent" invoice - never a `received-invoice`'s own payment,
+ * count (the same `ISSUED_INVOICE_STATUSES` the dashboard's "Collected" tiles read: a payment counts
+ * as revenue only when it settles a sent or imported invoice - never a `received-invoice`'s own payment,
  * money going OUT, and never a payment left sitting against an invoice that has SINCE been
  * cancelled), resolves the company's own settings (revenue basis/period, reference currency, stored
  * rates), and renders the result either as JSON or as the CSV `revenue-report.controller.ts` streams
@@ -30,16 +32,14 @@ import { buildCashedRevenuePeriods, CashedPaymentLike, CashedRevenuePeriod } fro
  * single number this product could compute is authoritative across five different countries' rules.
  */
 
-const DATE_PARAM_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-export const CASHED_REVENUE_DISCLAIMER =
+const CASHED_REVENUE_DISCLAIMER =
   'This is an aid to help prepare a revenue declaration, not the official declaration itself. ' +
   'Verify every figure against your own accounting records and your local tax authority’s rules ' +
   'before filing.';
 
 function parseDateParam(name: string, value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
-  if (!DATE_PARAM_PATTERN.test(value) || Number.isNaN(new Date(`${value}T00:00:00.000Z`).getTime())) {
+  if (!isValidIsoDay(value)) {
     throw new BadRequestException(`"${name}" must be a valid date in YYYY-MM-DD format.`);
   }
   return value;
@@ -51,7 +51,7 @@ function parseGranularity(value: string | undefined, fallback: RevenuePeriod): R
   throw new BadRequestException('"granularity" must be "monthly" or "quarterly".');
 }
 
-/** `YYYY-MM-DD` of the first day of the current UTC month - the default window's own end anchor. */
+/** Today's `YYYY-MM-DD` (UTC) - the default window's own end anchor. */
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -101,22 +101,25 @@ async function loadCompanyRevenueContext(companyId: string): Promise<CompanyReve
 }
 
 /**
- * Every payment that counts as CASHED REVENUE for `companyId` - a "sent" invoice's own payment,
+ * Every payment that counts as CASHED REVENUE for `companyId` - a sent or imported invoice's payment,
  * excluding a cancelled invoice's, in the payment's OWN currency/amount (what actually arrived, same
  * figure `invoice-contributions.ts`'s "Collected" tiles already sum - never `documentAmountMinor`,
  * which is a DIFFERENT, document-currency-converted figure meant for settlement math, not for "what
  * did this company actually receive").
  */
 async function loadCashedPayments(companyId: string, from: string, to: string): Promise<CashedPaymentLike[]> {
-  const sentInvoices = await listAllDocuments(companyId, { typeId: 'invoice', status: ['sent'] });
-  const sentInvoiceIds = new Set(sentInvoices.map((invoice) => invoice.id));
+  const issuedInvoices = await listAllDocuments(companyId, {
+    typeId: 'invoice',
+    status: [...ISSUED_INVOICE_STATUSES],
+  });
+  const issuedInvoiceIds = new Set(issuedInvoices.map((invoice) => invoice.id));
 
   const fromDate = new Date(`${from}T00:00:00.000Z`);
   const toDate = new Date(`${to}T23:59:59.999Z`);
   const payments = await listPaymentsInRange(companyId, fromDate, toDate);
 
   return payments
-    .filter((payment) => sentInvoiceIds.has(payment.documentId))
+    .filter((payment) => issuedInvoiceIds.has(payment.documentId))
     .map((payment) => ({
       currency: payment.currency,
       amountMinor: payment.amountMinor,
@@ -198,7 +201,7 @@ export function buildCashedRevenueCsv(report: CashedRevenueReport): string {
           period.dateFrom,
           period.dateTo,
           amount.currency,
-          fromMinor(amount.totalMinor, amount.currency).toFixed(decimalsFor(amount.currency)),
+          formatMinorFixed(amount.totalMinor, amount.currency),
           '',
           '',
         ]),
@@ -212,7 +215,7 @@ export function buildCashedRevenueCsv(report: CashedRevenueReport): string {
           period.dateFrom,
           period.dateTo,
           currency,
-          fromMinor(totalMinor, currency).toFixed(decimalsFor(currency)),
+          formatMinorFixed(totalMinor, currency),
           'yes',
           notes.join(' '),
         ]),

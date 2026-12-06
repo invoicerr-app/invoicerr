@@ -5,8 +5,8 @@ import { sessionCache } from '@/lib/session-cache';
 import {
   RenderLanguage,
   SUPPORTED_RENDER_LANGUAGES,
-  isSupportedRenderLanguage,
 } from '@/modules/documents/rendering/language/supported-languages';
+import { normalizeSignupLocale } from './signup-locale';
 
 /**
  * `PATCH /api/auth-extended/preferences`'s own validation. No `ValidationPipe`/class-validator runs
@@ -31,13 +31,15 @@ export function parseAccountLocaleInput(
   const { locale } = body;
   if (locale === null) return null;
 
-  if (typeof locale !== 'string' || !isSupportedRenderLanguage(locale.trim().toLowerCase())) {
+  // Same trim-and-lowercase as sign-up; only the outcome differs: an unsupported value is a 400 here.
+  const normalized = normalizeSignupLocale(locale);
+  if (normalized === null) {
     throw new BadRequestException(
       `locale must be one of ${SUPPORTED_RENDER_LANGUAGES.join(', ')}, or null to clear it`,
     );
   }
 
-  return locale.trim().toLowerCase() as RenderLanguage;
+  return normalized;
 }
 
 /**

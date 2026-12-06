@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query"
 
 import { authenticatedFetch } from "@/hooks/use-fetch"
 import { ApiError, useApiMutation, useApiQuery } from "@/hooks/use-api-query"
+import { readApiError } from "@/lib/api-error"
 
 /**
  * The frontend half of the signature flow — four PUBLIC, unauthenticated endpoints
@@ -64,13 +65,9 @@ export function usePublicSignatureDocument(token: string, enabled: boolean) {
     queryFn: async () => {
       const res = await authenticatedFetch(`/api/public/signatures/${encodeURIComponent(token)}/document`)
       if (!res.ok) {
-        // Same shape `apiFetch` (use-api-query.ts) already gives every OTHER call in this app — a
-        // Nest exception body carries `{ message }`, surfaced as-is rather than a generic fallback.
-        const body = await res
-          .clone()
-          .json()
-          .catch(() => undefined)
-        const message = typeof body?.message === "string" ? body.message : `GET .../document failed`
+        // Same reading `apiFetch` (use-api-query.ts) gives every OTHER call. The URL stays the literal
+        // ".../document": the real one carries the signature token, which must not reach the message.
+        const { body, message } = await readApiError(res, "GET", ".../document")
         throw new ApiError(res.status, message, body)
       }
       return res.blob()

@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ApiError } from "@/hooks/use-api-query"
-import { useCompany, useGenerateInvoiceFromTimeEntries } from "@/hooks/queries"
-import { currencies } from "@/lib/constants/currencies"
+import { useCompanyCurrencySymbol, useGenerateInvoiceFromTimeEntries } from "@/hooks/queries"
 import type { GenerateInvoiceFromTimeEntriesResult, TimeEntry } from "@/types"
+
+import { entryAmount, entryHours } from "./entry-amount"
 
 interface GenerateInvoiceDialogProps {
   clientId: string
@@ -15,10 +16,6 @@ interface GenerateInvoiceDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   onGenerated: (result: GenerateInvoiceFromTimeEntriesResult) => void
-}
-
-function lineTotal(entry: TimeEntry): number {
-  return (entry.durationMinutes / 60) * (entry.effectiveHourlyRate ?? 0)
 }
 
 export function GenerateInvoiceDialog({
@@ -29,11 +26,10 @@ export function GenerateInvoiceDialog({
   onGenerated,
 }: GenerateInvoiceDialogProps) {
   const { t } = useTranslation()
-  const { data: company } = useCompany()
-  const currencySymbol = company?.currency ? currencies[company.currency]?.symbol : ""
+  const currencySymbol = useCompanyCurrencySymbol("")
   const { mutateAsync: generateInvoice, isPending } = useGenerateInvoiceFromTimeEntries()
 
-  const total = entries.reduce((sum, entry) => sum + lineTotal(entry), 0)
+  const total = entries.reduce((sum, entry) => sum + entryAmount(entry), 0)
 
   const handleConfirm = async () => {
     try {
@@ -80,10 +76,10 @@ export function GenerateInvoiceDialog({
                 <TableRow key={entry.id} data-cy={`generate-invoice-row-${entry.id}`}>
                   <TableCell>{entry.description || entry.project.name}</TableCell>
                   <TableCell dir="ltr" className="text-right tabular-nums">
-                    {(entry.durationMinutes / 60).toFixed(2)}
+                    {entryHours(entry).toFixed(2)}
                   </TableCell>
                   <TableCell dir="ltr" className="amount text-right">
-                    {lineTotal(entry).toFixed(2)}
+                    {entryAmount(entry).toFixed(2)}
                     {currencySymbol}
                   </TableCell>
                 </TableRow>
@@ -113,5 +109,3 @@ export function GenerateInvoiceDialog({
     </Dialog>
   )
 }
-
-export default GenerateInvoiceDialog

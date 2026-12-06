@@ -1,10 +1,7 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
 import { standardDocumentEmailTranslations } from './standard-email-translations';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
-
-/** Same reused, un-invented list as every other document type's — see quote.descriptor.ts. */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
+import { CURRENCY_OPTIONS } from './document-lines';
 
 /**
  * Purchase orders & goods receipts ("bons de commande / achats fournisseurs") — the SIXTH type written
@@ -115,8 +112,11 @@ const SEND_TRANSITIONS: DocumentActionTransition[] = [
   { from: ['draft', 'send_failed'], to: 'sending' },
   { from: ['sending'], to: ['sent', 'send_failed'] },
 ];
+/** Shared with the "cancel-order" handler's compare-and-swap (`actions/purchase-order-actions.ts`), so
+ *  the two cannot drift apart. */
+export const PURCHASE_ORDER_CANCELLABLE_FROM: string[] = ['sent', 'send_failed'];
 const CANCEL_ORDER_TRANSITIONS: DocumentActionTransition[] = [
-  { from: ['sent', 'send_failed'], to: 'cancelled' },
+  { from: PURCHASE_ORDER_CANCELLABLE_FROM, to: 'cancelled' },
 ];
 
 export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
@@ -232,17 +232,15 @@ export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SAVE_DRAFT_TRANSITIONS),
-      },
-      {
+      }),
+      transitionAction({
         id: 'send',
         label: 'Send',
         transitions: SEND_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SEND_TRANSITIONS),
         // Reuses the exact same field vocabulary as the document's own `fields` above, the same
         // convention quote.descriptor.ts's own "send" already holds. `recipient` is pre-filled from
         // the supplier's own contact email when one is set (see actions/purchase-order-actions.ts's
@@ -256,15 +254,14 @@ export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
             required: true,
           },
         ],
-      },
-      {
+      }),
+      transitionAction({
         id: 'cancel-order',
         label: 'Cancel',
         transitions: CANCEL_ORDER_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(CANCEL_ORDER_TRANSITIONS),
         // No params — a plain, irreversible status flip, exactly like the invoice's own "cancel"
         // (invoice-actions.ts) — see this file's own header for why the id itself is NOT "cancel".
-      },
+      }),
       {
         id: 'delete',
         label: 'Delete',

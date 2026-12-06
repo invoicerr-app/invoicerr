@@ -14,17 +14,13 @@
  * Portugal's own CIVA text was read and did not, on direct inspection, confirm an invoice-level
  * obligation; see `data/pt.json`'s own `notes`).
  *
- * Reused, never duplicated: `country-policy/schema.ts`'s `PolicyProvenance`/`LegalProvenance`/
- * `UnverifiedProvenance`/`assertValidPolicyProvenance`. A second provenance union here would be the
+ * Reused, never duplicated: `country-policy/schema.ts`'s `PolicyProvenance` and
+ * `assertValidPolicyProvenance`, and `../provenance.ts`'s `LegalProvenance`/`UnverifiedProvenance`. A second provenance union here would be the
  * exact "two independently-evolving sources of the same shape" risk this codebase's own catalogs
  * already avoid for `DocumentActionRuleFact` and `DocumentNumberingFact`.
  */
-import {
-  assertValidPolicyProvenance,
-  LegalProvenance,
-  PolicyProvenance,
-  UnverifiedProvenance,
-} from '../country-policy/schema';
+import { assertValidPolicyProvenance, PolicyProvenance } from '../country-policy/schema';
+import { LegalProvenance, UnverifiedProvenance } from '../provenance';
 
 export { LegalProvenance, PolicyProvenance, UnverifiedProvenance };
 

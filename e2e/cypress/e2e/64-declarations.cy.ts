@@ -8,12 +8,13 @@ import { companyLawFor } from "../fixtures/company-law";
  * implemented-awaiting-accreditation — `reporting/providers/pt-declaration-provider.ts`'s own
  * header), this spec proves the screen is honest in BOTH directions:
  *  - a French seller (the default seed) now DOES have a reporting obligation on file
- *    (`countries/data/fr.json (section "reporting")`: CGI art. 289 E, discharged by the PDP transport, plus two unverified
- *    art. 290/290 A e-reporting facts) — `GET /documents/declarations` reflects that (`hasObligation:
- *    true`), but nothing is ever auto-enqueued for it: the PDP fact is `dischargedBy: "transport"`
- *    and the other two carry a `scope`, both deliberately excluded from `registry.ts#obligationFor`'s
- *    auto-trigger (see that file's own header) — so the list itself stays empty and the screen shows
- *    the "no declarations filed yet" state, never the (now factually wrong) "no obligation" one;
+ *    (`countries/data/fr.json`, section "reporting": CGI art. 289 E, discharged by the PDP transport,
+ *    plus two art. 290/290 A e-reporting obligations) - `GET /documents/declarations` reflects that
+ *    (`hasObligation: true`), but nothing is auto-enqueued for this send: the PDP obligation is
+ *    `dischargedBy: "transport"` and the other two carry a `scope`, both excluded from the unscoped
+ *    send-time trigger (`ReportingObligationCatalogV2.unscopedProviderObligationFor`) - so the list
+ *    itself stays empty and the screen shows the "no declarations filed yet" state, never the (now
+ *    factually wrong) "no obligation" one;
  *  - a Portuguese seller with NO "pt-at" credentials configured produces a REAL, journaled
  *    `report:blocked` declaration the moment an invoice is sent — proven through a REAL click on
  *    "Send", never a direct call to the reporting mechanism. The real AT webservice is NEVER called:
@@ -113,8 +114,8 @@ function createPortugueseInvoiceDraft(clientId: string) {
 describe("Declarations — a country with an obligation on file but nothing auto-enqueued yet", () => {
 	before(() => {
 		cy.resetAndSeed(); // the default seeded company is French — countries/data/fr.json (section "reporting") now DOES
-		// declare France's own facts (289 E, transport-discharged; 290/290 A, scoped and unverified),
-		// but none of them is a fact registry.ts#obligationFor will ever auto-trigger a report job for.
+		// declare France's own obligations (289 E, transport-discharged; 290/290 A, scoped),
+		// but none of them is an unscoped provider obligation the send-time trigger fires for.
 	});
 
 	beforeEach(() => {
@@ -134,9 +135,10 @@ describe("Declarations — a country with an obligation on file but nothing auto
 		cy.get('[data-cy="declarations-table"]').should("not.exist");
 
 		// PROOF that matters: the API itself says so, not just the screen's own copy. France now HAS an
-		// obligation on file (hasObligation: true) — but zero declarations exist, because every FR fact
-		// is either transport-discharged (289 E, the PDP already carries it) or scoped (290/290 A, no
-		// per-invoice B2B/B2C/domestic/export classifier exists yet) — see registry.ts#obligationFor.
+		// obligation on file (hasObligation: true) - but zero declarations exist, because every FR
+		// obligation is either transport-discharged (289 E, the PDP already carries it) or scoped
+		// (290/290 A, declared only after classification) - see
+		// ReportingObligationCatalogV2.unscopedProviderObligationFor.
 		cy.request({ url: `${api}/api/documents/declarations` })
 			.its("body")
 			.then((body) => {

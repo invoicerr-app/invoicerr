@@ -1,4 +1,4 @@
-import { calculateFrenchVAT } from '../../../sirene/sirene.utils';
+import { calculateFrenchVAT } from '@/utils/fr-identifiers';
 import { SemanticPartyInput } from '../../formats/semantic/build-semantic-invoice';
 import { SuperPdpClient } from './superpdp-client';
 
@@ -19,7 +19,6 @@ export function superpdpLiveClient(): SuperPdpClient {
     baseUrl: SUPERPDP_BASE_URL,
     clientId: process.env.SUPERPDP_CLIENT_ID ?? '',
     clientSecret: process.env.SUPERPDP_CLIENT_SECRET ?? '',
-    apiStyle: 'superpdp',
   });
 }
 

@@ -2,6 +2,8 @@
  * Fetch-based HTTP client adapter for the KSeF client.
  * Wraps the global `fetch` with timeout and retry logic.
  */
+import { sleep } from '@/lib/sleep';
+import { backoffDelayMs, readResponseBody } from '@/modules/documents/transports/http-retry';
 import { KsefHttpClient, HttpRequest, HttpResponse } from './ksef-client';
 
 export interface FetchHttpClientOpts {
@@ -28,7 +30,7 @@ export class FetchKsefHttpClient implements KsefHttpClient {
     for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
       if (attempt > 0) {
         // Exponential backoff: 500ms, 1000ms, 2000ms...
-        await sleep(Math.min(500 * 2 ** (attempt - 1), 5_000));
+        await sleep(backoffDelayMs(attempt));
       }
 
       const controller = new AbortController();
@@ -55,14 +57,7 @@ export class FetchKsefHttpClient implements KsefHttpClient {
         const res = await fetch(req.path, fetchOpts);
         clearTimeout(timer);
 
-        const contentType = res.headers.get('content-type') ?? '';
-        let body: unknown;
-        if (contentType.includes('application/json')) {
-          body = await res.json();
-        } else {
-          const text = await res.text();
-          body = text || undefined;
-        }
+        const body = await readResponseBody(res);
 
         // Don't retry client errors (4xx) — only 5xx and network errors
         if (res.status >= 500 && attempt < this.maxRetries) {
@@ -82,8 +77,4 @@ export class FetchKsefHttpClient implements KsefHttpClient {
     }
     throw lastError;
   }
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

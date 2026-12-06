@@ -14,7 +14,10 @@ export function hasScope(request: Pick<RequestWithUser, 'scopes'>, scope: ApiKey
 /** True when the caller holds AT LEAST ONE of the given scopes — the "read OR write" shape a route
  *  that only needs to LOOK at a resource (but would also accept a write-scoped key) wants, mirroring
  *  `mcp/tools/scope-mapping.ts`'s own any-of check for the exact same reason. */
-export function hasAnyScope(request: Pick<RequestWithUser, 'scopes'>, scopes: ApiKeyScope[]): boolean {
+export function hasAnyScope(
+  request: Pick<RequestWithUser, 'scopes'>,
+  scopes: readonly ApiKeyScope[],
+): boolean {
   return scopes.some((scope) => hasScope(request, scope));
 }
 
@@ -57,6 +60,12 @@ export const DOCUMENT_WRITE_SCOPES: ApiKeyScope[] = DOCUMENT_TYPE_RESOURCES.map(
   (resource): ApiKeyScope => `${resource}:write`,
 );
 
+/** The scope NAME a `typeId` maps to for `mode` (`${typeId}s:${mode}`), declared or not: what a refusal
+ *  message tells the caller to grant. `scopeForDocumentType` below is the checked version. */
+export function documentTypeScopeName(typeId: string, mode: 'read' | 'write'): string {
+  return `${typeId}s:${mode}`;
+}
+
 /**
  * The scope a `typeId` needs for `mode` — `${typeId}s:${mode}` ("quote" -> "quotes:read",
  * "received-invoice" -> "received-invoices:write", ...), matching exactly how every shipped
@@ -67,7 +76,7 @@ export const DOCUMENT_WRITE_SCOPES: ApiKeyScope[] = DOCUMENT_TYPE_RESOURCES.map(
  * registration, precise at call time) story this same function backs on the MCP side.
  */
 export function scopeForDocumentType(typeId: string, mode: 'read' | 'write'): ApiKeyScope | undefined {
-  const candidate = `${typeId}s:${mode}`;
+  const candidate = documentTypeScopeName(typeId, mode);
   return isApiKeyScope(candidate) ? candidate : undefined;
 }
 

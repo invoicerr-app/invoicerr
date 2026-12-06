@@ -1,5 +1,6 @@
 import { WidgetLocation } from '../descriptors/types';
-import { ServerMessage } from '../messages/server-message';
+import { ServerMessageKey } from '../messages/messages.en';
+import { ServerMessage, serverMessage } from '../messages/server-message';
 
 /**
  * The WIDGET vocabulary a document type's contribution renders into — the aggregation-screen
@@ -179,4 +180,21 @@ export function unimplementedContributionWidget(
   label: string,
 ): UnimplementedContributionWidget {
   return { id: `${typeId}:${location}:unimplemented`, kind: 'unimplemented', label, typeId, location };
+}
+
+/** How many rows a STATISTICS table lists - a display cap on a screen listing individual documents,
+ *  named in the widget's own `warnings` (`cappedTableWarning`) when the company has more. Every
+ *  AGGREGATE beside such a table (a total, a count, a curve) is computed over the whole set instead:
+ *  a sum or a count read off a capped page is simply a wrong number. */
+export const STATISTICS_TABLE_ROW_LIMIT = 500;
+
+/** The `warnings` of a capped table: a list that silently stops at its cap reads exactly like a
+ *  complete one, so the widget says which it is - `undefined` while every row is shown. `key` is the
+ *  type's own `…Capped` message, passed as a literal by each caller. */
+export function cappedTableWarning(
+  key: ServerMessageKey,
+  shown: number,
+  total: number,
+): ServerMessage[] | undefined {
+  return total > shown ? [serverMessage(key, { shown, total })] : undefined;
 }

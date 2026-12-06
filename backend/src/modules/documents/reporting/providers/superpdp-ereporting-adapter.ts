@@ -12,19 +12,15 @@
  * pretends this integration was exercised. Everything below is the published schema, not a guess at
  * a private API.
  */
+import { PDP_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
+import { resolveChannelCredentials } from '../../transports/resolve-channel-credentials';
 
-import {
-  ChannelNotConnectedError,
-  DeclaredInvoice,
-  DeclaredPayment,
-  DeclarationResult,
-} from '../declaration-provider';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
+import { DeclaredInvoice, DeclaredPayment, DeclarationResult } from '../declaration-provider';
 import { EReportingAdapter } from '../ereporting-adapter';
 import { SuperPdpClient, SuperPdpB2cTransactionInput } from '../../transports/superpdp/superpdp-client';
 import { extractSuperPdpCredentials } from '../../transports/superpdp-transport';
-
-const TRANSPORT_ID = 'pdp';
 
 /** The four values the platform's `company_patch.vat_regime` enum accepts, keyed by the company
  *  profile's own French regime. A value outside this table is refused: the platform would reject it
@@ -48,11 +44,16 @@ async function requireCredentials(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<{ baseUrl: string; clientId: string; clientSecret: string }> {
-  const resolved = await channelCredentials.resolveActive(companyId, TRANSPORT_ID);
-  const credentials = resolved && extractSuperPdpCredentials(resolved);
+  const credentials = await resolveChannelCredentials(
+    channelCredentials,
+    companyId,
+    PDP_PROVIDER_ID,
+    extractSuperPdpCredentials,
+  );
   if (!credentials) {
     // Let the runner classify this as `report:blocked`, never as a declaration.
     throw new ChannelNotConnectedError(
+      PDP_PROVIDER_ID,
       'The French accredited platform is not connected for this company. Connect it in company ' +
         'settings (Channels) before its e-reporting obligation can be declared.',
     );
@@ -146,6 +147,7 @@ function submitted(
       `Recorded by the accredited platform as ${label} ${reference}. This is the platform's own ` +
       'record, not a tax administration reference: transmission happens on the platform side.',
     authorityId: reference,
+    referenceKind: 'platform',
     observedAt: new Date(),
     rawPayload,
   };
@@ -165,7 +167,6 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
         baseUrl: credentials.baseUrl,
         clientId: credentials.clientId,
         clientSecret: credentials.clientSecret,
-        apiStyle: 'superpdp',
       }));
 
   async function clientFor(companyId: string): Promise<SuperPdpClient> {
@@ -173,7 +174,7 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
   }
 
   return {
-    transportId: TRANSPORT_ID,
+    transportId: PDP_PROVIDER_ID,
 
     async declareTransaction(companyId, invoice) {
       const client = await clientFor(companyId);

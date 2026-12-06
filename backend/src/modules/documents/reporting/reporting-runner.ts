@@ -18,28 +18,40 @@ import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/commo
 import prisma from '@/prisma/prisma.service';
 import { fromMinor } from '@/utils/financial';
 
-import { createAuthorityEvents, journalSyntheticEvent } from '../conformity/authority-events.persistence';
+import {
+  createAuthorityEvents,
+  hasDeclarationResult,
+  journalSyntheticEvent,
+} from '../conformity/authority-events.persistence';
 import { ChannelNotConnectedError } from '../conformity/authority-status-poller';
 import {
+  DECLARATION_REFERENCE_KINDS,
   DeclarationProviderRegistry,
   DeclarationProvider,
+  DeclarationReferenceKind,
   DeclarationResult,
   DeclaredInvoice,
   DeclaredPayment,
 } from './declaration-provider';
 import { buildDeclaredInvoice, UndeclarableDocumentError } from './build-declared-invoice';
-import { classifyDeclaration } from './classify';
+import { classifyObligation, needsOperationFacts } from './classify';
+import { defaultReportingObligationCatalogV2 } from './obligation-catalog';
 import { loadDeclarationOperation } from './operation-context';
-import { defaultReportingObligationCatalog } from './registry';
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveCreditNoteFormatSource } from '../formats/credit-note-source';
+import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { findOwnedDocument } from '../persistence';
-import { dispatchDocumentAuthorityEventWebhook } from '../queue/document-authority-webhook';
+import { announceAuthorityEvent } from '../queue/document-authority-webhook';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { DocumentEventsPublisher } from '../queue/document-events-publisher';
-import { REPORT_BLOCKED_STATUS_CODE, REPORT_FAILED_STATUS_CODE, ReportJobData } from './report-job';
+import {
+  declarationSubjectKey,
+  REPORT_BLOCKED_STATUS_CODE,
+  REPORT_FAILED_STATUS_CODE,
+  ReportJobData,
+} from './report-job';
 
 export class InvalidDeclarationResultError extends Error {}
 
@@ -63,6 +75,17 @@ export function assertNonEmptyDeclarationResult(result: DeclarationResult, provi
         'refusing to journal it.',
     );
   }
+  if (result.referenceKind !== undefined && !DECLARATION_REFERENCE_KINDS.includes(result.referenceKind)) {
+    throw new InvalidDeclarationResultError(
+      `Declaration provider "${providerId}" returned an unknown reference kind "${String(result.referenceKind)}" ` +
+        `(expected one of ${DECLARATION_REFERENCE_KINDS.join(', ')}); refusing to journal it.`,
+    );
+  }
+}
+
+/** Who minted a declaration's `authorityId`; absent reads as the authority, its historical meaning. */
+export function declarationReferenceKindOf(result: DeclarationResult): DeclarationReferenceKind {
+  return result.referenceKind ?? 'authority';
 }
 
 /**
@@ -102,6 +125,11 @@ export function splitPaymentByVatRate(
     const taxableAmount = round(share / (1 + rate / 100));
     return { vatRatePercent: rate, taxableAmount, vatAmount: round(share - taxableAmount) };
   });
+}
+
+/** The calendar day a payment is declared under, as both the classifier and the provider read it. */
+function paymentDay(paidAt: Date): string {
+  return paidAt.toISOString().slice(0, 10);
 }
 
 @Injectable()
@@ -147,10 +175,37 @@ export class ReportingRunner {
   async runReport(data: ReportJobData): Promise<{ journaled: number }> {
     const provider = this.providerRegistry.resolve(data.providerId);
     if (!provider) {
-      // Defensive only — `report-on-send.ts` only ever enqueues a provider id a
+      // Defensive only: `on-document-event.ts` only ever enqueues a provider id a
       // `reporting/data/*.json` fact named, and the registry is built from that same set in
       // production. Loud, never a silent no-op.
       this.logger.warn(`No declaration provider registered for "${data.providerId}" — nothing declared.`);
+      return { journaled: 0 };
+    }
+
+    // The obligations this job may discharge: the payment ones for a payment job, the document ones
+    // (issued or sent) otherwise, so a payment never re-declares the invoice and the reverse.
+    const providerObligations = defaultReportingObligationCatalogV2.obligationsForProvider(
+      data.providerId,
+      data.typeId,
+    );
+    const ownObligations = providerObligations.filter((obligation) =>
+      data.paymentId ? obligation.trigger === 'payment' : obligation.trigger !== 'payment',
+    );
+
+    // Declared once (issue #768): validating fires the `issued` obligation and a later send fires it
+    // again. The job id already dedups a second enqueue while the first job is still in BullMQ's
+    // history, but that history is bounded, so the journal is the durable answer. Only for a provider
+    // with no payment obligation on this type: one that also declares payments under the same id
+    // (France's platform) journals both under the same codes, so its events cannot tell an invoice
+    // declaration from a payment one, and its documents are declared from the send alone.
+    if (
+      !data.paymentId &&
+      !providerObligations.some((obligation) => obligation.trigger === 'payment') &&
+      (await hasDeclarationResult(data.companyId, data.documentId, data.providerId))
+    ) {
+      this.logger.log(
+        `Document ${data.documentId} was already declared to "${data.providerId}": nothing declared again.`,
+      );
       return { journaled: 0 };
     }
 
@@ -186,7 +241,7 @@ export class ReportingRunner {
       document,
       companyToFormatParty(company),
       client
-        ? clientToFormatParty(client)
+        ? clientToFormatParty(withIssuedBuyerIdentifiers(client, document))
         : // No buyer on file at all (unreachable for a genuinely SENT invoice — every shipped type
           // requires a client to reach "sent" — but never trusted blind): an empty party rather than
           // a crash, so a genuine platform-side rejection ("buyer identity missing") is what surfaces,
@@ -219,10 +274,10 @@ export class ReportingRunner {
     // the document may have changed while the job waited (or between two BullMQ attempts). A fact
     // that no longer covers the operation sends nothing; an operation that became unclassifiable is
     // journaled `report:blocked`, never declared on a guess.
-    const ownFacts = defaultReportingObligationCatalog.factsForProvider(data.providerId, data.typeId);
-    // An id the catalog no longer names: the job was already enqueued under a fact that existed when
-    // the document was sent, so it still runs. Only a fact the catalog still carries is re-classified.
-    const needsOperation = Boolean(payment) || ownFacts.some((fact) => fact.scope || fact.applicability);
+    // An id the catalog no longer names: the job was already enqueued under an obligation that existed
+    // when the document was issued, so it still runs (in-flight job data from before #768 included).
+    // Only an obligation the catalog still carries is re-classified.
+    const needsOperation = Boolean(payment) || ownObligations.some(needsOperationFacts);
     const operation = needsOperation
       ? await loadDeclarationOperation({
           companyId: data.companyId,
@@ -230,17 +285,29 @@ export class ReportingRunner {
           documentId: data.documentId,
           kind: payment ? 'payment' : 'invoice',
           payment: payment
-            ? { amountMinor: payment.documentAmountMinor, paidAt: payment.paidAt.toISOString().slice(0, 10) }
+            ? { amountMinor: payment.documentAmountMinor, paidAt: paymentDay(payment.paidAt) }
             : undefined,
         })
       : undefined;
     if (operation?.lineNatures) declaredInvoice.lineNatures = operation.lineNatures;
+    // The rates are only known once the invoice is priced, so the exempt-operation check runs here
+    // and never at enqueue time.
+    const pricedOperation = operation
+      ? { ...operation, lineVatRatePercents: declaredInvoice.lines.map((line) => line.vatRatePercent) }
+      : undefined;
 
-    const verdicts = ownFacts.map((fact) => ({ fact, verdict: classifyDeclaration(fact, operation) }));
-    if (ownFacts.length > 0 && !verdicts.some(({ verdict }) => verdict.status === 'in')) {
+    const verdicts = ownObligations.map((obligation) => ({
+      obligation,
+      verdict: classifyObligation(obligation, pricedOperation),
+    }));
+    if (ownObligations.length > 0 && !verdicts.some(({ verdict }) => verdict.status === 'in')) {
       const undetermined = verdicts.find(({ verdict }) => verdict.status === 'undetermined');
       if (undetermined && undetermined.verdict.status === 'undetermined') {
-        const journaled = await this.journalBlocked(data, undetermined.verdict.reason);
+        const journaled = await this.journalSynthetic(
+          data,
+          REPORT_BLOCKED_STATUS_CODE,
+          undetermined.verdict.reason,
+        );
         return { journaled };
       }
       return { journaled: 0 };
@@ -257,7 +324,7 @@ export class ReportingRunner {
         this.logger.warn(
           `Declaration for document ${data.documentId} ("${data.providerId}") blocked: ${message}`,
         );
-        return { journaled: await this.journalBlocked(data, message) };
+        return { journaled: await this.journalSynthetic(data, REPORT_BLOCKED_STATUS_CODE, message) };
       }
       // Any other failure propagates — see this method's own header.
       throw error;
@@ -265,57 +332,63 @@ export class ReportingRunner {
 
     assertNonEmptyDeclarationResult(result, data.providerId);
 
-    const journaled = await createAuthorityEvents(data.companyId, data.documentId, data.providerId, [result]);
-    this.logger.log(
-      `Declaration for document ${data.documentId} ("${data.providerId}") journaled: ` +
-        `statusCode="${result.statusCode}", authorityId="${result.authorityId}".`,
+    const journaled = await createAuthorityEvents(
+      data.companyId,
+      data.documentId,
+      data.providerId,
+      [result],
+      declarationSubjectKey(data.paymentId),
     );
+    const subject = data.paymentId ? ` payment ${data.paymentId}` : '';
+    if (journaled > 0) {
+      this.logger.log(
+        `Declaration for document ${data.documentId}${subject} ("${data.providerId}") journaled: ` +
+          `statusCode="${result.statusCode}", authorityId="${result.authorityId}" ` +
+          `(${declarationReferenceKindOf(result)}).`,
+      );
+    } else {
+      this.logger.warn(
+        `Declaration for document ${data.documentId}${subject} ("${data.providerId}") was accepted by ` +
+          `the provider (statusCode="${result.statusCode}", authorityId="${result.authorityId}") but ` +
+          'NOT journaled: an identical row already exists.',
+      );
+    }
     // Same "only on a genuinely new row" rule as the "blocked" branch above.
     if (journaled > 0) {
-      await this.eventsPublisher?.publish(data.companyId, {
-        documentId: data.documentId,
+      await announceAuthorityEvent(this.eventsPublisher, this.webhookDispatcher, {
+        companyId: data.companyId,
         typeId: data.typeId,
-        kind: 'authority-event',
+        documentId: data.documentId,
+        providerId: data.providerId,
+        statusCode: result.statusCode,
       });
-      await dispatchDocumentAuthorityEventWebhook(
-        this.webhookDispatcher,
-        data.companyId,
-        data.typeId,
-        data.documentId,
-        data.providerId,
-        result.statusCode,
-      );
     }
     return { journaled };
   }
 
   /**
-   * Journals a `report:blocked` verdict (missing credential, or the classifier could not establish
-   * the operation). Shared by the two in-run paths and the pre-declaration re-classification; only a
-   * genuinely new row publishes.
+   * Journals a synthetic verdict this runner reaches on its own: `report:blocked` (missing credential,
+   * or the classifier could not establish the operation) or `report:failed` (every retry spent). Only
+   * a genuinely new row publishes: 'report:failed' is a terminal conformity-panel-worthy verdict too.
    */
-  private async journalBlocked(data: ReportJobData, reason: string): Promise<number> {
+  private async journalSynthetic(data: ReportJobData, statusCode: string, reason: string): Promise<number> {
     const journaled = await journalSyntheticEvent(
       data.companyId,
       data.documentId,
       data.providerId,
-      REPORT_BLOCKED_STATUS_CODE,
+      statusCode,
       reason,
+      undefined,
+      declarationSubjectKey(data.paymentId),
     );
     if (journaled > 0) {
-      await this.eventsPublisher?.publish(data.companyId, {
-        documentId: data.documentId,
+      await announceAuthorityEvent(this.eventsPublisher, this.webhookDispatcher, {
+        companyId: data.companyId,
         typeId: data.typeId,
-        kind: 'authority-event',
+        documentId: data.documentId,
+        providerId: data.providerId,
+        statusCode,
       });
-      await dispatchDocumentAuthorityEventWebhook(
-        this.webhookDispatcher,
-        data.companyId,
-        data.typeId,
-        data.documentId,
-        data.providerId,
-        REPORT_BLOCKED_STATUS_CODE,
-      );
     }
     return journaled;
   }
@@ -328,19 +401,20 @@ export class ReportingRunner {
   ): Promise<DeclarationResult> {
     if (!provider.declarePayment) {
       throw new ChannelNotConnectedError(
+        data.providerId,
         `The declaration provider "${data.providerId}" cannot declare payment data  -  nothing was ` +
           'sent. Connect a channel that declares payments, or this obligation stays blocked.',
       );
     }
-    const paidAt = payment.paidAt.toISOString().slice(0, 10);
+    const amount = fromMinor(payment.documentAmountMinor, invoice.currency);
     const declaredPayment: DeclaredPayment = {
       documentId: data.documentId,
       paymentId: payment.id,
-      paidAt,
+      paidAt: paymentDay(payment.paidAt),
       currency: invoice.currency,
-      amount: fromMinor(payment.documentAmountMinor, invoice.currency),
+      amount,
       invoice,
-      subtotals: splitPaymentByVatRate(invoice, fromMinor(payment.documentAmountMinor, invoice.currency)),
+      subtotals: splitPaymentByVatRate(invoice, amount),
     };
     return provider.declarePayment(data.companyId, declaredPayment);
   }
@@ -417,30 +491,7 @@ export class ReportingRunner {
    */
   async recordTerminalFailure(data: ReportJobData, error: Error): Promise<void> {
     try {
-      const journaled = await journalSyntheticEvent(
-        data.companyId,
-        data.documentId,
-        data.providerId,
-        REPORT_FAILED_STATUS_CODE,
-        error.message,
-      );
-      // Same "only on a genuinely new row" rule as `runReport`'s own
-      // two publish points above: 'report:failed' is a terminal conformity-panel-worthy verdict too.
-      if (journaled > 0) {
-        await this.eventsPublisher?.publish(data.companyId, {
-          documentId: data.documentId,
-          typeId: data.typeId,
-          kind: 'authority-event',
-        });
-        await dispatchDocumentAuthorityEventWebhook(
-          this.webhookDispatcher,
-          data.companyId,
-          data.typeId,
-          data.documentId,
-          data.providerId,
-          REPORT_FAILED_STATUS_CODE,
-        );
-      }
+      await this.journalSynthetic(data, REPORT_FAILED_STATUS_CODE, error.message);
       this.logger.error(
         `Declaration for document ${data.documentId} ("${data.providerId}") failed permanently after ` +
           `every retry: ${error.message}`,

@@ -180,6 +180,14 @@ describe('countries/data: invoice identifier requirements are checked at load ti
     expect(zz.identifiers?.invoiceRequirements).toHaveLength(1);
   });
 
+  it('loads a rule conditioned on a buyer established outside the seller tax union', () => {
+    writeRule({ party: 'BUYER', scheme: 'VAT', when: { buyerEstablishment: ['NON_UNION'] }, provenance });
+
+    const [zz] = loadComposedCountryFilesFrom(tmpDir);
+
+    expect(zz.identifiers?.invoiceRequirements?.[0].when?.buyerEstablishment).toEqual(['NON_UNION']);
+  });
+
   it('refuses a rule with no provenance', () => {
     writeRule({ party: 'SELLER', scheme: 'VAT' });
 
@@ -313,11 +321,12 @@ describe('countries/data: the forms require what every invoice requires', () => 
     expect(() => loadComposedCountryFilesFrom(tmpDir)).not.toThrow();
   });
 
-  it.each(
-    Object.entries(independentlyParsedFiles()).filter(([, file]) => file.identifiers),
-  )('shipped %s.json: no drift', (_countryCode, file) => {
-    expect(formDriftsFrom(file.identifiers!)).toEqual([]);
-  });
+  it.each(Object.entries(independentlyParsedFiles()).filter(([, file]) => file.identifiers))(
+    'shipped %s.json: no drift',
+    (_countryCode, file) => {
+      expect(formDriftsFrom(file.identifiers!)).toEqual([]);
+    },
+  );
 });
 
 describe('countries/data: an empty catalogue directory is refused', () => {
@@ -539,5 +548,57 @@ describe('countries/data: askedWhen and the code lists are checked at load time'
       });
       expect(() => loadComposedCountryFilesFrom(tmpDir)).toThrow(error);
     }
+  });
+});
+
+describe('countries/data: the reporting section is checked at load time', () => {
+  let tmpDir: string;
+  const provenance = { kind: 'legal', sourceText: 'Fixture statutory text.', sourceCheckedAt: '2026-10-02' };
+
+  beforeEach(() => {
+    tmpDir = mkdtempSync(join(tmpdir(), 'countries-data-all-reporting-spec-'));
+  });
+
+  afterEach(() => {
+    rmSync(tmpDir, { recursive: true, force: true });
+  });
+
+  function writeReporting(reporting: Record<string, unknown>): void {
+    writeFileSync(join(tmpDir, 'zz.json'), JSON.stringify({ countryCode: 'ZZ', reporting }), 'utf-8');
+  }
+
+  it('loads a section written as obligations', () => {
+    writeReporting({
+      countryCode: 'ZZ',
+      obligations: [
+        {
+          id: 'zz-api:invoice',
+          authority: { countryCode: 'ZZ' },
+          kind: 'data',
+          trigger: 'issued',
+          scope: { documentTypes: ['invoice'] },
+          legalBasis: { provenance },
+          channels: [{ dischargedBy: 'provider', id: 'zz-api', unit: 'document' }],
+        },
+      ],
+    });
+
+    const [zz] = loadComposedCountryFilesFrom(tmpDir);
+    expect(zz.reporting?.obligations.map((o) => o.id)).toEqual(['zz-api:invoice']);
+  });
+
+  it('refuses a section written as facts', () => {
+    writeReporting({
+      countryCode: 'ZZ',
+      facts: [{ providerId: 'zz-api', appliesTo: 'invoice', dischargedBy: 'provider', provenance }],
+    });
+
+    expect(() => loadComposedCountryFilesFrom(tmpDir)).toThrow(/"facts" is no longer a reporting shape/);
+  });
+
+  it('refuses a section with facts even when it also lists obligations', () => {
+    writeReporting({ countryCode: 'ZZ', obligations: [], facts: [] });
+
+    expect(() => loadComposedCountryFilesFrom(tmpDir)).toThrow(/"facts" is no longer a reporting shape/);
   });
 });

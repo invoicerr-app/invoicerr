@@ -1,10 +1,19 @@
 import { appOrigin } from '@/utils/app-origin';
-import { BadRequestException, ConflictException, HttpException, Inject, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 
 import { MailTemplateType, WebhookEvent } from '../../../../prisma/generated/prisma/client';
 
 import { MailService } from '@/mail/mail.service';
 import {
+  buildOtpEmailParts,
+  buildSignatureRequestEmailParts,
   resolveSystemEmailTemplate,
   SystemEmailFamily,
   systemEmailFamilyLabel,
@@ -15,11 +24,7 @@ import { resolveRecipientLanguage } from '@/modules/documents/rendering/language
 import { RenderLanguage } from '@/modules/documents/rendering/language/supported-languages';
 
 import { DocumentEmailTemplate } from '../descriptors/types';
-import {
-  buildOtpEmailParts,
-  buildSignatureRequestEmailParts,
-  renderEmailTemplate,
-} from '../actions/email-template';
+import { renderEmailTemplate } from '../actions/email-template';
 
 import { createESignatureAcceptanceArchive, ESignatureAcceptanceManifest } from '../archive/persistence';
 import { readArchivedArtifact } from '../archive/storage';
@@ -30,17 +35,14 @@ import {
   isQuoteWithOptions,
   resolveChosenOption,
 } from '../options/quote-options';
-import {
-  buildDocumentWebhookPayload,
-  DOCUMENT_WEBHOOK_EMITTER,
-  DocumentWebhookEmitter,
-} from '../queue/document-webhooks';
-import { generateOtpCode, hashOtpCode, otpCodeMatches } from './otp';
+import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
+import { generateOtpCode, hashOtpCode, otpCodeMatches } from '@/lib/otp';
+import { hashDocumentData } from '../archive/document-data-hash';
 import { generateSignatureToken, hashSignatureToken } from './signature-token';
 import {
   DOCUMENT_CHANGED_CODE,
   DOCUMENT_CHANGED_MESSAGE,
-  hashDocumentData,
   isBoundVersionCurrent,
   resolveCurrentDeliveredVersion,
 } from './signed-version';
@@ -73,11 +75,11 @@ import {
  * ## The brute-force guarantee, precisely
  *
  * Over the ENTIRE LIFETIME of one `Signature` row, an attacker gets at most `MAX_FAILED_ATTEMPTS`
- * (`otp.ts`) guesses against a code space of `OTP_CODE_SPACE` — `otp.spec.ts`'s own "the guarantee"
- * test recomputes that fraction from the two exported constants directly, so widening the budget or
- * narrowing the code space fails CI. `MAX_OTP_MINTS` (also `otp.ts`) bounds how many times a fresh
- * code may be minted at all, but NEVER resets or grows that lifetime attempt budget — see
- * `signature.persistence.ts`'s own `recordFailedAttempt`/`mintOtpChallenge` headers for exactly how
+ * (`lib/otp.ts`) guesses against a code space of `OTP_CODE_SPACE` - `lib/otp.spec.ts`'s own "the
+ * guarantee" test recomputes that fraction from the two exported constants directly, so widening the
+ * budget or narrowing the code space fails CI. `MAX_OTP_MINTS` (this folder's `otp.ts`) bounds how
+ * many times a fresh code may be minted at all, but NEVER resets or grows that lifetime attempt budget
+ * - see `signature.persistence.ts`'s own `recordFailedAttempt`/`mintOtpChallenge` headers for exactly how
  * both are enforced atomically against concurrent requests.
  *
  * ## Why every failure mode collapses to ONE message
@@ -192,8 +194,7 @@ export class SignaturesService {
   ): Promise<{ message: string }> {
     const document = await findOwnedDocument(companyId, typeId, documentId);
     const data = (document.data ?? {}) as Record<string, unknown>;
-    const clientId = typeof data.client === 'string' ? data.client : undefined;
-    const client = clientId ? await this.clientsService.getClientById(companyId, clientId) : null;
+    const client = await this.resolveSignerContact(companyId, data);
 
     if (!client?.contactEmail) {
       throw new BadRequestException(
@@ -247,7 +248,11 @@ export class SignaturesService {
    *  invalid/locked/signed token refuses here exactly like it does everywhere else in this class. */
   async resolvePublicSignature(token: string): Promise<PublicSignatureView> {
     const row = await this.resolveActiveOrThrow(token);
-    const document = await findOwnedDocument(row.companyId, row.typeId, row.documentId).catch(() => null);
+    const document = await findOwnedDocument(row.companyId, row.typeId, row.documentId).catch((error) => {
+      // Only a deleted document reads as changed; a failing database must surface as an error.
+      if (error instanceof NotFoundException) return null;
+      throw error;
+    });
     const changed = !document || !(await isBoundVersionCurrent(row, document.data));
     // Issue #477: the BOUND data, never `document.data` - see `PublicSignatureView.options`.
     const data = (row.documentData ?? {}) as Record<string, unknown>;
@@ -386,15 +391,6 @@ export class SignaturesService {
     return { message: 'Document signed.', signedAt: signedAt.toISOString() };
   }
 
-  /**
-   * Collapses "unknown token" / "already locked" / "already signed" / "no longer active" into the
-   * SAME refusal, via the SAME single query, for every public entry point — see this class's own
-   * header, "Why every failure mode collapses to ONE message". `isActive` alone already catches the
-   * lock (schema.prisma's own `Signature.lockedAt` header: both are set on the same write) and a
-   * superseded-by-a-fresh-request row; `signedAt` is checked too, defensively, even though a
-   * successful sign also flips `isActive` to false on the same write (`markSignatureSigned`) — two
-   * independent reasons for the SAME conclusion, not one relying on the other never regressing.
-   */
   /** Issue #477 - refuses (409, `DOCUMENT_CHANGED_CODE`) a request whose document changed since it
    *  was sent, or that was never bound to a version. See `signed-version.ts`. */
   private async assertBoundVersionCurrent(row: SignatureRecord): Promise<void> {
@@ -404,12 +400,29 @@ export class SignaturesService {
     }
   }
 
+  /**
+   * Collapses "unknown token" / "already locked" / "already signed" / "no longer active" into the
+   * SAME refusal, via the SAME single query, for every public entry point - see this class's own
+   * header, "Why every failure mode collapses to ONE message". `isActive` alone already catches the
+   * lock (schema.prisma's own `Signature.lockedAt` header: both are set on the same write) and a
+   * superseded-by-a-fresh-request row; `signedAt` is checked too, defensively, even though a
+   * successful sign also flips `isActive` to false on the same write (`markSignatureSigned`) - two
+   * independent reasons for the SAME conclusion, not one relying on the other never regressing.
+   */
   private async resolveActiveOrThrow(token: string): Promise<SignatureRecord> {
     const row = await findSignatureByTokenHash(hashSignatureToken(token));
     if (!row?.isActive || row.lockedAt || row.signedAt) {
       throw new BadRequestException(GENERIC_BLOCK_MESSAGE);
     }
     return row;
+  }
+
+  /** The client a signature request goes to: the one the document's own `data.client` names, read
+   *  fresh on every call (see `sendOtpEmail`'s header for why). `null` when the document names none;
+   *  each caller keeps its own refusal, and the two messages differ on purpose. */
+  private async resolveSignerContact(companyId: string, data: Record<string, unknown>) {
+    const clientId = typeof data.client === 'string' ? data.client : undefined;
+    return clientId ? this.clientsService.getClientById(companyId, clientId) : null;
   }
 
   /**
@@ -460,42 +473,25 @@ export class SignaturesService {
     // propagates straight out of this method BEFORE `markSignatureSigned`/the webhook/the archive
     // write below ever run - the loser of the race leaves no side effect at all, never a signature
     // marked signed for a choice that was not the one actually persisted.
-    const updated = await updateDocumentStatus(
-      row.companyId,
-      row.typeId,
-      row.documentId,
-      'signed',
-      null,
-      undefined,
-      undefined,
-      ['sent'],
-      chosenOption,
-      current.updatedAt,
-    );
+    const updated = await updateDocumentStatus(row.companyId, row.typeId, row.documentId, 'signed', {
+      fromStatuses: ['sent'],
+      acceptedOption: chosenOption,
+      knownUpdatedAt: current.updatedAt,
+    });
     // The archive-side twin of the SAME fact - see `Signature.chosenOption`'s own schema comment.
     const signed = await markSignatureSigned(row.id, chosenOption);
     await this.archiveESignatureAcceptance(row, signed.signedAt ?? new Date(), boundData, chosenOption);
 
-    try {
-      await this.webhooks.dispatch(
-        WebhookEvent.DOCUMENT_SIGNED,
-        buildDocumentWebhookPayload(row.companyId, row.typeId, updated),
-      );
-    } catch (error) {
-      logger.error('Failed to dispatch a DOCUMENT_SIGNED webhook — the document was still signed', {
-        category: 'documents',
-        // Explicit, not left to the ambient context: signing happens on the `@Public()` signature
-        // route (no session, no active company) — `row.companyId`, resolved from the signature token
-        // itself, is the only company this request ever knows.
-        companyId: row.companyId,
-        details: {
-          companyId: row.companyId,
-          typeId: row.typeId,
-          documentId: row.documentId,
-          message: error instanceof Error ? error.message : String(error),
-        },
-      });
-    }
+    await dispatchDocumentWebhookSafely(
+      this.webhooks,
+      WebhookEvent.DOCUMENT_SIGNED,
+      row.companyId,
+      row.typeId,
+      updated,
+      {
+        failureMessage: 'Failed to dispatch a DOCUMENT_SIGNED webhook — the document was still signed',
+      },
+    );
     return signed.signedAt ?? new Date();
   }
 
@@ -606,16 +602,17 @@ export class SignaturesService {
 
   /** Same mechanism as above, for `VERIFICATION_CODE`. The "XXXX-XXXX" split is purely cosmetic (easier
    *  for a human to read/type back), applied to the DISPLAYED code only — never to what is
-   *  hashed/compared (`otp.ts` always works on the raw 8-digit string), which is why the split happens
+   *  hashed/compared (`lib/otp.ts` always works on the raw 8-digit string), which is why the split happens
    *  HERE, at the one point the code becomes prose, and never upstream of `mintOtpChallenge`. Resolves
    *  the recipient fresh from `row`'s own `documentId` (rather than threading it through from
    *  `requestSignature`) so a re-armed OTP, long after the initial request, still reaches the right
    *  inbox even if the underlying `Client` row's own `contactEmail` changed in the meantime. */
   private async sendOtpEmail(row: SignatureRecord, code: string): Promise<void> {
     const document = await findOwnedDocument(row.companyId, row.typeId, row.documentId);
-    const data = (document.data ?? {}) as Record<string, unknown>;
-    const clientId = typeof data.client === 'string' ? data.client : undefined;
-    const client = clientId ? await this.clientsService.getClientById(row.companyId, clientId) : null;
+    const client = await this.resolveSignerContact(
+      row.companyId,
+      (document.data ?? {}) as Record<string, unknown>,
+    );
     if (!client?.contactEmail) {
       throw new BadRequestException('Signature request has no reachable recipient.');
     }

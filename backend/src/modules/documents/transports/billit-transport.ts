@@ -53,19 +53,21 @@
  * credentials are ordinary channel configuration, and swapping the header pair for an OAuth bearer
  * token later is a change confined to `billit/billit-client.ts`.
  */
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BILLIT_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import prisma from '@/prisma/prisma.service';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
+import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { BillitClient, BillitCredentials } from './billit/billit-client';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -76,7 +78,7 @@ import {
 
 /** Issue #526 - exactly the three fields `extractBillitCredentials` below reads, replacing the
  *  frontend's own hard-coded `billit` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const BILLIT_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const BILLIT_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'baseUrl',
     kind: 'text',
@@ -110,13 +112,6 @@ export interface BillitTransportDeps {
   peppolBisFormatProvider: DocumentFormatProvider;
 }
 
-const PROVIDER_ID = 'billit';
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice `superpdp-transport.ts` makes
- *  for the identical reason - this transport is reached ONLY through `invoiceTransportId`, so it is
- *  always an invoice, never another document type, that it ever builds a payload for. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
-
 /** Extracts and validates the three fields this transport actually needs out of a resolved config -
  *  shared by `preflight()` and `send()` so neither can drift from what "complete enough to try"
  *  means, the same discipline `extractSuperPdpCredentials` holds. `partyId` is NOT optional and has no
@@ -135,19 +130,15 @@ async function requireConnectedBillit(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<BillitCredentials> {
-  const resolved = await channelCredentials.resolveActive(companyId, PROVIDER_ID);
-  const credentials = resolved && extractBillitCredentials(resolved);
-  if (!credentials) {
-    logger.warn('Billit transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Billit channel is not connected for this company. Connect it in company settings ' +
-        '(Channels → Billit) before sending an invoice through it - there is no default channel.',
-    );
-  }
-  return credentials;
+  return requireChannelCredentials(
+    channelCredentials,
+    companyId,
+    BILLIT_PROVIDER_ID,
+    extractBillitCredentials,
+    'Billit',
+    'The Billit channel is not connected for this company. Connect it in company settings ' +
+      '(Channels → Billit) before sending an invoice through it - there is no default channel.',
+  );
 }
 
 export function buildBillitTransport(deps: BillitTransportDeps): DocumentTransport {
@@ -173,50 +164,22 @@ export function buildBillitTransport(deps: BillitTransportDeps): DocumentTranspo
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
-      const clientId = typeof data.client === 'string' ? data.client : undefined;
-      const [company, client] = await Promise.all([
-        prisma.company.findUnique({ where: { id: ctx.companyId }, include: { partyIdentifiers: true } }),
-        // Scoped by companyId for the reason `superpdp-transport.ts`'s own identical query documents:
-        // `clientId` comes straight off the document's own `data.client` and is never checked for
-        // existence at write time, so a bare `findUnique` would happily hand back another tenant's
-        // client. A `null` result lands on the same "no valid client on file" refusal below that a
-        // genuinely absent client already produces.
-        clientId
-          ? prisma.client.findFirst({
-              where: { id: clientId, companyId: ctx.companyId },
-              include: { partyIdentifiers: true, contacts: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!company) {
-        throw new BadRequestException(`Company "${ctx.companyId}" not found.`);
-      }
-      if (!client) {
-        throw new BadRequestException(
-          `Cannot deposit to Billit: the ${ctx.label.toLowerCase()} has no valid client on file.`,
-        );
-      }
+      const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Billit');
 
-      const buildResult = await deps.peppolBisFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(client),
-        ctx.companyId,
-        buildInput.options,
+      // Same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download -
+      // an invalid EN 16931 / Peppol BIS artifact is never deposited either, just like it is never
+      // served. Billit runs its own copy of the Peppol rules and would refuse it anyway; failing
+      // here means the seller reads OUR rule citations rather than a foreign platform's.
+      const buildResult = await buildValidatedArtifact(
+        deps.peppolBisFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot deposit to Billit: the generated Peppol BIS document failed validation.',
       );
-      if (!buildResult.validation.valid) {
-        // Same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download -
-        // an invalid EN 16931 / Peppol BIS artifact is never deposited either, just like it is never
-        // served. Billit runs its own copy of the Peppol rules and would refuse it anyway; failing
-        // here means the seller reads OUR rule citations rather than a foreign platform's.
-        throw new BadRequestException({
-          message: 'Cannot deposit to Billit: the generated Peppol BIS document failed validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const billitClient = new BillitClient(credentials);
       const xml = Buffer.from(buildResult.bytes).toString('utf8');
@@ -226,14 +189,7 @@ export function buildBillitTransport(deps: BillitTransportDeps): DocumentTranspo
         const result = await billitClient.sendPeppolXml(xml);
         inboxItemId = result.inboxItemId;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Billit deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see async-send.ts's own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Billit deposit failed: ${message}`);
+        failDeposit('Billit', 'Billit', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!inboxItemId) {
@@ -256,7 +212,7 @@ export function buildBillitTransport(deps: BillitTransportDeps): DocumentTranspo
           'receiver and any invoice response (IMR/MLR) are reported by Billit afterwards; no poller ' +
           'follows them yet (see this transport for that named remainder).',
         reference: inboxItemId,
-        providerId: PROVIDER_ID,
+        providerId: BILLIT_PROVIDER_ID,
         // Legal archiving - the ONLY artifact this transport ever delivers is the Peppol BIS UBL
         // actually deposited (`buildResult.bytes`, already gated valid above): never a second,
         // separately-rendered document nobody actually sent through this transport. The provider's

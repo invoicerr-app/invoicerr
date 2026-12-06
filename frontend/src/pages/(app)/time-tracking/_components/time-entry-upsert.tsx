@@ -1,5 +1,3 @@
-"use client"
-
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { TFunction } from "i18next"
 import { useEffect, useMemo } from "react"
@@ -14,18 +12,22 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import { type SteppedDialogStep, SteppedDialog } from "@/components/ui/stepped-dialog"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { useCompany, useCreateTimeEntry, useUpdateTimeEntry } from "@/hooks/queries"
+import { useCompanyCurrencySymbol, useCreateTimeEntry, useUpdateTimeEntry } from "@/hooks/queries"
 import { fromCalendarDate, toCalendarDate, todayCalendarDate } from "@/lib/calendar-date"
-import { currencies } from "@/lib/constants/currencies"
 import { typeErrors } from "@/lib/zod-messages"
 import type { TimeEntry } from "@/types"
 
-export const buildTimeEntrySchema = (t: TFunction) =>
-  z.object({
+import { entryHours } from "./entry-amount"
+
+export const buildTimeEntrySchema = (t: TFunction) => {
+  const durationPositive = t("timeTracking.entries.errors.durationPositive")
+  return z.object({
     date: z.string().min(1, { error: t("timeTracking.entries.errors.dateRequired") }),
     // Hours, not minutes — the unit a person actually thinks in; converted at the submit boundary
     // (onSubmit below) the same way ArticleUpsert converts a typed price into minor units server-side.
-    hours: z.number().gt(0, { error: t("timeTracking.entries.errors.durationPositive") }),
+    // An emptied box reaches the schema as `undefined`: without its own message, zod would show its
+    // built-in English "Required" whatever the language.
+    hours: z.number({ error: durationPositive }).gt(0, { error: durationPositive }),
     description: z.string().optional(),
     billable: z.boolean(),
     hourlyRate: z
@@ -33,6 +35,7 @@ export const buildTimeEntrySchema = (t: TFunction) =>
       .min(0, { error: t("timeTracking.entries.errors.hourlyRateMin") })
       .nullable(),
   })
+}
 
 type TimeEntryForm = z.infer<ReturnType<typeof buildTimeEntrySchema>>
 
@@ -215,8 +218,7 @@ export function TimeEntryUpsert({ projectId, projectName, entry, open, onOpenCha
   const { t } = useTranslation()
   const timeEntrySchema = useMemo(() => buildTimeEntrySchema(t), [t])
   const isEdit = !!entry
-  const { data: company } = useCompany()
-  const currencySymbol = company?.currency ? currencies[company.currency]?.symbol : undefined
+  const currencySymbol = useCompanyCurrencySymbol()
 
   const { mutateAsync: createEntry, isPending: creating } = useCreateTimeEntry()
   const { mutateAsync: updateEntry, isPending: updating } = useUpdateTimeEntry()
@@ -236,7 +238,7 @@ export function TimeEntryUpsert({ projectId, projectName, entry, open, onOpenCha
     if (entry) {
       form.reset({
         date: entry.date,
-        hours: entry.durationMinutes / 60,
+        hours: entryHours(entry),
         description: entry.description ?? "",
         billable: entry.billable,
         hourlyRate: entry.hourlyRate,
@@ -329,5 +331,3 @@ export function TimeEntryUpsert({ projectId, projectName, entry, open, onOpenCha
     />
   )
 }
-
-export default TimeEntryUpsert

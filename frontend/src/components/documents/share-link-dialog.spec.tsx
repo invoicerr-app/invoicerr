@@ -11,7 +11,6 @@ vi.mock("@/hooks/queries", () => ({
   useShareLinks: vi.fn(),
   useCreateShareLink: vi.fn(),
   useRevokeShareLink: vi.fn(),
-  shareLinksKey: (typeId: string, documentId: string) => ["documents", typeId, documentId, "share-links"],
 }))
 
 import { useCreateShareLink, useRevokeShareLink, useShareLinks } from "@/hooks/queries"

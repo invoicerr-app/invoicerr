@@ -43,36 +43,35 @@ describe('DocumentQueueDispatcher.enqueueAction', () => {
     );
   });
 
-  it.each([
-    'completed',
-    'failed',
-  ])('clears a TERMINAL (%s) job under the same id before adding a fresh one', async (state) => {
-    const queue = fakeQueue();
-    const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
-    queue.getJob.mockResolvedValue(existing);
-    const dispatcher = new DocumentQueueDispatcher(queue as never);
+  it.each(['completed', 'failed'])(
+    'clears a TERMINAL (%s) job under the same id before adding a fresh one',
+    async (state) => {
+      const queue = fakeQueue();
+      const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
+      queue.getJob.mockResolvedValue(existing);
+      const dispatcher = new DocumentQueueDispatcher(queue as never);
 
-    await dispatcher.enqueueAction(INPUT);
+      await dispatcher.enqueueAction(INPUT);
 
-    expect(existing.remove).toHaveBeenCalled();
-    expect(queue.add).toHaveBeenCalled();
-  });
+      expect(existing.remove).toHaveBeenCalled();
+      expect(queue.add).toHaveBeenCalled();
+    },
+  );
 
-  it.each([
-    'waiting',
-    'active',
-    'delayed',
-  ])('leaves a still IN-FLIGHT (%s) job alone — never enqueues a duplicate', async (state) => {
-    const queue = fakeQueue();
-    const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
-    queue.getJob.mockResolvedValue(existing);
-    const dispatcher = new DocumentQueueDispatcher(queue as never);
+  it.each(['waiting', 'active', 'delayed'])(
+    'leaves a still IN-FLIGHT (%s) job alone — never enqueues a duplicate',
+    async (state) => {
+      const queue = fakeQueue();
+      const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
+      queue.getJob.mockResolvedValue(existing);
+      const dispatcher = new DocumentQueueDispatcher(queue as never);
 
-    await dispatcher.enqueueAction(INPUT);
+      await dispatcher.enqueueAction(INPUT);
 
-    expect(existing.remove).not.toHaveBeenCalled();
-    expect(queue.add).not.toHaveBeenCalled();
-  });
+      expect(existing.remove).not.toHaveBeenCalled();
+      expect(queue.add).not.toHaveBeenCalled();
+    },
+  );
 
   // A malformed `DOCUMENT_ACTION_QUEUE_ATTEMPTS` must not reach BullMQ: `NaN` loses every
   // `attemptsMade + 1 < attempts` comparison, so the send that fails once — a momentary network
@@ -128,24 +127,21 @@ describe('DocumentQueueDispatcher.enqueueScheduleOccurrence', () => {
   // result in exactly ONE enqueue — see schedule-sweep.ts's own header. Unlike `enqueueAction`, this
   // must skip UNCONDITIONALLY, even for a job already terminal (completed/failed): re-running the
   // exact same occurrence is never a legitimate retry for a schedule.
-  it.each([
-    'waiting',
-    'active',
-    'delayed',
-    'completed',
-    'failed',
-  ])('skips unconditionally when a job already exists under this id (%s) — never a duplicate occurrence', async (state) => {
-    const queue = fakeQueue();
-    const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
-    queue.getJob.mockResolvedValue(existing);
-    const dispatcher = new DocumentQueueDispatcher(queue as never);
+  it.each(['waiting', 'active', 'delayed', 'completed', 'failed'])(
+    'skips unconditionally when a job already exists under this id (%s) — never a duplicate occurrence',
+    async (state) => {
+      const queue = fakeQueue();
+      const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
+      queue.getJob.mockResolvedValue(existing);
+      const dispatcher = new DocumentQueueDispatcher(queue as never);
 
-    const enqueued = await dispatcher.enqueueScheduleOccurrence('schedule-sched-1-1234', OCCURRENCE_DATA);
+      const enqueued = await dispatcher.enqueueScheduleOccurrence('schedule-sched-1-1234', OCCURRENCE_DATA);
 
-    expect(enqueued).toBe(false);
-    expect(existing.remove).not.toHaveBeenCalled();
-    expect(queue.add).not.toHaveBeenCalled();
-  });
+      expect(enqueued).toBe(false);
+      expect(existing.remove).not.toHaveBeenCalled();
+      expect(queue.add).not.toHaveBeenCalled();
+    },
+  );
 });
 
 const REPORT_DATA: ReportJobData = {
@@ -178,102 +174,21 @@ describe('DocumentQueueDispatcher.enqueueReport', () => {
   // is UNCONDITIONAL, whatever the existing job's state (never "clear a terminal one and retry" —
   // see this method's own header for why a declaration's own retry happens INSIDE the one job, via
   // BullMQ's own attempts, never by re-enqueuing a second job).
-  it.each([
-    'completed',
-    'failed',
-    'waiting',
-    'active',
-    'delayed',
-  ])('a job already existing under this id (%s) is left alone — never a duplicate declaration', async (state) => {
-    const queue = fakeQueue();
-    const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
-    queue.getJob.mockResolvedValue(existing);
-    const dispatcher = new DocumentQueueDispatcher(queue as never);
+  it.each(['completed', 'failed', 'waiting', 'active', 'delayed'])(
+    'a job already existing under this id (%s) is left alone — never a duplicate declaration',
+    async (state) => {
+      const queue = fakeQueue();
+      const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
+      queue.getJob.mockResolvedValue(existing);
+      const dispatcher = new DocumentQueueDispatcher(queue as never);
 
-    const enqueued = await dispatcher.enqueueReport(REPORT_DATA);
+      const enqueued = await dispatcher.enqueueReport(REPORT_DATA);
 
-    expect(enqueued).toBe(false);
-    expect(existing.remove).not.toHaveBeenCalled();
-    expect(queue.add).not.toHaveBeenCalled();
-  });
-});
-
-describe('DocumentQueueDispatcher.registerScheduleSweepRepeatable', () => {
-  afterEach(() => vi.resetAllMocks());
-
-  it('registers the ONE sweep job as a repeatable, under its fixed singleton jobId', async () => {
-    const queue = fakeQueue();
-    const dispatcher = new DocumentQueueDispatcher(queue as never);
-
-    await dispatcher.registerScheduleSweepRepeatable();
-
-    expect(queue.add).toHaveBeenCalledWith(
-      'document-schedule-sweep',
-      {},
-      expect.objectContaining({
-        jobId: 'document-schedule-sweep-singleton',
-        repeat: { every: expect.any(Number) },
-      }),
-    );
-  });
-});
-
-describe('DocumentQueueDispatcher.registerLogPurgeSweepRepeatable', () => {
-  afterEach(() => vi.resetAllMocks());
-
-  it('registers the ONE Log-purge sweep job as a repeatable, under its fixed singleton jobId', async () => {
-    const queue = fakeQueue();
-    const dispatcher = new DocumentQueueDispatcher(queue as never);
-
-    await dispatcher.registerLogPurgeSweepRepeatable();
-
-    expect(queue.add).toHaveBeenCalledWith(
-      'log-purge-sweep',
-      {},
-      expect.objectContaining({
-        jobId: 'log-purge-sweep-singleton',
-        repeat: { every: expect.any(Number) },
-      }),
-    );
-  });
-});
-
-describe('DocumentQueueDispatcher.registerStorageErasureSweepRepeatable', () => {
-  afterEach(() => {
-    delete process.env.STORAGE_ERASURE_SWEEP_INTERVAL_MS;
-    vi.resetAllMocks();
-  });
-
-  it('registers the ONE storage-erasure sweep job as a repeatable, under its fixed singleton jobId', async () => {
-    const queue = fakeQueue();
-    const dispatcher = new DocumentQueueDispatcher(queue as never);
-
-    await dispatcher.registerStorageErasureSweepRepeatable();
-
-    expect(queue.add).toHaveBeenCalledWith(
-      'storage-erasure-sweep',
-      {},
-      expect.objectContaining({
-        jobId: 'storage-erasure-sweep-singleton',
-        // Daily by default — a statutory retention boundary is measured in years, so this is already
-        // far finer resolution than the obligation it discharges has.
-        repeat: { every: 24 * 60 * 60 * 1000 },
-      }),
-    );
-  });
-
-  it('honours STORAGE_ERASURE_SWEEP_INTERVAL_MS, the way every sibling sweep honours its own', async () => {
-    process.env.STORAGE_ERASURE_SWEEP_INTERVAL_MS = '5000';
-    const queue = fakeQueue();
-
-    await new DocumentQueueDispatcher(queue as never).registerStorageErasureSweepRepeatable();
-
-    expect(queue.add).toHaveBeenCalledWith(
-      'storage-erasure-sweep',
-      {},
-      expect.objectContaining({ repeat: { every: 5000 } }),
-    );
-  });
+      expect(enqueued).toBe(false);
+      expect(existing.remove).not.toHaveBeenCalled();
+      expect(queue.add).not.toHaveBeenCalled();
+    },
+  );
 });
 
 /**
@@ -316,7 +231,40 @@ describe('DocumentQueueDispatcher.registerSweepRepeatables', () => {
 
   afterEach(() => {
     delete process.env.DOCUMENT_SCHEDULE_SWEEP_INTERVAL_MS;
+    delete process.env.STORAGE_ERASURE_SWEEP_INTERVAL_MS;
     vi.resetAllMocks();
+  });
+
+  /** The `queue.add` calls one `registerSweepRepeatables` pass made for ONE sweep, picked by job name. */
+  function addCallsFor(queue: ReturnType<typeof fakeQueueWithSchedulers>, jobName: string) {
+    return queue.add.mock.calls.filter(([name]) => name === jobName);
+  }
+
+  // Daily by default for the storage-erasure sweep - a statutory retention boundary is measured in
+  // years, so this is already far finer resolution than the obligation it discharges has.
+  it.each([
+    ['document-schedule-sweep', expect.any(Number)],
+    ['log-purge-sweep', expect.any(Number)],
+    ['storage-erasure-sweep', 24 * 60 * 60 * 1000],
+  ])('registers the ONE %s job as a repeatable, under its singleton jobId', async (jobName, every) => {
+    const queue = fakeQueueWithSchedulers();
+
+    await new DocumentQueueDispatcher(queue as never).registerSweepRepeatables();
+
+    expect(addCallsFor(queue, jobName)).toEqual([
+      [jobName, {}, expect.objectContaining({ jobId: `${jobName}-singleton`, repeat: { every } })],
+    ]);
+  });
+
+  it('honours STORAGE_ERASURE_SWEEP_INTERVAL_MS, the way every sibling sweep honours its own', async () => {
+    process.env.STORAGE_ERASURE_SWEEP_INTERVAL_MS = '5000';
+    const queue = fakeQueueWithSchedulers();
+
+    await new DocumentQueueDispatcher(queue as never).registerSweepRepeatables();
+
+    expect(addCallsFor(queue, 'storage-erasure-sweep')).toEqual([
+      ['storage-erasure-sweep', {}, expect.objectContaining({ repeat: { every: 5000 } })],
+    ]);
   });
 
   it('registers every sweep this queue carries, and retires nothing on a first boot', async () => {

@@ -49,10 +49,10 @@ import { BrandMark } from "./brand-mark"
 import { useOnboardingDialog } from "./onboarding"
 import type React from "react"
 import { Skeleton } from "./ui/skeleton"
-import { authClient } from "@/lib/auth"
-import { signOut } from "@/lib/sign-out"
+import { useSessionUser } from "@/hooks/use-session-user"
+import { useSignOutAndRedirect } from "@/hooks/use-sign-out-and-redirect"
 import { useEffect, useRef, useState } from "react"
-import { usePost } from "@/hooks/use-fetch"
+import { useSwitchCompany } from "@/hooks/use-switch-company"
 
 import { useAvailableDocumentTypes, useCompanies, useCompany, useVersionInfo } from "@/hooks/queries"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -60,15 +60,32 @@ import { useTranslation } from "react-i18next"
 import { isRtlLocale } from "@/lib/i18n"
 import { initialsOf } from "@/lib/initials"
 
+type SidebarNavItem = { title: string; icon: React.ReactNode; url: string; dataCy: string }
+
+function SidebarNavLink({ item }: { item: SidebarNavItem }) {
+  const location = useLocation()
+  const isActive = location.pathname.startsWith(item.url)
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild isActive={isActive}>
+        <Link data-cy={item.dataCy} to={item.url} aria-current={isActive ? "page" : undefined}>
+          {item.icon}
+          <span>{item.title}</span>
+        </Link>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
 export function Sidebar() {
   const { t, i18n } = useTranslation()
   const isMobile = useIsMobile()
   const location = useLocation()
 
-  const { data, isPending: userLoading } = authClient.useSession()
-  const sessionUser = data?.user as { firstname?: string; lastname?: string; email?: string } | undefined
-  const accountName =
-    [sessionUser?.firstname, sessionUser?.lastname].filter(Boolean).join(" ") || sessionUser?.email
+  const { user: sessionUser, isPending: userLoading } = useSessionUser()
+  const fullName = [sessionUser?.firstname, sessionUser?.lastname].filter(Boolean).join(" ")
+  // Where the email is already printed under the name, the name line shows `fullName` alone.
+  const accountName = fullName || sessionUser?.email
   const { companies, activeCompanyId, isPending: companiesLoading } = useCompanies()
 
   const { data: company } = useCompany()
@@ -78,7 +95,7 @@ export function Sidebar() {
   const { setOpen: setOnboardingOpen } = useOnboardingDialog()
   const hasAutoOpenedOnboarding = useRef(false)
 
-  const { trigger: switchCompanyApi } = usePost<{ success: boolean }>("/api/companies/switch")
+  const { switchCompany: switchCompanyApi } = useSwitchCompany()
 
   useEffect(() => {
     if (
@@ -100,14 +117,7 @@ export function Sidebar() {
 
   const switchCompany = async (companyId: string) => {
     if (companyId === activeCompanyId) return
-    await switchCompanyApi({ companyId })
-    // Full reload: company-scoped data is fetched by two different
-    // mechanisms across the app (TanStack Query hooks and the older
-    // useGet/usePost hooks in use-fetch.ts, e.g. every settings page).
-    // invalidateQueries() only refreshes the former, leaving the latter
-    // showing the previous company's data — a reload guarantees every
-    // page re-fetches under the newly active company.
-    window.location.reload()
+    await switchCompanyApi(companyId)
   }
 
   // The static part of the nav — Dashboard, Statistics, Settings never depend on anything: they
@@ -119,7 +129,7 @@ export function Sidebar() {
   // all removed along with the screens they pointed to (see git history's
   // "suppression des documents légaux et du moteur de conformité"). A link to a page that no longer
   // exists is worse than no link at all, so none of them were kept as placeholders.
-  const items: { title: string; icon: React.ReactNode; url: string; dataCy: string }[] = [
+  const items: SidebarNavItem[] = [
     {
       title: t("sidebar.navigation.dashboard"),
       icon: <LayoutDashboard className="w-4 h-4" />,
@@ -128,7 +138,7 @@ export function Sidebar() {
     },
   ]
 
-  const dataItems: { title: string; icon: React.ReactNode; url: string; dataCy: string }[] = [
+  const dataItems: SidebarNavItem[] = [
     {
       title: t("sidebar.navigation.clients"),
       icon: <Users className="w-4 h-4" />,
@@ -167,7 +177,7 @@ export function Sidebar() {
     },
   ]
 
-  const trailingItems: { title: string; icon: React.ReactNode; url: string; dataCy: string }[] = [
+  const trailingItems: SidebarNavItem[] = [
     {
       title: t("sidebar.navigation.stats"),
       icon: <TrendingUp className="w-4 h-4" />,
@@ -185,7 +195,7 @@ export function Sidebar() {
   // The Account group: the signed-in person's own screens, visible as a labelled group again.
   // The footer avatar menu still opens the same destinations (its own data-cy keys are what the
   // existing specs read), this group is the always-visible path to them.
-  const accountItems: { title: string; icon: React.ReactNode; url: string; dataCy: string }[] = [
+  const accountItems: SidebarNavItem[] = [
     {
       title: t("sidebar.userMenu.account"),
       icon: <User className="w-4 h-4" />,
@@ -222,10 +232,7 @@ export function Sidebar() {
   // companies actually use, so starting collapsed would hide the normal case behind an extra click.
   const [dataOpen, setDataOpen] = useState(true)
 
-  const handleLogout = async () => {
-    await signOut()
-    void navigate("/auth/sign-in")
-  }
+  const handleLogout = useSignOutAndRedirect()
 
   // ui/sidebar.tsx's own `side` prop ("left" | "right") is a PHYSICAL dock-side choice, independent
   // of text direction by design (see that component's own header comment, and sheet.tsx's matching
@@ -337,18 +344,7 @@ export function Sidebar() {
         <SidebarGroup className="px-0">
           <SidebarMenu>
             {items.map((item) => (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton asChild isActive={location.pathname.startsWith(item.url)}>
-                  <Link
-                    data-cy={item.dataCy}
-                    to={item.url}
-                    aria-current={location.pathname.startsWith(item.url) ? "page" : undefined}
-                  >
-                    {item.icon}
-                    <span>{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarNavLink key={item.url} item={item} />
             ))}
 
             {/* The Documents group: collapsible, and populated from whatever the active company's
@@ -457,18 +453,7 @@ export function Sidebar() {
           </SidebarGroupLabel>
           <SidebarMenu>
             {accountItems.map((item) => (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton asChild isActive={location.pathname.startsWith(item.url)}>
-                  <Link
-                    data-cy={item.dataCy}
-                    to={item.url}
-                    aria-current={location.pathname.startsWith(item.url) ? "page" : undefined}
-                  >
-                    {item.icon}
-                    <span>{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarNavLink key={item.url} item={item} />
             ))}
           </SidebarMenu>
         </SidebarGroup>
@@ -476,18 +461,7 @@ export function Sidebar() {
         <SidebarGroup className="px-0">
           <SidebarMenu>
             {trailingItems.map((item) => (
-              <SidebarMenuItem key={item.url}>
-                <SidebarMenuButton asChild isActive={location.pathname.startsWith(item.url)}>
-                  <Link
-                    data-cy={item.dataCy}
-                    to={item.url}
-                    aria-current={location.pathname.startsWith(item.url) ? "page" : undefined}
-                  >
-                    {item.icon}
-                    <span>{item.title}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+              <SidebarNavLink key={item.url} item={item} />
             ))}
           </SidebarMenu>
         </SidebarGroup>
@@ -516,11 +490,8 @@ export function Sidebar() {
                     </div>
                   ) : (
                     <div className="grid flex-1 text-start text-sm leading-tight">
-                      <span className="truncate font-medium">
-                        {/* @ts-ignore */}
-                        {[data?.user?.firstname, data?.user?.lastname].filter(Boolean).join(" ")}
-                      </span>
-                      <span className="truncate text-xs text-muted-foreground">{data?.user?.email}</span>
+                      <span className="truncate font-medium">{fullName}</span>
+                      <span className="truncate text-xs text-muted-foreground">{sessionUser?.email}</span>
                     </div>
                   )}
                   <ChevronsUpDown className="ms-auto size-4" />
@@ -535,11 +506,8 @@ export function Sidebar() {
                 <DropdownMenuLabel className="p-0 font-normal">
                   <div className="flex items-center gap-2 px-1 py-1.5 text-start text-sm">
                     <div className="grid flex-1 text-start text-sm leading-tight">
-                      <span className="truncate font-medium">
-                        {/* @ts-ignore */}
-                        {[data?.user?.firstname, data?.user?.lastname].filter(Boolean).join(" ")}
-                      </span>
-                      <span className="truncate text-xs">{data?.user?.email}</span>
+                      <span className="truncate font-medium">{fullName}</span>
+                      <span className="truncate text-xs">{sessionUser?.email}</span>
                     </div>
                   </div>
                 </DropdownMenuLabel>

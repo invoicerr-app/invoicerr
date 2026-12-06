@@ -33,7 +33,7 @@ import { Reflector } from '@nestjs/core';
 
 import { AuthGuard } from './auth.guard';
 import { CompanyRole } from '../../prisma/generated/prisma/client';
-import { generateApiKey, hashApiKey } from '@/utils/api-key';
+import { apiKeyDisplayPrefix, generateApiKey, hashApiKey } from '@/utils/api-key';
 import {
   DOCUMENT_TYPE_SCOPE_BREADTH_KEY,
   REQUIRES_DOCUMENT_TYPE_SCOPE_KEY,
@@ -161,13 +161,6 @@ describe('@RequiresScope / @RequiresDocumentTypeScope — wired onto the REST co
       expected: ['billing:read'],
     },
     {
-      name: 'BillingController',
-      Controller: BillingController,
-      method: 'startCheckout',
-      key: REQUIRES_SCOPE_KEY,
-      expected: ['billing:write'],
-    },
-    {
       name: 'SeatsController',
       Controller: SeatsController,
       method: 'getSeats',
@@ -281,16 +274,14 @@ describe('@RequiresScope / @RequiresDocumentTypeScope — wired onto the REST co
     },
   ];
 
-  it.each(cases)('$name#$method carries the expected scope metadata', ({
-    Controller,
-    method,
-    key,
-    expected,
-  }) => {
-    const handler = (Controller.prototype as unknown as Record<string, object>)[method];
-    expect(handler).toBeDefined();
-    expect(Reflect.getMetadata(key, handler)).toEqual(expected);
-  });
+  it.each(cases)(
+    '$name#$method carries the expected scope metadata',
+    ({ Controller, method, key, expected }) => {
+      const handler = (Controller.prototype as unknown as Record<string, object>)[method];
+      expect(handler).toBeDefined();
+      expect(Reflect.getMetadata(key, handler)).toEqual(expected);
+    },
+  );
 });
 
 describe('@RequiresScope / @RequiresDocumentTypeScope — real refusal on a real route', () => {
@@ -302,7 +293,7 @@ describe('@RequiresScope / @RequiresDocumentTypeScope — real refusal on a real
     await prisma.apiKey.create({
       data: {
         name: 'Scoped key',
-        keyPrefix: rawKey.slice(0, 12),
+        keyPrefix: apiKeyDisplayPrefix(rawKey),
         keyHash: hashApiKey(rawKey),
         userId,
         companyId,

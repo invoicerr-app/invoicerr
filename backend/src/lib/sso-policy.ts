@@ -25,6 +25,9 @@ import type { GenericOAuthConfig } from 'better-auth/plugins';
 
 import { CompanyRole } from '../../prisma/generated/prisma/client';
 
+import { isEnvFlagOn } from '@/utils/read-bool-env';
+import { trimToUndefined } from '@/utils/trim-to-undefined';
+
 // ---------------------------------------------------------------------------
 // The company lives IN the provider id
 // ---------------------------------------------------------------------------
@@ -230,13 +233,12 @@ export function createEnvOidcConfig(
  *
  * DEFAULT OFF, and that is load-bearing: the entire e2e suite bootstraps itself through
  * `POST /api/auth/sign-up/email`, so a flag that defaulted on would make the product untestable and
- * every fresh self-hosted instance unbootstrappable. Accepts "1"/"true", case-insensitively, with
- * surrounding whitespace tolerated — the same spelling `isSignupDisabledByEnv` already accepts for
- * `DISABLE_AUTH`, so an operator does not have to remember two conventions.
+ * every fresh self-hosted instance unbootstrappable. Read through `utils/read-bool-env.ts#isEnvFlagOn`,
+ * the one on/off rule every boolean operator flag shares, so an operator does not have to remember two
+ * conventions.
  */
 export function isOidcOnly(env: NodeJS.ProcessEnv = process.env): boolean {
-  const raw = (env.OIDC_ONLY ?? '').trim().toLowerCase();
-  return raw === '1' || raw === 'true';
+  return isEnvFlagOn(env, 'OIDC_ONLY');
 }
 
 // ---------------------------------------------------------------------------
@@ -319,7 +321,7 @@ export function accountLinkingOptions(params: { env: EnvOidcProvider }): Account
  * company he has no part in, which is the enumeration primitive `SsoLookupResult` is shaped to
  * avoid on the public lookup route.
  */
-export const SSO_LINK_OUTSIDE_COMPANY: ValidateUserInfoResult = {
+const SSO_LINK_OUTSIDE_COMPANY: ValidateUserInfoResult = {
   error: 'sso_provider_outside_company',
   errorDescription:
     'This identity provider may only be linked to an account that already belongs to its company.',
@@ -504,9 +506,7 @@ export interface UserNameParts {
 }
 
 const presentString = (value: unknown): string | undefined => {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+  return typeof value === 'string' ? trimToUndefined(value) : undefined;
 };
 
 /**

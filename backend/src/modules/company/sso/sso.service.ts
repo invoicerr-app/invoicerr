@@ -29,8 +29,13 @@ import {
 } from '@/lib/sso-domain-verification';
 import { decryptJson, encryptJson, isEncryptionAvailable } from '@/utils/secret-crypto';
 import { credentialAudit } from '@/utils/credential-access-audit';
-import { OutboundUrlValidationError, assertPublicOutboundUrl } from '@/utils/outbound-url';
+import {
+  allowPrivateOutboundForTesting,
+  OutboundUrlValidationError,
+  assertPublicOutboundUrl,
+} from '@/utils/outbound-url';
 import { appOrigin } from '@/utils/app-origin';
+import { trimToUndefined } from '@/utils/trim-to-undefined';
 
 /**
  * The secret half of an SSO configuration, the only thing inside the encrypted blob. The client id
@@ -133,12 +138,6 @@ const toDomainStatus = (row: {
   recordValue: buildVerificationRecordValue(row.token),
 });
 
-/** Trim to undefined: a blank string from a form field means "not set", never an empty endpoint. */
-const blank = (value: string | undefined | null): string | undefined => {
-  const trimmed = (value ?? '').trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
-
 /**
  * SSRF guard for the four IdP endpoints a company types in: they are handed to better-auth's
  * `genericOAuth`, which fetches the discovery document and then POSTs this tenant's client credentials
@@ -160,7 +159,7 @@ async function assertEndpointsArePublic(endpoints: {
   tokenUrl?: string;
   userInfoUrl?: string;
 }): Promise<void> {
-  const allowPrivateForTesting = process.env.ALLOW_PRIVATE_OUTBOUND_URLS === '1';
+  const allowPrivateForTesting = allowPrivateOutboundForTesting();
   for (const [field, url] of Object.entries(endpoints)) {
     if (!url) continue;
     try {
@@ -213,12 +212,24 @@ export class SsoService {
       include: { domains: { orderBy: { createdAt: 'asc' } } },
     });
     if (!row) return null;
+    return this.toStatus(row);
+  }
+
+  /** A provider row, loaded with its domains, reduced to the status the API returns (never a secret). */
+  private toStatus(
+    row: Parameters<typeof issuerHostOf>[0] & {
+      companyId: string;
+      label: string;
+      isActive: boolean;
+      domains: Parameters<typeof toDomainStatus>[0][];
+    },
+  ): SsoProviderStatus {
     return {
       providerId: companyProviderId(row.companyId),
       label: row.label,
       issuerHost: issuerHostOf(row),
       isActive: row.isActive,
-      redirectUri: this.redirectUriFor(companyId),
+      redirectUri: this.redirectUriFor(row.companyId),
       domains: row.domains.map(toDomainStatus),
     };
   }
@@ -248,16 +259,16 @@ export class SsoService {
       );
     }
 
-    const clientId = blank(body.clientId);
+    const clientId = trimToUndefined(body.clientId);
     if (!clientId) {
       throw new BadRequestException('clientId is required.');
     }
 
     const endpoints = {
-      discoveryUrl: blank(body.discoveryUrl),
-      authorizationUrl: blank(body.authorizationUrl),
-      tokenUrl: blank(body.tokenUrl),
-      userInfoUrl: blank(body.userInfoUrl),
+      discoveryUrl: trimToUndefined(body.discoveryUrl),
+      authorizationUrl: trimToUndefined(body.authorizationUrl),
+      tokenUrl: trimToUndefined(body.tokenUrl),
+      userInfoUrl: trimToUndefined(body.userInfoUrl),
     };
 
     if (!ssoEndpointsComplete(endpoints)) {
@@ -270,13 +281,13 @@ export class SsoService {
     await assertEndpointsArePublic(endpoints);
 
     const credentials: SsoCredentials = { clientId };
-    const clientSecret = blank(body.clientSecret);
+    const clientSecret = trimToUndefined(body.clientSecret);
     if (clientSecret) {
       credentials.clientSecret = clientSecret;
     }
 
     const scopes = normalizeScopes(body.scopes);
-    const label = blank(body.label) ?? 'SSO';
+    const label = trimToUndefined(body.label) ?? 'SSO';
     const isActive = body.isActive ?? true;
     const encrypted = encryptJson(credentials);
 
@@ -293,17 +304,9 @@ export class SsoService {
       credentialRef: `sso:${companyProviderId(companyId)}`,
       action: 'UPLOAD',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
-    return {
-      providerId: companyProviderId(row.companyId),
-      label: row.label,
-      issuerHost: issuerHostOf(row),
-      isActive: row.isActive,
-      redirectUri: this.redirectUriFor(companyId),
-      domains: row.domains.map(toDomainStatus),
-    };
+    return this.toStatus(row);
   }
 
   /** Removes this company's SSO configuration entirely — a real delete, like disconnecting a channel. */
@@ -314,7 +317,6 @@ export class SsoService {
       credentialRef: `sso:${companyProviderId(companyId)}`,
       action: 'DELETE',
       outcome: count > 0 ? 'HIT' : 'MISS',
-      timestamp: new Date().toISOString(),
     });
     return { deleted: count > 0 };
   }
@@ -406,7 +408,6 @@ export class SsoService {
         credentialRef: `sso:${providerId}`,
         action: 'RESOLVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason },
       });
       return null;
@@ -429,7 +430,6 @@ export class SsoService {
         credentialRef: `sso:${providerId}`,
         action: 'RESOLVE',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: 'decrypt_failed' },
       });
       return null;
@@ -442,7 +442,6 @@ export class SsoService {
       credentialRef: `sso:${providerId}`,
       action: 'RESOLVE',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
     return {
@@ -513,7 +512,6 @@ export class SsoService {
       credentialRef: `sso-domain:${companyProviderId(companyId)}:${domain}`,
       action: 'UPLOAD',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
     return toDomainStatus(row);
@@ -529,7 +527,6 @@ export class SsoService {
       credentialRef: `sso-domain:${companyProviderId(companyId)}:${id}`,
       action: 'DELETE',
       outcome: count > 0 ? 'HIT' : 'MISS',
-      timestamp: new Date().toISOString(),
     });
     return { deleted: count > 0 };
   }
@@ -551,7 +548,6 @@ export class SsoService {
         credentialRef: `sso-domain:${companyProviderId(companyId)}:${id}`,
         action: 'VERIFY',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason: 'claim_not_found' },
       });
       throw new NotFoundException('No such domain claim for this company.');
@@ -582,7 +578,6 @@ export class SsoService {
           credentialRef,
           action: 'VERIFY',
           outcome: 'MISS',
-          timestamp: new Date().toISOString(),
           context: { reason: 'record_not_published' },
         });
         throw new BadRequestException(
@@ -598,7 +593,6 @@ export class SsoService {
         credentialRef,
         action: 'VERIFY',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: 'dns_lookup_failed' },
       });
       throw new BadRequestException('DNS verification failed. Please try again in a few minutes.');
@@ -610,7 +604,6 @@ export class SsoService {
         credentialRef,
         action: 'VERIFY',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason: 'value_mismatch' },
       });
       throw new BadRequestException(
@@ -649,7 +642,6 @@ export class SsoService {
         credentialRef,
         action: 'VERIFY',
         outcome: err instanceof ConflictException ? 'MISS' : 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: err instanceof ConflictException ? 'domain_claimed_elsewhere' : 'write_failed' },
       });
       throw err;
@@ -660,7 +652,6 @@ export class SsoService {
       credentialRef,
       action: 'VERIFY',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
     });
 
     return toDomainStatus({ ...claim, verifiedAt: new Date() });

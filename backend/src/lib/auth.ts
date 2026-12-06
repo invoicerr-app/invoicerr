@@ -1,6 +1,6 @@
 import 'dotenv/config';
 
-import { GenericOAuthConfig, customSession, genericOAuth } from 'better-auth/plugins';
+import { GenericOAuthConfig, customSession, genericOAuth, twoFactor } from 'better-auth/plugins';
 
 import { PrismaClient } from '../../prisma/generated/prisma/client.js';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -8,7 +8,7 @@ import { APIError, betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { DEMO_MODE_BLOCKED_CODE, demoModeBlockedMessage } from '../modules/demo/demo-blocked';
 import { DEMO_ACCOUNT_PASSWORD, isDemoModeEnabled } from '../modules/demo/demo-flag';
-import { demoBlockedAuthActionLabel, isDemoBlockedAuthPath } from './demo-auth-paths';
+import { demoBlockedAuthActionLabel } from './demo-auth-paths';
 import { InvitationLookupResult, decideRegistration, registrationDenialMessage } from './registration-policy';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
 import {
@@ -33,6 +33,8 @@ import {
 import { recordLegalAcceptance } from '../legal/legal-acceptance';
 import { REQUIRED_ACCEPTANCE_SLUGS } from '../legal/legal-documents';
 import { isBillingEnabled } from '../modules/billing/billing-flag';
+import { companyHoldsFounderGrid } from '../modules/billing/founder-grid';
+import { buildStripePlugin } from '../modules/billing/stripe-plugin';
 import {
   SoleOwnerError,
   assertNotSoleOwner,
@@ -40,8 +42,7 @@ import {
   sendChangeEmailMail,
 } from '../modules/auth-extended/account-lifecycle';
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '../modules/billing/seat-sync';
-import { syncCompanyMemberOnMembershipChange } from '../modules/billing/member-sync';
-import { syncPolarMemberEmailForUser } from '../modules/billing/member-email-sync';
+import { consumeInvitationInTx } from '../modules/invitations/consume-invitation';
 import { MailService } from '../mail/mail.service';
 import { servedOverHttps } from './app-url-scheme';
 import { deleteOrphanedUserAfterSeatRefusal, isNoFreeSeatRefusal } from './seat-refusal-cleanup';
@@ -49,10 +50,14 @@ import { createPendingSignupStore, createRedisClientForPendingSignups } from './
 import { redactLogText } from '../logger/redaction';
 import { betterAuthLoggerOptions } from './better-auth-logger';
 import { CLIENT_IP_HEADER } from './client-ip-header';
-import { devOnlyOrigins } from './dev-origins';
+import { effectiveAuthSecret } from './auth-secret';
+import { allowedBrowserOrigins } from './dev-origins';
 import { normalizeSignupLocale } from '../modules/auth-extended/signup-locale';
 import { sessionCache } from './session-cache';
+import { TWO_FACTOR_OPTIONS } from './two-factor-options';
+import { MIN_PASSWORD_LENGTH } from './password-policy';
 import { appOrigin } from '@/utils/app-origin';
+import { guessCountryCode } from '@/utils/country-name-to-iso';
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
 
@@ -154,38 +159,13 @@ const markInvitationAsUsed = async (email: string, userId: string) => {
       // stack trace the moment this throws.
       if (!invitation) throw new Error('Pending invitation code not found');
 
-      // Marking the code used and attaching the new user to the company/role it was issued for happen
-      // in the SAME transaction as the seat reservation — a `NoFreeSeatError` (thrown before either
-      // write runs, see `withSeatReservation`'s own header) rolls the invitation's own `usedAt` back
-      // too, so a refused code stays valid to retry once a seat frees up rather than being burned for
-      // nothing. Upsert (not a plain create): re-using an invitation link for a user who somehow
-      // already belongs to that company stays the harmless no-op it always was (no capacity check, no
-      // desk reassignment either — see that same header).
-      //
-      // `updateMany` guarded on `usedAt: null`, never a plain `update` — the earlier `findUnique`
-      // above already read `usedAt: null`, but that read is OUTSIDE this transaction, so two concurrent
-      // sign-ups for the same still-unused code (or a concurrent `useInvitation` accepting the same
-      // link) would otherwise both pass the check and both write, minting two `UserCompany` rows for
-      // one nominative invitation. `withSeatReservation`'s own row lock only serializes concurrent
-      // reservations for the SAME company when billing is enabled (see that function's own header) —
-      // self-hosted mode runs with no lock at all, so the guarded `WHERE usedAt IS NULL` here is what
-      // actually makes consumption atomic in every mode, not merely a belt-and-suspenders check.
+      // Consumption, its seat-reservation rollback and its concurrency guard are
+      // `consumeInvitationInTx`'s (see its header), shared with `InvitationsService.useInvitation`.
       await withSeatReservation(invitation.companyId, userId, async (tx) => {
-        const { count } = await tx.invitationCode.updateMany({
-          where: { id: invitation.id, usedAt: null },
-          data: { usedAt: new Date(), usedById: userId },
-        });
-        if (count === 0) {
+        if (!(await consumeInvitationInTx(tx, invitation, userId))) {
           throw new Error('Pending invitation code has already been used');
         }
-        return tx.userCompany.upsert({
-          where: { userId_companyId: { userId, companyId: invitation.companyId } },
-          create: { userId, companyId: invitation.companyId, role: invitation.role },
-          update: {},
-        });
       });
-      // The invitation can carry OWNER/ADMIN — see `member-sync.ts`'s own header.
-      await syncCompanyMemberOnMembershipChange(invitation.companyId, userId);
     } catch (error) {
       await pendingSignupStore.deletePendingInvitationCode(email);
       if (error instanceof NoFreeSeatError) {
@@ -246,8 +226,6 @@ const attachSsoProvisionedMembership = async (companyId: string, userId: string)
     }
     throw error;
   }
-  // `SSO_PROVISIONED_ROLE` can be OWNER/ADMIN — see `member-sync.ts`'s own header.
-  await syncCompanyMemberOnMembershipChange(companyId, userId);
 };
 
 const userHookFunction = async (user, context) => {
@@ -367,15 +345,52 @@ const userAfterCreateHook = async (user, context) => {
 const SESSION_REFRESH_FIELDS = new Set(['expiresAt', 'updatedAt']);
 const sessionUpdatesToInvalidate = new WeakSet<object>();
 
+const stripePlugin = buildStripePlugin({
+  findCompanyRole: async (userId, companyId) => {
+    const membership = await prisma.userCompany.findUnique({
+      where: { userId_companyId: { userId, companyId } },
+      select: { role: true },
+    });
+    return membership?.role ?? null;
+  },
+  companyHoldsFounderGrid,
+  findCompanyCustomerDetails: (companyId) =>
+    prisma.company.findUnique({ where: { id: companyId }, select: { name: true, email: true } }),
+  findCompanyTaxProfile: async (companyId) => {
+    const company = await prisma.company.findUnique({
+      where: { id: companyId },
+      select: {
+        address: true,
+        addressLine2: true,
+        postalCode: true,
+        city: true,
+        state: true,
+        country: true,
+        countryCode: true,
+        partyIdentifiers: { where: { scheme: 'VAT' }, select: { value: true, validationStatus: true } },
+      },
+    });
+    if (!company) return null;
+    const vat = company.partyIdentifiers[0];
+    return {
+      address: {
+        line1: company.address,
+        line2: company.addressLine2,
+        postalCode: company.postalCode,
+        city: company.city,
+        state: company.state,
+        countryCode: company.countryCode ?? guessCountryCode(company.country) ?? null,
+      },
+      vat: vat ? { value: vat.value, validationStatus: vat.validationStatus } : null,
+    };
+  },
+});
+
 export const auth = betterAuth({
   baseURL: appOrigin(),
   // Fall back to JWT_SECRET so existing deployments that only set it keep working
-  secret: process.env.BETTER_AUTH_SECRET || process.env.JWT_SECRET,
-  trustedOrigins: [
-    ...devOnlyOrigins(),
-    process.env.APP_URL,
-    ...(process.env.CORS_ORIGINS?.split(',').map((o) => o.trim()) || []),
-  ].filter((origin): origin is string => typeof origin === 'string'),
+  secret: effectiveAuthSecret(),
+  trustedOrigins: allowedBrowserOrigins(),
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
@@ -422,7 +437,8 @@ export const auth = betterAuth({
     // Lowered ONLY under `DEMO_MODE`, never on an ordinary instance: sign-up is closed outright in
     // demo mode (`lib/registration-policy.ts`), so this weaker minimum is never reachable by anyone
     // choosing their own password; it only ever governs the one fixed, publicly-shown demo account.
-    ...(isDemoModeEnabled() ? { minPasswordLength: DEMO_ACCOUNT_PASSWORD.length } : {}),
+    // Outside demo mode, `MIN_PASSWORD_LENGTH` states that same default (8) explicitly.
+    minPasswordLength: isDemoModeEnabled() ? DEMO_ACCOUNT_PASSWORD.length : MIN_PASSWORD_LENGTH,
   },
   // Powers `user.changeEmail` below. Despite the name, this is NOT a signup feature here: `sendOnSignUp`
   // and `sendOnSignIn` are both left unset (default off, and `requireEmailVerification` is never set
@@ -524,14 +540,7 @@ export const auth = betterAuth({
       },
       afterDelete: async (user) => {
         const memberships = await pendingSignupStore.takePendingMembershipsForDeletedUser(user.id);
-        await cleanupAfterUserDelete(memberships, {
-          id: user.id,
-          email: user.email,
-          // better-auth's own `user` object (its core shape, not our Prisma model) only carries a
-          // single `name` field here, not `firstname`/`lastname` — good enough for a Polar member's
-          // display name, which is all this is used for.
-          name: user.name || null,
-        });
+        await cleanupAfterUserDelete(memberships);
       },
     },
   },
@@ -553,20 +562,9 @@ export const auth = betterAuth({
         before: userHookFunction,
         after: userAfterCreateHook,
       },
-      // Fires after ANY user row update, including the one `updateUser` performs once a
-      // `changeEmail` confirmation link is actually opened (better-auth's own internal-adapter path,
-      // not the moment the link is merely SENT — `account-lifecycle.ts#sendChangeEmailMail`'s own
-      // header is that earlier step). `syncPolarMemberEmailForUser` itself is a cheap no-op for the
-      // overwhelming majority of these calls (billing disabled, or this user holds no OWNER/ADMIN
-      // membership anywhere) — see that module's own header for why running it unconditionally here,
-      // rather than trying to detect "was this SPECIFICALLY an email change" from this hook's own
-      // arguments (which carry no reliable before/after diff), is the pragmatic choice: a
-      // no-op-if-unchanged push to Polar costs nothing extra, and never firing is the one failure
-      // mode this hook must avoid.
       update: {
         after: async (user) => {
           await sessionCache.invalidateUsers([user.id]);
-          await syncPolarMemberEmailForUser(user.id, user.email, user.name || null);
         },
       },
       delete: {
@@ -605,14 +603,17 @@ export const auth = betterAuth({
    * path with no `/api/auth` prefix (confirmed against the installed better-auth 1.7.4 route source,
    * `node_modules/better-auth/dist/api/routes/update-user.mjs` registers `changeEmail`/
    * `changePassword` at exactly these two paths). Every OTHER better-auth route this instance exposes
-   * (sign-in, get-session, social callbacks…) falls through this matcher untouched.
+   * (sign-in, get-session, social callbacks…) falls through this matcher untouched. The two-factor
+   * setup routes are refused the same way (`demo-auth-paths.ts`): the demo account is shared.
    */
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (!isDemoModeEnabled() || !isDemoBlockedAuthPath(ctx.path)) return;
+      if (!isDemoModeEnabled()) return;
+      const blockedAction = demoBlockedAuthActionLabel(ctx.path);
+      if (!blockedAction) return;
 
       throw new APIError('FORBIDDEN', {
-        message: demoModeBlockedMessage(demoBlockedAuthActionLabel(ctx.path)),
+        message: demoModeBlockedMessage(blockedAction),
         code: DEMO_MODE_BLOCKED_CODE,
       });
     }),
@@ -622,16 +623,12 @@ export const auth = betterAuth({
     // registered — but it is now expressed ONCE, as the same fact the frontend reads, instead of
     // being re-derived here and again from `OIDC_NAME` in the browser.
     ...(envOidcProvider.registered ? [genericOAuth({ config: createOidcConfig() })] : []),
-    // Hosted billing (product decision 2026-09-15, moved to per-COMPANY Polar customers 2026-09-16 —
-    // option A) no longer mounts anything HERE at all: `@polar-sh/better-auth`'s own `checkout()`/
-    // `portal()` hard-code `externalCustomerId: session.user.id` with no way to override it, which is
-    // exactly wrong for a product that bills per company, not per user — see
-    // `modules/billing/checkout-session.ts`/`portal-session.ts`'s own headers. Both now live as plain
-    // Nest routes instead (`BillingController`'s `POST /billing/checkout`/`/billing/portal`), gated by
-    // `@ActiveCompany()` + `@BillingGateExempt()` the ordinary way, not by better-auth's own
-    // middleware. Boot-time credential validation (`assertPolarEnvConfiguredForBoot`, `main.ts`)
-    // still runs unconditionally — it gates `POLAR_ACCESS_TOKEN` etc. for those routes' own
-    // `getPolarClient()`, not for anything constructed at this module's load time any more.
+    ...(stripePlugin ? [stripePlugin] : []),
+    // Authenticator-app (TOTP) second factor with backup codes, for password accounts. After a
+    // correct password, `/sign-in/email` answers `twoFactorRedirect` instead of a session, and the
+    // session only exists once `/two-factor/verify-totp` or `/two-factor/verify-backup-code` passes.
+    // Single sign-on accounts keep their identity provider's own second factor.
+    twoFactor(TWO_FACTOR_OPTIONS),
     // Enriches every session with the caller's company memberships and
     // resolves which one is active, so `AuthGuard` can thread a
     // companyId/role through every request without an extra query.

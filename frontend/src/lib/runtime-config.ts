@@ -8,11 +8,35 @@
  * `use-backend-health`.
  */
 
+type RuntimeConfigWindow = Window & { __APP_CONFIG__?: Record<string, string | undefined> }
+
+/** Fetches /config.json into `window.__APP_CONFIG__`; called once by `main.tsx` before the first render.
+ *  Never throws: a missing or unreadable file leaves an empty config, so every read falls back to
+ *  `import.meta.env`. */
+export async function loadRuntimeConfig(): Promise<void> {
+  try {
+    const res = await fetch("/config.json", { cache: "no-store" })
+    if (res.ok) {
+      ;(window as RuntimeConfigWindow).__APP_CONFIG__ = await res.json()
+      return
+    }
+  } catch (e) {
+    // ignore, fallback to empty config
+  }
+  ;(window as RuntimeConfigWindow).__APP_CONFIG__ = {}
+}
+
 /** Runtime value first, build-time `import.meta.env` second (which is what `npm run dev` relies on). */
 export function getEnvVariable(key: string): string | undefined {
-  const runtime = (window as unknown as { __APP_CONFIG__?: Record<string, string | undefined> })
-    .__APP_CONFIG__
+  const runtime = (window as RuntimeConfigWindow).__APP_CONFIG__
   return runtime?.[key] || (import.meta.env as unknown as Record<string, string | undefined>)[key]
+}
+
+/** The backend origin for the few raw `fetch` calls made before a session exists (sign-in's SSO lookup,
+ *  the health ping), read at runtime; "" means same origin. Not `use-fetch.ts#apiUrl`, which reads the
+ *  build-time value on purpose. */
+export function runtimeBackendUrl(): string {
+  return getEnvVariable("VITE_BACKEND_URL") || ""
 }
 
 /**
@@ -39,8 +63,7 @@ export function envOidcProviderId(): string | undefined {
  * convenience, never the control.
  */
 export function isOidcOnly(): boolean {
-  const raw = (getEnvVariable("VITE_OIDC_ONLY") ?? "").trim().toLowerCase()
-  return raw === "1" || raw === "true"
+  return envFlag("VITE_OIDC_ONLY")
 }
 
 /**
@@ -54,6 +77,12 @@ export function isOidcOnly(): boolean {
  * this function to mirror; see `components/beta-banner.tsx` for what it turns on.
  */
 export function isBetaBannerEnabled(): boolean {
-  const raw = (getEnvVariable("VITE_ENABLE_BETA_BANNER") ?? "").trim().toLowerCase()
+  return envFlag("VITE_ENABLE_BETA_BANNER")
+}
+
+/** An instance-level on/off switch: "1" or "true", case-insensitive, surrounding whitespace tolerated.
+ *  The browser twin of `backend/src/utils/read-bool-env.ts#isEnvFlagOn`. */
+function envFlag(key: string): boolean {
+  const raw = (getEnvVariable(key) ?? "").trim().toLowerCase()
   return raw === "1" || raw === "true"
 }

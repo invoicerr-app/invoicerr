@@ -1,5 +1,5 @@
 /**
- * Real cryptographic signing providers for XAdES, CAdES, PAdES, and the none pass-through — reprised
+ * Real cryptographic signing providers for XAdES, CAdES and PAdES - reprised
  * from the reference (`avant-refonte-documents`, `compliance/providers/signing/providers.ts`) almost
  * verbatim: xadesjs, node-forge, @signpdf, pkijs are ALL already dependencies (see backend/package.json
  * — no new dependency was added), and the crypto itself (RSA import, XML/PKCS#7/PDF signing,
@@ -28,7 +28,8 @@
  * try/catch-and-warn swallowed that case identically to "no cert configured", which is no longer
  * acceptable for the ONE algorithm actually wired to a live flow (`sign-instance-pdf.ts`).
  * XAdES and CAdES keep the reference's graceful-swallow contract verbatim — neither is wired to any flow
- * today (see registry.ts's own header), so only PAdES's real-world behavior matters end-to-end.
+ * today (only `sign-instance-pdf.ts` signs, with PAdES), so only PAdES's real-world behavior matters
+ * end-to-end.
  */
 import * as forge from 'node-forge';
 import { Application as XmldsigApp, Parse as XmlParse } from 'xmldsigjs';
@@ -80,7 +81,7 @@ let _engineInitialised = false;
  *  signing did, briefly, for Spain's now-deleted FACe channel — see
  *  `documentation/docs/developer-guide/live-testing.md`) can reuse the SAME one-time setup rather
  *  than a second, drifting copy. */
-export function ensureXmlCryptoEngine(): void {
+function ensureXmlCryptoEngine(): void {
   if (_engineInitialised) return;
 
   const xmlDomDeps = { DOMParser, XMLSerializer } as Parameters<typeof setNodeDependencies>[0];
@@ -106,17 +107,14 @@ export function ensureXmlCryptoEngine(): void {
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-// RSA PKCS#1 v1.5 with SHA-256 — covers the majority of PKI certs in use. Exported so any other
-// DOM-based XML signing this codebase adds later can reuse the SAME algorithm choice rather than a
-// fresh decision made twice (WS-Security SOAP-envelope signing did, briefly, for Spain's now-deleted
-// FACe channel — see `documentation/docs/developer-guide/live-testing.md`).
-export const RSA_ALGO: RsaHashedImportParams = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+// RSA PKCS#1 v1.5 with SHA-256 - covers the majority of PKI certs in use. Any other DOM-based XML
+// signing this codebase adds later should reuse the SAME algorithm choice rather than a fresh decision
+// made twice (WS-Security SOAP-envelope signing did, briefly, for Spain's now-deleted FACe channel -
+// see `documentation/docs/developer-guide/live-testing.md`).
+const RSA_ALGO: RsaHashedImportParams = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
 
-/**
- * Import a PKCS#8 PEM private key as a WebCrypto CryptoKey (RSASSA-PKCS1-v1_5/SHA-256).
- * Exported so any other DOM-based XML signing added later can reuse it — see `RSA_ALGO`'s own header.
- */
-export async function importPrivateKeyPem(pem: string): Promise<CryptoKey> {
+/** Import a PKCS#8 PEM private key as a WebCrypto CryptoKey (RSASSA-PKCS1-v1_5/SHA-256). */
+async function importPrivateKeyPem(pem: string): Promise<CryptoKey> {
   const pemBody = pem.replace(/-----BEGIN[^-]*-----|-----END[^-]*-----|\r?\n/g, '');
   const der = Buffer.from(pemBody, 'base64');
   return crypto.subtle.importKey('pkcs8', der, RSA_ALGO, false, ['sign']);
@@ -124,11 +122,9 @@ export async function importPrivateKeyPem(pem: string): Promise<CryptoKey> {
 
 /**
  * Extract the SubjectPublicKeyInfo (SPKI) bytes from a DER-encoded X.509 certificate
- * using node-forge, then import as a WebCrypto CryptoKey. Exported for the same reason as
- * `importPrivateKeyPem` above — a future consumer needing to re-verify a signature against a
- * certificate embedded in its own payload, rather than one handed to it out of band.
+ * using node-forge, then import as a WebCrypto CryptoKey.
  */
-export async function importPublicKeyFromCertDer(certDer: Buffer): Promise<CryptoKey> {
+async function importPublicKeyFromCertDer(certDer: Buffer): Promise<CryptoKey> {
   const certAsn1 = forge.asn1.fromDer(forge.util.binary.raw.encode(new Uint8Array(certDer)));
   const forgeCert = forge.pki.certificateFromAsn1(certAsn1);
   const spkiAsn1 = forge.pki.publicKeyToAsn1(forgeCert.publicKey as forge.pki.rsa.PublicKey);
@@ -141,7 +137,7 @@ export async function importPublicKeyFromCertDer(certDer: Buffer): Promise<Crypt
 // ---------------------------------------------------------------------------
 
 /** XAdES namespace URI (ETSI EN 319 132 / TS 101 903 v1.3.2) */
-const XADES_NS = 'http://uri.etsi.org/01903/v1.3.2#';
+const XADES_NS = 'http://uri.etsi.org/01903/v1.3.2#'; // NOSONAR - XML namespace identifier fixed by the published schema, never fetched
 /** CAdES id-aa-signatureTimeStampToken OID (RFC 5652 / ETSI EN 319 122) */
 const CADES_TIMESTAMP_OID = '1.2.840.113549.1.9.16.2.14';
 
@@ -259,7 +255,7 @@ async function applyTimestampCades(p7mDer: Buffer, tsa: TsaPort): Promise<Buffer
 
 // ---------------------------------------------------------------------------
 // XAdES provider — enveloped XAdES-BES over XML documents. NOT wired to any flow today (no channel
-// in this product needs it — see registry.ts's own header); reprised, tested, registered so the
+// in this product needs it: only `sign-instance-pdf.ts` signs, with PAdES); reprised and tested so the
 // capability exists the day one does.
 // ---------------------------------------------------------------------------
 
@@ -332,8 +328,8 @@ export class XadesSigningProvider implements SigningProvider {
 }
 
 // ---------------------------------------------------------------------------
-// CAdES provider — CAdES-BES PKCS#7 (.p7m) enveloping signature. NOT wired to any flow today — see
-// registry.ts's own header (SdI accepts CAdES but that channel is not accredited).
+// CAdES provider — CAdES-BES PKCS#7 (.p7m) enveloping signature. NOT wired to any flow today: only
+// `sign-instance-pdf.ts` signs, with PAdES (SdI accepts CAdES but that channel is not accredited).
 // ---------------------------------------------------------------------------
 
 export class CadesSigningProvider implements SigningProvider {
@@ -517,18 +513,5 @@ export class PadesSigningProvider implements SigningProvider {
     });
     const signPdf = new SignPdf();
     return signPdf.sign(pdfWithPlaceholder, signer);
-  }
-}
-
-// ---------------------------------------------------------------------------
-// None / pass-through provider
-// ---------------------------------------------------------------------------
-
-/** No-op signer for a company with no signing capability configured (still a first-class provider —
- *  `registry.ts#SigningProviderRegistry.get` falls back to this for any unknown algo). */
-export class NoSigningProvider implements SigningProvider {
-  readonly algo: SignAlgo = 'none';
-  async sign(artifact: SigningArtifact): Promise<SignedArtifact> {
-    return { ...artifact };
   }
 }

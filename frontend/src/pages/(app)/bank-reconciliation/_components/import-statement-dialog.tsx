@@ -10,14 +10,16 @@ import { z } from "zod"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import CurrencySelect from "@/components/currency-select"
-import { formatMinor, toMinor } from "@/components/documents/totals-calculator"
+import { formatMinor, toMinor } from "@/lib/money"
 import { EmptyState } from "@/components/ui/empty-state"
 import { FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { type SteppedDialogStep, SteppedDialog } from "@/components/ui/stepped-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { detectDelimiter } from "@/lib/csv-parse"
+import { fileToBase64 } from "@/lib/file-to-base64"
 import { cn } from "@/lib/utils"
-import { ApiError } from "@/hooks/use-api-query"
+import { apiErrorMessage } from "@/hooks/use-api-query"
 import { useCompany, useImportBankStatement } from "@/hooks/queries"
 import type {
   CsvDateFormat,
@@ -25,32 +27,13 @@ import type {
   ImportBankStatementResult,
 } from "@/types/bank-reconciliation"
 
-/** Same technique `received-invoice-upload-button.tsx`/`signing-certificates.settings.tsx` already use
- *  for their own binary uploads — no shared util exists for this yet, so this is the third, identical
- *  copy rather than inventing a new shared helper for a one-liner. */
-async function fileToBase64(file: File): Promise<string> {
-  const arrayBuffer = await file.arrayBuffer()
-  let binary = ""
-  const bytes = new Uint8Array(arrayBuffer)
-  for (const byte of bytes) binary += String.fromCharCode(byte)
-  return btoa(binary)
-}
-
 /** Client-side mirror of the backend's own `detectCsvDelimiter`/header split/row split
  *  (`parse-csv.ts`) — used ONLY to drive this dialog's own screens (the mapping form's dropdowns, the
  *  "first rows" preview, and the full "lines to import" table); the backend re-parses the full file
  *  authoritatively once submitted, so a mismatch here costs nothing beyond a confusing preview, never
- *  a wrong import. */
-function detectCsvDelimiter(headerLine: string): "," | ";" {
-  const commas = (headerLine.match(/,/g) ?? []).length
-  const semicolons = (headerLine.match(/;/g) ?? []).length
-  return semicolons > commas ? ";" : ","
-}
-
+ *  a wrong import. The delimiter rule itself is `lib/csv-parse.ts#detectDelimiter`. */
 function splitHeaderRow(line: string): string[] {
-  const commas = (line.match(/,/g) ?? []).length
-  const semicolons = (line.match(/;/g) ?? []).length
-  const delimiter = semicolons > commas ? ";" : ","
+  const delimiter = detectDelimiter(line)
   return line.split(delimiter).map((header) => header.trim().replace(/^"|"$/g, ""))
 }
 
@@ -207,7 +190,7 @@ function buildCsvPreview(
 ): PreviewResult {
   const rawLines = text.split(/\r\n|\r|\n/).filter((line) => line.length > 0)
   if (rawLines.length === 0) return EMPTY_PREVIEW
-  const delimiter = detectCsvDelimiter(rawLines[0])
+  const delimiter = detectDelimiter(rawLines[0])
   const headers = splitHeaderRow(rawLines[0])
   const requiredColumns = [mapping.dateColumn, mapping.amountColumn, mapping.labelColumn]
   if (!requiredColumns.every((column) => headers.includes(column))) return EMPTY_PREVIEW
@@ -263,8 +246,9 @@ function buildOfxPreview(text: string, currency: string): PreviewResult {
   return { lines, errorCount, totalMinor: lines.reduce((sum, line) => sum + (line.amountMinor ?? 0), 0) }
 }
 
-const DATE_FORMATS = ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"] as const
-const DECIMAL_SEPARATORS = [".", ","] as const
+// Tied to the shared types: a value the backend does not accept fails the typecheck here.
+const DATE_FORMATS = ["YYYY-MM-DD", "DD/MM/YYYY", "MM/DD/YYYY"] as const satisfies readonly CsvDateFormat[]
+const DECIMAL_SEPARATORS = [".", ","] as const satisfies readonly CsvDecimalSeparator[]
 const NO_REFERENCE_COLUMN = "__none__"
 
 interface ImportFormValues {
@@ -464,7 +448,7 @@ function ColumnsStep({ headers, parsedText }: { headers: string[]; parsedText: s
   const { t } = useTranslation()
   const { control } = useFormContext<ImportFormValues>()
 
-  const delimiter = useMemo(() => detectCsvDelimiter(parsedText.split(/\r\n|\r|\n/)[0] ?? ""), [parsedText])
+  const delimiter = useMemo(() => detectDelimiter(parsedText.split(/\r\n|\r|\n/)[0] ?? ""), [parsedText])
   const previewRows = useMemo(
     () => csvDataRows(parsedText, delimiter, headers).slice(0, 3),
     [parsedText, delimiter, headers],
@@ -946,7 +930,7 @@ export function ImportStatementDialog({ onImported }: ImportStatementDialogProps
       form.reset(values)
       onImported(response.statement.id)
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : t("bankReconciliation.import.error"))
+      toast.error(apiErrorMessage(error, t("bankReconciliation.import.error")))
     }
   }
 

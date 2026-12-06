@@ -133,6 +133,13 @@ const NO_SCOPE_IS_CORRECT: Record<string, string> = {
   'AuthExtendedController#updatePreferences':
     "Writes one field on the caller's own user row — the language they read the app in. Per-user, " +
     'not per-company, and it touches no company data.',
+  'ErrorTrackingConsentController#get':
+    "Reads the CALLER's own browser error-reporting decision - a row about the person, not the " +
+    'company (`error_tracking_consent.userId`). No company resource to name a scope for.',
+  'ErrorTrackingConsentController#decide':
+    "Appends the CALLER's own grant, refusal or withdrawal of browser error reporting - a row about " +
+    'the person, not the company. Like LegalController#accept it must stay reachable for a member ' +
+    'with no seat or a pending legal re-acceptance, so that consent can always be refused or withdrawn.',
 
   // --- The scope mechanism's own entry point.
   'McpController#handleMcp':
@@ -310,6 +317,10 @@ describe('every registered HTTP route carries an explicit authorization decision
   const flagsBefore = {
     billing: process.env.WARNING__ENABLE_BILLING_FOR_USERS__WARNING,
     backup: process.env.BACKUP_S3_BUCKET,
+    stripeKey: process.env.STRIPE_SECRET_KEY,
+    stripeWebhook: process.env.STRIPE_WEBHOOK_SECRET,
+    priceMonthly: process.env.STRIPE_PRICE_STANDARD_MONTHLY,
+    priceYearly: process.env.STRIPE_PRICE_STANDARD_YEARLY,
   };
 
   beforeAll(async () => {
@@ -318,6 +329,16 @@ describe('every registered HTTP route carries an explicit authorization decision
     // check a narrower application than a hosted deployment actually serves.
     process.env.WARNING__ENABLE_BILLING_FOR_USERS__WARNING = '1';
     process.env.BACKUP_S3_BUCKET = process.env.BACKUP_S3_BUCKET || 'route-authorization-spec';
+    // Billing on means `lib/auth.ts` builds the Stripe plugin, which refuses to boot without a
+    // test-mode key, a webhook secret (`stripe-env.ts`) and the standard price catalog
+    // (`stripe-price-catalog.ts`). Throwaway strings, never a real secret: `preview: true`
+    // instantiates nothing, so no Stripe call is ever made with them.
+    process.env.STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || 'sk_test_route_authorization_spec';
+    process.env.STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || 'whsec_route_authorization_spec';
+    process.env.STRIPE_PRICE_STANDARD_MONTHLY =
+      process.env.STRIPE_PRICE_STANDARD_MONTHLY || 'price_route_authorization_monthly';
+    process.env.STRIPE_PRICE_STANDARD_YEARLY =
+      process.env.STRIPE_PRICE_STANDARD_YEARLY || 'price_route_authorization_yearly';
 
     const { AppModule } = await import('@/app.module');
     app = await NestFactory.createApplicationContext(AppModule, {
@@ -336,6 +357,10 @@ describe('every registered HTTP route carries an explicit authorization decision
     await app?.close();
     restoreFlag('WARNING__ENABLE_BILLING_FOR_USERS__WARNING', flagsBefore.billing);
     restoreFlag('BACKUP_S3_BUCKET', flagsBefore.backup);
+    restoreFlag('STRIPE_SECRET_KEY', flagsBefore.stripeKey);
+    restoreFlag('STRIPE_WEBHOOK_SECRET', flagsBefore.stripeWebhook);
+    restoreFlag('STRIPE_PRICE_STANDARD_MONTHLY', flagsBefore.priceMonthly);
+    restoreFlag('STRIPE_PRICE_STANDARD_YEARLY', flagsBefore.priceYearly);
   });
 
   it('discovers the whole controller surface', () => {

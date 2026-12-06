@@ -8,13 +8,10 @@ import {
 } from '@nestjs/common';
 
 import { CompanyRole } from '../../../prisma/generated/prisma/client';
-import { CompanyService } from '@/modules/company/company.service';
-import { EditCompanyDto } from '@/modules/company/dto/company.dto';
-import { syncCompanyMemberOnMembershipChange } from '@/modules/billing/member-sync';
 import {
   BillingExportService,
-  ExportZipTimedOutError,
-  ExportZipTooLargeError,
+  exportZipAttachment,
+  isExportZipBoundError,
 } from '@/modules/billing/export-zip.service';
 import { MailService } from '@/mail/mail.service';
 import { logger } from '@/logger/logger.service';
@@ -52,14 +49,9 @@ export const LAST_OWNER_CANNOT_LEAVE_CODE = 'LAST_OWNER_CANNOT_LEAVE';
 @Injectable()
 export class CompaniesService {
   constructor(
-    private readonly companyService: CompanyService,
     private readonly exportService: BillingExportService,
     private readonly mailService: MailService,
   ) {}
-
-  async createCompany(userId: string, dto: EditCompanyDto) {
-    return this.companyService.createCompany(userId, dto);
-  }
 
   async switchActiveCompany(userId: string, sessionId: string, companyId: string) {
     const membership = await prisma.userCompany.findUnique({
@@ -114,10 +106,6 @@ export class CompaniesService {
       data: { role },
     });
     await sessionCache.invalidateUsers([targetUserId]);
-    // Seat COUNT is unaffected (the person was already counted) but Polar member ACCESS may need to
-    // gain or lose them — see `billing/member-sync.ts`'s own header (a no-op entirely when billing is
-    // disabled, never throws).
-    await syncCompanyMemberOnMembershipChange(companyId, targetUserId);
 
     logger.info('Member role changed', { category: 'companies', details: { companyId, targetUserId, role } });
 
@@ -147,9 +135,6 @@ export class CompaniesService {
     await sessionCache.invalidateUsers([targetUserId]);
     // One fewer seat, freed automatically — the row (and whatever desk it held) is just gone, nothing
     // left to sync explicitly (see `billing/seat-sync.ts`'s own header).
-    // The removed row is already gone by this point, so this reads as "no membership" and removes
-    // any Polar member for them — see `billing/member-sync.ts`'s own header.
-    await syncCompanyMemberOnMembershipChange(companyId, targetUserId);
 
     logger.info('Member removed', { category: 'companies', details: { companyId, targetUserId } });
 
@@ -175,9 +160,8 @@ export class CompaniesService {
       where: { userId_companyId: { userId, companyId } },
     });
     await sessionCache.invalidateUsers([userId]);
-    // Same free-seat / Polar-member cleanup as `removeMember` above — the row is gone either way,
-    // regardless of who initiated its removal.
-    await syncCompanyMemberOnMembershipChange(companyId, userId);
+    // The seat frees itself, same as `removeMember` above: the row is gone either way, regardless
+    // of who initiated its removal.
 
     // No `activeCompanyId` write: `customSession` falls back to another membership on the next load.
     logger.info('Member left company', { category: 'companies', details: { companyId, userId } });
@@ -209,7 +193,7 @@ export class CompaniesService {
     try {
       zip = await this.exportService.buildCompanyZip(companyId);
     } catch (error) {
-      if (error instanceof ExportZipTooLargeError || error instanceof ExportZipTimedOutError) {
+      if (isExportZipBoundError(error)) {
         logger.error('Self-service export refused — exceeded its size/time bound', {
           category: 'companies',
           details: { companyId, error: error.message },
@@ -237,7 +221,7 @@ export class CompaniesService {
         text:
           'Attached is a full export of everything your company holds on Invoicerr, as you just ' +
           'requested.',
-        attachments: [{ filename: 'invoicerr-export.zip', content: zip, contentType: 'application/zip' }],
+        attachments: [exportZipAttachment(zip)],
       });
     } catch (error) {
       if (error instanceof HttpException) throw error; // e.g. the "no mail server configured" refusal

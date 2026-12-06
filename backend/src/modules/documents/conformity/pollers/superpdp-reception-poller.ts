@@ -15,11 +15,11 @@
  */
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 
-import { extractSuperPdpCredentials } from '../../transports/superpdp-transport';
-import { SuperPdpClient, SuperPdpInvoice } from '../../transports/superpdp/superpdp-client';
+import { SuperPdpInvoice } from '../../transports/superpdp/superpdp-client';
 import { extractReceivedInvoiceFields, ExtractionResult } from '../../received-invoices/extraction';
-import { extFor } from '../../received-invoices/storage';
-import { PDP_RECEPTION_PROVIDER_ID } from '../../transports/superpdp/superpdp-reception';
+import { extFor } from '../../received-invoices/storage-path';
+import { PDP_PROVIDER_ID } from '../../transports/provider-ids';
+import { resolveClient } from '../../transports/superpdp/superpdp-reception';
 
 export interface SuperPdpInboundFile {
   bytes: Buffer;
@@ -40,7 +40,7 @@ export interface ReceptionPoller {
    *  never a second, PDP-specific field mapper: a PDP-sourced received-invoice and a manually-uploaded
    *  one both end up going through the identical CII/UBL/Factur-X reader, so they behave identically
    *  (same warnings, same supplier-VAT extraction) from this point on. A synthetic `fileName` is built
-   *  from the platform's own `content-type` (`extFor`, `received-invoices/storage.ts`) purely so
+   *  from the platform's own `content-type` (`extFor`, `received-invoices/storage-path.ts`) purely so
    *  `extractReceivedInvoiceFields`'s own filename-sniffing branch (`.xml`/`.pdf`) has something to
    *  read — the ACTUAL bytes/mime are what decide the outcome, never the synthetic name alone.
    */
@@ -51,16 +51,6 @@ export interface SuperPdpReceptionPollerDeps {
   channelCredentials: ChannelCredentialsService;
 }
 
-async function resolveClient(
-  channelCredentials: ChannelCredentialsService,
-  companyId: string,
-): Promise<SuperPdpClient | null> {
-  const resolved = await channelCredentials.resolveActive(companyId, PDP_RECEPTION_PROVIDER_ID);
-  const credentials = resolved && extractSuperPdpCredentials(resolved);
-  if (!credentials) return null;
-  return new SuperPdpClient({ ...credentials, apiStyle: 'superpdp' });
-}
-
 export const RECEPTION_PAGE_SIZE = 100;
 // Bounds one pass; the runner resumes after the highest imported id, so a longer backlog is
 // drained over the following passes without skipping anything.
@@ -68,7 +58,7 @@ export const RECEPTION_MAX_PAGES = 10;
 
 export function buildSuperPdpReceptionPoller(deps: SuperPdpReceptionPollerDeps): ReceptionPoller {
   return {
-    providerId: PDP_RECEPTION_PROVIDER_ID,
+    providerId: PDP_PROVIDER_ID,
 
     async listInbound(companyId: string, afterId?: number): Promise<SuperPdpInvoice[]> {
       const client = await resolveClient(deps.channelCredentials, companyId);

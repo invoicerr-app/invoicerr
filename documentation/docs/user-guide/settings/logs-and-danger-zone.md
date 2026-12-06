@@ -28,9 +28,10 @@ Two consequences worth knowing. A log line that used to show a client's email ad
 redaction is a safety net, not a licence to log personal data: if a line looks useless because it is
 redacted, remove the value from the call site instead of widening the filter.
 
-There is no third-party error tracker (no Sentry, no GlitchTip) connected to this application: the
-only sinks are the `Log` table and stdout. If you add one, feed it the same filtered values, never the
-raw exception object.
+The only log sinks are the `Log` table and stdout. An optional Sentry-compatible error tracker
+(GlitchTip, Sentry) can be connected, off by default and limited to users who explicitly agreed: see
+[Error tracking](../error-tracking.md). It shares the same redaction rules and never receives the raw
+exception text.
 
 ## Danger Zone
 
@@ -55,7 +56,8 @@ client, article, project, time entry, bank statement/reconciliation, and archive
 attachment. The company itself, its settings, members, subscription, channels, and e-mail templates
 all stay. Requires the e-mail code, then typing **RESET** to confirm. Refused outright if any
 document must still be kept under its own country's archiving law — the screen shows the date that
-retention lifts.
+retention lifts. Also refused while the company has recorded payments: they can never be deleted
+(see [Payment records](../billing/payment-records.md)), so neither can their documents.
 
 ### Delete Company
 

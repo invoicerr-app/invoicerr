@@ -16,7 +16,7 @@ export interface CountryLocalizedMentionsFile {
   situations: Partial<Record<LocalizableSituation, LocalizedMentionFact>>;
 }
 
-export class InvalidLocalizedMentionError extends Error {}
+class InvalidLocalizedMentionError extends Error {}
 
 export function assertValidLocalizedMentions(file: CountryLocalizedMentionsFile, context: string): void {
   for (const [situation, fact] of Object.entries(file.situations ?? {})) {

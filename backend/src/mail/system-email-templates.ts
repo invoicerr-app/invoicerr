@@ -1,10 +1,6 @@
 import { MailTemplateType } from '../../prisma/generated/prisma/client';
 
-import {
-  buildOtpEmailParts,
-  buildSignatureRequestEmailParts,
-  DocumentEmailTemplate,
-} from '@/modules/documents/actions/email-template';
+import { DocumentEmailTemplate } from '@/modules/documents/descriptors/types';
 import {
   DEFAULT_RENDER_LANGUAGE,
   RenderLanguage,
@@ -100,9 +96,8 @@ export function buildSystemEmailDefault(
         `border-radius: 8px; margin: 20px 0;">  <strong>${t('signatureRequest.documentLabel')}</strong> ` +
         `{signatureNumber}<br>  <strong>${t('signatureRequest.signatureIdLabel')}</strong> {signatureId}</div>` +
         `<p>${t('signatureRequest.clickBelow')}</p><div style="text-align: center; margin: 30px 0;">  ` +
-        `<a href="{signatureUrl}" style="background: #007bff; color: white; padding: 12px 24px; ` +
-        `text-decoration: none; border-radius: 6px; display: inline-block;">` +
-        `${t('signatureRequest.buttonLabel')}</a></div>` +
+        ctaButtonHtml('{signatureUrl}', t('signatureRequest.buttonLabel')) +
+        '</div>' +
         `<p>${t('signatureRequest.contactHtml')}</p><p>${t('layout.signOffHtml')}</p><hr>` +
         `<p style="font-size: 12px; color: #666;">${sentFrom}</p>`,
     };
@@ -161,6 +156,39 @@ export function resolveSystemEmailTemplate(
 }
 
 /**
+ * The vocabulary of the SIGNATURE-REQUEST email (`documents/signatures/signatures.service.ts`), the
+ * same mechanism `documents/actions/email-template.ts#buildEmailTemplateParts` is for a document send,
+ * so every family's vocabulary is built by a function rather than duplicated as a literal list in the
+ * sender, in the settings read (`describeSystemEmailVocabulary` below), and in a test.
+ *
+ * `signatureUrl` carries the RAW signature token (the link the recipient must actually click: see
+ * that service's own header on why the token, never the row id, is what travels); `signatureId` is the
+ * row's own id, offered because the shipped template shows it as a human reference.
+ */
+export function buildSignatureRequestEmailParts(input: {
+  appUrl: string;
+  signatureUrl: string;
+  signatureId: string;
+  signatureNumber: string;
+}): Record<string, string> {
+  return {
+    appUrl: input.appUrl,
+    signatureUrl: input.signatureUrl,
+    signatureId: input.signatureId,
+    signatureNumber: input.signatureNumber,
+  };
+}
+
+/**
+ * The vocabulary of the VERIFICATION-CODE email: `otpCode` is the DISPLAY form ("1234-5678"), which is
+ * purely cosmetic: what gets hashed and compared is always the raw 8-digit string
+ * (`lib/otp.ts`). Nothing in this engine ever sees, or could leak, the stored hash.
+ */
+export function buildOtpEmailParts(input: { appUrl: string; otpCode: string }): Record<string, string> {
+  return { appUrl: input.appUrl, otpCode: input.otpCode };
+}
+
+/**
  * The placeholders one family offers, mapped to SAMPLE values — the same "keys for the hint, values for
  * a preview" shape `describeDocumentEmailVocabulary` returns for a document type. Built by calling the
  * family's own parts builder, so the advertised vocabulary cannot drift from what the sender actually
@@ -180,6 +208,31 @@ export function describeSystemEmailVocabulary(
     });
   }
   return buildOtpEmailParts({ appUrl, otpCode: '1234-5678' });
+}
+
+/** The sign-off and "sent from" line closing every plain-text instance/transfer email below (and
+ *  `modules/auth-extended/account-lifecycle.ts`'s change-email mail) - not the signature-request/OTP
+ *  defaults above, whose footer is shaped differently. */
+export function layoutFooterText(t: ReturnType<typeof mailT>, appUrl: string): string {
+  return `${t('layout.signOffText')}\n\n${t('layout.sentFrom').replace('{appUrl}', appUrl)}`;
+}
+
+/** HTML twin of `layoutFooterText`: the sign-off paragraph, a rule, and the small grey "sent from"
+ *  line. */
+export function layoutFooterHtml(t: ReturnType<typeof mailT>, appUrl: string): string {
+  return (
+    `<p>${t('layout.signOffHtml')}</p><hr>` +
+    `<p style="font-size: 12px; color: #666;">${t('layout.sentFrom').replace('{appUrl}', appUrl)}</p>`
+  );
+}
+
+/** The blue call-to-action link every system mail uses; each caller keeps its own wrapper around it.
+ *  `href` and `label` go in as given (a template may pass a `{placeholder}` href). */
+export function ctaButtonHtml(href: string, label: string): string {
+  return (
+    `<a href="${href}" style="background: #007bff; color: white; padding: 12px 24px; ` +
+    `text-decoration: none; border-radius: 6px; display: inline-block;">${label}</a>`
+  );
 }
 
 /**
@@ -230,15 +283,12 @@ export function buildBlockedZipWarningEmail(params: BillingWarningEmailParams): 
       `${t('layout.greeting')}\n\n` +
       `${t('billingWarning.blockedZip.introText', { count })}\n\n` +
       `${t('billingWarning.manageLine').replace('{settingsUrl}', settingsUrl)}\n\n` +
-      `${t('layout.signOffText')}\n\n` +
-      `${t('layout.sentFrom').replace('{appUrl}', appUrl)}`,
+      layoutFooterText(t, appUrl),
     html:
       `<h2>${t('billingWarning.blockedZip.heading')}</h2>` +
       `<p>${t('layout.greeting')}</p><p>${t('billingWarning.blockedZip.introHtml', { count })}</p>` +
-      `<p><a href="${settingsUrl}" style="background: #007bff; color: white; padding: 12px 24px; ` +
-      `text-decoration: none; border-radius: 6px; display: inline-block;">${t('billingWarning.ctaLabel')}</a></p>` +
-      `<p>${t('layout.signOffHtml')}</p><hr>` +
-      `<p style="font-size: 12px; color: #666;">${t('layout.sentFrom').replace('{appUrl}', appUrl)}</p>`,
+      `<p>${ctaButtonHtml(settingsUrl, t('billingWarning.ctaLabel'))}</p>` +
+      layoutFooterHtml(t, appUrl),
   };
 }
 
@@ -260,15 +310,13 @@ export function buildDeletionWarningEmail(params: BillingWarningEmailParams): {
       `${t('layout.greeting')}\n\n` +
       `${t('billingWarning.deletion.textBody', { count })}\n\n` +
       `${t('billingWarning.manageLine').replace('{settingsUrl}', settingsUrl)}\n\n` +
-      `${t('layout.signOffText')}\n\n` +
-      `${t('layout.sentFrom').replace('{appUrl}', appUrl)}`,
+      layoutFooterText(t, appUrl),
     html:
       `<h2>${t('billingWarning.deletion.heading')}</h2>` +
       `<p>${t('layout.greeting')}</p><p>${t('billingWarning.deletion.htmlBody', { count })}</p>` +
       `<p><a href="${settingsUrl}" style="background: #dc3545; color: white; padding: 12px 24px; ` +
       `text-decoration: none; border-radius: 6px; display: inline-block;">${t('billingWarning.ctaLabel')}</a></p>` +
-      `<p>${t('layout.signOffHtml')}</p><hr>` +
-      `<p style="font-size: 12px; color: #666;">${t('layout.sentFrom').replace('{appUrl}', appUrl)}</p>`,
+      layoutFooterHtml(t, appUrl),
   };
 }
 
@@ -351,8 +399,7 @@ export function buildLegalDocumentChangedEmail(params: LegalDocumentChangedEmail
   const acceptText = requiresAcceptance ? `\n${t('legalChanged.acceptNotice')}\n${acceptUrl}\n` : '';
   const acceptHtml = requiresAcceptance
     ? `<p>${t('legalChanged.acceptNotice')}</p>` +
-      `<p><a href="${acceptUrl}" style="background: #007bff; color: white; padding: 12px 24px; ` +
-      `text-decoration: none; border-radius: 6px; display: inline-block;">${t('legalChanged.acceptButton')}</a></p>`
+      `<p>${ctaButtonHtml(acceptUrl, t('legalChanged.acceptButton'))}</p>`
     : '';
 
   return {
@@ -362,15 +409,13 @@ export function buildLegalDocumentChangedEmail(params: LegalDocumentChangedEmail
       `${t('legalChanged.introText', { count })}\n\n` +
       `${listText}\n` +
       acceptText +
-      `\n${t('layout.signOffText')}\n\n` +
-      `${t('layout.sentFrom').replace('{appUrl}', appUrl)}`,
+      `\n${layoutFooterText(t, appUrl)}`,
     html:
       `<h2>${t('legalChanged.heading', { count })}</h2>` +
       `<p>${t('layout.greeting')}</p><p>${t('legalChanged.introHtml', { count })}</p>` +
       `<ul>${listHtml}</ul>` +
       acceptHtml +
-      `<p>${t('layout.signOffHtml')}</p><hr>` +
-      `<p style="font-size: 12px; color: #666;">${t('layout.sentFrom').replace('{appUrl}', appUrl)}</p>`,
+      layoutFooterHtml(t, appUrl),
   };
 }
 
@@ -436,17 +481,14 @@ export function buildOwnershipTransferRequestEmail(params: {
       `${t('ownershipTransfer.request.expiryNotice')} ${t('ownershipTransfer.request.reviewLinkIntro')}\n` +
       `${url}\n\n` +
       `${t('ownershipTransfer.request.ignoreNotice')}\n\n` +
-      `${t('layout.signOffText')}\n\n` +
-      `${t('layout.sentFrom').replace('{appUrl}', appUrl)}`,
+      layoutFooterText(t, appUrl),
     html:
       `<h2>${t('ownershipTransfer.request.heading')}</h2>` +
       `<p>${t('layout.greeting')}</p><p>${htmlIntro}</p>` +
       `<p>${t('ownershipTransfer.request.expiryNotice')}</p>` +
-      `<p><a href="${url}" style="background: #007bff; color: white; padding: 12px 24px; ` +
-      `text-decoration: none; border-radius: 6px; display: inline-block;">${t('ownershipTransfer.request.buttonLabel')}</a></p>` +
+      `<p>${ctaButtonHtml(url, t('ownershipTransfer.request.buttonLabel'))}</p>` +
       `<p>${t('ownershipTransfer.request.ignoreNotice')}</p>` +
-      `<p>${t('layout.signOffHtml')}</p><hr>` +
-      `<p style="font-size: 12px; color: #666;">${t('layout.sentFrom').replace('{appUrl}', appUrl)}</p>`,
+      layoutFooterHtml(t, appUrl),
   };
 }
 
@@ -481,16 +523,11 @@ export function buildOwnershipTransferFinalizedEmail(params: {
 
   return {
     subject,
-    text:
-      `${t('layout.greeting')}\n\n` +
-      `${bodyLineText}\n\n` +
-      `${t('layout.signOffText')}\n\n` +
-      `${t('layout.sentFrom').replace('{appUrl}', appUrl)}`,
+    text: `${t('layout.greeting')}\n\n` + `${bodyLineText}\n\n` + layoutFooterText(t, appUrl),
     html:
       `<h2>${t('ownershipTransfer.finalized.heading')}</h2>` +
       `<p>${t('layout.greeting')}</p><p>${bodyLineHtml}</p>` +
-      `<p>${t('layout.signOffHtml')}</p><hr>` +
-      `<p style="font-size: 12px; color: #666;">${t('layout.sentFrom').replace('{appUrl}', appUrl)}</p>`,
+      layoutFooterHtml(t, appUrl),
   };
 }
 
@@ -519,15 +556,10 @@ export function buildOwnershipTransferEndedEmail(params: {
 
   return {
     subject,
-    text:
-      `${t('layout.greeting')}\n\n` +
-      `${bodyText}\n\n` +
-      `${t('layout.signOffText')}\n\n` +
-      `${t('layout.sentFrom').replace('{appUrl}', appUrl)}`,
+    text: `${t('layout.greeting')}\n\n` + `${bodyText}\n\n` + layoutFooterText(t, appUrl),
     html:
       `<h2>${t('ownershipTransfer.ended.heading')}</h2>` +
       `<p>${t('layout.greeting')}</p><p>${bodyHtml}</p>` +
-      `<p>${t('layout.signOffHtml')}</p><hr>` +
-      `<p style="font-size: 12px; color: #666;">${t('layout.sentFrom').replace('{appUrl}', appUrl)}</p>`,
+      layoutFooterHtml(t, appUrl),
   };
 }

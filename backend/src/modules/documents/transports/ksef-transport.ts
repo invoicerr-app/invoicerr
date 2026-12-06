@@ -27,18 +27,22 @@
  * never a success: a reference nobody can look up is not a reference at all (the exact same
  * hard-success contract `superpdp-transport.ts` already enforces for its own deposit id).
  */
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { KSEF_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { failProviderCall } from './submission-failure';
+import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
+import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { companyToFormatParty, clientToFormatParty } from '../formats/party-snapshot';
-import prisma from '@/prisma/prisma.service';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -48,7 +52,7 @@ import {
 
 /** Issue #526 - exactly the two fields `extractKsefCredentials` below reads, replacing the
  *  frontend's own hard-coded `ksef` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const KSEF_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const KSEF_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'nip',
     kind: 'text',
@@ -65,10 +69,10 @@ export const KSEF_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
     labelKey: 'settings.channels.fields.ksefToken',
   },
 ];
-import { FetchKsefHttpClient } from './ksef/fetch-http-client';
+import { buildKsefClient } from './ksef/build-ksef-client';
 import { KsefClient, KsefEnvironment } from './ksef/ksef-client';
 import { generateSessionKey } from './ksef/ksef-crypto';
-import { loadVendorizedKeys } from './ksef/ksef-public-keys';
+import { sleep } from '@/lib/sleep';
 
 export interface KsefTransportDeps {
   channelCredentials: ChannelCredentialsService;
@@ -78,10 +82,8 @@ export interface KsefTransportDeps {
   fa3FormatProvider: DocumentFormatProvider;
 }
 
-const PROVIDER_ID = 'ksef';
-
-/** Same "module-level constant, reached only through invoiceTransportId" choice `superpdp-transport.ts`
- *  makes for the identical reason — see that file's own header. */
+/** Same "module-level constant, reached only through invoiceTransportId" choice `transport-registry.ts`
+ *  makes for the identical reason - see its own `INVOICE_DESCRIPTOR`. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /** Max attempts / interval polling the SHORT-LIVED auth handshake (challenge → token → status →
@@ -112,19 +114,15 @@ async function requireConnectedKsef(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<KsefCredentials> {
-  const resolved = await channelCredentials.resolveActive(companyId, PROVIDER_ID);
-  const credentials = resolved && extractKsefCredentials(resolved);
-  if (!credentials) {
-    logger.warn('KSeF transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The KSeF channel is not connected for this company. Connect it in company settings ' +
-        '(Channels → KSeF) before sending an invoice through it — there is no default channel.',
-    );
-  }
-  return credentials;
+  return requireChannelCredentials(
+    channelCredentials,
+    companyId,
+    KSEF_PROVIDER_ID,
+    extractKsefCredentials,
+    'KSeF',
+    'The KSeF channel is not connected for this company. Connect it in company settings ' +
+      '(Channels → KSeF) before sending an invoice through it — there is no default channel.',
+  );
 }
 
 /** `authenticate()`'s own result — `expiresAt` (epoch ms, derived from `authRedeem`'s own
@@ -177,7 +175,7 @@ export async function authenticate(client: KsefClient): Promise<KsefAccessToken>
         `KSeF authentication rejected (code ${status.status.code}: ${status.status.description})`,
       );
     }
-    await new Promise((resolve) => setTimeout(resolve, AUTH_POLL_INTERVAL_MS));
+    await sleep(AUTH_POLL_INTERVAL_MS);
   }
   throw new Error('KSeF authentication did not complete within the poll budget — still "processing".');
 }
@@ -198,35 +196,13 @@ export function buildKsefTransport(deps: KsefTransportDeps): DocumentTransport {
       const credentials = await requireConnectedKsef(deps.channelCredentials, ctx.companyId);
 
       const data = (ctx.document.data ?? {}) as Record<string, unknown>;
-      const clientId = typeof data.client === 'string' ? data.client : undefined;
-      const [company, client] = await Promise.all([
-        prisma.company.findUnique({ where: { id: ctx.companyId }, include: { partyIdentifiers: true } }),
-        // Scoped by companyId — `clientId` comes straight off the document's own `data.client`, never
-        // checked for existence at write time (descriptors/field-kinds.ts's own comment on the
-        // 'reference' kind), so a bare `findUnique` would happily hand back another tenant's client. A
-        // `null` result (foreign or nonexistent id) already lands on the exact same "no valid client on
-        // file" refusal just below that a genuinely absent client already produced.
-        clientId
-          ? prisma.client.findFirst({
-              where: { id: clientId, companyId: ctx.companyId },
-              include: { partyIdentifiers: true, contacts: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!company) {
-        throw new BadRequestException(`Company "${ctx.companyId}" not found.`);
-      }
-      if (!client) {
-        throw new BadRequestException(
-          `Cannot submit to KSeF: the ${ctx.label.toLowerCase()} has no valid client on file.`,
-        );
-      }
+      const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot submit to KSeF');
 
       const buildResult = await deps.fa3FormatProvider.build(
         INVOICE_DESCRIPTOR,
         ctx.document,
         companyToFormatParty(company),
-        clientToFormatParty(client),
+        clientToFormatParty(withIssuedBuyerIdentifiers(client, ctx.document)),
         // Needed to resolve a KOR's own corrected-invoice lookup (`formats/national/fa3-kor.ts`) when
         // `ctx.document.data.correctsInvoiceId` is set — every OTHER (non-correcting) invoice ignores
         // this parameter entirely, same as before this was added.
@@ -243,15 +219,7 @@ export function buildKsefTransport(deps: KsefTransportDeps): DocumentTransport {
       }
       const xmlContent = new TextDecoder('utf-8').decode(buildResult.bytes);
 
-      const keys = loadVendorizedKeys(credentials.environment);
-      const http = new FetchKsefHttpClient();
-      const ksefClient = new KsefClient(http, {
-        environment: credentials.environment,
-        nip: credentials.nip,
-        ksefToken: credentials.ksefToken,
-        tokenEncryptionKeyPem: keys.tokenEncryptionKeyPem,
-        symmetricKeyPem: keys.symmetricKeyPem,
-      });
+      const ksefClient = buildKsefClient(credentials);
 
       let sessionRef = '';
       let invoiceRef = '';
@@ -280,14 +248,15 @@ export function buildKsefTransport(deps: KsefTransportDeps): DocumentTransport {
         const invoiceResult = await ksefClient.sendInvoice(sessionRef, accessToken, xmlContent, sessionKey);
         invoiceRef = invoiceResult.referenceNumber ?? '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('KSeF submission failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
         // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries
         // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`KSeF submission failed: ${message}`);
+        failProviderCall(
+          'submission',
+          'KSeF',
+          'KSeF',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       // Closed OUTSIDE the submission's own try/catch, deliberately: `sendInvoice()` above already
@@ -336,7 +305,7 @@ export function buildKsefTransport(deps: KsefTransportDeps): DocumentTransport {
           'conformity/ for the timeline (and that module for the honesty note on how well-verified ' +
           'this particular mapping is).',
         reference,
-        providerId: PROVIDER_ID,
+        providerId: KSEF_PROVIDER_ID,
         // Legal archiving — the ONLY artifact this transport ever delivers is
         // the FA(3) actually submitted (`buildResult.bytes`, already gated valid above), same
         // reasoning as `superpdp-transport.ts`'s own `artifacts`.

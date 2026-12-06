@@ -256,6 +256,12 @@
         },
         "identifiers": {
           "label": "Country-specific identifiers",
+          "onFile": {
+            "label": "Other identifiers on file",
+            "description": "Saved on this client before, but not requested for its current country or kind. Kept as-is rather than removed automatically: remove one only if you're sure it's no longer needed.",
+            "remove": "Remove",
+            "removeScheme": "Remove {{scheme}}"
+          },
           "unknownCountry": "No identifier requirements are known for this country yet — you can save the client without one."
         },
         "peppol": {
@@ -1538,7 +1544,10 @@
       "thisWeek": "This week",
       "dueLine": "{{number}}, due",
       "nothingThisWeek": "Nothing falls due this week.",
-      "noClient": "No client"
+      "noClient": "No client",
+      "rejectedTitle": "{{count}} invoice rejected by the platform",
+      "rejectedTitle_other": "{{count}} invoices rejected by the platform",
+      "rejectedHelp": "Still owed, but not chased until corrected. Open one to correct and resend it."
     },
     "period": {
       "label": "Period",
@@ -2020,7 +2029,8 @@
         "hint": "Changes the layout of your PDFs, never their content. Your colour, font and logo still apply.",
         "options": {
           "classic": "Classic",
-          "atelier": "Atelier"
+          "atelier": "Atelier",
+          "original": "Original (v1)"
         }
       }
     },
@@ -2581,7 +2591,9 @@
         "countsSummary": "Will delete: {{documents}} document(s), {{clients}} client(s), {{articles}} article(s), {{projects}} project(s), {{timeEntries}} time entries, {{bankStatements}} bank statement(s), {{archives}} archived file(s).",
         "button": "Reset Company Data",
         "retentionBlockedTitle": "Blocked by legal retention",
-        "retentionBlockedDescription": "{{count}} document(s) issued by this company must still be kept until {{date}} under the archiving law of their own country. Resetting is refused until then."
+        "retentionBlockedDescription": "{{count}} document(s) issued by this company must still be kept until {{date}} under the archiving law of their own country. Resetting is refused until then.",
+        "paymentLedgerBlockedTitle": "Blocked by recorded payments",
+        "paymentLedgerBlockedDescription": "This company has recorded {{count}} payment(s). Payment records can never be deleted, so the documents they settle cannot be either. Deleting the whole company remains possible."
       },
       "deleteCompany": {
         "title": "Delete Company",
@@ -2883,14 +2895,36 @@
         "title": "{{operator}} no longer sends anything"
       },
       "declarations": {
-        "description": "Not a delivery channel: your invoice still leaves by whatever transport you chose. This is a separate, post-issuance duty to declare invoice data to a tax authority.",
+        "description": "Not a delivery channel: a separate duty to declare invoice data to a tax authority.",
+      "help": "Your invoice still leaves by whatever transport you chose. The declaration is filed separately, at the point each country requires.",
         "pt-at": {
+          "explanation": "Every invoice and credit note you issue must be communicated to the Portuguese Tax Authority (AT) by electronic transmission, separately from sending it to your client. (Decreto-Lei n.º 198/2012, art. 3)",
           "label": "Portuguese Tax Authority (AT)"
         },
         "fr-pa": {
+          "explanation": "Your sales to private individuals, and the payments you receive when VAT is due on payment, must be reported to the tax administration through your accredited platform (e-reporting). When this applies to you depends on your company size, set in your company settings. (CGI art. 290 and 290 A)",
           "label": "French accredited platform (PA)"
         },
-        "title": "Declarations"
+        "pdp": {
+          "explanation": "For an invoice to another business established in France, the accredited platform that delivers it also passes its data to the tax administration: you have nothing more to declare. (CGI art. 289 E)",
+          "label": "Accredited platform (PDP)"
+        },
+        "title": "Declarations",
+        "dischargedByTransport": "Declared by the delivery itself: nothing more to do.",
+        "partlyByTransport": "Invoices it delivers are declared with the delivery itself.",
+        "document": {
+          "creditNote": "credit notes",
+          "invoice": "invoices"
+        },
+        "when": {
+          "issued": "When issued: {{documents}}",
+          "payment": "When paid: {{documents}}",
+          "periodEnd": "At the end of each period: {{documents}}",
+          "periodEndMonth": "At the end of each month: {{documents}}",
+          "periodEndQuarter": "At the end of each quarter: {{documents}}",
+          "periodEndYear": "At the end of each year: {{documents}}",
+          "sent": "When sent: {{documents}}"
+        }
       },
       "description": "Connect a national transmission channel — once connected, choose it below as this company's invoice transport.",
       "emptyState": "No national channel available yet",
@@ -2949,7 +2983,7 @@
         },
         "navLabel": "Legal channels",
         "pdp": {
-          "label": "Accredited platform (PDP)"
+          "label": "Accredited platform (PA)"
         },
         "peppol": {
           "label": "Peppol"
@@ -3155,7 +3189,6 @@
       "viewOffice": "Office",
       "viewList": "List",
       "desksTaken": "{{taken}} of {{total}} desks taken",
-      "addDesks": "Add desks in the Polar portal",
       "free": "Free desk",
       "officePlanLabel": "Office desks",
       "waitingBench": "Waiting for a seat",
@@ -3180,8 +3213,14 @@
         "moveError": "Failed to move that member"
       },
       "noFreeSeatNotice": {
-        "title": "No free seat — add one in the Polar portal",
+        "title": "No free seat: free one or buy more",
         "link": "Open Settings > Seats"
+      },
+      "unusedBanner": {
+        "title": "{{count}} seats are paid for but unused",
+        "title_one": "1 seat is paid for but unused",
+        "description": "Your company pays for {{seats}} seats and has {{members}} members. Lower the seat quantity in Billing, or invite someone to use them.",
+        "manage": "Manage billing"
       }
     },
     "sso": {
@@ -3394,24 +3433,12 @@
     },
     "billing": {
       "title": "Subscription",
-      "description": "Manage this company's hosted subscription — seats, plan, and payment method.",
-      "currencyNotice": "Prices are shown in USD. If your card is billed in another currency, your bank converts the charge at its own exchange rate.",
-      "vatNotice": "Prices exclude VAT; Polar, the merchant of record, adds the VAT applicable to your company at checkout.",
-      "refundNotice": {
-        "prefix": "Polar sells this subscription as our reseller. It renews automatically until you cancel it, and cancelling takes effect at the end of the period already paid. Refunds are handled by Polar. See our",
-        "linkLabel": "Refund and Cancellation Policy"
-      },
+      "description": "This company's hosted subscription: plan, seats, and what is counting down.",
       "currentPlan": "Current plan",
-      "noSubscription": "No subscription",
       "seats": "{{count}} seat",
       "seats_other": "{{count}} seats",
       "daysRemaining": "{{count}} day remaining",
       "daysRemaining_other": "{{count}} days remaining",
-      "seatPaymentFailedNotice": "We couldn't charge your card for the seat you just added — update your payment method below.",
-      "subscribeMonthly": "Subscribe monthly",
-      "subscribeYearly": "Subscribe yearly",
-      "managePortal": "Manage subscription",
-      "manageLegacyPortal": "Manage the previous subscription (cancel it here)",
       "memberNotice": "Only the company's owner or an admin can manage the subscription.",
       "interval": {
         "MONTH": "Monthly",
@@ -3425,29 +3452,21 @@
         "ZIPPED": "Pending deletion",
         "DELETED": "Deleted"
       },
-      "legacyNotice": {
-        "title": "Re-subscribe under this company",
-        "description": "This subscription was created before this company had its own billing customer. Polar has no way to transfer it automatically — subscribe again below to move it onto this company.",
-        "cancelWithButton": "Once you've subscribed, cancel the previous subscription using \"Manage the previous subscription\" below.",
-        "cancelNoButton": "Once you've subscribed, cancel the previous subscription from its own customer portal.",
-        "previousCustomerSuffix": "previous customer"
-      },
-      "billingEmail": {
-        "title": "Billing email",
-        "description": "Used for this company's own Polar customer. Defaults to the company's contact email — set a distinct one if another company already uses it.",
-        "label": "Billing email",
-        "save": "Save",
-        "noneOnFileNotice": "No billing email is on file yet. The field above has been filled in with your own account email as a starting point — review it, or enter a different one, then save before subscribing."
-      },
-      "messages": {
-        "checkoutError": "Failed to start checkout",
-        "portalError": "Failed to open the subscription portal",
-        "noCompanyCustomer": "This company has no billing customer yet — subscribe first.",
-        "noLegacyCustomer": "No previous subscription was found to manage.",
-        "billingEmailTaken": "Choose a distinct billing email for this company",
-        "billingEmailSaved": "Billing email saved",
-        "billingEmailSaveError": "Failed to save the billing email",
-        "taxIdNotAccepted": "Your VAT number was not accepted by Polar (VIES); the checkout continues without it — Polar will ask for it if needed."
+      "actions": {
+        "subscribeTitle": "Subscribe",
+        "subscribeDescription": "Your company has {{count}} members. Choose how many seats to buy: each member needs one, and you pay per seat. Payment happens on Stripe.",
+        "founderNote": "Your company has founder pricing. It stays yours as long as the subscription renews without interruption.",
+        "subscribeDescription_one": "Your company has 1 member. Choose how many seats to buy: each member needs one, and you pay per seat. Payment happens on Stripe.",
+        "interval": "Billing period",
+        "seatQuantity": "Seats",
+        "subscribe": "Continue to payment",
+        "manageTitle": "Manage your subscription",
+        "manageDescription": "Change the payment method (card or SEPA Direct Debit), the number of seats, or download past invoices on Stripe.",
+        "openPortal": "Open billing portal",
+        "cancel": "Cancel subscription",
+        "cancelScheduled": "Your subscription ends on {{date}}. Open the billing portal to keep it.",
+        "checkoutSuccess": "Thanks, your subscription is being set up. It can take a minute to show here.",
+        "error": "Stripe could not be reached. Try again in a moment."
       }
     },
     "declareLastNumber": {
@@ -3567,6 +3586,33 @@
       "messages": {
         "updateSuccess": "Password updated successfully",
         "updateError": "Failed to update your password"
+      },
+      "twoFactor": {
+        "title": "Two-factor authentication",
+        "description": "Ask for a code from an authenticator app after your password when you sign in",
+        "on": "On",
+        "off": "Off",
+        "needsPassword": "Two-factor authentication protects password sign-in. Set a password above to turn it on; single sign-on keeps your provider's own protection.",
+        "password": "Current password",
+        "enable": "Set up authenticator app",
+        "scan": "Scan this QR code with an authenticator app, then enter the 6-digit code it shows.",
+        "qrAlt": "QR code for your authenticator app",
+        "secret": "Or enter this key manually",
+        "code": "Authentication code",
+        "confirm": "Turn on",
+        "cancel": "Cancel",
+        "backupCodes": "Save these backup codes somewhere safe. Each one signs you in once if you lose your authenticator app. They are not shown again.",
+        "copy": "Copy codes",
+        "done": "Done",
+        "regenerate": "New backup codes",
+        "disable": "Turn off",
+        "messages": {
+          "enabled": "Two-factor authentication is on",
+          "disabled": "Two-factor authentication is off",
+          "invalidCode": "The code is invalid or has expired.",
+          "copied": "Backup codes copied",
+          "error": "Something went wrong, please try again"
+        }
       }
     },
     "preferences": {
@@ -3779,6 +3825,18 @@
         "button": "Sign in with {{label}}",
         "direct": "Continue with single sign-on",
         "oidcOnly": "This instance uses single sign-on only."
+      },
+      "twoFactor": {
+        "description": "Enter the 6-digit code from your authenticator app.",
+        "backupDescription": "Enter one of the backup codes you saved when you turned on two-factor authentication. Each code works once.",
+        "label": "Authentication code",
+        "backupLabel": "Backup code",
+        "trustDevice": "Trust this device for 30 days",
+        "submit": "Verify",
+        "useBackup": "Use a backup code instead",
+        "useApp": "Use your authenticator app instead",
+        "errorTitle": "Verification failed",
+        "error": "The code is invalid or has expired."
       }
     },
     "signup": {
@@ -4233,7 +4291,7 @@
     "description": "Supplier invoices received via e-invoicing channels.",
     "emptyState": {
       "title": "No received invoices",
-      "description": "Supplier invoices received via PDP, SdI, Peppol or KSeF will appear here."
+      "description": "Supplier invoices received via PA, SdI, Peppol or KSeF will appear here."
     },
     "columns": {
       "date": "Date",
@@ -4835,6 +4893,9 @@
               },
               "option": {
                 "label": "Which option did the client accept?"
+              },
+              "attachment": {
+                "label": "Attachment"
               }
             }
           },
@@ -5668,6 +5729,14 @@
         "late": "Late"
       }
     },
+    "rejection": {
+      "title": "Rejected by the e-invoicing platform",
+      "badge": "Rejected by platform",
+      "listLine": "Rejected by the platform: {{reason}}",
+      "detail": "The platform refused this invoice, so your client has not legally received it. It is still owed and will not be chased until it is corrected.",
+      "reason": "Reason given: {{reason}}",
+      "correctAndResend": "Correct and resend"
+    },
     "archive": {
       "title": "Legal archive",
       "retainUntil": "Retain until {{date}}",
@@ -5926,7 +5995,15 @@
       "manualEntry": "Marked accepted manually by {{actorName}}: \"{{note}}\"",
       "signedLabel": "Signed electronically",
       "signedEntry": "Signed electronically on {{date}}",
-      "acceptedOption": "Accepted option: {{option}}"
+      "acceptedOption": "Accepted option: {{option}}",
+      "attachmentLabel": "Attachment",
+      "attachmentHelpText": "Optional. A scan or photo of the signed paper, kept with this quote's legal record. PDF, JPEG, PNG or WEBP, up to 10 MB. It cannot be added later.",
+      "attachmentChoose": "Choose a file",
+      "attachmentRemove": "Remove the attachment",
+      "attachmentUploadFailed": "The attachment could not be uploaded.",
+      "attachmentUnsupportedType": "Only a PDF, JPEG, PNG or WEBP file can be attached.",
+      "manualAttachmentLabel": "Attached proof: {{fileName}}",
+      "manualAttachmentDownload": "Download the attachment"
     },
     "countryFields": {
       "buyerReference": {
@@ -6015,7 +6092,8 @@
     }
   },
   "declarations": {
-    "description": "Tax-authority declarations Invoicerr filed automatically after sending a document — one row per attempt, most recent first.",
+    "description": "Tax-authority declarations Invoicerr filed for you. One row per attempt, most recent first.",
+    "help": "Invoicerr files each declaration automatically, at the point the country requires: for example when a document is issued, or when it is sent.",
     "filters": {
       "allStatuses": "All statuses"
     },
@@ -6047,15 +6125,11 @@
         "title_one": "{{count}} day left in your trial",
         "title_other": "{{count}} days left in your trial",
         "title": "{{count}} days left in your trial",
-        "description": "Everything works except sending documents (email, PDP/Chorus Pro/KSeF deposits). Subscribe to unlock sending."
+        "description": "Everything works except sending documents (email, PA/Chorus Pro/KSeF deposits). Subscribe to unlock sending."
       },
       "pastDue": {
         "title": "Your last payment failed",
-        "description": "Update your payment method to keep sending documents.",
-        "seatPaymentFailed": {
-          "title": "Payment for an added seat failed",
-          "description": "We couldn't charge your card for the seat you just added. Update your payment method to keep sending documents."
-        }
+        "description": "Update your payment method to keep sending documents."
       },
       "blocked": {
         "title": "This company is blocked",
@@ -6068,9 +6142,12 @@
     }
   },
   "seatGate": {
-    "title": "Waiting for a seat",
-    "descriptionWithOwner": "There's no free seat for you right now. Ask {{ownerName}} to free one, or buy more seats in the Polar portal — you'll get one back automatically.",
-    "description": "There's no free seat for you right now. Ask your company's owner to free one, or buy more seats in the Polar portal — you'll get one back automatically.",
+    "notEnoughSeats": {
+      "title": "Your company doesn't have enough seats",
+      "description": "Every member needs a seat, and your company has more members than seats right now. Ask an owner or admin to buy more seats or to free one. You'll get access back automatically.",
+      "switchLabel": "Switch to another company",
+      "switchError": "Couldn't switch company. Try again in a moment."
+    },
     "signOut": "Sign out",
     "errorTitle": "Couldn't check your seat",
     "errorDescription": "We couldn't confirm your access to this company right now. This is usually temporary — try again in a moment."
@@ -6172,6 +6249,21 @@
       "US": "There is no federal business register: company data sits with each state's Secretary of State, none of which share a common API.",
       "VN": "Vietnam publishes no direct API: the lookup goes through a third-party mirror of the tax register, so the tax code leaves this instance.",
       "ZA": "CIPC enterprise enquiries require a paid customer account."
+    }
+  },
+  "errorTracking": {
+    "consent": {
+      "scopeDescription": "Nothing is sent unless you allow it. If you do, technical error reports are sent to the team running this Invoicerr instance so they can fix bugs: errors from your browser, and server errors raised while handling your own requests. They never include your name, email address, IP address, or any client or invoice data. You can change your answer at any time in Account > Preferences.",
+      "saveError": "Your answer couldn't be saved. Please try again.",
+      "banner": {
+        "title": "Send error reports?",
+        "accept": "Allow",
+        "refuse": "Don't allow"
+      },
+      "setting": {
+        "title": "Error reports",
+        "toggleLabel": "Send technical error reports (browser and server)"
+      }
     }
   }
 }

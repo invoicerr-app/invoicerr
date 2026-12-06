@@ -19,12 +19,10 @@ import { logger } from '@/logger/logger.service';
 import { MailService } from '@/mail/mail.service';
 import {
   buildOwnershipTransferFinalizedEmail,
-  buildOwnershipTransferEndedEmail,
   buildOwnershipTransferRequestEmail,
 } from '@/mail/system-email-templates';
 import { isBillingEnabled } from '@/modules/billing/billing-flag';
 import { getOrCreateCompanySubscription } from '@/modules/billing/company-subscription.store';
-import { syncCompanyMemberOnMembershipChange } from '@/modules/billing/member-sync';
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '@/modules/billing/seat-sync';
 import { resolveUserLanguage } from '@/modules/documents/rendering/language/resolve-user-language';
 import prisma from '@/prisma/prisma.service';
@@ -32,8 +30,9 @@ import { sessionCache } from '@/lib/session-cache';
 import { CurrentUser } from '@/types/user';
 
 import { CompanyOwnershipTransfer, CompanyRole, Prisma } from '../../../../prisma/generated/prisma/client';
-import { verifyAndConsumeDangerOtp } from './danger-otp-check';
+import { verifyAndConsumeDangerOtp } from '@/modules/danger/danger-otp-check';
 import { expireOwnershipTransfer } from './expire-transfer';
+import { loadMailTargets, notifyTransferEnded, sendTransferMail } from './notify-transfer-ended';
 import { appOrigin } from '@/utils/app-origin';
 
 // RFC 5321 caps a whole address at 254 octets — longer input is rejected before any parsing.
@@ -268,30 +267,7 @@ export class TransferService {
     }
 
     try {
-      const company = await prisma.company.findUnique({
-        where: { id: companyId },
-        select: { name: true, language: true },
-      });
-      const fromUser = await prisma.user.findUnique({
-        where: { id: transfer.fromUserId },
-        select: { email: true, locale: true },
-      });
-      if (company && fromUser) {
-        const email = buildOwnershipTransferEndedEmail({
-          appUrl: appOrigin(),
-          companyName: company.name,
-          toEmail: transfer.toEmail,
-          reason: 'canceled',
-          // The canceling OWNER's own receipt — their preference, falling back to their own company's.
-          language: resolveUserLanguage(fromUser.locale, company.language),
-        });
-        await this.mailService.sendForCompany(companyId, {
-          to: fromUser.email,
-          subject: email.subject,
-          text: email.text,
-          html: email.html,
-        });
-      }
+      await notifyTransferEnded(this.mailService, transfer, 'canceled');
     } catch (error) {
       logger.warn('Ownership transfer cancellation mail failed to send', {
         category: 'company-transfer',
@@ -339,7 +315,7 @@ export class TransferService {
     }
 
     if (transfer.expiresAt.getTime() <= Date.now()) {
-      await expireOwnershipTransfer(transfer, this.mailService, appOrigin());
+      await expireOwnershipTransfer(transfer, this.mailService);
       throw new GoneException('This transfer request has expired');
     }
 
@@ -396,53 +372,29 @@ export class TransferService {
       throw error;
     }
 
-    // Outside the transaction, same placement `invitations.service.ts#useInvitation`/
-    // `companies.service.ts#changeMemberRole` already use: a Polar hiccup here must not roll back a
-    // role change that already committed. Never throws (see `member-sync.ts`'s own header).
     await sessionCache.invalidateUsers([transfer.toUserId, transfer.fromUserId]);
-    await syncCompanyMemberOnMembershipChange(transfer.companyId, transfer.toUserId);
-    await syncCompanyMemberOnMembershipChange(transfer.companyId, transfer.fromUserId);
 
     try {
-      const company = await prisma.company.findUnique({
-        where: { id: transfer.companyId },
-        select: { name: true, language: true },
-      });
-      const fromUser = await prisma.user.findUnique({
-        where: { id: transfer.fromUserId },
-        select: { email: true, locale: true },
-      });
-      const toUser = await prisma.user.findUnique({
-        where: { id: transfer.toUserId },
-        select: { email: true, locale: true },
-      });
-      if (company && fromUser && toUser) {
+      // All or nothing: no mail at all when the company or either party no longer exists.
+      const targets = await loadMailTargets(transfer.companyId, [transfer.fromUserId, transfer.toUserId]);
+      if (targets) {
+        const [fromUser, toUser] = targets.recipients;
         const forNewOwner = buildOwnershipTransferFinalizedEmail({
           appUrl: appOrigin(),
-          companyName: company.name,
+          companyName: targets.companyName,
           forNewOwner: true,
           // Each party reads this in THEIR OWN language, never the other's — the new owner's mail is
           // never gated on what language the former owner happens to prefer, and vice versa below.
-          language: resolveUserLanguage(toUser.locale, company.language),
+          language: toUser.language,
         });
         const forFormerOwner = buildOwnershipTransferFinalizedEmail({
           appUrl: appOrigin(),
-          companyName: company.name,
+          companyName: targets.companyName,
           forNewOwner: false,
-          language: resolveUserLanguage(fromUser.locale, company.language),
+          language: fromUser.language,
         });
-        await this.mailService.sendForCompany(transfer.companyId, {
-          to: toUser.email,
-          subject: forNewOwner.subject,
-          text: forNewOwner.text,
-          html: forNewOwner.html,
-        });
-        await this.mailService.sendForCompany(transfer.companyId, {
-          to: fromUser.email,
-          subject: forFormerOwner.subject,
-          text: forFormerOwner.text,
-          html: forFormerOwner.html,
-        });
+        await sendTransferMail(this.mailService, transfer.companyId, toUser.email, forNewOwner);
+        await sendTransferMail(this.mailService, transfer.companyId, fromUser.email, forFormerOwner);
       }
     } catch (error) {
       logger.warn('Ownership transfer finalize mail failed to send', {

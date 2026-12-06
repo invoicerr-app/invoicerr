@@ -4,21 +4,18 @@
  *
  * The mandatory `date` answers "as of" that day and must not be in the future in Polish local time.
  */
+import { validateNip } from '@/modules/documents/tax/vat-syntax';
+
 import { defaultLookupCoverage } from '../coverage/registry';
-import { digits, fetchJson, stripVatPrefix, toDate } from '../http';
+import { DEFAULT_TIMEOUT_MS, digits, fetchJson, stripVatPrefix, toDate } from '../http';
 import { CompanyLookupCompany, CompanyLookupQuery, CompanyRegistryProvider, LookupScheme } from '../types';
-import { localDate } from './shared';
+import { credentialsPresent, localDate } from './shared';
 
 const WL_URL = 'https://wl-api.mf.gov.pl/api/search/nip';
 
-/** NIP: 10 digits, weighted mod-11 checksum (weights 6,5,7,2,3,4,5,6,7). */
+/** NIP: 10 digits, weighted mod-11 checksum; the rule itself lives in `documents/tax/vat-syntax.ts`. */
 export function isValidNip(value: string): boolean {
-  const clean = digits(value);
-  if (clean.length !== 10) return false;
-  const weights = [6, 5, 7, 2, 3, 4, 5, 6, 7];
-  const sum = weights.reduce((acc, w, i) => acc + w * parseInt(clean[i], 10), 0);
-  const check = sum % 11;
-  return check !== 10 && check === parseInt(clean[9], 10);
+  return validateNip(digits(value)).valid;
 }
 
 /** "ŚWIĘTOKRZYSKA 12, 00-916 WARSZAWA" → street / postal code / city. */
@@ -47,10 +44,10 @@ export class PolandWykazProvider implements CompanyRegistryProvider {
   readonly docsUrl = 'https://www.podatki.gov.pl/wykaz-podatnikow-vat-wyszukiwarka/api/';
   readonly credentialEnvVars = [] as const;
 
-  constructor(private readonly timeoutMs = 8000) {}
+  constructor(private readonly timeoutMs = DEFAULT_TIMEOUT_MS) {}
 
-  isConfigured() {
-    return true;
+  isConfigured(): boolean {
+    return credentialsPresent(this.credentialEnvVars);
   }
 
   supports(query: CompanyLookupQuery): boolean {

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 
 import { DocumentDetail } from "@/components/documents/document-detail"
 import { Skeleton } from "@/components/ui/skeleton"
-import { DocumentLoadState } from "@/components/documents/document-load-state"
+import { DocumentLoadState, UnknownDocumentType } from "@/components/documents/document-load-state"
 import { useDocumentInstance, useDocumentType, useDocumentTypeSummary } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
 
@@ -55,14 +55,7 @@ export default function DocumentDetailPage() {
 
   if (descriptorError || !descriptor) {
     return (
-      <div className="page-content">
-        <DocumentLoadState
-          error={descriptorError}
-          notFoundTitle={t("documents.form.unknownType", { typeId })}
-          notFoundDataCy="document-type-unknown"
-          onRetry={() => void refetchDescriptor()}
-        />
-      </div>
+      <UnknownDocumentType typeId={typeId} error={descriptorError} onRetry={() => void refetchDescriptor()} />
     )
   }
 

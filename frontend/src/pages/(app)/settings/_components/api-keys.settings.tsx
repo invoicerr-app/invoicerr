@@ -1,5 +1,3 @@
-"use client"
-
 import { Copy, ExternalLink, KeyRound, Trash2 } from "lucide-react"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
@@ -12,22 +10,24 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { MultiSelect } from "@/components/ui/multi-select"
-import { authenticatedFetch, useGet, usePost } from "@/hooks/use-fetch"
+import { apiUrl, authenticatedFetch, useGet, usePost } from "@/hooks/use-fetch"
 import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import { useDemoMode } from "@/hooks/queries"
 import { copyToClipboard } from "@/lib/clipboard"
+import { demoDisabledTooltip } from "@/lib/demo-actions"
 import { cn } from "@/lib/utils"
 
 import {
   SettingsFormFooter,
   SettingsList,
+  SettingsListError,
   SettingsListRow,
   SettingsListSkeleton,
   SettingsPage,
   SettingsRowMenu,
   SettingsSection,
   useSavedFlash,
-} from "./settings-section"
+} from "@/components/settings-section"
 
 interface ApiKey {
   id: string
@@ -40,7 +40,12 @@ interface ApiKey {
 
 export default function ApiKeysSettings() {
   const { t } = useTranslation()
-  const { data: apiKeys, mutate } = useGet<ApiKey[]>("/api/api-keys")
+  const {
+    data: apiKeys,
+    loading: apiKeysLoading,
+    error: apiKeysError,
+    mutate,
+  } = useGet<ApiKey[]>("/api/api-keys")
   const { trigger: createApiKey, loading: creating } = useMutationWithToast(
     usePost<{ key: string }>("/api/api-keys"),
     t("settings.apiKeys.messages.createError", "Failed to create API key"),
@@ -72,8 +77,7 @@ export default function ApiKeysSettings() {
 
   const handleDelete = async (id: string) => {
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
-      const res = await authenticatedFetch(`${backendUrl}/api/api-keys/${id}`, { method: "DELETE" })
+      const res = await authenticatedFetch(`/api/api-keys/${id}`, { method: "DELETE" })
       if (!res.ok) throw new Error(`DELETE /api/api-keys/${id} failed: ${res.status}`)
       mutate()
     } catch {
@@ -98,7 +102,7 @@ export default function ApiKeysSettings() {
       description={t("settings.apiKeys.description")}
       actions={
         <a
-          href={`${import.meta.env.VITE_BACKEND_URL || ""}/api/docs`}
+          href={apiUrl("/api/docs")}
           target="_blank"
           rel="noopener noreferrer"
           className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
@@ -138,7 +142,9 @@ export default function ApiKeysSettings() {
         aside={apiKeys && apiKeys.length > 0 && <Badge variant="secondary">{apiKeys.length}</Badge>}
         dataCy="api-keys-list-section"
       >
-        {!apiKeys ? (
+        {!apiKeys && apiKeysError && !apiKeysLoading ? (
+          <SettingsListError onRetry={mutate} dataCy="api-keys-load-error" />
+        ) : !apiKeys ? (
           <SettingsListSkeleton rows={2} />
         ) : apiKeys.length === 0 ? (
           <EmptyState
@@ -217,7 +223,7 @@ export default function ApiKeysSettings() {
                   type="submit"
                   loading={creating}
                   disabled={demoMode}
-                  tooltip={demoMode ? t("demo.disabledTooltip", "Disabled in this demo.") : undefined}
+                  tooltip={demoDisabledTooltip(t, demoMode)}
                 >
                   {t("settings.apiKeys.create.button")}
                 </Button>

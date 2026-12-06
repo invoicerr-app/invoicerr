@@ -1,31 +1,9 @@
-import { Currency } from '../../../../prisma/generated/prisma/client';
-import { BUILT_IN_PAYMENT_METHODS } from '../payment-methods/built-in';
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
+import { CLIENT_REFERENCE_FIELD } from './client-reference-field';
 import { standardDocumentEmailTranslations } from './standard-email-translations';
-import { DocumentActionTransition, DocumentFieldDescriptor, DocumentTypeDescriptor } from './types';
-import { DOCUMENT_LINE_PREFILL, documentLineFields } from './document-lines';
-
-/** Same reused, un-invented list as the quote's — see quote.descriptor.ts. */
-const CURRENCY_OPTIONS = Object.values(Currency).map((code) => ({ value: code, label: code }));
-
-/**
- * "record-payment"'s own `method` options — generated from `payment-methods/built-in.ts`'s own list,
- * never hand-typed here: before this, this array WAS the whole payment-method vocabulary (four bare
- * strings, "product labels... carrying no fiscal meaning" — see this file's own comment on `method`
- * just below), which is exactly the defect `payment-methods/` replaces. Now it is a VIEW over that
- * module's own registry — adding a SIXTH method (payment-methods/built-in.ts) grows this list for
- * free, with no edit needed here. `bank_transfer`/`cash` keep the exact ids the old hardcoded list
- * used — see built-in.ts's own header on why an EXISTING `DocumentPayment.method` of either still
- * resolves correctly with no migration of its own data. Not COMPANY-scoped (unlike `vatRate`'s own
- * `usesVatRateCatalog` options — vat-rates/): a payment method is never a country fact, so every
- * company sees the exact same five options, regardless of which ones it has actually enabled in its
- * own payment-methods screen — recording how a client ACTUALLY paid is a bookkeeping fact, not
- * conditioned on what this company currently advertises accepting.
- */
-const PAYMENT_METHOD_OPTIONS = BUILT_IN_PAYMENT_METHODS.map((method) => ({
-  value: method.id,
-  label: method.label,
-}));
+import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
+import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
+import { RECORD_PAYMENT_PARAMS } from './payment-fields';
 
 /**
  * The invoice document type — the SECOND type written entirely as data, on the model of
@@ -325,7 +303,10 @@ const SEND_TRANSITIONS: DocumentActionTransition[] = [
   { from: ['draft', 'send_failed', 'validated'], to: 'sending' },
   { from: ['sending'], to: ['sent', 'send_failed'] },
 ];
-const CANCEL_TRANSITIONS: DocumentActionTransition[] = [{ from: ['sent', 'send_failed'], to: 'cancelled' }];
+/** Shared with the "cancel" handler's compare-and-swap (`actions/invoice-actions.ts`), so the two
+ *  cannot drift apart. */
+export const INVOICE_CANCELLABLE_FROM: string[] = ['sent', 'send_failed'];
+const CANCEL_TRANSITIONS: DocumentActionTransition[] = [{ from: INVOICE_CANCELLABLE_FROM, to: 'cancelled' }];
 /**
  * "validate" (issue #581) - numbers and locks a draft invoice WITHOUT sending it. `from: ['draft']`
  * only: there is nothing to validate on a record that already left "draft" (the type's own
@@ -388,68 +369,6 @@ const INVOICE_STATUSES = [
 ];
 const SAVE_DRAFT_LOCKED_STATUSES = INVOICE_STATUSES.map((s) => s.id).filter((id) => id !== 'draft');
 
-/**
- * "record-payment"'s own params — the exact same field vocabulary the document's own `fields` use
- * (see `DocumentActionDescriptor.params`'s comment in types.ts), never a second, bespoke shape.
- *
- *  - `amount`/`currency`: a 'money' field paired with a 'select' sibling via `currencyField`, the
- *    identical pattern the invoice's own `lines[].unitPrice` already uses for `currency` — except
- *    here the sibling is another PARAM (`currency`), not a document field, because a payment's own
- *    dialog has no access to the document's `data` at all (a separate namespace — see
- *    actions/action-registry.ts's `ActionContext`). `currency` is defaulted to the invoice's own
- *    currency by a params-defaults resolver (invoice-actions.ts, the same mechanism "send"'s
- *    `recipient` pre-fill already uses for the quote) — a user recording a payment never has to think
- *    about it in the ordinary case, but a value CAN still be picked here that differs from the
- *    invoice's own, which is exactly what the handler checks for and refuses (no conversion — that
- *    belongs to a separate feature, not this one).
- *  - `paidAt`: defaults to TODAY via the same params-defaults resolver, editable for a payment
- *    received earlier and only just being recorded.
- *  - `method`: "how the customer says they paid" — useful for a bookkeeper skimming a list, carrying
- *    no fiscal meaning of its own (a legally mandated mention is chosen by COUNTRY, never by payment
- *    method — mentions/ never reads this). Its `options` (`PAYMENT_METHOD_OPTIONS`, above) are now a
- *    VIEW over `payment-methods/built-in.ts`'s own typed registry rather than four hand-typed strings
- *    — see that constant's own header for the full "why" and what migrating from the old, bare-string
- *    vocabulary means for a `DocumentPayment` row already on file. Still Optional: a payment can be
- *    recorded before its method is known or worth naming.
- *  - `note`: free text, optional, for whatever context doesn't fit the fields above (a reference
- *    number, "paid by the client's accountant directly", ...).
- */
-const RECORD_PAYMENT_PARAMS: DocumentFieldDescriptor[] = [
-  {
-    key: 'amount',
-    kind: 'money',
-    label: 'Amount',
-    required: true,
-    currencyField: 'currency',
-  },
-  {
-    key: 'currency',
-    kind: 'select',
-    label: 'Currency',
-    required: true,
-    options: CURRENCY_OPTIONS,
-  },
-  {
-    key: 'paidAt',
-    kind: 'date',
-    label: 'Paid at',
-    required: true,
-  },
-  {
-    key: 'method',
-    kind: 'select',
-    label: 'Method',
-    required: false,
-    options: PAYMENT_METHOD_OPTIONS,
-  },
-  {
-    key: 'note',
-    kind: 'text',
-    label: 'Note',
-    required: false,
-  },
-];
-
 export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
   return {
     id: 'invoice',
@@ -503,7 +422,7 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
     listItem: {
       titleFields: ['client'],
       // `clientReference` last and `hideWhenEmpty` — see quote.descriptor.ts's own identical comment.
-      secondaryFields: ['issueDate', 'dueDate', 'currency', 'clientReference'],
+      secondaryFields: ['issueDate', 'dueDate', 'currency', CLIENT_REFERENCE_FIELD.key],
     },
     fields: [
       {
@@ -571,18 +490,8 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         label: 'Notes',
         required: false,
       },
-      // "client reference / PO number" — see quote.descriptor.ts's own
-      // comment on this exact field for the full reasoning, including why this is deliberately NOT
-      // the same key as the DE country-fields overlay's own `buyerReference` (BT-10/Leitweg-ID/Chorus
-      // Pro "code service" — a compliance-wired field this descriptor must not touch or collide with).
-      {
-        key: 'clientReference',
-        kind: 'text',
-        label: 'Client reference / PO number',
-        required: false,
-        helpText: "The buyer's own reference for this document: their purchase order or file number.",
-        hideWhenEmpty: true,
-      },
+      // See client-reference-field.ts.
+      { ...CLIENT_REFERENCE_FIELD },
       {
         key: 'lines',
         kind: 'array',
@@ -594,29 +503,26 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SAVE_DRAFT_TRANSITIONS),
         // Issue #468: code-level guard, independent of any country policy - see
         // `SAVE_DRAFT_LOCKED_STATUSES`'s own comment above for why it is derived, and
         // `lockedStatuses`'s own comment (types.ts) for why country data alone was never enough.
         lockedStatuses: SAVE_DRAFT_LOCKED_STATUSES,
-      },
-      {
+      }),
+      transitionAction({
         id: 'send',
         label: 'Send',
         transitions: SEND_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SEND_TRANSITIONS),
         // No params — see this file's header comment: which transport runs, and what it needs to
         // address the delivery, is read from the company's own configuration, not typed here.
-      },
-      {
+      }),
+      transitionAction({
         id: 'validate',
         label: 'Validate',
         transitions: VALIDATE_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(VALIDATE_TRANSITIONS),
         // No params - a plain, number-and-lock status flip for the ordinary case (the handler decides
         // on its own, from the invoice's own data, whether this country's own declared
         // `invoiceValidation` fact AND an active channel mandate together route this through the real
@@ -633,16 +539,15 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         // section describes ("Menu Actions avant/apres (ajout de 'Valider')"), never a new top-level
         // button. Existing specs that find "Send" as a draft invoice's own plain, un-menued button
         // (100-demo-mode.cy.ts) stay correct unchanged.
-      },
-      {
+      }),
+      transitionAction({
         id: 'cancel',
         label: 'Cancel',
         transitions: CANCEL_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(CANCEL_TRANSITIONS),
         // No params — this is a plain, irreversible status flip; the
         // screen's own confirmation ("this is irreversible") lives in the correction-routes dialog
         // (custom/invoice-correction-routes-button.tsx), never a typed input here.
-      },
+      }),
       {
         id: 'record-payment',
         label: 'Record payment',

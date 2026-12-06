@@ -91,19 +91,21 @@
  * `AcubeJurisdiction` plus `JURISDICTION_HOSTS` in the client, so reaching that access point later is
  * a host-table row and a format choice, never a second authentication design.
  */
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { ACUBE_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import prisma from '@/prisma/prisma.service';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
+import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { AcubeClient, AcubeEnvironment } from './acube/acube-client';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -115,7 +117,7 @@ import {
 /** Issue #526 - exactly the two fields `extractAcubeCredentials` below reads. No frontend entry
  * existed for this provider before this catalogue - `channels.settings.tsx`'s own `PROVIDER_FIELDS`
  *  never had an "acube" key. */
-export const ACUBE_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const ACUBE_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'email',
     kind: 'text',
@@ -146,13 +148,6 @@ export interface AcubeTransportDeps {
   clientFactory?: (credentials: AcubeCredentials) => Pick<AcubeClient, 'sendInvoice' | 'getBaseUrl'>;
 }
 
-const PROVIDER_ID = 'acube';
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice `superpdp-transport.ts` makes
- *  for the identical reason: this transport is reached ONLY through `invoiceTransportId`, so it is
- *  always an invoice, never another document type, that it ever builds a payload for. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
-
 export interface AcubeCredentials {
   email: string;
   password: string;
@@ -177,21 +172,17 @@ async function requireConnectedAcube(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<AcubeCredentials> {
-  const resolved = await channelCredentials.resolveActive(companyId, PROVIDER_ID);
-  const credentials = resolved && extractAcubeCredentials(resolved);
-  if (!credentials) {
-    logger.warn('A-Cube transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The A-Cube channel is not connected for this company (an account e-mail and password are ' +
-        'both required). Connect it in company settings (Channels → A-Cube) before sending an ' +
-        'invoice through it - there is no default channel. A-Cube has no per-integration API key, ' +
-        'so use a dedicated, generated password for this account and nothing else.',
-    );
-  }
-  return credentials;
+  return requireChannelCredentials(
+    channelCredentials,
+    companyId,
+    ACUBE_PROVIDER_ID,
+    extractAcubeCredentials,
+    'A-Cube',
+    'The A-Cube channel is not connected for this company (an account e-mail and password are ' +
+      'both required). Connect it in company settings (Channels → A-Cube) before sending an ' +
+      'invoice through it - there is no default channel. A-Cube has no per-integration API key, ' +
+      'so use a dedicated, generated password for this account and nothing else.',
+  );
 }
 
 export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport {
@@ -217,46 +208,20 @@ export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
-      const clientId = typeof data.client === 'string' ? data.client : undefined;
-      const [company, client] = await Promise.all([
-        prisma.company.findUnique({ where: { id: ctx.companyId }, include: { partyIdentifiers: true } }),
-        // Scoped by companyId - `clientId` comes straight off the document's own `data.client`, never
-        // checked for existence at write time (descriptors/field-kinds.ts's own comment on the
-        // 'reference' kind), so a bare `findUnique` would happily hand back another tenant's client.
-        clientId
-          ? prisma.client.findFirst({
-              where: { id: clientId, companyId: ctx.companyId },
-              include: { partyIdentifiers: true, contacts: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!company) {
-        throw new BadRequestException(`Company "${ctx.companyId}" not found.`);
-      }
-      if (!client) {
-        throw new BadRequestException(
-          `Cannot deposit to A-Cube: the ${ctx.label.toLowerCase()} has no valid client on file.`,
-        );
-      }
+      const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to A-Cube');
 
-      const buildResult = await deps.fatturapaFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(client),
-        ctx.companyId,
-        buildInput.options,
+      // Same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download -
+      // an invalid FatturaPA artifact is never deposited either, just like it is never served.
+      const buildResult = await buildValidatedArtifact(
+        deps.fatturapaFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot deposit to A-Cube: the generated FatturaPA document failed XSD validation.',
       );
-      if (!buildResult.validation.valid) {
-        // Same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download -
-        // an invalid FatturaPA artifact is never deposited either, just like it is never served.
-        throw new BadRequestException({
-          message: 'Cannot deposit to A-Cube: the generated FatturaPA document failed XSD validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const xmlBytes = Buffer.from(buildResult.bytes);
       const acubeClient = deps.clientFactory
@@ -280,14 +245,7 @@ export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport
         const deposited = await acubeClient.sendInvoice(xmlBytes);
         uuid = typeof deposited?.uuid === 'string' ? deposited.uuid : '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('A-Cube deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see async-send.ts's own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`A-Cube deposit failed: ${message}`);
+        failDeposit('A-Cube', 'A-Cube', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!uuid) {
@@ -311,7 +269,7 @@ export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport
           'followed here: this channel registers no poller in conformity/ yet (see this ' +
           "transport's own header for that named remainder).",
         reference: uuid,
-        providerId: PROVIDER_ID,
+        providerId: ACUBE_PROVIDER_ID,
         // Legal archiving - the ONLY artifact this transport ever
         // delivers is the FatturaPA actually deposited (`xmlBytes`, already gated valid above):
         // never a second, separately-rendered document nobody actually sent anywhere through this

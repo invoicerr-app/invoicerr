@@ -1,4 +1,5 @@
 import { useApiMutation, useApiQuery } from "@/hooks/use-api-query"
+import { queryKeys } from "@/lib/query-keys"
 
 import type { CreatedPortalAccess, PortalAccessSummary } from "@/types"
 
@@ -6,13 +7,14 @@ import type { CreatedPortalAccess, PortalAccessSummary } from "@/types"
  * The STAFF-facing half of the client portal — invite a client, list/revoke their access. Ordinary
  * session-authenticated calls (`useApiQuery`/`useApiMutation`, the SAME cookie every other screen in
  * the app already uses), the exact "invite CRUD" shape `use-share-links.ts` already holds for a
- * document link.
+ * document link. Every mutation below invalidates that client's invite list through the function
+ * form of `invalidateKeys`, since the key is only known from the mutation's own `clientId`.
  */
-const portalAccessKey = (clientId: string) => ["clients", clientId, "portal-access"]
+const invalidatePortalAccess = (vars: { clientId: string }) => [queryKeys.clients.portalAccess(vars.clientId)]
 
 export function usePortalAccess(clientId: string, enabled: boolean) {
   return useApiQuery<PortalAccessSummary[]>(
-    portalAccessKey(clientId),
+    queryKeys.clients.portalAccess(clientId),
     `/api/clients/${clientId}/portal-access`,
     { enabled },
   )
@@ -24,6 +26,7 @@ export function useCreatePortalAccess() {
   return useApiMutation<{ clientId: string }, CreatedPortalAccess>(
     "POST",
     (vars) => `/api/clients/${vars.clientId}/portal-access`,
+    { invalidateKeys: invalidatePortalAccess },
   )
 }
 
@@ -31,6 +34,7 @@ export function useRevokePortalAccess() {
   return useApiMutation<{ clientId: string; tokenId: string }, { revoked: true }>(
     "DELETE",
     (vars) => `/api/clients/${vars.clientId}/portal-access/${vars.tokenId}`,
+    { invalidateKeys: invalidatePortalAccess },
   )
 }
 
@@ -40,7 +44,6 @@ export function useRevokeAllPortalAccess() {
   return useApiMutation<{ clientId: string }, { revoked: true }>(
     "DELETE",
     (vars) => `/api/clients/${vars.clientId}/portal-access`,
+    { invalidateKeys: invalidatePortalAccess },
   )
 }
-
-export { portalAccessKey }

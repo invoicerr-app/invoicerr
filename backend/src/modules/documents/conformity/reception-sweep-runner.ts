@@ -49,6 +49,7 @@ import { persistInboundFile } from '../received-invoices/storage';
 import { reconcileSupplierClient } from '../received-invoices/supplier-reconciliation';
 import { DocumentsService } from '../documents.service';
 import { DocumentEventsPublisher } from '../queue/document-events-publisher';
+import { PDP_PROVIDER_ID } from '../transports/provider-ids';
 import { buildSuperPdpReceptionPoller, ReceptionPoller } from './pollers/superpdp-reception-poller';
 import {
   buildSuperPdpReceptionStatusPusher,
@@ -106,7 +107,7 @@ export class SuperPdpReceptionSweepRunner {
   }
 
   async runSweep(): Promise<RunReceptionSweepResult> {
-    const activeConfigs = await this.channelCredentials.listActiveByProvider('pdp');
+    const activeConfigs = await this.channelCredentials.listActiveByProvider(PDP_PROVIDER_ID);
     let imported = 0;
     let skipped = 0;
     let failed = 0;
@@ -234,7 +235,7 @@ export class SuperPdpReceptionSweepRunner {
       // reception mechanism (a second channel implementing `ReceptionPoller`) never has to guess
       // which provider a bare numeric id came from.
       pdpInboundId,
-      pdpProviderId: 'pdp',
+      pdpProviderId: PDP_PROVIDER_ID,
       ...(supplierMatch.outcome === 'matched' ? { supplierClient: supplierMatch.clientId } : {}),
     };
 

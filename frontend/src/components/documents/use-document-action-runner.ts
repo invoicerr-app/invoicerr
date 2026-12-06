@@ -6,25 +6,18 @@ import { toast } from "sonner"
 
 import { actionLocksDocument } from "@/components/documents/action-presentation"
 import type { DocumentActionDescriptor, DocumentInstance } from "@/components/documents/types"
-import { countryName } from "@/components/channel-banner"
+import { countryName, currencyName } from "@/lib/display-names"
 import {
-  INVOICE_IDENTIFIERS_MISSING_CODE,
   type InvoiceIdentifiersMissingParams,
   invoiceIdentifiersMissingNotice,
 } from "@/components/documents/invoice-identifiers-missing"
 import { useResolveActionParamsDefaults, useRunDocumentAction } from "@/hooks/queries"
-import { ApiError } from "@/hooks/use-api-query"
-
-/** Server-side code `domestic-currency-issuance.ts`'s own `DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE`
- *  names a 400 with, mirrored by hand, the same "no shared package between the four projects"
- *  convention `billing.settings.tsx`'s own local codes already follow. #566 review: the raw catalog
- *  quote and the bare country code must never reach the toast (#554, #563) - only this translated,
- *  parameterized copy may. */
-const DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE = "DOMESTIC_INVOICE_CURRENCY_MISMATCH"
-
-/** Server-side code `client-issuance-readiness.ts`'s own `CLIENT_INCOMPLETE_CODE` names a 400 with,
- *  mirrored by hand like the code above. */
-const CLIENT_INCOMPLETE_CODE = "CLIENT_INCOMPLETE"
+import { ApiError, apiErrorCode, apiErrorMessage } from "@/hooks/use-api-query"
+import {
+  CLIENT_INCOMPLETE_CODE,
+  DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE,
+  INVOICE_IDENTIFIERS_MISSING_CODE,
+} from "@/lib/api-error-codes"
 
 interface ClientIncompleteParams {
   clientId?: string
@@ -37,11 +30,6 @@ interface DomesticInvoiceCurrencyMismatchParams {
   countryCode?: string
   requiredCurrency?: string
   invoiceCurrency?: string
-}
-
-function apiErrorCode(error: unknown): string | undefined {
-  if (!(error instanceof ApiError)) return undefined
-  return (error.body as { code?: string } | undefined)?.code
 }
 
 /** The server's coded refusals of a delete, re-worded in the reader's language with the linked
@@ -70,19 +58,6 @@ function deleteRefusalMessage(t: TFunction, error: unknown): string | undefined 
 function apiErrorParams<T>(error: unknown): T | undefined {
   if (!(error instanceof ApiError)) return undefined
   return (error.body as { params?: T } | undefined)?.params
-}
-
-/** A human-readable currency name from an ISO 4217 code, in the reader's own language - the same
- *  `Intl.DisplayNames` convention `channel-banner.tsx`'s own `countryName` already uses for country
- *  codes, applied to a currency instead so this message never has to hardcode a name-per-currency
- *  table. Falls back to the raw code if the runtime cannot resolve one. */
-function currencyName(language: string, code?: string): string {
-  if (!code) return ""
-  try {
-    return new Intl.DisplayNames([language, "en"], { type: "currency" }).of(code) ?? code
-  } catch {
-    return code
-  }
 }
 
 interface UseDocumentActionRunnerOptions {
@@ -259,7 +234,7 @@ export function useDocumentActionRunner({
       }
       // The message IS the point here: a 501 means the action is declared on this document type but
       // nobody registered an implementation for it yet — say exactly that, never fail silently.
-      const message = error instanceof ApiError ? error.message : t("documents.form.messages.actionError")
+      const message = apiErrorMessage(error, t("documents.form.messages.actionError"))
       toast.error(message)
     }
   }

@@ -8,9 +8,11 @@
  * are never added up. The two lists carry each invoice's own currency instead.
  */
 import { fromMinor } from '@/utils/financial';
+import { DAY_MS } from '@/lib/time';
 
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
+import { isIssuedInvoice } from '../settlement/unsettled-invoices';
 import { computeDocumentTotals } from '../totals/compute-totals';
 
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
@@ -55,6 +57,13 @@ export interface OverviewDueRow {
   currency: string;
 }
 
+export interface OverviewRejectedRow {
+  documentId: string;
+  displayNumber: string | null;
+  client: string | null;
+  reason: string | null;
+}
+
 export interface InvoiceOverview {
   currency: string;
   /** `YYYY-MM` of today. */
@@ -65,6 +74,8 @@ export interface InvoiceOverview {
   months: OverviewMonth[];
   toChase: OverviewChaseRow[];
   thisWeek: OverviewDueRow[];
+  /** Issued invoices the e-invoicing platform rejected, still owed and waiting for a correction. */
+  rejected: OverviewRejectedRow[];
 }
 
 export interface InvoiceOverviewInput {
@@ -90,11 +101,11 @@ function amount(minor: number, currency: string): number {
 }
 
 function daysBetween(fromIso: string, toIso: string): number {
-  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / 86_400_000);
+  return Math.round((Date.parse(`${toIso}T00:00:00Z`) - Date.parse(`${fromIso}T00:00:00Z`)) / DAY_MS);
 }
 
 function addDays(iso: string, days: number): string {
-  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
+  return new Date(Date.parse(`${iso}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
 
 export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOverview {
@@ -107,7 +118,7 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
   let invoicedThisMonthMinor = 0;
   let invoicedLastMonthMinor = 0;
   for (const invoice of input.invoices) {
-    if (invoice.status !== 'sent' && invoice.status !== 'imported') continue;
+    if (!isIssuedInvoice(invoice)) continue;
     const data = dataOf(invoice);
     if (data.currency !== currency) continue;
     const issued = dateOnly(data.issueDate).slice(0, 7);
@@ -151,7 +162,7 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
     const rowCurrency = typeof data.currency === 'string' ? data.currency : '';
     const clientId = typeof data.client === 'string' ? data.client : null;
     const client = clientId ? (clientLabels.get(clientId) ?? null) : null;
-    if (dueDate < today) {
+    if (dueDate < today && !invoice.conformityRejectedAt) {
       const key = `${clientId ?? invoice.id}|${rowCurrency}`;
       const row = chase.get(key) ?? {
         clientId,
@@ -179,6 +190,18 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
     }
   }
 
+  const rejected: OverviewRejectedRow[] = input.invoices
+    .filter((invoice) => invoice.conformityRejectedAt && isIssuedInvoice(invoice))
+    .map((invoice) => {
+      const clientId = dataOf(invoice).client;
+      return {
+        documentId: invoice.id,
+        displayNumber: invoice.displayNumber ?? null,
+        client: typeof clientId === 'string' ? (clientLabels.get(clientId) ?? null) : null,
+        reason: invoice.conformityRejectedReason ?? null,
+      };
+    });
+
   return {
     currency,
     month,
@@ -197,5 +220,6 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
         ...row,
         outstanding: amount(outstandingMinor, row.currency),
       })),
+    rejected,
   };
 }

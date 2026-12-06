@@ -1,11 +1,11 @@
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { FilterChip, FilterChipGroup } from "@/components/filter-chips"
 import { WidgetGrid } from "@/components/widgets/widget-grid"
 import type { TableWidget, Widget } from "@/components/widgets/types"
 import { useStatisticsWidgets } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
-import { FilterChip, FilterChipGroup } from "./_shared/data-list"
 
 type Period = "thisMonth" | "last3Months" | "last12Months" | "allTime"
 

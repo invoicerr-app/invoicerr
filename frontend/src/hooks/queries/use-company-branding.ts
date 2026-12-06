@@ -1,5 +1,5 @@
 import { useApiMutation, useApiQuery } from "@/hooks/use-api-query"
-import { authenticatedFetch } from "@/hooks/use-fetch"
+import { fetchBlob } from "@/lib/download"
 
 /**
  * Document branding (2026-09-15 product decision): a logo, one
@@ -41,6 +41,7 @@ export interface SetBrandingInput {
 }
 
 const STATUS_KEY = ["company", "branding"] as const
+// Invalidating STATUS_KEY also refreshes PREVIEW_KEY: react-query matches keys by prefix.
 const PREVIEW_KEY = ["company", "branding", "preview"] as const
 
 /** Current status PLUS the full preset/font catalogs — the settings screen never hardcodes a second
@@ -54,7 +55,7 @@ export function useCompanyBranding() {
  *  color/font change must be reflected the next time the preview is shown. */
 export function useSetCompanyBranding() {
   return useApiMutation<SetBrandingInput, BrandingStatus>("PUT", "/api/company/branding", {
-    invalidateKeys: [STATUS_KEY, PREVIEW_KEY],
+    invalidateKeys: [STATUS_KEY],
   })
 }
 
@@ -63,14 +64,14 @@ export function useSetCompanyBranding() {
  *  allow-list, 10 MB ceiling), refused as a NAMED `ApiError` otherwise. */
 export function useUploadBrandingLogo() {
   return useApiMutation<FormData, BrandingStatus>("POST", "/api/company/branding/logo", {
-    invalidateKeys: [STATUS_KEY, PREVIEW_KEY],
+    invalidateKeys: [STATUS_KEY],
   })
 }
 
 /** `DELETE /api/company/branding/logo`. */
 export function useClearBrandingLogo() {
   return useApiMutation<void, BrandingStatus>("DELETE", "/api/company/branding/logo", {
-    invalidateKeys: [STATUS_KEY, PREVIEW_KEY],
+    invalidateKeys: [STATUS_KEY],
   })
 }
 
@@ -79,12 +80,7 @@ export function useClearBrandingLogo() {
  *  `use-attachments.ts#downloadAttachment` already documents for its own file download; not a
  *  `useApiQuery` for the identical reason that one isn't either. */
 export async function downloadBrandingLogo(): Promise<Blob> {
-  const response = await authenticatedFetch("/api/company/branding/logo")
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    throw new Error(body?.message || `HTTP ${response.status}`)
-  }
-  return response.blob()
+  return fetchBlob("/api/company/branding/logo")
 }
 
 /**

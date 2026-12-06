@@ -19,31 +19,16 @@
  * from it.) A rate here is exactly what a user picks from a dropdown, with the source that justifies
  * the number sitting right next to it.
  *
- * The provenance shape is DELIBERATELY NOT imported from country-policy/schema.ts even though it is
- * structurally identical (`kind: 'legal' | 'unverified'`, same two payload shapes): that file's own
- * header already explains why it duplicates a few lines of company/country resolution rather than
- * share a helper ("this one needs a DIFFERENT [...] message [...] a shared helper would either have
- * to parameterize the message anyway or risk perturbing the already-tested one") — the same argument
- * applies here: `assertValidVatRateProvenance`'s error names a rate's `id`, not a rule's
- * `typeId.actionId`, so sharing one function would mean branching on which caller it is. Two small,
- * independently-readable copies beat one function that has to know about both shapes of caller.
+ * The provenance TYPE is DELIBERATELY NOT imported from country-policy/schema.ts even though it is
+ * structurally identical (`kind: 'legal' | 'unverified'`, same two payload shapes): this catalog does
+ * not depend on another catalog's schema. The validity RULE, on the other hand, is shared: it lives
+ * in the neutral `../provenance.ts` (`provenanceProblem`), and `assertValidVatRateProvenance` only
+ * keeps what is specific to a rate (its own error class, and its own messages, which name a rate's
+ * `id` rather than a rule's `typeId.actionId`) in a local message table, so the shared function never
+ * has to know which caller it is serving.
  */
 
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this rate is based on — quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
-
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  /** What would have to be checked (which text, which register, which authority) to turn this into a
-   *  `legal` entry — never left blank, the same discipline country-policy/schema.ts's own
-   *  `UnverifiedProvenance` holds. */
-  resolutionNote: string;
-}
+import { LegalProvenance, ProvenanceMessages, provenanceProblem, UnverifiedProvenance } from '../provenance';
 
 export type VatRateProvenance = LegalProvenance | UnverifiedProvenance;
 
@@ -87,38 +72,28 @@ export interface CountryVatRatesFile {
 
 export class InvalidVatRateProvenanceError extends Error {}
 
+const VAT_RATE_PROVENANCE_MESSAGES: ProvenanceMessages = {
+  'no-kind': (context, id) =>
+    `${context}: VAT rate "${id}" has no valid provenance (kind must be "legal" or ` +
+    '"unverified") — a VAT rate may never exist without saying where it came from.',
+  'legal-incomplete': (context, id) =>
+    `${context}: VAT rate "${id}" claims "legal" provenance but is missing sourceText ` +
+    'and/or sourceCheckedAt.',
+  'unverified-no-note': (context, id) =>
+    `${context}: VAT rate "${id}" is "unverified" but has no resolutionNote — an unverified ` +
+    'rate must say what would settle it.',
+};
+
 /**
- * The one gate a rate cannot get past without a real provenance — see this file's header for why
- * this is its own small function rather than a shared one with country-policy/schema.ts's
- * `assertValidProvenance`. Called from two independent places (data/all.ts at load time, and
- * available for any future seed step) so neither a hand-built catalog nor a JSON file that skipped
- * this exact shape can slip a bare, unsourced rate through.
+ * The one gate a rate cannot get past without a real provenance. The validity rule itself is the
+ * shared `provenanceProblem` (see this file's header for why only the messages stay here). Called
+ * from two independent places (data/all.ts at load time, and available for any future seed step) so
+ * neither a hand-built catalog nor a JSON file that skipped this exact shape can slip a bare,
+ * unsourced rate through.
  */
 export function assertValidVatRateProvenance(fact: VatRateFact, context: string): void {
-  const provenance = fact.provenance as { kind?: unknown } | null | undefined;
-  if (!provenance || (provenance.kind !== 'legal' && provenance.kind !== 'unverified')) {
-    throw new InvalidVatRateProvenanceError(
-      `${context}: VAT rate "${fact.id}" has no valid provenance (kind must be "legal" or ` +
-        '"unverified") — a VAT rate may never exist without saying where it came from.',
-    );
-  }
-
-  if (provenance.kind === 'legal') {
-    const legal = fact.provenance as LegalProvenance;
-    if (!legal.sourceText?.trim() || !legal.sourceCheckedAt?.trim()) {
-      throw new InvalidVatRateProvenanceError(
-        `${context}: VAT rate "${fact.id}" claims "legal" provenance but is missing sourceText ` +
-          'and/or sourceCheckedAt.',
-      );
-    }
-    return;
-  }
-
-  const unverified = fact.provenance as UnverifiedProvenance;
-  if (!unverified.resolutionNote?.trim()) {
-    throw new InvalidVatRateProvenanceError(
-      `${context}: VAT rate "${fact.id}" is "unverified" but has no resolutionNote — an unverified ` +
-        'rate must say what would settle it.',
-    );
+  const problem = provenanceProblem(fact.provenance);
+  if (problem) {
+    throw new InvalidVatRateProvenanceError(VAT_RATE_PROVENANCE_MESSAGES[problem](context, fact.id));
   }
 }

@@ -46,7 +46,7 @@ import { AuthGuard } from '@/guards/auth.guard';
 import { auth } from '@/lib/auth';
 import { DocumentsController } from '@/modules/documents/documents.controller';
 import prisma from '@/prisma/prisma.service';
-import { generateApiKey, hashApiKey } from '@/utils/api-key';
+import { apiKeyDisplayPrefix, generateApiKey, hashApiKey } from '@/utils/api-key';
 
 import { CompanyRole } from '../../prisma/generated/prisma/client';
 
@@ -71,7 +71,7 @@ describe('AuthGuard — a per-document route must be told which document type it
     await prisma.apiKey.create({
       data: {
         name: 'Document type scope key',
-        keyPrefix: rawKey.slice(0, 12),
+        keyPrefix: apiKeyDisplayPrefix(rawKey),
         keyHash: hashApiKey(rawKey),
         userId,
         companyId,

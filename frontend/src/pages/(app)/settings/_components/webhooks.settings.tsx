@@ -1,5 +1,3 @@
-"use client"
-
 import { Trash2, Webhook as WebhookIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"
@@ -19,13 +17,14 @@ import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import {
   SettingsFormFooter,
   SettingsList,
+  SettingsListError,
   SettingsListRow,
   SettingsListSkeleton,
   SettingsPage,
   SettingsRowMenu,
   SettingsSection,
   useSavedFlash,
-} from "./settings-section"
+} from "@/components/settings-section"
 
 interface Webhook {
   id: string
@@ -37,7 +36,12 @@ interface Webhook {
 
 export default function WebhooksSettings() {
   const { t } = useTranslation()
-  const { data: webhooks, mutate } = useGet<Webhook[]>("/api/webhooks")
+  const {
+    data: webhooks,
+    loading: webhooksLoading,
+    error: webhooksError,
+    mutate,
+  } = useGet<Webhook[]>("/api/webhooks")
   const { trigger: createWebhook, loading: creating } = useMutationWithToast(
     usePost("/api/webhooks"),
     t("settings.webhooks.messages.createError", "Failed to create webhook"),
@@ -82,8 +86,7 @@ export default function WebhooksSettings() {
   const handleDelete = async (id: string) => {
     setDeletingId(id)
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
-      const res = await authenticatedFetch(`${backendUrl}/api/webhooks/${id}`, { method: "DELETE" })
+      const res = await authenticatedFetch(`/api/webhooks/${id}`, { method: "DELETE" })
       const json = res.ok ? await res.json() : null
       if (json && json.success) {
         mutate()
@@ -98,12 +101,11 @@ export default function WebhooksSettings() {
   }
 
   const handleEdit = async (id: string, currentUrl: string) => {
-    const newUrl = window.prompt(t("settings.webhooks.card.editPrompt") || "New webhook URL", currentUrl)
+    const newUrl = window.prompt(t("settings.webhooks.card.editPrompt"), currentUrl)
     if (!newUrl) return
     setEditingId(id)
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
-      const res = await authenticatedFetch(`${backendUrl}/api/webhooks/${id}`, {
+      const res = await authenticatedFetch(`/api/webhooks/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: newUrl }),
@@ -141,7 +143,9 @@ export default function WebhooksSettings() {
         aside={webhooks && webhooks.length > 0 && <Badge variant="secondary">{webhooks.length}</Badge>}
         dataCy="webhooks-list-section"
       >
-        {!webhooks ? (
+        {!webhooks && webhooksError && !webhooksLoading ? (
+          <SettingsListError onRetry={mutate} dataCy="webhooks-load-error" />
+        ) : !webhooks ? (
           <SettingsListSkeleton rows={2} />
         ) : webhooks.length === 0 ? (
           <EmptyState

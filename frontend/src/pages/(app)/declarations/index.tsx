@@ -2,10 +2,12 @@ import { Gavel, SearchX } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { DECLARATION_ISSUE_CODES } from "@/components/documents/conformity-verdict"
 import BetterPagination from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
+import { ProseHelp } from "@/components/ui/prose-help"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -26,22 +28,21 @@ import { usePageHeader } from "@/hooks/use-page-header"
  * same convention `document-conformity-section.tsx` already holds for its own per-document timeline.
  */
 
-const STATUS_LABEL_KEY: Record<string, string> = {
-  ACCEPTED: "declarations.status.accepted",
-  SUBMITTED: "declarations.status.submitted",
-  REJECTED: "declarations.status.rejected",
-  "report:blocked": "declarations.status.blocked",
-  "report:failed": "declarations.status.failed",
+interface StatusAppearance {
+  labelKey: string
+  variant: "success" | "destructive" | "warning"
 }
 
-// Theme tokens only (index.css) — the same success/destructive/warning triad every other status
-// chip in the app already renders through (see document-settlement.tsx's own TONE_CLASSES header).
-const STATUS_VARIANT: Record<string, "success" | "destructive" | "warning"> = {
-  ACCEPTED: "success",
-  SUBMITTED: "success",
-  REJECTED: "destructive",
-  "report:blocked": "warning",
-  "report:failed": "warning",
+/** Each known status code's label key (kept as literal strings so the i18n check sees them) and chip
+ *  variant. Theme tokens only (index.css) for the variant: the same success/destructive/warning triad
+ *  every other status chip in the app already renders through (the `Badge` tone variants in
+ *  components/ui/badge.tsx). */
+const STATUS_APPEARANCE: Record<string, StatusAppearance> = {
+  ACCEPTED: { labelKey: "declarations.status.accepted", variant: "success" },
+  SUBMITTED: { labelKey: "declarations.status.submitted", variant: "success" },
+  REJECTED: { labelKey: "declarations.status.rejected", variant: "destructive" },
+  [DECLARATION_ISSUE_CODES.blocked]: { labelKey: "declarations.status.blocked", variant: "warning" },
+  [DECLARATION_ISSUE_CODES.failed]: { labelKey: "declarations.status.failed", variant: "warning" },
 }
 
 const ALL_STATUSES_VALUE = "all"
@@ -58,7 +59,7 @@ export default function DeclarationsPage() {
   const statusCodes = data?.statusCodes ?? []
 
   function statusLabel(code: string): string {
-    const key = STATUS_LABEL_KEY[code]
+    const key = STATUS_APPEARANCE[code]?.labelKey
     return key ? t(key) : code
   }
 
@@ -79,7 +80,9 @@ export default function DeclarationsPage() {
 
   return (
     <div className="page-content space-y-5" data-cy="declarations-page">
-      <p className="text-sm text-muted-foreground">{t("declarations.description")}</p>
+      <ProseHelp title={t("declarations.description")} className="text-sm" dataCy="declarations-description">
+        {t("declarations.help")}
+      </ProseHelp>
 
       <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
         <Select value={status ?? ALL_STATUSES_VALUE} onValueChange={handleStatusChange}>
@@ -141,7 +144,7 @@ export default function DeclarationsPage() {
                   <TableCell className="font-mono text-xs">{declaration.providerId}</TableCell>
                   <TableCell>
                     <Badge
-                      variant={STATUS_VARIANT[declaration.statusCode] ?? "secondary"}
+                      variant={STATUS_APPEARANCE[declaration.statusCode]?.variant ?? "secondary"}
                       data-cy="declaration-status-badge"
                     >
                       {statusLabel(declaration.statusCode)}

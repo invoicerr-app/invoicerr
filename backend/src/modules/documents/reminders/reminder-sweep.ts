@@ -1,6 +1,7 @@
 import { mailT } from '@/mail/i18n';
 
 import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from '../rendering/language/supported-languages';
+import { readIntEnv } from '@/utils/read-int-env';
 
 /**
  * The dunning-reminder sweep's own PURE decisions — split from reminder-sweep-runner.ts (the
@@ -23,12 +24,12 @@ import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from '../rendering/language/s
  * ## ONE sweep, not one repeatable per company/invoice — same reasoning as the other three sweeps
  *
  * Exactly one repeatable job (`REMINDER_SWEEP_JOB_NAME`, registered by
- * `queue/document-queue.dispatcher.ts`'s own `registerReminderSweepRepeatable`, on
+ * `queue/document-queue.dispatcher.ts`'s own `reminder` entry in `SWEEP_REPEATABLES`, on
  * `readReminderSweepIntervalMs()`, default 24h) walks every OPTED-IN company's own overdue invoices
  * each pass. `DocumentReminder` rows (schema.prisma) are the only durable state the sweep needs — the
  * repeatable is just a metronome, the same division `conformity-sweep.ts`'s own header already
  * documents at length for its own mechanism. A daily cadence, specifically: reminders escalate in
- * whole DAYS overdue (`daysOverdueOn` below), so sweeping more than once a day can never observe a
+ * whole DAYS overdue (`wholeUtcDaysSince`), so sweeping more than once a day can never observe a
  * different tier for the same invoice — the exact cadence argument `currency-rate-sweep.ts`'s own
  * header makes for the ECB feed's own once-a-business-day publication.
  *
@@ -53,7 +54,7 @@ export const REMINDER_SWEEP_JOB_ID = 'document-reminder-sweep-singleton';
  *  `conformity-sweep.ts#readConformitySweepIntervalMs`'s exact shape (env var, base-10 `parseInt`,
  *  numeric fallback) — same convention, different cadence. */
 export function readReminderSweepIntervalMs(): number {
-  return parseInt(process.env.DOCUMENT_REMINDER_SWEEP_INTERVAL_MS ?? `${24 * 60 * 60 * 1000}`, 10);
+  return readIntEnv('DOCUMENT_REMINDER_SWEEP_INTERVAL_MS', 24 * 60 * 60 * 1000);
 }
 
 export interface ReminderTier {
@@ -74,28 +75,6 @@ export const REMINDER_TIERS: readonly ReminderTier[] = [
   { daysOverdue: 14 },
   { daysOverdue: 30 },
 ];
-
-/**
- * Whole UTC days between `dueDate` and `asOf` — the IDENTICAL arithmetic
- * `settlement/client-statement.ts#resolveAgingBucket` already uses (UTC-midnight both sides,
- * `Math.floor`), copied rather than imported: that function collapses the count into a coarse BUCKET
- * ('current'/'0-30'/…) for a statement screen, this one needs the exact day COUNT to compare against
- * a tier threshold — two different shapes over the same one fact, not worth forcing a shared return
- * type for. Returns `null`, never a guessed number, for a missing/unparseable `dueDate` — an invoice's
- * own `dueDate` field is required, so this should never actually happen in practice
- * (reminder-sweep-runner.ts's own candidate query only ever reads real invoice data), but a data
- * anomaly must still degrade rather than crash, the same "honest null, never a guess" rule
- * `resolveAgingBucket` itself already holds.
- */
-export function daysOverdueOn(dueDate: string | null | undefined, asOf: Date): number | null {
-  if (!dueDate) return null;
-  const due = new Date(dueDate);
-  if (Number.isNaN(due.getTime())) return null;
-
-  const dueUtcMs = Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), due.getUTCDate());
-  const asOfUtcMs = Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate());
-  return Math.floor((asOfUtcMs - dueUtcMs) / 86_400_000);
-}
 
 /**
  * The lowest tier that is both DUE (`daysOverdue >= tier.daysOverdue`) and NOT already present in
@@ -162,8 +141,8 @@ export interface ReminderEmailContent {
  *
  * The day count itself is NOT a manually-built "day(s)" string any more: `{{count}}` is i18next's own
  * CLDR-plural interpolation (`mail/i18n.ts`'s own header on why `{{ }}` is reserved for it), fed
- * `daysOverdue` directly — one `_one`/default pair per tier, same convention every other counted mail
- * in this catalog already uses (`billingWarning.blockedZip.subject_one`/`subject`). The other four
+ * `daysOverdue` directly, one `_one`/`_other` pair per tier, same convention every other counted mail
+ * in this catalog already uses (`billingWarning.blockedZip.subject_one`/`subject_other`). The other four
  * facts (`displayNumber`, `amountOutstanding`, `dueDate`, `companyName`) are plain, PLAIN-TEXT values
  * (this email has no html part — see `ReminderEmailContent`), so they stay OUTSIDE i18next's own
  * interpolation, as literal `{token}`s substituted by hand AFTER translation — the same "manual token

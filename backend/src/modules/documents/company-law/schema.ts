@@ -1,21 +1,9 @@
 import { byCodeUnit } from '@/lib/compare';
 
 import { SUPPORTED_RENDER_LANGUAGES, RenderLanguage } from '../rendering/language/supported-languages';
+import { LegalProvenance, UnverifiedProvenance } from '../provenance';
 
 /** The seller's legal form, share capital and trade register a country requires on its documents. */
-
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this fact is based on, quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
-
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  resolutionNote: string;
-}
 
 export type CompanyLawProvenance = LegalProvenance | UnverifiedProvenance;
 
@@ -88,7 +76,7 @@ export type CompanyLawPlaceholder =
 export type TemplatePart = { text: string } | { placeholder: CompanyLawPlaceholder };
 
 const PLACEHOLDER = /\{([^{}]+)\}/g;
-const FIELD_KEY = /^[a-z][A-Za-z0-9]*$/;
+export const FIELD_KEY = /^[a-z][A-Za-z0-9]*$/;
 const SCHEME = /^[A-Z][A-Z0-9_]*$/;
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const FIELD_KINDS: ReadonlySet<string> = new Set<CompanyLawFieldKind>(['text', 'money']);
@@ -123,7 +111,7 @@ function placeholderKey(placeholder: CompanyLawPlaceholder): string {
   return `identifier:${placeholder.scheme}`;
 }
 
-export class InvalidCompanyLawSectionError extends Error {}
+class InvalidCompanyLawSectionError extends Error {}
 
 function assertValidProvenance(mention: CompanyLawMention, fail: Fail): void {
   const provenance = mention.provenance as

@@ -68,9 +68,11 @@ import { URL } from 'node:url';
 
 import { create } from 'xmlbuilder2';
 
+import { firstByLocalName, textOf } from '../../xml/strict-parse';
 import { SdiHttpPort, SdiStatusResult, SdiSubmitRequest, SdiSubmitResult } from './sdi-client';
-import { firstByLocalName, parseXml, textOf } from './xml-helpers';
+import { parseXml } from './xml-helpers';
 import {
+  allowPrivateOutboundForTesting,
   OutboundUrlValidationError,
   ResolvedOutboundUrl,
   assertPublicOutboundUrl,
@@ -81,9 +83,9 @@ import {
 // Constants read from the spec (see this file's own header for sources)
 // ---------------------------------------------------------------------------
 
-const TRASMISSIONE_TYPES_NS = 'http://www.fatturapa.gov.it/sdi/ws/trasmissione/v1.0/types';
+const TRASMISSIONE_TYPES_NS = 'http://www.fatturapa.gov.it/sdi/ws/trasmissione/v1.0/types'; // NOSONAR - XML namespace identifier fixed by the published schema, never fetched
 const SOAP_ENVELOPE_NS = 'http://schemas.xmlsoap.org/soap/envelope/';
-export const RICEVI_FILE_SOAP_ACTION = 'http://www.fatturapa.it/SdIRiceviFile/RiceviFile';
+const RICEVI_FILE_SOAP_ACTION = 'http://www.fatturapa.it/SdIRiceviFile/RiceviFile'; // NOSONAR - SOAPAction identifier fixed by the WSDL, never fetched
 
 /** `nomeFile_Type` (`TrasmissioneTypes_v1.0.xsd`/`v1.1.xsd`, identical in both) — read verbatim. */
 export const NOMEFILE_PATTERN = /^[a-zA-Z0-9_.]{9,50}$/;
@@ -144,8 +146,9 @@ export function buildRiceviFileEnvelope(nomeFile: string, fileBase64: string): s
 }
 
 // ---------------------------------------------------------------------------
-// Response parsing — pure, exported for direct unit testing. `firstByLocalName`/`textOf`/`parseXml`
-// come from `xml-helpers.ts`, shared with `sdi-notifiche.ts`'s own (inbound) parsing.
+// Response parsing - pure, exported for direct unit testing. `firstByLocalName`/`textOf` come from
+// `xml/strict-parse.ts` and `parseXml` from `xml-helpers.ts`, shared with `sdi-notifiche.ts`'s own
+// (inbound) parsing.
 // ---------------------------------------------------------------------------
 
 function parseSoapXml(xml: string) {
@@ -357,7 +360,7 @@ export class SdiCoopClient implements SdiHttpPort {
   private async resolveEndpoint(): Promise<ResolvedOutboundUrl | null> {
     try {
       return await assertPublicOutboundUrl(this.config.endpoint, {
-        allowPrivateForTesting: process.env.ALLOW_PRIVATE_OUTBOUND_URLS === '1',
+        allowPrivateForTesting: allowPrivateOutboundForTesting(),
       });
     } catch (err) {
       if (err instanceof OutboundUrlValidationError) {

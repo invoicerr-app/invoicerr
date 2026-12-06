@@ -117,3 +117,25 @@ export async function assertIdentifierValueMatchesPattern({
     `Invalid ${fact.label} (${scheme}): expected ${fact.helpText} — received "${trimmed}".`,
   );
 }
+
+/**
+ * Runs `assertIdentifierValueMatchesPattern` over every submitted entry, in order, before the caller
+ * writes any of them: a later failure must not leave earlier rows changed. `existing` is what is
+ * already on file for this party (empty when the party does not exist yet), so an unchanged value is
+ * grandfathered (DECISION 2 above).
+ */
+export async function assertIdentifiersMatchPatterns(
+  identifiers: ReadonlyArray<{ scheme: string; value: string }>,
+  countryCode: string | null | undefined,
+  existing: ReadonlyArray<{ scheme: string; value: string }> = [],
+): Promise<void> {
+  for (const entry of identifiers) {
+    const before = existing.find((r) => r.scheme === entry.scheme);
+    await assertIdentifierValueMatchesPattern({
+      countryCode,
+      scheme: entry.scheme,
+      value: entry.value,
+      previousValue: before?.value,
+    });
+  }
+}

@@ -7,12 +7,14 @@ import { resolveRecipientLanguage } from '@/modules/documents/rendering/language
 import { RenderLanguage } from '@/modules/documents/rendering/language/supported-languages';
 import prisma from '@/prisma/prisma.service';
 import { withDerivedContactFields } from '@/modules/clients/primary-contact';
+import { CONTACTS_INCLUDE } from '@/modules/clients/contacts/client-contacts';
 
 import { buildPortalInviteEmail } from './portal-invite-email';
 import { generatePortalToken } from './portal-token';
 import {
   createPortalToken,
   findOwnedPortalToken,
+  isPortalTokenActive,
   listPortalTokens,
   PortalTokenRecord,
   revokeAllPortalTokens,
@@ -74,7 +76,7 @@ function toSummary(record: PortalTokenRecord, now: Date): PortalAccessSummary {
     expiresAt: record.expiresAt,
     revokedAt: record.revokedAt,
     lastUsedAt: record.lastUsedAt,
-    active: !record.revokedAt && record.expiresAt > now,
+    active: isPortalTokenActive(record, now),
   };
 }
 
@@ -95,7 +97,7 @@ export class PortalTokensService {
     // `client.contactEmail` exactly as it always has, now resolved from the PRIMARY contact.
     const client = await prisma.client.findFirst({
       where: { id: clientId, companyId },
-      include: { contacts: { orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }] } },
+      include: { contacts: CONTACTS_INCLUDE },
     });
     if (!client) {
       throw new NotFoundException(`Client "${clientId}" not found for this company.`);
@@ -159,7 +161,7 @@ export class PortalTokensService {
     if (!owned) {
       throw new NotFoundException(`Portal access "${tokenId}" not found for this client.`);
     }
-    await revokePortalToken(owned.id);
+    await revokePortalToken(owned);
     return { revoked: true };
   }
 
@@ -172,13 +174,6 @@ export class PortalTokensService {
     return { revoked: true };
   }
 
-  /** The frontend's own origin, the same `appOrigin()` every emailed link uses (never the backend's
-   *  own port; see `utils/app-origin.ts`). */
-  private buildPortalUrl(path: string): string {
-    const appUrl = appOrigin();
-    return `${appUrl}${path}`;
-  }
-
   private async tryEmailInvite(
     companyId: string,
     contactEmail: string | null,
@@ -187,7 +182,9 @@ export class PortalTokensService {
     language: RenderLanguage,
   ): Promise<PortalInviteEmailStatus> {
     if (!contactEmail) return 'no_contact_email';
-    const parts = buildPortalInviteEmail({ companyName, portalUrl: this.buildPortalUrl(path), language });
+    // The frontend's own origin, the same `appOrigin()` every emailed link uses (never the backend's
+    // own port; see `utils/app-origin.ts`).
+    const parts = buildPortalInviteEmail({ companyName, portalUrl: `${appOrigin()}${path}`, language });
     try {
       // The company → instance → named refusal cascade (`MailService#sendForCompany`) — a company with
       // its own mail server sends its portal invites through it, never the instance's, exactly like a

@@ -5,9 +5,10 @@
  * Accepts SIRET, SIREN and the intra-community VAT number. A non-head-office SIRET falls back to its
  * SIREN, because the invoicing forms need the legal unit's identity, not the branch's.
  */
-import { calculateFrenchVAT, isValidSiret } from '@/modules/sirene/sirene.utils';
+import { calculateFrenchVAT, isLuhnValid, isValidSiret } from '@/utils/fr-identifiers';
 import { defaultLookupCoverage } from '../coverage/registry';
-import { digits, fetchJson, stripVatPrefix, toDate } from '../http';
+import { DEFAULT_TIMEOUT_MS, digits, fetchJson, stripVatPrefix, toDate } from '../http';
+import { credentialsPresent } from './shared';
 import { CompanyLookupCompany, CompanyLookupQuery, CompanyRegistryProvider, LookupScheme } from '../types';
 
 const SEARCH_URL = 'https://recherche-entreprises.api.gouv.fr/search';
@@ -15,17 +16,7 @@ const SEARCH_URL = 'https://recherche-entreprises.api.gouv.fr/search';
 /** SIREN validity = Luhn over 9 digits (INSEE). */
 export function isValidSiren(value: string): boolean {
   const clean = digits(value);
-  if (clean.length !== 9) return false;
-  let sum = 0;
-  for (let i = 0; i < 9; i++) {
-    let d = parseInt(clean[8 - i], 10);
-    if (i % 2 === 1) {
-      d *= 2;
-      if (d > 9) d -= 9;
-    }
-    sum += d;
-  }
-  return sum % 10 === 0;
+  return isLuhnValid(clean, 9);
 }
 
 /** Extracts the searchable SIREN/SIRET from whatever the user typed. */
@@ -49,10 +40,10 @@ export class FranceProvider implements CompanyRegistryProvider {
   readonly docsUrl = 'https://recherche-entreprises.api.gouv.fr/docs/';
   readonly credentialEnvVars = [] as const;
 
-  constructor(private readonly timeoutMs = 8000) {}
+  constructor(private readonly timeoutMs = DEFAULT_TIMEOUT_MS) {}
 
   isConfigured(): boolean {
-    return true;
+    return credentialsPresent(this.credentialEnvVars);
   }
 
   supports(query: CompanyLookupQuery): boolean {

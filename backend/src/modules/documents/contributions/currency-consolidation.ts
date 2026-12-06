@@ -1,3 +1,5 @@
+import { fromMinor, toMinor } from '@/utils/financial';
+
 import { CurrencyRateLike, convertMinor, resolveLatestRate } from '../../company/currency-rates/convert';
 import {
   getReferenceCurrency,
@@ -6,6 +8,8 @@ import {
 } from '../../company/currency-rates/currency-rates.store';
 import { DashboardPeriod } from '../dto/dashboard-query.dto';
 import { ServerMessage, serverMessage } from '../messages/server-message';
+import { ContributionContext, ContributionHandler } from './contribution-registry';
+import { MetricWidget } from './widgets';
 
 /**
  * The ONE rule this whole feature exists to enforce ("multi-currency"): **a
@@ -31,6 +35,12 @@ import { ServerMessage, serverMessage } from '../messages/server-message';
  * needs the same policy (expense-contributions.ts, invoice-contributions.ts) without either one
  * reimplementing it.
  */
+
+/** The currency bucket a document's amount is summed into: its own `currency`, or `'UNKNOWN'` when it
+ *  has none. Every contribution uses it, so the per-currency widget ids and the consolidation agree. */
+export function currencyBucketOf(data: Record<string, unknown>): string {
+  return typeof data.currency === 'string' && data.currency ? data.currency : 'UNKNOWN';
+}
 
 export interface CurrencyAmount {
   currency: string;
@@ -123,6 +133,58 @@ export function consolidateByCurrency(
   return { consolidated: { totalMinor, currency: referenceCurrency, notes }, warnings: [] };
 }
 
+/** The converted part of a consolidated metric: what every contribution's consolidated tile shares.
+ *  The caller adds its own `id`, `label`, `link` and (where it has one) `basis` around it. */
+export interface ConsolidatedMetricValue {
+  unit: string;
+  approx: true;
+  value: number;
+  warnings: ServerMessage[];
+}
+
+/**
+ * `consolidateByCurrency` applied to a contribution's own per-currency metric tiles - the step every
+ * dashboard contribution (expense, received invoice, and invoice's pending and collected families)
+ * shares. Each widget carries its currency in `unit` and its total (major units) in `value`, reused
+ * here rather than re-derived from the raw documents.
+ *
+ * When a currency has no rate, the warning still has to be SEEN: it is attached to EVERY widget
+ * passed in, so it surfaces whichever currency's card the reader looks at first, and `null` comes
+ * back - no consolidated tile, never a partial one. `null` also comes back, with nothing warned, when
+ * no `referenceCurrency` is set at all (the default, unchanged behavior). Otherwise the returned
+ * value is rendered with a leading "≈" (`approx`, metric-widget.tsx) and carries the exact rate(s),
+ * their date and their source in `warnings` - never a bare converted number.
+ *
+ * `rates` and `at` are resolved by the caller (`loadCurrencyContext`, `resolveConsolidationInstant`),
+ * so a contribution consolidating two families reads them once for both, and one with no
+ * per-currency tile at all never reads them.
+ */
+export function consolidateMetricWidgets(
+  widgets: MetricWidget[],
+  referenceCurrency: string | null | undefined,
+  rates: readonly CurrencyRateLike[],
+  at: Date,
+): ConsolidatedMetricValue | null {
+  const amounts = widgets.map((widget) => ({
+    currency: widget.unit as string,
+    totalMinor: toMinor(widget.value, widget.unit as string),
+  }));
+  const { consolidated, warnings } = consolidateByCurrency(amounts, referenceCurrency, rates, at);
+
+  if (warnings.length > 0) {
+    for (const widget of widgets) widget.warnings = warnings;
+    return null;
+  }
+  if (!consolidated) return null;
+
+  return {
+    unit: `${consolidated.currency} (converted)`,
+    approx: true,
+    value: Number(fromMinor(consolidated.totalMinor, consolidated.currency).toFixed(2)),
+    warnings: consolidated.notes,
+  };
+}
+
 /**
  * Issue #516's own fix - "a closed period never moves with today's rate": the ONE instant every
  * `consolidateByCurrency` call in this feature resolves rates against, chosen from the dashboard's
@@ -180,4 +242,56 @@ export async function loadCurrencyContext(companyId: string): Promise<CurrencyCo
   } catch {
     return { referenceCurrency: null, rates: [] };
   }
+}
+
+/**
+ * Wraps a dashboard contribution with multi-currency consolidation - the shape the expense and
+ * received-invoice contributions share. Purely ADDITIVE over the base handler's own output: every
+ * widget it produced is returned unmodified in `value`/`unit`, and one consolidated metric is
+ * appended only when `consolidateMetricWidgets` can build an honest one (see this module's header).
+ *
+ * Every per-currency metric carries its own currency in `unit` and its total (major units) in
+ * `value`, reused here rather than re-derived from the raw documents. A metric with no `unit` (a
+ * count, or a currency-less zero) is excluded: nothing to convert, and when nothing is left the
+ * currency context is never read.
+ *
+ * `describe` names the consolidated tile; it receives the same `ctx` as the base handler, so a tile
+ * whose question depends on `ctx.period` says which question it answers. Its link is the one every
+ * per-currency tile it consolidates already carries.
+ */
+export function withConsolidation(
+  base: ContributionHandler,
+  describe: (ctx: ContributionContext) => { id: string; label: string },
+): ContributionHandler {
+  return async (ctx) => {
+    const widgets = await base(ctx);
+
+    const perCurrencyWidgets = widgets.filter(
+      (widget): widget is MetricWidget => widget.kind === 'metric' && typeof widget.unit === 'string',
+    );
+    if (perCurrencyWidgets.length === 0) return widgets;
+
+    const { referenceCurrency, rates } = await loadCurrencyContext(ctx.companyId);
+    // Issue #516: dated, not "today" - see `resolveConsolidationInstant`. A missing rate is attached
+    // as a warning to every per-currency metric by `consolidateMetricWidgets` itself (never a
+    // partial total); `null` also covers "no referenceCurrency set" - the default behavior.
+    const consolidated = consolidateMetricWidgets(
+      perCurrencyWidgets,
+      referenceCurrency,
+      rates,
+      resolveConsolidationInstant(ctx.period, new Date()),
+    );
+    if (!consolidated) return widgets;
+
+    const { id, label } = describe(ctx);
+    const consolidatedMetric: MetricWidget = {
+      id,
+      kind: 'metric',
+      label,
+      ...consolidated,
+      link: perCurrencyWidgets[0].link,
+    };
+
+    return [...widgets, consolidatedMetric];
+  };
 }

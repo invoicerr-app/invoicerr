@@ -74,14 +74,27 @@ export class CredentialAccessAudit {
   // Core API
   // ---------------------------------------------------------------------------
 
-  emit(event: CredentialAccessEvent): void {
+  /**
+   * Stamps the event with the current time unless the caller supplied one. The object is built key
+   * by key in the interface's order so the logged JSON keeps the shape SIEM consumers parse, and
+   * `context` is only present when the caller passed one.
+   */
+  emit(event: Omit<CredentialAccessEvent, 'timestamp'> & { timestamp?: string }): void {
+    const stamped: CredentialAccessEvent = {
+      companyId: event.companyId,
+      credentialRef: event.credentialRef,
+      action: event.action,
+      outcome: event.outcome,
+      timestamp: event.timestamp ?? new Date().toISOString(),
+      ...(event.context === undefined ? {} : { context: event.context }),
+    };
     if (this._capture !== null) {
-      this._capture.push(event);
+      this._capture.push(stamped);
       return;
     }
     // SECURITY: log only the event object — never a raw credential value.
     // The structured log format makes it easy to ship to SIEM/audit store.
-    this.logger.log(JSON.stringify(event), 'CredentialAccessAudit');
+    this.logger.log(JSON.stringify(stamped), 'CredentialAccessAudit');
   }
 
   // ---------------------------------------------------------------------------

@@ -42,7 +42,7 @@
  * way there is for a transport CHANNEL, so this format does not need `ChannelRequirement`'s own
  * two-value union.
  */
-import { LegalProvenance } from '../country-policy/schema';
+import { LegalProvenance } from '../provenance';
 
 /**
  * One country's requirement that a specific field carry a country-specific, derivable value from a

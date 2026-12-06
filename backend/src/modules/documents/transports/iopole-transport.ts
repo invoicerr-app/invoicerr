@@ -50,19 +50,21 @@
  * hard-success contract (documentation/docs/developer-guide/live-testing.md): a reference nobody can
  * look up is not a reference at all.
  */
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { IOPOLE_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import prisma from '@/prisma/prisma.service';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
+import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { IopoleClient, IopoleClientConfig, iopoleFileExtensionFor } from './iopole/iopole-client';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -73,7 +75,7 @@ import {
 
 /** Issue #526 - exactly the three fields `extractIopoleCredentials` below reads, replacing the
  *  frontend's own hard-coded `iopole` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const IOPOLE_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const IOPOLE_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'clientId',
     kind: 'text',
@@ -105,12 +107,6 @@ export interface IopoleTransportDeps {
    *  format, and why the artifact is gated before it is ever deposited. */
   facturxFormatProvider: DocumentFormatProvider;
 }
-
-export const IOPOLE_PROVIDER_ID = 'iopole';
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice every sibling transport
- *  makes for the identical reason - see `superpdp-transport.ts`'s own header. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /**
  * Iopole's own hosts, fixed per environment - never a user-editable field, the same convention
@@ -169,26 +165,22 @@ async function requireConnectedIopole(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<IopoleCredentials> {
-  const resolved = await channelCredentials.resolveActive(companyId, IOPOLE_PROVIDER_ID);
-  const credentials = resolved && extractIopoleCredentials(resolved);
-  if (!credentials) {
-    logger.warn('Iopole transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Iopole channel is not connected for this company (a client id, a client secret AND a ' +
-        'customer id are all required). Connect it in company settings (Channels → Iopole) before ' +
-        'sending an invoice through it - there is no default channel.',
-    );
-  }
-  return credentials;
+  return requireChannelCredentials(
+    channelCredentials,
+    companyId,
+    IOPOLE_PROVIDER_ID,
+    extractIopoleCredentials,
+    'Iopole',
+    'The Iopole channel is not connected for this company (a client id, a client secret AND a ' +
+      'customer id are all required). Connect it in company settings (Channels → Iopole) before ' +
+      'sending an invoice through it - there is no default channel.',
+  );
 }
 
 /** Builds a REAL `IopoleClient` for this company's connected credentials - one instance per call,
  *  the same "no shared, cross-request state beyond the client's own short-lived token cache" choice
  *  every sibling transport's own client construction makes. */
-export function buildIopoleClient(credentials: IopoleCredentials): IopoleClient {
+function buildIopoleClient(credentials: IopoleCredentials): IopoleClient {
   const config: IopoleClientConfig = {
     ...IOPOLE_URLS[credentials.environment],
     clientId: credentials.clientId,
@@ -221,48 +213,20 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
-      const clientId = typeof data.client === 'string' ? data.client : undefined;
-      const [company, client] = await Promise.all([
-        prisma.company.findUnique({ where: { id: ctx.companyId }, include: { partyIdentifiers: true } }),
-        // Scoped by companyId - `clientId` comes straight off the document's own `data.client`, never
-        // checked for existence at write time (`descriptors/field-kinds.ts`'s own comment on the
-        // 'reference' kind), so a bare `findUnique` would happily hand back another tenant's client.
-        // A `null` result (foreign or nonexistent id) lands on the exact same "no valid client on
-        // file" refusal just below that a genuinely absent client already produced.
-        clientId
-          ? prisma.client.findFirst({
-              where: { id: clientId, companyId: ctx.companyId },
-              include: { partyIdentifiers: true, contacts: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!company) {
-        throw new BadRequestException(`Company "${ctx.companyId}" not found.`);
-      }
-      if (!client) {
-        throw new BadRequestException(
-          `Cannot deposit to Iopole: the ${ctx.label.toLowerCase()} has no valid client on file.`,
-        );
-      }
+      const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Iopole');
 
-      const buildResult = await deps.facturxFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(client),
-        ctx.companyId,
-        buildInput.options,
+      // The same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download
+      // - an invalid EN 16931 artifact is never deposited either, just like it is never served.
+      const buildResult = await buildValidatedArtifact(
+        deps.facturxFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot deposit to Iopole: the generated Factur-X document failed EN 16931 validation.',
       );
-      if (!buildResult.validation.valid) {
-        // The same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download
-        // - an invalid EN 16931 artifact is never deposited either, just like it is never served.
-        throw new BadRequestException({
-          message: 'Cannot deposit to Iopole: the generated Factur-X document failed EN 16931 validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const iopoleClient = buildIopoleClient(credentials);
       // The platform checks the uploaded file's own NAME against `^.*.(pdf|PDF|xml|XML|Pdf|Xml)$` -
@@ -280,14 +244,7 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
         });
         invoiceId = created?.id != null ? String(created.id) : '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Iopole deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see `async-send.ts`'s own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Iopole deposit failed: ${message}`);
+        failDeposit('Iopole', 'Iopole', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!invoiceId) {

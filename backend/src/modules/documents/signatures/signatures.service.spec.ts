@@ -1,6 +1,6 @@
 import { vi, type Mock } from 'vitest';
 
-import { BadRequestException, ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
@@ -13,8 +13,10 @@ import * as archiveStorage from '../archive/storage';
 import * as persistence from '../persistence';
 import { createESignatureAcceptanceArchive } from '../archive/persistence';
 import { hashSignatureToken } from './signature-token';
-import { DOCUMENT_CHANGED_CODE, hashDocumentData } from './signed-version';
-import { MAX_FAILED_ATTEMPTS, MAX_OTP_MINTS, OTP_WINDOW_MS } from './otp';
+import { hashDocumentData } from '../archive/document-data-hash';
+import { DOCUMENT_CHANGED_CODE } from './signed-version';
+import { MAX_FAILED_ATTEMPTS } from '@/lib/otp';
+import { MAX_OTP_MINTS, OTP_WINDOW_MS } from './otp';
 import { SignaturesService } from './signatures.service';
 
 // A plain `vi.spyOn(nodemailer, 'createTransport')` (what this worked as under Jest, where a
@@ -382,6 +384,22 @@ describe('SignaturesService', () => {
       });
     });
 
+    it('a deleted document is reported as changed, never as an outage', async () => {
+      const { service, mailService } = buildService();
+      const token = await requestAndGetToken(service, mailService);
+      (persistence.findOwnedDocument as Mock).mockRejectedValueOnce(new NotFoundException('gone'));
+
+      expect((await service.resolvePublicSignature(token)).changed).toBe(true);
+    });
+
+    it('a database failure propagates instead of reading as a changed document', async () => {
+      const { service, mailService } = buildService();
+      const token = await requestAndGetToken(service, mailService);
+      (persistence.findOwnedDocument as Mock).mockRejectedValueOnce(new Error('connection refused'));
+
+      await expect(service.resolvePublicSignature(token)).rejects.toThrow('connection refused');
+    });
+
     it('an unknown token gives the SAME generic refusal everywhere', async () => {
       const { service } = buildService();
       await expect(service.resolvePublicSignature('deadbeef'.repeat(8))).rejects.toThrow(
@@ -531,12 +549,7 @@ describe('SignaturesService', () => {
         'quote',
         'quote-1',
         'signed',
-        null,
-        undefined,
-        undefined,
-        ['sent'],
-        undefined,
-        SENT_QUOTE.updatedAt,
+        { fromStatuses: ['sent'], knownUpdatedAt: SENT_QUOTE.updatedAt },
       );
       expect(rows()[0].signedAt).not.toBeNull();
       expect(rows()[0].isActive).toBe(false); // a signed row can never be replayed
@@ -645,12 +658,7 @@ describe('SignaturesService', () => {
           'quote',
           'quote-1',
           'signed',
-          null,
-          undefined,
-          undefined,
-          ['sent'],
-          'Premium',
-          MULTI_OPTION_QUOTE.updatedAt,
+          { fromStatuses: ['sent'], acceptedOption: 'Premium', knownUpdatedAt: MULTI_OPTION_QUOTE.updatedAt },
         );
         expect(rows()[0].chosenOption).toBe('Premium');
         // Issue #477 - the WORM record names the bound version, with the chosen option frozen.

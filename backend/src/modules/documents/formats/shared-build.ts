@@ -10,18 +10,20 @@ import { InvoiceService as EuInvoiceService } from '@e-invoice-eu/core';
 
 import { logger } from '@/logger/logger.service';
 
-import { DocumentInstanceResult } from '../actions/action-registry';
 import { companyLawMentions } from '../company-law/company-law';
-import { DocumentTypeDescriptor } from '../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveRecipientLanguage } from '../rendering/language/resolve-recipient-language';
 import { computeDocumentTotals } from '../totals/compute-totals';
-import { CorrectedInvoiceReference, DocumentFormatParty } from './format-provider';
+import { CorrectedInvoiceReference, DocumentFormatParty, DocumentFormatProvider } from './format-provider';
 import {
   buildSemanticInvoice,
   resolvePartyCountryCode,
   SemanticBuildError,
   SemanticLineInput,
 } from './semantic/build-semantic-invoice';
+import { extractSupplyType } from './semantic/supply-type';
+import { validateStructural } from './structural-check';
+import { EN16931_UBL_SCH, validateSchematron } from './vendored/validate-schematron';
 
 /**
  * Logger for `@e-invoice-eu/core`: quiet on narration, loud on the one thing worth knowing — REPRISED
@@ -29,7 +31,7 @@ import {
  * the hard way that the library's OWN thrown exception message is a bare "validation failed" and the
  * actual diagnosis only ever reaches `logger.error`.
  */
-export const EU_LOGGER = {
+const EU_LOGGER = {
   log: () => {},
   warn: () => {},
   error: (message: unknown) => {
@@ -99,15 +101,6 @@ export function requireDisplayNumber(document: Pick<DocumentInstanceResult, 'dis
  * is honest coupling, not a shortcut around a generic mechanism that exists for a different job
  * (computing totals for ANY document type).
  */
-/** A row's raw `supplyType`, resolved to the strict `SupplyType` union or `undefined` for anything
- *  else (unset, or any other string) — never a guess. Fed only by the FR `country-fields/` overlay's
- *  own `lines[].supplyType` today (see `business-process.ts`'s header); a document type/country with
- *  no such subfield leaves every row's `data.lines[i].supplyType` `undefined`, which is exactly the
- *  "nothing declared" case `frenchBusinessProcessCode` already documents as resolving to 'M1'. */
-function extractSupplyType(value: unknown): SemanticLineInput['supplyType'] {
-  return value === 'GOODS' || value === 'SERVICES' ? value : undefined;
-}
-
 /**
  * `__crossBorderCategory`/`__crossBorderExemptionReason` — the tax engine's OWN sidecar convention,
  * written ONLY by `tax/resolve-invoice-tax.ts` onto the in-memory, never persisted, rewritten `data`
@@ -266,4 +259,62 @@ export function buildEuInvoiceForDocument(
         }
       : undefined,
   });
+}
+
+/**
+ * The `build()` `ubl-provider.ts`, `xrechnung-provider.ts` and `peppol-bis-provider.ts` share: UBL
+ * generation, the structural check, then the base EN 16931 Schematron PLUS (when given) a delta
+ * Schematron, BOTH blocking, their errors merged as `${id}: ${message}`. XRechnung and Peppol only
+ * differ by their `customizationId`/`businessProcessCodeOverride` literals, their delta, and Peppol's
+ * note post-processing (`postProcess`, handed to `@e-invoice-eu/core` as its `postProcessor`); the
+ * plain EN 16931 UBL passes none of them.
+ */
+export function buildValidatedUbl(config: {
+  customizationId?: string;
+  businessProcessCodeOverride?: string;
+  deltaSch?: string;
+  postProcess?: (data: Record<string, unknown>) => void;
+}): DocumentFormatProvider['build'] {
+  const { customizationId, businessProcessCodeOverride, deltaSch, postProcess } = config;
+  return async (descriptor, document, company, client, _companyId, options) => {
+    const euInvoice = buildEuInvoiceForDocument(descriptor, document, company, client, {
+      customizationId,
+      businessProcessCodeOverride,
+      creditNote: options?.creditNote,
+    });
+
+    const service = newEuInvoiceService();
+    const xml = (await service.generate(
+      euInvoice,
+      postProcess
+        ? {
+            format: 'UBL',
+            lang: 'en',
+            postProcessor: async (data) => postProcess(data as Record<string, unknown>),
+          }
+        : { format: 'UBL', lang: 'en' },
+    )) as string;
+
+    const structural = validateStructural(xml, 'ubl', options?.creditNote ? 'credit-note' : 'invoice');
+    if (!structural.valid) {
+      return {
+        bytes: new TextEncoder().encode(xml),
+        validation: { valid: false, errors: structural.errors },
+      };
+    }
+
+    // BOTH gates run, and BOTH must pass: the delta is BLOCKING, exactly like every other ruleset
+    // the format registry judges an artifact by.
+    const base = validateSchematron(xml, EN16931_UBL_SCH);
+    const delta = deltaSch ? validateSchematron(xml, deltaSch) : undefined;
+    const errors = [
+      ...base.errors.map((e) => `${e.id}: ${e.message}`),
+      ...(delta ? delta.errors.map((e) => `${e.id}: ${e.message}`) : []),
+    ];
+
+    return {
+      bytes: new TextEncoder().encode(xml),
+      validation: { valid: base.valid && (delta ? delta.valid : true), errors },
+    };
+  };
 }

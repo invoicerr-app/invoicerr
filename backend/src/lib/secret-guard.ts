@@ -47,6 +47,7 @@
  * rather than booting "successfully" on a secret anyone can read on GitHub. Confirmed this choice does
  * not break `npm run start:test` (`NODE_ENV=test`, see `secret-guard.spec.ts`).
  */
+import { trimToUndefined } from '../utils/trim-to-undefined';
 
 const PLACEHOLDER_SECRETS: ReadonlySet<string> = new Set(
   [
@@ -104,19 +105,14 @@ export interface InsecureSecretFinding {
   value?: string;
 }
 
-const blank = (raw: string | undefined): string | undefined => {
-  const trimmed = (raw ?? '').trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
-
 /**
  * Pure check of the effective auth secret. Returns `null` when it is a real, non-placeholder
  * value; otherwise a finding naming the exact variable and reason so the caller can build an
  * explicit error message.
  */
 export function findInsecureSecret(env: NodeJS.ProcessEnv = process.env): InsecureSecretFinding | null {
-  const betterAuthSecret = blank(env.BETTER_AUTH_SECRET);
-  const jwtSecret = blank(env.JWT_SECRET);
+  const betterAuthSecret = trimToUndefined(env.BETTER_AUTH_SECRET);
+  const jwtSecret = trimToUndefined(env.JWT_SECRET);
   const effective = betterAuthSecret ?? jwtSecret;
 
   if (!effective) {

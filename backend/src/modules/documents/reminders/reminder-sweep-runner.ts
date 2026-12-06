@@ -1,6 +1,6 @@
 /**
  * The Prisma/mail-touching half of the dunning-reminder sweep — `reminder-sweep.ts` holds the pure
- * decisions (`selectDueReminderTier`, `daysOverdueOn`, `buildReminderEmail`, the job constants); this
+ * decisions (`selectDueReminderTier`, `buildReminderEmail`, the job constants); this
  * class is what actually reads `Company`/`DocumentInstance`/`DocumentPayment`/`Client`/
  * `DocumentReminder` rows, sends the email, and records the reminder — the same "pure core, thin
  * persistence shell" split `conformity-sweep-runner.ts`/`currency-rate-sweep-runner.ts` already hold
@@ -10,8 +10,9 @@
  * same queue (`Q_DOCUMENT_ACTION`), distinguished by `job.name`.
  *
  * ## Balance — NEVER recomputed here, always reused
- * `outstandingMinor` comes from the EXACT SAME pipeline `settlement/client-statement.ts#resolveClientStatement`
- * and `documents.service.ts#getSettlement` already use — `computeDocumentTotals` for the gross total,
+ * `outstandingMinor` comes from `settlement/unsettled-invoices.ts#resolveInvoiceBalances`, the EXACT SAME
+ * pipeline `settlement/client-statement.ts#resolveClientStatement` and `documents.service.ts#getSettlement`
+ * already use - `computeDocumentTotals` for the gross total,
  * `sumPaidMinorByDocument`/`listCreditNotes`+`creditsForInvoiceFromNotes` for what has already reduced
  * it, `computeSettlement` for the arithmetic. This file invents no balance logic of its own — see the
  * task's own explicit instruction: "reuse compute-settlement/compute-totals/payments/credits ... NEVER
@@ -65,17 +66,15 @@ import { MailService } from '@/mail/mail.service';
 import { logger } from '@/logger/logger.service';
 import { runWithCompanyId } from '@/lib/request-context';
 import prisma from '@/prisma/prisma.service';
-import { decimalsFor, fromMinor } from '@/utils/financial';
+import { formatMinor } from '@/utils/financial';
 
 import { Prisma } from '../../../../prisma/generated/prisma/client';
+import { wholeUtcDaysSince } from '../date-params';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { listAllDocuments } from '../persistence';
 import { resolveRecipientLanguage } from '../rendering/language/resolve-recipient-language';
-import { computeSettlement } from '../settlement/compute-settlement';
-import { creditsForInvoiceFromNotes, listCreditNotes, toSettlementCreditInputs } from '../settlement/credits';
-import { sumPaidMinorByDocument } from '../settlement/payments';
-import { computeDocumentTotals } from '../totals/compute-totals';
-import { buildReminderEmail, daysOverdueOn, selectDueReminderTier } from './reminder-sweep';
+import { ISSUED_INVOICE_STATUSES, resolveInvoiceBalances } from '../settlement/unsettled-invoices';
+import { buildReminderEmail, selectDueReminderTier } from './reminder-sweep';
 
 /** The invoice's own base descriptor — see `client-statement.ts`'s identical constant for why a
  *  direct import is fine here: this file only ever computes totals for "invoice" instances (this
@@ -186,41 +185,34 @@ export class ReminderSweepRunner {
     // to chase are by definition the ones NOT recently touched, which is exactly what a
     // `updatedAt`-ordered capped read dropped first (past the cap a company's oldest debts simply
     // stopped being reminded, and the sweep reported a clean pass while doing it).
-    const invoices = await listAllDocuments(companyId, { typeId: 'invoice', status: ['sent', 'imported'] });
+    // An invoice its e-invoicing platform rejected never reached the client: it is not chased.
+    const invoices = (
+      await listAllDocuments(companyId, { typeId: 'invoice', status: [...ISSUED_INVOICE_STATUSES] })
+    ).filter((invoice) => !invoice.conformityRejectedAt);
     if (invoices.length === 0) return { remindersSent: 0, skipped: 0 };
 
     const invoiceIds = invoices.map((invoice) => invoice.id);
-    // Three independent reads, all company-scoped, all reused verbatim (never recomputed) from the
-    // exact modules that already own this arithmetic — see this file's own header.
-    const [paidByDocument, creditNotes, sentTiersByDocument] = await Promise.all([
-      sumPaidMinorByDocument(companyId, invoiceIds),
-      listCreditNotes(companyId),
+    // Independent reads, all company-scoped, all reused verbatim (never recomputed) from the exact
+    // modules that already own this arithmetic - see this file's own header.
+    const [balances, sentTiersByDocument] = await Promise.all([
+      resolveInvoiceBalances(companyId, INVOICE_DESCRIPTOR, invoices),
       findSentTiersByDocument(invoiceIds),
     ]);
 
     let remindersSent = 0;
     let skipped = 0;
 
-    for (const invoice of invoices) {
+    for (const { invoice, settlement } of balances) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const dueDate = typeof data.dueDate === 'string' ? data.dueDate : null;
-      const daysOverdue = daysOverdueOn(dueDate, now);
+      const daysOverdue = wholeUtcDaysSince(dueDate, now);
       if (daysOverdue === null) {
         // No usable due date — should not happen for an invoice (dueDate is a required field on
-        // its own descriptor), but an honest degrade beats a guess or a crash. See reminder-sweep.ts's
-        // own header on `daysOverdueOn`.
+        // its own descriptor), but an honest degrade beats a guess or a crash. See date-params.ts's
+        // own header on `wholeUtcDaysSince`.
         skipped++;
         continue;
       }
-
-      const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, data);
-      const paidMinor = paidByDocument.get(invoice.id) ?? 0;
-      const { credits } = creditsForInvoiceFromNotes(creditNotes, invoice.id, INVOICE_DESCRIPTOR, data);
-      const settlement = computeSettlement(
-        totals.grossMinor,
-        [{ amountMinor: paidMinor }],
-        toSettlementCreditInputs(credits),
-      );
 
       if (settlement.outstandingMinor <= 0) {
         // Fully settled — not a candidate at all, and not counted as "skipped" either: there was
@@ -250,8 +242,7 @@ export class ReminderSweepRunner {
       const recipient = client.contactEmail;
 
       const currency = typeof data.currency === 'string' ? data.currency : '';
-      const decimals = decimalsFor(currency);
-      const amountOutstanding = `${fromMinor(settlement.outstandingMinor, currency).toFixed(decimals)} ${currency}`;
+      const amountOutstanding = formatMinor(settlement.outstandingMinor, currency);
       // Per-recipient document language — the SAME resolution order a document's own PDF/send-email
       // uses (`rendering/language/resolve-recipient-language.ts`): the client's own `Client.language`
       // wins when set, else this company's own `Company.language`, else the shared default. A dunning

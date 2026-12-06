@@ -4,6 +4,7 @@ import { Response } from 'express';
 
 import { ActiveCompany } from '@/decorators/active-company.decorator';
 import { CompaniesService } from './companies.service';
+import { CompanyService } from '@/modules/company/company.service';
 import { CompanyRole } from '../../../prisma/generated/prisma/client';
 import { CurrentUser } from '@/types/user';
 import { EditCompanyDto } from '@/modules/company/dto/company.dto';
@@ -12,11 +13,16 @@ import { RequestWithUser } from '@/types/request';
 import { Roles } from '@/decorators/roles.decorator';
 import { User } from '@/decorators/user.decorator';
 import { RequiresScope } from '@/utils/scope-check';
+import { SeatGateExempt } from '@/modules/billing/seat-gate-exempt.decorator';
+import { EXPORT_ZIP_FILENAME } from '@/modules/billing/export-zip.service';
 
 @ApiTags('companies')
 @Controller('companies')
 export class CompaniesController {
-  constructor(private readonly companiesService: CompaniesService) {}
+  constructor(
+    private readonly companiesService: CompaniesService,
+    private readonly companyService: CompanyService,
+  ) {}
 
   @Post()
   @RequiresScope('company:write')
@@ -27,11 +33,17 @@ export class CompaniesController {
   })
   @ApiResponse({ status: 201, description: 'Company created' })
   async create(@User() user: CurrentUser, @Body() body: EditCompanyDto) {
-    return this.companiesService.createCompany(user.id, body);
+    return this.companyService.createCompany(user.id, body);
   }
 
   @Post('switch')
   @RequiresScope('company:write')
+  // A member left without a seat on the active company is refused every route on it, reads included
+  // (`billing/seat-gate.ts`); switching away is their way out, from the "not enough seats" screen.
+  // Exempt because it reads nothing of the active company: it only checks the caller's membership of
+  // the TARGET company and rewrites the session (`companies.service.ts#switchActiveCompany`). Keep it
+  // that way: anything returning data of the current company here would leak it to a seatless member.
+  @SeatGateExempt()
   @ApiOperation({
     summary: 'Switch active company',
     description: "Switches the current session's active company to one the caller belongs to.",
@@ -128,7 +140,7 @@ export class CompaniesController {
     const result = await this.companiesService.exportCompanyData(companyId, user.email);
     if (result.mode === 'stream') {
       res.setHeader('Content-Type', 'application/zip');
-      res.setHeader('Content-Disposition', 'attachment; filename="invoicerr-export.zip"');
+      res.setHeader('Content-Disposition', `attachment; filename="${EXPORT_ZIP_FILENAME}"`);
       res.status(200).send(result.zip);
       return;
     }

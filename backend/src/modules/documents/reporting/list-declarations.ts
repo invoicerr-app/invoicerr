@@ -21,38 +21,45 @@ import prisma from '@/prisma/prisma.service';
 
 import { Prisma } from '../../../../prisma/generated/prisma/client';
 import { resolveCompanyCountryCode } from '../country-policy/country-policy';
-import { ALL_REPORTING_OBLIGATION_FILES } from './data/all';
-import { defaultReportingObligationCatalog, ReportingObligationCatalog } from './registry';
+import {
+  defaultReportingObligationCatalogV2,
+  hasChannel,
+  ReportingObligationCatalogV2,
+} from './obligation-catalog';
 import { byCodeUnit } from '@/lib/compare';
 
 const PAGE_SIZE = 10;
 
-/** Every `providerId` ANY country's `reporting/data/*.json` file names — the authoritative boundary
+/** Every provider channel id ANY country's reporting section names - the authoritative boundary
  *  between "a declaration" and "an ordinary conformity poll event" (see this file's own header).
  *  Recomputed on every call, no caching: the same "read straight from these small files, there is no
- *  per-request performance case that would justify a mirror" tradeoff `ReportingObligationCatalog`'s
- *  own header already documents, applied here to a derived index rather than the facts themselves.
+ *  per-request performance case that would justify a mirror" tradeoff `ReportingObligationCatalogV2`'s
+ *  own header already documents, applied here to a derived index rather than the obligations themselves.
  *
- *  Filtered to `dischargedBy === 'provider'` — a `'transport'`-discharged fact's own `providerId`
+ *  Filtered to `dischargedBy === 'provider'` - a `'transport'`-discharged channel's id
  *  names a `transports/transport-registry.ts` id (e.g. France's `"pdp"`), NEVER a genuine
- *  `DeclarationProviderRegistry` one (see `schema.ts`'s own `providerId` doc). Collecting it here
+ *  `DeclarationProviderRegistry` one (see `obligation-v2.ts`'s own channel id doc). Collecting it here
  *  unfiltered would make this function's own boundary claim false: PDP's OWN conformity-poll events
  *  already use `"pdp"` as their `providerId` (`conformity/pollers/`) — including it would silently
  *  leak every French PDP delivery confirmation into the Declarations screen as if it were a
  *  tax-authority declaration, exactly the conflation this file's own header warns against. */
 export function declarationProviderIds(
-  files: typeof ALL_REPORTING_OBLIGATION_FILES = ALL_REPORTING_OBLIGATION_FILES,
+  catalog: ReportingObligationCatalogV2 = defaultReportingObligationCatalogV2,
 ): string[] {
   const ids = new Set<string>();
-  for (const file of files) {
-    for (const fact of file.facts) {
-      if (fact.dischargedBy === 'provider') ids.add(fact.providerId);
+  for (const countryCode of catalog.countries()) {
+    for (const obligation of catalog.obligationsFor(countryCode)) {
+      for (const channel of obligation.channels) {
+        // An `export` or `manual` channel id names a file format or a step the user takes, never a
+        // provider that journals declaration events: the same boundary as `transport` above.
+        if (channel.dischargedBy === 'provider') ids.add(channel.id);
+      }
     }
   }
   return Array.from(ids);
 }
 
-/** The ONE country whose own `reporting/data/*.json` file names this providerId — shown next to each
+/** The ONE country whose own reporting section names this providerId - shown next to each
  *  declaration so the screen never has to re-derive a country from anything else (the document's own
  *  seller country at declaration time could, in principle, have since changed on the company record;
  *  this names the country the OBLIGATION itself belongs to). `undefined` only if a providerId a
@@ -61,15 +68,17 @@ export function declarationProviderIds(
  *  'provider'` filter as `declarationProviderIds` above, for the identical reason: a
  *  `DocumentAuthorityEvent` row this function is ever asked about only ever came from
  *  `reporting-runner.ts`'s own `declare()` call, which never runs for a `'transport'`-discharged
- *  fact in the first place (see `registry.ts#obligationFor`) — so a transport id never legitimately
- *  reaches here, and this filter keeps it that way rather than trusting the caller. */
+ *  obligation in the first place (see `ReportingObligationCatalogV2.providerObligationsFor`) - so a
+ *  transport id never legitimately reaches here, and this filter keeps it that way rather than
+ *  trusting the caller. */
 function countryCodeForProvider(
   providerId: string,
-  files: typeof ALL_REPORTING_OBLIGATION_FILES = ALL_REPORTING_OBLIGATION_FILES,
+  catalog: ReportingObligationCatalogV2 = defaultReportingObligationCatalogV2,
 ): string | undefined {
-  return files.find((file) =>
-    file.facts.some((fact) => fact.dischargedBy === 'provider' && fact.providerId === providerId),
-  )?.countryCode;
+  return catalog.countries().find((countryCode) => {
+    const obligations = catalog.obligationsFor(countryCode);
+    return obligations.some((obligation) => hasChannel(obligation, 'provider', providerId));
+  });
 }
 
 export interface DeclarationListEntry {
@@ -118,9 +127,9 @@ export async function listDeclarations(
   companyId: string,
   page: number,
   status: string | undefined,
-  catalog: ReportingObligationCatalog = defaultReportingObligationCatalog,
+  catalog: ReportingObligationCatalogV2 = defaultReportingObligationCatalogV2,
 ): Promise<ListDeclarationsResult> {
-  const providerIds = declarationProviderIds();
+  const providerIds = declarationProviderIds(catalog);
   const pageNumber = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
   const skip = (pageNumber - 1) * PAGE_SIZE;
 
@@ -172,7 +181,7 @@ export async function listDeclarations(
       typeId: row.document.typeId,
       displayNumber: row.document.displayNumber,
       providerId: row.providerId,
-      countryCode: countryCodeForProvider(row.providerId),
+      countryCode: countryCodeForProvider(row.providerId, catalog),
       statusCode: row.statusCode,
       statusText: row.statusText,
       reason: row.reason,
@@ -180,6 +189,6 @@ export async function listDeclarations(
     })),
     pageCount: Math.ceil(total / PAGE_SIZE),
     statusCodes: distinctRows.map((row) => row.statusCode).sort(byCodeUnit),
-    hasObligation: companyCountryCode ? catalog.factsFor(companyCountryCode).length > 0 : undefined,
+    hasObligation: companyCountryCode ? catalog.obligationsFor(companyCountryCode).length > 0 : undefined,
   };
 }

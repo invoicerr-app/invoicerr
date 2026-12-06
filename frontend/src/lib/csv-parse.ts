@@ -181,3 +181,27 @@ export function parseCsv(
 
   return { headers, rows: alignedRows }
 }
+
+/** Why `readCsvFile` refused a file before anything reached the server. */
+export type CsvFileRefusal =
+  | { refused: "tooLarge" }
+  | { refused: "empty" }
+  | { refused: "tooManyRows"; count: number }
+
+/**
+ * Reads, decodes and parses an import file in one go, refusing it locally when it is over `maxBytes`
+ * (checked before reading it), has no data row, or has more than `maxRows` (each caller's mirror of
+ * its own server-side limits, which still re-check). The caller words the refusal with its own `t()`
+ * keys, so the i18n check still sees them.
+ */
+export async function readCsvFile(
+  file: File,
+  limits: { maxRows: number; maxBytes: number },
+): Promise<ParsedCsv | CsvFileRefusal> {
+  const { maxRows, maxBytes } = limits
+  if (file.size > maxBytes) return { refused: "tooLarge" }
+  const csv = parseCsv(decodeCsvBytes(await file.arrayBuffer()))
+  if (csv.rows.length === 0) return { refused: "empty" }
+  if (csv.rows.length > maxRows) return { refused: "tooManyRows", count: csv.rows.length }
+  return csv
+}
