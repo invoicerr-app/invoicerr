@@ -11,9 +11,14 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  *
  * The one inline script the dev server adds is the React Fast Refresh preamble
  * (`import ... from "/@react-refresh"`); a production build has no such script, so it is skipped here.
+ * The Cypress proxy also injects an inline script into every page it serves, which strips `integrity`
+ * attributes and carries the `cypress-stripped-integrity` marker; the app never ships it, so it is
+ * skipped too. Any other inline script still fails the test.
  */
 
-const DEV_ONLY_INLINE_SCRIPT = "/@react-refresh";
+// Markers of inline scripts that are not the app's: the Vite dev server preamble and the Cypress proxy
+// injection. Only a script containing one of them is skipped.
+const NON_APP_INLINE_SCRIPT_MARKERS = ["/@react-refresh", "cypress-stripped-integrity"];
 // URL schemes that run code or load inline content when followed: never in an app link.
 const SCRIPT_URL_SCHEMES = ["javascript:", "vbscript:", "data:"];
 
@@ -21,7 +26,7 @@ function inlineScriptProblems(doc: Document): string[] {
 	const problems: string[] = [];
 	for (const script of Array.from(doc.querySelectorAll("script:not([src])"))) {
 		const text = script.textContent ?? "";
-		if (text.includes(DEV_ONLY_INLINE_SCRIPT)) continue;
+		if (NON_APP_INLINE_SCRIPT_MARKERS.some((marker) => text.includes(marker))) continue;
 		problems.push(`inline <script>: ${text.trim().slice(0, 120)}`);
 	}
 	for (const element of Array.from(doc.querySelectorAll("*"))) {
