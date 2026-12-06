@@ -123,12 +123,19 @@ export async function seedCompany(base) {
   logo.append('file', new Blob([readFileSync(LOGO)], { type: 'image/png' }), 'logo.png');
   await call('POST', '/api/company/branding/logo', logo);
   const company = await call('GET', '/api/company/info');
+  const companyFields = ['name', 'country', 'countryCode', 'currency', 'address', 'postalCode', 'city', 'phone', 'email'];
+  const companyTemplate = {
+    ...Object.fromEntries([...companyFields, 'invoiceTransportId', 'companyLaw'].map((k) => [k, company[k]])),
+    identifiers: company.partyIdentifiers.map(({ scheme, value }) => ({ scheme, value })),
+  };
 
   return {
     email: user.email,
     cookie: user.cookie,
     countryCode: company.countryCode,
+    companyId: company.id,
     clientTemplate,
+    companyTemplate,
     ids: {
       client: clientIds[0],
       clients: clientIds,
