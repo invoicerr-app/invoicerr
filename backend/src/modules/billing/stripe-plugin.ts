@@ -1,4 +1,5 @@
 import { type StripePlan, stripe } from '@better-auth/stripe';
+import type { CompanyRole } from '../../../prisma/generated/prisma/client';
 import { isBillingEnabled } from './billing-flag';
 import {
   applyVatMentionToInvoiceEvent,
@@ -24,9 +25,7 @@ type CheckoutSessionParamsHook = NonNullable<
   Extract<NonNullable<StripePluginOptions['subscription']>, { enabled: true }>['getCheckoutSessionParams']
 >;
 
-export type CompanyBillingRole = 'OWNER' | 'ADMIN' | 'MEMBER' | string;
-
-export type FindCompanyRole = (userId: string, companyId: string) => Promise<CompanyBillingRole | null>;
+export type FindCompanyRole = (userId: string, companyId: string) => Promise<CompanyRole | null>;
 
 /** What the company's Stripe customer is created with: its own name and billing email. */
 export interface CompanyCustomerDetails {
@@ -61,7 +60,7 @@ function customerVatClientFor(env: NodeJS.ProcessEnv): CustomerVatClient {
 }
 
 const READ_ONLY_ACTIONS = new Set(['list-subscription']);
-const BILLING_MANAGERS = new Set(['OWNER', 'ADMIN']);
+const BILLING_MANAGERS = new Set<CompanyRole>(['OWNER', 'ADMIN']);
 
 // One plan per price grid: the monthly price is the plan's price, the yearly one its annual price
 // (`annual: true` on upgrade). The seat count is the subscription quantity; the graduated tiers inside

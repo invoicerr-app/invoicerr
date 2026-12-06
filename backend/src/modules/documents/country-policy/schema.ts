@@ -20,23 +20,9 @@
  *    requests; this module says so rather than pretending a citation came from there when it didn't).
  */
 
-import { ProvenanceMessages, provenanceProblem } from '../provenance';
+import { LegalProvenance, ProvenanceMessages, provenanceProblem, UnverifiedProvenance } from '../provenance';
 
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this rule is based on — quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
-
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  /** What would have to be checked (which text, which register, which authority) to settle this
-   *  rule — never left blank: an "unverified" entry with no resolution note is exactly the kind of
-   *  "looks fine but isn't" state this format exists to make impossible. */
-  resolutionNote: string;
-}
+export { LegalProvenance, UnverifiedProvenance };
 
 export type PolicyProvenance = LegalProvenance | UnverifiedProvenance;
 

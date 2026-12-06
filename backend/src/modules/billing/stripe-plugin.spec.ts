@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 
+import type { CompanyRole } from '../../../prisma/generated/prisma/client';
+
 import { BILLING_FLAG_NAME } from './billing-flag';
 import { VAT_FRANCHISE_MENTION } from './billing-vat';
 import {
@@ -17,7 +19,7 @@ vi.mock('./stripe-subscription-sync', () => ({ syncStripeSubscription: vi.fn() }
 vi.mock('./founder-preorder', () => ({ recordFounderPreorderEvent: vi.fn() }));
 vi.mock('./subscription-invoice', () => ({ recordPaidSubscriptionInvoiceEvent: vi.fn() }));
 
-const roles: Record<string, string> = {
+const roles: Record<string, CompanyRole> = {
   'owner:c1': 'OWNER',
   'admin:c1': 'ADMIN',
   'member:c1': 'MEMBER',

@@ -1,21 +1,9 @@
 import { byCodeUnit } from '@/lib/compare';
 
 import { SUPPORTED_RENDER_LANGUAGES, RenderLanguage } from '../rendering/language/supported-languages';
+import { LegalProvenance, UnverifiedProvenance } from '../provenance';
 
 /** The seller's legal form, share capital and trade register a country requires on its documents. */
-
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this fact is based on, quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
-
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  resolutionNote: string;
-}
 
 export type CompanyLawProvenance = LegalProvenance | UnverifiedProvenance;
 

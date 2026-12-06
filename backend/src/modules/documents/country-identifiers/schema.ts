@@ -27,25 +27,11 @@
  *    countries/data/fr.json (section "policy") already documents for Légifrance specifically).
  */
 
-import { ProvenanceMessages, provenanceProblem } from '../provenance';
+import { LegalProvenance, ProvenanceMessages, provenanceProblem, UnverifiedProvenance } from '../provenance';
 
 export type PartyType = 'COMPANY' | 'INDIVIDUAL';
 
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this fact is based on — quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
-
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  /** What would have to be checked (which text, which register, which authority) to settle this
-   *  fact — never left blank, same discipline as country-policy/schema.ts's own
-   *  UnverifiedProvenance.resolutionNote. */
-  resolutionNote: string;
-}
+export { LegalProvenance, UnverifiedProvenance };
 
 export type IdentifierProvenance = LegalProvenance | UnverifiedProvenance;
 

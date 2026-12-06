@@ -5,18 +5,9 @@
  * the attestation and archive notice are rendered from whatever the company's country file says.
  */
 
-export interface CashRecordingLegalProvenance {
-  kind: 'legal';
-  sourceText: string;
-  sourceCheckedAt: string;
-}
+import { SourcedProvenance } from '../provenance';
 
-export interface CashRecordingUnverifiedProvenance {
-  kind: 'unverified';
-  resolutionNote: string;
-}
-
-export type CashRecordingProvenance = CashRecordingLegalProvenance | CashRecordingUnverifiedProvenance;
+export type CashRecordingProvenance = SourcedProvenance;
 
 const CASH_RECORDING_CONDITIONS = ['inalterability', 'security', 'retention', 'archiving'] as const;
 export type CashRecordingCondition = (typeof CASH_RECORDING_CONDITIONS)[number];
