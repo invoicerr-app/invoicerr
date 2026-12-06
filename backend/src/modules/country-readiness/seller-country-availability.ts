@@ -32,7 +32,7 @@ export function disabledSellerCountries(env: NodeJS.ProcessEnv = process.env): s
     .split(',')
     .map((code) => code.trim().toUpperCase())
     .filter((code) => code.length > 0);
-  return [...new Set(codes)].sort();
+  return [...new Set(codes)].sort((a, b) => a.localeCompare(b));
 }
 
 export function isSellerCountryDisabled(countryCode: string | null | undefined): boolean {
