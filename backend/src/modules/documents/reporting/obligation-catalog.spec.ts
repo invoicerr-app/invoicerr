@@ -76,7 +76,7 @@ describe('ReportingObligationCatalogV2 on the shipped files', () => {
 
   it('a country with no section, an absent code or a lower-cased code never crashes', () => {
     expect(v2.obligationsFor('pt')).toEqual(v2.obligationsFor('PT'));
-    for (const countryCode of ['DE', 'HU', 'GR', 'ZZ']) {
+    for (const countryCode of ['HU', 'GR', 'ZZ']) {
       expect(v2.obligationsFor(countryCode)).toEqual([]);
       expect(v2.unscopedProviderObligationFor(countryCode, 'invoice')).toBeUndefined();
     }

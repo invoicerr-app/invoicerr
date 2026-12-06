@@ -63,7 +63,43 @@ liquidation, branches of foreign companies. All texts were read at gesetze-im-in
 The `codeLists` section of `countries/data/de.json` carries `zmUmsatzart`, the three letters a
 Zusammenfassende Meldung line puts in its `umsatzart` element: `D` (Dreiecksgeschäft, triangular
 trade), `L` (innergemeinschaftliche Lieferung, intra-Community supply of goods) and `S` (sonstige
-Leistung, intra-Community service). The list is read only through `code-lists/lookup.ts`; no
-declaration builds a ZM line yet. Source: BZSt, Massendatenschnittstelle ELMA,
+Leistung, intra-Community service). The list is read only through `code-lists/lookup.ts`; the
+CSV export below writes `L` and `S` itself. Source: BZSt, Massendatenschnittstelle ELMA,
 Fachverfahrensspezifische Schnittstellenbeschreibung (SSB) 1.0.2, 11.12.2025, section 2.7 Tabelle 7,
 read on 2026-11-11.
+
+## Recapitulative statement export (ZM)
+
+The `reporting` section of `countries/data/de.json` declares the obligation `bzst:zm` (§ 18a UStG): a
+`summary` due at `period-end`, discharged by the `export` channel `elster-zm-csv-v3`, counted per
+quarter and due on the 25th day after the quarter. Periods count on the invoice issue date (§ 18a
+Abs. 8 UStG). Invoicerr builds the file and you import it in Mein ELSTER; nothing is filed for you.
+
+- **Lines.** The scope is the tax engine's `EC_SALES_LIST` classification: an invoice or credit note to
+  a business buyer established in another member state of the seller's tax union
+  (`sameTaxUnion` on the scope entry, read from `tax/tax-unions/`). The buyer must carry a VAT ID.
+- **Small businesses.** The company profile attribute `vatRegime` derives from the `exemptVat` setting
+  (`SMALL_BUSINESS` or `REGULAR`); the obligation's seller condition keeps only `REGULAR`, so a § 19
+  company sees no ZM.
+- **Rows.** One row per buyer VAT ID and kind of supply, the net amount summed and rounded half-up to
+  whole euros, a credit note counted negatively. Goods are `L`, services `S`. Triangular transactions
+  (`D`) are not produced.
+- **File.** `period/elster-zm-csv-format.ts`: a `#v3.0` version line, the header
+  `Laenderkennzeichen,USt-IdNr.,Betrag(EUR), Art der Leistung`, then `country,number,amount,kind`
+  lines, comma separated, LF line endings, ASCII only (so UTF-8 and ISO 8859-15 agree). At most 1 500
+  rows; a larger period is refused with `ZmRowLimitExceededError`, an empty one with `ZmNoRowsError`.
+- **Monthly filers.** A company above 50 000 EUR of intra-Community supplies of goods in a quarter
+  files monthly (§ 18a Abs. 1); the Periods tab lists quarters, so such a company cannot export a
+  single month yet.
+
+:::warning[Unverified details]
+Source of the layout: the ELSTER user guide "CSV-Format der Import-Datei im BZSt-Verfahren
+Zusammenfassende Meldung", 03.11.2015,
+https://download.elster.de/bop/importsheet/Benutzeranleitung_ZM_Import.pdf (read 2026-12-06). It gives
+the version line (`#v` plus the version), the header, the four columns, the kinds `D`, `L`, `S`, whole-euro
+amounts with a minus sign, and ISO 8859-15 as the expected encoding. It dates from 2015 and states 1 000
+rows and does not state the current version number. The `3.0` and the 1 500-row limit (also given by
+https://www.steuerschroeder.de/Zusammenfassende-Meldung.html) are not confirmed against a current
+ELSTER document, and § 18a UStG states no rounding method to whole euros: half-up is a choice. Import
+a test file in Mein ELSTER before relying on it.
+:::

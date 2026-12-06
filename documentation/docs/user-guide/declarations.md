@@ -74,3 +74,19 @@ covered: complete them in the form before filing if you have any.
 Invoicerr prepares and tracks the period file. You file it with the authority yourself, then mark it
 as filed.
 :::
+
+### Filing a German recapitulative statement (ZM)
+
+If your company is in Germany and sells goods or services to businesses in other EU countries, the
+Periods tab lists the quarters of the **Zusammenfassende Meldung**. A company under the small-business
+rule of § 19 UStG (the VAT exemption setting) sees none.
+
+1. Open the Periods tab once the quarter has ended and choose **Export**. The file lists one line per
+   buyer VAT ID and kind of supply (`L` goods, `S` services), in whole euros, credit notes negative.
+2. In Mein ELSTER, open the Zusammenfassende Meldung form and import the CSV file.
+3. Check the imported lines, send the statement, then use **Mark as filed** in Invoicerr.
+
+The statement is due by the 25th day after the quarter. A client without a VAT number, or a document
+Invoicerr cannot classify, blocks the export with the reason. More than 1 500 lines are refused; a
+company that must file monthly (above 50 000 EUR of goods in a quarter) builds those months outside
+Invoicerr for now.
