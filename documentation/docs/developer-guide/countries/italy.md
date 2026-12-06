@@ -46,9 +46,42 @@ other locking action already shows.
 
 The SdI mandate binds a private buyer too. D.Lgs. 127/2015 art. 1 comma 3 covers supplies « tra
 soggetti residenti o stabiliti nel territorio dello Stato », not only between taxable persons, and
-the same comma provides for e-invoices issued to final consumers. The `sdi` fact therefore carries
-no `scope.buyerType`: an Italian invoice to a client of type Individual still goes through SdI, and
-Validate still transmits it.
+the same comma provides for e-invoices issued to final consumers. An Italian invoice to a client of
+type Individual therefore still goes through SdI, and Validate still transmits it, with one exception
+below.
+
+### Health professionals
+
+A health professional must not send an invoice for health services to a private patient through
+SdI. D.L. 119/2018 art. 10-bis forbids it for everyone who reports to the Sistema tessera sanitaria,
+and D.L. 135/2018 art. 9-bis comma 2 extends it to the health services every other provider invoices
+to natural persons. Before this rule was data, the mandate refused those invoices for lack of an SdI
+channel, so a doctor could not invoice a patient at all.
+
+The mandate is now two facts in `channelPolicy`, same `sdi` channel and start date:
+
+| Fact | Binds |
+| --- | --- |
+| `buyerType: ["COMPANY"]` | Every domestic invoice to a business, whoever the seller is. |
+| `buyerType: ["INDIVIDUAL"]`, `seller: { profession: ["OTHER"] }` | A domestic invoice to a private person, unless the seller declared itself a health professional. |
+
+The seller's answer is the `profession` attribute of Italy's `companyProfile` (`HEALTH` or `OTHER`),
+asked on the company settings screen. An unanswered question binds, and an unknown buyer type is
+caught by the first fact, so nothing is released by a missing answer. The settings screen still tells
+a health professional that the SdI channel is mandated: its invoices to businesses need it.
+
+:::info[Approximation]
+The law targets the health-service invoices of a health professional, not every invoice that
+professional issues. Invoicerr has no per-invoice notion of a health service, so the seller's
+declared profession and the buyer's type decide. A health professional's rare non-health invoice to
+a private person is not forced through SdI.
+:::
+
+:::info[Re-check before 2027-01-01]
+Normattiva marks art. 10-bis repealed from 2027-01-01 by D.Lgs. 19 gennaio 2026, n. 10, the VAT
+consolidated text that also replaces D.Lgs. 127/2015 art. 1. The article carrying the prohibition
+forward was not read, so `it.json` does not cite it yet.
+:::
 
 ## Partita IVA and codice fiscale
 
