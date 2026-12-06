@@ -1,3 +1,4 @@
+import { uiMoney } from "../support/money";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 /**
@@ -147,7 +148,7 @@ describe("Bank reconciliation — import a statement through the screen, confirm
 
 		// Step 3/4 — Preview: the one line this file would produce, before anything is imported.
 		cy.get('[data-cy="bank-reconciliation-import-preview-table"]', { timeout: 10000 }).should("exist");
-		cy.get('[data-cy="bank-reconciliation-import-preview-row-0"]').should("contain.text", "1200.00");
+		cy.get('[data-cy="bank-reconciliation-import-preview-row-0"]').should("contain.text", uiMoney(1200));
 
 		cy.get('[data-cy="bank-reconciliation-import-dialog-continue"]').click();
 

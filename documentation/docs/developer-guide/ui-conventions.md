@@ -237,6 +237,25 @@ next to a control is flagged in any colour: a text element whose key, variable o
 lock belongs behind the label's lock instead.
 :::
 
+## Amounts and dates
+
+Every amount and every date on screen follows the interface language, never the browser's own locale
+and never a fixed English format.
+
+- Amounts go through `formatMinor` (minor units) or `formatMajor` (major units) in
+  `frontend/src/lib/money.ts`. They use `Intl.NumberFormat` with the currency's own decimals:
+  `€642.00` in English, `642,00 €` in French and German. A value that is not an ISO 4217 code (an
+  em dash while the currency is unknown) is printed after the localized number. Render the result in
+  an element carrying the `amount` utility, so figures are tabular.
+- Dates go through `formatDate`, `formatShortDate` and `formatDateTime` in `frontend/src/lib/format.ts`.
+- A number that is neither (hours, a count, a chart axis) is formatted with
+  `toLocaleString(interfaceLocale())` from `frontend/src/lib/interface-locale.ts`.
+- `interfaceLocale()` is the UI language, keeping the detected region when it belongs to that
+  language (`de-AT` stays `de-AT`) and dropping it when the UI fell back to another language.
+- Amounts and dates in PDFs and emails are rendered by the backend and are not covered here.
+- Cypress specs assert screen amounts with `uiMoney` (`e2e/cypress/support/money.ts`), which formats
+  for the test browser's language the same way.
+
 ## Explanations and warnings
 
 Explanatory prose is never printed in full on a screen. A block that explains something, such as the

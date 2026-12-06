@@ -1,3 +1,4 @@
+import { uiMoney } from "../support/money";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 // Issue #533: this spec runs against a stack with DEMO_MODE=true and a dataset built by
@@ -104,13 +105,13 @@ describe("Demo mode (issue #533)", () => {
 		cy.request<
 			Array<{
 				id: string;
-				items?: Array<{ id: string; amount?: { value: number } }>;
+				items?: Array<{ id: string; amount?: { value: number; currency: string } }>;
 			}>
 		>(`${api}/api/documents/dashboard`).then(({ body: widgets }) => {
 			const pending = widgets.find((widget) => widget.id === "invoice:pending");
 			const item = pending?.items?.[0];
 			expect(item?.amount, "a seeded pending invoice with an amount").to.exist;
-			const amount = item!.amount!.value.toFixed(2);
+			const amount = uiMoney(item!.amount!.value, item!.amount!.currency);
 
 			cy.get('[data-cy="widget-invoice:pending-basis"]', {
 				timeout: 20000,
