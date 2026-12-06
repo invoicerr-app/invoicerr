@@ -2,6 +2,8 @@ import { betterAuth } from 'better-auth';
 import { memoryAdapter } from 'better-auth/adapters/memory';
 import { vi } from 'vitest';
 
+import type { CompanyRole } from '../../../prisma/generated/prisma/client';
+
 import { BILLING_FLAG_NAME } from './billing-flag';
 import { buildStripePlugin, type FindCompanyRole } from './stripe-plugin';
 
@@ -72,7 +74,7 @@ function setup({ founder = false } = {}) {
     subscription: [],
     company: [{ id: 'company-1', stripeCustomerId: null }],
   };
-  const roles: Record<string, string> = {};
+  const roles: Record<string, CompanyRole> = {};
   const findCompanyRole: FindCompanyRole = async (userId, companyId) =>
     roles[`${userId}:${companyId}`] ?? null;
   const plugin = buildStripePlugin(

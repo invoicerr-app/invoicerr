@@ -28,7 +28,7 @@ import { isCompanyAdmin } from "@/hooks/queries/use-companies"
 import type { SeatMemberView } from "@/hooks/queries"
 import { apiErrorMessage } from "@/hooks/use-api-query"
 import { useIsMobile } from "@/hooks/use-mobile"
-import { authClient } from "@/lib/auth"
+import { useSessionUser } from "@/hooks/use-session-user"
 
 import { memberName, OfficeRoom } from "./seats/office-svg"
 import { SettingsListSkeleton, SettingsPage, SettingsSection } from "@/components/settings-section"
@@ -184,10 +184,10 @@ function SeatsListView({
 
 export default function SeatsSettings() {
   const { t } = useTranslation()
-  const { data: session } = authClient.useSession()
+  const { user } = useSessionUser()
   const { activeRole, activeCompanyId } = useCompanies()
   const canManage = isCompanyAdmin(activeRole)
-  const currentUserId = (session as { user?: { id?: string } } | null)?.user?.id
+  const currentUserId = user?.id
 
   const { data, isLoading } = useSeats()
   const moveSeat = useMoveSeat()

@@ -36,6 +36,12 @@ import { MetricWidget } from './widgets';
  * reimplementing it.
  */
 
+/** The currency bucket a document's amount is summed into: its own `currency`, or `'UNKNOWN'` when it
+ *  has none. Every contribution uses it, so the per-currency widget ids and the consolidation agree. */
+export function currencyBucketOf(data: Record<string, unknown>): string {
+  return typeof data.currency === 'string' && data.currency ? data.currency : 'UNKNOWN';
+}
+
 export interface CurrencyAmount {
   currency: string;
   /** Already the FULL total for that currency over whatever period the caller cares about (e.g. one

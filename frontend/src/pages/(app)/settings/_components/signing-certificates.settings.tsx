@@ -1,5 +1,3 @@
-"use client"
-
 import { fileToBase64 } from "@/lib/file-to-base64"
 import { formatShortDate } from "@/lib/format"
 import { useRef, useState } from "react"

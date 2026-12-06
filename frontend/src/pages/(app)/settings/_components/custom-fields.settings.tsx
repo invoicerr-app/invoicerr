@@ -1,5 +1,3 @@
-"use client"
-
 import { zodResolver } from "@hookform/resolvers/zod"
 import { ArchiveRestore, Plus, SlidersHorizontal, Trash2, Users } from "lucide-react"
 import { useMemo, useState } from "react"

@@ -24,14 +24,14 @@
  * reference at all.
  */
 import { PDP_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
 import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
@@ -82,8 +82,6 @@ export interface SuperPdpTransportDeps {
   facturxFormatProvider: DocumentFormatProvider;
 }
 
-const PROVIDER_ID = PDP_PROVIDER_ID;
-
 export interface SuperPdpCredentials {
   baseUrl: string;
   clientId: string;
@@ -103,23 +101,15 @@ async function requireConnectedSuperPdp(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<SuperPdpCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
-    PROVIDER_ID,
+    PDP_PROVIDER_ID,
     extractSuperPdpCredentials,
+    'SuperPDP',
+    'The PDP channel is not connected for this company. Connect it in company settings ' +
+      '(Channels → PDP) before sending an invoice through it — there is no default channel.',
   );
-  if (!credentials) {
-    logger.warn('SuperPDP transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The PDP channel is not connected for this company. Connect it in company settings ' +
-        '(Channels → PDP) before sending an invoice through it — there is no default channel.',
-    );
-  }
-  return credentials;
 }
 
 export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTransport {
@@ -194,7 +184,7 @@ export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTra
           `Deposited to the PDP — deposit id ${depositId}. Conformity status (fr:200→201→202, or a ` +
           'fr:213 rejection) is tracked by the post-deposit sweep — see conformity/ for the timeline.',
         reference: depositId,
-        providerId: PROVIDER_ID,
+        providerId: PDP_PROVIDER_ID,
         // Legal archiving — the ONLY artifact this transport ever delivers is
         // the Factur-X actually deposited (`buildResult.bytes`, already gated valid above): never a
         // second, separately-rendered "plain PDF" nobody actually sent anywhere through this

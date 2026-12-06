@@ -16,17 +16,11 @@ import { PDP_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 import { resolveChannelCredentials } from '../../transports/resolve-channel-credentials';
 
-import {
-  ChannelNotConnectedError,
-  DeclaredInvoice,
-  DeclaredPayment,
-  DeclarationResult,
-} from '../declaration-provider';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
+import { DeclaredInvoice, DeclaredPayment, DeclarationResult } from '../declaration-provider';
 import { EReportingAdapter } from '../ereporting-adapter';
 import { SuperPdpClient, SuperPdpB2cTransactionInput } from '../../transports/superpdp/superpdp-client';
 import { extractSuperPdpCredentials } from '../../transports/superpdp-transport';
-
-const TRANSPORT_ID = PDP_PROVIDER_ID;
 
 /** The four values the platform's `company_patch.vat_regime` enum accepts, keyed by the company
  *  profile's own French regime. A value outside this table is refused: the platform would reject it
@@ -53,13 +47,13 @@ async function requireCredentials(
   const credentials = await resolveChannelCredentials(
     channelCredentials,
     companyId,
-    TRANSPORT_ID,
+    PDP_PROVIDER_ID,
     extractSuperPdpCredentials,
   );
   if (!credentials) {
     // Let the runner classify this as `report:blocked`, never as a declaration.
     throw new ChannelNotConnectedError(
-      TRANSPORT_ID,
+      PDP_PROVIDER_ID,
       'The French accredited platform is not connected for this company. Connect it in company ' +
         'settings (Channels) before its e-reporting obligation can be declared.',
     );
@@ -180,7 +174,7 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
   }
 
   return {
-    transportId: TRANSPORT_ID,
+    transportId: PDP_PROVIDER_ID,
 
     async declareTransaction(companyId, invoice) {
       const client = await clientFor(companyId);

@@ -46,7 +46,8 @@ import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { failProviderCall } from './submission-failure';
 import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
@@ -110,8 +111,6 @@ export interface SdiTransportDeps {
   httpPort?: SdiHttpPort;
 }
 
-const PROVIDER_ID = SDI_PROVIDER_ID;
-
 interface SdiCredentials {
   idTrasmittente: string;
   certificate: string;
@@ -145,26 +144,18 @@ async function requireConnectedSdi(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<SdiCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
-    PROVIDER_ID,
+    SDI_PROVIDER_ID,
     extractSdiCredentials,
+    'SdI',
+    'The SdI channel is not connected for this company (idTrasmittente/certificate/endpoint are ' +
+      'all required). Connect it in company settings (Channels → SdI) before sending an invoice ' +
+      'through it — there is no default channel. Connecting it for real requires AdE (Agenzia ' +
+      'delle Entrate) intermediary accreditation first: see documentation/docs/developer-guide/credentials-guide.md §4 for the ' +
+      'full procedure (SDICoop channel type, client/server CSRs, collaudo interoperability tests).',
   );
-  if (!credentials) {
-    logger.warn('SdI transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The SdI channel is not connected for this company (idTrasmittente/certificate/endpoint are ' +
-        'all required). Connect it in company settings (Channels → SdI) before sending an invoice ' +
-        'through it — there is no default channel. Connecting it for real requires AdE (Agenzia ' +
-        'delle Entrate) intermediary accreditation first: see documentation/docs/developer-guide/credentials-guide.md §4 for the ' +
-        'full procedure (SDICoop channel type, client/server CSRs, collaudo interoperability tests).',
-    );
-  }
-  return credentials;
 }
 
 export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
@@ -222,17 +213,18 @@ export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
         const result = await sdiClient.submit(xmlBytes, filename);
         idSdI = result.idSdI;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('SdI submission failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
         // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries
         // get a chance to run before this ever becomes "send_failed". Today this is EVERY call in
         // practice — not because of a stub anymore, but because no company holds real AdE
         // accreditation yet, so `credentials.endpoint` never points at a real, reachable SdI server
         // (see this file's own header, "implemented-awaiting-accreditation").
-        throw new BadRequestException(`SdI submission failed: ${message}`);
+        failProviderCall(
+          'submission',
+          'SdI',
+          'SdI',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       if (!idSdI) {
@@ -257,7 +249,7 @@ export function buildSdiTransport(deps: SdiTransportDeps): DocumentTransport {
           'header on why) — it arrives PUSHED, over SOAP, to sdi-notifiche.controller.ts instead, ' +
           'and is journaled there against this same idSdI.',
         reference,
-        providerId: PROVIDER_ID,
+        providerId: SDI_PROVIDER_ID,
         // Legal archiving — the ONLY artifact this transport ever delivers is
         // the FatturaPA actually submitted (`xmlBytes`, already gated valid above), same reasoning as
         // `superpdp-transport.ts`'s own `artifacts`.

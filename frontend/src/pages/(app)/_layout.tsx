@@ -22,7 +22,7 @@ import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
 import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
 import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
-import { authClient } from "@/lib/auth"
+import { useSessionUser } from "@/hooks/use-session-user"
 import { cn } from "@/lib/utils"
 
 const ALLOWED_PATHS = ["/signature/[^/]+"]
@@ -198,7 +198,7 @@ const UnauthenticatedLayout = () => {
 
 const Layout = () => {
   const location = useLocation()
-  const { data: session, isPending } = authClient.useSession()
+  const { session, user, isPending } = useSessionUser()
   // `enabled: !!session` — no point asking before a session even exists, and this hook must never be
   // the thing that delays the sign-in redirect below. Always the empty/false shape outside SaaS mode
   // (`legal.service.ts#getStatus`), so this adds nothing to check for a self-hosted instance beyond
@@ -343,14 +343,14 @@ const Layout = () => {
 
   // Defensive second signal: a backend that still answers the seats view to a member with no seat
   // (an older build than the read gate above) lists that member under `waiting`.
-  const currentUserId = (session as { user?: { id?: string } } | null)?.user?.id
+  const currentUserId = user?.id
   const isWaitingForSeat =
     !!currentUserId && !!seatsView?.waiting.some((member) => member.userId === currentUserId)
   if (isWaitingForSeat) {
     return <NotEnoughSeatsScreen />
   }
 
-  const accountLocale = (session as { user?: { locale?: string | null } } | null)?.user?.locale
+  const accountLocale = user?.locale
   return <AuthenticatedLayout accountLocale={accountLocale} />
 }
 

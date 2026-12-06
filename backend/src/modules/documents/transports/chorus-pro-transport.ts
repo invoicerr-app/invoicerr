@@ -98,14 +98,14 @@
  * registers one, the same shape `superpdp-status-poller.ts`/`ksef-status-poller.ts` already hold.
  */
 import { CHORUS_PRO_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
 import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 import { getIdentifier } from '@/utils/entity-identifiers';
@@ -287,25 +287,17 @@ async function requireConnectedChorusPro(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<ChorusProCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
     CHORUS_PRO_PROVIDER_ID,
     extractChorusProCredentials,
+    'Chorus Pro',
+    'The Chorus Pro channel is not connected for this company (a PISTE client id/secret AND a ' +
+      'Chorus Pro technical account login/password are all required). Connect it in company ' +
+      'settings (Channels → Chorus Pro) before sending an invoice through it — there is no default ' +
+      'channel. See documentation/docs/developer-guide/credentials-guide.md §3 for how to obtain both.',
   );
-  if (!credentials) {
-    logger.warn('Chorus Pro transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Chorus Pro channel is not connected for this company (a PISTE client id/secret AND a ' +
-        'Chorus Pro technical account login/password are all required). Connect it in company ' +
-        'settings (Channels → Chorus Pro) before sending an invoice through it — there is no default ' +
-        'channel. See documentation/docs/developer-guide/credentials-guide.md §3 for how to obtain both.',
-    );
-  }
-  return credentials;
 }
 
 /** Builds a REAL `ChorusProClient` for this company's connected credentials — one instance per call,

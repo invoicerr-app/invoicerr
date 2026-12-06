@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 
+import { FilterChip, FilterChipGroup } from "@/components/filter-chips"
 import BetterPagination from "@/components/pagination"
 import { Button } from "@/components/ui/button"
 import { InitialsAvatar } from "@/components/ui/initials-avatar"
@@ -12,15 +13,7 @@ import { useClient, useClients } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
 import type { Client } from "@/types"
 
-import {
-  FilterChip,
-  FilterChipGroup,
-  FilterChipSkeleton,
-  ListRow,
-  ListRowMenu,
-  ListSearch,
-  ListSkeleton,
-} from "../_shared/data-list"
+import { FilterChipSkeleton, ListRow, ListRowMenu, ListSearch, ListSkeleton } from "../_shared/data-list"
 import { ClientBadges } from "./_components/client-badges"
 import { ClientDeleteDialog } from "./_components/client-delete"
 import { clientDisplayName } from "./_components/client-display"

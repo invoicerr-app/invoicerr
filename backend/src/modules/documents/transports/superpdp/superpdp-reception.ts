@@ -46,8 +46,6 @@ import { resolveChannelCredentials } from '../resolve-channel-credentials';
 import { extractSuperPdpCredentials } from '../superpdp-transport';
 import { SuperPdpApiError, SuperPdpClient, SuperPdpStatusCreate } from './superpdp-client';
 
-export const PDP_RECEPTION_PROVIDER_ID = PDP_PROVIDER_ID;
-
 /** Prise en charge — pushed automatically the moment this codebase has successfully imported the
  *  deposit as a `received-invoice` (`reception-sweep-runner.ts`). `fr:204` is the closest status the
  *  create enum accepts ("Acknowledged"); `fr:203` ("Made available") is platform-emitted and refused
@@ -95,7 +93,7 @@ export async function resolveClient(
   const credentials = await resolveChannelCredentials(
     channelCredentials,
     companyId,
-    PDP_RECEPTION_PROVIDER_ID,
+    PDP_PROVIDER_ID,
     extractSuperPdpCredentials,
   );
   if (!credentials) return null;

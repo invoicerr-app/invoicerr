@@ -8,8 +8,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-export { FilterChip, FilterChipGroup } from "@/components/filter-chips"
-
 /**
  * The list grammar every data screen shares with the document list (components/documents/
  * document-list.tsx): a header with a search box, filter chips carrying counts and ONE filled

@@ -28,14 +28,15 @@
  * hard-success contract `superpdp-transport.ts` already enforces for its own deposit id).
  */
 import { KSEF_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { failProviderCall } from './submission-failure';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
@@ -81,8 +82,6 @@ export interface KsefTransportDeps {
   fa3FormatProvider: DocumentFormatProvider;
 }
 
-const PROVIDER_ID = KSEF_PROVIDER_ID;
-
 /** Same "module-level constant, reached only through invoiceTransportId" choice `transport-registry.ts`
  *  makes for the identical reason - see its own `INVOICE_DESCRIPTOR`. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
@@ -115,23 +114,15 @@ async function requireConnectedKsef(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<KsefCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
-    PROVIDER_ID,
+    KSEF_PROVIDER_ID,
     extractKsefCredentials,
+    'KSeF',
+    'The KSeF channel is not connected for this company. Connect it in company settings ' +
+      '(Channels → KSeF) before sending an invoice through it — there is no default channel.',
   );
-  if (!credentials) {
-    logger.warn('KSeF transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The KSeF channel is not connected for this company. Connect it in company settings ' +
-        '(Channels → KSeF) before sending an invoice through it — there is no default channel.',
-    );
-  }
-  return credentials;
 }
 
 /** `authenticate()`'s own result — `expiresAt` (epoch ms, derived from `authRedeem`'s own
@@ -257,14 +248,15 @@ export function buildKsefTransport(deps: KsefTransportDeps): DocumentTransport {
         const invoiceResult = await ksefClient.sendInvoice(sessionRef, accessToken, xmlContent, sessionKey);
         invoiceRef = invoiceResult.referenceNumber ?? '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('KSeF submission failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
         // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries
         // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`KSeF submission failed: ${message}`);
+        failProviderCall(
+          'submission',
+          'KSeF',
+          'KSeF',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       // Closed OUTSIDE the submission's own try/catch, deliberately: `sendInvoice()` above already
@@ -313,7 +305,7 @@ export function buildKsefTransport(deps: KsefTransportDeps): DocumentTransport {
           'conformity/ for the timeline (and that module for the honesty note on how well-verified ' +
           'this particular mapping is).',
         reference,
-        providerId: PROVIDER_ID,
+        providerId: KSEF_PROVIDER_ID,
         // Legal archiving — the ONLY artifact this transport ever delivers is
         // the FA(3) actually submitted (`buildResult.bytes`, already gated valid above), same
         // reasoning as `superpdp-transport.ts`'s own `artifacts`.

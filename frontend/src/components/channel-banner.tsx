@@ -1,5 +1,3 @@
-"use client"
-
 import type { TFunction } from "i18next"
 
 import { ProseHelp } from "@/components/ui/prose-help"

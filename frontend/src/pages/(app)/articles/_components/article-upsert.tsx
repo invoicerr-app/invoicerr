@@ -1,5 +1,3 @@
-"use client"
-
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { TFunction } from "i18next"
 import { useEffect, useMemo, useRef } from "react"
@@ -24,7 +22,7 @@ import { useCompanyCurrencySymbol } from "@/hooks/queries"
 import { usePatch, usePost } from "@/hooks/use-fetch"
 import { queryKeys } from "@/lib/query-keys"
 import { applyZodIssues } from "@/lib/form-errors"
-import type { Article } from "@/types"
+import { type Article, ArticleType } from "@/types"
 
 // Basic stock management ("gestion de stock basique") — `number | null` on BOTH sides (never
 // `.optional()`, and no `z.preprocess`/`z.coerce`): the two inputs below convert an emptied box to
@@ -51,11 +49,22 @@ const nullableNonNegativeInt = (error: string) => z.number().int().min(0, { erro
 const requiredAmount = (requiredMessage: string, rangeMessage: string) =>
   z.number({ error: requiredMessage }).min(0, { error: rangeMessage })
 
+/** The article type options, in display order; literal keys so `scripts/i18n-check.mjs` sees them. */
+function articleTypeOptions(t: TFunction) {
+  return [
+    [ArticleType.HOUR, t("articles.fields.type.hour")],
+    [ArticleType.DAY, t("articles.fields.type.day")],
+    [ArticleType.DEPOSIT, t("articles.fields.type.deposit")],
+    [ArticleType.SERVICE, t("articles.fields.type.service")],
+    [ArticleType.PRODUCT, t("articles.fields.type.product")],
+  ] as const
+}
+
 const buildArticleSchema = (t: TFunction) =>
   z.object({
     name: z.string().min(1, { error: t("articles.upsert.errors.nameRequired") }),
     description: z.string().optional(),
-    type: z.enum(["HOUR", "DAY", "DEPOSIT", "SERVICE", "PRODUCT"]),
+    type: z.enum(ArticleType),
     unitPrice: requiredAmount(
       t("articles.upsert.errors.priceRequired"),
       t("articles.upsert.errors.priceMin"),
@@ -152,11 +161,11 @@ function PricingStep({
                 </SelectTrigger>
               </FormControl>
               <SelectContent dataCy="article-type-content">
-                <SelectItem value="HOUR">{t("articles.fields.type.hour")}</SelectItem>
-                <SelectItem value="DAY">{t("articles.fields.type.day")}</SelectItem>
-                <SelectItem value="DEPOSIT">{t("articles.fields.type.deposit")}</SelectItem>
-                <SelectItem value="SERVICE">{t("articles.fields.type.service")}</SelectItem>
-                <SelectItem value="PRODUCT">{t("articles.fields.type.product")}</SelectItem>
+                {articleTypeOptions(t).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <FormMessage />
@@ -309,7 +318,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
     defaultValues: {
       name: "",
       description: "",
-      type: "SERVICE",
+      type: ArticleType.SERVICE,
       unitPrice: 0,
       vatRate: 0,
       // null, not 0 or undefined — see `optionalNonNegativeInt`'s own comment: an article starts
@@ -324,7 +333,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
       form.reset({
         name: article.name || "",
         description: article.description || "",
-        type: article.type || "SERVICE",
+        type: article.type || ArticleType.SERVICE,
         unitPrice: article.unitPrice ?? 0,
         vatRate: article.vatRate ?? 0,
         quantity: article.quantity ?? null,
@@ -334,7 +343,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
       form.reset({
         name: "",
         description: "",
-        type: "SERVICE",
+        type: ArticleType.SERVICE,
         unitPrice: 0,
         vatRate: 0,
         quantity: null,

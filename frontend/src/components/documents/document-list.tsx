@@ -48,7 +48,7 @@ import {
   previewDocumentPdf,
 } from "@/components/documents/document-downloads"
 import { ShareLinkDialog } from "@/components/documents/share-link-dialog"
-import { DocumentFieldValue } from "@/components/documents/field-value"
+import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { DocumentConformityListIndicator } from "@/components/documents/document-conformity-section"
 import {
   DocumentSettlementBadge,
@@ -60,7 +60,7 @@ import { formatTotal } from "@/components/documents/document-totals"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { type RowAmount, resolveRowAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
-import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { findCurrencyField } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { isActionAvailable, numberingDisplayState, statusLabel } from "@/components/documents/types"
@@ -137,7 +137,7 @@ function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
     () => resolveListFields(descriptor, descriptor.listItem?.titleFields),
     [descriptor],
   )
-  const hasTitle = titleFields.some((field) => !isEmptyFieldValue(instance.data[field.key]))
+  const hasTitle = hasAnyValue(titleFields, instance.data)
 
   if (!hasTitle) {
     return (
@@ -147,16 +147,7 @@ function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
     )
   }
 
-  return (
-    <>
-      {titleFields.map((field, index) => (
-        <span key={field.key}>
-          {index > 0 && <span className="text-muted-foreground"> · </span>}
-          <DocumentFieldValue field={field} value={instance.data[field.key]} data={instance.data} />
-        </span>
-      ))}
-    </>
-  )
+  return <TitleFieldValues fields={titleFields} data={instance.data} />
 }
 
 interface DocumentCardNumberProps {

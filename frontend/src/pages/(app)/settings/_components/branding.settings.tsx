@@ -1,5 +1,3 @@
-"use client"
-
 import DOMPurify from "dompurify"
 import { ImageIcon, Upload, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"

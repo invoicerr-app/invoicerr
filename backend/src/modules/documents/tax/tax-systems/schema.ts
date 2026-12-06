@@ -22,22 +22,12 @@
  * in that country can hold) — those stay in this catalog's own JSON, sourced independently.
  */
 
-import { ProvenanceMessages, provenanceProblem } from '../../provenance';
-
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this fact is based on — quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
-
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  /** What would have to be checked to turn this into a `legal` entry — never left blank, same
-   *  discipline as every other `UnverifiedProvenance` in this module family. */
-  resolutionNote: string;
-}
+import {
+  LegalProvenance,
+  ProvenanceMessages,
+  provenanceProblem,
+  UnverifiedProvenance,
+} from '../../provenance';
 
 export type TaxSystemProvenance = LegalProvenance | UnverifiedProvenance;
 

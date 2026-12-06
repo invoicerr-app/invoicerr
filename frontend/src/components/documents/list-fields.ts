@@ -19,3 +19,8 @@ export function resolveListFields(
 export function isEmptyFieldValue(value: unknown): boolean {
   return value === undefined || value === null || value === ""
 }
+
+/** Whether at least one of `fields` holds a value in `data`. */
+export function hasAnyValue(fields: DocumentFieldDescriptor[], data: Record<string, unknown>): boolean {
+  return fields.some((field) => !isEmptyFieldValue(data[field.key]))
+}

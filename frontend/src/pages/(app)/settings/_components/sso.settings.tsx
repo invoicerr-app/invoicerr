@@ -1,5 +1,3 @@
-"use client"
-
 import { CheckCircle2, Copy, Plus, ShieldAlert, ShieldCheck, Trash2, XCircle } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"

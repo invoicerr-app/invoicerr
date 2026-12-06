@@ -46,3 +46,24 @@ export function DocumentLoadState({ error, notFoundTitle, notFoundDataCy, onRetr
     />
   )
 }
+
+interface UnknownDocumentTypeProps {
+  typeId: string | undefined
+  error: unknown
+  onRetry: () => void
+}
+
+/** A document page whose type descriptor could not load: the same state on the list, detail and new pages. */
+export function UnknownDocumentType({ typeId, error, onRetry }: UnknownDocumentTypeProps) {
+  const { t } = useTranslation()
+  return (
+    <div className="page-content">
+      <DocumentLoadState
+        error={error}
+        notFoundTitle={t("documents.form.unknownType", { typeId })}
+        notFoundDataCy="document-type-unknown"
+        onRetry={onRetry}
+      />
+    </div>
+  )
+}

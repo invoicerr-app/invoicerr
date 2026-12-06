@@ -26,6 +26,7 @@ import type { GenericOAuthConfig } from 'better-auth/plugins';
 import { CompanyRole } from '../../prisma/generated/prisma/client';
 
 import { isEnvFlagOn } from '@/utils/read-bool-env';
+import { trimToUndefined } from '@/utils/trim-to-undefined';
 
 // ---------------------------------------------------------------------------
 // The company lives IN the provider id
@@ -505,9 +506,7 @@ export interface UserNameParts {
 }
 
 const presentString = (value: unknown): string | undefined => {
-  if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+  return typeof value === 'string' ? trimToUndefined(value) : undefined;
 };
 
 /**

@@ -1,5 +1,3 @@
-"use client"
-
 import { Trash2, Webhook as WebhookIcon } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useForm } from "react-hook-form"

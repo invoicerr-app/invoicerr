@@ -40,7 +40,7 @@
  */
 import { CompanyProfileValues, ProfileCondition } from '../../company-profile/schema';
 import { PartyType } from '../../country-identifiers/schema';
-import { LegalProvenance } from '../../country-policy/schema';
+import { LegalProvenance } from '../../provenance';
 import { isOnOrAfterCalendarDay } from '../../calendar-day';
 import { ChannelPolicyCatalog, defaultChannelPolicyCatalog } from './registry';
 import { ChannelPolicyFact, ChannelPolicyScope } from './schema';

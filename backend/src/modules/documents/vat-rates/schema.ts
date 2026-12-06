@@ -28,23 +28,7 @@
  * has to know which caller it is serving.
  */
 
-import { ProvenanceMessages, provenanceProblem } from '../provenance';
-
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this rate is based on — quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
-
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  /** What would have to be checked (which text, which register, which authority) to turn this into a
-   *  `legal` entry — never left blank, the same discipline country-policy/schema.ts's own
-   *  `UnverifiedProvenance` holds. */
-  resolutionNote: string;
-}
+import { LegalProvenance, ProvenanceMessages, provenanceProblem, UnverifiedProvenance } from '../provenance';
 
 export type VatRateProvenance = LegalProvenance | UnverifiedProvenance;
 

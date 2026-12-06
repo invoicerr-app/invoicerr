@@ -51,14 +51,14 @@
  * look up is not a reference at all.
  */
 import { IOPOLE_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
 import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
@@ -165,24 +165,16 @@ async function requireConnectedIopole(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<IopoleCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
     IOPOLE_PROVIDER_ID,
     extractIopoleCredentials,
+    'Iopole',
+    'The Iopole channel is not connected for this company (a client id, a client secret AND a ' +
+      'customer id are all required). Connect it in company settings (Channels → Iopole) before ' +
+      'sending an invoice through it - there is no default channel.',
   );
-  if (!credentials) {
-    logger.warn('Iopole transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Iopole channel is not connected for this company (a client id, a client secret AND a ' +
-        'customer id are all required). Connect it in company settings (Channels → Iopole) before ' +
-        'sending an invoice through it - there is no default channel.',
-    );
-  }
-  return credentials;
 }
 
 /** Builds a REAL `IopoleClient` for this company's connected credentials - one instance per call,
