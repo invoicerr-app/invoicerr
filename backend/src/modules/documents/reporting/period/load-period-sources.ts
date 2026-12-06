@@ -118,23 +118,19 @@ export async function loadPeriodSources(
   const [sellerCountryCode, companyProfile, clients, articles] = await Promise.all([
     resolveCompanyCountryCode(companyId),
     resolveCompanyProfile(companyId),
-    clientIds.length === 0
-      ? Promise.resolve([])
-      : prisma.client.findMany({
-          where: { id: { in: clientIds }, companyId },
-          select: {
-            id: true,
-            type: true,
-            country: true,
-            countryCode: true,
-            partyIdentifiers: {
-              select: { scheme: true, value: true, validationStatus: true, validatedAt: true, validationSource: true },
-            },
-          },
-        }),
-    articleIds.length === 0
-      ? Promise.resolve([])
-      : prisma.article.findMany({ where: { id: { in: articleIds }, companyId }, select: { id: true, type: true } }),
+    prisma.client.findMany({
+      where: { id: { in: clientIds }, companyId },
+      select: {
+        id: true,
+        type: true,
+        country: true,
+        countryCode: true,
+        partyIdentifiers: {
+          select: { scheme: true, value: true, validationStatus: true, validatedAt: true, validationSource: true },
+        },
+      },
+    }),
+    prisma.article.findMany({ where: { id: { in: articleIds }, companyId }, select: { id: true, type: true } }),
   ]);
   const clientById = new Map(clients.map((client) => [client.id, client]));
   const natureByArticle = new Map<string, LineNature>();
