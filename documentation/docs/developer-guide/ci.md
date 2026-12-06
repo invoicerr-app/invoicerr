@@ -325,11 +325,11 @@ never runs in the merge queue. See [API latency tracking](./api-latency.md).
 
 ## Lighthouse CI on the frontend
 
-`lighthouse.yml` audits the logged-in screens with [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci).
+`lighthouse.yml` audits the sign-in page and the logged-in screens with [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci).
 It brings up the same stack as the Cypress job (Postgres, Redis, the backend, the built frontend),
 seeds a test account with a company, a client, a quote and an invoice through the API
-(`.github/lighthouse/seed.sh`), signs in with a Puppeteer script (`.github/lighthouse/login.cjs`) and
-audits:
+(`.github/lighthouse/seed.sh`), audits `/auth/sign-in` signed out, then signs in with a Puppeteer
+script (`.github/lighthouse/login.cjs`) and audits:
 
 - `/dashboard`
 - `/documents/invoice` and `/documents/quote` (the lists)
@@ -339,8 +339,9 @@ audits:
 The "new document" dialog opens from a button and has no URL of its own, so it cannot be audited by a
 page load.
 
-It runs when `dev` is merged into `main` (a pull request targeting `main`), and by hand: open the
-Actions tab, pick **Lighthouse CI** and use **Run workflow** on the branch you want to measure.
+It runs on every pull request into `dev` or `main` that touches `frontend/`, `backend/` or the
+Lighthouse files, and by hand: open the Actions tab, pick **Lighthouse CI** and use **Run workflow**
+on the branch you want to measure. It does not run in the merge queue.
 
 The Performance, Accessibility, Best Practices and SEO scores, with the final URL of each page, go to
 the run summary and, on a pull request, to a single comment updated in place. The full reports are the

@@ -394,6 +394,6 @@ not control may be excluded with `context: { exclude: [...] }` at the one call s
 a one-line comment naming the element.
 
 :::warning[Enforced in CI]
-The axe checks run with the Cypress suite on every pull request. On the pull request from `dev` to
-`main`, `lighthouse.yml` also fails when an audited page scores below 100 in Lighthouse accessibility.
+The axe checks run with the Cypress suite on every pull request. On pull requests that touch the app,
+`lighthouse.yml` also fails when an audited page scores below 100 in Lighthouse accessibility.
 :::
