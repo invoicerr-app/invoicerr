@@ -92,14 +92,14 @@
  * a host-table row and a format choice, never a second authentication design.
  */
 import { ACUBE_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
 import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
@@ -148,8 +148,6 @@ export interface AcubeTransportDeps {
   clientFactory?: (credentials: AcubeCredentials) => Pick<AcubeClient, 'sendInvoice' | 'getBaseUrl'>;
 }
 
-const PROVIDER_ID = ACUBE_PROVIDER_ID;
-
 export interface AcubeCredentials {
   email: string;
   password: string;
@@ -174,25 +172,17 @@ async function requireConnectedAcube(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<AcubeCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
-    PROVIDER_ID,
+    ACUBE_PROVIDER_ID,
     extractAcubeCredentials,
+    'A-Cube',
+    'The A-Cube channel is not connected for this company (an account e-mail and password are ' +
+      'both required). Connect it in company settings (Channels → A-Cube) before sending an ' +
+      'invoice through it - there is no default channel. A-Cube has no per-integration API key, ' +
+      'so use a dedicated, generated password for this account and nothing else.',
   );
-  if (!credentials) {
-    logger.warn('A-Cube transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The A-Cube channel is not connected for this company (an account e-mail and password are ' +
-        'both required). Connect it in company settings (Channels → A-Cube) before sending an ' +
-        'invoice through it - there is no default channel. A-Cube has no per-integration API key, ' +
-        'so use a dedicated, generated password for this account and nothing else.',
-    );
-  }
-  return credentials;
 }
 
 export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport {
@@ -279,7 +269,7 @@ export function buildAcubeTransport(deps: AcubeTransportDeps): DocumentTransport
           'followed here: this channel registers no poller in conformity/ yet (see this ' +
           "transport's own header for that named remainder).",
         reference: uuid,
-        providerId: PROVIDER_ID,
+        providerId: ACUBE_PROVIDER_ID,
         // Legal archiving - the ONLY artifact this transport ever
         // delivers is the FatturaPA actually deposited (`xmlBytes`, already gated valid above):
         // never a second, separately-rendered document nobody actually sent anywhere through this

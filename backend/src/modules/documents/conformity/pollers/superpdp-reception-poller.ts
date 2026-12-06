@@ -18,7 +18,8 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 import { SuperPdpInvoice } from '../../transports/superpdp/superpdp-client';
 import { extractReceivedInvoiceFields, ExtractionResult } from '../../received-invoices/extraction';
 import { extFor } from '../../received-invoices/storage-path';
-import { PDP_RECEPTION_PROVIDER_ID, resolveClient } from '../../transports/superpdp/superpdp-reception';
+import { PDP_PROVIDER_ID } from '../../transports/provider-ids';
+import { resolveClient } from '../../transports/superpdp/superpdp-reception';
 
 export interface SuperPdpInboundFile {
   bytes: Buffer;
@@ -57,7 +58,7 @@ export const RECEPTION_MAX_PAGES = 10;
 
 export function buildSuperPdpReceptionPoller(deps: SuperPdpReceptionPollerDeps): ReceptionPoller {
   return {
-    providerId: PDP_RECEPTION_PROVIDER_ID,
+    providerId: PDP_PROVIDER_ID,
 
     async listInbound(companyId: string, afterId?: number): Promise<SuperPdpInvoice[]> {
       const client = await resolveClient(deps.channelCredentials, companyId);

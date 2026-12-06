@@ -45,7 +45,7 @@
  * failure") without pretending to know an `IdentificativoSdI` that does not exist yet.
  */
 import { SDI_PEC_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import { MailService } from '@/mail/mail.service';
@@ -53,7 +53,8 @@ import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { failProviderCall } from './submission-failure';
 import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
@@ -203,27 +204,19 @@ async function requireConnectedSdiPec(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<SdiPecCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
     SDI_PEC_PROVIDER_ID,
     extractSdiPecCredentials,
+    'SdI-via-PEC',
+    'The SdI-via-PEC channel is not connected for this company (a PEC mailbox address, SMTP host/' +
+      'port, username/password, and idTrasmittente are all required). Connect it in company ' +
+      'settings (Channels → SdI via PEC) before sending an invoice through it — there is no default ' +
+      'channel. Unlike the SDICoop channel, this one requires NO AdE accreditation: any PEC mailbox ' +
+      'works ("Inviare la FatturaPA", fatturapa.gov.it: «L\'utilizzo del canale PEC non presuppone ' +
+      'alcun tipo di accreditamento preventivo presso il Sistema di Interscambio.»).',
   );
-  if (!credentials) {
-    logger.warn('SdI-via-PEC transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The SdI-via-PEC channel is not connected for this company (a PEC mailbox address, SMTP host/' +
-        'port, username/password, and idTrasmittente are all required). Connect it in company ' +
-        'settings (Channels → SdI via PEC) before sending an invoice through it — there is no default ' +
-        'channel. Unlike the SDICoop channel, this one requires NO AdE accreditation: any PEC mailbox ' +
-        'works ("Inviare la FatturaPA", fatturapa.gov.it: «L\'utilizzo del canale PEC non presuppone ' +
-        'alcun tipo di accreditamento preventivo presso il Sistema di Interscambio.»).',
-    );
-  }
-  return credentials;
 }
 
 export function buildSdiPecTransport(deps: SdiPecTransportDeps): DocumentTransport {
@@ -307,15 +300,16 @@ export function buildSdiPecTransport(deps: SdiPecTransportDeps): DocumentTranspo
           },
         );
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('SdI-via-PEC submission failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
         // Propagates as a named, loud failure — same "never silent" contract sdi-transport.ts's own
         // send() holds; BullMQ's own retries (async-send.ts) get a chance to run before this ever
         // becomes "send_failed".
-        throw new BadRequestException(`SdI PEC submission failed: ${message}`);
+        failProviderCall(
+          'submission',
+          'SdI-via-PEC',
+          'SdI PEC',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       logger.info('SdI-via-PEC submission handed to the mail transport', {

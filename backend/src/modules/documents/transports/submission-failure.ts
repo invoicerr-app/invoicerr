@@ -23,10 +23,24 @@ export function failDeposit(
   ctx: { companyId: string; documentId: string },
   error: unknown,
 ): never {
+  return failProviderCall('deposit', logLabel, messagePrefix, ctx, error);
+}
+
+/**
+ * `failDeposit` for any verb: KSeF, SdI and SdI via PEC call theirs a "submission", and their log
+ * lines and error messages say so. Same log shape, same 400, same `never` contract.
+ */
+export function failProviderCall(
+  verb: 'deposit' | 'submission',
+  logLabel: string,
+  messagePrefix: string,
+  ctx: { companyId: string; documentId: string },
+  error: unknown,
+): never {
   const message = error instanceof Error ? error.message : String(error);
-  logger.warn(`${logLabel} deposit failed`, {
+  logger.warn(`${logLabel} ${verb} failed`, {
     category: 'documents',
     details: { companyId: ctx.companyId, documentId: ctx.documentId, message },
   });
-  throw new BadRequestException(`${messagePrefix} deposit failed: ${message}`);
+  throw new BadRequestException(`${messagePrefix} ${verb} failed: ${message}`);
 }

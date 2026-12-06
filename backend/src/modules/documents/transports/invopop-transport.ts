@@ -43,14 +43,14 @@
  *    same named remainder `superpdp-transport.ts`'s own header records for superpdp.
  */
 import { INVOPOP_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 import { fromMinor } from '@/utils/financial';
 
@@ -98,8 +98,6 @@ const INVOPOP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   },
 ];
 
-const PROVIDER_ID = INVOPOP_PROVIDER_ID;
-
 /** Same "the invoice's OWN base descriptor, module-level constant" choice `transport-registry.ts` makes,
  *  for the identical reason: this transport is reached ONLY through `invoiceTransportId`, so it is
  *  always an invoice it builds a payload for, never another document type. */
@@ -141,25 +139,17 @@ async function requireConnectedInvopop(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<InvopopCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
-    PROVIDER_ID,
+    INVOPOP_PROVIDER_ID,
     extractInvopopCredentials,
+    'Invopop',
+    'The Invopop channel is not connected for this company. Connect it in company settings ' +
+      '(Channels → Invopop) with an API key AND the id of a published workflow before sending an ' +
+      'invoice through it - there is no default channel, and an entry with no workflow to run is ' +
+      'transmitted nowhere.',
   );
-  if (!credentials) {
-    logger.warn('Invopop transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Invopop channel is not connected for this company. Connect it in company settings ' +
-        '(Channels → Invopop) with an API key AND the id of a published workflow before sending an ' +
-        'invoice through it - there is no default channel, and an entry with no workflow to run is ' +
-        'transmitted nowhere.',
-    );
-  }
-  return credentials;
 }
 
 /** Reads the built document's own payable total out of whichever shape the platform answered with. */
@@ -327,7 +317,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
           : `Deposited to Invopop - silo entry ${reference}, workflow job ${job.id} still running after ` +
             `${JOB_WAIT_SECONDS}s. The deposit is accepted; the authority verdict is not in yet.`,
         reference,
-        providerId: PROVIDER_ID,
+        providerId: INVOPOP_PROVIDER_ID,
         artifacts: [
           {
             role: 'gobl',

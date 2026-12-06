@@ -54,14 +54,14 @@
  * token later is a change confined to `billit/billit-client.ts`.
  */
 import { BILLIT_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import { resolveChannelCredentials } from './resolve-channel-credentials';
+import { requireChannelCredentials } from './resolve-channel-credentials';
 import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
@@ -112,8 +112,6 @@ export interface BillitTransportDeps {
   peppolBisFormatProvider: DocumentFormatProvider;
 }
 
-const PROVIDER_ID = BILLIT_PROVIDER_ID;
-
 /** Extracts and validates the three fields this transport actually needs out of a resolved config -
  *  shared by `preflight()` and `send()` so neither can drift from what "complete enough to try"
  *  means, the same discipline `extractSuperPdpCredentials` holds. `partyId` is NOT optional and has no
@@ -132,23 +130,15 @@ async function requireConnectedBillit(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<BillitCredentials> {
-  const credentials = await resolveChannelCredentials(
+  return requireChannelCredentials(
     channelCredentials,
     companyId,
-    PROVIDER_ID,
+    BILLIT_PROVIDER_ID,
     extractBillitCredentials,
+    'Billit',
+    'The Billit channel is not connected for this company. Connect it in company settings ' +
+      '(Channels → Billit) before sending an invoice through it - there is no default channel.',
   );
-  if (!credentials) {
-    logger.warn('Billit transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Billit channel is not connected for this company. Connect it in company settings ' +
-        '(Channels → Billit) before sending an invoice through it - there is no default channel.',
-    );
-  }
-  return credentials;
 }
 
 export function buildBillitTransport(deps: BillitTransportDeps): DocumentTransport {
@@ -222,7 +212,7 @@ export function buildBillitTransport(deps: BillitTransportDeps): DocumentTranspo
           'receiver and any invoice response (IMR/MLR) are reported by Billit afterwards; no poller ' +
           'follows them yet (see this transport for that named remainder).',
         reference: inboxItemId,
-        providerId: PROVIDER_ID,
+        providerId: BILLIT_PROVIDER_ID,
         // Legal archiving - the ONLY artifact this transport ever delivers is the Peppol BIS UBL
         // actually deposited (`buildResult.bytes`, already gated valid above): never a second,
         // separately-rendered document nobody actually sent through this transport. The provider's
