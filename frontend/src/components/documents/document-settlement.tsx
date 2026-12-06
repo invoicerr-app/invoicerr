@@ -248,9 +248,7 @@ export function DocumentSettlementSection({ typeId, documentId, dueDate }: Docum
                   className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
                   data-cy={`document-settlement-payment-${payment.id}`}
                 >
-                  <span className="text-muted-foreground">
-                    {formatDate(payment.paidAt)}
-                  </span>
+                  <span className="text-muted-foreground">{formatDate(payment.paidAt)}</span>
                   <span className="flex flex-col items-end">
                     <span className="amount font-medium">
                       {formatMinor(payment.amountMinor, payment.currency)}

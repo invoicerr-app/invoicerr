@@ -149,9 +149,7 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
           <StatusMark {...statusPresentation("draft")} className="mt-0.5 gap-0" aria-hidden="true" />
           <div className="min-w-0 space-y-0.5">
             <p className="font-semibold">{t("documents.conformity.timeline.created")}</p>
-            <p className="text-xs tabular-nums text-muted-foreground">
-              {formatDateTime(createdAt)}
-            </p>
+            <p className="text-xs tabular-nums text-muted-foreground">{formatDateTime(createdAt)}</p>
           </div>
         </li>
       )}

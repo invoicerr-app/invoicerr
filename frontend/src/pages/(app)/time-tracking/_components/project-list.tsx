@@ -91,9 +91,7 @@ export function ProjectList({ projects, loading, selectedProjectId, onSelect }: 
                     {project.client.name}
                     {project.hourlyRate != null && (
                       <>
-                        <span className="ms-3 tabular-nums">
-                          {perHour(project.hourlyRate)}
-                        </span>
+                        <span className="ms-3 tabular-nums">{perHour(project.hourlyRate)}</span>
                       </>
                     )}
                   </div>
