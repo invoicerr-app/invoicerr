@@ -26,7 +26,12 @@ export function fixtureObligation(overrides: Partial<ReportingObligation> = {}):
 }
 
 export function line(nature: 'goods' | 'service' | undefined, netMinor: number) {
-  return { nature, netMinor, vatMinor: Math.round(netMinor * 0.2), grossMinor: netMinor + Math.round(netMinor * 0.2) };
+  return {
+    nature,
+    netMinor,
+    vatMinor: Math.round(netMinor * 0.2),
+    grossMinor: netMinor + Math.round(netMinor * 0.2),
+  };
 }
 
 /** Two invoices and one credit note, all in the fixture obligation's currency. */

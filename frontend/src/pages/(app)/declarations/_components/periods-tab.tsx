@@ -93,7 +93,10 @@ export default function PeriodsTab() {
                   <TableCell>
                     {period.documentCount}
                     {period.undetermined.length > 0 && (
-                      <ul className="mt-1 text-xs text-destructive" data-cy="declarations-period-undetermined">
+                      <ul
+                        className="mt-1 text-xs text-destructive"
+                        data-cy="declarations-period-undetermined"
+                      >
                         {period.undetermined.map((doc) => (
                           <li key={doc.documentId}>
                             {doc.label}: {doc.reason}
@@ -104,7 +107,10 @@ export default function PeriodsTab() {
                   </TableCell>
                   <TableCell className="tabular-nums">{period.dueDate}</TableCell>
                   <TableCell>
-                    <Badge variant={STATUS_APPEARANCE[period.status].variant} data-cy="declarations-period-status">
+                    <Badge
+                      variant={STATUS_APPEARANCE[period.status].variant}
+                      data-cy="declarations-period-status"
+                    >
                       {t(STATUS_APPEARANCE[period.status].labelKey)}
                     </Badge>
                   </TableCell>

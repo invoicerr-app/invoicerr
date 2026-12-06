@@ -178,7 +178,9 @@ export interface ReportingObligation {
 
 /** The export channels of an obligation that cover a whole period: the formats a period file can take. */
 export function periodExportChannels(obligation: ReportingObligation): ObligationChannel[] {
-  return obligation.channels.filter((channel) => channel.dischargedBy === 'export' && channel.unit === 'period');
+  return obligation.channels.filter(
+    (channel) => channel.dischargedBy === 'export' && channel.unit === 'period',
+  );
 }
 
 export interface CountryReportingObligationFileV2 {

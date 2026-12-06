@@ -11,6 +11,7 @@ import prisma from '@/prisma/prisma.service';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { getIdentifier } from '@/utils/entity-identifiers';
 
+import { Prisma } from '../../../../../prisma/generated/prisma/client';
 import { withIssuedBuyerIdentifiers } from '../../buyer-identifiers/frozen-buyer-identifiers';
 import { resolveCompanyCountryCode, resolveCompanyProfile } from '../../country-policy/country-policy';
 import { buildCreditNoteDescriptor } from '../../descriptors/credit-note.descriptor';
@@ -32,7 +33,8 @@ const CREDIT_NOTE_DESCRIPTOR = buildCreditNoteDescriptor();
 
 function issueDateOf(document: DocumentInstanceResult): string | undefined {
   const raw = (document.data as Record<string, unknown> | null)?.issueDate;
-  const day = typeof raw === 'string' ? raw.slice(0, 10) : raw instanceof Date ? raw.toISOString().slice(0, 10) : '';
+  const day =
+    typeof raw === 'string' ? raw.slice(0, 10) : raw instanceof Date ? raw.toISOString().slice(0, 10) : '';
   return isDateOnly(day) ? day : undefined;
 }
 
@@ -40,6 +42,20 @@ interface Pricing {
   descriptor: DocumentTypeDescriptor;
   data: Record<string, unknown>;
 }
+
+const BUYER_SELECT = {
+  id: true,
+  type: true,
+  country: true,
+  countryCode: true,
+  partyIdentifiers: {
+    select: { scheme: true, value: true, validationStatus: true, validatedAt: true, validationSource: true },
+  },
+} as const satisfies Prisma.ClientSelect;
+type BuyerRow = Prisma.ClientGetPayload<{ select: typeof BUYER_SELECT }>;
+
+const ARTICLE_SELECT = { id: true, type: true } as const satisfies Prisma.ArticleSelect;
+type ArticleRow = Prisma.ArticleGetPayload<{ select: typeof ARTICLE_SELECT }>;
 
 function stringField(data: Record<string, unknown>, key: string): string | undefined {
   const value = data[key];
@@ -99,9 +115,9 @@ export async function loadPeriodSources(
 
   const clientIds = [
     ...new Set(
-      priced.map(({ pricing }) => (pricing ? stringField(pricing.data, 'client') : undefined)).filter(
-        (id): id is string => id !== undefined,
-      ),
+      priced
+        .map(({ pricing }) => (pricing ? stringField(pricing.data, 'client') : undefined))
+        .filter((id): id is string => id !== undefined),
     ),
   ];
   const articleIds = [
@@ -109,29 +125,28 @@ export async function loadPeriodSources(
       priced
         .flatMap(({ pricing }) => {
           const rows = pricing?.data.lines;
-          return Array.isArray(rows) ? (rows as Record<string, unknown>[]).map((row) => stringField(row ?? {}, 'articleId')) : [];
+          return Array.isArray(rows)
+            ? (rows as Record<string, unknown>[]).map((row) => stringField(row ?? {}, 'articleId'))
+            : [];
         })
         .filter((id): id is string => id !== undefined),
     ),
   ];
 
-  const [sellerCountryCode, companyProfile, clients, articles] = await Promise.all([
-    resolveCompanyCountryCode(companyId),
-    resolveCompanyProfile(companyId),
-    prisma.client.findMany({
-      where: { id: { in: clientIds }, companyId },
-      select: {
-        id: true,
-        type: true,
-        country: true,
-        countryCode: true,
-        partyIdentifiers: {
-          select: { scheme: true, value: true, validationStatus: true, validatedAt: true, validationSource: true },
-        },
-      },
-    }),
-    prisma.article.findMany({ where: { id: { in: articleIds }, companyId }, select: { id: true, type: true } }),
-  ]);
+  // Each query is typed on its own, from its own select: inferred inside one mixed Promise.all tuple,
+  // the Prisma payloads collapsed to `{}` under the production build (TS2345/TS2339).
+  const clientsQuery: Promise<BuyerRow[]> = prisma.client.findMany({
+    where: { id: { in: clientIds }, companyId },
+    select: BUYER_SELECT,
+  });
+  const articlesQuery: Promise<ArticleRow[]> = prisma.article.findMany({
+    where: { id: { in: articleIds }, companyId },
+    select: ARTICLE_SELECT,
+  });
+  const sellerCountryCode = await resolveCompanyCountryCode(companyId);
+  const companyProfile = await resolveCompanyProfile(companyId);
+  const clients = await clientsQuery;
+  const articles = await articlesQuery;
   const clientById = new Map(clients.map((client) => [client.id, client]));
   const natureByArticle = new Map<string, LineNature>();
   for (const article of articles) {
@@ -144,7 +159,8 @@ export async function loadPeriodSources(
     const source = sources.get(periodKey) ?? { documents: [], undetermined: [] };
     sources.set(periodKey, source);
     const label = document.displayNumber ?? document.id;
-    const undetermined = (reason: string) => source.undetermined.push({ documentId: document.id, label, reason });
+    const undetermined = (reason: string) =>
+      source.undetermined.push({ documentId: document.id, label, reason });
 
     if (!pricing) {
       undetermined('The invoice this credit note corrects cannot be found.');
@@ -157,7 +173,9 @@ export async function loadPeriodSources(
       continue;
     }
 
-    const lineRows = Array.isArray(pricing.data.lines) ? (pricing.data.lines as Record<string, unknown>[]) : [];
+    const lineRows = Array.isArray(pricing.data.lines)
+      ? (pricing.data.lines as Record<string, unknown>[])
+      : [];
     const natures = totals.lines.map((_, index) => {
       const articleId = stringField(lineRows[index] ?? {}, 'articleId');
       return articleId ? natureByArticle.get(articleId) : undefined;

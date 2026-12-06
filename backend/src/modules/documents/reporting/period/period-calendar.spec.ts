@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { endedPeriodKeys, InvalidPeriodKeyError, periodBounds, periodDueDate, periodKeyOf } from './period-calendar';
+import {
+  endedPeriodKeys,
+  InvalidPeriodKeyError,
+  periodBounds,
+  periodDueDate,
+  periodKeyOf,
+} from './period-calendar';
 
 describe('periodKeyOf', () => {
   it('names the month, quarter and year a day falls in', () => {
@@ -17,13 +23,21 @@ describe('periodKeyOf', () => {
 
 describe('periodBounds', () => {
   it('gives first and last day, leap February included', () => {
-    expect(periodBounds('month', '2028-02')).toEqual({ key: '2028-02', start: '2028-02-01', end: '2028-02-29' });
+    expect(periodBounds('month', '2028-02')).toEqual({
+      key: '2028-02',
+      start: '2028-02-01',
+      end: '2028-02-29',
+    });
     expect(periodBounds('month', '2026-02').end).toBe('2026-02-28');
     expect(periodBounds('month', '2026-12').end).toBe('2026-12-31');
   });
 
   it('covers a quarter and a year', () => {
-    expect(periodBounds('quarter', '2026-Q4')).toEqual({ key: '2026-Q4', start: '2026-10-01', end: '2026-12-31' });
+    expect(periodBounds('quarter', '2026-Q4')).toEqual({
+      key: '2026-Q4',
+      start: '2026-10-01',
+      end: '2026-12-31',
+    });
     expect(periodBounds('year', '2026')).toEqual({ key: '2026', start: '2026-01-01', end: '2026-12-31' });
   });
 

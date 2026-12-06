@@ -25,7 +25,13 @@ import {
   periodExportChannels,
   ReportingObligation,
 } from '../obligation-v2';
-import { AggregatedRow, aggregatePeriod, fingerprintSource, PeriodSource, UndeterminedDocument } from './aggregate';
+import {
+  AggregatedRow,
+  aggregatePeriod,
+  fingerprintSource,
+  PeriodSource,
+  UndeterminedDocument,
+} from './aggregate';
 import {
   PeriodExportFile,
   PeriodExportFormatRegistry,
@@ -55,7 +61,14 @@ export interface PeriodDeclarationRecord {
 
 export type NewPeriodDeclaration = Pick<
   PeriodDeclarationRecord,
-  'companyId' | 'obligationId' | 'channelId' | 'periodKey' | 'version' | 'sourceHash' | 'rowCount' | 'filename'
+  | 'companyId'
+  | 'obligationId'
+  | 'channelId'
+  | 'periodKey'
+  | 'version'
+  | 'sourceHash'
+  | 'rowCount'
+  | 'filename'
 >;
 
 export interface PeriodDeclarationStore {
@@ -189,7 +202,10 @@ export async function listPeriodDeclarations(
     const { obligation, aggregation, kind } = entry;
 
     const stored = new Map(
-      (await deps.store.latestPerPeriod(companyId, obligation.id)).map((record) => [record.periodKey, record]),
+      (await deps.store.latestPerPeriod(companyId, obligation.id)).map((record) => [
+        record.periodKey,
+        record,
+      ]),
     );
     const keys = [...new Set([...endedPeriodKeys(kind, today, PERIOD_LIST_WINDOW), ...stored.keys()])].sort(
       (a, b) => byCodeUnit(b, a),
@@ -236,7 +252,9 @@ function chooseChannelId(obligation: ReportingObligation, requested: string | un
   const ids = periodExportChannels(obligation).map((channel) => channel.id);
   if (requested !== undefined) {
     if (!ids.includes(requested)) {
-      throw new BadRequestException(`"${requested}" is not an export channel of obligation "${obligation.id}".`);
+      throw new BadRequestException(
+        `"${requested}" is not an export channel of obligation "${obligation.id}".`,
+      );
     }
     return requested;
   }
@@ -288,13 +306,18 @@ export async function exportPeriodDeclaration(
   const { rows, undetermined } = aggregatePeriod(entry.aggregation, source);
   if (undetermined.length > 0) throw new PeriodHasUndeterminedDocumentsError(undetermined);
   if (rows.length === 0) {
-    throw new PeriodHasNoDocumentsError(`Period ${bounds.key} has no document in scope, so there is nothing to export.`);
+    throw new PeriodHasNoDocumentsError(
+      `Period ${bounds.key} has no document in scope, so there is nothing to export.`,
+    );
   }
 
   const sourceHash = fingerprintSource(source);
   const latest = await deps.store.latest(companyId, entry.obligation.id, bounds.key);
   const reusable =
-    latest && latest.status === 'exported' && latest.sourceHash === sourceHash && latest.channelId === channelId;
+    latest &&
+    latest.status === 'exported' &&
+    latest.sourceHash === sourceHash &&
+    latest.channelId === channelId;
 
   if (reusable) {
     return { file: buildFile(deps, entry, channelId, bounds, latest.version, rows), record: latest };
@@ -324,7 +347,9 @@ export async function markPeriodFiled(
   const bounds = boundsOf(entry, request.periodKey);
   const latest = await deps.store.latest(companyId, entry.obligation.id, bounds.key);
   if (!latest) {
-    throw new PeriodNotExportedError(`Period ${bounds.key} has not been exported, so it cannot be marked as filed.`);
+    throw new PeriodNotExportedError(
+      `Period ${bounds.key} has not been exported, so it cannot be marked as filed.`,
+    );
   }
   if (latest.status === 'filed') return latest;
 

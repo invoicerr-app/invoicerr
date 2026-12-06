@@ -32,6 +32,8 @@ export const prismaPeriodDeclarationStore: PeriodDeclarationStore = {
   },
 
   async markFiled(id, filedAt) {
-    return toRecord(await prisma.periodDeclaration.update({ where: { id }, data: { status: 'filed', filedAt } }));
+    return toRecord(
+      await prisma.periodDeclaration.update({ where: { id }, data: { status: 'filed', filedAt } }),
+    );
   },
 };

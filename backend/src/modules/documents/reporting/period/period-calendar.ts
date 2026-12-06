@@ -46,7 +46,8 @@ function keyOfOrdinal(kind: ObligationPeriod, ordinal: number): string {
 
 /** The key of the period a `YYYY-MM-DD` day falls in. */
 export function periodKeyOf(kind: ObligationPeriod, day: string): string {
-  if (!isDateOnly(day)) throw new InvalidPeriodKeyError(`"${day}" is not a calendar date in the YYYY-MM-DD form.`);
+  if (!isDateOnly(day))
+    throw new InvalidPeriodKeyError(`"${day}" is not a calendar date in the YYYY-MM-DD form.`);
   const year = Number(day.slice(0, 4));
   const month = Number(day.slice(5, 7));
   if (kind === 'month') return `${year}-${pad(month)}`;

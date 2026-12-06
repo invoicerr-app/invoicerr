@@ -27,14 +27,14 @@ describe('computePeriodStatus', () => {
   });
 
   it('is filed once the latest export is marked filed and nothing changed', () => {
-    expect(computePeriodStatus({ ...base, today: '2026-04-10', latest: { status: 'filed', sourceHash: 'h1' } })).toBe(
-      'filed',
-    );
+    expect(
+      computePeriodStatus({ ...base, today: '2026-04-10', latest: { status: 'filed', sourceHash: 'h1' } }),
+    ).toBe('filed');
   });
 
   it('is changed again when a document arrives after filing', () => {
-    expect(computePeriodStatus({ ...base, today: '2026-04-10', latest: { status: 'filed', sourceHash: 'h0' } })).toBe(
-      'changed',
-    );
+    expect(
+      computePeriodStatus({ ...base, today: '2026-04-10', latest: { status: 'filed', sourceHash: 'h0' } }),
+    ).toBe('changed');
   });
 });

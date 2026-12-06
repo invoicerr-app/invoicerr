@@ -478,7 +478,7 @@ export class DocumentsController {
 
   @Post('declarations/periods/export')
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
-  @RequiresDocumentTypeScope('read', 'every-type')
+  @RequiresDocumentTypeScope('write', 'every-type')
   @ApiOperation({
     summary: 'Export one period declaration',
     description:
@@ -517,7 +517,7 @@ export class DocumentsController {
 
   @Post('declarations/periods/filed')
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
-  @RequiresDocumentTypeScope('read', 'every-type')
+  @RequiresDocumentTypeScope('write', 'every-type')
   @ApiOperation({
     summary: 'Mark the latest export of a period as filed',
     description: 'Refused when the period was never exported or has changed since its latest export.',
