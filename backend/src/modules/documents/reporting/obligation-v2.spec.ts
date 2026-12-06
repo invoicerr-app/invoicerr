@@ -70,6 +70,12 @@ describe('v2 reporting obligation validator', () => {
     ['an empty authority name', (o) => (o.authority.name = ' '), /empty "authority\.name"/],
     ['an unknown kind', (o) => (o.kind = 'notice'), /unknown "kind" "notice"/],
     ['an unknown trigger', (o) => (o.trigger = 'paid'), /unknown "trigger" "paid"/],
+    [
+      'a lifecycle status on an export channel',
+      (o) => (o.channels[0].lifecycleStatus = 'fr:212'),
+      /only a provider channel of a payment obligation/,
+    ],
+    ['an empty lifecycle status', (o) => (o.channels[0].lifecycleStatus = ' '), /empty "lifecycleStatus"/],
     ['no document types', (o) => (o.scope.documentTypes = []), /no "scope\.documentTypes"/],
     ['a missing scope', (o) => delete o.scope, /no "scope\.documentTypes"/],
     ['an unknown document type', (o) => (o.scope.documentTypes = ['quote']), /unknown document type "quote"/],
@@ -256,6 +262,17 @@ describe('v2 reporting obligation validator', () => {
     expect((thrown as Error).message).toContain(CONTEXT);
   });
 
+  it('accepts a lifecycle status on the provider channel of a payment obligation', () => {
+    const payment = withChange((o) => {
+      o.trigger = 'payment';
+      delete o.timing;
+      o.timing = { deadline: { daysAfterTrigger: 10 } };
+      o.scope.transactions = [{ transactions: 'payments', buyerType: ['COMPANY'] }];
+      o.channels = [{ dischargedBy: 'provider', id: 'fr-pa', unit: 'document', lifecycleStatus: 'fr:212' }];
+    });
+    expect(() => assertValidReportingObligation(payment, CONTEXT)).not.toThrow();
+  });
+
   it('refuses a file that uses one obligation id twice', () => {
     const file: CountryReportingObligationFileV2 = { countryCode: 'DE', obligations: [valid(), valid()] };
     expect(() => assertValidReportingObligationFileV2(file, CONTEXT)).toThrow(
@@ -303,10 +320,12 @@ describe('the shipped reporting files', () => {
       ['pdp:invoice:b2b-domestic', 'sent', 'transport'],
       ['fr-pa:invoice:b2c', 'sent', 'provider'],
       ['fr-pa:invoice:payments', 'payment', 'provider'],
+      ['fr-pa:invoice:payments-b2b-domestic', 'payment', 'provider'],
     ]);
     // One accredited platform behind both registry ids: the transport channel names it.
     expect(shipped.FR.obligations.map((o) => o.channels[0].platformId)).toEqual([
       'fr-pa',
+      undefined,
       undefined,
       undefined,
     ]);
@@ -319,11 +338,12 @@ describe('the shipped reporting files', () => {
       ['pdp:invoice:b2b-domestic', [undefined]],
       ['fr-pa:invoice:b2c', [true]],
       ['fr-pa:invoice:payments', [true]],
+      ['fr-pa:invoice:payments-b2b-domestic', [true]],
     ]);
     const payments = shipped.FR.obligations.find((o) => o.id === 'fr-pa:invoice:payments');
     expect(payments?.timingNote).toMatch(/^One payment declaration per month under every réel regime/);
     // Both accredited-platform obligations start on size-tiered dates read from the company profile.
-    for (const id of ['fr-pa:invoice:b2c', 'fr-pa:invoice:payments']) {
+    for (const id of ['fr-pa:invoice:b2c', 'fr-pa:invoice:payments', 'fr-pa:invoice:payments-b2b-domestic']) {
       const windows = shipped.FR.obligations.find((o) => o.id === id)?.applicability ?? [];
       expect(windows.length).toBeGreaterThan(0);
       expect(windows.every((w) => w.when?.companyProfile)).toBe(true);

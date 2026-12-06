@@ -71,7 +71,13 @@ export interface ObligationChannel {
   /** The platform the settings card groups this channel under, when it is not `id` itself: a
    *  transport and a declaration provider that are the same legal entity, such as France's "pdp"
    *  transport and "fr-pa" provider. A display key only, never resolved at runtime. */
-  platformId?: string;
+  platformId?: string;  /**
+   * The document lifecycle status that discharges a payment obligation, when the law carries payment
+   * data as a status of the e-invoice already deposited on the platform rather than as a separate
+   * record. Only on a `provider` channel of a `payment` obligation; the provider attaches it to the
+   * deposited document and refuses a document that was never deposited.
+   */
+  lifecycleStatus?: string;
 }
 
 export interface ObligationAuthority {
@@ -310,6 +316,17 @@ export function assertValidReportingObligation(obligation: ReportingObligation, 
       (typeof channel.platformId !== 'string' || !channel.platformId.trim())
     ) {
       fail(`${where}'s channel "${channel.id}" has an empty "platformId".`);
+    }
+    if (channel.lifecycleStatus !== undefined) {
+      if (typeof channel.lifecycleStatus !== 'string' || !channel.lifecycleStatus.trim()) {
+        fail(`${where}'s channel "${channel.id}" has an empty "lifecycleStatus".`);
+      }
+      if (channel.dischargedBy !== 'provider' || obligation.trigger !== 'payment') {
+        fail(
+          `${where}'s channel "${channel.id}" declares a "lifecycleStatus", which only a provider channel ` +
+            'of a payment obligation can discharge.',
+        );
+      }
     }
     const key = `${channel.dischargedBy}:${channel.id}`;
     if (seen.has(key)) fail(`${where} lists channel "${key}" twice.`);

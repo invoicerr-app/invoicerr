@@ -18,6 +18,7 @@ function frObligation(id: string): ReportingObligation {
 }
 const b2cObligation = frObligation('fr-pa:invoice:b2c');
 const paymentObligation = frObligation('fr-pa:invoice:payments');
+const b2bPaymentObligation = frObligation('fr-pa:invoice:payments-b2b-domestic');
 
 function operation(overrides: Partial<DeclarationOperation> = {}): DeclarationOperation {
   return {
@@ -142,7 +143,7 @@ describe('classifyObligation  -  payment data (CGI art. 290 A)', () => {
     );
   });
 
-  it('is out for a business buyer in slice 1', () => {
+  it('is out for a business buyer, which the domestic B2B fact covers', () => {
     expect(classifyObligation(paymentObligation, payment({ buyerType: 'COMPANY' })).status).toBe('out');
   });
 
@@ -167,6 +168,59 @@ describe('classifyObligation  -  payment data (CGI art. 290 A)', () => {
 
   it('does not fire the invoice fact on the payment trigger', () => {
     expect(classifyObligation(b2cObligation, payment()).status).toBe('out');
+  });
+});
+
+describe('classifyObligation  -  domestic B2B payment status (CGI art. 290 A)', () => {
+  const payment = (overrides: Partial<DeclarationOperation> = {}) =>
+    operation({
+      kind: 'payment',
+      buyerType: 'COMPANY',
+      payment: { amountMinor: 12000, paidAt: '2027-10-05' },
+      ...overrides,
+    });
+
+  it('is in for a domestic business buyer paying a service invoice', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment()).status).toBe('in');
+  });
+
+  it('is out for a private buyer, which the B2C payment fact covers', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment({ buyerType: 'INDIVIDUAL' })).status).toBe('out');
+  });
+
+  it('is out for a business buyer established abroad', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment({ buyerCountryCode: 'DE' })).status).toBe('out');
+  });
+
+  it('is undetermined when the buyer country is unknown', () => {
+    expect(
+      classifyObligation(b2bPaymentObligation, payment({ buyerCountryCode: undefined })).status,
+    ).toBe('undetermined');
+  });
+
+  it('is out for a seller under the franchise en base, pending counsel on art. 290 A', () => {
+    const verdict = classifyObligation(
+      b2bPaymentObligation,
+      payment({ companyProfile: { sizeCategory: 'LARGE', vatRegime: 'FRANCHISE' }, vatOnCollection: false }),
+    );
+    expect(verdict.status).toBe('out');
+  });
+
+  it('is out under the option for VAT on debits, and for a goods-only invoice', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment({ vatOnCollection: false })).status).toBe('out');
+    expect(classifyObligation(b2bPaymentObligation, payment({ lineNatures: ['goods'] })).status).toBe('out');
+  });
+
+  it('never covers the invoice data itself', () => {
+    expect(classifyObligation(b2bPaymentObligation, payment({ kind: 'invoice', payment: undefined })).status).toBe(
+      'out',
+    );
+  });
+
+  it('declares the payment as the lifecycle status of the deposited invoice', () => {
+    expect(b2bPaymentObligation.channels).toEqual([
+      { dischargedBy: 'provider', id: 'fr-pa', unit: 'document', lifecycleStatus: 'fr:212' },
+    ]);
   });
 });
 
