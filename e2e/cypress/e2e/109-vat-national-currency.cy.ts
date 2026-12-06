@@ -1,4 +1,5 @@
 import { POLISH_BUYER_IDENTIFIERS } from "../fixtures/identifiers";
+import { uiMoney } from "../support/money";
 import { companyLawFor } from "../fixtures/company-law";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
@@ -165,8 +166,9 @@ describe("Issue #517: VAT in the national currency on a foreign-currency invoice
 				// The detail page: issue #517's own frontend surface (document-detail.tsx).
 				cy.visit(`/documents/invoice/${id}`);
 				cy.get('[data-cy="document-vat-national-currency"]', { timeout: 15000 }).should("exist");
-				cy.get('[data-cy="document-vat-national-currency-vat"]').should("contain.text", "170.00");
-				cy.get('[data-cy="document-vat-national-currency-vat"]').should("contain.text", "EUR");
+				// The amount is localized (`€170.00` in English); the currency code lives in the label.
+				cy.get('[data-cy="document-vat-national-currency-vat"]').should("contain.text", uiMoney(170, "EUR"));
+				cy.get('[data-cy="document-vat-national-currency"]').should("contain.text", "EUR");
 			});
 		});
 	});
@@ -186,9 +188,9 @@ describe("Issue #517: VAT in the national currency on a foreign-currency invoice
 				cy.visit(`/documents/invoice/${id}`);
 				cy.get('[data-cy="document-vat-national-currency-vat"]', { timeout: 15000 }).should(
 					"contain.text",
-					"966.00",
+					uiMoney(966, "PLN"),
 				);
-				cy.get('[data-cy="document-vat-national-currency-vat"]').should("contain.text", "PLN");
+				cy.get('[data-cy="document-vat-national-currency"]').should("contain.text", "PLN");
 			});
 		});
 	});
