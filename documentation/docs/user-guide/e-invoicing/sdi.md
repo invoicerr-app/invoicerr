@@ -110,7 +110,9 @@ When the client has none of them:
 - an Italian client gets `0000000`, and SDI makes the invoice available in the client's own reserved
   area on the Revenue Agency's portal;
 - a client established abroad gets `XXXXXXX`, the code SDI keeps for transmitting the data of an
-  invoice to a foreign buyer.
+  invoice to a foreign buyer. SDI accepts it only when the buyer is identified: by its VAT number, or
+  for a private person abroad by the tax identifier of its own country, entered on the client's page.
+  Invoicerr refuses to build the file when a foreign client has neither.
 
 ---
 
