@@ -510,9 +510,10 @@ An api pod being replaced keeps serving until it is out of the load balancer, th
 2. The container receives SIGTERM. nginx stops accepting connections and finishes the requests in
    progress, for up to 20 seconds; open live-update (SSE) streams are closed then, and the browser
    reconnects to another pod.
-3. The backend closes its queues, Redis and database connections and exits.
+3. The backend closes its queues, Redis and database connections and exits. It is killed after
+   `BACKEND_STOP_TIMEOUT` seconds (default 10) if a shutdown hook hangs.
 
-`api.terminationGracePeriodSeconds` (default 40) must stay above the sleep plus those 20 seconds,
+`api.terminationGracePeriodSeconds` (default 45) must stay above the sleep plus those 30 seconds,
 or the kubelet kills the pod mid-request. Run at least two api replicas for a rollout with no
 downtime at all: with one, there is no other pod to serve while it restarts.
 

@@ -135,10 +135,10 @@ api:
   # and sends SIGTERM at the same time, so for a few seconds kube-proxy and ingress controllers still
   # route new requests to it: `preStopSleepSeconds` keeps serving them before the stop starts. Then
   # the container drains nginx (up to 20 s, the image's worker_shutdown_timeout) and stops the
-  # backend. `terminationGracePeriodSeconds` must cover the sleep plus that drain, or the kubelet
-  # SIGKILLs the pod mid-request. Set `preStopSleepSeconds: 0` to drop the hook.
+  # backend (up to 10 s, BACKEND_STOP_TIMEOUT). `terminationGracePeriodSeconds` must cover the sleep
+  # plus those 30 s, or the kubelet SIGKILLs the pod mid-request. Set `preStopSleepSeconds: 0` to drop the hook.
   preStopSleepSeconds: 5
-  terminationGracePeriodSeconds: 40
+  terminationGracePeriodSeconds: 45
   service:
     type: ClusterIP
     port: 80

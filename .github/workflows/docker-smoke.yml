@@ -62,8 +62,8 @@ jobs:
           app = next(c for c in pod["containers"] if c["name"] == "invoicerr")
           sleep = int(app["lifecycle"]["preStop"]["exec"]["command"][1])
           grace = pod["terminationGracePeriodSeconds"]
-          # 20 s is the image's nginx worker_shutdown_timeout (Dockerfile).
-          assert grace > sleep + 20, f"api grace period {grace}s does not cover preStop {sleep}s + 20s drain"
+          # 20 s of nginx worker_shutdown_timeout (Dockerfile), then 10 s of BACKEND_STOP_TIMEOUT (entrypoint.sh).
+          assert grace > sleep + 30, f"api grace period {grace}s does not cover preStop {sleep}s + 30s of stop"
           print(f"api: preStop sleep {sleep}s, terminationGracePeriodSeconds {grace}")
           PY
 
@@ -155,13 +155,15 @@ jobs:
         run: |
           test "$(docker inspect -f '{{.Config.StopSignal}}' "$IMAGE")" = "SIGTERM"
           start=$(date +%s)
-          docker stop -t 30 app
+          docker stop -t 40 app
           elapsed=$(( $(date +%s) - start ))
           code=$(docker inspect -f '{{.State.ExitCode}}' app)
           echo "stopped in ${elapsed}s, exit code ${code}"
-          docker logs app 2>&1 | grep -q 'Stopping: draining nginx, then the backend'
+          docker logs app > stop.log 2>&1
+          grep 'Stopping:' stop.log
+          grep -q 'Stopping: backend stopped' stop.log
           test "$code" = "0"
-          test "$elapsed" -lt 30
+          test "$elapsed" -lt 40
 
       - name: Container logs
         if: always()

@@ -153,13 +153,22 @@ fi
 NGINX_PID=
 graceful_stop() {
   trap - TERM INT QUIT
-  echo "Stopping: draining nginx, then the backend..."
+  echo "$(date +%T) Stopping: draining nginx, then the backend..."
   if [ -n "$NGINX_PID" ]; then
     kill -QUIT "$NGINX_PID" 2>/dev/null
     wait "$NGINX_PID" 2>/dev/null
+    echo "$(date +%T) Stopping: nginx stopped"
   fi
   kill -TERM "$BACKEND_PID" 2>/dev/null
+  # A shutdown hook that never returns must not hold the container until the orchestrator's SIGKILL.
+  ( sleep "${BACKEND_STOP_TIMEOUT:-10}"; kill -KILL "$BACKEND_PID" 2>/dev/null ) &
   wait "$BACKEND_PID" 2>/dev/null
+  status=$?
+  if [ "$status" -eq 137 ]; then
+    echo "$(date +%T) Stopping: backend killed after ${BACKEND_STOP_TIMEOUT:-10}s" >&2
+  else
+    echo "$(date +%T) Stopping: backend stopped"
+  fi
   exit 0
 }
 
