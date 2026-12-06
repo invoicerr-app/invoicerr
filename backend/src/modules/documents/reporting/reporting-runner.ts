@@ -35,7 +35,7 @@ import {
 } from './declaration-provider';
 import { buildDeclaredInvoice, UndeclarableDocumentError } from './build-declared-invoice';
 import { classifyObligation, DeclarationVerdict, needsOperationFacts } from './classify';
-import { ReportingObligation } from './obligation-v2';
+import { ObligationChannel, ReportingObligation } from './obligation-v2';
 import { defaultReportingObligationCatalogV2 } from './obligation-catalog';
 import { loadDeclarationOperation } from './operation-context';
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
@@ -89,6 +89,17 @@ export function declarationReferenceKindOf(result: DeclarationResult): Declarati
   return result.referenceKind ?? 'authority';
 }
 
+/** The provider channel of the first obligation that covers the operation. */
+export function coveringChannelOf(
+  verdicts: { obligation: ReportingObligation; verdict: DeclarationVerdict }[],
+  providerId: string,
+): ObligationChannel | undefined {
+  const covering = verdicts.find(({ verdict }) => verdict.status === 'in');
+  return covering?.obligation.channels.find(
+    (channel) => channel.dischargedBy === 'provider' && channel.id === providerId,
+  );
+}
+
 /**
  * The lifecycle status the first covering obligation's channel for this provider names, if any. An
  * obligation the catalog no longer names (an in-flight job) has no verdict here and declares as a
@@ -98,10 +109,7 @@ export function lifecycleStatusOf(
   verdicts: { obligation: ReportingObligation; verdict: DeclarationVerdict }[],
   providerId: string,
 ): string | undefined {
-  const covering = verdicts.find(({ verdict }) => verdict.status === 'in');
-  return covering?.obligation.channels.find(
-    (channel) => channel.dischargedBy === 'provider' && channel.id === providerId,
-  )?.lifecycleStatus;
+  return coveringChannelOf(verdicts, providerId)?.lifecycleStatus;
 }
 
 /**
@@ -327,6 +335,12 @@ export class ReportingRunner {
         return { journaled };
       }
       return { journaled: 0 };
+    }
+
+    const flow = coveringChannelOf(verdicts, data.providerId)?.flow;
+    if (flow) {
+      declaredInvoice.flow = flow;
+      if (operation) declaredInvoice.vatOnCollection = operation.vatOnCollection;
     }
 
     let result: DeclarationResult;

@@ -79,6 +79,12 @@ export interface ObligationChannel {
    * deposited document and refuses a document that was never deposited.
    */
   lifecycleStatus?: string;
+  /**
+   * The platform flow that carries the declaration, when the platform publishes one route per flow
+   * (France's external specifications number them). Only on a `provider` channel; the provider routes
+   * on it and refuses a flow it does not implement.
+   */
+  flow?: string;
 }
 
 export interface ObligationAuthority {
@@ -327,6 +333,14 @@ export function assertValidReportingObligation(obligation: ReportingObligation, 
           `${where}'s channel "${channel.id}" declares a "lifecycleStatus", which only a provider channel ` +
             'of a payment obligation can discharge.',
         );
+      }
+    }
+    if (channel.flow !== undefined) {
+      if (typeof channel.flow !== 'string' || !channel.flow.trim()) {
+        fail(`${where}'s channel "${channel.id}" has an empty "flow".`);
+      }
+      if (channel.dischargedBy !== 'provider') {
+        fail(`${where}'s channel "${channel.id}" declares a "flow", which only a provider channel carries.`);
       }
     }
     const key = `${channel.dischargedBy}:${channel.id}`;

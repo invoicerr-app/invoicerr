@@ -34,6 +34,11 @@ export interface DeclaredInvoiceLine {
   netAmount: number;
   vatAmount: number;
   grossAmount: number;
+  /** The EN 16931 VAT category the tax engine resolved for this line (S, AE, K, G, E, O, Z), when the
+   *  issued record carries one; absent for an ordinary domestic line, whose rate alone says it. */
+  vatCategory?: string;
+  /** The exemption reason the tax engine resolved with that category, when it gave one. */
+  exemptionReason?: string;
 }
 
 /** One party's identity, as far as a declarative provider needs it — deliberately narrower than
@@ -93,6 +98,11 @@ export interface DeclaredInvoice {
    * Absent on an invoice.
    */
   correctedInvoice?: { number: string; issueDate: string };
+  /** The platform flow of the obligation that covers this declaration
+   *  (`obligation-v2.ts#ObligationChannel.flow`), set by the runner; absent when it names none. */
+  flow?: string;
+  /** Whether the seller's VAT on services is due on collection, when the runner established it. */
+  vatOnCollection?: boolean;
 }
 
 /**
