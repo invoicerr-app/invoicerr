@@ -162,7 +162,9 @@ function PricingStep({
               </FormControl>
               <SelectContent dataCy="article-type-content">
                 {articleTypeOptions(t).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>{label}</SelectItem>
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
