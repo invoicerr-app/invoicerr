@@ -10,6 +10,7 @@ import { ChannelNotConnectedError } from '../../conformity/authority-status-poll
 import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
 import { EReportingAdapterRegistry } from '../ereporting-adapter';
 import { buildFrenchPaDeclarationProvider } from './fr-pa-declaration-provider';
+import { buildUnsupportedEReportingAdapter } from './unsupported-ereporting-adapter';
 
 vi.mock('../../country-policy/country-policy');
 
@@ -154,5 +155,45 @@ describe('buildFrenchPaDeclarationProvider', () => {
       adapters: new EReportingAdapterRegistry(),
     });
     await expect(provider.declare('company-1', invoice)).rejects.toThrow(/no adapter for its API/);
+  });
+
+  it('is blocked with the platform reason when the connected operator has no confirmed e-reporting API', async () => {
+    const registry = new EReportingAdapterRegistry();
+    registry.register(buildUnsupportedEReportingAdapter('iopole', 'Iopole publishes no e-reporting route.'));
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'iopole', isActive: true }]),
+      adapters: registry,
+    });
+
+    const declared = provider.declare('company-1', invoice);
+    await expect(declared).rejects.toThrow(/Iopole publishes no e-reporting route/);
+  });
+
+  it('prefers a connected operator that can declare over one that cannot', async () => {
+    const { registry, adapter } = registryWith('pdp');
+    registry.register(buildUnsupportedEReportingAdapter('iopole', 'Iopole publishes no e-reporting route.'));
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([
+        { providerId: 'iopole', isActive: true },
+        { providerId: 'pdp', isActive: true },
+      ]),
+      adapters: registry,
+    });
+
+    await provider.declare('company-1', invoice);
+
+    expect(adapter.declareTransaction).toHaveBeenCalled();
+  });
+
+  it('resolves Billit through its catalogue flag', async () => {
+    const { registry, adapter } = registryWith('billit');
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'billit', isActive: true }]),
+      adapters: registry,
+    });
+
+    await provider.declare('company-1', invoice);
+
+    expect(adapter.declareTransaction).toHaveBeenCalledWith('company-1', invoice);
   });
 });

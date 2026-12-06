@@ -15,6 +15,12 @@ import { DeclaredInvoice, DeclaredPayment, DeclarationResult } from './declarati
 export interface EReportingAdapter {
   /** A `transports/transport-registry.ts` id, matching the connected channel's own id. */
   readonly transportId: string;
+  /**
+   * Set when the platform's e-reporting API could not be confirmed from its public documentation:
+   * the declaration provider then ends a declaration `report:blocked` with this reason instead of
+   * reporting the platform as having no e-reporting at all.
+   */
+  readonly unsupportedReason?: string;
   /** Declares one invoice's data. */
   declareTransaction(companyId: string, invoice: DeclaredInvoice): Promise<DeclarationResult>;
   /** Declares one payment's data. */
