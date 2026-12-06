@@ -90,6 +90,11 @@ describe('v2 reporting obligation validator', () => {
       /unknown "scope\.buyerEstablishment"/,
     ],
     [
+      'an unknown buyer tax union',
+      (o) => (o.scope.transactions = [{ transactions: 'international', buyerTaxUnion: 'MERCOSUR' }]),
+      /unknown "scope\.buyerTaxUnion"/,
+    ],
+    [
       'an empty buyer type list',
       (o) => (o.scope.transactions = [{ transactions: 'b2c', buyerType: [] }]),
       /empty "scope\.buyerType"/,

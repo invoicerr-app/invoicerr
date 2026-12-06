@@ -42,7 +42,7 @@ recent periods, each with a status:
 | Changed since export | A document was issued or corrected after your export |
 | Filed | You marked the export as filed |
 
-Documents count on their issue date. Credit notes are subtracted. **Export** downloads a CSV file of
+Documents count on their issue date. Credit notes are subtracted. **Export** downloads a file (a CSV unless the country has its own format) of
 the period, grouped as the obligation requires, and keeps it as a numbered version. Once you have
 filed it with the authority, use **Mark as filed**. If the period changes afterwards, the status
 becomes "Changed since export" and exporting again creates version 2, which you file in turn.
@@ -50,6 +50,25 @@ becomes "Changed since export" and exporting again creates version 2, which you 
 A period lists no row until it holds at least one document. A document in a currency other than the
 one the obligation counts in is not converted by guesswork: the period shows the document with the
 reason, and the export is refused until you fix it.
+
+### Filing the Polish VAT-UE statement
+
+A Polish company registered as a VAT UE taxpayer files a monthly summary statement (VAT-UE) of its
+supplies to businesses in other EU countries, by the 25th of the following month. This applies to a
+company exempt from VAT as well, when it supplies services taxed in the buyer's country.
+
+1. In the company settings, set **Intra-EU VAT registration** to registered, then choose your **Tax
+   office**. Your NIP must also be filled in.
+2. In **Periods**, open the month and press **Export**. Invoicerr downloads the VAT-UE(5) XML file:
+   goods in part C and services in part E, one line per buyer with its country code and VAT number,
+   in whole zloty.
+3. File it yourself with e-Deklaracje or the Klient KaS portal, then press **Mark as filed**.
+
+The amounts are the zloty conversion saved on each invoice when you issued it. An invoice that has no
+such conversion, or whose buyer has no VAT number, is shown with the reason and blocks the export until
+you fix it. A company that has not answered the registration question sees its invoices flagged for
+the same reason. Acquisitions (part D), call-off stock (part F) and triangular transactions are not
+covered: complete them in the form before filing if you have any.
 
 :::info[Nothing is sent for you]
 Invoicerr prepares and tracks the period file. You file it with the authority yourself, then mark it

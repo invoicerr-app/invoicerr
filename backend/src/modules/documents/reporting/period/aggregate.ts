@@ -104,6 +104,42 @@ interface Contribution {
   amountMinor: number;
 }
 
+/**
+ * Splits a stored whole-document amount over the document's lines in proportion to each line's own
+ * amount, to the minor unit and without losing or adding any: the stored figure stays the total.
+ */
+function allocateByLine(
+  document: AggregationDocument,
+  field: AggregationAmountField,
+  buyerKeys: Record<string, string>,
+  total: number,
+): Contribution[] | string {
+  if (document.lines.some((line) => !line.nature)) {
+    return 'A line has no article, so its supply kind (goods or services) is unknown.';
+  }
+  const weights = document.lines.map((line) => BigInt(Math.max(amountOf(line, field), 0)));
+  const weightSum = weights.reduce((sum, weight) => sum + weight, 0n);
+  if (weightSum === 0n) {
+    return total === 0 ? [] : 'The stored conversion cannot be split over lines that carry no amount.';
+  }
+  const magnitude = BigInt(Math.abs(total));
+  const shares = weights.map((weight) => (magnitude * weight) / weightSum);
+  let remainder = Number(magnitude - shares.reduce((sum, share) => sum + share, 0n));
+  const byRemainder = weights
+    .map((weight, index) => ({ index, fraction: (magnitude * weight) % weightSum }))
+    .sort((a, b) => (a.fraction === b.fraction ? a.index - b.index : a.fraction > b.fraction ? -1 : 1));
+  for (const { index } of byRemainder) {
+    if (remainder === 0) break;
+    shares[index] += 1n;
+    remainder -= 1;
+  }
+  const sign = total < 0 ? -1 : 1;
+  return document.lines.map((line, index) => ({
+    keys: { ...buyerKeys, supplyKind: line.nature as string },
+    amountMinor: document.sign * sign * Number(shares[index]),
+  }));
+}
+
 /** What one document adds to the rows, or the reason it cannot be counted. */
 function contributionsOf(
   document: AggregationDocument,
@@ -130,9 +166,6 @@ function contributionsOf(
         'no conversion is stored on the document and none is guessed.'
       );
     }
-    if (bySupplyKind) {
-      return 'The stored conversion covers the whole document, so it cannot be split by supply kind.';
-    }
     const { taxableMinor, vatMinor } = frozen;
     let amount: number | undefined;
     if (aggregation.amountField === 'net') amount = taxableMinor ?? undefined;
@@ -141,7 +174,8 @@ function contributionsOf(
     if (amount === undefined) {
       return `The stored conversion does not hold the ${aggregation.amountField} amount this obligation counts.`;
     }
-    return [{ keys: buyerKeys, amountMinor: document.sign * amount }];
+    if (!bySupplyKind) return [{ keys: buyerKeys, amountMinor: document.sign * amount }];
+    return allocateByLine(document, aggregation.amountField, buyerKeys, amount);
   }
 
   const contributions: Contribution[] = [];
