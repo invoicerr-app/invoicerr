@@ -13,6 +13,10 @@ describe('company profile catalog, read from the shipped country files', () => {
     expect(askedKeys('FR')).toEqual(['sizeCategory', 'vatDebitsOption', 'vatGroupMember']);
   });
 
+  it('asks an Italian company whether it is a health professional', () => {
+    expect(askedKeys('IT')).toEqual(['profession']);
+  });
+
   it('asks a German company its EC sales list period', () => {
     expect(askedKeys('DE')).toEqual(['ecSalesListPeriod']);
     expect(defaultCompanyProfileCatalog.attributesFor('DE')[0].values.map((value) => value.value)).toEqual([
