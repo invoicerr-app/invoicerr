@@ -16,49 +16,16 @@ import {
 import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
 import { EReportingAdapter } from '../ereporting-adapter';
 import { buildBillitEReportingAdapter } from './billit-ereporting-adapter';
+import { buildTestDeclaredInvoice } from './ereporting-test-fixtures';
 import { buildSuperPdpEReportingAdapter } from './superpdp-ereporting-adapter';
 import { buildUnsupportedEReportingAdapter } from './unsupported-ereporting-adapter';
 
-const document: DeclaredInvoice = {
+const document: DeclaredInvoice = buildTestDeclaredInvoice({
   documentId: 'doc-1',
-  typeId: 'invoice',
   number: 'INV-2026-0001',
   issueDate: '2027-10-01',
-  currency: 'EUR',
-  seller: {
-    name: 'Seller',
-    countryCode: 'FR',
-    vatNumber: undefined,
-    legalId: undefined,
-    address: '1 rue',
-    city: 'Paris',
-    postalCode: '75001',
-  },
-  buyer: {
-    name: 'Buyer',
-    countryCode: 'FR',
-    vatNumber: undefined,
-    legalId: undefined,
-    address: '2 rue',
-    city: 'Lyon',
-    postalCode: '69001',
-  },
-  lines: [
-    {
-      description: 'Service',
-      quantity: 1,
-      unitPrice: 100,
-      vatRatePercent: 20,
-      netAmount: 100,
-      vatAmount: 20,
-      grossAmount: 120,
-    },
-  ],
-  lineNatures: ['service'],
-  netTotal: 100,
-  vatTotal: 20,
-  grossTotal: 120,
-};
+  description: 'Service',
+});
 
 const payment: DeclaredPayment = {
   documentId: 'doc-1',

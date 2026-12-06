@@ -13,6 +13,7 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 import { liveDescribe } from '../../transports/live-gate';
 import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
 import { buildBillitEReportingAdapter } from './billit-ereporting-adapter';
+import { buildTestDeclaredInvoice } from './ereporting-test-fixtures';
 
 const describeLive = liveDescribe('BILLIT_LIVE', ['BILLIT_API_BASE', 'BILLIT_API_KEY', 'BILLIT_PARTY_ID']);
 
@@ -34,46 +35,11 @@ function liveCredentials(): ChannelCredentialsService {
 
 function invoice(): DeclaredInvoice {
   const stamp = Date.now();
-  return {
+  return buildTestDeclaredInvoice({
     documentId: `live-doc-${stamp}`,
-    typeId: 'invoice',
     number: `LIVE-${stamp}`,
     issueDate: new Date().toISOString().slice(0, 10),
-    currency: 'EUR',
-    seller: {
-      name: 'Invoicerr Live Seller',
-      countryCode: 'FR',
-      vatNumber: undefined,
-      legalId: undefined,
-      address: '1 rue de la Paix',
-      city: 'Paris',
-      postalCode: '75002',
-    },
-    buyer: {
-      name: 'Private Buyer',
-      countryCode: 'FR',
-      vatNumber: undefined,
-      legalId: undefined,
-      address: '2 rue de la Paix',
-      city: 'Paris',
-      postalCode: '75002',
-    },
-    lines: [
-      {
-        description: 'Live service',
-        quantity: 1,
-        unitPrice: 100,
-        vatRatePercent: 20,
-        netAmount: 100,
-        vatAmount: 20,
-        grossAmount: 120,
-      },
-    ],
-    lineNatures: ['service'],
-    netTotal: 100,
-    vatTotal: 20,
-    grossTotal: 120,
-  };
+  });
 }
 
 describeLive('Billit e-reporting live round-trip', () => {

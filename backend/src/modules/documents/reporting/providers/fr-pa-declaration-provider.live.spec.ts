@@ -16,6 +16,7 @@ import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
 import { SuperPdpClient } from '../../transports/superpdp/superpdp-client';
 import { SUPERPDP_BASE_URL } from '../../transports/superpdp/superpdp-live-parties';
 import { liveDescribe } from '../../transports/live-gate';
+import { buildTestDeclaredInvoice } from './ereporting-test-fixtures';
 import { buildSuperPdpEReportingAdapter } from './superpdp-ereporting-adapter';
 
 const describeLive = liveDescribe('SUPERPDP_LIVE', ['SUPERPDP_CLIENT_ID', 'SUPERPDP_CLIENT_SECRET']);
@@ -37,47 +38,12 @@ function liveCredentials(): ChannelCredentialsService {
 }
 
 function invoice(): DeclaredInvoice {
-  const today = new Date().toISOString().slice(0, 10);
-  return {
+  return buildTestDeclaredInvoice({
     documentId: `live-doc-${Date.now()}`,
-    typeId: 'invoice',
     number: `LIVE-${Date.now()}`,
-    issueDate: today,
-    currency: 'EUR',
-    seller: {
-      name: 'Invoicerr Live Seller',
-      countryCode: 'FR',
-      vatNumber: 'FR12345678901',
-      legalId: '123456789',
-      address: '1 rue de la Paix',
-      city: 'Paris',
-      postalCode: '75002',
-    },
-    buyer: {
-      name: 'Private Buyer',
-      countryCode: 'FR',
-      vatNumber: undefined,
-      legalId: undefined,
-      address: '2 rue de la Paix',
-      city: 'Paris',
-      postalCode: '75002',
-    },
-    lines: [
-      {
-        description: 'Live service',
-        quantity: 1,
-        unitPrice: 100,
-        vatRatePercent: 20,
-        netAmount: 100,
-        vatAmount: 20,
-        grossAmount: 120,
-      },
-    ],
-    lineNatures: ['service'],
-    netTotal: 100,
-    vatTotal: 20,
-    grossTotal: 120,
-  };
+    issueDate: new Date().toISOString().slice(0, 10),
+    seller: { vatNumber: 'FR12345678901', legalId: '123456789' },
+  });
 }
 
 function liveClient(): SuperPdpClient {
