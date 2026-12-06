@@ -35,6 +35,7 @@ import {
   assertPublicOutboundUrl,
 } from '@/utils/outbound-url';
 import { appOrigin } from '@/utils/app-origin';
+import { trimToUndefined } from '@/utils/trim-to-undefined';
 
 /**
  * The secret half of an SSO configuration, the only thing inside the encrypted blob. The client id
@@ -136,12 +137,6 @@ const toDomainStatus = (row: {
   recordName: buildVerificationRecordName(row.domain),
   recordValue: buildVerificationRecordValue(row.token),
 });
-
-/** Trim to undefined: a blank string from a form field means "not set", never an empty endpoint. */
-const blank = (value: string | undefined | null): string | undefined => {
-  const trimmed = (value ?? '').trim();
-  return trimmed.length > 0 ? trimmed : undefined;
-};
 
 /**
  * SSRF guard for the four IdP endpoints a company types in: they are handed to better-auth's
@@ -264,16 +259,16 @@ export class SsoService {
       );
     }
 
-    const clientId = blank(body.clientId);
+    const clientId = trimToUndefined(body.clientId);
     if (!clientId) {
       throw new BadRequestException('clientId is required.');
     }
 
     const endpoints = {
-      discoveryUrl: blank(body.discoveryUrl),
-      authorizationUrl: blank(body.authorizationUrl),
-      tokenUrl: blank(body.tokenUrl),
-      userInfoUrl: blank(body.userInfoUrl),
+      discoveryUrl: trimToUndefined(body.discoveryUrl),
+      authorizationUrl: trimToUndefined(body.authorizationUrl),
+      tokenUrl: trimToUndefined(body.tokenUrl),
+      userInfoUrl: trimToUndefined(body.userInfoUrl),
     };
 
     if (!ssoEndpointsComplete(endpoints)) {
@@ -286,13 +281,13 @@ export class SsoService {
     await assertEndpointsArePublic(endpoints);
 
     const credentials: SsoCredentials = { clientId };
-    const clientSecret = blank(body.clientSecret);
+    const clientSecret = trimToUndefined(body.clientSecret);
     if (clientSecret) {
       credentials.clientSecret = clientSecret;
     }
 
     const scopes = normalizeScopes(body.scopes);
-    const label = blank(body.label) ?? 'SSO';
+    const label = trimToUndefined(body.label) ?? 'SSO';
     const isActive = body.isActive ?? true;
     const encrypted = encryptJson(credentials);
 

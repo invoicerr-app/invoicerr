@@ -59,6 +59,13 @@ export class ExportZipTimedOutError extends Error {
   }
 }
 
+/** True when the export was refused for exceeding its size or time bound, not for a transient outage. */
+export function isExportZipBoundError(
+  error: unknown,
+): error is ExportZipTooLargeError | ExportZipTimedOutError {
+  return error instanceof ExportZipTooLargeError || error instanceof ExportZipTimedOutError;
+}
+
 /** `now` is a test seam only. */
 export interface ExportZipLimits {
   maxBytes?: number;

@@ -204,15 +204,7 @@ export class DangerService {
    * company-DELETION path cannot fire here.
    */
   async resetCompanyData(user: CurrentUser, companyId: string, otp: string) {
-    try {
-      await verifyAndConsumeOtp(DANGER_OTP_STORE, companyId, otp);
-    } catch (error) {
-      logger.warn('Invalid or expired OTP for resetCompanyData', {
-        category: 'danger',
-        details: { userId: user.id },
-      });
-      throw error;
-    }
+    await this.consumeOtpOrWarn(user, companyId, otp, 'resetCompanyData');
 
     const preflight = await this.getCompanyDataResetPreflight(companyId);
     if (preflight.retainedDocuments === 0 && preflight.paymentRecords > 0) {
@@ -327,15 +319,7 @@ export class DangerService {
    * accepted because a valid code happened to be in hand.
    */
   async deleteCompany(user: CurrentUser, companyId: string, otp: string, companyName: string) {
-    try {
-      await verifyAndConsumeOtp(DANGER_OTP_STORE, companyId, otp);
-    } catch (error) {
-      logger.warn('Invalid or expired OTP for deleteCompany', {
-        category: 'danger',
-        details: { userId: user.id },
-      });
-      throw error;
-    }
+    await this.consumeOtpOrWarn(user, companyId, otp, 'deleteCompany');
 
     const company = await prisma.company.findUnique({
       where: { id: companyId },
@@ -414,5 +398,23 @@ export class DangerService {
       details: { userId: user.id, companyId },
     });
     return { message: 'Company deleted successfully' };
+  }
+
+  /** Consumes the danger-zone OTP, logging which destructive action a wrong or expired code was for. */
+  private async consumeOtpOrWarn(
+    user: CurrentUser,
+    companyId: string,
+    otp: string,
+    action: 'resetCompanyData' | 'deleteCompany',
+  ) {
+    try {
+      await verifyAndConsumeOtp(DANGER_OTP_STORE, companyId, otp);
+    } catch (error) {
+      logger.warn(`Invalid or expired OTP for ${action}`, {
+        category: 'danger',
+        details: { userId: user.id },
+      });
+      throw error;
+    }
   }
 }

@@ -10,9 +10,8 @@ import {
 import { CompanyRole } from '../../../prisma/generated/prisma/client';
 import {
   BillingExportService,
-  ExportZipTimedOutError,
-  ExportZipTooLargeError,
   exportZipAttachment,
+  isExportZipBoundError,
 } from '@/modules/billing/export-zip.service';
 import { MailService } from '@/mail/mail.service';
 import { logger } from '@/logger/logger.service';
@@ -194,7 +193,7 @@ export class CompaniesService {
     try {
       zip = await this.exportService.buildCompanyZip(companyId);
     } catch (error) {
-      if (error instanceof ExportZipTooLargeError || error instanceof ExportZipTimedOutError) {
+      if (isExportZipBoundError(error)) {
         logger.error('Self-service export refused — exceeded its size/time bound', {
           category: 'companies',
           details: { companyId, error: error.message },
