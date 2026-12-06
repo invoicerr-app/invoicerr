@@ -8,6 +8,7 @@ import ChannelConnectPrompt from "@/components/channel-connect-prompt"
 import type { Company } from "@/types"
 import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
+import { useDisabledSellerCountries } from "@/hooks/use-country-readiness"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { syncIdentifierRows } from "@/lib/identifier-rows"
@@ -80,6 +81,7 @@ const STEP_ORDER: WizardStep[] = ["country", "identifier", "company", "channels"
 
 function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
   const { t } = useTranslation()
+  const disabledSellerCountries = useDisabledSellerCountries()
   const [isLoading, setIsLoading] = useState(false)
   const [step, setStep] = useState<WizardStep>("country")
   const [createdCompany, setCreatedCompany] = useState<Company | null>(null)
@@ -369,6 +371,7 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
                         value={field.value}
                         onChange={(value) => field.onChange(value)}
                         onCountryCodeChange={(code) => form.setValue("countryCode", code)}
+                        excludedCodes={disabledSellerCountries}
                         data-cy="onboarding-company-country-input"
                       />
                     </FormControl>

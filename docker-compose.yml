@@ -40,6 +40,10 @@ services:
       # docs. Left unset, everything renders in English exactly as before.
       # - DEFAULT_LOCALE=fr
 
+      # Optional: countries this instance refuses as a company's own country (comma-separated ISO
+      # codes). Buyers there stay invoiceable. Left unset, every supported country stays available.
+      # - DISABLED_SELLER_COUNTRIES=
+
       # OIDC. Endpoints come EITHER from discovery OR from the manual variables, never both:
       # OIDC_DISCOVERY_URL is checked first, and when it is set the three manual endpoints are not
       # read at all. Pick one option; the other stays commented so a copy-paste cannot silently set
