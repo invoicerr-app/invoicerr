@@ -397,37 +397,15 @@ describe('ChannelCredentialsService', () => {
     it("a French company's reporting obligations reflect the real fr.json facts — not a hard-coded empty guess", async () => {
       mockedPrisma.company.findUnique.mockResolvedValue({ country: 'France', countryCode: 'FR' });
       const facts = await service.reportingObligations('company-1');
+      const legalInvoiceFact = (providerId: string) =>
+        expect.objectContaining({
+          providerId,
+          appliesTo: 'invoice',
+          provenance: expect.objectContaining({ kind: 'legal' }),
+        });
       expect(facts).toEqual([
-        expect.objectContaining({
-          providerId: 'pdp',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
-        expect.objectContaining({
-          providerId: 'fr-pa',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
-        expect.objectContaining({
-          providerId: 'fr-pa',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
-        expect.objectContaining({
-          providerId: 'fr-pa',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
-        expect.objectContaining({
-          providerId: 'fr-pa',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
-        expect.objectContaining({
-          providerId: 'fr-pa',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
+        legalInvoiceFact('pdp'),
+        ...Array.from({ length: 5 }, () => legalInvoiceFact('fr-pa')),
       ]);
     });
   });

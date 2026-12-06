@@ -853,6 +853,30 @@ describe('ReportingRunner.runReport: French exempt operations', () => {
   });
 });
 
+// Shared setup of the French payment suites: a EUR document with one taxed line, its company, client
+// and recorded payment, and journal writes that succeed.
+function mockFrenchPaymentContext(
+  documentOverrides: Record<string, unknown>,
+  taxedLine: (typeof FIXTURE_DOCUMENT.data.lines)[number],
+): void {
+  vi.clearAllMocks();
+  mockedFindOwnedDocument.mockResolvedValue({
+    ...FIXTURE_DOCUMENT,
+    ...documentOverrides,
+    data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine] },
+  });
+  mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(FIXTURE_COMPANY);
+  mockedPrisma.client.findFirstOrThrow.mockResolvedValue(FIXTURE_CLIENT);
+  mockedPrisma.documentPayment.findFirst.mockResolvedValue({
+    id: 'payment-1',
+    documentAmountMinor: 12000,
+    paidAt: new Date('2026-09-10T00:00:00Z'),
+    currency: 'EUR',
+  });
+  mockedCreateAuthorityEvents.mockResolvedValue(1);
+  mockedJournalSynthetic.mockResolvedValue(1);
+}
+
 // CGI art. 290 A: the payment of a domestic B2B e-invoice is its lifecycle status on the platform
 // that carried it, never a B2C payment record.
 describe('ReportingRunner.runReport: French domestic B2B payment status', () => {
@@ -872,23 +896,7 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
   });
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    mockedFindOwnedDocument.mockResolvedValue({
-      ...FIXTURE_DOCUMENT,
-      transportRef: '4242',
-      channelProviderId: 'pdp',
-      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine] },
-    });
-    mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(FIXTURE_COMPANY);
-    mockedPrisma.client.findFirstOrThrow.mockResolvedValue(FIXTURE_CLIENT);
-    mockedPrisma.documentPayment.findFirst.mockResolvedValue({
-      id: 'payment-1',
-      documentAmountMinor: 12000,
-      paidAt: new Date('2026-09-10T00:00:00Z'),
-      currency: 'EUR',
-    });
-    mockedCreateAuthorityEvents.mockResolvedValue(1);
-    mockedJournalSynthetic.mockResolvedValue(1);
+    mockFrenchPaymentContext({ transportRef: '4242', channelProviderId: 'pdp' }, taxedLine);
   });
 
   it('hands the provider the status and the deposit of a domestic business invoice', async () => {
@@ -969,21 +977,7 @@ describe('ReportingRunner.runReport: French international B2B flows', () => {
   });
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    mockedFindOwnedDocument.mockResolvedValue({
-      ...FIXTURE_DOCUMENT,
-      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine] },
-    });
-    mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(FIXTURE_COMPANY);
-    mockedPrisma.client.findFirstOrThrow.mockResolvedValue(FIXTURE_CLIENT);
-    mockedPrisma.documentPayment.findFirst.mockResolvedValue({
-      id: 'payment-1',
-      documentAmountMinor: 12000,
-      paidAt: new Date('2026-09-10T00:00:00Z'),
-      currency: 'EUR',
-    });
-    mockedCreateAuthorityEvents.mockResolvedValue(1);
-    mockedJournalSynthetic.mockResolvedValue(1);
+    mockFrenchPaymentContext({}, taxedLine);
   });
 
   it('hands the provider the transaction flow for a sale to a business buyer abroad', async () => {
