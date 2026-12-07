@@ -170,6 +170,26 @@ describe('PdfRendererWarmupService — a process that renders', () => {
  * module, a process-local module, a feature module some non-rendering entrypoint happens to load —
  * would start a browser in a process that has no use for one, and would do it silently.
  */
+describe('PdfRendererWarmupService, on shutdown', () => {
+  it('closes the warmed-up browser on application shutdown, so the process can exit on its own', async () => {
+    const { service, mock } = await load();
+
+    service.onApplicationBootstrap();
+    await service.warmUp;
+    await service.onApplicationShutdown();
+
+    expect(mock.browsers).toHaveLength(1);
+    expect(mock.browsers[0].close).toHaveBeenCalledTimes(1);
+  });
+
+  it('shuts down cleanly when no browser was ever launched', async () => {
+    const { service, chromium } = await load();
+
+    await expect(service.onApplicationShutdown()).resolves.toBeUndefined();
+    expect(chromium.launch).not.toHaveBeenCalled();
+  });
+});
+
 describe('PdfRendererWarmupService — a process that renders nothing', () => {
   const SRC_ROOT = join(__dirname, '..', '..', '..');
 

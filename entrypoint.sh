@@ -146,10 +146,37 @@ fi
 # unconditionally wrongly converged already-migrated instances back to
 # v1.4.4a on every boot.
 
+# Graceful stop. The image's STOPSIGNAL is SIGTERM and dumb-init delivers it to this shell only
+# (--single-child), so the order is ours: nginx stops accepting connections and finishes the requests
+# it is proxying (bounded by worker_shutdown_timeout), then the backend gets SIGTERM and closes its
+# queues and connections. Signalling both at once would cut every in-flight request.
+NGINX_PID=
+graceful_stop() {
+  trap - TERM INT QUIT
+  echo "$(date +%T) Stopping: draining nginx, then the backend..."
+  if [ -n "$NGINX_PID" ]; then
+    kill -QUIT "$NGINX_PID" 2>/dev/null
+    wait "$NGINX_PID" 2>/dev/null
+    echo "$(date +%T) Stopping: nginx stopped"
+  fi
+  kill -TERM "$BACKEND_PID" 2>/dev/null
+  # A shutdown hook that never returns must not hold the container until the orchestrator's SIGKILL.
+  ( sleep "${BACKEND_STOP_TIMEOUT:-10}"; kill -KILL "$BACKEND_PID" 2>/dev/null ) &
+  wait "$BACKEND_PID" 2>/dev/null
+  status=$?
+  if [ "$status" -eq 137 ]; then
+    echo "$(date +%T) Stopping: backend killed after ${BACKEND_STOP_TIMEOUT:-10}s" >&2
+  else
+    echo "$(date +%T) Stopping: backend stopped"
+  fi
+  exit 0
+}
+
 # Start the backend service
 echo "Starting backend service..."
 node main.js &
 BACKEND_PID=$!
+trap graceful_stop TERM INT QUIT
 
 # Wait for backend to be ready
 echo "Waiting for backend to start..."
@@ -164,4 +191,8 @@ while ! nc -z localhost 3000; do
 done
 
 echo "Backend is ready, starting nginx..."
-nginx -g "daemon off;" >/dev/null 2>&1
+# In the background so the trap above runs as soon as a signal arrives (a shell defers traps until
+# its foreground command returns). The container still ends when nginx does.
+nginx -g "daemon off;" >/dev/null 2>&1 &
+NGINX_PID=$!
+wait "$NGINX_PID"

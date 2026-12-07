@@ -1,6 +1,9 @@
 services:
   invoicerr:
     image: ghcr.io/invoicerr-app/invoicerr:latest
+    # On `docker compose down` or an update, the container drains nginx (up to 20 s), then stops the
+    # backend (up to 10 s). Docker's default of 10 s would SIGKILL it mid-request.
+    stop_grace_period: 40s
     ports:
       - "80:80"
     volumes:
