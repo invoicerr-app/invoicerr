@@ -166,9 +166,7 @@ export default function DeclarationsPage() {
                           {statusLabel(declaration.statusCode)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="tabular-nums">
-                        {formatDateTime(declaration.observedAt)}
-                      </TableCell>
+                      <TableCell className="tabular-nums">{formatDateTime(declaration.observedAt)}</TableCell>
                       <TableCell
                         className="max-w-[280px] truncate text-destructive"
                         data-cy="declaration-error"
