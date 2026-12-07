@@ -2195,7 +2195,8 @@
         "superseded": "Your previous format {{pattern}} can break a rule of this country ({{reasons}}), so this format applies from the next number. Numbering continues without reset.",
         "provenance": {
           "legal": "source read {{date}}",
-          "unverified": "source not yet confirmed"
+          "unverified": "source not yet confirmed",
+          "unregulated": "no rule in this country"
         },
         "reset": {
           "yearly": "Restarts every year",

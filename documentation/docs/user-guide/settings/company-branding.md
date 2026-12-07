@@ -115,7 +115,10 @@ behind it with its source. Nothing in that section can be edited, and the API re
 Germany and Italy read a text that allows a calendar-year series for the invoice (Germany and France
 for the credit note too); Poland and Portugal, and every quote/purchase-order/goods-receipt format in
 every country, stay on one counter that never restarts: `{year}` there only prints the moment of
-issuance. The Number Formats section shows which applies to each type, and the source behind it. The
+issuance. The Number Formats section shows which applies to each type, and the source behind it: "source
+read" with the date the text was checked, "no rule in this country" when no text governs that document's
+number at all (quotes, purchase orders and goods receipts everywhere), or "source not yet confirmed" when
+a text governs the number but nothing read settles whether it may restart each year. The
 restart itself applies only from the first document dated **1 January 2027** or later: a series already
 running keeps its counter exactly where it stood, and a document dated in December but numbered in
 January still belongs to the old year's series.
