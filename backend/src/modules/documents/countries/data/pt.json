@@ -898,35 +898,99 @@
     "lists": [
       {
         "id": "ptAtTaxCode",
-        "label": "e-Fatura TaxCode (field 1.6.14.7.3 of RegisterInvoiceRequest), the rate class one VAT-rate group of a declared document is communicated under",
+        "label": "e-Fatura TaxCode (field 1.6.14.7.3 of RegisterInvoiceRequest), looked up by the vatRates category of the rate one LineSummary group is declared at",
         "provenance": {
-          "kind": "unverified",
-          "resolutionNote": "These are the codes the pt-at declaration has always sent, moved here unchanged from pt-declaration-provider.ts (issue #768). The values themselves are owed to issue #764: re-read the field table for TaxCode (RED, INT, NOR, ISE, OUT) in the AT's \"Manual de Integração de Software - e-Fatura: Comunicação por Webservice - Aspetos Específicos\", add RED and INT for the 6% and 13% rates of CIVA art. 18.º (every non-zero rate is declared NOR today), and quote the field description here as legal provenance."
+          "kind": "legal",
+          "sourceText": "1.6.14.7.3 – Código da taxa (TaxCode). Código da taxa na tabela de impostos. Caso o tipo de imposto (TaxType) = IVA, deve ser preenchido com: RED – Taxa reduzida; INT – Taxa intermédia; NOR – Taxa normal; ISE – Isenta; OUT – Outros, aplicável para regimes especiais de IVA. Source: Manual de Integração de Software - e-Fatura, Comunicação por Webservice - Aspetos Específicos, Versão 3.0 (Outubro 2025), info.portaldasfinancas.gov.pt/pt/apoio_ao_contribuinte/Outras_entidades/Suporte_tecnologico/Webservice/e_Fatura/Documents/Comunicacao_dos_elementos_dos_documentos_de_faturacao.pdf, read with pdftotext.",
+          "sourceCheckedAt": "2026-12-06"
         },
         "entries": [
           {
             "code": "NOR",
             "label": "Taxa normal",
             "when": {
-              "rate": ["positive"]
+              "rateCategory": ["STANDARD"]
             },
-            "notes": "Every resolved non-zero rate, reduced and intermediate included, until issue #764 adds RED and INT."
+            "notes": "The vatRates entry labelled \"Taxa normal\" (CIVA art. 18.º n.º 1 alínea c))."
+          },
+          {
+            "code": "INT",
+            "label": "Taxa intermédia",
+            "when": {
+              "rateCategory": ["REDUCED"]
+            },
+            "notes": "The vatRates entry labelled \"Taxa intermédia\" (CIVA art. 18.º n.º 1 alínea b), Lista II)."
+          },
+          {
+            "code": "RED",
+            "label": "Taxa reduzida",
+            "when": {
+              "rateCategory": ["SUPER_REDUCED"]
+            },
+            "notes": "The vatRates entry labelled \"Taxa reduzida\" (CIVA art. 18.º n.º 1 alínea a), Lista I)."
           },
           {
             "code": "ISE",
             "label": "Isenta",
             "when": {
-              "rate": ["zero"]
+              "rateCategory": ["EXEMPT", "ZERO"]
             },
-            "notes": "A resolved 0% rate. A stored document line carries its rate and no VAT category (checked for issue #768: the category is derived from the rate when an export is built), so the lookup is keyed on the rate, never on a stored category."
+            "notes": "A 0% group: field 1.6.14.7.4 says a transmission or service « isenta ou em que, justificadamente, não ocorra liquidação de IVA » is declared at 0, and field 1.6.14.8 then carries its reason (list ptAtTaxExemptionCode). A rate the vatRates catalogue does not list (the regional rates of the Azores and Madeira, which it does not model) and an unresolved rate match no entry and are refused, never declared under a guessed code. OUT is not listed: the manual reserves it for special VAT schemes, which this product does not model."
+          }
+        ]
+      },
+      {
+        "id": "ptAtTaxExemptionCode",
+        "label": "e-Fatura TaxExemptionCode (field 1.6.14.8 of RegisterInvoiceRequest), mandatory on every LineSummary group declared at 0%",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "1.6.14.8 – Motivo de Isenção (TaxExemptionCode). Campo de preenchimento obrigatório quando se trate de uma transmissão ou prestação de serviço isenta ou em que, justificadamente, não ocorra liquidação de IVA (campos 1.6.14.7.4 – Percentagem da Taxa de Imposto (TaxPercentage) ou 1.6.14.7.5 – Montante total do imposto (TotalTaxAmount) são iguais a zero); Deve ser preenchido com os códigos da tabela “Códigos de motivos de isenção ou não liquidação de IVA” [...]. Table rows used here: M05 Isento artigo 14.º do CIVA (Artigo 14.º do CIVA); M07 Isento artigo 9.º do CIVA (Artigo 9.º do CIVA); M10 IVA – regime de isenção (Artigo 53.º n.º 1 do CIVA); M16 Isento artigo 14.º do RITI (Artigo 14.º do RITI); M40 IVA - autoliquidação (Artigo 6.º n.º 6 alínea a) do CIVA, a contrário). Source: Códigos de Motivo de Isenção (Tax Exemption Code), V4.0 of 18-06-2026, info.portaldasfinancas.gov.pt/pt/apoio_ao_contribuinte/Negocios/Faturacao/Regras_mecanismos_comunicacao/e_Fatura/e_Fatura_Comunicacao_elementos_docs_faturacao_2022_seguintes/Documents/Tabela_Codigos_Motivo_Isencao.pdf, read with pdftotext.",
+          "sourceCheckedAt": "2026-12-06"
+        },
+        "entries": [
+          {
+            "code": "M16",
+            "label": "Isento artigo 14.º do RITI",
+            "when": {
+              "category": ["K"],
+              "reason": ["VATEX-EU-IC"]
+            },
+            "notes": "An intra-Community supply of goods to a VAT-registered buyer, as the tax engine resolves it."
           },
           {
-            "code": "OUT",
-            "label": "Outros",
+            "code": "M40",
+            "label": "IVA - autoliquidação",
             "when": {
-              "rate": ["unresolved"]
+              "category": ["AE"],
+              "reason": ["VATEX-EU-AE"]
             },
-            "notes": "No rate could be resolved for the line. Never claimed as exempt (ISE): this only says no rate is known."
+            "notes": "A service to a VAT-registered buyer in another member state: located there by CIVA art. 6.º n.º 6 alínea a), read a contrário, and self-assessed by the buyer."
+          },
+          {
+            "code": "M05",
+            "label": "Isento artigo 14.º do CIVA",
+            "when": {
+              "category": ["G"],
+              "reason": ["VATEX-EU-G"]
+            },
+            "notes": "Goods exported outside the European Union."
+          },
+          {
+            "code": "M10",
+            "label": "IVA – regime de isenção",
+            "when": {
+              "category": ["E"],
+              "reason": ["IVA - regime de isenção"]
+            },
+            "notes": "A seller under the small-business exemption of CIVA art. 53.º: the tax engine writes category E with this country's own localizedMentions.franchise wording (CIVA art. 57.º n.º 2) as the reason."
+          },
+          {
+            "code": "M07",
+            "label": "Isento artigo 9.º do CIVA",
+            "when": {
+              "category": ["EXEMPT"]
+            },
+            "notes": "A domestic line the tax engine gave no category, at the 0% option of this country's vatRates catalogue, which is the art. 9.º exemption (entry pt-isento): the category is then the catalogue's own. A service to a buyer outside the European Union (category O, VATEX-EU-O) matches nothing on purpose: the engine uses that one category for business and consumer buyers alike, and the table separates them (M40, M44, M99), so it is refused rather than declared under a guessed code. So is any other exemption reason this list does not name."
           }
         ]
       }

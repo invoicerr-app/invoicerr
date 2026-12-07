@@ -25,10 +25,30 @@ and one validated then sent is declared once. That deadline is data (`timing.dea
 
 The `TaxCode` of each declared VAT-rate group (e-Fatura field 1.6.14.7.3) is read from the
 `ptAtTaxCode` table in the `codeLists` section of `countries/data/pt.json`, through the shared
-`code-lists/lookup.ts`. A stored invoice line holds its rate and no VAT category, so the table is keyed
-on the rate class: `NOR` for a non-zero rate, `ISE` for 0%, `OUT` when no rate could be resolved. The
-table holds the codes the declaration has always sent; the reduced (`RED`) and intermediate (`INT`)
-codes are owed to issue #764, as the table's own provenance says.
+`code-lists/lookup.ts`, keyed on the category the `vatRates` section gives that rate: `NOR` for the
+taxa normal (23%), `INT` for the taxa intermédia (13%), `RED` for the taxa reduzida (6%), `ISE` for
+0%. A rate the catalogue does not list, or a line with no resolved rate, matches nothing and is
+refused (`report:failed`), never declared under a code it resembles.
+
+Every group declared at 0% also carries its `TaxExemptionCode` (field 1.6.14.8, which the manual makes
+mandatory there), from the `ptAtTaxExemptionCode` table, keyed on the VAT category and exemption
+reason the tax engine resolved for the line: `M16` for an intra-Community supply of goods, `M40` for a
+service to a business in another member state, `M05` for an export of goods, `M10` for a small
+business under CIVA art. 53.º, and `M07` for a domestic line at the catalogue's art. 9.º option. Lines
+are grouped by rate and by exemption code, one `LineSummary` each, as field 1.6.14 requires.
+
+Not covered yet, each refused rather than guessed:
+
+- a service to a buyer outside the European Union: the tax engine gives business and consumer
+  buyers the same category (`O`), and the AT table separates them (`M40`, `M44`, `M99`);
+- the Azores and Madeira: their regional rates are not in the `vatRates` catalogue, and the seller
+  carries no tax region, so `TaxCountryRegion` is always the seller's country, never `PT-AC` or `PT-MA`;
+- the AT software certification (Portaria n.º 363/2010): `SoftwareCertificateNumber` and
+  `HashCharacters` stay `0`, the manual's value for a program that is not certified. Certification is
+  an application the software producer files with the AT, not something code can do.
+
+None of this has made a round trip on the AT test environment: the provider has never run against
+the real endpoint.
 See [Compliance - Portugal](/compliance/pt) for the full, sourced picture.
 
 This page is a pointer by design. Everything Invoicerr knows about Portugal lives in its own data

@@ -28,15 +28,16 @@ import {
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 
 import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
-import { DeclaredInvoice } from '../declaration-provider';
+import { DeclaredInvoice, DeclaredInvoiceLine } from '../declaration-provider';
 import {
   buildPtAtDeclarationProvider,
   buildPtAtInvoiceRequestFields,
   buildPtAtLineSummaries,
   PT_AT_PROVIDER_ID,
   ptAtInvoiceTypeFor,
-  ptAtRateClassOf,
+  ptAtRateCategoryOf,
   ptAtTaxCodeFor,
+  ptAtTaxExemptionCodeFor,
   PtAtUndeclarableDocumentError,
 } from './pt-declaration-provider';
 import { UnmappedCodeError } from '../../code-lists/lookup';
@@ -522,39 +523,104 @@ describe('the declared payload (issue #501): the real ATCUD, and credit notes', 
   });
 });
 
-describe('ptAtTaxCodeFor (issue #768): field 1.6.14.7.3 read from the country code list', () => {
-  it('answers the codes this bridge has always sent, now from countries/data/pt.json#codeLists', () => {
+describe('ptAtTaxCodeFor: field 1.6.14.7.3 from the rate category of the vatRates catalogue', () => {
+  it('declares each catalogue rate under its own code', () => {
     expect(ptAtTaxCodeFor(23, 'PT')).toBe('NOR');
-    expect(ptAtTaxCodeFor(6, 'PT')).toBe('NOR');
+    expect(ptAtTaxCodeFor(13, 'PT')).toBe('INT');
+    expect(ptAtTaxCodeFor(6, 'PT')).toBe('RED');
     expect(ptAtTaxCodeFor(0, 'PT')).toBe('ISE');
-    expect(ptAtTaxCodeFor(null, 'PT')).toBe('OUT');
   });
 
-  it('keys the lookup on the rate a stored line holds, an unresolved rate never folded into zero', () => {
-    expect(ptAtRateClassOf(23)).toBe('positive');
-    expect(ptAtRateClassOf(0)).toBe('zero');
-    expect(ptAtRateClassOf(null)).toBe('unresolved');
+  it('reads the category the catalogue gives a rate, undefined when it lists none', () => {
+    expect(ptAtRateCategoryOf(13, 'PT')).toBe('REDUCED');
+    expect(ptAtRateCategoryOf(22, 'PT')).toBeUndefined();
+    expect(ptAtRateCategoryOf(null, 'PT')).toBeUndefined();
+  });
+
+  it('refuses a rate the catalogue does not list and an unresolved rate, never NOR or OUT', () => {
+    expect(() => ptAtTaxCodeFor(22, 'PT')).toThrow(UnmappedCodeError);
+    expect(() => ptAtTaxCodeFor(null, 'PT')).toThrow(/No code in list "ptAtTaxCode"/);
   });
 
   it('refuses, never defaults, for a country that declares no such table', () => {
     expect(() => ptAtTaxCodeFor(23, 'FR')).toThrow(UnmappedCodeError);
   });
 
-  it('a plain domestic standard-rate invoice declares NOR from its stored rate alone', () => {
-    const [summary] = buildPtAtLineSummaries({
+  it('a plain domestic standard-rate invoice declares NOR and no exemption code', () => {
+    const [summary] = buildPtAtLineSummaries(FIXTURE_INVOICE);
+    expect((summary['doc:Tax'] as Record<string, unknown>)['doc:TaxCode']).toBe('NOR');
+    expect(summary).not.toHaveProperty('doc:TaxExemptionCode');
+  });
+});
+
+describe('ptAtTaxExemptionCodeFor: field 1.6.14.8 on every group declared at 0%', () => {
+  const zeroLine = (vatCategory?: string, exemptionReason?: string): DeclaredInvoiceLine => ({
+    ...FIXTURE_INVOICE.lines[0],
+    vatRatePercent: 0,
+    vatAmount: 0,
+    grossAmount: 100,
+    ...(vatCategory ? { vatCategory } : {}),
+    ...(exemptionReason ? { exemptionReason } : {}),
+  });
+
+  it.each([
+    ['an intra-Community supply of goods', 'K', 'VATEX-EU-IC', 'M16'],
+    ['a service to a business in another member state', 'AE', 'VATEX-EU-AE', 'M40'],
+    ['an export of goods', 'G', 'VATEX-EU-G', 'M05'],
+    ['a small business under art. 53.º', 'E', 'IVA - regime de isenção', 'M10'],
+  ])('declares %s as %s/%s under %s', (_label, category, reason, code) => {
+    expect(ptAtTaxExemptionCodeFor(zeroLine(category, reason), 'PT')).toBe(code);
+  });
+
+  it('declares a domestic line at the catalogue art. 9.º option under M07', () => {
+    expect(ptAtTaxExemptionCodeFor(zeroLine(), 'PT')).toBe('M07');
+  });
+
+  it('refuses a service outside the Union, whose category does not say business or consumer', () => {
+    expect(() => ptAtTaxExemptionCodeFor(zeroLine('O', 'VATEX-EU-O'), 'PT')).toThrow(UnmappedCodeError);
+  });
+
+  it('refuses an exemption reason the list does not name', () => {
+    expect(() => ptAtTaxExemptionCodeFor(zeroLine('E', 'VAT exempt'), 'PT')).toThrow(
+      /No code in list "ptAtTaxExemptionCode"/,
+    );
+  });
+
+  it('gives a taxed line no exemption code', () => {
+    expect(ptAtTaxExemptionCodeFor(FIXTURE_INVOICE.lines[0], 'PT')).toBeUndefined();
+  });
+
+  it('writes one LineSummary per rate and exemption code, the code after the tax', () => {
+    const summaries = buildPtAtLineSummaries({
       ...FIXTURE_INVOICE,
+      buyer: { ...FIXTURE_INVOICE.buyer, countryCode: 'ES', vatNumber: 'ESB12345678' },
       lines: [
-        {
-          description: 'Consulting',
-          quantity: 1,
-          unitPrice: 100,
-          vatRatePercent: 23,
-          netAmount: 100,
-          vatAmount: 23,
-          grossAmount: 123,
-        },
+        zeroLine('K', 'VATEX-EU-IC'),
+        { ...zeroLine('K', 'VATEX-EU-IC'), netAmount: 50 },
+        zeroLine('AE', 'VATEX-EU-AE'),
+        { ...FIXTURE_INVOICE.lines[0], vatRatePercent: 6, vatAmount: 6, grossAmount: 106 },
       ],
     });
-    expect((summary['doc:Tax'] as Record<string, unknown>)['doc:TaxCode']).toBe('NOR');
+    expect(summaries).toHaveLength(3);
+    expect(summaries[0]['doc:Amount']).toBe('150.00');
+    expect(summaries[0]['doc:TaxExemptionCode']).toBe('M16');
+    expect(summaries[1]['doc:TaxExemptionCode']).toBe('M40');
+    expect(summaries[2]).not.toHaveProperty('doc:TaxExemptionCode');
+    expect((summaries[2]['doc:Tax'] as Record<string, unknown>)['doc:TaxCode']).toBe('RED');
+    expect(Object.keys(summaries[0]).slice(-2)).toEqual(['doc:Tax', 'doc:TaxExemptionCode']);
+    expect((summaries[0]['doc:Tax'] as Record<string, unknown>)['doc:TaxCode']).toBe('ISE');
+    expect((summaries[0]['doc:Tax'] as Record<string, unknown>)['doc:TaxPercentage']).toBe('0.00');
+  });
+
+  it('refuses the whole document when one 0% line has no known reason, before anything is sent', async () => {
+    const resolveActive = vi.fn().mockResolvedValue(null);
+    const provider = buildPtAtDeclarationProvider({
+      channelCredentials: { resolveActive } as unknown as ChannelCredentialsService,
+    });
+
+    await expect(
+      provider.declare('company-1', { ...FIXTURE_INVOICE, lines: [zeroLine('O', 'VATEX-EU-O')] }),
+    ).rejects.toThrow(UnmappedCodeError);
+    expect(resolveActive).not.toHaveBeenCalled();
   });
 });
