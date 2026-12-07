@@ -32,7 +32,10 @@ function renderWith(formats: CompanyNumberFormat[]) {
     formats,
     unavailableReason: null,
   }
-  vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(body, 200)))
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => jsonResponse(body, 200)),
+  )
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
@@ -75,7 +78,9 @@ describe("NumberFormatsSection reset source", () => {
 
     const summary = await screen.findByText("Sequential number")
     const row = summary.closest('[data-cy="number-format-credit-note"]') as HTMLElement
-    const resetSource = within(row).getByText(/never restarts/i).closest("p")
+    const resetSource = within(row)
+      .getByText(/never restarts/i)
+      .closest("p")
     expect(resetSource?.textContent).toContain("source not yet confirmed")
   })
 })
