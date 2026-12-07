@@ -316,6 +316,15 @@ or no image for it on ghcr.io, the job fails and says so. Each of its three shar
 `upgrade-green` aggregates the shards. The `upgrade-logs-shard-N` artifacts hold each container's
 logs and the Cypress screenshots.
 
+## Migration safety
+
+`migration-safety.yml` runs on a pull request that adds or changes a migration under
+`backend/prisma/migrations/`. It first runs the checker's own tests, then fails if a migration drops
+or renames a table, column or type, makes a column `NOT NULL`, changes a column's type, or adds a
+`NOT NULL` column without a default: the previous release still runs against that schema during a
+rolling deploy. The `migration-contract` label turns the failures into warnings for a planned
+contract step. See [Database migrations](./database-migrations.md).
+
 ## API latency
 
 `api-latency.yml` measures p50, p95 and p99 of every API route with k6 on a stack local to the
