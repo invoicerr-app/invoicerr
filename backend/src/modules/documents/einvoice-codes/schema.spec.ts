@@ -34,4 +34,30 @@ describe('einvoice-codes schema', () => {
     const taxRegimeCodes = [{ taxScheme: 'FRANCHISE_BASE' as const, code: 'R2', provenance }];
     expect(() => assertValidEinvoiceCodes(file({ taxRegimeCodes }), 'xx.json')).toThrow(/STANDARD/);
   });
+
+  it('refuses a line management data entry naming a reason that does not select its code', () => {
+    const exemptionCodes = [
+      {
+        code: 'A',
+        legalReference: 'Ref A',
+        appliesTo: { exemptionReasons: ['VATEX-EU-AE'] },
+        lineManagementData: [{ type: 'T', exemptionReasons: ['VATEX-EU-O'], provenance }],
+        provenance,
+      },
+    ];
+    expect(() => assertValidEinvoiceCodes(file({ exemptionCodes }), 'xx.json')).toThrow(/VATEX-EU-O/);
+  });
+
+  it('accepts a line management data entry scoped to one of its code reasons', () => {
+    const exemptionCodes = [
+      {
+        code: 'A',
+        legalReference: 'Ref A',
+        appliesTo: { exemptionReasons: ['VATEX-EU-AE', 'VATEX-EU-O'] },
+        lineManagementData: [{ type: 'T', exemptionReasons: ['VATEX-EU-AE'], provenance }],
+        provenance,
+      },
+    ];
+    expect(() => assertValidEinvoiceCodes(file({ exemptionCodes }), 'xx.json')).not.toThrow();
+  });
 });

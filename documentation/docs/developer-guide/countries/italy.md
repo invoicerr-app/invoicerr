@@ -139,6 +139,15 @@ What a line gets today:
 | Goods to a buyer outside the EU, or the `it-non-imponibile` rate | `N3.1` |
 | The `it-esente` rate | `N4` |
 
+A line with `N2.1` for a service to an EU business (exemption reason `VATEX-EU-AE`, art. 21 c. 6-bis
+lett. a) DPR 633/72) also carries `AltriDatiGestionali` with `TipoDato` `INVCONT`, as the guide
+(version 1.10, N2.1) asks. The entry is the `lineManagementData` of the `N2.1` code in `it.json`, limited
+to the exemption reasons it names; a service outside the EU (lett. b) carries none.
+
+`DatiRiepilogo` has one entry per VAT rate and, within the 0 % rate, one per Natura found on the lines.
+An invoice mixing `N4` and `N3.1` lines gets two summaries, each with the sum of its own lines and its
+own `RiferimentoNormativo`: a single summary would be refused with error 00444.
+
 The other detailed codes the schema accepts (`N1`, `N3.3` to `N3.6`, `N5`, `N6.1` to `N6.9`, `N7`) are
 listed with their source but carry no `appliesTo`: nothing on an invoice can select them yet. The N6
 codes in particular wait for the `domesticReverseCharge` categories to reach the tax engine.
@@ -159,7 +168,15 @@ version 1.2.3 downloaded from fatturapa.gov.it (`Schema_VFPR12_v1.2.3.xsd`, iden
 `Schema_VFPA12_V1.2.3.xsd`). The only change is its `xmldsig` import, pointed at the local copy of the
 W3C schema next to it. The schema does not carry the SdI's own controls: a generic Natura code or an
 `XXXXXXX` sent to an Italian buyer (error 00313) pass the XSD and are refused by the SdI. The specs in
-`fatturapa-provider.spec.ts` check those two controls on every case they build.
+`fatturapa-provider.spec.ts` check those controls, and 00444 (a line Natura with no summary of its
+own), on every case they build.
+
+`IdCodice` never repeats the country prefix: `IdPaese` carries the country, so `IT12345678901` is sent
+as `12345678901` and a Greek `EL094259216` as `094259216` (the prefix comes from the tax union
+registry). A buyer established abroad without a VAT number, a consumer for instance, is identified in
+`IdFiscaleIVA` by the tax identifier of its own country (its `LEGAL_ID`), which is what control 00313
+needs before `XXXXXXX` is accepted. With no identifier at all the build is invalid with a message: no
+placeholder value is written, because no primary source read for this guide names one.
 
 :::info[Not proven against the SdI]
 These codes follow the SdI technical specifications 1.9.1 and the Agenzia delle Entrate's guide to
