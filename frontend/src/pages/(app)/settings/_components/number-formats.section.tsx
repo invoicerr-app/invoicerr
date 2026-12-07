@@ -111,6 +111,9 @@ function NumberFormatRow({
   country: string
 }) {
   const { t } = useTranslation()
+  // No rule governs this document's number in this country (a researched absence), so there is no
+  // source left to confirm for its reset either: "not yet confirmed" would read as missing work.
+  const isUnregulated = format.constraints.length === 0 && Boolean(format.unconstrained)
 
   return (
     <li className="grid gap-2 px-4 py-3" data-cy={`number-format-${format.typeId}`}>
@@ -153,7 +156,9 @@ function NumberFormatRow({
             ? t("settings.company.numberFormats.provenance.legal", {
                 date: format.resetProvenance.sourceCheckedAt,
               })
-            : t("settings.company.numberFormats.provenance.unverified")}
+            : isUnregulated
+              ? t("settings.company.numberFormats.provenance.unregulated")
+              : t("settings.company.numberFormats.provenance.unverified")}
           )
         </span>
       </p>
