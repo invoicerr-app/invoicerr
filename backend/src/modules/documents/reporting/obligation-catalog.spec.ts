@@ -47,15 +47,18 @@ describe('ReportingObligationCatalogV2 on the shipped files', () => {
       'pdp:invoice:b2b-domestic',
       'fr-pa:invoice:b2c',
       'fr-pa:invoice:payments',
+      'fr-pa:invoice:payments-b2b-domestic',
     ]);
     expect(ids(v2.providerObligationsFor('FR', 'invoice'))).toEqual([
       'fr-pa:invoice:b2c',
       'fr-pa:invoice:payments',
+      'fr-pa:invoice:payments-b2b-domestic',
     ]);
     expect(v2.unscopedProviderObligationFor('FR', 'invoice')).toBeUndefined();
     expect(ids(v2.obligationsForProvider('fr-pa', 'invoice'))).toEqual([
       'fr-pa:invoice:b2c',
       'fr-pa:invoice:payments',
+      'fr-pa:invoice:payments-b2b-domestic',
     ]);
     // A transport id is never a declaration provider.
     expect(v2.obligationsForProvider('pdp', 'invoice')).toEqual([]);

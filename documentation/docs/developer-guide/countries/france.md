@@ -68,7 +68,7 @@ stay in force until 2026-12-31, so the citations above remain the ones in force 
 E-reporting is the seller's own declaration of data to the tax administration, separate from
 e-invoicing: it is transmitted through the accredited platform the company chose (CGI art. 290, I
 and III, « transmises [...] par la plateforme agréée choisie par la personne assujettie »).
-`countries/data/fr.json` carries two `reporting` obligations whose provider channel is `"fr-pa"`, the legal channel,
+`countries/data/fr.json` carries three `reporting` obligations whose provider channel is `"fr-pa"`, the legal channel,
 never an operator name:
 
 - **Operation data** (CGI art. 290): domestic B2C sales (`scope.transactions: "b2c"`,
@@ -87,6 +87,15 @@ never an operator name:
   debits, a goods-only invoice, or a seller under the franchise en base (pending legal counsel on
   art. 290 A, decided on issue #761) is out of scope. The amount actually received is split by VAT rate
   from the invoice's own lines, never recomputed from the invoice total.
+- **Payment status of a domestic B2B e-invoice** (CGI art. 290 A): same scope, but
+  `buyerType: ["COMPANY"]`. The payment data of an invoice the accredited platform already carried
+  travels as the lifecycle status « encaissée » attached to that invoice, so the channel declares
+  `lifecycleStatus: "fr:212"`. `obligation-v2.ts` accepts that field only on a provider channel of a
+  payment obligation. The SuperPDP adapter posts the status to `/v1.beta/invoice_events` against the
+  platform's own invoice id (`transportRef`), with one `MEN` reported amount (amount received, VAT
+  included) per VAT rate. An invoice that did not go through the platform has no id to attach the
+  status to: the job is journaled `report:blocked` with that reason, never sent through the B2C
+  payment route. The id journaled is the platform's event id.
 
 The start date is data too. `applicability` holds one window per company profile answer: a LARGE or
 MID company and any member of an assujetti unique start on 2026-09-01; an SME or micro-enterprise

@@ -145,6 +145,17 @@ export interface DeclaredPayment {
   amount: number;
   invoice: DeclaredInvoice;
   subtotals: { vatRatePercent: number; taxableAmount: number; vatAmount: number }[];
+  /**
+   * Set when the obligation discharges this payment as a lifecycle status of the deposited invoice
+   * rather than as a separate record (`obligation-v2.ts#ObligationChannel.lifecycleStatus`).
+   */
+  lifecycleStatus?: string;
+  /**
+   * Where the invoice was delivered: the transport that carried it and that transport's own
+   * reference, both null when it went by email or was never sent. A lifecycle status can only be
+   * attached to a deposit the platform knows.
+   */
+  deposit?: { transportId: string | null; reference: string | null };
 }
 
 /**
