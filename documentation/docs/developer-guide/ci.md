@@ -323,6 +323,13 @@ runner, comments the comparison on pull requests labelled `perf` or touching `ba
 nightly history plotted on the [API latency](/api-latency) page. It never fails on a regression and
 never runs in the merge queue. See [API latency tracking](./api-latency.md).
 
+## Load profile
+
+`load-profile.yml` runs the load-test scenario with a few virtual users on a stack local to the
+runner and records a CPU profile of the backend over the load window, on pull requests labelled
+`load-profile` or touching `e2e/load/`, and by hand. A crossed k6 threshold is a warning, never a
+failure, and it never runs in the merge queue. See [Load profile](./load-profile.md).
+
 ## Lighthouse CI on the frontend
 
 `lighthouse.yml` audits the sign-in page and the logged-in screens with [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci).
