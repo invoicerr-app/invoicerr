@@ -575,6 +575,7 @@ model Company {
   paymentLedgerArchives   PaymentLedgerArchive[]
   documentArchives        DocumentArchive[]
   documentAuthorityEvents DocumentAuthorityEvent[]
+  periodDeclarations      PeriodDeclaration[]
   documentDownloadTokens  DocumentDownloadToken[]
   documentReminders       DocumentReminder[]
   currencyRates           CurrencyRate[]
@@ -3862,4 +3863,30 @@ model ErrorTrackingConsent {
 
   @@index([userId, decidedAt])
   @@map("error_tracking_consent")
+}
+
+// One EXPORT of a period declaration (an aggregated, per-period summary the user files with an
+// authority from a file this app builds): one row per (company, obligation, period, version). Only
+// `exported` and `filed` are stored; "due", "overdue" and "changed since export" are computed on read
+// from the obligation's own timing and `sourceHash`, the fingerprint of the documents the export was
+// built from. A re-export after a change, or after filing, adds the next version; earlier versions stay.
+model PeriodDeclaration {
+  id           String   @id @default(cuid())
+  company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId    String
+  // The reporting obligation's id inside its country file, and the export channel id (the format) used.
+  obligationId String
+  channelId    String
+  // `YYYY-MM`, `YYYY-Qn` or `YYYY`, following the obligation's own period.
+  periodKey    String
+  version      Int
+  // 'exported' | 'filed'
+  status       String
+  sourceHash   String
+  rowCount     Int
+  filename     String
+  exportedAt   DateTime @default(now())
+  filedAt      DateTime?
+
+  @@unique([companyId, obligationId, periodKey, version])
 }
