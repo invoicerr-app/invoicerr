@@ -31,9 +31,31 @@ reads the pull request number from the queue branch name instead. Path filters d
 `merge_group`.
 
 :::info[SonarCloud is not a queue check]
-SonarCloud's automatic analysis only analyzes pull requests and the default branch, so it never
-reports on a queue branch. Its result gates the pull request itself, before it is queued.
+SonarCloud analyzes pull requests, `dev` and `main`, never a queue branch, and its quality gate is not
+a required check: it informs the review of the pull request, before it is queued, without blocking.
 :::
+
+### SonarCloud analysis
+
+`sonarcloud.yml` runs the scanner with the settings in `sonar-project.properties` at the repository
+root: the project key, what counts as source and as test, the analysis exclusions and the coverage
+reports. Those settings live in the file, not in the SonarCloud project settings.
+
+- **Pull requests.** The workflow starts when Tests completes (`workflow_run`), so the analysis can
+  import the coverage that run uploaded: `backend-tests` and `lint` run Vitest with `--coverage` and
+  upload `coverage-backend` and `coverage-frontend`. Because it runs from `dev` and not from the pull
+  request, it has the `SONAR_TOKEN` secret for a fork's pull request too. It never executes the pull
+  request's code; it only checks out the commit and reads two lcov files. The result decorates the
+  pull request.
+- **`dev` and `main`.** A push reuses the coverage of the successful Tests run the merge queue made for
+  the same commit, and analyzes without coverage when there is none.
+- **Quality gate.** `sonar.qualitygate.wait=false`, and the check is not in the `dev` ruleset, so a
+  failed gate shows on the pull request without blocking the merge.
+- **Turning it on.** CI analysis and SonarCloud's automatic analysis cannot both run on the project.
+  Until the repository has a `SONAR_TOKEN` secret, the job skips and automatic analysis (no coverage)
+  keeps decorating pull requests. To switch, create the token in SonarCloud, add it as the
+  `SONAR_TOKEN` repository secret, and turn off Automatic Analysis in the project's Analysis Method
+  page at the same time.
 
 ### SonarCloud false positives
 
@@ -46,8 +68,7 @@ has to sit on the line SonarCloud reports, so a call the formatter would split g
 helper whose single line carries it (see `execPrisma` in `backend/src/prisma/sync-schema.ts`).
 
 Archived load-test results under `e2e/load/results/**` are kept as evidence of past campaigns and are
-not maintained code. They are excluded from the analysis in the SonarCloud project settings (Analysis
-scope), not edited.
+not maintained code. They are excluded from the analysis in `sonar-project.properties`, not edited.
 
 ## Promotion to main
 
