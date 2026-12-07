@@ -95,6 +95,13 @@ describe('expense-categories/persistence', () => {
       expect(created.archivedAt).toBeNull();
     });
 
+    it('trims separators around the slugified key, and stays fast on a long run of underscores', async () => {
+      const trimmed = await createExpenseCategory(companyId, { label: '__ -- Été & Co. -- __' });
+      expect(trimmed.key).toBe('ete_co');
+      const underscores = await createExpenseCategory(companyId, { label: `x${'_'.repeat(50_000)}!` });
+      expect(underscores.key).toBe('x');
+    });
+
     it('de-duplicates a colliding key within the same company', async () => {
       const first = await createExpenseCategory(companyId, { label: 'Custom One' });
       const second = await createExpenseCategory(companyId, { label: 'Custom One' });

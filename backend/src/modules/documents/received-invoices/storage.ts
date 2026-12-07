@@ -86,6 +86,18 @@ function assertContained(root: string, target: string): void {
   }
 }
 
+/** `<inboundRoot()>/<companyId>`, refused unless it sits strictly inside the inbound root, so a
+ *  `companyId` carrying `..` or a path separator can never point a read, write or recursive delete
+ *  at a directory outside the store (CodeQL js/path-injection). */
+function companyDir(companyId: string): string {
+  const base = inboundRoot();
+  const root = resolve(base, companyId);
+  if (!root.startsWith(base + sep)) {
+    throw new Error(`Refusing to read/write outside the inbound storage directory.`);
+  }
+  return root;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Local filesystem implementation — behavior UNCHANGED from before this file became a dispatching
 // facade; only renamed (`*Local` suffix, private to this module) — see `archive/storage.ts`'s own
@@ -105,7 +117,7 @@ function assertContained(root: string, target: string): void {
  *  isn't the one actually reaching disk. */
 function persistInboundFileLocal(companyId: string, sha256: string, mime: string, bytes: Uint8Array): string {
   assertValidContentHash(sha256);
-  const root = resolve(inboundRoot(), companyId);
+  const root = companyDir(companyId);
   const target = resolve(root, `${sha256}.${extFor(mime)}`);
   assertContained(root, target);
   mkdirSync(root, { recursive: true });
@@ -122,7 +134,7 @@ function persistInboundFileLocal(companyId: string, sha256: string, mime: string
 function readInboundFileLocal(companyId: string, sha256: string, mime: string): Buffer | null {
   try {
     assertValidContentHash(sha256);
-    const root = resolve(inboundRoot(), companyId);
+    const root = companyDir(companyId);
     const target = resolve(root, `${sha256}.${extFor(mime)}`);
     assertContained(root, target);
     return readFileSync(target);
@@ -138,7 +150,7 @@ function readInboundFileLocal(companyId: string, sha256: string, mime: string): 
  *  silent no-op rather than an error — the same "a missing artifact is a fact, not a failure" posture
  *  `archive/storage.ts`'s own delete/read functions already hold. */
 function deleteInboundFilesForCompanyLocal(companyId: string): void {
-  const root = resolve(inboundRoot(), companyId);
+  const root = companyDir(companyId);
   rmSync(root, { recursive: true, force: true });
 }
 

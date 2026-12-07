@@ -68,7 +68,9 @@ function slugify(label: string): string {
     .replace(COMBINING_DIACRITICS, '') // strips combining diacritics left behind by NFKD (é -> e)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
+    // The step above already collapses every run of separators into ONE '_', so trimming a single
+    // leading/trailing '_' is equivalent and keeps the regex linear (CodeQL js/polynomial-redos).
+    .replace(/^_|_$/g, '')
     .slice(0, 60);
   return base || 'category';
 }
