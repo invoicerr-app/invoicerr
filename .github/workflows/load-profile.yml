@@ -1,0 +1,223 @@
+name: Load profile
+
+# Runs the load-test scenario (e2e/load/scenario.js) with a few virtual users against a stack local
+# to the runner (the built backend, Postgres, Redis, Mailpit) and records a CPU profile of the
+# backend during the load window. Answers "where does a request spend its time under concurrency",
+# not "what does the reference topology answer": a 4 CPU runner is not that topology, so a breached
+# k6 threshold is reported as a warning and never fails this workflow. The job fails only when the
+# measurement itself is broken (the backend does not boot, the seed fails, k6 cannot run, no profile).
+# Runs on a pull request labelled `load-profile` or touching e2e/load/ or this file, and by hand.
+# See documentation/docs/developer-guide/load-profile.md.
+on:
+  pull_request:
+    branches: [dev, main]
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
+    inputs:
+      vus:
+        description: Virtual users
+        default: "10"
+        required: true
+      duration:
+        description: Load window (k6 duration, for example 3m)
+        default: "3m"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  decide:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - id: decide
+        env:
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          ADDED_LABEL: ${{ github.event.label.name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run=false
+          if [ "$EVENT" != pull_request ]; then
+            run=true
+          elif [ "$ACTION" = labeled ]; then
+            # Adding any other label must not run it again.
+            [ "$ADDED_LABEL" = load-profile ] && run=true
+          elif jq -e 'index("load-profile")' <<<"$LABELS" > /dev/null; then
+            run=true
+          else
+            files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
+            grep -qE '^(e2e/load/|\.github/workflows/load-profile\.yml$)' <<<"$files" && run=true
+          fi
+          echo "run=$run"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+  profile:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    env:
+      DATABASE_URL: postgresql://invoicerr@localhost:5433/invoicerr_db
+      REDIS_URL: redis://localhost:6379
+      K6_VERSION: v1.7.1
+      K6_SHA256: cc127a656f734f8ea1e89f8a417777905ae6a93d42f3e763e95313518180655b
+      VUS: ${{ inputs.vus || '10' }}
+      DURATION: ${{ inputs.duration || '3m' }}
+    services:
+      postgres-test:
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        env:
+          POSTGRES_USER: invoicerr
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: invoicerr_db
+        ports:
+          - "5433:5432"
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        ports:
+          - "8025:8025"
+          - "1025:1025"
+      redis:
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        ports:
+          - "6379:6379"
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Check the inputs
+        run: |
+          [[ "$VUS" =~ ^[1-9][0-9]?$ ]] || { echo "::error::vus must be 1 to 99"; exit 1; }
+          [[ "$DURATION" =~ ^[1-9][0-9]?[sm]$ ]] || { echo "::error::duration must look like 90s or 3m"; exit 1; }
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/prisma generate
+          ./node_modules/.bin/prisma migrate deploy
+          PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db seed
+
+      # Draft PDFs and `send` render real PDFs: same browser provisioning as api-latency.yml.
+      - name: Cache Playwright Chromium
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        working-directory: backend
+        run: ./node_modules/.bin/playwright-core install chromium
+
+      - name: Install k6, pinned and checksummed
+        run: |
+          curl -sSfL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/k6.tgz" \
+            "https://github.com/grafana/k6/releases/download/$K6_VERSION/k6-$K6_VERSION-linux-amd64.tar.gz"
+          echo "$K6_SHA256  $RUNNER_TEMP/k6.tgz" | sha256sum -c -
+          mkdir -p /tmp/ci-tools
+          tar -xzf "$RUNNER_TEMP/k6.tgz" -C /tmp/ci-tools --strip-components=1
+          /tmp/ci-tools/k6 version
+
+      - name: Build and start the backend
+        working-directory: backend
+        env:
+          CPU_PROFILE_OUT: ${{ runner.temp }}/load/backend.cpuprofile
+        run: |
+          mkdir -p "$RUNNER_TEMP/load"
+          npm run build
+          (./node_modules/.bin/dotenv -e .env.test -- \
+            node --require "$GITHUB_WORKSPACE/e2e/load/cpu-profile.cjs" --enable-source-maps dist/src/main \
+            > "$RUNNER_TEMP/load/backend.log" 2>&1 &)
+          for _ in $(seq 90); do
+            curl -sf http://localhost:4000/api/health > /dev/null && exit 0
+            sleep 2
+          done
+          tail -n 80 "$RUNNER_TEMP/load/backend.log"
+          echo "::error::the backend did not answer /api/health within 180 s"
+          exit 1
+
+      - name: Seed one user per virtual user
+        run: node e2e/load/seed.js http://localhost:4000 "$VUS" "$RUNNER_TEMP/load/users.json"
+
+      # The signal goes to the backend's own node process, never to the dotenv wrapper, which
+      # SIGUSR2 would terminate.
+      - name: Run the scenario under the profiler
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/load"
+          pid=$(pgrep -f '^node --require .*cpu-profile\.cjs') || { echo "::error::backend process not found"; exit 1; }
+          kill -USR2 "$pid"
+          /tmp/ci-tools/k6 run --no-usage-report \
+            -e BASE=http://localhost:4000 -e USERS="$out/users.json" -e VUS="$VUS" -e DURATION="$DURATION" \
+            --summary-export "$out/summary.json" e2e/load/scenario.js 2>&1 | tee "$out/k6.txt"
+          status=${PIPESTATUS[0]}
+          kill -USR2 "$pid"
+          for _ in $(seq 30); do
+            [ -s "$out/backend.cpuprofile" ] && break
+            sleep 1
+          done
+          if [ ! -s "$out/backend.cpuprofile" ]; then
+            tail -n 40 "$out/backend.log"
+            echo "::error::the backend wrote no CPU profile"
+            exit 1
+          fi
+          # 99: thresholds crossed. Expected on a 4 CPU runner, reported, not a failure.
+          if [ "$status" = 99 ]; then
+            echo "::warning::k6 thresholds crossed on this runner; see the job summary"
+          elif [ "$status" != 0 ]; then
+            echo "::error::k6 exited with $status"
+            exit "$status"
+          fi
+
+      - name: Write the job summary
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/load"
+          {
+            echo "## Load profile: $VUS virtual users, $DURATION, $(nproc) CPU runner"
+            echo
+            if [ -s "$out/summary.json" ]; then node e2e/load/ci-summary.js "$out/summary.json"; fi
+            echo
+            echo "Not comparable with the reference topology. The CPU profile of the backend over the load"
+            echo "window is \`backend.cpuprofile\` in the \`load-profile\` artifact: open it in Chrome DevTools"
+            echo "(Performance, Load profile) or speedscope."
+          } >> "$GITHUB_STEP_SUMMARY"
+          rm -f "$out/users.json"
+
+      - name: Upload the profile
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: load-profile
+          path: ${{ runner.temp }}/load
+          if-no-files-found: warn
+          retention-days: 30
