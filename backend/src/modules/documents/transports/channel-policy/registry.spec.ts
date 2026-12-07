@@ -47,13 +47,18 @@ describe('channel policy files — loaded, not hard-coded', () => {
   });
 
   it('IT MANDATES the "sdi" provider from 2019-01-01 — a fact read from data/it.json, sourced to D.Lgs. 127/2015 art. 1 comma 3', () => {
-    expect(defaultChannelPolicyCatalog.factsFor('IT')).toEqual([
-      expect.objectContaining({
-        providerId: 'sdi',
-        requirement: 'mandated',
-        mandatedFrom: '2019-01-01',
-        provenance: expect.objectContaining({ kind: 'legal' }),
-      }),
+    // Two facts for the one mandate: business buyers, and private buyers of a seller that is not a
+    // health professional (D.L. 119/2018 art. 10-bis forbids the SdI for those invoices).
+    const sdi = expect.objectContaining({
+      providerId: 'sdi',
+      requirement: 'mandated',
+      mandatedFrom: '2019-01-01',
+      provenance: expect.objectContaining({ kind: 'legal' }),
+    });
+    expect(defaultChannelPolicyCatalog.factsFor('IT')).toEqual([sdi, sdi]);
+    expect(defaultChannelPolicyCatalog.factsFor('IT').map((fact) => fact.scope)).toEqual([
+      { parties: 'domestic', buyerType: ['COMPANY'] },
+      { parties: 'domestic', buyerType: ['INDIVIDUAL'], seller: { profession: ['OTHER'] } },
     ]);
   });
 
