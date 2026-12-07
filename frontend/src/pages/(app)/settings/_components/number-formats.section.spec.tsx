@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, within } from "@testing-library/react"
+import { render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
@@ -78,9 +78,9 @@ describe("NumberFormatsSection reset source", () => {
 
     const summary = await screen.findByText("Sequential number")
     const row = summary.closest('[data-cy="number-format-credit-note"]') as HTMLElement
-    const resetSource = within(row)
-      .getByText(/never restarts/i)
-      .closest("p")
+    // The reset badge also reads "Never restarts", so target the explanatory line by its data-cy.
+    const resetSource = row.querySelector('[data-cy="number-format-reset-source"]')
+    expect(resetSource?.textContent).toMatch(/never restarts/i)
     expect(resetSource?.textContent).toContain("source not yet confirmed")
   })
 })
