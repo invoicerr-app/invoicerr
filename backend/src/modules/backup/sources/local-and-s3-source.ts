@@ -1,11 +1,6 @@
 /**
- * The one walker both backup sources (`archive-source.ts`, `inbound-source.ts`) run: a LOCAL half
- * over a store's root directory and an S3 half over its bucket, merged and deduplicated by object
- * key. The two sources differ only in their root, their key prefix, their env-var family and the
- * archive's witness file; read each source's own header for why it lists both providers.
- *
- * Sizes are captured at LISTING time: the incremental diff (`backup-runner.ts`) needs them to decide
- * "already backed up" without ever re-reading bytes or paying for a HEAD per file afterward.
+ * Walks a store's local root and its bucket, merged by object key. Sizes are taken at listing time so
+ * the runner never needs a HEAD per file.
  */
 import { createReadStream, Dirent, readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
@@ -17,13 +12,11 @@ import { buildS3ClientFromEnv } from '../s3-client';
 import { BackupSourceFile } from './backup-source';
 
 export interface LocalAndS3SourceConfig {
-  /** The store's local root, IMPORTED from the store itself, never a re-guessed default, so a test
-   *  repointing the store's directory env var is honoured here too. */
+  /** Imported from the store, so a test repointing its directory is honoured. */
   root: string;
   /** First segment of every backup object key (`archive`, `inbound`). */
   keyPrefix: string;
-  /** The env-var family whose credentials READ the store's bucket. Its `_BUCKET` var names the bucket;
-   *  unset means no bucket is configured and the S3 half is skipped. */
+  /** Env-var family whose credentials read the bucket; no `_BUCKET` set skips the S3 half. */
   s3EnvPrefix: 'ARCHIVE_S3' | 'INBOUND_S3';
   /** Local file names that are not store content and must not be backed up. */
   skipLocalFile?: (name: string) => boolean;
@@ -38,9 +31,7 @@ function listLocalSources(config: LocalAndS3SourceConfig): BackupSourceFile[] {
     try {
       entries = readdirSync(dir, { withFileTypes: true });
     } catch {
-      // The root (or a subdirectory) not existing yet is a fresh instance that has never stored
-      // anything locally: an empty backup pass, never an error (same posture
-      // `archive/storage.ts#listArchivedArtifactKeysLocal` already holds).
+      // A missing root is a fresh instance: nothing to back up, not an error.
       return;
     }
     for (const entry of entries) {
@@ -51,15 +42,8 @@ function listLocalSources(config: LocalAndS3SourceConfig): BackupSourceFile[] {
       }
       if (config.skipLocalFile?.(entry.name)) continue;
       const size = statSync(full).size;
-      // `split(sep).join('/')`: this app only ever runs in Linux containers (`sep === '/'`), but a
-      // developer running vitest on another OS must still get a well-formed S3 key out of this,
-      // never a bare, OS-dependent `path.relative` result passed straight through.
+      // S3 keys always use `/`, whatever the OS running the tests.
       const key = `${config.keyPrefix}/${relative(root, full).split(sep).join('/')}`;
-      // `async` even though opening the local stream is synchronous: `BackupSourceFile.read` is a
-      // `Promise` by contract (the S3 half below genuinely awaits a network call), so
-      // `backup-runner.ts` can treat every source the same way regardless of which walker produced
-      // it. A stream, never `readFileSync`: a company's document archive is not a string, see
-      // `backup-source.ts`'s own header.
       files.push({ key, size, read: async () => createReadStream(full) });
     }
   };
@@ -68,7 +52,6 @@ function listLocalSources(config: LocalAndS3SourceConfig): BackupSourceFile[] {
 }
 
 async function listS3Sources(config: LocalAndS3SourceConfig): Promise<BackupSourceFile[]> {
-  // Read at call time, never at module load, so a test or a reconfigured env is honoured per run.
   const bucket = process.env[`${config.s3EnvPrefix}_BUCKET`];
   if (!bucket) return [];
 
@@ -87,10 +70,7 @@ async function listS3Sources(config: LocalAndS3SourceConfig): Promise<BackupSour
         size: object.Size,
         read: async () => {
           const result = await client.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-          // `result.Body` is already a Node `Readable` at runtime (the SDK's own stream mixin): no
-          // `transformToByteArray()`/`Buffer.from` here, since that helper reads the ENTIRE object
-          // into memory before returning, exactly what streaming this file into
-          // `backup-destination.ts#upload` exists to avoid.
+          // Already a Node `Readable`; `transformToByteArray()` would buffer the whole object.
           if (!result.Body) throw new Error(`GetObject ${key} returned no body`);
           return result.Body as Readable;
         },
@@ -101,12 +81,7 @@ async function listS3Sources(config: LocalAndS3SourceConfig): Promise<BackupSour
   return files;
 }
 
-/**
- * Merges the two halves, deduplicating by object key: a file stored locally and later migrated to S3
- * (or vice versa, mid-life) can legitimately surface the SAME content-hash-addressed key from both
- * listings. Since that key can only ever mean identical bytes (see `sources/backup-source.ts`'s own
- * header), the second occurrence is dropped here rather than uploaded twice in the same run.
- */
+/** A file migrated between providers can surface the same key twice; keys mean identical bytes. */
 export async function listLocalAndS3Sources(config: LocalAndS3SourceConfig): Promise<BackupSourceFile[]> {
   const seen = new Set<string>();
   const merged: BackupSourceFile[] = [];

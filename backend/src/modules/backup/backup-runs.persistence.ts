@@ -1,10 +1,4 @@
-/**
- * The ONLY file in this module that touches `prisma` directly — mocked wholesale
- * (`jest.mock('./backup-runs.persistence')`) by `backup-runner.spec.ts`, the same "runner logic
- * tested without a real database" split every other sweep runner in this codebase already holds
- * (e.g. `documents/conformity/conformity-sweep-runner.spec.ts` mocking
- * `authority-events.persistence.ts` wholesale).
- */
+/** The only file of the module that touches `prisma`, so the runner can be tested with it mocked. */
 import prisma from '@/prisma/prisma.service';
 
 import { BackupRunStatus } from '../../../prisma/generated/prisma/client';
@@ -14,9 +8,7 @@ export interface BackupRunError {
   message: string;
 }
 
-/** Creates the RUNNING row a sweep starts as — `backup-runner.ts` calls this FIRST, before touching
- *  any source, so `GET /api/backup/status` has something to show even for a run still in flight
- *  (this model's own header on `schema.prisma`). */
+/** Created before touching any source, so the status route can show a run in flight. */
 export async function startBackupRun(): Promise<string> {
   const run = await prisma.backupRun.create({ data: {} });
   return run.id;
@@ -57,15 +49,12 @@ export interface BackupRunSummary {
   filesUploaded: number;
   filesSkipped: number;
   filesFailed: number;
-  /** Stringified — a Prisma `BigInt` column does not survive `JSON.stringify` (Nest's own response
-   *  serializer would throw "Do not know how to serialize a BigInt") — converted here, once, at the
-   *  read boundary, rather than trusted to every future caller. */
+  /** Stringified: a `BigInt` does not survive `JSON.stringify`. */
   bytesUploaded: string;
   errors: BackupRunError[];
 }
 
-/** `null` when no sweep has ever run yet (a fresh instance, or the backup module was only just
- *  enabled) — `GET /api/backup/status` reports that as a fact, never a 404/500. */
+/** `null` when no sweep has run yet. */
 export async function getLatestBackupRun(): Promise<BackupRunSummary | null> {
   const run = await prisma.backupRun.findFirst({ orderBy: { startedAt: 'desc' } });
   if (!run) return null;
