@@ -17,6 +17,10 @@
  */
 import prisma from '@/prisma/prisma.service';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
+import {
+  SELLER_COUNTRY_DISABLED_CODE,
+  sellerCountryActionRefusal,
+} from '@/modules/country-readiness/seller-country-availability';
 
 import { companyProfileValues } from '../company-profile/profile';
 import { defaultCompanyProfileCatalog } from '../company-profile/registry';
@@ -30,6 +34,8 @@ export interface CountryPolicyDecision {
    *  ActionResult.message elsewhere in this module, not an i18n key): names the country and says
    *  what would unblock it, so the frontend can show it verbatim without knowing any country. */
   reason?: string;
+  /** Machine-readable refusal code, present only for a refusal a client is expected to recognise. */
+  code?: string;
   /**
    * Present only when allowed=true AND the matching rule narrows itself to specific statuses (see
    * schema.ts's `DocumentActionRuleFact.statuses`) — the STATUS ids the action may run from, on top
@@ -223,6 +229,9 @@ export async function evaluateCountryPolicy(
     };
   }
 
+  const sellerRefusal = sellerCountryActionRefusal(resolvedCode, actionId);
+  if (sellerRefusal) return { allowed: false, reason: sellerRefusal, code: SELLER_COUNTRY_DISABLED_CODE };
+
   const rules = await prisma.documentCountryActionRule.findMany({ where: { countryCode: resolvedCode } });
   return decideFromRules(rules, resolvedCode, typeId, actionId);
 }
@@ -269,7 +278,11 @@ export async function evaluateCountryPolicyForActions(
   }
 
   const rules = await prisma.documentCountryActionRule.findMany({ where: { countryCode: resolvedCode } });
-  return actionIds.map((actionId) => decideFromRules(rules, resolvedCode, typeId, actionId));
+  return actionIds.map((actionId) => {
+    const sellerRefusal = sellerCountryActionRefusal(resolvedCode, actionId);
+    if (sellerRefusal) return { allowed: false, reason: sellerRefusal, code: SELLER_COUNTRY_DISABLED_CODE };
+    return decideFromRules(rules, resolvedCode, typeId, actionId);
+  });
 }
 
 export interface AvailableDocumentTypesDecision {

@@ -2,6 +2,7 @@ import { Controller, Get, Param } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { CountryReadinessService } from './country-readiness.service';
+import { disabledSellerCountries } from './seller-country-availability';
 
 @ApiTags('country-readiness')
 @Controller('country-readiness')
@@ -43,6 +44,21 @@ export class CountryReadinessController {
   @ApiResponse({ status: 200, description: 'Mention window alerts computed' })
   getMentionWindowAlerts() {
     return { alerts: this.countryReadinessService.getMentionWindowAlerts() };
+  }
+
+  // Static, before the dynamic ':countryCode' route below.
+  @Get('seller-countries')
+  @ApiOperation({
+    summary: 'Seller countries this instance refuses',
+    description:
+      'ISO 3166-1 alpha-2 codes from `DISABLED_SELLER_COUNTRIES`: a company cannot be created in, or ' +
+      'moved to, one of these countries, and a company already established there cannot issue new ' +
+      'documents. Clients and buyers in these countries stay possible. Empty when the setting is unset. ' +
+      'Not scoped by @ActiveCompany(): read at company creation, before a company exists.',
+  })
+  @ApiResponse({ status: 200, description: 'Disabled seller countries retrieved' })
+  listSellerCountries() {
+    return { disabledCountryCodes: disabledSellerCountries() };
   }
 
   @Get(':countryCode')

@@ -37,6 +37,7 @@ import {
 import { seedSequenceStart } from '@/modules/documents/numbering/sequence';
 import { constraintsFor, patternViolations } from '@/modules/documents/country-policy/number-formats';
 import { defaultCountryPolicyCatalog } from '@/modules/documents/country-policy/registry';
+import { assertSellerCountryEnabled } from '@/modules/country-readiness/seller-country-availability';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 import {
   applyCompanyProfileInput,
@@ -346,6 +347,17 @@ export class CompanyService {
       throw new NotFoundException('Company not found');
     }
 
+    // Only a move INTO a disabled country is refused: a company already established there keeps
+    // editing its other settings.
+    const existingCountry = resolveCountryCode(existingCompany.countryCode, existingCompany.country);
+    const nextCountry = resolveCountryCode(
+      rest.countryCode === null ? null : (rest.countryCode ?? existingCompany.countryCode),
+      rest.country ?? existingCompany.country,
+    );
+    if (nextCountry !== existingCountry) {
+      assertSellerCountryEnabled(nextCountry);
+    }
+
     // Explicit allow-list, never `...rest`: no request validation runs at runtime, so `rest` is raw
     // caller JSON. Spreading it would let a caller write any Company column by name, including
     // `numberFormats`, whose running series must never be written again. Every writable field is named
@@ -651,6 +663,8 @@ export class CompanyService {
   // company.
   async createCompany(userId: string, editCompanyDto: EditCompanyDto) {
     const { identifiers, ...data } = editCompanyDto;
+
+    assertSellerCountryEnabled(resolveCountryCode(data.countryCode, data.country));
 
     // Checked before the row exists: `upsertPartyIdentifiers` needs a companyId, and a refusal after
     // create would leave an orphan company and its OWNER membership behind.

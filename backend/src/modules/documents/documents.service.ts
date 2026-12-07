@@ -86,6 +86,11 @@ import {
 import { CompanyLawSettings, companyLawSettings } from './company-law/company-law';
 import { PartyType } from './country-identifiers/schema';
 import { resolveB2gRoutingRule, resolveClientB2gRouting } from './b2g-routing/b2g-routing';
+import {
+  SELLER_COUNTRY_DISABLED_CODE,
+  sellerCountryActionRefusal,
+  sellerCountryDisabledForbidden,
+} from '@/modules/country-readiness/seller-country-availability';
 import { defaultCountryPolicyCatalog } from './country-policy/registry';
 import {
   CorrectionRoutesDecision,
@@ -774,6 +779,8 @@ export class DocumentsService implements OnModuleInit {
   ): Promise<CountryPolicyDecision> {
     if (isInvoiceCancel(typeId, actionId)) {
       const countryCode = await resolveCompanyCountryCode(companyId);
+      const sellerRefusal = sellerCountryActionRefusal(countryCode, actionId);
+      if (sellerRefusal) return { allowed: false, reason: sellerRefusal, code: SELLER_COUNTRY_DISABLED_CODE };
       return resolveCancelPolicyForCountry(countryCode);
     }
     const decision = await evaluateCountryPolicy(companyId, typeId, actionId);
@@ -1389,7 +1396,9 @@ export class DocumentsService implements OnModuleInit {
     if (!isAdmittedReplay) {
       policyDecision = await this.resolveActionPolicy(companyId, typeId, actionId);
       if (!policyDecision.allowed) {
-        throw new ForbiddenException(policyDecision.reason);
+        throw policyDecision.code === SELLER_COUNTRY_DISABLED_CODE
+          ? sellerCountryDisabledForbidden(policyDecision.reason ?? '')
+          : new ForbiddenException(policyDecision.reason);
       }
     }
 

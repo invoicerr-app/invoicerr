@@ -11,6 +11,7 @@ import { AddressAutocompleteInput } from "@/components/address-autocomplete-inpu
 import ChannelConnectPrompt from "@/components/channel-connect-prompt"
 import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
+import { useDisabledSellerCountries } from "@/hooks/use-country-readiness"
 import CurrencySelect from "@/components/currency-select"
 import DocumentLanguageSelect from "@/components/document-language-select"
 import { fromMinor, toMinor } from "@/lib/money"
@@ -127,6 +128,7 @@ function rebaseDefaults<T extends FieldValues>(
 
 export default function CompanySettings() {
   const { t, i18n } = useTranslation()
+  const disabledSellerCountries = useDisabledSellerCountries()
 
   const companySchema = z.object({
     name: z
@@ -705,6 +707,7 @@ export default function CompanySettings() {
                           const currency = currencyForCountry(code)
                           if (currency) form.setValue("currency", currency)
                         }}
+                        excludedCodes={disabledSellerCountries}
                         data-cy="company-country-input"
                       />
                     </FormControl>
