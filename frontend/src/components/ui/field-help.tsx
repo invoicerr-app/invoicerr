@@ -100,7 +100,7 @@ function LabelHint({
           aria-describedby={describeTrigger ? id : undefined}
           data-cy={triggerDataCy}
           className={cn(
-            "relative -my-1 inline-flex size-5 shrink-0 items-center justify-center rounded-full transition-colors after:absolute after:-inset-0.5 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
+            "relative -my-1.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
             className,
           )}
           onPointerEnter={hoverIn}
