@@ -4,7 +4,8 @@ name: SonarCloud
 # that run uploads. A push to dev or main reuses the coverage of the Tests run the merge queue
 # already made for that commit. The job executes no repository code: it checks out the analysed
 # commit, downloads two lcov files and runs the scanner. The quality gate result is reported on
-# the pull request and is not a required check.
+# the pull request and is not a required check. Pull requests from forks are not analysed: this
+# workflow holds SONAR_TOKEN, so it only checks out branches of this repository.
 on:
   workflow_run:
     workflows: [Tests]
@@ -26,7 +27,8 @@ jobs:
     if: >-
       github.event_name == 'push' ||
       (github.event.workflow_run.event == 'pull_request' &&
-       github.event.workflow_run.conclusion != 'cancelled')
+       github.event.workflow_run.conclusion != 'cancelled' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     env:
       HEAD_SHA: ${{ github.event_name == 'push' && github.sha || github.event.workflow_run.head_sha }}
@@ -97,7 +99,8 @@ jobs:
             fi
           done
 
-      # workflow_run carries no pull request for a fork, so the number is looked up from the commit.
+      # workflow_run does not always carry the pull request, so the number is looked up from the
+      # commit.
       - name: Resolve the analysis target
         if: steps.token.outputs.present == 'true'
         id: target
