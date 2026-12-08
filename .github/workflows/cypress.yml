@@ -90,7 +90,16 @@ jobs:
       # (~3ms idle vs ~980ms measured under a 2-core+`yes` repro) — fewer, less-contended workers
       # gives each one a real core against that, the same way it already does for the backend suite.
       - name: Run frontend unit tests (vitest)
-        run: cd frontend && ./node_modules/.bin/vitest run --maxWorkers=2
+        run: cd frontend && ./node_modules/.bin/vitest run --maxWorkers=2 --coverage
+
+      # Read by sonarcloud.yml, which runs after this workflow.
+      - name: Upload frontend coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-frontend
+          path: frontend/coverage/lcov.info
+          if-no-files-found: ignore
+          retention-days: 3
 
   i18n-check:
     runs-on: ubuntu-latest
@@ -211,7 +220,16 @@ jobs:
       # getting a real core is the fix; raising that test's timeout again would only have moved the
       # next failure somewhere else.
       - name: Run backend tests (Vitest)
-        run: cd backend && ./node_modules/.bin/vitest run --maxWorkers=2
+        run: cd backend && ./node_modules/.bin/vitest run --maxWorkers=2 --coverage
+
+      # Read by sonarcloud.yml, which runs after this workflow.
+      - name: Upload backend coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-backend
+          path: backend/coverage/lcov.info
+          if-no-files-found: ignore
+          retention-days: 3
 
   queue-integration:
     runs-on: ubuntu-latest
@@ -242,7 +260,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"
@@ -455,7 +473,7 @@ jobs:
           --health-interval 2s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"
@@ -773,7 +791,7 @@ jobs:
           --health-interval 2s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"
@@ -959,7 +977,7 @@ jobs:
           --health-interval 2s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"

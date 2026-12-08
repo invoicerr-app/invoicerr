@@ -2195,7 +2195,8 @@
         "superseded": "Your previous format {{pattern}} can break a rule of this country ({{reasons}}), so this format applies from the next number. Numbering continues without reset.",
         "provenance": {
           "legal": "source read {{date}}",
-          "unverified": "source not yet confirmed"
+          "unverified": "source not yet confirmed",
+          "unregulated": "no rule in this country"
         },
         "reset": {
           "yearly": "Restarts every year",
@@ -2221,6 +2222,14 @@
             "options": {
               "MEMBER": "Member of an assujetti unique",
               "NOT_MEMBER": "Not a member"
+            }
+          },
+          "profession": {
+            "label": "Health professional",
+            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional.",
+            "options": {
+              "HEALTH": "Health professional",
+              "OTHER": "Not a health professional"
             }
           }
         }
@@ -6094,6 +6103,37 @@
   "declarations": {
     "description": "Tax-authority declarations Invoicerr filed for you. One row per attempt, most recent first.",
     "help": "Invoicerr files each declaration automatically, at the point the country requires: for example when a document is issued, or when it is sent.",
+    "tabs": {
+      "events": "Filed declarations",
+      "periods": "Periods"
+    },
+    "periods": {
+      "empty": "No period to declare yet.",
+      "table": {
+        "period": "Period",
+        "authority": "Authority",
+        "documents": "Documents",
+        "due": "Due",
+        "status": "Status",
+        "version": "Version"
+      },
+      "status": {
+        "due": "Due",
+        "overdue": "Overdue",
+        "exported": "Exported",
+        "changed": "Changed since export",
+        "filed": "Filed"
+      },
+      "actions": {
+        "export": "Export",
+        "exportAgain": "Export again",
+        "markFiled": "Mark as filed"
+      },
+      "messages": {
+        "exported": "Period exported.",
+        "filed": "Period marked as filed."
+      }
+    },
     "filters": {
       "allStatuses": "All statuses"
     },

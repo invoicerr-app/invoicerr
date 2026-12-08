@@ -6,20 +6,8 @@ import { redisConnection } from '@/lib/redis-connection';
 import { Q_BACKUP } from './backup-queue.constants';
 
 /**
- * BullMQ wiring for the instance-backup sweep's own queue. `redisConnection()` is reused as-is from
- * `lib/redis-connection.ts` - a generic, document-agnostic BullMQ/ioredis connection helper
- * (env-var precedence only, no documents-module concept in it) — rather than duplicated here, so the
- * two queues can never silently disagree about which Redis to use.
- *
- * Passes `connection` directly to `registerQueue` rather than a separate `BullModule.forRoot()` call:
- * `documents/queue/document-queue.module.ts` already calls `forRoot` and is `@Global()`, so a second
- * `forRoot` here would be redundant at best; passing the connection inline instead makes this module
- * fully self-contained — it does not depend on `DocumentQueueModule` having been imported first.
- *
- * NOT `@Global()`, unlike `DocumentQueueModule`: nothing outside `backup/` ever needs to enqueue onto
- * this queue — only this module's own dispatcher (registering the one repeatable) and its own
- * processor (consuming it) do, and both live inside modules that import this one directly
- * (`backup-core.module.ts`).
+ * Connection passed inline rather than through a second `BullModule.forRoot()`, so this module does
+ * not depend on the documents queue module being imported first.
  */
 @Module({
   imports: [BullModule.registerQueue({ name: Q_BACKUP, connection: redisConnection() })],

@@ -1,0 +1,64 @@
+---
+sidebar_position: 16.5
+---
+
+# Load profile
+
+`.github/workflows/load-profile.yml` runs the load-test scenario (`e2e/load/scenario.js`) with a few
+virtual users against a stack that lives entirely on the GitHub runner: the built backend, Postgres,
+Redis and Mailpit as service containers, and [k6](https://grafana.com/docs/k6/) as the client. While
+the scenario runs, it records a CPU profile of the backend.
+
+It answers one question: where does a request spend its time when several users work at once. It is
+the tool for finding what makes a step slow under load (the invoice send, the draft PDF render)
+before changing it, so a change is measured rather than guessed.
+
+:::info[Not the reference topology]
+A 4 CPU shared runner is not the topology the load-test targets are judged on. The k6 thresholds
+still run and their result is shown, but a crossed threshold is a warning, never a failure of the
+workflow. The numbers compare one run of this workflow with another, not with a load-test campaign
+on a real cluster.
+:::
+
+## When it runs
+
+| Event | What happens |
+| --- | --- |
+| Pull request to `dev` or `main` labelled `load-profile` | Profiles the pull request |
+| Pull request touching `e2e/load/` or the workflow itself | Same, without the label |
+| **Run workflow** from the Actions tab | Profiles the chosen branch, with the number of virtual users (1 to 99, default 10) and the load window (for example `90s` or `3m`, default `3m`) |
+
+To profile a backend change, add the `load-profile` label to its pull request.
+
+## What it does
+
+1. Builds and starts the backend with `e2e/load/cpu-profile.cjs` preloaded. The preload starts the
+   Node profiler on a first `SIGUSR2` and writes the profile on a second one, so the profile covers
+   the load window only, not the boot or the seed.
+2. Seeds one user per virtual user with `e2e/load/seed.js`.
+3. Starts the profiler, runs `scenario.js` for the load window, stops the profiler.
+4. Writes the job summary: p95 and p99 of every named request against its target
+   (`e2e/load/targets.js`), produced by `e2e/load/ci-summary.js`.
+
+The job fails only when the measurement itself is broken: the backend does not boot, the seed
+fails, k6 cannot run, or no profile is written.
+
+## Reading the result
+
+The `load-profile` artifact holds:
+
+| File | Content |
+| --- | --- |
+| `backend.cpuprofile` | CPU profile of the backend over the load window |
+| `k6.txt` | The k6 output, with its end-of-test summary |
+| `summary.json` | The k6 summary export |
+| `backend.log` | The backend's log for the whole run |
+
+Open `backend.cpuprofile` in Chrome DevTools (Performance panel, **Load profile**) or in
+[speedscope](https://www.speedscope.app/). The profile covers the Node process only: Chromium renders
+PDFs in its own processes, so a PDF render shows up as the Node process waiting, and its cost is
+read from the request durations instead.
+
+The scenario downloads the invoice PDF twice: as a draft (`invoice_pdf`, rendered on demand) and
+after the send reaches `sent` (`invoice_pdf_issued`, the file stored at send time). Each has its own
+target.

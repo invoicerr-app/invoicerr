@@ -1,12 +1,17 @@
 name: Lighthouse CI
 
-# Audits the logged-in screens of a seeded instance. An accessibility score below 100 fails the build,
-# and so does a page that ends on another path than the one requested (the score would describe a
-# redirect). Performance, best practices and SEO are informative.
-# Runs when dev is merged into main, and by hand from the Actions tab.
+# Audits the sign-in page and the logged-in screens of a seeded instance. An accessibility score below
+# 100 fails the build, and so does a page that ends on another path than the one requested (the score
+# would describe a redirect). Performance, best practices and SEO are informative.
+# Runs on pull requests into dev or main that touch the app, and by hand from the Actions tab.
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, main]
+    paths:
+      - "frontend/**"
+      - "backend/**"
+      - ".github/lighthouse/**"
+      - ".github/workflows/lighthouse.yml"
   workflow_dispatch:
 
 permissions:
@@ -43,7 +48,7 @@ jobs:
           --health-interval 2s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:23a2ef85bc50853ab3093645d1d64679afd8887e89da5e48a88940c172591a4e
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"
@@ -107,7 +112,14 @@ jobs:
       - name: Run Lighthouse CI
         run: |
           base="$LH_APP_URL"
+          # Signed out first: the login script below would send the sign-in page on to the dashboard.
           /tmp/ci-tools/node_modules/.bin/lhci collect \
+            --url="$base/auth/sign-in" \
+            --numberOfRuns=1 \
+            --chromePath="$(command -v google-chrome)" \
+            --puppeteerLaunchOptions='{"args":["--no-sandbox"]}'
+          /tmp/ci-tools/node_modules/.bin/lhci collect \
+            --additive \
             --url="$base/dashboard" \
             --url="$base/documents/invoice" \
             --url="$base/documents/quote" \

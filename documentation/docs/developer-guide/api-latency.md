@@ -43,12 +43,33 @@ measured without editing the scripts, as long as its parameters can be filled.
 3. **Measure.** `e2e/perf/latency.js` (k6, one virtual user, one request in flight) makes one
    unrecorded warm-up pass over every `GET` route, then 60 recorded passes. A route whose warm-up
    took more than a second gets 10 passes instead, so one slow export does not set the length of the
-   run. It then runs 20 iterations of a scripted scenario for the mutating routes: create, update
-   and delete a client, an article, a webhook, a time entry, an expense category and an API key;
-   create a project; save a quote, convert it to an invoice and send it (rendered as a PDF and
-   e-mailed to Mailpit); create and revoke a share link. The three document actions go through the
-   same route, so each is reported on its own line, for example
-   `POST /api/documents/types/{typeId}/actions/{actionId} [invoice send]`.
+   run. It then runs 20 iterations of a scripted scenario for the mutating routes, each step
+   cleaning up after itself where the API allows it:
+   - clients, articles, webhooks, projects, time entries, expense categories, API keys, custom
+     fields and invitations: create, update, delete (and restore, for a custom field);
+   - documents: save a quote, convert it to an invoice and send it (rendered as a PDF and e-mailed to
+     Mailpit), then on that invoice a share link, the archive check, a recurrence, a bank statement
+     line reconciled against it, a payment recorded and reversed, the payment ledger archive, and an
+     invoice generated from a time entry and deleted;
+   - imports: a client CSV import, an attachment upload, and a historical invoice imported on its own
+     and through the CSV import;
+   - settings: company profile, a second company and the switch to it and back, e-mail templates,
+     mail settings, currency rates, a channel, branding and logo, a signing certificate, an ATCUD
+     series, SSO with a claimed domain, portal access, payment methods, reconciliation tolerance,
+     preferences, error-tracking consent and legal acceptance.
+
+   The company data export is measured once per run, because the backend refuses a second one
+   within its cooldown. The document actions go through the same route, so each is reported on its
+   own line, for example `POST /api/documents/types/{typeId}/actions/{actionId} [invoice send]`.
+
+   Some records cannot be removed through the API and stay in the seeded company after the run: the
+   imported invoices, the bank statements, the currency rates, the extra companies and the reversed
+   payments. They are created after every `GET` pass, so they do not change what those passes read.
+
+   A few mutating routes stay out because the runner cannot satisfy them: they need a second member,
+   an ownership transfer, a DNS lookup or an OCR upload, declare a last number the seeded numbering
+   has already passed, or are retired. They are listed in `EXCLUDED` in `fixture.js` with the
+   reason.
 
 A request counts as an error when it answers 400 or above, or not at all.
 

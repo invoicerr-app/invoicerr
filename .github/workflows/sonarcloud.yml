@@ -1,0 +1,141 @@
+name: SonarCloud
+
+# A pull request is analysed after its Tests run, so the analysis can import the Vitest coverage
+# that run uploads. A push to dev or main reuses the coverage of the Tests run the merge queue
+# already made for that commit. The job executes no repository code: it checks out the analysed
+# commit, downloads two lcov files and runs the scanner. The quality gate result is reported on
+# the pull request and is not a required check. Pull requests from forks are not analysed: this
+# workflow holds SONAR_TOKEN, so it only checks out branches of this repository.
+on:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
+  push:
+    branches: [dev, main]
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.conclusion != 'cancelled' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    env:
+      HEAD_SHA: ${{ github.event_name == 'push' && github.sha || github.event.workflow_run.head_sha }}
+    steps:
+      # Until SONAR_TOKEN exists, SonarCloud's automatic analysis keeps running and this job
+      # skips; both cannot run on the same project.
+      - name: Check for the SonarCloud token
+        id: token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::SONAR_TOKEN is not set, skipping the analysis."
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout the analysed commit
+        if: steps.token.outputs.present == 'true'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ env.HEAD_SHA }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find the Tests run
+        if: steps.token.outputs.present == 'true'
+        id: run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_run" ]; then
+            echo "id=$RUN_ID" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow cypress.yml --commit "$HEAD_SHA" \
+            --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$id" ]; then
+            echo "::warning::No successful Tests run for $HEAD_SHA, analysing without coverage."
+          fi
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      - name: Download coverage
+        if: steps.token.outputs.present == 'true' && steps.run.outputs.id != ''
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        continue-on-error: true
+        with:
+          pattern: coverage-*
+          path: coverage-artifacts
+          run-id: ${{ steps.run.outputs.id }}
+          github-token: ${{ github.token }}
+
+      # Vitest writes paths relative to backend/ or frontend/; the scanner resolves them from the
+      # repository root.
+      - name: Place the lcov reports
+        if: steps.token.outputs.present == 'true'
+        run: |
+          for project in backend frontend; do
+            src="coverage-artifacts/coverage-$project/lcov.info"
+            if [ -f "$src" ]; then
+              mkdir -p "$project/coverage"
+              sed -E "s#^SF:([^/])#SF:$project/\1#" "$src" > "$project/coverage/lcov.info"
+            else
+              echo "::warning::No $project coverage in the Tests run."
+            fi
+          done
+
+      # workflow_run does not always carry the pull request, so the number is looked up from the
+      # commit.
+      - name: Resolve the analysis target
+        if: steps.token.outputs.present == 'true'
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PUSHED_BRANCH: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT_NAME" = "push" ]; then
+            echo "args=-Dsonar.branch.name=$PUSHED_BRANCH" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pr=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --search "$HEAD_SHA" \
+            --json number,headRefName,baseRefName --jq '.[0] // empty')
+          if [ -z "$pr" ]; then
+            echo "::warning::No open pull request has $HEAD_SHA as its head, skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          number=$(jq -r .number <<<"$pr")
+          head=$(jq -r .headRefName <<<"$pr")
+          base=$(jq -r .baseRefName <<<"$pr")
+          ref_re='^[A-Za-z0-9._/()+-]+$'
+          if ! [[ "$number" =~ ^[0-9]+$ && "$head" =~ $ref_re && "$base" =~ $ref_re ]]; then
+            echo "::error::Unexpected pull request reference."
+            exit 1
+          fi
+          echo "args=-Dsonar.pullrequest.key=$number -Dsonar.pullrequest.branch=$head -Dsonar.pullrequest.base=$base" >> "$GITHUB_OUTPUT"
+
+      - name: SonarCloud scan
+        if: steps.token.outputs.present == 'true' && steps.target.outputs.skip != 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >-
+            -Dsonar.scm.revision=${{ env.HEAD_SHA }}
+            ${{ steps.target.outputs.args }}

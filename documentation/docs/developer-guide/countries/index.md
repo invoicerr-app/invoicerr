@@ -25,6 +25,10 @@ source before it goes anywhere near a data file.
 
 ## Supported
 
+An instance can refuse any of these as a company's own country while keeping its data files, through
+the `DISABLED_SELLER_COUNTRIES` setting (see [Docker installation](../../user-guide/docker-installation.md#environment-variables)).
+Buyers established in a refused country stay invoiceable.
+
 Coverage is per mechanism, not a single yes or no. The [country compliance
 matrix](../country-support/index.md) is regenerated from the data files on every docs build, and it
 is the only page that can say which mechanism has a file today and which does not.

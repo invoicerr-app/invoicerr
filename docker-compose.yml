@@ -1,6 +1,9 @@
 services:
   invoicerr:
     image: ghcr.io/invoicerr-app/invoicerr:latest
+    # On `docker compose down` or an update, the container drains nginx (up to 20 s), then stops the
+    # backend (up to 10 s). Docker's default of 10 s would SIGKILL it mid-request.
+    stop_grace_period: 40s
     ports:
       - "80:80"
     volumes:
@@ -39,6 +42,10 @@ services:
       # whose client/company/user never chose one of their own — see the Document Language page in the
       # docs. Left unset, everything renders in English exactly as before.
       # - DEFAULT_LOCALE=fr
+
+      # Optional: countries this instance refuses as a company's own country (comma-separated ISO
+      # codes). Buyers there stay invoiceable. Left unset, every supported country stays available.
+      # - DISABLED_SELLER_COUNTRIES=
 
       # OIDC. Endpoints come EITHER from discovery OR from the manual variables, never both:
       # OIDC_DISCOVERY_URL is checked first, and when it is set the three manual endpoints are not

@@ -5,7 +5,7 @@
 // Each VU takes its own seeded user (seed.mjs) and its session, then loops: dashboard, the three
 // lists, a 5-line quote converted to an invoice, the invoice's PDF rendered while still a draft
 // (Chromium in the api pod), then sent (numbering + Chromium again in a worker + e-mail), polled
-// until `sent`. Every 5th loop also uploads a scanned supplier invoice for OCR when SCAN is set.
+// until `sent`, then its PDF downloaded again as a customer would, issued this time. Every 5th loop also uploads a scanned supplier invoice for OCR when SCAN is set.
 import http from 'k6/http';
 import { check, fail, sleep } from 'k6';
 import exec from 'k6/execution';
@@ -156,6 +156,12 @@ export default function () {
     else if (status === 'sending') sendTimedOut.add(1);
     else sendFailed.add(1);
     check(status, { 'invoice sent': (s) => s === 'sent' });
+
+    // The issued invoice's PDF: the file stored at send time, not a new render.
+    if (status === 'sent') {
+      const issued = get(`/api/documents/${invoiceId}/pdf?typeId=invoice`, 'invoice_pdf_issued');
+      check(issued, { 'issued pdf is a PDF': (r) => r.status === 200 && String(r.body).startsWith('%PDF') });
+    }
   }
 
   // 5. Every 5th loop: a scanned supplier invoice through OCR. Trailing bytes after %%EOF make each

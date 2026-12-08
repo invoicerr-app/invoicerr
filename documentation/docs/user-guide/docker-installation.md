@@ -192,6 +192,15 @@ The repository's [`docker-compose.yml`](https://github.com/invoicerr-app/invoice
 `docker compose pull && docker compose up -d` picks up a new image and re-applies pending database
 migrations automatically on the container's next boot — same as any other restart.
 
+Stopping the container (an update, `docker compose down`, `docker stop`) is graceful: nginx stops
+accepting connections and finishes the requests already in progress, for up to 20 seconds, then the
+backend closes its queues and database connections, for up to 10 seconds (`BACKEND_STOP_TIMEOUT`).
+A background job still running after 7 seconds (`SHUTDOWN_HOOK_TIMEOUT_MS`) is left to the queue,
+which runs it again once the next backend or worker is up.
+The example `docker-compose.yml` sets `stop_grace_period: 40s` for that. Keep it if you write your
+own compose file, and pass `-t 40` to a plain `docker stop`: Docker's default of 10 seconds kills the container before a long request (a PDF
+render, an export) can finish.
+
 :::warning[Upgrading from a version with no POSTGRES_PASSWORD]
 Versions before this change hardcoded the database password to `invoicerr`. Postgres only applies
 `POSTGRES_PASSWORD` the first time it initialises its volume, so an existing deployment's database
@@ -260,6 +269,7 @@ These are set under the `invoicerr` service's `environment` key.
 | `CHROMIUM_SANDBOX` | Optional, `auto` by default. Whether the Chromium that renders PDFs runs inside its own sandbox, an extra wall between a malicious document and the rest of the container. `auto` uses the sandbox when the kernel and the container runtime allow it, and otherwise renders without it and logs a warning once. `on` refuses to render without it; `off` never uses it. Docker's default seccomp profile blocks the user namespaces the sandbox needs, so `auto` falls back; see [Chromium sandbox](#chromium-sandbox) to turn it on. |
 | `PDF_RENDER_CONCURRENCY` | Optional, `4` by default. How many PDFs one process renders at once; further requests wait their turn. Up to this many Chromium pages stay open between renders so the next one starts faster, which costs memory even when idle. |
 | `SESSION_CACHE_TTL_MS` | Optional, `10000` (10 seconds) by default. How long the API keeps a signed-in session in memory instead of reading it from the database on every request. Sign-outs, company switches and membership or role changes are still seen by the very next request. `0` turns the cache off. |
+| `DISABLED_SELLER_COUNTRIES` | Optional, empty by default. Comma-separated ISO 3166-1 alpha-2 codes of countries this instance does not serve as a company's own country (e.g. `XX,YY`). Such a country is not offered when creating a company or changing its country, and the API refuses it with the error code `SELLER_COUNTRY_DISABLED`. Clients, suppliers and invoices to buyers in that country stay possible. A company already established there keeps reading and exporting its documents, receiving supplier invoices and recording payments, but issuing new documents is refused with the same code. No notice is shown at sign-in: the refusal message appears on the action itself. Left unset, every country with a data file stays available. |
 | `ADDRESS_AUTOCOMPLETE_URL` | Optional, empty by default. Turns on address suggestions (street, house number, postcode, city, country) while typing a client's or your company's address - see [Address autocomplete](#address-autocomplete) below. |
 | `CASH_RECORDING_PUBLISHER_NAME` / `CASH_RECORDING_PUBLISHER_REPRESENTATIVE` / `CASH_RECORDING_PUBLISHER_CITY` / `CASH_RECORDING_MARKETED_SINCE` | Optional. The publisher's details printed on the French payment-records attestation: company name, signatory, city of signature, first marketing date. Left unset, the line stays blank - see [Payment records](./billing/payment-records.md). |
 | `METRICS_ENABLED` / `METRICS_TOKEN` / `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional, off by default. Prometheus metrics and OpenTelemetry traces for a monitoring stack you run yourself - see [Monitoring](./monitoring.md). |

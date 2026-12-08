@@ -445,3 +445,69 @@ describe('resolveCompanyProfile', () => {
     });
   });
 });
+
+describe('disabled seller countries (DISABLED_SELLER_COUNTRIES)', () => {
+  const original = process.env.DISABLED_SELLER_COUNTRIES;
+  const allowSend = [
+    { typeId: 'invoice', actionId: 'send', allowed: true, provenanceKind: 'legal', sourceText: 'x' },
+    { typeId: 'invoice', actionId: 'download-xml', allowed: true, provenanceKind: 'legal', sourceText: 'x' },
+  ];
+  const sellers = {
+    PT: { country: 'Portugal', countryCode: 'PT' },
+    FR: { country: 'France', countryCode: 'FR' },
+  } as const;
+
+  /** Sets the instance setting and a seller whose country rules allow every action. */
+  function givenSeller(disabled: string | undefined, seller: keyof typeof sellers): void {
+    if (disabled === undefined) delete process.env.DISABLED_SELLER_COUNTRIES;
+    else process.env.DISABLED_SELLER_COUNTRIES = disabled;
+    findCompany.mockResolvedValue(sellers[seller]);
+    findRules.mockResolvedValue(allowSend);
+  }
+
+  beforeEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    if (original === undefined) delete process.env.DISABLED_SELLER_COUNTRIES;
+    else process.env.DISABLED_SELLER_COUNTRIES = original;
+  });
+
+  it('lets a company issue when the setting is unset', async () => {
+    givenSeller(undefined, 'PT');
+
+    expect((await evaluateCountryPolicy('company-1', 'invoice', 'send')).allowed).toBe(true);
+  });
+
+  it("refuses issuing for a company whose own country is listed, with the code, even when the country's rules allow it", async () => {
+    givenSeller('PT', 'PT');
+
+    const decision = await evaluateCountryPolicy('company-1', 'invoice', 'send');
+
+    expect(decision).toMatchObject({ allowed: false, code: 'SELLER_COUNTRY_DISABLED' });
+    expect(decision.reason).toMatch(/"PT"/);
+  });
+
+  it('keeps read access for that company', async () => {
+    givenSeller('PT', 'PT');
+
+    expect((await evaluateCountryPolicy('company-1', 'invoice', 'download-xml')).allowed).toBe(true);
+  });
+
+  it('lets a seller in another country invoice a buyer established in the listed country', async () => {
+    // The policy reads only the seller's own country: the buyer's country never reaches this gate.
+    givenSeller('PT', 'FR');
+
+    expect((await evaluateCountryPolicy('company-1', 'invoice', 'send')).allowed).toBe(true);
+  });
+
+  it('applies the same refusal to the batched decisions the document screen reads', async () => {
+    givenSeller('PT', 'PT');
+
+    const [send, download] = await evaluateCountryPolicyForActions('company-1', 'invoice', [
+      'send',
+      'download-xml',
+    ]);
+
+    expect(send).toMatchObject({ allowed: false, code: 'SELLER_COUNTRY_DISABLED' });
+    expect(download.allowed).toBe(true);
+  });
+});

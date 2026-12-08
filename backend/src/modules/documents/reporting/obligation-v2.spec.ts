@@ -70,6 +70,12 @@ describe('v2 reporting obligation validator', () => {
     ['an empty authority name', (o) => (o.authority.name = ' '), /empty "authority\.name"/],
     ['an unknown kind', (o) => (o.kind = 'notice'), /unknown "kind" "notice"/],
     ['an unknown trigger', (o) => (o.trigger = 'paid'), /unknown "trigger" "paid"/],
+    [
+      'a lifecycle status on an export channel',
+      (o) => (o.channels[0].lifecycleStatus = 'fr:212'),
+      /only a provider channel of a payment obligation/,
+    ],
+    ['an empty lifecycle status', (o) => (o.channels[0].lifecycleStatus = ' '), /empty "lifecycleStatus"/],
     ['no document types', (o) => (o.scope.documentTypes = []), /no "scope\.documentTypes"/],
     ['a missing scope', (o) => delete o.scope, /no "scope\.documentTypes"/],
     ['an unknown document type', (o) => (o.scope.documentTypes = ['quote']), /unknown document type "quote"/],
@@ -256,6 +262,17 @@ describe('v2 reporting obligation validator', () => {
     expect((thrown as Error).message).toContain(CONTEXT);
   });
 
+  it('accepts a lifecycle status on the provider channel of a payment obligation', () => {
+    const payment = withChange((o) => {
+      o.trigger = 'payment';
+      delete o.timing;
+      o.timing = { deadline: { daysAfterTrigger: 10 } };
+      o.scope.transactions = [{ transactions: 'payments', buyerType: ['COMPANY'] }];
+      o.channels = [{ dischargedBy: 'provider', id: 'fr-pa', unit: 'document', lifecycleStatus: 'fr:212' }];
+    });
+    expect(() => assertValidReportingObligation(payment, CONTEXT)).not.toThrow();
+  });
+
   it('refuses a file that uses one obligation id twice', () => {
     const file: CountryReportingObligationFileV2 = { countryCode: 'DE', obligations: [valid(), valid()] };
     expect(() => assertValidReportingObligationFileV2(file, CONTEXT)).toThrow(
@@ -303,10 +320,12 @@ describe('the shipped reporting files', () => {
       ['pdp:invoice:b2b-domestic', 'sent', 'transport'],
       ['fr-pa:invoice:b2c', 'sent', 'provider'],
       ['fr-pa:invoice:payments', 'payment', 'provider'],
+      ['fr-pa:invoice:payments-b2b-domestic', 'payment', 'provider'],
     ]);
     // One accredited platform behind both registry ids: the transport channel names it.
     expect(shipped.FR.obligations.map((o) => o.channels[0].platformId)).toEqual([
       'fr-pa',
+      undefined,
       undefined,
       undefined,
     ]);
@@ -319,14 +338,97 @@ describe('the shipped reporting files', () => {
       ['pdp:invoice:b2b-domestic', [undefined]],
       ['fr-pa:invoice:b2c', [true]],
       ['fr-pa:invoice:payments', [true]],
+      ['fr-pa:invoice:payments-b2b-domestic', [true]],
     ]);
     const payments = shipped.FR.obligations.find((o) => o.id === 'fr-pa:invoice:payments');
     expect(payments?.timingNote).toMatch(/^One payment declaration per month under every réel regime/);
     // Both accredited-platform obligations start on size-tiered dates read from the company profile.
-    for (const id of ['fr-pa:invoice:b2c', 'fr-pa:invoice:payments']) {
+    for (const id of ['fr-pa:invoice:b2c', 'fr-pa:invoice:payments', 'fr-pa:invoice:payments-b2b-domestic']) {
       const windows = shipped.FR.obligations.find((o) => o.id === id)?.applicability ?? [];
       expect(windows.length).toBeGreaterThan(0);
       expect(windows.every((w) => w.when?.companyProfile)).toBe(true);
     }
+  });
+});
+
+describe('v2 obligation aggregation block', () => {
+  function aggregated(): ReportingObligation {
+    return {
+      ...valid(),
+      aggregation: {
+        groupBy: ['buyerVatId', 'supplyKind'],
+        amountField: 'net',
+        currency: 'EUR',
+        rounding: { to: 'major', method: 'half-up' },
+        due: { monthsAfterPeriodEnd: 1, dayOfMonth: 25 },
+      },
+    };
+  }
+
+  function aggregatedWith(change: (o: Loose) => void): ReportingObligation {
+    const copy = structuredClone(aggregated()) as Loose;
+    change(copy);
+    return copy as ReportingObligation;
+  }
+
+  it('accepts a summary obligation with a per-period export channel and a full aggregation', () => {
+    expect(() => assertValidReportingObligation(aggregated(), CONTEXT)).not.toThrow();
+  });
+
+  const refusals: [string, (o: Loose) => void, RegExp][] = [
+    ['a non-summary obligation', (o) => (o.kind = 'return'), /is not a "summary" obligation/],
+    [
+      'no per-period export channel',
+      (o) => (o.channels = [{ dischargedBy: 'manual', id: 'step', unit: 'period' }]),
+      /no "export" channel with unit "period"/,
+    ],
+    ['no group keys', (o) => (o.aggregation.groupBy = []), /no "groupBy" keys/],
+    [
+      'an unknown group key',
+      (o) => (o.aggregation.groupBy = ['colour']),
+      /unknown "aggregation\.groupBy" key "colour"/,
+    ],
+    [
+      'a repeated group key',
+      (o) => (o.aggregation.groupBy = ['supplyKind', 'supplyKind']),
+      /lists a key twice/,
+    ],
+    [
+      'an unknown amount field',
+      (o) => (o.aggregation.amountField = 'tip'),
+      /unknown "aggregation\.amountField"/,
+    ],
+    ['a lowercase currency', (o) => (o.aggregation.currency = 'eur'), /no valid "aggregation\.currency"/],
+    [
+      'an unknown rounding target',
+      (o) => (o.aggregation.rounding.to = 'tenth'),
+      /"aggregation\.rounding\.to"/,
+    ],
+    [
+      'an unknown rounding method',
+      (o) => (o.aggregation.rounding.method = 'up'),
+      /"aggregation\.rounding\.method"/,
+    ],
+    ['a missing rounding', (o) => delete o.aggregation.rounding, /"aggregation\.rounding\.to"/],
+    [
+      'a due day of 29',
+      (o) => (o.aggregation.due.dayOfMonth = 29),
+      /"dayOfMonth" is not an integer from 1 to 28/,
+    ],
+    [
+      'a negative due month offset',
+      (o) => (o.aggregation.due.monthsAfterPeriodEnd = -1),
+      /"monthsAfterPeriodEnd" is not a non-negative integer/,
+    ],
+    ['a missing due', (o) => delete o.aggregation.due, /"monthsAfterPeriodEnd"/],
+  ];
+
+  it.each(refusals)('refuses %s with a named error naming the obligation', (_name, change, message) => {
+    const obligation = aggregatedWith(change);
+    expect(() => assertValidReportingObligation(obligation, CONTEXT)).toThrow(
+      InvalidReportingObligationError,
+    );
+    expect(() => assertValidReportingObligation(obligation, CONTEXT)).toThrow(message);
+    expect(() => assertValidReportingObligation(obligation, CONTEXT)).toThrow(/obligation "vies:summary"/);
   });
 });

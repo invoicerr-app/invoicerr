@@ -92,6 +92,19 @@ export type SuperPdpStatusCreate =
 
 // --- SuperPDP proprietary types ---
 
+/**
+ * One `details[].reported_data` entry of `POST /v1.beta/invoice_events` (MDG-43), the field the
+ * published OpenAPI keeps current where `amounts` is deprecated. A payment status reports one entry
+ * per VAT rate: `type_code` qualifies the amount, `value_percent` carries the rate.
+ */
+export interface SuperPdpReportedData {
+  type_code: string;
+  amount: string;
+  currency_code: string;
+  value_percent: string;
+  date: string;
+}
+
 /** One lifecycle event as superpdp actually returns it. */
 export interface SuperPdpInvoiceEvent {
   id?: number;
@@ -745,17 +758,16 @@ export class SuperPdpClient {
     invoiceId: number,
     code: SuperPdpStatusCreate,
     refusal?: { reasonCode: string; motivation?: string },
-  ): Promise<void> {
+    reportedData?: SuperPdpReportedData[],
+  ): Promise<SuperPdpInvoiceEvent> {
     const motivation = refusal?.motivation?.trim();
-    const details = refusal
-      ? [
-          {
-            reason: refusal.reasonCode,
-            ...(motivation ? { notes: [{ contents: [{ content: motivation }] }] } : {}),
-          },
-        ]
-      : undefined;
-    await this.request<unknown>('POST', '/v1.beta/invoice_events', {
+    const detail = {
+      ...(refusal ? { reason: refusal.reasonCode } : {}),
+      ...(motivation ? { notes: [{ contents: [{ content: motivation }] }] } : {}),
+      ...(reportedData && reportedData.length > 0 ? { reported_data: reportedData } : {}),
+    };
+    const details = Object.keys(detail).length > 0 ? [detail] : undefined;
+    return this.request<SuperPdpInvoiceEvent>('POST', '/v1.beta/invoice_events', {
       body: {
         invoice_id: invoiceId,
         status_code: code,

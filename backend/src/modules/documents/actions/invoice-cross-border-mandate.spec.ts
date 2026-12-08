@@ -209,4 +209,50 @@ describe('invoice "send" — a national channel mandate governs DOMESTIC operati
     const crossBorder = await send(emailOnlyRegistry());
     expect(crossBorder.changed).toBe(true);
   });
+
+  // Italian health professionals must not send health invoices to private patients through the SdI;
+  // the seller's declared profession and the buyer's type narrow the mandate, as data in it.json.
+  it('IT health professional -> IT private patient: NOT BLOCKED; the same seller -> IT business: STILL BLOCKED', async () => {
+    (prisma.company.findUnique as Mock).mockResolvedValue({
+      country: 'Italy',
+      countryCode: 'IT',
+      exemptVat: false,
+      reportingProfile: { profession: 'HEALTH' },
+    });
+    (prisma.client.findFirst as Mock).mockResolvedValue({
+      country: 'Italy',
+      countryCode: 'IT',
+      type: 'INDIVIDUAL',
+    });
+
+    const patient = await send(emailOnlyRegistry());
+    expect(patient.changed).toBe(true);
+
+    (prisma.client.findFirst as Mock).mockResolvedValue({
+      country: 'Italy',
+      countryCode: 'IT',
+      type: 'COMPANY',
+    });
+    const business = send(emailOnlyRegistry());
+    await expect(business).rejects.toBeInstanceOf(NotImplementedException);
+    await expect(business).rejects.toThrow(/"sdi" channel/);
+  });
+
+  it('any other IT seller -> IT private client: STILL BLOCKED by the SdI mandate', async () => {
+    (prisma.company.findUnique as Mock).mockResolvedValue({
+      country: 'Italy',
+      countryCode: 'IT',
+      exemptVat: false,
+      reportingProfile: { profession: 'OTHER' },
+    });
+    (prisma.client.findFirst as Mock).mockResolvedValue({
+      country: 'Italy',
+      countryCode: 'IT',
+      type: 'INDIVIDUAL',
+    });
+
+    const action = send(emailOnlyRegistry());
+    await expect(action).rejects.toBeInstanceOf(NotImplementedException);
+    await expect(action).rejects.toThrow(/"sdi" channel/);
+  });
 });

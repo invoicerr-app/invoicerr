@@ -61,5 +61,12 @@ export default defineConfig({
     // overrides this exactly like it does for `jest --maxWorkers=2` today).
     pool: 'forks',
     maxWorkers: 4,
+    // Only with `--coverage`. CI uploads the lcov report for SonarCloud.
+    coverage: {
+      provider: 'v8',
+      reporter: ['text-summary', 'lcov'],
+      include: ['src/**/*.ts'],
+      exclude: ['src/**/*.spec.ts', 'src/**/__tests__/**'],
+    },
   },
 });

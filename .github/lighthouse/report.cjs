@@ -35,7 +35,7 @@ fs.writeFileSync(
     '<!-- lighthouse-ci-comment -->',
     '### Lighthouse CI',
     '',
-    'Logged-in screens of a seeded instance. Accessibility below 100 fails the job; the other scores are informative.',
+    'The sign-in page and the logged-in screens of a seeded instance. Accessibility below 100 fails the job; the other scores are informative.',
     '',
     '| Page | Final URL | Performance | Accessibility | Best Practices | SEO |',
     '| --- | --- | --- | --- | --- | --- |',

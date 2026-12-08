@@ -31,9 +31,31 @@ reads the pull request number from the queue branch name instead. Path filters d
 `merge_group`.
 
 :::info[SonarCloud is not a queue check]
-SonarCloud's automatic analysis only analyzes pull requests and the default branch, so it never
-reports on a queue branch. Its result gates the pull request itself, before it is queued.
+SonarCloud analyzes pull requests, `dev` and `main`, never a queue branch, and its quality gate is not
+a required check: it informs the review of the pull request, before it is queued, without blocking.
 :::
+
+### SonarCloud analysis
+
+`sonarcloud.yml` runs the scanner with the settings in `sonar-project.properties` at the repository
+root: the project key, what counts as source and as test, the analysis exclusions and the coverage
+reports. Those settings live in the file, not in the SonarCloud project settings.
+
+- **Pull requests.** The workflow starts when Tests completes (`workflow_run`), so the analysis can
+  import the coverage that run uploaded: `backend-tests` and `lint` run Vitest with `--coverage` and
+  upload `coverage-backend` and `coverage-frontend`. Because it runs from `dev` and not from the pull
+  request, it has the `SONAR_TOKEN` secret for a fork's pull request too. It never executes the pull
+  request's code; it only checks out the commit and reads two lcov files. The result decorates the
+  pull request.
+- **`dev` and `main`.** A push reuses the coverage of the successful Tests run the merge queue made for
+  the same commit, and analyzes without coverage when there is none.
+- **Quality gate.** `sonar.qualitygate.wait=false`, and the check is not in the `dev` ruleset, so a
+  failed gate shows on the pull request without blocking the merge.
+- **Turning it on.** CI analysis and SonarCloud's automatic analysis cannot both run on the project.
+  Until the repository has a `SONAR_TOKEN` secret, the job skips and automatic analysis (no coverage)
+  keeps decorating pull requests. To switch, create the token in SonarCloud, add it as the
+  `SONAR_TOKEN` repository secret, and turn off Automatic Analysis in the project's Analysis Method
+  page at the same time.
 
 ### SonarCloud false positives
 
@@ -46,8 +68,7 @@ has to sit on the line SonarCloud reports, so a call the formatter would split g
 helper whose single line carries it (see `execPrisma` in `backend/src/prisma/sync-schema.ts`).
 
 Archived load-test results under `e2e/load/results/**` are kept as evidence of past campaigns and are
-not maintained code. They are excluded from the analysis in the SonarCloud project settings (Analysis
-scope), not edited.
+not maintained code. They are excluded from the analysis in `sonar-project.properties`, not edited.
 
 ## Promotion to main
 
@@ -316,6 +337,15 @@ or no image for it on ghcr.io, the job fails and says so. Each of its three shar
 `upgrade-green` aggregates the shards. The `upgrade-logs-shard-N` artifacts hold each container's
 logs and the Cypress screenshots.
 
+## Migration safety
+
+`migration-safety.yml` runs on a pull request that adds or changes a migration under
+`backend/prisma/migrations/`. It first runs the checker's own tests, then fails if a migration drops
+or renames a table, column or type, makes a column `NOT NULL`, changes a column's type, or adds a
+`NOT NULL` column without a default: the previous release still runs against that schema during a
+rolling deploy. The `migration-contract` label turns the failures into warnings for a planned
+contract step. See [Database migrations](./database-migrations.md).
+
 ## API latency
 
 `api-latency.yml` measures p50, p95 and p99 of every API route with k6 on a stack local to the
@@ -323,13 +353,20 @@ runner, comments the comparison on pull requests labelled `perf` or touching `ba
 nightly history plotted on the [API latency](/api-latency) page. It never fails on a regression and
 never runs in the merge queue. See [API latency tracking](./api-latency.md).
 
+## Load profile
+
+`load-profile.yml` runs the load-test scenario with a few virtual users on a stack local to the
+runner and records a CPU profile of the backend over the load window, on pull requests labelled
+`load-profile` or touching `e2e/load/`, and by hand. A crossed k6 threshold is a warning, never a
+failure, and it never runs in the merge queue. See [Load profile](./load-profile.md).
+
 ## Lighthouse CI on the frontend
 
-`lighthouse.yml` audits the logged-in screens with [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci).
+`lighthouse.yml` audits the sign-in page and the logged-in screens with [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci).
 It brings up the same stack as the Cypress job (Postgres, Redis, the backend, the built frontend),
 seeds a test account with a company, a client, a quote and an invoice through the API
-(`.github/lighthouse/seed.sh`), signs in with a Puppeteer script (`.github/lighthouse/login.cjs`) and
-audits:
+(`.github/lighthouse/seed.sh`), audits `/auth/sign-in` signed out, then signs in with a Puppeteer
+script (`.github/lighthouse/login.cjs`) and audits:
 
 - `/dashboard`
 - `/documents/invoice` and `/documents/quote` (the lists)
@@ -339,8 +376,9 @@ audits:
 The "new document" dialog opens from a button and has no URL of its own, so it cannot be audited by a
 page load.
 
-It runs when `dev` is merged into `main` (a pull request targeting `main`), and by hand: open the
-Actions tab, pick **Lighthouse CI** and use **Run workflow** on the branch you want to measure.
+It runs on every pull request into `dev` or `main` that touches `frontend/`, `backend/` or the
+Lighthouse files, and by hand: open the Actions tab, pick **Lighthouse CI** and use **Run workflow**
+on the branch you want to measure. It does not run in the merge queue.
 
 The Performance, Accessibility, Best Practices and SEO scores, with the final URL of each page, go to
 the run summary and, on a pull request, to a single comment updated in place. The full reports are the

@@ -462,6 +462,84 @@ export class DocumentsController {
     return this.documentsService.listDeclarations(companyId, pageNumber, status);
   }
 
+  @Get('declarations/periods')
+  @RequiresDocumentTypeScope('read', 'every-type')
+  @ApiOperation({
+    summary: "List the active company's period declarations",
+    description:
+      'Recent periods of every obligation that declares an aggregation, with a computed status ' +
+      '(due, overdue, exported, changed, filed), the stored export version and any document the ' +
+      'aggregation could not count.',
+  })
+  @ApiResponse({ status: 200, description: 'Periods retrieved (possibly empty)' })
+  listPeriodDeclarations(@ActiveCompany() companyId: string) {
+    return this.documentsService.listPeriodDeclarations(companyId);
+  }
+
+  @Post('declarations/periods/export')
+  @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
+  @RequiresDocumentTypeScope('write', 'every-type')
+  @ApiOperation({
+    summary: 'Export one period declaration',
+    description:
+      'Aggregates the period, records a new export version and returns the file. Refused with a ' +
+      'named error when the period has not ended, has no document, counts a document whose ' +
+      'amount cannot be determined, or was filed and has changed since.',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['obligationId', 'periodKey'],
+      properties: {
+        obligationId: { type: 'string' },
+        periodKey: { type: 'string', example: '2026-03' },
+        channelId: { type: 'string', description: 'Export channel; defaults to the obligation’s first one.' },
+      },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'The export file, with the stored version in X-Period-Version' })
+  async exportPeriodDeclaration(
+    @ActiveCompany() companyId: string,
+    @Body() body: { obligationId: string; periodKey: string; channelId?: string },
+    @Res() res: Response,
+  ): Promise<void> {
+    const { file, record } = await this.documentsService.exportPeriodDeclaration(companyId, {
+      obligationId: body?.obligationId,
+      periodKey: body?.periodKey,
+      channelId: body?.channelId,
+    });
+    res.setHeader('Content-Type', file.mimeType);
+    res.setHeader('Content-Disposition', `attachment; filename="${file.filename}"`);
+    res.setHeader('X-Period-Version', String(record.version));
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition, X-Period-Version');
+    res.send(file.content);
+  }
+
+  @Post('declarations/periods/filed')
+  @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
+  @RequiresDocumentTypeScope('write', 'every-type')
+  @ApiOperation({
+    summary: 'Mark the latest export of a period as filed',
+    description: 'Refused when the period was never exported or has changed since its latest export.',
+  })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['obligationId', 'periodKey'],
+      properties: { obligationId: { type: 'string' }, periodKey: { type: 'string', example: '2026-03' } },
+    },
+  })
+  @ApiResponse({ status: 201, description: 'The filed period declaration record' })
+  markPeriodDeclarationFiled(
+    @ActiveCompany() companyId: string,
+    @Body() body: { obligationId: string; periodKey: string },
+  ) {
+    return this.documentsService.markPeriodDeclarationFiled(companyId, {
+      obligationId: body?.obligationId,
+      periodKey: body?.periodKey,
+    });
+  }
+
   @Get('dashboard')
   @RequiresDocumentTypeScope('read', 'every-type')
   @ApiOperation({

@@ -1,4 +1,8 @@
-import { useApiQuery } from "@/hooks/use-api-query"
+import { useMutation, useQueryClient } from "@tanstack/react-query"
+
+import { useApiMutation, useApiQuery } from "@/hooks/use-api-query"
+import { authenticatedFetch } from "@/hooks/use-fetch"
+import { responseErrorMessage } from "@/lib/download"
 import { queryKeys } from "@/lib/query-keys"
 
 /**
@@ -47,4 +51,85 @@ export function useDeclarations(page: number, status?: string) {
     queryKeys.declarations.list(page, status),
     `/api/documents/declarations?${query.toString()}`,
   )
+}
+
+export type PeriodStatus = "due" | "overdue" | "exported" | "changed" | "filed"
+
+export interface PeriodUndeterminedDocument {
+  documentId: string
+  label: string
+  reason: string
+}
+
+/** Mirrors the backend's `PeriodListEntry` (documents/reporting/period/period-declarations.ts). */
+export interface PeriodDeclarationEntry {
+  obligationId: string
+  authorityName: string | null
+  periodKind: string
+  periodKey: string
+  start: string
+  end: string
+  dueDate: string
+  status: PeriodStatus
+  version: number | null
+  exportedAt: string | null
+  filedAt: string | null
+  documentCount: number
+  undetermined: PeriodUndeterminedDocument[]
+  currency: string
+  formatIds: string[]
+}
+
+export interface PeriodRequest {
+  obligationId: string
+  periodKey: string
+}
+
+export interface PeriodExportRequest extends PeriodRequest {
+  channelId?: string
+}
+
+export interface PeriodExportDownload {
+  blob: Blob
+  filename: string
+}
+
+/** The file name a `Content-Disposition: attachment; filename="..."` header carries, if any. */
+export function filenameFromDisposition(header: string | null, fallback: string): string {
+  const match = header?.match(/filename="([^"]+)"/)
+  return match?.[1] ?? fallback
+}
+
+export function usePeriodDeclarations() {
+  return useApiQuery<PeriodDeclarationEntry[]>(
+    queryKeys.declarations.periods(),
+    "/api/documents/declarations/periods",
+  )
+}
+
+export function useExportPeriodDeclaration() {
+  const queryClient = useQueryClient()
+  return useMutation<PeriodExportDownload, Error, PeriodExportRequest>({
+    mutationFn: async (request) => {
+      const response = await authenticatedFetch("/api/documents/declarations/periods/export", {
+        method: "POST",
+        body: JSON.stringify(request),
+      })
+      if (!response.ok) throw new Error(await responseErrorMessage(response))
+      return {
+        blob: await response.blob(),
+        filename: filenameFromDisposition(
+          response.headers.get("Content-Disposition"),
+          `${request.obligationId}-${request.periodKey}.csv`,
+        ),
+      }
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.declarations.periods() }),
+  })
+}
+
+export function useMarkPeriodFiled() {
+  return useApiMutation<PeriodRequest>("POST", "/api/documents/declarations/periods/filed", {
+    invalidateKeys: [queryKeys.declarations.periods()],
+  })
 }

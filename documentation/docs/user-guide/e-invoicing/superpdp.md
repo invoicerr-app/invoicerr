@@ -150,7 +150,10 @@ shows the declaration as blocked, with the question to answer.
 **What is declared.** Sending an invoice to a private client in France declares its data.
 Recording a payment on a service invoice whose VAT is due on collection declares the payment amount,
 split by VAT rate. An invoice to a French business client is not declared here: the PDP transmits it
-as part of e-invoicing. A goods-only invoice, a company that opted for VAT on debits, and a company
+as part of e-invoicing. Recording a payment on such an invoice, when it is a service invoice with VAT
+due on collection, sends the « encaissée » status (fr:212) for that invoice to SuperPDP, with the
+amount received per VAT rate. If the invoice was not sent through SuperPDP, the declaration shows as
+blocked: the platform has no invoice to attach the status to. A goods-only invoice, a company that opted for VAT on debits, and a company
 under the franchise en base do not produce a payment declaration.
 
 **What the Declarations screen shows.** Each attempt appears in **Declarations**, with the platform's

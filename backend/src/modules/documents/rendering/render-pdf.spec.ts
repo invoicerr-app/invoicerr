@@ -462,3 +462,73 @@ describe('Chromium sandbox (CHROMIUM_SANDBOX)', () => {
     expect(resolveChromiumSandboxMode({})).toBe('auto');
   });
 });
+
+describe('process signals and shutdown', () => {
+  it("launches Chromium without Playwright's own signal handlers, which would swallow the SIGTERM Nest re-sends to exit", async () => {
+    const { renderPdf, chromium } = await load();
+
+    await renderPdf('<html></html>');
+
+    expect(chromium.launch).toHaveBeenCalledWith(
+      expect.objectContaining({ handleSIGTERM: false, handleSIGINT: false, handleSIGHUP: false }),
+    );
+  });
+
+  it('keeps the signal handlers off on the --no-sandbox fallback launch too', async () => {
+    vi.spyOn(process, 'getuid').mockReturnValue(10001);
+    const { renderPdf, chromium } = await load();
+    chromium.launch.mockRejectedValueOnce(new Error('No usable sandbox!'));
+
+    await renderPdf('<html></html>');
+
+    expect(chromium.launch).toHaveBeenCalledTimes(2);
+    for (const [options] of chromium.launch.mock.calls) {
+      expect(options).toEqual(
+        expect.objectContaining({ handleSIGTERM: false, handleSIGINT: false, handleSIGHUP: false }),
+      );
+    }
+  });
+
+  it('closePdfRenderer closes the shared browser, and the next render launches a new one', async () => {
+    const { renderPdf, chromium, mock } = await load();
+    const { closePdfRenderer } = await import('./render-pdf.js');
+
+    await renderPdf('<html></html>');
+    await closePdfRenderer();
+
+    expect(mock.browsers[0].close).toHaveBeenCalledTimes(1);
+
+    await renderPdf('<html></html>');
+    expect(chromium.launch).toHaveBeenCalledTimes(2);
+  });
+
+  it('closePdfRenderer waits for a launch in flight and closes that browser', async () => {
+    const { chromium, mock } = await load();
+    const { closePdfRenderer, warmUpPdfRenderer } = await import('./render-pdf.js');
+
+    const warmUp = warmUpPdfRenderer();
+    await closePdfRenderer();
+    await warmUp;
+
+    expect(chromium.launch).toHaveBeenCalledTimes(1);
+    expect(mock.browsers[0].close).toHaveBeenCalledTimes(1);
+  });
+
+  it('closePdfRenderer is a no-op when no browser was ever launched', async () => {
+    const { chromium } = await load();
+    const { closePdfRenderer } = await import('./render-pdf.js');
+
+    await expect(closePdfRenderer()).resolves.toBeUndefined();
+    expect(chromium.launch).not.toHaveBeenCalled();
+  });
+
+  it('closePdfRenderer never rejects when the browser fails to close', async () => {
+    const { renderPdf, mock } = await load();
+    const { closePdfRenderer } = await import('./render-pdf.js');
+
+    await renderPdf('<html></html>');
+    mock.browsers[0].close.mockRejectedValueOnce(new Error('already gone'));
+
+    await expect(closePdfRenderer()).resolves.toBeUndefined();
+  });
+});

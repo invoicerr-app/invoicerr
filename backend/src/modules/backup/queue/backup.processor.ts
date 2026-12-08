@@ -7,19 +7,8 @@ import { BackupSweepJobResult, toBackupSweepJobResult } from './backup-job-resul
 import { Q_BACKUP } from './backup-queue.constants';
 
 /**
- * The backup queue's ONE processor, ONE job name — mirrors
- * `documents/queue/processors/document-action.processor.ts`'s own "no try/catch here" discipline: a
- * thrown error must propagate so BullMQ records this attempt as failed. In practice
- * `BackupRunner.runSweep()` itself never throws for anything short of "could not even enumerate the
- * sources" (see that file's own header) — a single file failing is recorded in the run's own
- * `errors` and never rethrown here, so this handler completing normally is the overwhelmingly common
- * case even on a run with real per-file failures.
- *
- * What this handler RETURNS is deliberately not the runner's own result object: BullMQ serialises a
- * return value with `JSON.stringify`, which throws on the `bigint` that result carries, so returning
- * it verbatim failed every sweep job AFTER the sweep itself had succeeded. See
- * `backup-job-result.ts`'s own header for that failure mode in full, and for why the conversion
- * belongs at this boundary rather than inside the runner.
+ * No try/catch: a thrown error must reach BullMQ as a failed attempt. Per-file failures are already
+ * recorded in the run and never thrown. The result is converted because it carries a `bigint`.
  */
 @Processor(Q_BACKUP)
 export class BackupProcessor extends WorkerHost {
