@@ -31,7 +31,7 @@ export class NewZealandNzbnProvider implements CompanyRegistryProvider {
   async lookup(query: CompanyLookupQuery): Promise<CompanyLookupCompany | null> {
     const nzbn = digits(query.value);
     const { NZBN_API_KEY } = readCredentials(this.credentialEnvVars);
-    const data = await fetchJson<any>(`${NZBN_URL}/${nzbn}`, {
+    const data = await fetchJson<any>(`${NZBN_URL}/${encodeURIComponent(nzbn)}`, {
       timeoutMs: this.timeoutMs,
       headers: { 'Ocp-Apim-Subscription-Key': NZBN_API_KEY },
     });

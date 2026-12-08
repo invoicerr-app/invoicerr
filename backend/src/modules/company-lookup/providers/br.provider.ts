@@ -50,7 +50,7 @@ export class BrazilCnpjProvider implements CompanyRegistryProvider {
 
   async lookup(query: CompanyLookupQuery): Promise<CompanyLookupCompany | null> {
     const cnpj = digits(query.value);
-    const data = await fetchJson<any>(`${BRASILAPI_CNPJ}/${cnpj}`, {
+    const data = await fetchJson<any>(`${BRASILAPI_CNPJ}/${encodeURIComponent(cnpj)}`, {
       timeoutMs: this.timeoutMs,
       notFoundStatuses: [404],
     });

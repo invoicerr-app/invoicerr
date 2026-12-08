@@ -40,7 +40,9 @@ export class CzechAresProvider implements CompanyRegistryProvider {
 
   async lookup(query: CompanyLookupQuery): Promise<CompanyLookupCompany | null> {
     const ico = digits(stripVatPrefix(query.value, query.countryCode)).padStart(8, '0');
-    const data = await fetchJson<any>(`${ARES_URL}/${ico}`, { timeoutMs: this.timeoutMs });
+    const data = await fetchJson<any>(`${ARES_URL}/${encodeURIComponent(ico)}`, {
+      timeoutMs: this.timeoutMs,
+    });
     if (!data?.ico) return null;
 
     const sidlo = data.sidlo ?? {};
