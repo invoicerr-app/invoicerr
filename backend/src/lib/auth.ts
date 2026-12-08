@@ -235,10 +235,10 @@ const userHookFunction = async (user, context) => {
   // lets a federated user be inserted at all; supplied values are never overwritten, so
   // email/password sign-up keeps exactly the names it posted. See `sso-policy.ts#deriveUserNames`.
   const names = deriveUserNames(data);
-  data['firstname'] = names.firstname;
-  data['lastname'] = names.lastname;
+  data.firstname = names.firstname;
+  data.lastname = names.lastname;
   if (names.name) {
-    data['name'] = names.name;
+    data.name = names.name;
   }
 
   // Best-effort account language, posted by `signUp.email` as a plain additional field (see the
@@ -246,7 +246,7 @@ const userHookFunction = async (user, context) => {
   // which is fine: `normalizeSignupLocale(undefined)` is `null`, the same "no preference yet" state a
   // federated account already starts in. See `signup-locale.ts`'s own header for why an unsupported
   // browser language is dropped here rather than rejected the way the preferences endpoint rejects one.
-  data['locale'] = normalizeSignupLocale(data['locale']);
+  data.locale = normalizeSignupLocale(data.locale);
 
   // What an IdP CLAIMS about an address it does not own is not proof that address was proven. Written
   // here, on the before-create hook, because it is the last point this process controls before
@@ -254,7 +254,7 @@ const userHookFunction = async (user, context) => {
   // `sso-policy.ts#signupMayAssertVerifiedEmail` for the full account of which provider may assert it
   // and why the column is worth defending).
   if (!signupMayAssertVerifiedEmail(context)) {
-    data['emailVerified'] = false;
+    data.emailVerified = false;
   }
 
   // A user arriving through their own company's IdP has no invitation and must not be asked for one:
@@ -453,7 +453,7 @@ export const auth = betterAuth({
       // below) — is not part of better-auth's own typed `User` shape, so it is read the same way
       // `userHookFunction` above reads it: bracket notation on the loosely-typed hook object, never a
       // cast to a concrete interface that does not actually declare this field.
-      const language = (user as Record<string, unknown>)['locale'] as string | null | undefined;
+      const language = (user as Record<string, unknown>).locale as string | null | undefined;
       await sendChangeEmailMail(mailService, { newEmail: user.email, url, appUrl: appOrigin(), language });
     },
   },

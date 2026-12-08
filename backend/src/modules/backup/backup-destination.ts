@@ -1,21 +1,7 @@
 /**
- * The ONE place this module writes to the destination bucket (`BACKUP_S3_*`) — a cheap HEAD-based
- * size check `backup-runner.ts` builds its incremental diff on, then an upload when one is actually
- * needed. Mirrors `documents/archive/s3-storage.ts`'s own HEAD/PUT shape, but this module never needs
- * READ/DELETE against its OWN destination: a backup is written once and left alone — restoring from
- * it is an operator's own download + `backup-crypto-cli.ts decrypt` (see
- * `documentation/docs/user-guide/backups.md`'s "Restoring" section), not a feature this application
- * exposes over its own API.
- *
- * `upload()` never sends the plaintext: every artifact is piped through
- * `createBackupEncryptStream()` (`backup-crypto.ts`) first, and through `@aws-sdk/lib-storage`'s
- * `Upload` rather than a single `PutObjectCommand` — the multipart uploader that already ships with
- * this SDK family, chosen over hand-rolling `CreateMultipartUpload`/`UploadPart`/`CompleteMultipartUpload`
- * ourselves: it accepts a `Readable` of UNKNOWN total length (a `PutObjectCommand` body stream needs a
- * `ContentLength` known up front, which an encrypted stream piped straight from disk/S3 does not have
- * without buffering it first to measure it) and buffers only `partSize × queueSize` at a time (5 MiB ×
- * 4 by default = ~20 MiB), never the whole artifact — the entire reason this module stopped reading
- * each source file into one in-memory `Buffer` before uploading it.
+ * Writes to the backup bucket (`BACKUP_S3_*`): a HEAD size check, then an encrypted upload.
+ * `Upload` (multipart) is used instead of `PutObjectCommand` because the encrypted stream has no
+ * known length, and it buffers only `partSize x queueSize` bytes, never the whole artifact.
  */
 import type { Readable } from 'node:stream';
 
@@ -32,9 +18,7 @@ import { buildS3ClientFromEnv } from './s3-client';
 function requireBucket(): string {
   const bucket = backupS3Bucket();
   if (!bucket) {
-    // Unreachable in production — `app.module.ts`/`worker.module.ts` only ever wire this module into
-    // the graph when `isBackupEnabled()` is true (see `backup.constants.ts`'s own header). A loud,
-    // named failure here rather than a silent no-op if that boot-time gate is ever bypassed.
+    // Unreachable while the module is only wired when `isBackupEnabled()` is true.
     throw new Error('BACKUP_S3_BUCKET is not set — the backup module should never run without it.');
   }
   return bucket;
@@ -42,11 +26,6 @@ function requireBucket(): string {
 
 @Injectable()
 export class BackupDestination {
-  // Built lazily, once, and reused across every call this run — `backup-runner.ts` calls
-  // `existingSize`/`upload` once per source FILE, and constructing a fresh `S3Client` per file (as
-  // opposed to per PROCESS) would be pure overhead for zero benefit: config is read fresh only at
-  // this lazy-construction point, matching the "no caching across processes, but no re-reading
-  // mid-run either" balance the rest of this module already strikes for source enumeration.
   private client: S3Client | undefined;
 
   private getClient(): S3Client {
@@ -59,10 +38,8 @@ export class BackupDestination {
     return prefix ? `${prefix}/${key}` : key;
   }
 
-  /** `null` when nothing exists yet at this key — the "missing" half of the incremental diff in
-   *  `backup-runner.ts`. A REAL error (wrong credentials, unreachable endpoint, …) propagates —
-   *  never silently treated as "missing", which would turn a misconfigured destination into an
-   *  instance that re-uploads its entire archive on every single tick without ever saying why. */
+  /** `null` when the key does not exist. Any other error propagates: treating it as missing would
+   *  silently re-upload everything on every run. */
   async existingSize(key: string): Promise<number | null> {
     try {
       const result = await this.getClient().send(
@@ -75,19 +52,10 @@ export class BackupDestination {
     }
   }
 
-  /**
-   * Encrypts `source` (see `backup-crypto.ts`'s own header for why `BACKUP_ENCRYPTION_KEY`, a key
-   * separate from `CREDENTIALS_ENCRYPTION_KEY`, and why a missing/invalid key throws HERE — before a
-   * single byte reaches the network — rather than uploading in the clear) and streams the result to
-   * the destination as a multipart upload. Never reads `source` or the ciphertext fully into memory:
-   * `createBackupEncryptStream()` only ever holds the one chunk it was just handed, and `Upload` only
-   * ever holds `partSize × queueSize` bytes (see this file's own header).
-   */
+  /** Encrypts `source` and streams it to the destination; a missing key throws before any upload. */
   async upload(key: string, source: Readable): Promise<void> {
     const encrypted = createBackupEncryptStream();
-    // `Readable#pipe` does NOT forward a source error to its destination — without this, a read
-    // error partway through the source file (disk I/O failure, a dropped S3 GetObject) would leave
-    // `Upload` waiting on a body stream that silently stalls instead of ever rejecting.
+    // `pipe` does not forward source errors; without this a failed read stalls `Upload` forever.
     source.on('error', (err) => encrypted.destroy(err));
 
     const upload = new Upload({

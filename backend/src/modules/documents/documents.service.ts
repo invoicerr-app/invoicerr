@@ -56,6 +56,13 @@ import { ActionExtensionRegistry } from './actions/action-extensions';
 import { DocumentAuthorityEventResult, listAuthorityEvents } from './conformity/authority-events.persistence';
 import { listDeclarations, ListDeclarationsResult } from './reporting/list-declarations';
 import {
+  PeriodDeclarationRecord,
+  PeriodExportRequest,
+  PeriodExportResult,
+  PeriodListEntry,
+} from './reporting/period/period-declarations';
+import { exportPeriod, listPeriods, markPeriodAsFiled } from './reporting/period/period-declarations.service';
+import {
   ActionRegistry,
   ActionResult,
   ActionTransmissionPreview,
@@ -79,6 +86,11 @@ import {
 import { CompanyLawSettings, companyLawSettings } from './company-law/company-law';
 import { PartyType } from './country-identifiers/schema';
 import { resolveB2gRoutingRule, resolveClientB2gRouting } from './b2g-routing/b2g-routing';
+import {
+  SELLER_COUNTRY_DISABLED_CODE,
+  sellerCountryActionRefusal,
+  sellerCountryDisabledForbidden,
+} from '@/modules/country-readiness/seller-country-availability';
 import { defaultCountryPolicyCatalog } from './country-policy/registry';
 import {
   CorrectionRoutesDecision,
@@ -767,6 +779,8 @@ export class DocumentsService implements OnModuleInit {
   ): Promise<CountryPolicyDecision> {
     if (isInvoiceCancel(typeId, actionId)) {
       const countryCode = await resolveCompanyCountryCode(companyId);
+      const sellerRefusal = sellerCountryActionRefusal(countryCode, actionId);
+      if (sellerRefusal) return { allowed: false, reason: sellerRefusal, code: SELLER_COUNTRY_DISABLED_CODE };
       return resolveCancelPolicyForCountry(countryCode);
     }
     const decision = await evaluateCountryPolicy(companyId, typeId, actionId);
@@ -1382,7 +1396,9 @@ export class DocumentsService implements OnModuleInit {
     if (!isAdmittedReplay) {
       policyDecision = await this.resolveActionPolicy(companyId, typeId, actionId);
       if (!policyDecision.allowed) {
-        throw new ForbiddenException(policyDecision.reason);
+        throw policyDecision.code === SELLER_COUNTRY_DISABLED_CODE
+          ? sellerCountryDisabledForbidden(policyDecision.reason ?? '')
+          : new ForbiddenException(policyDecision.reason);
       }
     }
 
@@ -2415,5 +2431,23 @@ export class DocumentsService implements OnModuleInit {
    */
   async listDeclarations(companyId: string, page: number, status?: string): Promise<ListDeclarationsResult> {
     return listDeclarations(companyId, page, status);
+  }
+
+  async listPeriodDeclarations(companyId: string): Promise<PeriodListEntry[]> {
+    return listPeriods(companyId);
+  }
+
+  async exportPeriodDeclaration(
+    companyId: string,
+    request: PeriodExportRequest,
+  ): Promise<PeriodExportResult> {
+    return exportPeriod(companyId, request);
+  }
+
+  async markPeriodDeclarationFiled(
+    companyId: string,
+    request: Pick<PeriodExportRequest, 'obligationId' | 'periodKey'>,
+  ): Promise<PeriodDeclarationRecord> {
+    return markPeriodAsFiled(companyId, request);
   }
 }

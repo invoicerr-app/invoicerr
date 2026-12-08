@@ -123,62 +123,87 @@ export function ptAtInvoiceTypeFor(typeId: string): string {
   return isAtcudTypeId(typeId) ? SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID[typeId] : 'FT';
 }
 
-/** The `codeLists` table (`countries/data/pt.json`) field 1.6.14.7.3 is read from. */
+/** The `codeLists` tables (`countries/data/pt.json`) fields 1.6.14.7.3 and 1.6.14.8 are read from. */
 const PT_AT_TAX_CODE_LIST = 'ptAtTaxCode';
+const PT_AT_TAX_EXEMPTION_CODE_LIST = 'ptAtTaxExemptionCode';
+
+function codeListsOf(countryCode: string) {
+  const codeLists = defaultComposedCountryCatalog.get(countryCode)?.codeLists;
+  if (!codeLists) {
+    throw new UnmappedCodeError(
+      `No code lists are declared for ${countryCode}, so the e-Fatura tax codes cannot be looked up.`,
+    );
+  }
+  return codeLists;
+}
 
 /**
- * The rate class one VAT-rate group is looked up under. A stored document line carries its rate and
- * no VAT category: the category of an ordinary domestic line is derived from its rate when an export
- * is built (`formats/semantic/build-semantic-invoice.ts#vatCategoryFor`), and the tax engine's own
- * category sidecar never reaches the stored data (`formats/shared-build.ts#extractLines`). So the
- * lookup is keyed on what the line really holds. A `null` rate (compute-totals.ts could not resolve
- * one, see `DeclaredInvoiceLine`'s own header) is its own class, never folded into "zero": nothing
- * says such a line is exempt.
+ * The category the seller country's own `vatRates` catalogue gives the rate one VAT-rate group is
+ * declared at (STANDARD, REDUCED, SUPER_REDUCED, ZERO, EXEMPT), or `undefined` when the rate is
+ * unresolved or the catalogue does not list it. The TaxCode is chosen from that category, never from
+ * the number: the catalogue is where a rate is named "normal", "intermédia" or "reduzida", and a rate
+ * it does not list (a regional rate, say) must not borrow the code of whichever rate it resembles.
  */
-export function ptAtRateClassOf(vatRatePercent: number | null): 'positive' | 'zero' | 'unresolved' {
-  if (vatRatePercent === null) return 'unresolved';
-  return vatRatePercent === 0 ? 'zero' : 'positive';
+export function ptAtRateCategoryOf(vatRatePercent: number | null, countryCode: string): string | undefined {
+  if (vatRatePercent === null) return undefined;
+  const rates = defaultComposedCountryCatalog.get(countryCode)?.vatRates?.rates ?? [];
+  return rates.find((fact) => fact.rate === vatRatePercent)?.category;
 }
 
 /**
  * Field 1.6.14.7.3 (TaxCode) for one VAT-rate group (see `buildPtAtLineSummaries` below for why lines
  * are grouped by rate). The codes are country data, read through the one code-list lookup
- * (`code-lists/lookup.ts`): first matching entry wins, and an unmatched rate class or a country
- * declaring no such table throws `UnmappedCodeError` (journaled `report:failed`), never a default
- * code. The table still holds the three codes this bridge has always sent; the reduced ("RED") and
- * intermediate ("INT") classes are owed to issue #764, as the table's own provenance says.
+ * (`code-lists/lookup.ts`), keyed on the rate's catalogue category: first matching entry wins, and an
+ * unresolved rate, a rate the catalogue does not list, or a country declaring no such table throws
+ * `UnmappedCodeError` (journaled `report:failed`), never a default code.
  */
 export function ptAtTaxCodeFor(vatRatePercent: number | null, countryCode: string): string {
-  const codeLists = defaultComposedCountryCatalog.get(countryCode)?.codeLists;
-  if (!codeLists) {
-    throw new UnmappedCodeError(
-      `No code lists are declared for ${countryCode}, so the e-Fatura TaxCode cannot be looked up.`,
-    );
-  }
-  return lookupIn(codeLists, PT_AT_TAX_CODE_LIST, { rate: ptAtRateClassOf(vatRatePercent) }).code;
+  return lookupIn(codeListsOf(countryCode), PT_AT_TAX_CODE_LIST, {
+    rateCategory: ptAtRateCategoryOf(vatRatePercent, countryCode),
+  }).code;
+}
+
+/**
+ * Field 1.6.14.8 (TaxExemptionCode) for a line declared at 0%, which the manual makes mandatory
+ * there. Looked up on the category and reason the tax engine resolved for the line
+ * (`DeclaredInvoiceLine.vatCategory`/`exemptionReason`, read back from the issued record by
+ * `formats/shared-build.ts#extractLines`). An ordinary domestic line carries no engine category: the
+ * seller's own catalogue category for that rate stands in, since the catalogue option the user picked
+ * is what says which exemption applies. Nothing matching throws `UnmappedCodeError`, never a guessed
+ * code. Returns `undefined` for a taxed line, which carries no exemption code.
+ */
+export function ptAtTaxExemptionCodeFor(line: DeclaredInvoiceLine, countryCode: string): string | undefined {
+  if (line.vatRatePercent !== 0) return undefined;
+  return lookupIn(codeListsOf(countryCode), PT_AT_TAX_EXEMPTION_CODE_LIST, {
+    category: line.vatCategory ?? ptAtRateCategoryOf(0, countryCode),
+    reason: line.exemptionReason,
+  }).code;
 }
 
 interface PtAtLineSummaryGroup {
   vatRatePercent: number | null;
+  taxExemptionCode: string | undefined;
   netAmount: number;
 }
 
 /**
  * Field 1.6.14 (LineSummary) is explicit that it is a SUMMARY, not a per-line echo: "Deve existir uma,
- * e uma só linha, por cada taxa (TaxType, TaxCountryRegion, TaxCode)..." — this groups
- * `DeclaredInvoice.lines` by `vatRatePercent` and sums each group's own `netAmount`, rather than
- * emitting one `LineSummary` per invoice line the way a naive line-for-line mapping would (which AT's
- * own manual explicitly says is the wrong shape).
+ * e uma só linha, por cada taxa (TaxType, TaxCountryRegion, TaxCode), por cada motivo de isenção ou
+ * não liquidação (TaxExemptionCode)..." - this groups `DeclaredInvoice.lines` by `vatRatePercent` and
+ * exemption code and sums each group's own `netAmount`, rather than emitting one `LineSummary` per
+ * invoice line the way a naive line-for-line mapping would (which AT's own manual explicitly says is
+ * the wrong shape).
  */
-function groupPtAtLinesByVatRate(lines: DeclaredInvoiceLine[]): PtAtLineSummaryGroup[] {
+function groupPtAtLines(lines: DeclaredInvoiceLine[], countryCode: string): PtAtLineSummaryGroup[] {
   const groups = new Map<string, PtAtLineSummaryGroup>();
   for (const line of lines) {
-    const key = line.vatRatePercent === null ? 'null' : String(line.vatRatePercent);
+    const taxExemptionCode = ptAtTaxExemptionCodeFor(line, countryCode);
+    const key = `${line.vatRatePercent === null ? 'null' : line.vatRatePercent}|${taxExemptionCode ?? ''}`;
     const existing = groups.get(key);
     if (existing) {
       existing.netAmount += line.netAmount;
     } else {
-      groups.set(key, { vatRatePercent: line.vatRatePercent, netAmount: line.netAmount });
+      groups.set(key, { vatRatePercent: line.vatRatePercent, taxExemptionCode, netAmount: line.netAmount });
     }
   }
   return Array.from(groups.values());
@@ -235,8 +260,8 @@ function ptAtCorrectedInvoiceReferenceFor(invoice: DeclaredInvoice): string {
 }
 
 /**
- * Builds the `doc:LineSummary` array: one entry per distinct VAT rate present on the document (see
- * `groupPtAtLinesByVatRate` above). `TaxPointDate` (field 1.6.14.2, "data de envio da mercadoria ou
+ * Builds the `doc:LineSummary` array: one entry per distinct VAT rate and exemption code present on
+ * the document (see `groupPtAtLines` above). `TaxPointDate` (field 1.6.14.2, "data de envio da mercadoria ou
  * da prestação do serviço") falls back to the document's own `issueDate`: `DeclaredInvoice` carries
  * no separate dispatch/delivery date, so no finer timestamp is available to fill this field with.
  *
@@ -246,13 +271,14 @@ function ptAtCorrectedInvoiceReferenceFor(invoice: DeclaredInvoice): string {
  * to debit ("D"), and carries `Reference` (field 1.6.14.3, « Referência à fatura [...] através de
  * identificação única da mesma [...] Deve ser utilizada a estrutura de numeração do campo de origem »),
  * the corrected invoice's own number. The keys are emitted in the manual's field order (1.6.14.2,
- * 1.6.14.3, 1.6.14.4, then the amount and the tax), since the XML is written in insertion order.
+ * 1.6.14.3, 1.6.14.4, then the amount, the tax and the exemption code), since the XML is written in
+ * insertion order.
  */
 export function buildPtAtLineSummaries(invoice: DeclaredInvoice): Record<string, unknown>[] {
   const isCreditNote = invoice.typeId === 'credit-note';
   const reference = isCreditNote ? ptAtCorrectedInvoiceReferenceFor(invoice) : undefined;
   const taxCountryRegion = invoice.seller.countryCode ?? 'PT';
-  return groupPtAtLinesByVatRate(invoice.lines).map((group) => ({
+  return groupPtAtLines(invoice.lines, taxCountryRegion).map((group) => ({
     'doc:TaxPointDate': invoice.issueDate,
     ...(reference ? { 'doc:Reference': reference } : {}),
     'doc:DebitCreditIndicator': isCreditNote ? 'D' : 'C',
@@ -263,6 +289,7 @@ export function buildPtAtLineSummaries(invoice: DeclaredInvoice): Record<string,
       'doc:TaxCode': ptAtTaxCodeFor(group.vatRatePercent, taxCountryRegion),
       'doc:TaxPercentage': (group.vatRatePercent ?? 0).toFixed(2),
     },
+    ...(group.taxExemptionCode ? { 'doc:TaxExemptionCode': group.taxExemptionCode } : {}),
   }));
 }
 

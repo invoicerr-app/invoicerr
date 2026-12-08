@@ -162,5 +162,12 @@ export default defineConfig({
     // Colocated `*.spec.ts(x)` next to the code they cover — the same convention as the backend.
     // Cypress owns `e2e/`, which is a separate npm project and never seen by this glob.
     include: ["src/**/*.spec.{ts,tsx}", "*.spec.ts"],
+    // Only with `--coverage`. CI uploads the lcov report for SonarCloud.
+    coverage: {
+      provider: "v8",
+      reporter: ["text-summary", "lcov"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.spec.{ts,tsx}", "src/test/**"],
+    },
   },
 })

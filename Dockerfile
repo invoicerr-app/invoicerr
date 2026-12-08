@@ -102,16 +102,26 @@ RUN chmod +x /usr/share/nginx/entrypoint.sh
 RUN groupadd --system --gid 10001 invoicerr \
  && useradd --system --uid 10001 --gid 10001 --create-home --home-dir /home/invoicerr \
       --shell /usr/sbin/nologin invoicerr \
- && sed -i -e '/^user /d' -e 's|^pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
+ && sed -i -e '/^user /d' -e 's|^pid .*|pid /tmp/nginx.pid;|' \
+      -e '/^worker_processes/a worker_shutdown_timeout 20s;' /etc/nginx/nginx.conf \
  && mkdir -p /data /var/cache/nginx /var/log/nginx \
       /usr/share/nginx/backend/src/.documents-archive /usr/share/nginx/backend/src/.documents-inbound \
  && touch /usr/share/nginx/html/config.json \
  && chown -R 10001:10001 /data /var/cache/nginx /var/log/nginx /etc/nginx/conf.d \
       /usr/share/nginx/html/config.json \
       /usr/share/nginx/backend/src/.documents-archive /usr/share/nginx/backend/src/.documents-inbound \
- && grep -q '^pid /tmp/nginx.pid;' /etc/nginx/nginx.conf
+ && grep -q '^pid /tmp/nginx.pid;' /etc/nginx/nginx.conf \
+ && grep -q '^worker_shutdown_timeout 20s;' /etc/nginx/nginx.conf
 
 USER 10001:10001
+
+# Graceful stop (entrypoint.sh's graceful_stop). The base image inherits nginx's SIGQUIT, which Node
+# does not handle (the backend died mid-request), and dumb-init's default sends the signal to every
+# process at once. SIGTERM to the entrypoint shell alone lets it drain nginx before the backend.
+# worker_shutdown_timeout above bounds how long nginx waits for open connections (SSE streams never
+# end on their own); keep the orchestrator's grace period above it.
+STOPSIGNAL SIGTERM
+ENTRYPOINT ["/usr/bin/dumb-init", "--single-child", "--"]
 
 EXPOSE 80
 

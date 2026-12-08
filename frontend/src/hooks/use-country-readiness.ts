@@ -1,3 +1,4 @@
+import { useApiQuery } from "./use-api-query"
 import { useCountryScopedQuery } from "./use-country-scoped-query"
 
 // Mirrors backend/src/modules/country-readiness/country-readiness.service.ts's
@@ -22,4 +23,16 @@ export function useCountryReadiness(countryCode: string | undefined | null) {
     countryCode,
     (country) => `/api/country-readiness/${country}`,
   )
+}
+
+const NO_DISABLED_COUNTRIES: string[] = []
+
+/** Countries this instance refuses as a company's own country. Clients there stay possible. */
+export function useDisabledSellerCountries(): string[] {
+  const { data } = useApiQuery<{ disabledCountryCodes: string[] }>(
+    ["country-readiness", "seller-countries"],
+    "/api/country-readiness/seller-countries",
+    { staleTime: Number.POSITIVE_INFINITY },
+  )
+  return data?.disabledCountryCodes ?? NO_DISABLED_COUNTRIES
 }

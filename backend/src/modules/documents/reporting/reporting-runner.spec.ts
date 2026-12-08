@@ -852,3 +852,100 @@ describe('ReportingRunner.runReport: French exempt operations', () => {
     );
   });
 });
+
+// CGI art. 290 A: the payment of a domestic B2B e-invoice is its lifecycle status on the platform
+// that carried it, never a B2C payment record.
+describe('ReportingRunner.runReport: French domestic B2B payment status', () => {
+  const FR_PAYMENT_JOB: ReportJobData = { ...JOB_DATA, providerId: 'fr-pa', paymentId: 'payment-1' };
+  const taxedLine = { ...FIXTURE_DOCUMENT.data.lines[0], vatRate: 20 };
+  const notDeposited = 'not delivered through the accredited platform';
+  const operation = (buyerType: 'COMPANY' | 'INDIVIDUAL') => ({
+    kind: 'payment' as const,
+    sellerCountryCode: 'FR',
+    buyerType,
+    buyerCountryCode: 'FR',
+    documentIssueDate: '2026-09-02',
+    companyProfile: { sizeCategory: 'LARGE', vatRegime: 'REAL_MONTHLY' },
+    vatOnCollection: true,
+    lineNatures: ['service' as const],
+    payment: { amountMinor: 12000, paidAt: '2026-09-10' },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedFindOwnedDocument.mockResolvedValue({
+      ...FIXTURE_DOCUMENT,
+      transportRef: '4242',
+      channelProviderId: 'pdp',
+      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine] },
+    });
+    mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(FIXTURE_COMPANY);
+    mockedPrisma.client.findFirstOrThrow.mockResolvedValue(FIXTURE_CLIENT);
+    mockedPrisma.documentPayment.findFirst.mockResolvedValue({
+      id: 'payment-1',
+      documentAmountMinor: 12000,
+      paidAt: new Date('2026-09-10T00:00:00Z'),
+      currency: 'EUR',
+    });
+    mockedCreateAuthorityEvents.mockResolvedValue(1);
+    mockedJournalSynthetic.mockResolvedValue(1);
+  });
+
+  it('hands the provider the status and the deposit of a domestic business invoice', async () => {
+    mockedLoadOperation.mockResolvedValue(operation('COMPANY'));
+    const declarePayment = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
+
+    expect(await runner.runReport(FR_PAYMENT_JOB)).toEqual({ journaled: 1 });
+    const declared = declarePayment.mock.calls[0][1];
+    expect(declared.lifecycleStatus).toBe('fr:212');
+    expect(declared.deposit).toEqual({ transportId: 'pdp', reference: '4242' });
+    expect(mockedCreateAuthorityEvents).toHaveBeenCalledWith(
+      'company-1',
+      'doc-1',
+      'fr-pa',
+      [SUCCESS_RESULT],
+      'payment-1',
+    );
+  });
+
+  it('keeps a private buyer on the B2C payment record, with no status', async () => {
+    mockedLoadOperation.mockResolvedValue(operation('INDIVIDUAL'));
+    const declarePayment = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
+
+    await runner.runReport(FR_PAYMENT_JOB);
+    expect(declarePayment.mock.calls[0][1].lifecycleStatus).toBeUndefined();
+  });
+
+  it('journals report:blocked with the reason when the platform holds no deposit', async () => {
+    mockedLoadOperation.mockResolvedValue(operation('COMPANY'));
+    const declarePayment = vi.fn().mockRejectedValue(new ChannelNotConnectedError('pdp', notDeposited));
+    const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
+
+    expect(await runner.runReport(FR_PAYMENT_JOB)).toEqual({ journaled: 1 });
+    expect(mockedJournalSynthetic).toHaveBeenCalledWith(
+      'company-1',
+      'doc-1',
+      'fr-pa',
+      REPORT_BLOCKED_STATUS_CODE,
+      expect.stringContaining(notDeposited),
+      undefined,
+      'payment-1',
+    );
+    expect(mockedCreateAuthorityEvents).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing for a seller under the franchise en base', async () => {
+    mockedLoadOperation.mockResolvedValue({
+      ...operation('COMPANY'),
+      companyProfile: { sizeCategory: 'LARGE', vatRegime: 'FRANCHISE' },
+      vatOnCollection: false,
+    });
+    const declarePayment = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
+
+    expect(await runner.runReport(FR_PAYMENT_JOB)).toEqual({ journaled: 0 });
+    expect(declarePayment).not.toHaveBeenCalled();
+  });
+});

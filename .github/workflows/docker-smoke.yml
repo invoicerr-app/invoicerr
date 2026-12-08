@@ -5,7 +5,8 @@ name: Docker smoke test (non-root)
 #   - every process in the container runs as uid 10001, none as root;
 #   - the API answers /api/health and nginx serves the frontend on port 80;
 #   - PDF rendering works with the default settings (CHROMIUM_SANDBOX=auto) and with the Chromium
-#     sandbox forced on, under the seccomp setting docs/ and the Helm chart document for it.
+#     sandbox forced on, under the seccomp setting docs/ and the Helm chart document for it;
+#   - a stop is graceful: SIGTERM, nginx drained before the backend, exit code 0 within the grace period.
 # It also renders the Helm chart and checks the api and worker pods keep their security contexts.
 on:
   pull_request:
@@ -40,7 +41,7 @@ jobs:
           helm lint deploy/helm/invoicerr
           helm template smoke deploy/helm/invoicerr --set image.tag=smoke > rendered.yaml
 
-      - name: Check the api and worker security contexts
+      - name: Check the api and worker security contexts and the api grace period
         run: |
           python3 - <<'PY'
           import yaml
@@ -56,6 +57,14 @@ jobs:
               assert csc.get("allowPrivilegeEscalation") is False, f"{name}: {csc}"
               assert "ALL" in csc.get("capabilities", {}).get("drop", []), f"{name}: {csc}"
               print(f"{name}: pod {psc}, container {csc}")
+          api = next(d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == "smoke-invoicerr-api")
+          pod = api["spec"]["template"]["spec"]
+          app = next(c for c in pod["containers"] if c["name"] == "invoicerr")
+          sleep = int(app["lifecycle"]["preStop"]["exec"]["command"][1])
+          grace = pod["terminationGracePeriodSeconds"]
+          # 20 s of nginx worker_shutdown_timeout (Dockerfile), then 10 s of BACKEND_STOP_TIMEOUT (entrypoint.sh).
+          assert grace > sleep + 30, f"api grace period {grace}s does not cover preStop {sleep}s + 30s of stop"
+          print(f"api: preStop sleep {sleep}s, terminationGracePeriodSeconds {grace}")
           PY
 
   image:
@@ -141,6 +150,20 @@ jobs:
             -w /usr/share/nginx/backend/src "$IMAGE" node - < .github/smoke/render-pdf.js 2>&1 \
             | grep -v '\[DEBUG\]' | tee sandbox.txt
           grep -q -- 'CHROMIUM_SANDBOX=on -> %PDF-' sandbox.txt
+
+      - name: Graceful stop (SIGTERM drains nginx, then the backend, exit 0)
+        run: |
+          test "$(docker inspect -f '{{.Config.StopSignal}}' "$IMAGE")" = "SIGTERM"
+          start=$(date +%s)
+          docker stop -t 40 app
+          elapsed=$(( $(date +%s) - start ))
+          code=$(docker inspect -f '{{.State.ExitCode}}' app)
+          echo "stopped in ${elapsed}s, exit code ${code}"
+          docker logs app > stop.log 2>&1
+          grep 'Stopping:' stop.log
+          grep -q 'Stopping: backend stopped' stop.log
+          test "$code" = "0"
+          test "$elapsed" -lt 40
 
       - name: Container logs
         if: always()

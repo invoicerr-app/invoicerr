@@ -4,7 +4,7 @@
  * this function -> a refused/allowed "send"); this file proves the DATE ARITHMETIC on its own, the
  * same split `country-policy.spec.ts` vs. `schema.spec.ts` already keeps for the sibling module.
  */
-import { ChannelPolicyCatalog } from './registry';
+import { ChannelPolicyCatalog, defaultChannelPolicyCatalog } from './registry';
 import { activeChannelMandateFor, activeChannelMandateForOperation, channelFactsForSeller } from './mandate';
 
 // `activeChannelMandateFor` reads the SHIPPED, singleton catalog by default — this first block
@@ -119,6 +119,50 @@ describe('activeChannelMandateFor — the real, shipped IT/SdI mandate (armed 20
       expect(activeChannelMandateFor('IT', '2026-09-13')?.equivalentProviderIds).toEqual(['sdi-pec']);
     },
   );
+});
+
+/**
+ * Italy's SdI mandate and health professionals, against the real, shipped catalog. A health
+ * professional must not send an invoice for health services to a private patient through the SdI,
+ * so the mandate cannot refuse that invoice for lack of an SdI channel. Every other operation it
+ * covered stays covered.
+ */
+describe('activeChannelMandateForOperation - IT/SdI and health professionals', () => {
+  const it2026 = { sellerCountryCode: 'IT', buyerCountryCode: 'IT', issueDate: '2026-12-06' };
+  const health = { profession: 'HEALTH' };
+  const person = 'INDIVIDUAL' as const;
+  const firm = 'COMPANY' as const;
+
+  it('a health professional invoicing a private patient is NOT bound by the SdI mandate', () => {
+    const mandate = activeChannelMandateForOperation({ ...it2026, buyerType: person, sellerProfile: health });
+    expect(mandate).toBeUndefined();
+  });
+
+  it('the same health professional invoicing a business is still bound', () => {
+    const mandate = activeChannelMandateForOperation({ ...it2026, buyerType: firm, sellerProfile: health });
+    expect(mandate?.providerId).toBe('sdi');
+  });
+
+  it('a health professional whose buyer type is unknown is still bound, fail-closed', () => {
+    const mandate = activeChannelMandateForOperation({ ...it2026, sellerProfile: health });
+    expect(mandate?.providerId).toBe('sdi');
+  });
+
+  it('any other seller invoicing a private client is still bound', () => {
+    const other = { profession: 'OTHER' };
+    const mandate = activeChannelMandateForOperation({ ...it2026, buyerType: person, sellerProfile: other });
+    expect(mandate?.providerId).toBe('sdi');
+  });
+
+  it('a seller that has not declared its profession is still bound when invoicing a private client', () => {
+    const mandate = activeChannelMandateForOperation({ ...it2026, buyerType: person, sellerProfile: {} });
+    expect(mandate?.providerId).toBe('sdi');
+  });
+
+  it('the settings screen still tells a health professional that the SdI channel is mandated', () => {
+    const mandate = activeChannelMandateFor('IT', '2026-12-06', defaultChannelPolicyCatalog, health);
+    expect(mandate?.providerId).toBe('sdi');
+  });
 });
 
 describe('activeChannelMandateFor — date arithmetic, on an injected fixture catalog', () => {

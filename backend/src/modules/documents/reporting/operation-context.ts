@@ -14,7 +14,7 @@ import { DeclarationOperation, isFranchiseSeller, LineNature } from './classify'
 
 /** `ItemType` is the articles module's own enum; read as strings here so this file never depends on
  *  the generated Prisma enum's spelling. */
-function natureOfArticle(type: string | undefined): LineNature | undefined {
+export function natureOfArticle(type: string | undefined): LineNature | undefined {
   if (type === 'SERVICE') return 'service';
   if (type === 'PRODUCT') return 'goods';
   return undefined;

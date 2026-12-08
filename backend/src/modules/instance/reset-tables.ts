@@ -62,6 +62,7 @@ export const INSTANCE_RESET_TABLES: readonly string[] = [
   'DocumentArchive',
   'PendingDocumentArchive',
   'DocumentAuthorityEvent',
+  'PeriodDeclaration',
   'DocumentDownloadToken',
   'Signature',
   'DangerOtp',

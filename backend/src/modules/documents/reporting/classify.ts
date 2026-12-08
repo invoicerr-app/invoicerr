@@ -209,8 +209,10 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
       if (!operation.payment) {
         return { status: 'out', reason: 'This fact covers payment data, not the invoice itself.' };
       }
-      if (operation.buyerType !== 'INDIVIDUAL') {
-        return { status: 'out', reason: 'This payment fact covers private buyers only.' };
+      // The buyer types a payment fact covers are its own `buyerType`, checked above; a fact that
+      // names none would declare every payment on a guess.
+      if (!entry.buyerType) {
+        return { status: 'out', reason: 'This payment fact names no buyer type it covers.' };
       }
       if (operation.lineNatures === undefined) {
         return {

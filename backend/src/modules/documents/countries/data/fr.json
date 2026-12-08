@@ -1195,7 +1195,86 @@
           }
         ],
         "timingNote": "One payment declaration per month under every réel regime (normal mensuel, normal trimestriel and simplifié), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
-        "notes": "Payment data is only due when VAT is exigible on collection: the classifier answers out when the company exercised the option for VAT on debits, and out for a goods-only invoice. Slice 1 declares domestic B2C service payments; the domestic B2B service payment slice art. 290 A also covers is deliberately left to its own ticket. A company under the franchise en base is not declared before legal counsel answers whether art. 290 A reaches it (open question on the issue), and its obligation starts 2027-09-01 anyway. The amount is split by VAT rate from the invoice's own lines, never recomputed."
+        "notes": "Payment data is only due when VAT is exigible on collection: the classifier answers out when the company exercised the option for VAT on debits, and out for a goods-only invoice. This fact declares domestic B2C service payments; the domestic B2B slice art. 290 A also covers is the next fact. A company under the franchise en base is not declared before legal counsel answers whether art. 290 A reaches it (open question on the issue), and its obligation starts 2027-09-01 anyway. The amount is split by VAT rate from the invoice's own lines, never recomputed."
+      },
+      {
+        "id": "fr-pa:invoice:payments-b2b-domestic",
+        "authority": {
+          "countryCode": "FR"
+        },
+        "kind": "data",
+        "trigger": "payment",
+        "scope": {
+          "documentTypes": ["invoice"],
+          "transactions": [
+            {
+              "transactions": "payments",
+              "buyerType": ["COMPANY"],
+              "buyerEstablishment": "domestic",
+              "vatOnCollection": true,
+              "excludesExemptOperations": true
+            }
+          ]
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "CGI art. 290 A, I: payment data of operations covered by art. 289 bis and art. 290 « pour lesquelles la taxe est exigible à l'encaissement », except reverse charge, are transmitted through the same accredited platform. Payment fields and frequency: CGI ann. II art. 242 nonies P, created by décret n° 2026-677 du 27 juillet 2026. Payment XML and deadlines: CGI ann. IV art. 41 septies P, arrêté du 27 juillet 2026. Read on 2026-10-24 from codes.droit.org (consolidated CGI and annexes, official PDFs) and from the DILA open-data JORF and LEGI archives. The start dates come from loi n° 2022-1157 art. 26 III B as applied by LOI n° 2026-103 art. 123 V B.",
+            "sourceCheckedAt": "2026-10-24"
+          }
+        },
+        "channels": [
+          {
+            "dischargedBy": "provider",
+            "id": "fr-pa",
+            "unit": "document",
+            "lifecycleStatus": "fr:212"
+          }
+        ],
+        "applicability": [
+          {
+            "from": "2026-09-01",
+            "when": {
+              "companyProfile": {
+                "sizeCategory": ["LARGE", "MID"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: payment data follows the same size-tiered calendar, 1 September 2026 for large and intermediate-sized companies and 1 September 2027 for SMEs and micro-enterprises.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2026-09-01",
+            "when": {
+              "companyProfile": {
+                "vatGroupMember": ["MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: a member of an assujetti unique is bound with the large-company tier on 1 September 2026.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2027-09-01",
+            "when": {
+              "companyProfile": {
+                "sizeCategory": ["SME", "MICRO"],
+                "vatGroupMember": ["NOT_MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: SMEs and micro-enterprises that are not members of an assujetti unique are bound from 1 September 2027.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          }
+        ],
+        "timingNote": "One payment declaration per month under every réel regime (normal mensuel, normal trimestriel and simplifié), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
+        "notes": "Domestic B2B service payments under art. 290 A. The invoice itself went through the accredited platform as an e-invoice (art. 289 bis), so its payment data is not a separate e-reporting record: it is the invoice's own lifecycle status « payment received », code fr:212, which the platform attaches to the deposited invoice and forwards to the administration. The code is the one the platform's published API accepts for that status (SuperPDP OpenAPI 1.42.0.beta, status_code_create, read 2026-12-06). An invoice that was not delivered through the connected platform has no deposited invoice to carry the status: the declaration is blocked with that reason, never sent through the B2C payment route. Payment data is only due when VAT is exigible on collection: the classifier answers out under the option for VAT on debits, and out for a goods-only invoice. A company under the franchise en base sends no status before legal counsel answers whether art. 290 A reaches it. Each status reports the amount received, split by VAT rate from the invoice's own lines, never recomputed."
       }
     ]
   },

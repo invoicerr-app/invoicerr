@@ -216,6 +216,9 @@ describe("Issue #515 - the settings screen shows the reset rule and its source",
 		// Quote is unconstrained: no source read governs it, so it stays "never" too.
 		cy.get('[data-cy="number-format-quote"]').within(() => {
 			cy.get('[data-cy="number-format-reset"]').should("contain.text", "Never restarts");
+			cy.get('[data-cy="number-format-reset-source"]')
+				.should("contain.text", "no rule in this country")
+				.and("not.contain.text", "source not yet confirmed");
 		});
 
 		cy.get('[data-cy="number-formats-section"]').scrollIntoView({ offset: { top: -16, left: 0 } });

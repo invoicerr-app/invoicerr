@@ -16,7 +16,9 @@
  *   - legal basis: where the duty comes from, with its own validity dates;
  *   - timing: a deadline after the trigger (a number of days, or a day of a later month), or the
  *     period the declaration covers; `periods.ts` turns a deadline into a due date;
- *   - channel: one way to discharge the obligation, and who discharges it.
+ *   - channel: one way to discharge the obligation, and who discharges it;
+ *   - aggregation: for a `summary` obligation with a per-period `export` channel, how the app builds
+ *     the file's rows (what to group by, which amount, in which currency, how to round, when due).
  *
  * Every rule here refuses at load with a named error and a message naming the file and the
  * obligation, the same discipline every sibling catalog holds. Nothing has a silent default.
@@ -72,6 +74,48 @@ export interface ObligationChannel {
    *  transport and a declaration provider that are the same legal entity, such as France's "pdp"
    *  transport and "fr-pa" provider. A display key only, never resolved at runtime. */
   platformId?: string;
+  /**
+   * The document lifecycle status that discharges a payment obligation, when the law carries payment
+   * data as a status of the e-invoice already deposited on the platform rather than as a separate
+   * record. Only on a `provider` channel of a `payment` obligation; the provider attaches it to the
+   * deposited document and refuses a document that was never deposited.
+   */
+  lifecycleStatus?: string;
+}
+
+const AGGREGATION_GROUP_KEYS = ['buyerVatId', 'buyerCountryCode', 'supplyKind'] as const;
+/** What a row of a period declaration is grouped by: the buyer's VAT number, the buyer's country, or the
+ *  nature of the supply (goods or services, read from each line's article). */
+export type AggregationGroupKey = (typeof AGGREGATION_GROUP_KEYS)[number];
+
+const AGGREGATION_AMOUNT_FIELDS = ['net', 'vat', 'gross'] as const;
+export type AggregationAmountField = (typeof AGGREGATION_AMOUNT_FIELDS)[number];
+
+const ROUNDING_TARGETS = ['minor', 'major'] as const;
+const ROUNDING_METHODS = ['half-up', 'half-even', 'down'] as const;
+export type AggregationRoundingTarget = (typeof ROUNDING_TARGETS)[number];
+export type AggregationRoundingMethod = (typeof ROUNDING_METHODS)[number];
+
+/**
+ * How a period declaration's rows are built from the issued documents of one period. Every figure
+ * is in the obligation's own currency (`currency`); a document in another currency is only counted
+ * when it carries a frozen conversion into it.
+ */
+export interface ObligationAggregation {
+  /** One row per distinct combination of these keys, in this order. Non-empty, no key twice. */
+  groupBy: AggregationGroupKey[];
+  /** The amount summed per row. A credit note counts negatively. */
+  amountField: AggregationAmountField;
+  /** ISO 4217 code the obligation is counted in. */
+  currency: string;
+  /**
+   * Applied once to each row's sum, never to a document. `to: "minor"` keeps the currency's smallest
+   * unit; `to: "major"` rounds to a whole unit. `half-up` and `half-even` round a tie away from zero
+   * and to the even unit; `down` truncates toward zero.
+   */
+  rounding: { to: AggregationRoundingTarget; method: AggregationRoundingMethod };
+  /** When the period's declaration is due: a day of a later month, counted from the period's last day. */
+  due: { monthsAfterPeriodEnd: number; dayOfMonth: number };
 }
 
 export interface ObligationAuthority {
@@ -134,7 +178,16 @@ export interface ReportingObligation {
   /** Free-form, human-read timing description. Never parsed. */
   timingNote?: string;
   channels: ObligationChannel[];
+  /** Only for a `summary` obligation with a per-period `export` channel. */
+  aggregation?: ObligationAggregation;
   notes?: string;
+}
+
+/** The export channels of an obligation that cover a whole period: the formats a period file can take. */
+export function periodExportChannels(obligation: ReportingObligation): ObligationChannel[] {
+  return obligation.channels.filter(
+    (channel) => channel.dischargedBy === 'export' && channel.unit === 'period',
+  );
 }
 
 export interface CountryReportingObligationFileV2 {
@@ -145,6 +198,10 @@ export interface CountryReportingObligationFileV2 {
 export class InvalidReportingObligationError extends Error {}
 
 const COUNTRY_CODE = /^[A-Z]{2}$/;
+const CURRENCY_CODE = /^[A-Z]{3}$/;
+
+// biome-ignore lint/suspicious/noExplicitAny: validators read JSON values the types forbid.
+type Loose = Record<string, any>;
 
 function fail(message: string): never {
   throw new InvalidReportingObligationError(message);
@@ -311,6 +368,17 @@ export function assertValidReportingObligation(obligation: ReportingObligation, 
     ) {
       fail(`${where}'s channel "${channel.id}" has an empty "platformId".`);
     }
+    if (channel.lifecycleStatus !== undefined) {
+      if (typeof channel.lifecycleStatus !== 'string' || !channel.lifecycleStatus.trim()) {
+        fail(`${where}'s channel "${channel.id}" has an empty "lifecycleStatus".`);
+      }
+      if (channel.dischargedBy !== 'provider' || obligation.trigger !== 'payment') {
+        fail(
+          `${where}'s channel "${channel.id}" declares a "lifecycleStatus", which only a provider channel ` +
+            'of a payment obligation can discharge.',
+        );
+      }
+    }
     const key = `${channel.dischargedBy}:${channel.id}`;
     if (seen.has(key)) fail(`${where} lists channel "${key}" twice.`);
     seen.add(key);
@@ -324,6 +392,56 @@ export function assertValidReportingObligation(obligation: ReportingObligation, 
         `${where}'s channel "${channel.id}" is per document but the obligation is triggered at period end.`,
       );
     }
+  }
+  assertValidAggregation(obligation, where);
+}
+
+function assertValidAggregation(obligation: ReportingObligation, where: string): void {
+  const aggregation = obligation.aggregation as Loose | undefined;
+  if (aggregation === undefined) return;
+  if (obligation.kind !== 'summary') {
+    fail(`${where} declares an "aggregation" but is not a "summary" obligation.`);
+  }
+  if (periodExportChannels(obligation).length === 0) {
+    fail(`${where} declares an "aggregation" but has no "export" channel with unit "period".`);
+  }
+  const groupBy = aggregation.groupBy;
+  if (!Array.isArray(groupBy) || groupBy.length === 0) {
+    fail(`${where} declares an "aggregation" with no "groupBy" keys.`);
+  }
+  for (const key of groupBy) {
+    if (!AGGREGATION_GROUP_KEYS.includes(key)) {
+      fail(
+        `${where} has an unknown "aggregation.groupBy" key "${String(key)}" (must be one of ${AGGREGATION_GROUP_KEYS.join(', ')}).`,
+      );
+    }
+  }
+  if (new Set(groupBy).size !== groupBy.length) fail(`${where} lists a key twice in "aggregation.groupBy".`);
+  if (!AGGREGATION_AMOUNT_FIELDS.includes(aggregation.amountField)) {
+    fail(
+      `${where} has an unknown "aggregation.amountField" "${String(aggregation.amountField)}" (must be one of ${AGGREGATION_AMOUNT_FIELDS.join(', ')}).`,
+    );
+  }
+  if (typeof aggregation.currency !== 'string' || !CURRENCY_CODE.test(aggregation.currency)) {
+    fail(`${where} has no valid "aggregation.currency" (ISO 4217, uppercase).`);
+  }
+  const rounding = aggregation.rounding;
+  if (!ROUNDING_TARGETS.includes(rounding?.to)) {
+    fail(
+      `${where} has an unknown "aggregation.rounding.to" "${String(rounding?.to)}" (must be one of ${ROUNDING_TARGETS.join(', ')}).`,
+    );
+  }
+  if (!ROUNDING_METHODS.includes(rounding.method)) {
+    fail(
+      `${where} has an unknown "aggregation.rounding.method" "${String(rounding.method)}" (must be one of ${ROUNDING_METHODS.join(', ')}).`,
+    );
+  }
+  const due = aggregation.due;
+  if (!isNonNegativeInteger(due?.monthsAfterPeriodEnd)) {
+    fail(`${where} declares "aggregation.due" whose "monthsAfterPeriodEnd" is not a non-negative integer.`);
+  }
+  if (!isNonNegativeInteger(due.dayOfMonth) || due.dayOfMonth < 1 || due.dayOfMonth > 28) {
+    fail(`${where} declares "aggregation.due" whose "dayOfMonth" is not an integer from 1 to 28.`);
   }
 }
 

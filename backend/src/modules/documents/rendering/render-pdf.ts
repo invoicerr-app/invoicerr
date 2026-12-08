@@ -294,12 +294,24 @@ function isRoot(): boolean {
   return typeof process.getuid === 'function' && process.getuid() === 0;
 }
 
+/**
+ * `handleSIGTERM`/`handleSIGINT`/`handleSIGHUP` are turned off on purpose. Left at Playwright's
+ * defaults (all `true`), `launch()` installs its own `process.on('SIGTERM', ...)` listener that only
+ * closes the browsers and never exits. Nest's `enableShutdownHooks()` closes the app, removes its own
+ * listener and re-sends the signal to the process (`process.kill(pid, signal)`), expecting Node's
+ * default action to end it. Playwright's listener swallows that second signal, so the process stays
+ * up until it is SIGKILLed. The browser is closed by `closePdfRenderer()` instead, from a Nest
+ * shutdown hook (`PdfRendererWarmupService.onApplicationShutdown`).
+ */
 async function launchChromium(executablePath: string, sandbox: boolean): Promise<Browser> {
   return chromium.launch({
     executablePath,
     headless: true,
     chromiumSandbox: sandbox,
     args: sandbox ? [] : ['--no-sandbox'],
+    handleSIGTERM: false,
+    handleSIGINT: false,
+    handleSIGHUP: false,
   });
 }
 
@@ -366,6 +378,30 @@ async function launchBrowser(): Promise<Browser> {
  */
 export async function warmUpPdfRenderer(): Promise<void> {
   await getBrowser();
+}
+
+/**
+ * Closes the shared browser, if one is up or being launched, so the process can exit on its own.
+ * Called from a Nest shutdown hook; never rejects, because a browser that fails to close must not
+ * stop the rest of the shutdown. Safe to call when no browser was ever launched.
+ */
+export async function closePdfRenderer(): Promise<void> {
+  let browser = browserInstance;
+  if (!browser && launchPromise) {
+    browser = await launchPromise.catch(() => null);
+  }
+  browserInstance = null;
+  idlePages = [];
+  idlePagesBrowser = null;
+  if (!browser) return;
+  try {
+    await browser.close();
+  } catch (error) {
+    logger.warn('PDF renderer browser did not close cleanly on shutdown', {
+      category: 'documents',
+      details: { message: error instanceof Error ? error.message : String(error) },
+    });
+  }
 }
 
 export interface RenderPdfOptions {

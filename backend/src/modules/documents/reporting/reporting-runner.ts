@@ -34,7 +34,8 @@ import {
   DeclaredPayment,
 } from './declaration-provider';
 import { buildDeclaredInvoice, UndeclarableDocumentError } from './build-declared-invoice';
-import { classifyObligation, needsOperationFacts } from './classify';
+import { classifyObligation, DeclarationVerdict, needsOperationFacts } from './classify';
+import { ReportingObligation } from './obligation-v2';
 import { defaultReportingObligationCatalogV2 } from './obligation-catalog';
 import { loadDeclarationOperation } from './operation-context';
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
@@ -86,6 +87,21 @@ export function assertNonEmptyDeclarationResult(result: DeclarationResult, provi
 /** Who minted a declaration's `authorityId`; absent reads as the authority, its historical meaning. */
 export function declarationReferenceKindOf(result: DeclarationResult): DeclarationReferenceKind {
   return result.referenceKind ?? 'authority';
+}
+
+/**
+ * The lifecycle status the first covering obligation's channel for this provider names, if any. An
+ * obligation the catalog no longer names (an in-flight job) has no verdict here and declares as a
+ * separate payment record, the behaviour it was enqueued under.
+ */
+export function lifecycleStatusOf(
+  verdicts: { obligation: ReportingObligation; verdict: DeclarationVerdict }[],
+  providerId: string,
+): string | undefined {
+  const covering = verdicts.find(({ verdict }) => verdict.status === 'in');
+  return covering?.obligation.channels.find(
+    (channel) => channel.dischargedBy === 'provider' && channel.id === providerId,
+  )?.lifecycleStatus;
 }
 
 /**
@@ -316,7 +332,13 @@ export class ReportingRunner {
     let result: DeclarationResult;
     try {
       result = payment
-        ? await this.declarePayment(provider, data, declaredInvoice, payment)
+        ? await this.declarePayment(provider, data, declaredInvoice, payment, {
+            lifecycleStatus: lifecycleStatusOf(verdicts, data.providerId),
+            deposit: {
+              transportId: document.channelProviderId ?? null,
+              reference: document.transportRef ?? null,
+            },
+          })
         : await provider.declare(data.companyId, declaredInvoice);
     } catch (error) {
       if (error instanceof ChannelNotConnectedError) {
@@ -398,6 +420,7 @@ export class ReportingRunner {
     data: ReportJobData,
     invoice: DeclaredInvoice,
     payment: { id: string; documentAmountMinor: number; paidAt: Date; currency: string },
+    discharge: Pick<DeclaredPayment, 'lifecycleStatus' | 'deposit'>,
   ): Promise<DeclarationResult> {
     if (!provider.declarePayment) {
       throw new ChannelNotConnectedError(
@@ -415,6 +438,8 @@ export class ReportingRunner {
       amount,
       invoice,
       subtotals: splitPaymentByVatRate(invoice, amount),
+      ...(discharge.lifecycleStatus ? { lifecycleStatus: discharge.lifecycleStatus } : {}),
+      deposit: discharge.deposit,
     };
     return provider.declarePayment(data.companyId, declaredPayment);
   }

@@ -17,6 +17,7 @@ export const STEPS = [
   'quote_convert',
   'invoice_pdf',
   'invoice_send',
+  'invoice_pdf_issued',
   'poll_invoice',
   'ocr_upload',
   'poll_ocr',
@@ -24,8 +25,9 @@ export const STEPS = [
 
 const DEFAULT_TARGET = { p95: 500, p99: 1000 };
 
-// The draft PDF is a synchronous Chromium render in the api process; its own, looser target is
-// tracked with its speed-up separately.
+// The draft PDF is a synchronous Chromium render in the api process, hence its own, looser target.
+// The issued invoice's PDF (`invoice_pdf_issued`) is the file stored at send time, so it keeps the
+// default target.
 const OWN_TARGETS = { invoice_pdf: { p95: 2000, p99: 4000 } };
 
 export function targetFor(step) {
