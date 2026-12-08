@@ -79,15 +79,18 @@ jobs:
       # enough; those specs create and clean up their own rows.
       DATABASE_URL: postgresql://postgres@localhost:5432/invoicerr_test?schema=public
 
-      # --- TSA (RFC 3161) — e.g. https://freetsa.org/tsr ---
-      # The ONLY row here that needs no credential at all: FreeTSA is public and anonymous, so the
-      # fallback below is a constant, not a secret leaking into the file. It is deliberate - it is
+      # --- TSA (RFC 3161) - DigiCert's public responder ---
+      # The ONLY row here that needs no credential at all: the responder is public and anonymous, so
+      # the fallback below is a constant, not a secret leaking into the file. It is deliberate - it is
       # what makes this job's green mean something. With every other row gated on a real credential,
       # a repository that lost or never set them would run ZERO live specs and still exit 0; the
       # "assert at least one live spec actually executed" step at the end turns that state red, and
-      # this fallback is what keeps it from being red for the wrong reason. `secrets.TSA_URL` still
-      # wins when set, so pointing the job at another RFC 3161 responder stays a secret change.
-      TSA_URL: ${{ secrets.TSA_URL || 'https://freetsa.org/tsr' }}
+      # this fallback is what keeps it from being red for the wrong reason.
+      # A TSA URL is a public endpoint, not a credential, so it is read from a repository VARIABLE
+      # (`vars.TSA_URL`), not a secret: a secret is masked as *** in the log, which hid which
+      # responder was failing when FreeTSA (https://freetsa.org/tsr, the previous default) started
+      # answering every timestamp query with HTTP 500 (scheduled runs of 2026-12-07 and 2026-12-08).
+      TSA_URL: ${{ vars.TSA_URL || 'http://timestamp.digicert.com' }}
 
       # --- PL KSeF ---
       KSEF_AUTH_TOKEN:   ${{ secrets.KSEF_AUTH_TOKEN }}
