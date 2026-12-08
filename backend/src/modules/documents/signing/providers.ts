@@ -431,7 +431,7 @@ export class PadesSigningProvider implements SigningProvider {
     // @signpdf/signpdf's placeholder-fill model. PAdES-T is a documented seam:
     // the signatureLevel is stored and logged but the output is equivalent to PAdES-B
     // until a dedicated PDF timestamp revision layer is added.
-    void options.tsa; // tsa is accepted for API consistency but unused here
+    // options.tsa is accepted for API consistency but unused here.
   }
 
   /**
