@@ -207,26 +207,25 @@ export function assertValidEinvoiceCodes(file: CountryEinvoiceCodesFile, context
   assertCode(recipient.establishedAbroad, 'recipientCodes.establishedAbroad', context);
   assertValidPolicyProvenance(recipient.provenance, `${context} recipientCodes`, 'a recipient code');
 
-  const stampDuty = file.stampDuty;
-  if (stampDuty) {
-    if (stampDuty.bolloVirtuale !== 'SI')
-      throw new InvalidEinvoiceCodesError(
-        `${context}: stampDuty.bolloVirtuale must be "SI", the format declares no other value.`,
-      );
-    if (!Number.isFinite(stampDuty.amount) || stampDuty.amount <= 0)
-      throw new InvalidEinvoiceCodesError(`${context}: stampDuty.amount must be a positive number.`);
-    if (!Number.isFinite(stampDuty.threshold) || stampDuty.threshold < 0)
-      throw new InvalidEinvoiceCodesError(
-        `${context}: stampDuty.threshold must be zero or a positive number.`,
-      );
-    assertCode(stampDuty.legalReference, 'stampDuty.legalReference', context);
-    const schemes = stampDuty.appliesTo?.sellerTaxSchemes ?? [];
-    if (schemes.length === 0)
-      throw new InvalidEinvoiceCodesError(
-        `${context}: stampDuty.appliesTo.sellerTaxSchemes must name at least one scheme.`,
-      );
-    for (const scheme of schemes) assertTaxScheme(scheme, `${context} stampDuty`);
-    assertUnique(schemes, 'stampDuty.appliesTo.sellerTaxSchemes value', context);
-    assertValidPolicyProvenance(stampDuty.provenance, `${context} stampDuty`, 'a stamp duty');
-  }
+  if (file.stampDuty) assertValidStampDuty(file.stampDuty, context);
+}
+
+function assertValidStampDuty(stampDuty: StampDutyFact, context: string): void {
+  if (stampDuty.bolloVirtuale !== 'SI')
+    throw new InvalidEinvoiceCodesError(
+      `${context}: stampDuty.bolloVirtuale must be "SI", the format declares no other value.`,
+    );
+  if (!Number.isFinite(stampDuty.amount) || stampDuty.amount <= 0)
+    throw new InvalidEinvoiceCodesError(`${context}: stampDuty.amount must be a positive number.`);
+  if (!Number.isFinite(stampDuty.threshold) || stampDuty.threshold < 0)
+    throw new InvalidEinvoiceCodesError(`${context}: stampDuty.threshold must be zero or a positive number.`);
+  assertCode(stampDuty.legalReference, 'stampDuty.legalReference', context);
+  const schemes = stampDuty.appliesTo?.sellerTaxSchemes ?? [];
+  if (schemes.length === 0)
+    throw new InvalidEinvoiceCodesError(
+      `${context}: stampDuty.appliesTo.sellerTaxSchemes must name at least one scheme.`,
+    );
+  for (const scheme of schemes) assertTaxScheme(scheme, `${context} stampDuty`);
+  assertUnique(schemes, 'stampDuty.appliesTo.sellerTaxSchemes value', context);
+  assertValidPolicyProvenance(stampDuty.provenance, `${context} stampDuty`, 'a stamp duty');
 }
