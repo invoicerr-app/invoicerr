@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { crc32, deflateRawSync } from 'node:zlib';
 
 import { INestApplication } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -24,6 +25,41 @@ async function zipOf(files: Record<string, Uint8Array | string>): Promise<Uint8A
   const zip = new JSZip();
   for (const [name, content] of Object.entries(files)) zip.file(name, content);
   return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+}
+
+/**
+ * A one-entry DEFLATE archive built with native zlib: compressing tens of MB with JSZip's
+ * pure-JS deflate costs seconds on a busy runner, which is not what the test measures.
+ */
+function nativeZipOf(name: string, content: Uint8Array): Uint8Array {
+  const fileName = Buffer.from(name);
+  const data = deflateRawSync(content);
+  const crc = crc32(content);
+  const local = Buffer.alloc(30);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(crc, 14);
+  local.writeUInt32LE(data.length, 18);
+  local.writeUInt32LE(content.length, 22);
+  local.writeUInt16LE(fileName.length, 26);
+  const central = Buffer.alloc(46);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(8, 10);
+  central.writeUInt32LE(crc, 16);
+  central.writeUInt32LE(data.length, 20);
+  central.writeUInt32LE(content.length, 24);
+  central.writeUInt16LE(fileName.length, 28);
+  const centralOffset = local.length + fileName.length + data.length;
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length + fileName.length, 12);
+  end.writeUInt32LE(centralOffset, 16);
+  return new Uint8Array(Buffer.concat([local, fileName, data, central, fileName, end]));
 }
 
 /** The real controller behind a real HTTP server, so multer's limits and the 413 are exercised. */
@@ -111,14 +147,14 @@ describe('POST /imports/vendor/.../file-preview', () => {
 
     it('refuses a ZIP bomb before inflating it in full', async () => {
       // 64 MB of zeros deflate to well under 100 KB; the reader stops past its 25 MB per entry cap.
-      const bomb = await zipOf({ 'bomb.xlsx': new Uint8Array(64 * 1024 * 1024) });
+      const bomb = nativeZipOf('bomb.xlsx', new Uint8Array(64 * 1024 * 1024));
       expect(bomb.length).toBeLessThan(200_000);
       const started = performance.now();
       const { status, body } = await upload('clients/file-preview', bomb);
       expect(status).toBe(400);
       expect(body.message).toContain('too large');
       expect(performance.now() - started).toBeLessThan(10_000);
-    });
+    }, 15_000);
 
     it('refuses an archive nested in the archive', async () => {
       const inner = await zipOf({ 'clients.xlsx': CLIENTS });
