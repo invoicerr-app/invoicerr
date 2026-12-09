@@ -72,6 +72,7 @@ function harness(today = '2026-04-10') {
             : { documents: [], undetermined: [] },
         ]),
       ),
+    loadCompany: async () => ({ name: 'Seller', profile: {} }),
     formats: new PeriodExportFormatRegistry([genericCsvFormat]),
     today: () => state.today,
     now: () => new Date('2026-04-12T09:00:00Z'),

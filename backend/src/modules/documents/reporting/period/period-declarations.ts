@@ -35,6 +35,7 @@ import {
 import {
   PeriodExportFile,
   PeriodExportFormatRegistry,
+  PeriodExportInput,
   PeriodExportRefusedError,
   UnknownPeriodExportFormatError,
 } from './export-format';
@@ -90,6 +91,8 @@ export interface PeriodDeclarationDeps {
     obligation: ReportingObligation,
     periodKeys: string[],
   ): Promise<Map<string, PeriodSource>>;
+  /** The declaring company's identity, read when a file is built. */
+  loadCompany(companyId: string): Promise<PeriodExportInput['company']>;
   formats: PeriodExportFormatRegistry;
   /** `YYYY-MM-DD`. */
   today(): string;
@@ -273,6 +276,7 @@ function buildFile(
   bounds: { key: string; start: string; end: string },
   version: number,
   rows: AggregatedRow[],
+  company: PeriodExportInput['company'],
 ): PeriodExportFile {
   try {
     return deps.formats.get(channelId).build({
@@ -282,6 +286,7 @@ function buildFile(
       version,
       aggregation: entry.aggregation,
       rows,
+      company,
     });
   } catch (error) {
     if (error instanceof UnknownPeriodExportFormatError) throw new NotImplementedException(error.message);
@@ -312,6 +317,7 @@ export async function exportPeriodDeclaration(
   }
 
   const sourceHash = fingerprintSource(source);
+  const company = await deps.loadCompany(companyId);
   const latest = await deps.store.latest(companyId, entry.obligation.id, bounds.key);
   const reusable =
     latest &&
@@ -320,11 +326,11 @@ export async function exportPeriodDeclaration(
     latest.channelId === channelId;
 
   if (reusable) {
-    return { file: buildFile(deps, entry, channelId, bounds, latest.version, rows), record: latest };
+    return { file: buildFile(deps, entry, channelId, bounds, latest.version, rows, company), record: latest };
   }
 
   const version = (latest?.version ?? 0) + 1;
-  const file = buildFile(deps, entry, channelId, bounds, version, rows);
+  const file = buildFile(deps, entry, channelId, bounds, version, rows, company);
   const record = await deps.store.create({
     companyId,
     obligationId: entry.obligation.id,

@@ -18,6 +18,7 @@
  *   A guess here would either declare an operation the law excludes or hide a real obligation.
  */
 import { PartyType } from '../country-identifiers/schema';
+import { taxUnionOf } from '../tax/classification';
 import { ReportingObligation } from './obligation-v2';
 import { ReportingScopeEntry } from './schema';
 
@@ -171,6 +172,21 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
       reason:
         'The buyer country cannot be resolved, so the operation cannot be classified as domestic or foreign.',
     };
+  }
+
+  if (entry.buyerTaxUnion !== undefined && !operation.buyerCountryCode) {
+    return {
+      status: 'undetermined',
+      reason:
+        'The buyer country cannot be resolved, so it cannot be told whether the buyer is in the tax union.',
+    };
+  }
+  if (
+    entry.buyerTaxUnion !== undefined &&
+    operation.buyerCountryCode &&
+    taxUnionOf(operation.buyerCountryCode) !== entry.buyerTaxUnion
+  ) {
+    return { status: 'out', reason: `The buyer is not established in the ${entry.buyerTaxUnion}.` };
   }
 
   if (entry.buyerType && !entry.buyerType.includes(operation.buyerType)) {

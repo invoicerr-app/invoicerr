@@ -18,6 +18,8 @@ export interface PeriodExportInput {
   /** The obligation's own aggregation block: group keys, currency and rounding of the rows. */
   aggregation: ObligationAggregation;
   rows: AggregatedRow[];
+  /** Who declares: the seller's name, its legal identifier when it has one, and its profile values. */
+  company: { name: string; legalId?: string; profile: Record<string, string> };
 }
 
 export interface PeriodExportFile {

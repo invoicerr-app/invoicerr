@@ -33,14 +33,90 @@ const CREDIT_NOTE_DESCRIPTOR = buildCreditNoteDescriptor();
 
 function issueDateOf(document: DocumentInstanceResult): string | undefined {
   const raw = (document.data as Record<string, unknown> | null)?.issueDate;
-  const day =
-    typeof raw === 'string' ? raw.slice(0, 10) : raw instanceof Date ? raw.toISOString().slice(0, 10) : '';
+  let day = '';
+  if (typeof raw === 'string') day = raw.slice(0, 10);
+  else if (raw instanceof Date) day = raw.toISOString().slice(0, 10);
   return isDateOnly(day) ? day : undefined;
 }
 
 interface Pricing {
   descriptor: DocumentTypeDescriptor;
   data: Record<string, unknown>;
+}
+
+interface Candidate {
+  document: DocumentInstanceResult;
+  periodKey: string;
+  issueDate: string;
+}
+
+interface PricedCandidate extends Candidate {
+  pricing: Pricing | undefined;
+}
+
+function stringField(data: Record<string, unknown>, key: string): string | undefined {
+  const value = data[key];
+  return typeof value === 'string' && value.trim() ? value : undefined;
+}
+
+function dataOf(document: { data?: unknown }): Record<string, unknown> {
+  return (document.data ?? {}) as Record<string, unknown>;
+}
+
+function lineRowsOf(data: Record<string, unknown>): Record<string, unknown>[] {
+  return Array.isArray(data.lines) ? (data.lines as Record<string, unknown>[]) : [];
+}
+
+function definedUnique(values: (string | undefined)[]): string[] {
+  return [...new Set(values.filter((value): value is string => value !== undefined))];
+}
+
+/** Issued documents of the obligation's types whose issue date falls in one of the wanted periods. */
+async function loadCandidates(
+  companyId: string,
+  obligation: ReportingObligation,
+  kind: Parameters<typeof periodKeyOf>[0],
+  wanted: Set<string>,
+): Promise<Candidate[]> {
+  const candidates: Candidate[] = [];
+  for (const typeId of obligation.scope.documentTypes) {
+    const documents = await listAllDocuments(companyId, { typeId, status: [...ISSUED_INVOICE_STATUSES] });
+    for (const document of documents) {
+      const issueDate = issueDateOf(document);
+      if (!issueDate) continue;
+      const periodKey = periodKeyOf(kind, issueDate);
+      if (wanted.has(periodKey)) candidates.push({ document, periodKey, issueDate });
+    }
+  }
+  return candidates;
+}
+
+/**
+ * How a document is priced: a linked credit note through the invoice it corrects, undefined when that
+ * invoice is missing.
+ */
+function pricingOf(
+  document: DocumentInstanceResult,
+  invoices: Map<string, { data?: unknown }>,
+): Pricing | undefined {
+  const data = dataOf(document);
+  if (document.typeId !== 'credit-note') return { descriptor: INVOICE_DESCRIPTOR, data };
+  const invoiceId = stringField(data, 'invoice');
+  if (!invoiceId) return { descriptor: CREDIT_NOTE_DESCRIPTOR, data };
+  const invoice = invoices.get(invoiceId);
+  if (!invoice) return undefined;
+  return { descriptor: INVOICE_DESCRIPTOR, data: linkedCreditNotePricingData(data, dataOf(invoice)) };
+}
+
+async function priceCandidates(companyId: string, candidates: Candidate[]): Promise<PricedCandidate[]> {
+  const correctedInvoiceIds = candidates
+    .filter(({ document }) => document.typeId === 'credit-note')
+    .map(({ document }) => stringField(dataOf(document), 'invoice'))
+    .filter((id): id is string => id !== undefined);
+  const invoices = new Map<string, { data?: unknown }>(
+    (await findOwnedDocumentsByIds(companyId, correctedInvoiceIds)).map((invoice) => [invoice.id, invoice]),
+  );
+  return candidates.map((candidate) => ({ ...candidate, pricing: pricingOf(candidate.document, invoices) }));
 }
 
 const BUYER_SELECT = {
@@ -52,14 +128,135 @@ const BUYER_SELECT = {
     select: { scheme: true, value: true, validationStatus: true, validatedAt: true, validationSource: true },
   },
 } as const satisfies Prisma.ClientSelect;
-type BuyerRow = Prisma.ClientGetPayload<{ select: typeof BUYER_SELECT }>;
+type LoadedClient = Prisma.ClientGetPayload<{ select: typeof BUYER_SELECT }>;
 
 const ARTICLE_SELECT = { id: true, type: true } as const satisfies Prisma.ArticleSelect;
-type ArticleRow = Prisma.ArticleGetPayload<{ select: typeof ARTICLE_SELECT }>;
+type LoadedArticle = Prisma.ArticleGetPayload<{ select: typeof ARTICLE_SELECT }>;
 
-function stringField(data: Record<string, unknown>, key: string): string | undefined {
-  const value = data[key];
-  return typeof value === 'string' && value.trim() ? value : undefined;
+function loadClients(companyId: string, clientIds: string[]): Promise<LoadedClient[]> {
+  return prisma.client.findMany({ where: { id: { in: clientIds }, companyId }, select: BUYER_SELECT });
+}
+
+function loadArticles(companyId: string, articleIds: string[]): Promise<LoadedArticle[]> {
+  return prisma.article.findMany({ where: { id: { in: articleIds }, companyId }, select: ARTICLE_SELECT });
+}
+
+/** Everything shared by all documents of one load: seller, clients and article natures. */
+interface LoadContext {
+  obligation: ReportingObligation;
+  sellerCountryCode: DeclarationOperation['sellerCountryCode'];
+  profile: Record<string, string>;
+  clientById: Map<string, LoadedClient>;
+  natureByArticle: Map<string, LineNature>;
+}
+
+async function loadContext(
+  companyId: string,
+  obligation: ReportingObligation,
+  priced: PricedCandidate[],
+): Promise<LoadContext> {
+  const clientIds = definedUnique(
+    priced.map(({ pricing }) => (pricing ? stringField(pricing.data, 'client') : undefined)),
+  );
+  const articleIds = definedUnique(
+    priced.flatMap(({ pricing }) =>
+      pricing ? lineRowsOf(pricing.data).map((row) => stringField(row ?? {}, 'articleId')) : [],
+    ),
+  );
+  // Each query is typed on its own: inferred inside one mixed Promise.all tuple, the Prisma payloads
+  // collapsed to `{}` under the production build (TS2345/TS2339).
+  const clientsQuery = loadClients(companyId, clientIds);
+  const articlesQuery = loadArticles(companyId, articleIds);
+  const sellerCountryCode = await resolveCompanyCountryCode(companyId);
+  const companyProfile = await resolveCompanyProfile(companyId);
+  const clients = await clientsQuery;
+  const articles = await articlesQuery;
+  const natureByArticle = new Map<string, LineNature>();
+  for (const article of articles) {
+    const nature = natureOfArticle(article.type);
+    if (nature) natureByArticle.set(article.id, nature);
+  }
+  return {
+    obligation,
+    sellerCountryCode,
+    profile: companyProfile as Record<string, string>,
+    clientById: new Map(clients.map((client) => [client.id, client])),
+    natureByArticle,
+  };
+}
+
+function buyerCountryCodeOf(client: LoadedClient | undefined): string | undefined {
+  if (!client) return undefined;
+  return (client.countryCode || guessCountryCode(client.country ?? undefined) || undefined)?.toUpperCase();
+}
+
+function frozenConversionOf(document: DocumentInstanceResult): Pick<AggregationDocument, 'frozenConversion'> {
+  if (!document.vatNationalCurrency) return {};
+  return {
+    frozenConversion: {
+      currency: document.vatNationalCurrency,
+      taxableMinor: document.vatNationalCurrencyTaxableMinor,
+      vatMinor: document.vatNationalCurrencyVatMinor,
+    },
+  };
+}
+
+/**
+ * Turns one priced candidate into what the aggregation counts: a document, a reason it cannot be
+ * counted, or null when the obligation does not apply to it.
+ */
+function toAggregationDocument(
+  { document, issueDate, pricing }: PricedCandidate,
+  label: string,
+  context: LoadContext,
+): AggregationDocument | string | null {
+  if (!pricing) return 'The invoice this credit note corrects cannot be found.';
+  const totals = computeDocumentTotals(pricing.descriptor, pricing.data);
+  const currency = totals.currency ?? stringField(pricing.data, 'currency');
+  if (!currency) return 'The document has no currency.';
+
+  const lineRows = lineRowsOf(pricing.data);
+  const natures = totals.lines.map((_, index) => {
+    const articleId = stringField(lineRows[index] ?? {}, 'articleId');
+    return articleId ? context.natureByArticle.get(articleId) : undefined;
+  });
+
+  const clientId = stringField(pricing.data, 'client');
+  const client = clientId ? context.clientById.get(clientId) : undefined;
+  const buyerCountryCode = buyerCountryCodeOf(client);
+  const { profile } = context;
+
+  const operation: DeclarationOperation = {
+    kind: 'invoice',
+    sellerCountryCode: context.sellerCountryCode,
+    buyerType: (client?.type as DeclarationOperation['buyerType']) ?? undefined,
+    buyerCountryCode,
+    documentIssueDate: issueDate,
+    companyProfile: profile,
+    vatOnCollection: !isFranchiseSeller(profile) && profile.vatDebitsOption !== 'EXERCISED',
+    lineNatures: natures.every((nature) => nature !== undefined) ? (natures as LineNature[]) : undefined,
+    lineVatRatePercents: totals.lines.map((line) => line.vatRatePercent),
+  };
+  const verdict = classifyObligation(context.obligation, operation);
+  if (verdict.status === 'out') return null;
+  if (verdict.status === 'undetermined') return verdict.reason;
+
+  const issuedClient = client ? withIssuedBuyerIdentifiers(client, document) : undefined;
+  return {
+    documentId: document.id,
+    label,
+    sign: document.typeId === 'credit-note' ? -1 : 1,
+    currency,
+    buyerVatId: getIdentifier(issuedClient, 'VAT'),
+    buyerCountryCode,
+    lines: totals.lines.map((line, index) => ({
+      nature: natures[index],
+      netMinor: line.netMinor,
+      vatMinor: line.vatMinor,
+      grossMinor: line.grossMinor,
+    })),
+    ...frozenConversionOf(document),
+  };
 }
 
 export async function loadPeriodSources(
@@ -70,166 +267,22 @@ export async function loadPeriodSources(
   const timing = obligation.timing;
   const sources = new Map<string, PeriodSource>();
   if (!timing || !('period' in timing) || periodKeys.length === 0) return sources;
-  const kind = timing.period;
-  const wanted = new Set(periodKeys);
 
-  const candidates: { document: DocumentInstanceResult; periodKey: string; issueDate: string }[] = [];
-  for (const typeId of obligation.scope.documentTypes) {
-    const documents = await listAllDocuments(companyId, { typeId, status: [...ISSUED_INVOICE_STATUSES] });
-    for (const document of documents) {
-      const issueDate = issueDateOf(document);
-      if (!issueDate) continue;
-      const periodKey = periodKeyOf(kind, issueDate);
-      if (wanted.has(periodKey)) candidates.push({ document, periodKey, issueDate });
-    }
-  }
+  const candidates = await loadCandidates(companyId, obligation, timing.period, new Set(periodKeys));
   if (candidates.length === 0) return sources;
+  const priced = await priceCandidates(companyId, candidates);
+  const context = await loadContext(companyId, obligation, priced);
 
-  const correctedInvoiceIds = candidates
-    .filter(({ document }) => document.typeId === 'credit-note')
-    .map(({ document }) => stringField((document.data ?? {}) as Record<string, unknown>, 'invoice'))
-    .filter((id): id is string => id !== undefined);
-  const invoices = new Map(
-    (await findOwnedDocumentsByIds(companyId, correctedInvoiceIds)).map((invoice) => [invoice.id, invoice]),
-  );
-
-  const priced = candidates.map((candidate) => {
-    const data = (candidate.document.data ?? {}) as Record<string, unknown>;
-    const invoiceId = candidate.document.typeId === 'credit-note' ? stringField(data, 'invoice') : undefined;
-    let pricing: Pricing | undefined;
-    if (candidate.document.typeId !== 'credit-note') {
-      pricing = { descriptor: INVOICE_DESCRIPTOR, data };
-    } else if (!invoiceId) {
-      pricing = { descriptor: CREDIT_NOTE_DESCRIPTOR, data };
-    } else {
-      const invoice = invoices.get(invoiceId);
-      if (invoice) {
-        pricing = {
-          descriptor: INVOICE_DESCRIPTOR,
-          data: linkedCreditNotePricingData(data, (invoice.data ?? {}) as Record<string, unknown>),
-        };
-      }
+  for (const candidate of priced) {
+    const source = sources.get(candidate.periodKey) ?? { documents: [], undetermined: [] };
+    sources.set(candidate.periodKey, source);
+    const label = candidate.document.displayNumber ?? candidate.document.id;
+    const result = toAggregationDocument(candidate, label, context);
+    if (typeof result === 'string') {
+      source.undetermined.push({ documentId: candidate.document.id, label, reason: result });
+    } else if (result) {
+      source.documents.push(result);
     }
-    return { ...candidate, pricing };
-  });
-
-  const clientIds = [
-    ...new Set(
-      priced
-        .map(({ pricing }) => (pricing ? stringField(pricing.data, 'client') : undefined))
-        .filter((id): id is string => id !== undefined),
-    ),
-  ];
-  const articleIds = [
-    ...new Set(
-      priced
-        .flatMap(({ pricing }) => {
-          const rows = pricing?.data.lines;
-          return Array.isArray(rows)
-            ? (rows as Record<string, unknown>[]).map((row) => stringField(row ?? {}, 'articleId'))
-            : [];
-        })
-        .filter((id): id is string => id !== undefined),
-    ),
-  ];
-
-  // Each query is typed on its own, from its own select: inferred inside one mixed Promise.all tuple,
-  // the Prisma payloads collapsed to `{}` under the production build (TS2345/TS2339).
-  const clientsQuery: Promise<BuyerRow[]> = prisma.client.findMany({
-    where: { id: { in: clientIds }, companyId },
-    select: BUYER_SELECT,
-  });
-  const articlesQuery: Promise<ArticleRow[]> = prisma.article.findMany({
-    where: { id: { in: articleIds }, companyId },
-    select: ARTICLE_SELECT,
-  });
-  const sellerCountryCode = await resolveCompanyCountryCode(companyId);
-  const companyProfile = await resolveCompanyProfile(companyId);
-  const clients = await clientsQuery;
-  const articles = await articlesQuery;
-  const clientById = new Map(clients.map((client) => [client.id, client]));
-  const natureByArticle = new Map<string, LineNature>();
-  for (const article of articles) {
-    const nature = natureOfArticle(article.type);
-    if (nature) natureByArticle.set(article.id, nature);
-  }
-  const profile = companyProfile as Record<string, string>;
-
-  for (const { document, periodKey, issueDate, pricing } of priced) {
-    const source = sources.get(periodKey) ?? { documents: [], undetermined: [] };
-    sources.set(periodKey, source);
-    const label = document.displayNumber ?? document.id;
-    const undetermined = (reason: string) =>
-      source.undetermined.push({ documentId: document.id, label, reason });
-
-    if (!pricing) {
-      undetermined('The invoice this credit note corrects cannot be found.');
-      continue;
-    }
-    const totals = computeDocumentTotals(pricing.descriptor, pricing.data);
-    const currency = totals.currency ?? stringField(pricing.data, 'currency');
-    if (!currency) {
-      undetermined('The document has no currency.');
-      continue;
-    }
-
-    const lineRows = Array.isArray(pricing.data.lines)
-      ? (pricing.data.lines as Record<string, unknown>[])
-      : [];
-    const natures = totals.lines.map((_, index) => {
-      const articleId = stringField(lineRows[index] ?? {}, 'articleId');
-      return articleId ? natureByArticle.get(articleId) : undefined;
-    });
-
-    const clientId = stringField(pricing.data, 'client');
-    const client = clientId ? clientById.get(clientId) : undefined;
-    const issuedClient = client ? withIssuedBuyerIdentifiers(client, document) : undefined;
-    const buyerCountryCode = client
-      ? client.countryCode || guessCountryCode(client.country ?? undefined) || undefined
-      : undefined;
-
-    const operation: DeclarationOperation = {
-      kind: 'invoice',
-      sellerCountryCode,
-      buyerType: (client?.type as DeclarationOperation['buyerType']) ?? undefined,
-      buyerCountryCode: buyerCountryCode?.toUpperCase(),
-      documentIssueDate: issueDate,
-      companyProfile: profile,
-      vatOnCollection: !isFranchiseSeller(profile) && profile.vatDebitsOption !== 'EXERCISED',
-      lineNatures: natures.every((nature) => nature !== undefined) ? (natures as LineNature[]) : undefined,
-      lineVatRatePercents: totals.lines.map((line) => line.vatRatePercent),
-    };
-    const verdict = classifyObligation(obligation, operation);
-    if (verdict.status === 'out') continue;
-    if (verdict.status === 'undetermined') {
-      undetermined(verdict.reason);
-      continue;
-    }
-
-    const aggregationDocument: AggregationDocument = {
-      documentId: document.id,
-      label,
-      sign: document.typeId === 'credit-note' ? -1 : 1,
-      currency,
-      buyerVatId: getIdentifier(issuedClient, 'VAT'),
-      buyerCountryCode: buyerCountryCode?.toUpperCase(),
-      lines: totals.lines.map((line, index) => ({
-        nature: natures[index],
-        netMinor: line.netMinor,
-        vatMinor: line.vatMinor,
-        grossMinor: line.grossMinor,
-      })),
-      ...(document.vatNationalCurrency
-        ? {
-            frozenConversion: {
-              currency: document.vatNationalCurrency,
-              taxableMinor: document.vatNationalCurrencyTaxableMinor,
-              vatMinor: document.vatNationalCurrencyVatMinor,
-            },
-          }
-        : {}),
-    };
-    source.documents.push(aggregationDocument);
   }
   return sources;
 }

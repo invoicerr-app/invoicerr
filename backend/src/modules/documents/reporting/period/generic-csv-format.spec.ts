@@ -19,6 +19,7 @@ function inputFor(version = 1): PeriodExportInput {
     version,
     aggregation,
     rows: aggregatePeriod(aggregation, monthSource()).rows,
+    company: { name: 'Seller', profile: {} },
   };
 }
 

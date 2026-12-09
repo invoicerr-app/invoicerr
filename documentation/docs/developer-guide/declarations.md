@@ -232,7 +232,7 @@ documents now in the period differs from the latest version's. There is no sched
 ### Adding an export format
 
 Implement `PeriodExportFormat` (`id`, `build(input)`), where `input` carries the aggregated rows, the
-period and the obligation metadata, and return `{ filename, mimeType, content }` or throw
+period, the obligation metadata and the declaring company (name, legal identifier, profile values), and return `{ filename, mimeType, content }` or throw
 `PeriodExportRefusedError` with the reason. Register it in `period-export-formats.ts` under the
 channel id that obligations name. An obligation whose channel id has no registered format is refused
 with `UnknownPeriodExportFormatError`.

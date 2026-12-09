@@ -134,14 +134,41 @@ describe('aggregatePeriod, foreign currency', () => {
     ).toMatch(/does not hold the net amount/);
   });
 
-  it('is undetermined when a whole-document conversion would have to be split by supply kind', () => {
+  it('gives a single-kind document its whole stored conversion when grouped by supply kind', () => {
     const converted = {
       ...foreign,
       frozenConversion: { currency: 'EUR', taxableMinor: 4500, vatMinor: 900 },
     };
+    expect(aggregatePeriod(aggregation, { documents: [converted], undetermined: [] }).rows).toEqual([
+      { keys: { buyerVatId: 'BUYER-B', supplyKind: 'goods' }, amountMinor: 4500, documentCount: 1 },
+    ]);
+  });
+
+  it('splits a stored conversion over the lines by their own amounts without losing a minor unit', () => {
+    const mixed = {
+      ...foreign,
+      lines: [line('goods', 1000), line('service', 1000), line('service', 1000)],
+      frozenConversion: { currency: 'EUR', taxableMinor: 10000, vatMinor: 0 },
+    };
+    const { rows } = aggregatePeriod(
+      { ...aggregation, rounding: { to: 'minor', method: 'down' } },
+      { documents: [mixed], undetermined: [] },
+    );
+    expect(rows.map((row) => [row.keys.supplyKind, row.amountMinor])).toEqual([
+      ['goods', 3334],
+      ['service', 6666],
+    ]);
+  });
+
+  it('is undetermined when a line has no supply kind and the conversion has to be split', () => {
+    const converted = {
+      ...foreign,
+      lines: [line(undefined, 1000)],
+      frozenConversion: { currency: 'EUR', taxableMinor: 4500, vatMinor: 900 },
+    };
     expect(
-      aggregatePeriod(aggregation, { documents: [converted], undetermined: [] }).undetermined[0].reason,
-    ).toMatch(/cannot be split by supply kind/);
+      aggregatePeriod(aggregation, { documents: [converted], undetermined: [] }).undetermined,
+    ).toHaveLength(1);
   });
 });
 

@@ -6,7 +6,7 @@
       {
         "key": "vatUeRegistration",
         "label": "Intra-EU VAT registration",
-        "help": "Whether the company is entered in the Polish register of VAT UE taxpayers, which an intra-Community supply requires.",
+        "help": "Whether the company is entered in the Polish register of VAT UE taxpayers, which an intra-Community supply, or a service taxed in the buyer's member state, requires. A VAT-exempt seller of such services must register too.",
         "values": [
           {
             "value": "REGISTERED",
@@ -18,9 +18,1687 @@
           }
         ],
         "provenance": {
-          "kind": "unverified",
-          "resolutionNote": "Ustawa o podatku od towarów i usług art. 97 ust. 1 (rejestr podatników VAT UE): read the consolidated text and quote the registration rule before this attribute gates anything. The isap.sejm.gov.pl page answered a bot check on 2026-10-31."
+          "kind": "legal",
+          "sourceText": "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług, art. 97 ust. 1: \"Podatnicy, o których mowa w art. 15 i art. 15a, podlegający obowiązkowi zarejestrowania jako podatnicy VAT czynni, są obowiązani przed dniem dokonania pierwszej wewnątrzwspólnotowej dostawy lub pierwszego wewnątrzwspólnotowego nabycia zawiadomić naczelnika urzędu skarbowego w zgłoszeniu rejestracyjnym, o którym mowa w art. 96, o zamiarze rozpoczęcia wykonywania tych czynności.\"; ust. 3 pkt 2: \"Przepis ust. 1 stosuje się odpowiednio również do podatników, o których mowa w art. 15, innych niż wymienieni w ust. 1 i 2, którzy: [...] świadczą usługi, do których stosuje się art. 100 ust. 1 pkt 4, dla podatników podatku od wartości dodanej lub osób prawnych niebędących takimi podatnikami, zidentyfikowanych na potrzeby podatku od wartości dodanej\"; ust. 4: \"Naczelnik urzędu skarbowego rejestruje podmiot, który dokonał zawiadomienia zgodnie z ust. 1, jako podatnika VAT UE.\" - tekst jednolity Dz.U. 2025 poz. 775, read from dziennikustaw.gov.pl (D2025000077501.pdf, pdftotext -layout).",
+          "sourceCheckedAt": "2026-12-06"
         }
+      },
+      {
+        "key": "taxOfficeCode",
+        "label": "Tax office (urząd skarbowy)",
+        "help": "The tax office the VAT-UE summary statement is addressed to, the one that serves the tax office head competent for the company. It is written in the statement's header.",
+        "values": [
+          {
+            "value": "0202",
+            "label": "URZĄD SKARBOWY W BOLESŁAWCU"
+          },
+          {
+            "value": "0203",
+            "label": "URZĄD SKARBOWY W BYSTRZYCY KŁODZKIEJ"
+          },
+          {
+            "value": "0204",
+            "label": "URZĄD SKARBOWY W DZIERŻONIOWIE"
+          },
+          {
+            "value": "0205",
+            "label": "URZĄD SKARBOWY W GŁOGOWIE"
+          },
+          {
+            "value": "0206",
+            "label": "URZĄD SKARBOWY W JAWORZE"
+          },
+          {
+            "value": "0207",
+            "label": "URZĄD SKARBOWY W JELENIEJ GÓRZE"
+          },
+          {
+            "value": "0208",
+            "label": "URZĄD SKARBOWY W KAMIENNEJ GÓRZE"
+          },
+          {
+            "value": "0209",
+            "label": "URZĄD SKARBOWY W KŁODZKU"
+          },
+          {
+            "value": "0210",
+            "label": "URZĄD SKARBOWY W LEGNICY"
+          },
+          {
+            "value": "0211",
+            "label": "URZĄD SKARBOWY W LUBANIU"
+          },
+          {
+            "value": "0212",
+            "label": "URZĄD SKARBOWY W LUBINIE"
+          },
+          {
+            "value": "0213",
+            "label": "URZĄD SKARBOWY W LWÓWKU ŚLĄSKIM"
+          },
+          {
+            "value": "0214",
+            "label": "URZĄD SKARBOWY W MILICZU"
+          },
+          {
+            "value": "0215",
+            "label": "URZĄD SKARBOWY W NOWEJ RUDZIE"
+          },
+          {
+            "value": "0216",
+            "label": "URZĄD SKARBOWY W OLEŚNICY"
+          },
+          {
+            "value": "0217",
+            "label": "URZĄD SKARBOWY W OŁAWIE"
+          },
+          {
+            "value": "0218",
+            "label": "URZĄD SKARBOWY W STRZELINIE"
+          },
+          {
+            "value": "0219",
+            "label": "URZĄD SKARBOWY W ŚRODZIE ŚLĄSKIEJ"
+          },
+          {
+            "value": "0220",
+            "label": "URZĄD SKARBOWY W ŚWIDNICY"
+          },
+          {
+            "value": "0221",
+            "label": "URZĄD SKARBOWY W TRZEBNICY"
+          },
+          {
+            "value": "0222",
+            "label": "URZĄD SKARBOWY W WAŁBRZYCHU"
+          },
+          {
+            "value": "0223",
+            "label": "URZĄD SKARBOWY W WOŁOWIE"
+          },
+          {
+            "value": "0224",
+            "label": "URZĄD SKARBOWY WROCŁAW-FABRYCZNA"
+          },
+          {
+            "value": "0225",
+            "label": "URZĄD SKARBOWY WROCŁAW-KRZYKI"
+          },
+          {
+            "value": "0226",
+            "label": "URZĄD SKARBOWY WROCŁAW-PSIE POLE"
+          },
+          {
+            "value": "0227",
+            "label": "URZĄD SKARBOWY WROCŁAW-STARE MIASTO"
+          },
+          {
+            "value": "0228",
+            "label": "URZĄD SKARBOWY WROCŁAW-ŚRÓDMIEŚCIE"
+          },
+          {
+            "value": "0229",
+            "label": "PIERWSZY URZĄD SKARBOWY WE WROCŁAWIU"
+          },
+          {
+            "value": "0230",
+            "label": "URZĄD SKARBOWY W ZĄBKOWICACH ŚLĄSKICH"
+          },
+          {
+            "value": "0231",
+            "label": "URZĄD SKARBOWY W ZGORZELCU"
+          },
+          {
+            "value": "0232",
+            "label": "URZĄD SKARBOWY W ZŁOTORYI"
+          },
+          {
+            "value": "0233",
+            "label": "URZĄD SKARBOWY W GÓRZE"
+          },
+          {
+            "value": "0234",
+            "label": "URZĄD SKARBOWY W POLKOWICACH"
+          },
+          {
+            "value": "0271",
+            "label": "DOLNOŚLĄSKI URZĄD SKARBOWY WE WROCŁAWIU"
+          },
+          {
+            "value": "0402",
+            "label": "URZĄD SKARBOWY W ALEKSANDROWIE KUJAWSKIM"
+          },
+          {
+            "value": "0403",
+            "label": "URZĄD SKARBOWY W BRODNICY"
+          },
+          {
+            "value": "0404",
+            "label": "PIERWSZY URZĄD SKARBOWY W BYDGOSZCZY"
+          },
+          {
+            "value": "0405",
+            "label": "DRUGI URZĄD SKARBOWY W BYDGOSZCZY"
+          },
+          {
+            "value": "0406",
+            "label": "TRZECI URZĄD SKARBOWY W BYDGOSZCZY"
+          },
+          {
+            "value": "0407",
+            "label": "URZĄD SKARBOWY W CHEŁMNIE"
+          },
+          {
+            "value": "0408",
+            "label": "URZĄD SKARBOWY W GRUDZIĄDZU"
+          },
+          {
+            "value": "0409",
+            "label": "URZĄD SKARBOWY W INOWROCŁAWIU"
+          },
+          {
+            "value": "0410",
+            "label": "URZĄD SKARBOWY W LIPNIE"
+          },
+          {
+            "value": "0411",
+            "label": "URZĄD SKARBOWY W MOGILNIE"
+          },
+          {
+            "value": "0412",
+            "label": "URZĄD SKARBOWY W NAKLE NAD NOTECIĄ"
+          },
+          {
+            "value": "0413",
+            "label": "URZĄD SKARBOWY W RADZIEJOWIE"
+          },
+          {
+            "value": "0414",
+            "label": "URZĄD SKARBOWY W RYPINIE"
+          },
+          {
+            "value": "0415",
+            "label": "URZĄD SKARBOWY W ŚWIECIU"
+          },
+          {
+            "value": "0416",
+            "label": "PIERWSZY URZĄD SKARBOWY W TORUNIU"
+          },
+          {
+            "value": "0417",
+            "label": "DRUGI URZĄD SKARBOWY W TORUNIU"
+          },
+          {
+            "value": "0418",
+            "label": "URZĄD SKARBOWY W TUCHOLI"
+          },
+          {
+            "value": "0419",
+            "label": "URZĄD SKARBOWY W WĄBRZEŹNIE"
+          },
+          {
+            "value": "0420",
+            "label": "URZĄD SKARBOWY WE WŁOCŁAWKU"
+          },
+          {
+            "value": "0421",
+            "label": "URZĄD SKARBOWY W ŻNINIE"
+          },
+          {
+            "value": "0422",
+            "label": "URZĄD SKARBOWY W GOLUBIU-DOBRZYNIU"
+          },
+          {
+            "value": "0423",
+            "label": "URZĄD SKARBOWY W SĘPÓLNIE KRAJEŃSKIM"
+          },
+          {
+            "value": "0471",
+            "label": "KUJAWSKO-POMORSKI URZĄD SKARBOWY W BYDGOSZCZY"
+          },
+          {
+            "value": "0602",
+            "label": "URZĄD SKARBOWY W BIAŁEJ PODLASKIEJ"
+          },
+          {
+            "value": "0603",
+            "label": "URZĄD SKARBOWY W BIŁGORAJU"
+          },
+          {
+            "value": "0604",
+            "label": "URZĄD SKARBOWY W CHEŁMIE"
+          },
+          {
+            "value": "0605",
+            "label": "URZĄD SKARBOWY W HRUBIESZOWIE"
+          },
+          {
+            "value": "0606",
+            "label": "URZĄD SKARBOWY W JANOWIE LUBELSKIM"
+          },
+          {
+            "value": "0607",
+            "label": "URZĄD SKARBOWY W KRASNYMSTAWIE"
+          },
+          {
+            "value": "0608",
+            "label": "URZĄD SKARBOWY W KRAŚNIKU"
+          },
+          {
+            "value": "0609",
+            "label": "URZĄD SKARBOWY W LUBARTOWIE"
+          },
+          {
+            "value": "0610",
+            "label": "PIERWSZY URZĄD SKARBOWY W LUBLINIE"
+          },
+          {
+            "value": "0611",
+            "label": "DRUGI URZĄD SKARBOWY W LUBLINIE"
+          },
+          {
+            "value": "0612",
+            "label": "TRZECI URZĄD SKARBOWY W LUBLINIE"
+          },
+          {
+            "value": "0613",
+            "label": "URZĄD SKARBOWY W ŁUKOWIE"
+          },
+          {
+            "value": "0614",
+            "label": "URZĄD SKARBOWY W OPOLU LUBELSKIM"
+          },
+          {
+            "value": "0615",
+            "label": "URZĄD SKARBOWY W PARCZEWIE"
+          },
+          {
+            "value": "0616",
+            "label": "URZĄD SKARBOWY W PUŁAWACH"
+          },
+          {
+            "value": "0617",
+            "label": "URZĄD SKARBOWY W RADZYNIU PODLASKIM"
+          },
+          {
+            "value": "0618",
+            "label": "URZĄD SKARBOWY W TOMASZOWIE LUBELSKIM"
+          },
+          {
+            "value": "0619",
+            "label": "URZĄD SKARBOWY WE WŁODAWIE"
+          },
+          {
+            "value": "0620",
+            "label": "URZĄD SKARBOWY W ZAMOŚCIU"
+          },
+          {
+            "value": "0621",
+            "label": "URZĄD SKARBOWY W ŁĘCZNEJ"
+          },
+          {
+            "value": "0622",
+            "label": "URZĄD SKARBOWY W RYKACH"
+          },
+          {
+            "value": "0671",
+            "label": "LUBELSKI URZĄD SKARBOWY W LUBLINIE"
+          },
+          {
+            "value": "0802",
+            "label": "URZĄD SKARBOWY W GORZOWIE WIELKOPOLSKIM"
+          },
+          {
+            "value": "0803",
+            "label": "URZĄD SKARBOWY W KROŚNIE ODRZAŃSKIM"
+          },
+          {
+            "value": "0804",
+            "label": "URZĄD SKARBOWY W MIĘDZYRZECZU"
+          },
+          {
+            "value": "0805",
+            "label": "URZĄD SKARBOWY W NOWEJ SOLI"
+          },
+          {
+            "value": "0806",
+            "label": "URZĄD SKARBOWY W SŁUBICACH"
+          },
+          {
+            "value": "0807",
+            "label": "URZĄD SKARBOWY W ŚWIEBODZINIE"
+          },
+          {
+            "value": "0808",
+            "label": "PIERWSZY URZĄD SKARBOWY W ZIELONEJ GÓRZE"
+          },
+          {
+            "value": "0809",
+            "label": "DRUGI URZĄD SKARBOWY W ZIELONEJ GÓRZE"
+          },
+          {
+            "value": "0810",
+            "label": "URZĄD SKARBOWY W ŻAGANIU"
+          },
+          {
+            "value": "0811",
+            "label": "URZĄD SKARBOWY W ŻARACH"
+          },
+          {
+            "value": "0812",
+            "label": "URZĄD SKARBOWY W DREZDENKU"
+          },
+          {
+            "value": "0813",
+            "label": "URZĄD SKARBOWY W SULĘCINIE"
+          },
+          {
+            "value": "0814",
+            "label": "URZĄD SKARBOWY WE WSCHOWIE"
+          },
+          {
+            "value": "0871",
+            "label": "LUBUSKI URZĄD SKARBOWY W ZIELONEJ GÓRZE"
+          },
+          {
+            "value": "1002",
+            "label": "URZĄD SKARBOWY W BEŁCHATOWIE"
+          },
+          {
+            "value": "1003",
+            "label": "URZĄD SKARBOWY W BRZEZINACH"
+          },
+          {
+            "value": "1004",
+            "label": "URZĄD SKARBOWY W GŁOWNIE"
+          },
+          {
+            "value": "1005",
+            "label": "URZĄD SKARBOWY W KUTNIE"
+          },
+          {
+            "value": "1006",
+            "label": "URZĄD SKARBOWY W ŁASKU"
+          },
+          {
+            "value": "1007",
+            "label": "URZĄD SKARBOWY W ŁOWICZU"
+          },
+          {
+            "value": "1008",
+            "label": "PIERWSZY URZĄD SKARBOWY ŁÓDŹ-BAŁUTY"
+          },
+          {
+            "value": "1009",
+            "label": "DRUGI URZĄD SKARBOWY ŁÓDŹ-BAŁUTY"
+          },
+          {
+            "value": "1010",
+            "label": "PIERWSZY URZĄD SKARBOWY ŁÓDŹ-GÓRNA"
+          },
+          {
+            "value": "1011",
+            "label": "DRUGI URZĄD SKARBOWY ŁÓDŹ-GÓRNA"
+          },
+          {
+            "value": "1012",
+            "label": "URZĄD SKARBOWY ŁÓDŹ-POLESIE"
+          },
+          {
+            "value": "1013",
+            "label": "URZĄD SKARBOWY ŁÓDŹ-ŚRÓDMIEŚCIE"
+          },
+          {
+            "value": "1014",
+            "label": "URZĄD SKARBOWY ŁÓDŹ-WIDZEW"
+          },
+          {
+            "value": "1015",
+            "label": "URZĄD SKARBOWY W OPOCZNIE"
+          },
+          {
+            "value": "1016",
+            "label": "URZĄD SKARBOWY W PABIANICACH"
+          },
+          {
+            "value": "1017",
+            "label": "URZĄD SKARBOWY W PIOTRKOWIE TRYBUNALSKIM"
+          },
+          {
+            "value": "1018",
+            "label": "URZĄD SKARBOWY W PODDĘBICACH"
+          },
+          {
+            "value": "1019",
+            "label": "URZĄD SKARBOWY W RADOMSKU"
+          },
+          {
+            "value": "1020",
+            "label": "URZĄD SKARBOWY W RAWIE MAZOWIECKIEJ"
+          },
+          {
+            "value": "1021",
+            "label": "URZĄD SKARBOWY W SIERADZU"
+          },
+          {
+            "value": "1022",
+            "label": "URZĄD SKARBOWY W SKIERNIEWICACH"
+          },
+          {
+            "value": "1023",
+            "label": "URZĄD SKARBOWY W TOMASZOWIE MAZOWIECKIM"
+          },
+          {
+            "value": "1024",
+            "label": "URZĄD SKARBOWY W WIELUNIU"
+          },
+          {
+            "value": "1025",
+            "label": "URZĄD SKARBOWY W ZDUŃSKIEJ WOLI"
+          },
+          {
+            "value": "1026",
+            "label": "URZĄD SKARBOWY W ZGIERZU"
+          },
+          {
+            "value": "1027",
+            "label": "URZĄD SKARBOWY W WIERUSZOWIE"
+          },
+          {
+            "value": "1028",
+            "label": "URZĄD SKARBOWY W ŁĘCZYCY"
+          },
+          {
+            "value": "1029",
+            "label": "URZĄD SKARBOWY W PAJĘCZNIE"
+          },
+          {
+            "value": "1071",
+            "label": "ŁÓDZKI URZĄD SKARBOWY W ŁODZI"
+          },
+          {
+            "value": "1202",
+            "label": "URZĄD SKARBOWY W BOCHNI"
+          },
+          {
+            "value": "1203",
+            "label": "URZĄD SKARBOWY W BRZESKU"
+          },
+          {
+            "value": "1204",
+            "label": "URZĄD SKARBOWY W CHRZANOWIE"
+          },
+          {
+            "value": "1205",
+            "label": "URZĄD SKARBOWY W DĄBROWIE TARNOWSKIEJ"
+          },
+          {
+            "value": "1206",
+            "label": "URZĄD SKARBOWY W GORLICACH"
+          },
+          {
+            "value": "1207",
+            "label": "PIERWSZY URZĄD SKARBOWY KRAKÓW"
+          },
+          {
+            "value": "1208",
+            "label": "URZĄD SKARBOWY KRAKÓW-KROWODRZA"
+          },
+          {
+            "value": "1209",
+            "label": "URZĄD SKARBOWY KRAKÓW-NOWA HUTA"
+          },
+          {
+            "value": "1210",
+            "label": "URZĄD SKARBOWY KRAKÓW-PODGÓRZE"
+          },
+          {
+            "value": "1211",
+            "label": "URZĄD SKARBOWY KRAKÓW-PRĄDNIK"
+          },
+          {
+            "value": "1212",
+            "label": "URZĄD SKARBOWY KRAKÓW-STARE MIASTO"
+          },
+          {
+            "value": "1213",
+            "label": "URZĄD SKARBOWY KRAKÓW-ŚRÓDMIEŚCIE"
+          },
+          {
+            "value": "1214",
+            "label": "URZĄD SKARBOWY W LIMANOWEJ"
+          },
+          {
+            "value": "1215",
+            "label": "URZĄD SKARBOWY W MIECHOWIE"
+          },
+          {
+            "value": "1216",
+            "label": "URZĄD SKARBOWY W MYŚLENICACH"
+          },
+          {
+            "value": "1217",
+            "label": "URZĄD SKARBOWY W NOWYM SĄCZU"
+          },
+          {
+            "value": "1218",
+            "label": "URZĄD SKARBOWY W NOWYM TARGU"
+          },
+          {
+            "value": "1219",
+            "label": "URZĄD SKARBOWY W OLKUSZU"
+          },
+          {
+            "value": "1220",
+            "label": "URZĄD SKARBOWY W OŚWIĘCIMIU"
+          },
+          {
+            "value": "1221",
+            "label": "URZĄD SKARBOWY W PROSZOWICACH"
+          },
+          {
+            "value": "1222",
+            "label": "URZĄD SKARBOWY W SUCHEJ BESKIDZKIEJ"
+          },
+          {
+            "value": "1223",
+            "label": "PIERWSZY URZĄD SKARBOWY W TARNOWIE"
+          },
+          {
+            "value": "1224",
+            "label": "DRUGI URZĄD SKARBOWY W TARNOWIE"
+          },
+          {
+            "value": "1225",
+            "label": "URZĄD SKARBOWY W WADOWICACH"
+          },
+          {
+            "value": "1226",
+            "label": "URZĄD SKARBOWY W WIELICZCE"
+          },
+          {
+            "value": "1227",
+            "label": "URZĄD SKARBOWY W ZAKOPANEM"
+          },
+          {
+            "value": "1228",
+            "label": "DRUGI URZĄD SKARBOWY KRAKÓW"
+          },
+          {
+            "value": "1271",
+            "label": "MAŁOPOLSKI URZĄD SKARBOWY W KRAKOWIE"
+          },
+          {
+            "value": "1402",
+            "label": "URZĄD SKARBOWY W BIAŁOBRZEGACH"
+          },
+          {
+            "value": "1403",
+            "label": "URZĄD SKARBOWY W CIECHANOWIE"
+          },
+          {
+            "value": "1404",
+            "label": "URZĄD SKARBOWY W GARWOLINIE"
+          },
+          {
+            "value": "1405",
+            "label": "URZĄD SKARBOWY W GOSTYNINIE"
+          },
+          {
+            "value": "1406",
+            "label": "URZĄD SKARBOWY W GRODZISKU MAZOWIECKIM"
+          },
+          {
+            "value": "1407",
+            "label": "URZĄD SKARBOWY W GRÓJCU"
+          },
+          {
+            "value": "1408",
+            "label": "URZĄD SKARBOWY W KOZIENICACH"
+          },
+          {
+            "value": "1409",
+            "label": "URZĄD SKARBOWY W LEGIONOWIE"
+          },
+          {
+            "value": "1410",
+            "label": "URZĄD SKARBOWY W ŁOSICACH"
+          },
+          {
+            "value": "1411",
+            "label": "URZĄD SKARBOWY W MAKOWIE MAZOWIECKIM"
+          },
+          {
+            "value": "1412",
+            "label": "URZĄD SKARBOWY W MIŃSKU MAZOWIECKIM"
+          },
+          {
+            "value": "1413",
+            "label": "URZĄD SKARBOWY W MŁAWIE"
+          },
+          {
+            "value": "1414",
+            "label": "URZĄD SKARBOWY W NOWYM DWORZE MAZOWIECKIM"
+          },
+          {
+            "value": "1415",
+            "label": "URZĄD SKARBOWY W OSTROŁĘCE"
+          },
+          {
+            "value": "1416",
+            "label": "URZĄD SKARBOWY W OSTROWI MAZOWIECKIEJ"
+          },
+          {
+            "value": "1417",
+            "label": "URZĄD SKARBOWY W OTWOCKU"
+          },
+          {
+            "value": "1418",
+            "label": "URZĄD SKARBOWY W PIASECZNIE"
+          },
+          {
+            "value": "1419",
+            "label": "URZĄD SKARBOWY W PŁOCKU"
+          },
+          {
+            "value": "1420",
+            "label": "URZĄD SKARBOWY W PŁOŃSKU"
+          },
+          {
+            "value": "1421",
+            "label": "URZĄD SKARBOWY W PRUSZKOWIE"
+          },
+          {
+            "value": "1422",
+            "label": "URZĄD SKARBOWY W PRZASNYSZU"
+          },
+          {
+            "value": "1423",
+            "label": "URZĄD SKARBOWY W PUŁTUSKU"
+          },
+          {
+            "value": "1424",
+            "label": "PIERWSZY URZĄD SKARBOWY W RADOMIU"
+          },
+          {
+            "value": "1425",
+            "label": "DRUGI URZĄD SKARBOWY W RADOMIU"
+          },
+          {
+            "value": "1426",
+            "label": "URZĄD SKARBOWY W SIEDLCACH"
+          },
+          {
+            "value": "1427",
+            "label": "URZĄD SKARBOWY W SIERPCU"
+          },
+          {
+            "value": "1428",
+            "label": "URZĄD SKARBOWY W SOCHACZEWIE"
+          },
+          {
+            "value": "1429",
+            "label": "URZĄD SKARBOWY W SOKOŁOWIE PODLASKIM"
+          },
+          {
+            "value": "1430",
+            "label": "URZĄD SKARBOWY W SZYDŁOWCU"
+          },
+          {
+            "value": "1431",
+            "label": "URZĄD SKARBOWY WARSZAWA-BEMOWO"
+          },
+          {
+            "value": "1432",
+            "label": "URZĄD SKARBOWY WARSZAWA-BIELANY"
+          },
+          {
+            "value": "1433",
+            "label": "URZĄD SKARBOWY WARSZAWA-MOKOTÓW"
+          },
+          {
+            "value": "1434",
+            "label": "URZĄD SKARBOWY WARSZAWA-PRAGA"
+          },
+          {
+            "value": "1435",
+            "label": "PIERWSZY URZĄD SKARBOWY WARSZAWA-ŚRÓDMIEŚCIE"
+          },
+          {
+            "value": "1436",
+            "label": "DRUGI URZĄD SKARBOWY WARSZAWA-ŚRÓDMIEŚCIE"
+          },
+          {
+            "value": "1437",
+            "label": "URZĄD SKARBOWY WARSZAWA-TARGÓWEK"
+          },
+          {
+            "value": "1438",
+            "label": "URZĄD SKARBOWY WARSZAWA-URSYNÓW"
+          },
+          {
+            "value": "1439",
+            "label": "URZĄD SKARBOWY WARSZAWA-WAWER"
+          },
+          {
+            "value": "1440",
+            "label": "URZĄD SKARBOWY WARSZAWA-WOLA"
+          },
+          {
+            "value": "1441",
+            "label": "URZĄD SKARBOWY W WĘGROWIE"
+          },
+          {
+            "value": "1442",
+            "label": "URZĄD SKARBOWY W WOŁOMINIE"
+          },
+          {
+            "value": "1443",
+            "label": "URZĄD SKARBOWY W WYSZKOWIE"
+          },
+          {
+            "value": "1444",
+            "label": "URZĄD SKARBOWY W ZWOLENIU"
+          },
+          {
+            "value": "1445",
+            "label": "URZĄD SKARBOWY W ŻUROMINIE"
+          },
+          {
+            "value": "1446",
+            "label": "URZĄD SKARBOWY W ŻYRARDOWIE"
+          },
+          {
+            "value": "1447",
+            "label": "URZĄD SKARBOWY W LIPSKU"
+          },
+          {
+            "value": "1448",
+            "label": "URZĄD SKARBOWY W PRZYSUSZE"
+          },
+          {
+            "value": "1449",
+            "label": "TRZECI URZĄD SKARBOWY WARSZAWA-ŚRÓDMIEŚCIE"
+          },
+          {
+            "value": "1471",
+            "label": "PIERWSZY MAZOWIECKI URZĄD SKARBOWY W WARSZAWIE"
+          },
+          {
+            "value": "1472",
+            "label": "DRUGI MAZOWIECKI URZĄD SKARBOWY W WARSZAWIE"
+          },
+          {
+            "value": "1473",
+            "label": "TRZECI MAZOWIECKI URZĄD SKARBOWY W RADOMIU"
+          },
+          {
+            "value": "1602",
+            "label": "URZĄD SKARBOWY W BRZEGU"
+          },
+          {
+            "value": "1603",
+            "label": "URZĄD SKARBOWY W GŁUBCZYCACH"
+          },
+          {
+            "value": "1604",
+            "label": "URZĄD SKARBOWY W KĘDZIERZYNIE-KOŹLU"
+          },
+          {
+            "value": "1605",
+            "label": "URZĄD SKARBOWY W KLUCZBORKU"
+          },
+          {
+            "value": "1606",
+            "label": "URZĄD SKARBOWY W NAMYSŁOWIE"
+          },
+          {
+            "value": "1607",
+            "label": "URZĄD SKARBOWY W NYSIE"
+          },
+          {
+            "value": "1608",
+            "label": "URZĄD SKARBOWY W OLEŚNIE"
+          },
+          {
+            "value": "1609",
+            "label": "PIERWSZY URZĄD SKARBOWY W OPOLU"
+          },
+          {
+            "value": "1610",
+            "label": "DRUGI URZĄD SKARBOWY W OPOLU"
+          },
+          {
+            "value": "1611",
+            "label": "URZĄD SKARBOWY W PRUDNIKU"
+          },
+          {
+            "value": "1612",
+            "label": "URZĄD SKARBOWY W STRZELCACH OPOLSKICH"
+          },
+          {
+            "value": "1613",
+            "label": "URZĄD SKARBOWY W KRAPKOWICACH"
+          },
+          {
+            "value": "1671",
+            "label": "OPOLSKI URZĄD SKARBOWY W OPOLU"
+          },
+          {
+            "value": "1802",
+            "label": "URZĄD SKARBOWY W BRZOZOWIE"
+          },
+          {
+            "value": "1803",
+            "label": "URZĄD SKARBOWY W DĘBICY"
+          },
+          {
+            "value": "1804",
+            "label": "URZĄD SKARBOWY W JAROSŁAWIU"
+          },
+          {
+            "value": "1805",
+            "label": "URZĄD SKARBOWY W JAŚLE"
+          },
+          {
+            "value": "1806",
+            "label": "URZĄD SKARBOWY W KOLBUSZOWEJ"
+          },
+          {
+            "value": "1807",
+            "label": "URZĄD SKARBOWY W KROŚNIE"
+          },
+          {
+            "value": "1808",
+            "label": "URZĄD SKARBOWY W LESKU"
+          },
+          {
+            "value": "1809",
+            "label": "URZĄD SKARBOWY W LEŻAJSKU"
+          },
+          {
+            "value": "1810",
+            "label": "URZĄD SKARBOWY W LUBACZOWIE"
+          },
+          {
+            "value": "1811",
+            "label": "URZĄD SKARBOWY W ŁAŃCUCIE"
+          },
+          {
+            "value": "1812",
+            "label": "URZĄD SKARBOWY W MIELCU"
+          },
+          {
+            "value": "1813",
+            "label": "URZĄD SKARBOWY W PRZEMYŚLU"
+          },
+          {
+            "value": "1814",
+            "label": "URZĄD SKARBOWY W PRZEWORSKU"
+          },
+          {
+            "value": "1815",
+            "label": "URZĄD SKARBOWY W ROPCZYCACH"
+          },
+          {
+            "value": "1816",
+            "label": "PIERWSZY URZĄD SKARBOWY W RZESZOWIE"
+          },
+          {
+            "value": "1817",
+            "label": "URZĄD SKARBOWY W SANOKU"
+          },
+          {
+            "value": "1818",
+            "label": "URZĄD SKARBOWY W STALOWEJ WOLI"
+          },
+          {
+            "value": "1819",
+            "label": "URZĄD SKARBOWY W STRZYŻOWIE"
+          },
+          {
+            "value": "1820",
+            "label": "URZĄD SKARBOWY W TARNOBRZEGU"
+          },
+          {
+            "value": "1821",
+            "label": "URZĄD SKARBOWY W USTRZYKACH DOLNYCH"
+          },
+          {
+            "value": "1822",
+            "label": "DRUGI URZĄD SKARBOWY W RZESZOWIE"
+          },
+          {
+            "value": "1823",
+            "label": "URZĄD SKARBOWY W NISKU"
+          },
+          {
+            "value": "1871",
+            "label": "PODKARPACKI URZĄD SKARBOWY W RZESZOWIE"
+          },
+          {
+            "value": "2002",
+            "label": "URZĄD SKARBOWY W AUGUSTOWIE"
+          },
+          {
+            "value": "2003",
+            "label": "PIERWSZY URZĄD SKARBOWY W BIAŁYMSTOKU"
+          },
+          {
+            "value": "2004",
+            "label": "DRUGI URZĄD SKARBOWY W BIAŁYMSTOKU"
+          },
+          {
+            "value": "2005",
+            "label": "URZĄD SKARBOWY W BIELSKU PODLASKIM"
+          },
+          {
+            "value": "2006",
+            "label": "URZĄD SKARBOWY W GRAJEWIE"
+          },
+          {
+            "value": "2007",
+            "label": "URZĄD SKARBOWY W KOLNIE"
+          },
+          {
+            "value": "2008",
+            "label": "URZĄD SKARBOWY W ŁOMŻY"
+          },
+          {
+            "value": "2009",
+            "label": "URZĄD SKARBOWY W MOŃKACH"
+          },
+          {
+            "value": "2010",
+            "label": "URZĄD SKARBOWY W SIEMIATYCZACH"
+          },
+          {
+            "value": "2011",
+            "label": "URZĄD SKARBOWY W SOKÓŁCE"
+          },
+          {
+            "value": "2012",
+            "label": "URZĄD SKARBOWY W SUWAŁKACH"
+          },
+          {
+            "value": "2013",
+            "label": "URZĄD SKARBOWY W WYSOKIEM MAZOWIECKIEM"
+          },
+          {
+            "value": "2014",
+            "label": "URZĄD SKARBOWY W ZAMBROWIE"
+          },
+          {
+            "value": "2015",
+            "label": "URZĄD SKARBOWY W HAJNÓWCE"
+          },
+          {
+            "value": "2071",
+            "label": "PODLASKI URZĄD SKARBOWY W BIAŁYMSTOKU"
+          },
+          {
+            "value": "2202",
+            "label": "URZĄD SKARBOWY W BYTOWIE"
+          },
+          {
+            "value": "2203",
+            "label": "URZĄD SKARBOWY W CHOJNICACH"
+          },
+          {
+            "value": "2204",
+            "label": "URZĄD SKARBOWY W CZŁUCHOWIE"
+          },
+          {
+            "value": "2205",
+            "label": "PIERWSZY URZĄD SKARBOWY W GDAŃSKU"
+          },
+          {
+            "value": "2206",
+            "label": "DRUGI URZĄD SKARBOWY W GDAŃSKU"
+          },
+          {
+            "value": "2207",
+            "label": "TRZECI URZĄD SKARBOWY W GDAŃSKU"
+          },
+          {
+            "value": "2208",
+            "label": "PIERWSZY URZĄD SKARBOWY W GDYNI"
+          },
+          {
+            "value": "2209",
+            "label": "DRUGI URZĄD SKARBOWY W GDYNI"
+          },
+          {
+            "value": "2210",
+            "label": "URZĄD SKARBOWY W KARTUZACH"
+          },
+          {
+            "value": "2211",
+            "label": "URZĄD SKARBOWY W KOŚCIERZYNIE"
+          },
+          {
+            "value": "2212",
+            "label": "URZĄD SKARBOWY W KWIDZYNIE"
+          },
+          {
+            "value": "2213",
+            "label": "URZĄD SKARBOWY W LĘBORKU"
+          },
+          {
+            "value": "2214",
+            "label": "URZĄD SKARBOWY W MALBORKU"
+          },
+          {
+            "value": "2215",
+            "label": "URZĄD SKARBOWY W PUCKU"
+          },
+          {
+            "value": "2216",
+            "label": "URZĄD SKARBOWY W SŁUPSKU"
+          },
+          {
+            "value": "2217",
+            "label": "URZĄD SKARBOWY W SOPOCIE"
+          },
+          {
+            "value": "2218",
+            "label": "URZĄD SKARBOWY W STAROGARDZIE GDAŃSKIM"
+          },
+          {
+            "value": "2219",
+            "label": "URZĄD SKARBOWY W TCZEWIE"
+          },
+          {
+            "value": "2220",
+            "label": "URZĄD SKARBOWY W WEJHEROWIE"
+          },
+          {
+            "value": "2221",
+            "label": "URZĄD SKARBOWY W PRUSZCZU GDAŃSKIM"
+          },
+          {
+            "value": "2271",
+            "label": "POMORSKI URZĄD SKARBOWY W GDAŃSKU"
+          },
+          {
+            "value": "2402",
+            "label": "URZĄD SKARBOWY W BĘDZINIE"
+          },
+          {
+            "value": "2403",
+            "label": "PIERWSZY URZĄD SKARBOWY W BIELSKU-BIAŁEJ"
+          },
+          {
+            "value": "2404",
+            "label": "DRUGI URZĄD SKARBOWY W BIELSKU-BIAŁEJ"
+          },
+          {
+            "value": "2405",
+            "label": "URZĄD SKARBOWY W BYTOMIU"
+          },
+          {
+            "value": "2406",
+            "label": "URZĄD SKARBOWY W CHORZOWIE"
+          },
+          {
+            "value": "2407",
+            "label": "URZĄD SKARBOWY W CIESZYNIE"
+          },
+          {
+            "value": "2408",
+            "label": "URZĄD SKARBOWY W CZECHOWICACH-DZIEDZICACH"
+          },
+          {
+            "value": "2409",
+            "label": "PIERWSZY URZĄD SKARBOWY W CZĘSTOCHOWIE"
+          },
+          {
+            "value": "2410",
+            "label": "DRUGI URZĄD SKARBOWY W CZĘSTOCHOWIE"
+          },
+          {
+            "value": "2411",
+            "label": "URZĄD SKARBOWY W DĄBROWIE GÓRNICZEJ"
+          },
+          {
+            "value": "2412",
+            "label": "PIERWSZY URZĄD SKARBOWY W GLIWICACH"
+          },
+          {
+            "value": "2413",
+            "label": "DRUGI URZĄD SKARBOWY W GLIWICACH"
+          },
+          {
+            "value": "2414",
+            "label": "URZĄD SKARBOWY W JASTRZĘBIU-ZDROJU"
+          },
+          {
+            "value": "2415",
+            "label": "URZĄD SKARBOWY W JAWORZNIE"
+          },
+          {
+            "value": "2416",
+            "label": "PIERWSZY URZĄD SKARBOWY W KATOWICACH"
+          },
+          {
+            "value": "2417",
+            "label": "DRUGI URZĄD SKARBOWY W KATOWICACH"
+          },
+          {
+            "value": "2418",
+            "label": "URZĄD SKARBOWY W KŁOBUCKU"
+          },
+          {
+            "value": "2419",
+            "label": "URZĄD SKARBOWY W LUBLIŃCU"
+          },
+          {
+            "value": "2420",
+            "label": "URZĄD SKARBOWY W MIKOŁOWIE"
+          },
+          {
+            "value": "2421",
+            "label": "URZĄD SKARBOWY W MYSŁOWICACH"
+          },
+          {
+            "value": "2422",
+            "label": "URZĄD SKARBOWY W MYSZKOWIE"
+          },
+          {
+            "value": "2423",
+            "label": "URZĄD SKARBOWY W PIEKARACH ŚLĄSKICH"
+          },
+          {
+            "value": "2424",
+            "label": "URZĄD SKARBOWY W PSZCZYNIE"
+          },
+          {
+            "value": "2425",
+            "label": "URZĄD SKARBOWY W RACIBORZU"
+          },
+          {
+            "value": "2426",
+            "label": "URZĄD SKARBOWY W RUDZIE ŚLĄSKIEJ"
+          },
+          {
+            "value": "2427",
+            "label": "URZĄD SKARBOWY W RYBNIKU"
+          },
+          {
+            "value": "2428",
+            "label": "URZĄD SKARBOWY W SIEMIANOWICACH ŚLĄSKICH"
+          },
+          {
+            "value": "2429",
+            "label": "URZĄD SKARBOWY W SOSNOWCU"
+          },
+          {
+            "value": "2430",
+            "label": "URZĄD SKARBOWY W TARNOWSKICH GÓRACH"
+          },
+          {
+            "value": "2431",
+            "label": "URZĄD SKARBOWY W TYCHACH"
+          },
+          {
+            "value": "2432",
+            "label": "URZĄD SKARBOWY W WODZISŁAWIU ŚLĄSKIM"
+          },
+          {
+            "value": "2433",
+            "label": "URZĄD SKARBOWY W ZABRZU"
+          },
+          {
+            "value": "2434",
+            "label": "URZĄD SKARBOWY W ZAWIERCIU"
+          },
+          {
+            "value": "2435",
+            "label": "URZĄD SKARBOWY W ŻORACH"
+          },
+          {
+            "value": "2436",
+            "label": "URZĄD SKARBOWY W ŻYWCU"
+          },
+          {
+            "value": "2471",
+            "label": "PIERWSZY ŚLĄSKI URZĄD SKARBOWY W SOSNOWCU"
+          },
+          {
+            "value": "2472",
+            "label": "DRUGI ŚLĄSKI URZĄD SKARBOWY W BIELSKU-BIAŁEJ"
+          },
+          {
+            "value": "2602",
+            "label": "URZĄD SKARBOWY W BUSKU-ZDROJU"
+          },
+          {
+            "value": "2603",
+            "label": "URZĄD SKARBOWY W JĘDRZEJOWIE"
+          },
+          {
+            "value": "2604",
+            "label": "PIERWSZY URZĄD SKARBOWY W KIELCACH"
+          },
+          {
+            "value": "2605",
+            "label": "DRUGI URZĄD SKARBOWY W KIELCACH"
+          },
+          {
+            "value": "2606",
+            "label": "URZĄD SKARBOWY W KOŃSKICH"
+          },
+          {
+            "value": "2607",
+            "label": "URZĄD SKARBOWY W OPATOWIE"
+          },
+          {
+            "value": "2608",
+            "label": "URZĄD SKARBOWY W OSTROWCU ŚWIĘTOKRZYSKIM"
+          },
+          {
+            "value": "2609",
+            "label": "URZĄD SKARBOWY W PIŃCZOWIE"
+          },
+          {
+            "value": "2610",
+            "label": "URZĄD SKARBOWY W SANDOMIERZU"
+          },
+          {
+            "value": "2611",
+            "label": "URZĄD SKARBOWY W SKARŻYSKU-KAMIENNEJ"
+          },
+          {
+            "value": "2612",
+            "label": "URZĄD SKARBOWY W STARACHOWICACH"
+          },
+          {
+            "value": "2613",
+            "label": "URZĄD SKARBOWY W STASZOWIE"
+          },
+          {
+            "value": "2614",
+            "label": "URZĄD SKARBOWY W KAZIMIERZY WIELKIEJ"
+          },
+          {
+            "value": "2615",
+            "label": "URZĄD SKARBOWY WE WŁOSZCZOWIE"
+          },
+          {
+            "value": "2671",
+            "label": "ŚWIĘTOKRZYSKI URZĄD SKARBOWY W KIELCACH"
+          },
+          {
+            "value": "2802",
+            "label": "URZĄD SKARBOWY W BARTOSZYCACH"
+          },
+          {
+            "value": "2803",
+            "label": "URZĄD SKARBOWY W BRANIEWIE"
+          },
+          {
+            "value": "2804",
+            "label": "URZĄD SKARBOWY W DZIAŁDOWIE"
+          },
+          {
+            "value": "2805",
+            "label": "URZĄD SKARBOWY W ELBLĄGU"
+          },
+          {
+            "value": "2806",
+            "label": "URZĄD SKARBOWY W EŁKU"
+          },
+          {
+            "value": "2807",
+            "label": "URZĄD SKARBOWY W GIŻYCKU"
+          },
+          {
+            "value": "2808",
+            "label": "URZĄD SKARBOWY W IŁAWIE"
+          },
+          {
+            "value": "2809",
+            "label": "URZĄD SKARBOWY W KĘTRZYNIE"
+          },
+          {
+            "value": "2810",
+            "label": "URZĄD SKARBOWY W NIDZICY"
+          },
+          {
+            "value": "2811",
+            "label": "URZĄD SKARBOWY W NOWYM MIEŚCIE LUBAWSKIM"
+          },
+          {
+            "value": "2812",
+            "label": "URZĄD SKARBOWY W OLECKU"
+          },
+          {
+            "value": "2813",
+            "label": "URZĄD SKARBOWY W OLSZTYNIE"
+          },
+          {
+            "value": "2814",
+            "label": "URZĄD SKARBOWY W OSTRÓDZIE"
+          },
+          {
+            "value": "2815",
+            "label": "URZĄD SKARBOWY W PISZU"
+          },
+          {
+            "value": "2816",
+            "label": "URZĄD SKARBOWY W SZCZYTNIE"
+          },
+          {
+            "value": "2871",
+            "label": "WARMIŃSKO-MAZURSKI URZĄD SKARBOWY W OLSZTYNIE"
+          },
+          {
+            "value": "3002",
+            "label": "URZĄD SKARBOWY W CZARNKOWIE"
+          },
+          {
+            "value": "3003",
+            "label": "URZĄD SKARBOWY W GNIEŹNIE"
+          },
+          {
+            "value": "3004",
+            "label": "URZĄD SKARBOWY W GOSTYNIU"
+          },
+          {
+            "value": "3005",
+            "label": "URZĄD SKARBOWY W GRODZISKU WIELKOPOLSKIM"
+          },
+          {
+            "value": "3006",
+            "label": "URZĄD SKARBOWY W JAROCINIE"
+          },
+          {
+            "value": "3007",
+            "label": "PIERWSZY URZĄD SKARBOWY W KALISZU"
+          },
+          {
+            "value": "3008",
+            "label": "DRUGI URZĄD SKARBOWY W KALISZU"
+          },
+          {
+            "value": "3009",
+            "label": "URZĄD SKARBOWY W KĘPNIE"
+          },
+          {
+            "value": "3010",
+            "label": "URZĄD SKARBOWY W KOLE"
+          },
+          {
+            "value": "3011",
+            "label": "URZĄD SKARBOWY W KONINIE"
+          },
+          {
+            "value": "3012",
+            "label": "URZĄD SKARBOWY W KOŚCIANIE"
+          },
+          {
+            "value": "3013",
+            "label": "URZĄD SKARBOWY W KROTOSZYNIE"
+          },
+          {
+            "value": "3014",
+            "label": "URZĄD SKARBOWY W LESZNIE"
+          },
+          {
+            "value": "3015",
+            "label": "URZĄD SKARBOWY W MIĘDZYCHODZIE"
+          },
+          {
+            "value": "3016",
+            "label": "URZĄD SKARBOWY W NOWYM TOMYŚLU"
+          },
+          {
+            "value": "3017",
+            "label": "URZĄD SKARBOWY W OSTROWIE WIELKOPOLSKIM"
+          },
+          {
+            "value": "3018",
+            "label": "URZĄD SKARBOWY W OSTRZESZOWIE"
+          },
+          {
+            "value": "3019",
+            "label": "URZĄD SKARBOWY W PILE"
+          },
+          {
+            "value": "3020",
+            "label": "URZĄD SKARBOWY POZNAŃ-GRUNWALD"
+          },
+          {
+            "value": "3021",
+            "label": "URZĄD SKARBOWY POZNAŃ-JEŻYCE"
+          },
+          {
+            "value": "3022",
+            "label": "URZĄD SKARBOWY POZNAŃ-NOWE MIASTO"
+          },
+          {
+            "value": "3023",
+            "label": "PIERWSZY URZĄD SKARBOWY W POZNANIU"
+          },
+          {
+            "value": "3025",
+            "label": "URZĄD SKARBOWY POZNAŃ-WINOGRADY"
+          },
+          {
+            "value": "3026",
+            "label": "URZĄD SKARBOWY POZNAŃ-WILDA"
+          },
+          {
+            "value": "3027",
+            "label": "URZĄD SKARBOWY W RAWICZU"
+          },
+          {
+            "value": "3028",
+            "label": "URZĄD SKARBOWY W SŁUPCY"
+          },
+          {
+            "value": "3029",
+            "label": "URZĄD SKARBOWY W SZAMOTUŁACH"
+          },
+          {
+            "value": "3030",
+            "label": "URZĄD SKARBOWY W ŚREMIE"
+          },
+          {
+            "value": "3031",
+            "label": "URZĄD SKARBOWY W ŚRODZIE WIELKOPOLSKIEJ"
+          },
+          {
+            "value": "3032",
+            "label": "URZĄD SKARBOWY W TURKU"
+          },
+          {
+            "value": "3033",
+            "label": "URZĄD SKARBOWY W WĄGROWCU"
+          },
+          {
+            "value": "3034",
+            "label": "URZĄD SKARBOWY W WOLSZTYNIE"
+          },
+          {
+            "value": "3035",
+            "label": "URZĄD SKARBOWY WE WRZEŚNI"
+          },
+          {
+            "value": "3036",
+            "label": "URZĄD SKARBOWY W ZŁOTOWIE"
+          },
+          {
+            "value": "3037",
+            "label": "URZĄD SKARBOWY W CHODZIEŻY"
+          },
+          {
+            "value": "3038",
+            "label": "URZĄD SKARBOWY W OBORNIKACH"
+          },
+          {
+            "value": "3039",
+            "label": "URZĄD SKARBOWY W PLESZEWIE"
+          },
+          {
+            "value": "3071",
+            "label": "PIERWSZY WIELKOPOLSKI URZĄD SKARBOWY W POZNANIU"
+          },
+          {
+            "value": "3072",
+            "label": "DRUGI WIELKOPOLSKI URZĄD SKARBOWY W KALISZU"
+          },
+          {
+            "value": "3202",
+            "label": "URZĄD SKARBOWY W BIAŁOGARDZIE"
+          },
+          {
+            "value": "3203",
+            "label": "URZĄD SKARBOWY W CHOSZCZNIE"
+          },
+          {
+            "value": "3204",
+            "label": "URZĄD SKARBOWY W DRAWSKU POMORSKIM"
+          },
+          {
+            "value": "3205",
+            "label": "URZĄD SKARBOWY W GOLENIOWIE"
+          },
+          {
+            "value": "3206",
+            "label": "URZĄD SKARBOWY W GRYFICACH"
+          },
+          {
+            "value": "3207",
+            "label": "URZĄD SKARBOWY W GRYFINIE"
+          },
+          {
+            "value": "3208",
+            "label": "URZĄD SKARBOWY W KAMIENIU POMORSKIM"
+          },
+          {
+            "value": "3209",
+            "label": "URZĄD SKARBOWY W KOŁOBRZEGU"
+          },
+          {
+            "value": "3210",
+            "label": "PIERWSZY URZĄD SKARBOWY W KOSZALINIE"
+          },
+          {
+            "value": "3211",
+            "label": "DRUGI URZĄD SKARBOWY W KOSZALINIE"
+          },
+          {
+            "value": "3212",
+            "label": "URZĄD SKARBOWY W MYŚLIBORZU"
+          },
+          {
+            "value": "3213",
+            "label": "URZĄD SKARBOWY W PYRZYCACH"
+          },
+          {
+            "value": "3214",
+            "label": "URZĄD SKARBOWY W STARGARDZIE"
+          },
+          {
+            "value": "3215",
+            "label": "PIERWSZY URZĄD SKARBOWY W SZCZECINIE"
+          },
+          {
+            "value": "3216",
+            "label": "DRUGI URZĄD SKARBOWY W SZCZECINIE"
+          },
+          {
+            "value": "3217",
+            "label": "TRZECI URZĄD SKARBOWY W SZCZECINIE"
+          },
+          {
+            "value": "3218",
+            "label": "URZĄD SKARBOWY W SZCZECINKU"
+          },
+          {
+            "value": "3219",
+            "label": "URZĄD SKARBOWY W ŚWINOUJŚCIU"
+          },
+          {
+            "value": "3220",
+            "label": "URZĄD SKARBOWY W WAŁCZU"
+          },
+          {
+            "value": "3271",
+            "label": "ZACHODNIOPOMORSKI URZĄD SKARBOWY W SZCZECINIE"
+          }
+        ],
+        "askedWhen": {
+          "vatUeRegistration": ["REGISTERED"]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Official schema of the VAT-UE(5) statement (http://crd.gov.pl/wzor/2020/07/03/9690/schemat.xsd): element KodUrzedu of the header, of type TKodUS (the code list KodyUrzedowSkarbowych_v6-0E.xsd), and the schema's own comment: \"Przez urząd skarbowy, do którego jest adresowana informacja, rozumie się urząd skarbowy, przy pomocy którego właściwy dla podatnika naczelnik urzędu skarbowego wykonuje swoje zadania.\"",
+          "sourceCheckedAt": "2026-12-06"
+        }
+      }
+    ]
+  },
+  "reporting": {
+    "countryCode": "PL",
+    "obligations": [
+      {
+        "id": "pl-vat-ue:summary",
+        "authority": {
+          "countryCode": "PL",
+          "name": "Krajowa Administracja Skarbowa"
+        },
+        "kind": "summary",
+        "trigger": "period-end",
+        "scope": {
+          "documentTypes": ["invoice", "credit-note"],
+          "transactions": [
+            {
+              "transactions": "international",
+              "buyerType": ["COMPANY"],
+              "buyerEstablishment": "foreign",
+              "buyerTaxUnion": "EU"
+            }
+          ]
+        },
+        "sellerConditions": {
+          "companyProfile": {
+            "vatUeRegistration": ["REGISTERED"]
+          }
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług, art. 100 ust. 1: \"Podatnicy, o których mowa w art. 15, zarejestrowani jako podatnicy VAT UE, są obowiązani składać w urzędzie skarbowym zbiorcze informacje o dokonanych: 1) wewnątrzwspólnotowych dostawach towarów w rozumieniu art. 13 ust. 1 i 3, do których ma zastosowanie art. 42 ust. 1, na rzecz podatników podatku od wartości dodanej lub osób prawnych niebędących takimi podatnikami, zidentyfikowanych na potrzeby podatku od wartości dodanej, [...] 4) usługach, do których stosuje się art. 28b, na rzecz podatników podatku od wartości dodanej lub osób prawnych niebędących takimi podatnikami, zidentyfikowanych na potrzeby podatku od wartości dodanej, świadczonych na terytorium państwa członkowskiego innym niż terytorium kraju, innych niż zwolnionych od podatku od wartości dodanej lub opodatkowanych stawką 0 %, dla których zobowiązanym do zapłaty podatku od wartości dodanej jest usługobiorca\"; ust. 3: \"Informacje podsumowujące składa się za okresy miesięczne, za pomocą środków komunikacji elektronicznej, w terminie do 25. dnia miesiąca następującego po miesiącu, w którym powstał obowiązek podatkowy z tytułu dokonania transakcji, o których mowa w ust. 1 pkt 1-4\"; ust. 8 pkt 4: \"łączną wartość wewnątrzwspólnotowego nabycia towarów, łączną wartość wewnątrzwspólnotowej dostawy towarów [...], łączną wartość świadczonych usług, o których mowa w ust. 1 pkt 4 - w odniesieniu do poszczególnych kontrahentów\" - tekst jednolity Dz.U. 2025 poz. 775, read from dziennikustaw.gov.pl (D2025000077501.pdf, pdftotext -layout).",
+            "sourceCheckedAt": "2026-12-06"
+          }
+        },
+        "timing": {
+          "period": "month"
+        },
+        "channels": [
+          {
+            "dischargedBy": "export",
+            "id": "pl-vat-ue-5-xml",
+            "unit": "period"
+          }
+        ],
+        "aggregation": {
+          "groupBy": ["buyerCountryCode", "buyerVatId", "supplyKind"],
+          "amountField": "net",
+          "currency": "PLN",
+          "rounding": {
+            "to": "major",
+            "method": "half-up"
+          },
+          "due": {
+            "monthsAfterPeriodEnd": 1,
+            "dayOfMonth": 25
+          }
+        },
+        "timingNote": "By the 25th of the month after the month in which the tax point arose; the period is counted on the invoice issue date.",
+        "notes": "The statement is built by Invoicerr and filed by the user (e-Deklaracje or the Klient KaS portal); nothing is sent automatically. It covers business buyers in another EU member state, goods in part C and services under art. 28b in part E, summed per buyer in whole zloty from the PLN base frozen on the invoice at issue. A seller exempt from VAT is bound too when it supplies art. 28b services to such buyers (art. 97 ust. 3 pkt 2), so the condition is the VAT UE registration, not the VAT regime. The rounding to whole zloty is the form's amount type; the half-up rule is the usual Polish convention and was not re-read in the statute for this file. Parts D (acquisitions) and F (call-off stock) are not produced, and neither are triangular transactions (always reported as not triangular)."
       }
     ]
   },

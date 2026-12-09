@@ -1,4 +1,7 @@
-import { resolveCompanyCountryCode } from '../../country-policy/country-policy';
+import prisma from '@/prisma/prisma.service';
+import { getIdentifier } from '@/utils/entity-identifiers';
+
+import { resolveCompanyCountryCode, resolveCompanyProfile } from '../../country-policy/country-policy';
 import { defaultReportingObligationCatalogV2 } from '../obligation-catalog';
 import { loadPeriodSources } from './load-period-sources';
 import {
@@ -23,6 +26,17 @@ const deps: PeriodDeclarationDeps = {
       .filter((obligation) => obligation.aggregation !== undefined);
   },
   loadSources: loadPeriodSources,
+  async loadCompany(companyId) {
+    const company = await prisma.company.findUniqueOrThrow({
+      where: { id: companyId },
+      select: { name: true, partyIdentifiers: { select: { scheme: true, value: true } } },
+    });
+    return {
+      name: company.name,
+      legalId: getIdentifier(company, 'LEGAL_ID'),
+      profile: (await resolveCompanyProfile(companyId)) as Record<string, string>,
+    };
+  },
   formats: defaultPeriodExportFormats,
   today: () => new Date().toISOString().slice(0, 10),
   now: () => new Date(),
