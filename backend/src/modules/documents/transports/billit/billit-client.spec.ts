@@ -182,4 +182,42 @@ describe('BillitClient', () => {
       expect(info.documentTypes).toEqual([]);
     });
   });
+
+  describe('e-reporting calls', () => {
+    it('posts an order and reads the bare integer id, with both headers', async () => {
+      const fetchMock = stubFetch(200, '2683999');
+      const answer = await new BillitClient(CREDENTIALS).postOrder({ OrderNumber: 'A-1' });
+
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('https://api.sandbox.billit.be/v1/orders');
+      expect(init.method).toBe('POST');
+      expect(init.headers).toMatchObject({ apikey: 'key-1', partyID: '1234567' });
+      expect(JSON.parse(init.body)).toEqual({ OrderNumber: 'A-1' });
+      expect(answer).toBe(2683999);
+    });
+
+    it('filters orders by number with the quote escaped', async () => {
+      const fetchMock = stubFetch(200, '[]');
+      await new BillitClient(CREDENTIALS).findOrdersByNumber("A'1");
+
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(init.method).toBe('GET');
+      const expected = "https://api.sandbox.billit.be/v1/orders?$filter=OrderNumber eq 'A''1'";
+      expect(decodeURIComponent(url)).toBe(expected);
+    });
+
+    it('posts a payment on the order', async () => {
+      const fetchMock = stubFetch(200, '');
+      await new BillitClient(CREDENTIALS).postOrderPayment('55', { Amount: 0.4, Date: '2026-07-14' });
+
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('https://api.sandbox.billit.be/v1/orders/55/payments');
+      expect(JSON.parse(init.body)).toEqual({ Amount: 0.4, Date: '2026-07-14' });
+    });
+
+    it('turns a refusal into a BillitApiError', async () => {
+      stubFetch(400, '{"errors":[{"Code":"GenericError","Description":"bad"}]}');
+      await expect(new BillitClient(CREDENTIALS).postOrder({})).rejects.toThrow(BillitApiError);
+    });
+  });
 });

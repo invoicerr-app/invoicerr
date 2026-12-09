@@ -208,6 +208,51 @@ export class BillitClient {
     return { inboxItemId: extractInboxItemId(parsed), raw: parsed };
   }
 
+  private async json(path: string, init: RequestInit): Promise<unknown> {
+    const response = await this.request(path, init);
+    const body = await response.text();
+    if (!response.ok) throw describeFailure(response.status, body);
+    try {
+      return JSON.parse(body);
+    } catch {
+      return body.trim();
+    }
+  }
+
+  /** Saves one order. Billit answers with the new order id as a bare integer. For a French invoice
+   *  stored as an income order, Billit e-reports it by itself (Flow 10). */
+  async postOrder(order: Record<string, unknown>): Promise<unknown> {
+    // https://docs.billit.be/reference/order_postorders-1
+    return this.json('/orders', {
+      method: 'POST',
+      headers: this.headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(order),
+    });
+  }
+
+  /** The orders whose number equals `orderNumber`, through Billit's OData `$filter`. */
+  async findOrdersByNumber(orderNumber: string): Promise<unknown> {
+    // https://docs.billit.be/docs/odata
+    const filter = `OrderNumber eq '${orderNumber.replace(/'/g, "''")}'`;
+    return this.json(`/orders?$filter=${encodeURIComponent(filter)}`, {
+      method: 'GET',
+      headers: this.headers(),
+    });
+  }
+
+  /** Records one payment on an existing order; Billit groups and reports payments itself. */
+  async postOrderPayment(
+    orderId: string,
+    payment: { Amount: number; Date: string; Description?: string },
+  ): Promise<unknown> {
+    // https://docs.billit.be/docs/how-to-e-report-payments
+    return this.json(`/orders/${encodeURIComponent(orderId)}/payments`, {
+      method: 'POST',
+      headers: this.headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payment),
+    });
+  }
+
   /** Peppol directory lookup for one participant identifier, e.g. `0208:0563846944` or
    *  `9925:BE0437295999`. Read-only; see this file's header for why `send()` does not call it. */
   async getParticipantInformation(identifier: string): Promise<BillitParticipantInformation> {

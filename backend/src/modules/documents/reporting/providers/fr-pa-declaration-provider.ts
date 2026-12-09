@@ -52,14 +52,20 @@ export function buildFrenchPaDeclarationProvider(deps: FrenchPaDeclarationProvid
     ]);
 
     const candidates = channels.filter((channel) => channel.isActive);
+    let unsupportedReason: string | undefined;
     for (const channel of candidates) {
       const matches = operators.matchesForTransportId(channel.providerId);
-      const offering = matches.find(
-        (match) =>
-          match.offering.capabilities.eReporting &&
-          (!countryCode || match.offering.countries.includes(countryCode)),
+      const countryMatches = matches.filter(
+        (match) => !countryCode || match.offering.countries.includes(countryCode),
       );
-      if (!offering) continue;
+      const offering = countryMatches.find((match) => match.offering.capabilities.eReporting);
+      if (!offering) {
+        // A connected platform whose e-reporting API is unconfirmed is a NAMED refusal, but only when
+        // no other connected operator can declare.
+        const reason = deps.adapters.resolve(channel.providerId)?.unsupportedReason;
+        if (reason && countryMatches.length > 0) unsupportedReason ??= reason;
+        continue;
+      }
 
       const adapter = deps.adapters.resolve(channel.providerId);
       if (!adapter) {
@@ -73,6 +79,7 @@ export function buildFrenchPaDeclarationProvider(deps: FrenchPaDeclarationProvid
       return { adapter, profile };
     }
 
+    if (unsupportedReason) throw new ChannelNotConnectedError(FRENCH_PA_PROVIDER_ID, unsupportedReason);
     throw new ChannelNotConnectedError(
       FRENCH_PA_PROVIDER_ID,
       'No connected operator can declare e-reporting for this company. Connect an accredited ' +

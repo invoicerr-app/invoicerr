@@ -7,9 +7,12 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 
 import { DeclarationProviderRegistry } from '../declaration-provider';
 import { EReportingAdapterRegistry } from '../ereporting-adapter';
+import { BILLIT_PROVIDER_ID, INVOPOP_PROVIDER_ID, IOPOLE_PROVIDER_ID } from '../../transports/provider-ids';
+import { buildBillitEReportingAdapter } from './billit-ereporting-adapter';
 import { buildFrenchPaDeclarationProvider } from './fr-pa-declaration-provider';
 import { buildPtAtDeclarationProvider } from './pt-declaration-provider';
 import { buildSuperPdpEReportingAdapter } from './superpdp-ereporting-adapter';
+import { buildUnsupportedEReportingAdapter } from './unsupported-ereporting-adapter';
 
 export function buildDeclarationProviderRegistry(
   channelCredentials: ChannelCredentialsService,
@@ -22,6 +25,23 @@ export function buildDeclarationProviderRegistry(
   // `EReportingAdapterRegistry` decides which API this build speaks.
   const adapters = new EReportingAdapterRegistry();
   adapters.register(buildSuperPdpEReportingAdapter({ channelCredentials }));
+  adapters.register(buildBillitEReportingAdapter({ channelCredentials }));
+  adapters.register(
+    buildUnsupportedEReportingAdapter(
+      IOPOLE_PROVIDER_ID,
+      'Iopole is connected, but its published API (OpenAPI read on the preproduction host) has no ' +
+        'e-reporting route, so nothing was declared. Declare on the platform side or connect an ' +
+        'operator whose e-reporting API is confirmed.',
+    ),
+  );
+  adapters.register(
+    buildUnsupportedEReportingAdapter(
+      INVOPOP_PROVIDER_ID,
+      'Invopop is connected, but its e-reporting runs through a per-company reporting workflow and ' +
+        'GOBL documents carrying the Flow 10 add-on, which this build does not configure, so nothing ' +
+        'was declared. Declare on the platform side or connect another operator.',
+    ),
+  );
   registry.register(buildFrenchPaDeclarationProvider({ channelCredentials, adapters }));
 
   return registry;
