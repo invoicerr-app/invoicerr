@@ -1,5 +1,7 @@
 // Text-based so it runs in the unit test job without a TypeScript program.
 
+import { lineOf, openingTagEnd } from "./guard-source"
+
 export type DescriptionHit = { line: number; text: string }
 
 // Lines that report live state next to a control, named by data-cy; every other muted line is a description.
@@ -14,23 +16,8 @@ const TRAILING_COMMENT = /(\n[ \t]*\/\/[^\n]*|\{\/\*[\s\S]*?\*\/\})$/
 // A lock reason names itself: a key, a variable or a data-cy carrying "lock", in any colour.
 const LOCK_REASON = /(^|[^A-Za-z])lock|Lock/
 
-function lineOf(source: string, index: number): number {
-  return source.slice(0, index).split("\n").length
-}
-
 function count(text: string, pattern: RegExp): number {
   return text.match(pattern)?.length ?? 0
-}
-
-function openingTagEnd(source: string, start: number): number {
-  let depth = 0
-  for (let i = start; i < source.length; i++) {
-    const char = source[i]
-    if (char === "{") depth++
-    else if (char === "}") depth--
-    else if (char === ">" && depth === 0) return i + 1
-  }
-  return source.length
 }
 
 function holdsControl(block: string): boolean {

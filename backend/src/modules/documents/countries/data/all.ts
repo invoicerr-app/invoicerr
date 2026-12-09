@@ -49,7 +49,10 @@ import { assertValidChannelPolicyFact } from '../../transports/channel-policy/sc
 import { assertValidRetentionRule } from '../../archive/retention/schema';
 import { assertValidMentionRule } from '../../mentions/schema';
 import { assertValidLocalizedMentions } from '../../tax/localized-mentions';
-import { assertValidReportingObligationFact } from '../../reporting/schema';
+import {
+  assertValidReportingObligationFileV2,
+  InvalidReportingObligationError,
+} from '../../reporting/obligation-v2';
 import { assertValidDomesticReverseChargeCategory } from '../../domestic-reverse-charge/schema';
 import { assertValidCountryFields } from '../../country-fields/schema';
 import { assertValidContentRequirementFact } from '../../content-requirements/schema';
@@ -59,6 +62,7 @@ import { byCodeUnit } from '@/lib/compare';
 import { assertValidPaymentTerms } from '../../payment-terms/schema';
 import { assertValidEinvoiceCodes } from '../../einvoice-codes/schema';
 import { assertValidCompanyLawSection } from '../../company-law/schema';
+import { assertValidCashRecordingSection } from '../../payment-ledger/cash-recording-schema';
 import { assertProfileConditionIsDeclared, assertValidCompanyProfile } from '../../company-profile/schema';
 import { assertValidCodeLists } from '../../code-lists/schema';
 
@@ -284,9 +288,13 @@ function validateReportingSection(
 ): void {
   if (!reporting) return;
   assertSectionCountryCode(reporting, 'reporting', ctx);
-  for (const fact of reporting.facts) {
-    assertValidReportingObligationFact(fact, `${filePath}#reporting`);
+  if ('facts' in reporting) {
+    throw new InvalidReportingObligationError(
+      `${filePath}#reporting: "facts" is no longer a reporting shape - write each entry as an ` +
+        'obligation under "obligations" (see developer-guide/declarations.md).',
+    );
   }
+  assertValidReportingObligationFileV2(reporting, `${filePath}#reporting`);
 }
 
 function validateDomesticReverseChargeSection(
@@ -373,6 +381,16 @@ function validateCompanyLawSection(
   assertValidCompanyLawSection(companyLaw, `${filePath}#companyLaw`);
 }
 
+function validateCashRecordingSection(
+  cashRecording: ComposedCountryView['cashRecording'],
+  ctx: LoadContext,
+  filePath: string,
+): void {
+  if (!cashRecording) return;
+  assertSectionCountryCode(cashRecording, 'cashRecording', ctx);
+  assertValidCashRecordingSection(cashRecording, `${filePath}#cashRecording`);
+}
+
 function loadCountryFile(dir: string, code: string): ComposedCountryView {
   const path = join(dir, `${code}.json`);
   const raw = readFileSync(path, 'utf-8');
@@ -406,6 +424,7 @@ function loadCountryFile(dir: string, code: string): ComposedCountryView {
   validatePaymentTermsSection(parsed.paymentTerms, ctx, filePath);
   validateEinvoiceCodesSection(parsed.einvoiceCodes, ctx, filePath);
   validateCompanyLawSection(parsed.companyLaw, ctx, filePath);
+  validateCashRecordingSection(parsed.cashRecording, ctx, filePath);
 
   return parsed;
 }

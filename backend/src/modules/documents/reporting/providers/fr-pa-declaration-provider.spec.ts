@@ -6,9 +6,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 import * as countryPolicy from '../../country-policy/country-policy';
-import { ChannelNotConnectedError, DeclaredInvoice } from '../declaration-provider';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
+import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
 import { EReportingAdapterRegistry } from '../ereporting-adapter';
 import { buildFrenchPaDeclarationProvider } from './fr-pa-declaration-provider';
+import { buildUnsupportedEReportingAdapter } from './unsupported-ereporting-adapter';
 
 vi.mock('../../country-policy/country-policy');
 
@@ -76,12 +78,67 @@ describe('buildFrenchPaDeclarationProvider', () => {
     expect(adapter.declareTransaction).toHaveBeenCalledWith('company-1', invoice);
   });
 
+  it('delegates a payment declaration to the same adapter, with the profile synced first', async () => {
+    const { registry, adapter } = registryWith('pdp');
+    adapter.declarePayment.mockResolvedValue({
+      statusCode: 'SUBMITTED',
+      authorityId: '2',
+      observedAt: new Date(),
+      rawPayload: {},
+    });
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'pdp', isActive: true }]),
+      adapters: registry,
+    });
+    const payment = {
+      ...invoice,
+      paymentId: 'payment-1',
+      paidAt: '2027-10-02',
+      amount: 120,
+    } as unknown as DeclaredPayment;
+
+    await provider.declarePayment?.('company-1', payment);
+
+    expect(adapter.declarePayment).toHaveBeenCalledWith('company-1', payment);
+  });
+
+  it('syncs the profile on its own when the company settings change, without declaring anything', async () => {
+    const { registry, adapter } = registryWith('pdp');
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'pdp', isActive: true }]),
+      adapters: registry,
+    });
+
+    await provider.syncCompanyProfile?.('company-1');
+
+    expect(adapter.syncCompanyProfile).toHaveBeenCalledWith('company-1', {
+      vatRegime: 'REAL_MONTHLY',
+      vatOnDebits: false,
+    });
+    expect(adapter.declareTransaction).not.toHaveBeenCalled();
+    expect(adapter.declarePayment).not.toHaveBeenCalled();
+  });
+
+  it('does nothing on a settings change when no channel is connected yet', async () => {
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([]),
+      adapters: new EReportingAdapterRegistry(),
+    });
+
+    await expect(provider.syncCompanyProfile?.('company-1')).resolves.toBeUndefined();
+  });
+
   it('is blocked when no channel is connected, never silently skipped', async () => {
     const provider = buildFrenchPaDeclarationProvider({
       channelCredentials: channels([]),
       adapters: new EReportingAdapterRegistry(),
     });
-    await expect(provider.declare('company-1', invoice)).rejects.toBeInstanceOf(ChannelNotConnectedError);
+
+    const error = await provider.declare('company-1', invoice).catch((thrown: unknown) => thrown);
+
+    expect(error).toBeInstanceOf(ChannelNotConnectedError);
+    expect((error as Error).message).toMatch(/No connected operator can declare e-reporting/);
+    expect((error as Error).message).not.toMatch(/channel is not connected/);
   });
 
   it('is blocked when the connected transports declare no e-reporting capability', async () => {
@@ -98,5 +155,45 @@ describe('buildFrenchPaDeclarationProvider', () => {
       adapters: new EReportingAdapterRegistry(),
     });
     await expect(provider.declare('company-1', invoice)).rejects.toThrow(/no adapter for its API/);
+  });
+
+  it('is blocked with the platform reason when the connected operator has no confirmed e-reporting API', async () => {
+    const registry = new EReportingAdapterRegistry();
+    registry.register(buildUnsupportedEReportingAdapter('iopole', 'Iopole publishes no e-reporting route.'));
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'iopole', isActive: true }]),
+      adapters: registry,
+    });
+
+    const declared = provider.declare('company-1', invoice);
+    await expect(declared).rejects.toThrow(/Iopole publishes no e-reporting route/);
+  });
+
+  it('prefers a connected operator that can declare over one that cannot', async () => {
+    const { registry, adapter } = registryWith('pdp');
+    registry.register(buildUnsupportedEReportingAdapter('iopole', 'Iopole publishes no e-reporting route.'));
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([
+        { providerId: 'iopole', isActive: true },
+        { providerId: 'pdp', isActive: true },
+      ]),
+      adapters: registry,
+    });
+
+    await provider.declare('company-1', invoice);
+
+    expect(adapter.declareTransaction).toHaveBeenCalled();
+  });
+
+  it('resolves Billit through its catalogue flag', async () => {
+    const { registry, adapter } = registryWith('billit');
+    const provider = buildFrenchPaDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'billit', isActive: true }]),
+      adapters: registry,
+    });
+
+    await provider.declare('company-1', invoice);
+
+    expect(adapter.declareTransaction).toHaveBeenCalledWith('company-1', invoice);
   });
 });

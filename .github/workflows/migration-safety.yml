@@ -1,0 +1,48 @@
+name: Migration safety
+
+# Migrations run at api boot, so during a rolling deploy the previous release keeps serving against
+# the schema the new pod has just migrated. This flags the statements that break it (drop, rename,
+# NOT NULL, type change) in the migrations a pull request adds. The `migration-contract` label lets a
+# planned contract step through once the previous release no longer uses what it removes. See
+# documentation/docs/developer-guide/database-migrations.md.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - backend/prisma/migrations/**
+      - .github/migration-safety/**
+      - .github/workflows/migration-safety.yml
+
+concurrency:
+  group: migration-safety-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Test the checker
+        run: node --test .github/migration-safety/check.test.mjs
+
+      - name: Check the migrations this pull request adds
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          ALLOW_CONTRACT: ${{ contains(github.event.pull_request.labels.*.name, 'migration-contract') }}
+        run: |
+          set -euo pipefail
+          base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
+          mapfile -t files < <(git diff --name-only --diff-filter=AM "$base" "$HEAD_SHA" -- 'backend/prisma/migrations/*/migration.sql')
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No migration added or changed."
+            exit 0
+          fi
+          node .github/migration-safety/check.mjs "${files[@]}"

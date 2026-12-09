@@ -46,9 +46,42 @@ other locking action already shows.
 
 The SdI mandate binds a private buyer too. D.Lgs. 127/2015 art. 1 comma 3 covers supplies « tra
 soggetti residenti o stabiliti nel territorio dello Stato », not only between taxable persons, and
-the same comma provides for e-invoices issued to final consumers. The `sdi` fact therefore carries
-no `scope.buyerType`: an Italian invoice to a client of type Individual still goes through SdI, and
-Validate still transmits it.
+the same comma provides for e-invoices issued to final consumers. An Italian invoice to a client of
+type Individual therefore still goes through SdI, and Validate still transmits it, with one exception
+below.
+
+### Health professionals
+
+A health professional must not send an invoice for health services to a private patient through
+SdI. D.L. 119/2018 art. 10-bis forbids it for everyone who reports to the Sistema tessera sanitaria,
+and D.L. 135/2018 art. 9-bis comma 2 extends it to the health services every other provider invoices
+to natural persons. Before this rule was data, the mandate refused those invoices for lack of an SdI
+channel, so a doctor could not invoice a patient at all.
+
+The mandate is now two facts in `channelPolicy`, same `sdi` channel and start date:
+
+| Fact | Binds |
+| --- | --- |
+| `buyerType: ["COMPANY"]` | Every domestic invoice to a business, whoever the seller is. |
+| `buyerType: ["INDIVIDUAL"]`, `seller: { profession: ["OTHER"] }` | A domestic invoice to a private person, unless the seller declared itself a health professional. |
+
+The seller's answer is the `profession` attribute of Italy's `companyProfile` (`HEALTH` or `OTHER`),
+asked on the company settings screen. An unanswered question binds, and an unknown buyer type is
+caught by the first fact, so nothing is released by a missing answer. The settings screen still tells
+a health professional that the SdI channel is mandated: its invoices to businesses need it.
+
+:::info[Approximation]
+The law targets the health-service invoices of a health professional, not every invoice that
+professional issues. Invoicerr has no per-invoice notion of a health service, so the seller's
+declared profession and the buyer's type decide. A health professional's rare non-health invoice to
+a private person is not forced through SdI.
+:::
+
+:::info[Re-check before 2027-01-01]
+Normattiva marks art. 10-bis repealed from 2027-01-01 by D.Lgs. 19 gennaio 2026, n. 10, the VAT
+consolidated text that also replaces D.Lgs. 127/2015 art. 1. The article carrying the prohibition
+forward was not read, so `it.json` does not cite it yet.
+:::
 
 ## Partita IVA and codice fiscale
 
@@ -106,9 +139,23 @@ What a line gets today:
 | Goods to a buyer outside the EU, or the `it-non-imponibile` rate | `N3.1` |
 | The `it-esente` rate | `N4` |
 
+A line with `N2.1` for a service to an EU business (exemption reason `VATEX-EU-AE`, art. 21 c. 6-bis
+lett. a) DPR 633/72) also carries `AltriDatiGestionali` with `TipoDato` `INVCONT`, as the guide
+(version 1.10, N2.1) asks. The entry is the `lineManagementData` of the `N2.1` code in `it.json`, limited
+to the exemption reasons it names; a service outside the EU (lett. b) carries none.
+
+`DatiRiepilogo` has one entry per VAT rate and, within the 0 % rate, one per Natura found on the lines.
+An invoice mixing `N4` and `N3.1` lines gets two summaries, each with the sum of its own lines and its
+own `RiferimentoNormativo`: a single summary would be refused with error 00444.
+
 The other detailed codes the schema accepts (`N1`, `N3.3` to `N3.6`, `N5`, `N6.1` to `N6.9`, `N7`) are
 listed with their source but carry no `appliesTo`: nothing on an invoice can select them yet. The N6
 codes in particular wait for the `domesticReverseCharge` categories to reach the tax engine.
+
+The same Natura codes, and the full `RegimeFiscale` list, are declared a second time under
+`codeLists` (`fatturaPaNatura`, `fatturaPaRegimeFiscale`) for the declarations model, which needs them
+without importing the invoice builder. `code-lists/country-data.spec.ts` fails when the Natura copy
+stops matching `exemptionCodes`.
 
 :::info[A 0 % line with no code is refused]
 A line without VAT that no entry matches (a bare legacy `0` rate, for instance) makes the build
@@ -121,13 +168,44 @@ version 1.2.3 downloaded from fatturapa.gov.it (`Schema_VFPR12_v1.2.3.xsd`, iden
 `Schema_VFPA12_V1.2.3.xsd`). The only change is its `xmldsig` import, pointed at the local copy of the
 W3C schema next to it. The schema does not carry the SdI's own controls: a generic Natura code or an
 `XXXXXXX` sent to an Italian buyer (error 00313) pass the XSD and are refused by the SdI. The specs in
-`fatturapa-provider.spec.ts` check those two controls on every case they build.
+`fatturapa-provider.spec.ts` check those controls, and 00444 (a line Natura with no summary of its
+own), on every case they build.
+
+`IdCodice` never repeats the country prefix: `IdPaese` carries the country, so `IT12345678901` is sent
+as `12345678901` and a Greek `EL094259216` as `094259216` (the prefix comes from the tax union
+registry). A buyer established abroad without a VAT number, a consumer for instance, is identified in
+`IdFiscaleIVA` by the tax identifier of its own country (its `LEGAL_ID`), which is what control 00313
+needs before `XXXXXXX` is accepted. With no identifier at all the build is invalid with a message: no
+placeholder value is written, because no primary source read for this guide names one.
 
 :::info[Not proven against the SdI]
 These codes follow the SdI technical specifications 1.9.1 and the Agenzia delle Entrate's guide to
 filling in electronic invoices (version 1.10). No invoice built with them has been submitted to the
 SdI yet, in test or production.
 :::
+
+## Stamp duty (`DatiBollo`)
+
+An invoice that carries **no VAT** above a threshold owes a fixed stamp duty, declared in the
+FatturaPA `DatiBollo` block. The builder reads every figure from the `stampDuty` entry of
+`einvoiceCodes` in `countries/data/it.json`: the amount (2,00 €), the threshold (77,47 €) and the
+seller schemes it binds (`STANDARD`, `FRANCHISE_BASE`, `EXEMPT`) - never from a country branch in the code:
+
+- **Who owes it**: the invoice carries no VAT on the part that matters, and that part exceeds 77,47 €.
+  A VAT-bearing invoice never owes it, at any amount (D.P.R. 642/1972, Tabella Allegato B, art. 6).
+- **What the threshold is measured on**: only the part of the invoice that carries no VAT, never
+  `ImportoTotaleDocumento`. On a mixed invoice, the taxed lines do not count towards the 77,47 €
+  (Agenzia delle Entrate, risposta a interpello n. 45/2024, recalling risoluzione n. 98/E of 2001).
+- **What is emitted**: `<DatiBollo><BolloVirtuale>SI</BolloVirtuale><ImportoBollo>2.00</ImportoBollo></DatiBollo>`,
+  between `Numero` and `ImportoTotaleDocumento`, the position `DatiGeneraliDocumentoType` declares in
+  the vendored schema. The amount is **declared, not added** to the document totals: it is a tax the
+  seller pays through its quarterly F24, so no line and no total is invented for it.
+
+Two cases are deliberately left without the block, rather than guessed at: a document in a currency
+other than the euro (the 2,00 € would need the ECB rate frozen at issue) and an invoice to a public
+administration (who bears the duty there is not sourced in this repository yet). `fatturapa-provider.spec.ts`
+proves the block appears above the threshold, is absent at exactly 77,47 € and below, and that a
+threshold measured on a mixed invoice's exempt part alone does not fire.
 
 ## Fallback payment term
 

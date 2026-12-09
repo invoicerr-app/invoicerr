@@ -31,9 +31,44 @@ reads the pull request number from the queue branch name instead. Path filters d
 `merge_group`.
 
 :::info[SonarCloud is not a queue check]
-SonarCloud's automatic analysis only analyzes pull requests and the default branch, so it never
-reports on a queue branch. Its result gates the pull request itself, before it is queued.
+SonarCloud analyzes pull requests, `dev` and `main`, never a queue branch, and its quality gate is not
+a required check: it informs the review of the pull request, before it is queued, without blocking.
 :::
+
+### SonarCloud analysis
+
+`sonarcloud.yml` runs the scanner with the settings in `sonar-project.properties` at the repository
+root: the project key, what counts as source and as test, the analysis exclusions and the coverage
+reports. Those settings live in the file, not in the SonarCloud project settings.
+
+- **Pull requests.** The workflow starts when Tests completes (`workflow_run`), so the analysis can
+  import the coverage that run uploaded: `backend-tests` and `lint` run Vitest with `--coverage` and
+  upload `coverage-backend` and `coverage-frontend`. Because it runs from `dev` and not from the pull
+  request, it has the `SONAR_TOKEN` secret for a fork's pull request too. It never executes the pull
+  request's code; it only checks out the commit and reads two lcov files. The result decorates the
+  pull request.
+- **`dev` and `main`.** A push reuses the coverage of the successful Tests run the merge queue made for
+  the same commit, and analyzes without coverage when there is none.
+- **Quality gate.** `sonar.qualitygate.wait=false`, and the check is not in the `dev` ruleset, so a
+  failed gate shows on the pull request without blocking the merge.
+- **Turning it on.** CI analysis and SonarCloud's automatic analysis cannot both run on the project.
+  Until the repository has a `SONAR_TOKEN` secret, the job skips and automatic analysis (no coverage)
+  keeps decorating pull requests. To switch, create the token in SonarCloud, add it as the
+  `SONAR_TOKEN` repository secret, and turn off Automatic Analysis in the project's Analysis Method
+  page at the same time.
+
+### SonarCloud false positives
+
+A finding that is not a real problem is marked on its own line with `NOSONAR` and a one-line reason
+(`// NOSONAR - XML namespace identifier, never fetched`, `# NOSONAR - ...` in a Dockerfile, a shell
+script or YAML), never worked around by changing behavior. Typical cases in this repository: XML
+namespace and schema URIs (`http://...` identifiers imposed by a published schema), cipher modes a
+government API imposes (AT, KSeF), and test or operator tooling resolved from the `PATH`. The comment
+has to sit on the line SonarCloud reports, so a call the formatter would split goes through a small
+helper whose single line carries it (see `execPrisma` in `backend/src/prisma/sync-schema.ts`).
+
+Archived load-test results under `e2e/load/results/**` are kept as evidence of past campaigns and are
+not maintained code. They are excluded from the analysis in `sonar-project.properties`, not edited.
 
 ## Promotion to main
 
@@ -103,8 +138,13 @@ started from `e2e/cypress.config.ts` instead:
   before its company step, is answered in the browser: a spec that drives the wizard with a country
   that has a register calls `cy.stubCompanyLookup()` before it. Without it, a register that hangs
   holds the wizard for up to eight seconds per provider in the chain, longer than the spec waits.
-  `18-onboarding-wizard.cy.ts` is the one exception: its France case tests the lookup itself and
-  reaches the real chain on purpose.
+  `18-onboarding-wizard.cy.ts`, which tests the lookup itself, is stubbed the same way by default.
+
+The real registers are checked by `company-lookup-live.yml`, every night and from the "Run workflow"
+button, never on a pull request or in the merge queue. It runs
+`backend/src/modules/company-lookup/company-lookup.live.spec.ts` and `18-onboarding-wizard.cy.ts`
+with `COMPANY_LOOKUP_LIVE=1`, which turns the stub off and opens the spec's live-only test. A red run
+there means a register changed or is down; it blocks no merge.
 
 The KSeF and Chorus Pro variables only repoint the test or sandbox environment: a channel connected
 in production always talks to the real authority, and a unit test next to each client guards that.
@@ -216,6 +256,20 @@ the branch alone. A pull request with merge conflicts gets no run at all until t
 
 Old `pr-*` tags are not deleted automatically.
 
+## nginx config smoke test
+
+`nginx-smoke.yml` runs on a pull request that touches `nginx.conf`. It serves a stand-in web root
+through `nginx.conf` on `nginx:bookworm`, the base of `server-image`, and checks that `/`, a bundle
+under `/assets/` and `/config.json` answer 200 from `/usr/share/nginx/html`, and that a missing bundle
+stays a 404. On this base a `location` without a `root` looks under `/etc/nginx/html`, so a file that
+exists answers 404, and the browser shows a blank page.
+
+It also starts a stand-in backend on port 3000 and checks compression: a bundle with a `.gz` next to
+it is answered from that file (`gzip_static`), a CSS file and a JSON response over 1 KB come back with
+`Content-Encoding: gzip`, and the decompressed JSON is byte-for-byte what the backend sent. A PDF, an
+SSE stream, an `/api/auth` response, a body under 1 KB and a request without `Accept-Encoding` must
+come back uncompressed.
+
 ## Docker image vulnerability scanning (Trivy)
 
 Every image this repository builds and pushes gets scanned for known OS package and Node
@@ -241,6 +295,57 @@ gate to HIGH, or dropping `ignore-unfixed`, is a deliberate follow-up once the c
 findings is known and triaged, not something to do by just editing the `severity` input.
 :::
 
+## Docker smoke test (non-root image)
+
+`docker-smoke.yml` runs on a pull request that touches the Dockerfile, `entrypoint.sh`, `nginx.conf`,
+the backend's dependencies, the PDF renderer or the Helm chart. It builds the image (never pushed),
+starts it with Postgres, Redis and a fresh volume on `/data` the way `docker-compose.yml` does, and
+fails if:
+
+- any process in the container runs as root, or the container's user is not uid `10001`;
+- `/api/health` or the frontend on port 80 does not answer;
+- a PDF does not render through the image's own `render-pdf.js`, once with the default settings and
+  once with `CHROMIUM_SANDBOX=on` under `seccomp=unconfined`, the setting the docs give for the
+  Chromium sandbox. A notice on the run says whether the default settings used the sandbox.
+
+A second job renders the Helm chart and checks the api and worker pods keep `runAsNonRoot`, uid
+`10001`, `allowPrivilegeEscalation: false` and every capability dropped.
+
+## Upgrade test
+
+`upgrade-test.yml` proves that an instance on the previous stable release upgrades cleanly to the
+candidate. `docker-publish.yml` calls it for every tag, and its `merge` job, which creates the tag
+anyone can pull, needs it: a red upgrade test publishes nothing. It also runs on a pull request that
+touches it, and by hand (`workflow_dispatch`, with an optional `previous` release).
+
+The previous release is the newest published GitHub release that is neither a draft nor a
+pre-release, other than the candidate; a beta or rc is measured against it too. With no such release,
+or no image for it on ghcr.io, the job fails and says so. Each of its three shards:
+
+1. boots the previous release's published image with `--network host`, Postgres, Redis and a named
+   volume on `/data`, waits for `/api/health`, signs up an account through its API and records the
+   row count of every table;
+2. stops it, keeping the database and the volume;
+3. creates a container from the image built from the commit under test on the same database and
+   volume, after the documented `chown` when the previous image ran as root;
+4. starts it (its migrations run at boot), waits for `/api/health`, signs in with the account from
+   step 1 and fails if a table present on both sides has fewer rows;
+5. restarts the same image with `backend/.env.test`'s settings on port 4000 and runs its third of the
+   numbered e2e suite, split exactly like `cypress-run`, with the frontend served from source by
+   `npm run start:test` (the image's bundle carries no `data-cy` attributes).
+
+`upgrade-green` aggregates the shards. The `upgrade-logs-shard-N` artifacts hold each container's
+logs and the Cypress screenshots.
+
+## Migration safety
+
+`migration-safety.yml` runs on a pull request that adds or changes a migration under
+`backend/prisma/migrations/`. It first runs the checker's own tests, then fails if a migration drops
+or renames a table, column or type, makes a column `NOT NULL`, changes a column's type, or adds a
+`NOT NULL` column without a default: the previous release still runs against that schema during a
+rolling deploy. The `migration-contract` label turns the failures into warnings for a planned
+contract step. See [Database migrations](./database-migrations.md).
+
 ## API latency
 
 `api-latency.yml` measures p50, p95 and p99 of every API route with k6 on a stack local to the
@@ -248,13 +353,20 @@ runner, comments the comparison on pull requests labelled `perf` or touching `ba
 nightly history plotted on the [API latency](/api-latency) page. It never fails on a regression and
 never runs in the merge queue. See [API latency tracking](./api-latency.md).
 
+## Load profile
+
+`load-profile.yml` runs the load-test scenario with a few virtual users on a stack local to the
+runner and records a CPU profile of the backend over the load window, on pull requests labelled
+`load-profile` or touching `e2e/load/`, and by hand. A crossed k6 threshold is a warning, never a
+failure, and it never runs in the merge queue. See [Load profile](./load-profile.md).
+
 ## Lighthouse CI on the frontend
 
-`lighthouse.yml` audits the logged-in screens with [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci).
+`lighthouse.yml` audits the sign-in page and the logged-in screens with [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci).
 It brings up the same stack as the Cypress job (Postgres, Redis, the backend, the built frontend),
 seeds a test account with a company, a client, a quote and an invoice through the API
-(`.github/lighthouse/seed.sh`), signs in with a Puppeteer script (`.github/lighthouse/login.cjs`) and
-audits:
+(`.github/lighthouse/seed.sh`), audits `/auth/sign-in` signed out, then signs in with a Puppeteer
+script (`.github/lighthouse/login.cjs`) and audits:
 
 - `/dashboard`
 - `/documents/invoice` and `/documents/quote` (the lists)
@@ -264,8 +376,9 @@ audits:
 The "new document" dialog opens from a button and has no URL of its own, so it cannot be audited by a
 page load.
 
-It runs when `dev` is merged into `main` (a pull request targeting `main`), and by hand: open the
-Actions tab, pick **Lighthouse CI** and use **Run workflow** on the branch you want to measure.
+It runs on every pull request into `dev` or `main` that touches `frontend/`, `backend/` or the
+Lighthouse files, and by hand: open the Actions tab, pick **Lighthouse CI** and use **Run workflow**
+on the branch you want to measure. It does not run in the merge queue.
 
 The Performance, Accessibility, Best Practices and SEO scores, with the final URL of each page, go to
 the run summary and, on a pull request, to a single comment updated in place. The full reports are the

@@ -1,11 +1,18 @@
+import './observability/register-tracing';
 import * as http from 'node:http';
 
+import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
 import { logPersistenceHealth } from './logger/log-persistence-health';
 import { WorkerModule } from './worker.module';
 import { RedactingConsoleLogger } from './logger/redacting-console-logger';
 import { redactLogValue } from './logger/redaction';
+import { renderMetrics, startDefaultMetrics } from './observability/metrics';
+import { resolveMetricsConfig } from './observability/observability-config';
+import { SERVICE_NAME } from './observability/service-name';
+import { initFieldEncryption } from './lib/field-encryption/boot';
+import { countStoredCiphertext } from './lib/field-encryption/ciphertext-probe';
 
 /**
  * Bootstrap for the dedicated document-action queue worker process (ROLE=worker).
@@ -28,15 +35,29 @@ import { redactLogValue } from './logger/redaction';
  * unhandled promise rejection.
  */
 async function bootstrap() {
+  // No error tracking here: a queue job has no consenting user behind it (error-tracking.ts).
+  await initFieldEncryption({ countCiphertext: countStoredCiphertext, log: new Logger('FieldEncryption') });
   const app = await NestFactory.createApplicationContext(WorkerModule);
   // Same redaction as the API process: the worker prints the same kind of provider/document payloads.
   app.useLogger(new RedactingConsoleLogger());
   app.enableShutdownHooks();
   await app.init();
 
+  const metricsConfig = resolveMetricsConfig();
+  if (metricsConfig.refusal) console.warn(`[worker] ${metricsConfig.refusal}`);
+  if (metricsConfig.warning) console.warn(`[worker] ${metricsConfig.warning}`);
+  if (metricsConfig.enabled) startDefaultMetrics(SERVICE_NAME.worker);
+
   const port = 3001;
   http
-    .createServer((_req, res) => {
+    .createServer((req, res) => {
+      if (req.url === '/metrics' || req.url?.startsWith('/metrics?')) {
+        void renderMetrics(req.headers.authorization, metricsConfig).then((result) => {
+          res.writeHead(result.status, { 'Content-Type': result.contentType });
+          res.end(result.body);
+        });
+        return;
+      }
       const logPersistence = logPersistenceHealth.snapshot();
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: logPersistence.status, logPersistence }));

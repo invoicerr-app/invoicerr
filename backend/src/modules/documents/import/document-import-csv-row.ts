@@ -4,6 +4,7 @@
  * knowledge this whole CSV feature needs, kept in one small, pure, synchronous function so
  * `document-import-csv.service.ts` (preview/confirm) never has to know the field vocabulary itself.
  */
+import { DocumentImportCsvRow } from './document-import-csv.types';
 import { ImportDocumentInput, ImportOriginalFileRef, ImportableTypeId } from './document-import.types';
 
 export class ImportDocumentCsvRowError extends Error {}
@@ -19,14 +20,12 @@ function numberOrUndefined(value: string | undefined): number | undefined {
  *  bare metadata-only import, still valid for a FREE credit note, refused by the descriptor's own
  *  `lines`/`min: 1` for an invoice - the same message a human typing zero lines into the per-document
  *  form would get, never a second, CSV-only rule). */
-function lineFor(row: {
-  lineDescription?: string;
-  lineQuantity?: string;
-  lineUnit?: string;
-  lineUnitPrice?: string;
-  lineVatRate?: string;
-  lineDiscountPercent?: string;
-}): Record<string, unknown> | undefined {
+function lineFor(
+  row: Pick<
+    DocumentImportCsvRow,
+    'lineDescription' | 'lineQuantity' | 'lineUnit' | 'lineUnitPrice' | 'lineVatRate' | 'lineDiscountPercent'
+  >,
+): Record<string, unknown> | undefined {
   if (!row.lineDescription?.trim()) return undefined;
   const discount = numberOrUndefined(row.lineDiscountPercent);
   return {
@@ -42,28 +41,7 @@ function lineFor(row: {
 export function buildImportInputFromCsvRow(
   companyId: string,
   typeId: ImportableTypeId,
-  row: {
-    rowNumber: number;
-    issueDate?: string;
-    currency?: string;
-    notes?: string;
-    originalNumber?: string;
-    originalFileName?: string;
-    transmissionSdiId?: string;
-    transmissionKsefNumber?: string;
-    transmissionPaReference?: string;
-    transmissionAtcud?: string;
-    lineDescription?: string;
-    lineQuantity?: string;
-    lineUnit?: string;
-    lineUnitPrice?: string;
-    lineVatRate?: string;
-    lineDiscountPercent?: string;
-    clientId?: string;
-    dueDate?: string;
-    clientReference?: string;
-    reason?: string;
-  },
+  row: DocumentImportCsvRow,
   files: Record<string, ImportOriginalFileRef>,
 ): ImportDocumentInput {
   if (!row.originalFileName?.trim()) {

@@ -7,12 +7,12 @@ import { vi, type Mock } from 'vitest';
 import * as s3Storage from './s3-storage';
 import {
   deleteInboundFilesForCompany,
-  extFor,
   inboundRoot,
   persistInboundFile,
   readInboundFile,
   wipeAllInboundFiles,
 } from './storage';
+import { extFor } from './storage-path';
 
 vi.mock('./s3-storage');
 
@@ -144,6 +144,24 @@ describe('received-invoices/storage — local, content-hash-addressed, company-s
       ).rejects.toThrow(/not a valid content hash/);
       // Nothing was created anywhere under the root — the malformed hash never became part of a path.
       expect(existsSync(join(dir, 'company-1'))).toBe(false);
+    });
+  });
+
+  describe('a "companyId" that would leave the inbound root', () => {
+    it('read returns null and persist throws for a traversal-shaped companyId', async () => {
+      await persistInboundFile('victim-company', HASH_A, 'application/pdf', new TextEncoder().encode('v'));
+      expect(await readInboundFile('..', HASH_A, 'application/pdf')).toBeNull();
+      await expect(
+        persistInboundFile('../outside', HASH_A, 'application/pdf', new TextEncoder().encode('x')),
+      ).rejects.toThrow(/outside the inbound storage directory/);
+      expect(existsSync(join(dir, '..', 'outside'))).toBe(false);
+    });
+
+    it('deleteInboundFilesForCompany refuses a companyId that resolves to the root or above it', async () => {
+      await persistInboundFile('company-1', HASH_A, 'application/pdf', new TextEncoder().encode('kept'));
+      await expect(deleteInboundFilesForCompany('..')).rejects.toThrow(/outside the inbound storage/);
+      await expect(deleteInboundFilesForCompany('.')).rejects.toThrow(/outside the inbound storage/);
+      expect((await readInboundFile('company-1', HASH_A, 'application/pdf'))?.toString('utf-8')).toBe('kept');
     });
   });
 

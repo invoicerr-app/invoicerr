@@ -1,15 +1,16 @@
 import { Receipt } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
-import { localIsoDate, settlementBadgeInfo } from "@/components/documents/document-settlement"
+import { settlementBadgeInfo, statementRowSettlement } from "@/components/documents/document-settlement"
 import { statusPresentation } from "@/components/documents/status-presentation"
 import { StatusMark } from "@/components/ui/status-mark"
-import { formatMinor } from "@/components/documents/totals-calculator"
+import { formatMinor } from "@/lib/money"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientStatement } from "@/hooks/queries"
+import { todayCalendarDate } from "@/lib/calendar-date"
 import type { Client, ClientStatementCurrencyTotals, ClientStatementDocumentRow } from "@/types"
 
 import { clientDisplayName } from "./client-display"
@@ -41,18 +42,18 @@ function currencySuffix(currency: string, totals: ClientStatementCurrencyTotals[
  *  yields the identical tone/label a document's own settlement section would show. */
 export function StatementRowBadge({ row }: { row: ClientStatementDocumentRow }) {
   const { t } = useTranslation()
-  const { labelKey } = settlementBadgeInfo(
-    {
-      totalGrossMinor: row.amountMinor,
-      paidMinor: row.paidMinor,
-      creditedMinor: 0,
-      outstandingMinor: row.outstandingMinor,
-      excessMinor: 0,
-      settled: row.settled,
-    },
-    { dueDate: row.dueDate, today: localIsoDate() },
-  )
-  return <StatusMark {...statusPresentation(labelKey.split(".").pop() ?? "")}>{t(labelKey)}</StatusMark>
+  if (row.conformityRejected) {
+    return (
+      <StatusMark {...statusPresentation("rejected")} data-cy={`client-statement-rejected-${row.id}`}>
+        {t("documents.rejection.badge")}
+      </StatusMark>
+    )
+  }
+  const { status, labelKey } = settlementBadgeInfo(statementRowSettlement(row), {
+    dueDate: row.dueDate,
+    today: todayCalendarDate(),
+  })
+  return <StatusMark {...statusPresentation(status)}>{t(labelKey)}</StatusMark>
 }
 
 function CurrencyStatementCard({

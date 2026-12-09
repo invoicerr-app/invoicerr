@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next"
 import { DocumentTypeIcon } from "@/components/documents/document-type-icon"
 import { Link } from "react-router"
 
-import { decimalsFor } from "@/components/documents/totals-calculator"
+import { formatMajor } from "@/lib/money"
 import { DocumentStatusBadge } from "@/components/documents/document-status-badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProseHelp } from "@/components/ui/prose-help"
@@ -52,7 +52,7 @@ function ShortListRow({ item, documentTypeId }: ShortListRowProps) {
         )}
         {item.amount && (
           <span className="amount text-[15px] text-foreground">
-            {item.amount.value.toFixed(decimalsFor(item.amount.currency))} {item.amount.currency}
+            {formatMajor(item.amount.value, item.amount.currency)}
           </span>
         )}
       </div>

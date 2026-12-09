@@ -70,15 +70,20 @@
  * `CodiceDestinatarioType` is `[A-Z0-9]{6,7}`.
  */
 import { getIdentifier } from '@/utils/entity-identifiers';
-import { fromMinor } from '@/utils/financial';
+import { fromMinor, toMinor } from '@/utils/financial';
 
-import { DocumentInstanceResult } from '../../actions/action-registry';
 import { defaultCompanyLawCatalog, readCompanyLawDetails } from '../../company-law/company-law';
-import { DocumentTypeDescriptor } from '../../descriptors/types';
+import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { TaxScheme } from '../../tax/types';
 import { computeDocumentTotals } from '../../totals/compute-totals';
-import { einvoiceCodesFor, exemptionCodeFor, taxRegimeCodeFor } from '../../einvoice-codes/registry';
+import {
+  einvoiceCodesFor,
+  exemptionCodeFor,
+  stampDutyFor,
+  taxRegimeCodeFor,
+} from '../../einvoice-codes/registry';
 import { CountryEinvoiceCodesFile, ExemptionCodeFact } from '../../einvoice-codes/schema';
+import { defaultTaxUnionRegistry } from '../../tax/tax-unions/registry';
 import { requireDisplayNumber, toDateOnly } from '../shared-build';
 import { resolvePartyCountryCode } from '../semantic/build-semantic-invoice';
 import {
@@ -205,8 +210,33 @@ function naturaFor(
   );
 }
 
+/**
+ * `IdCodice` as the SdI reads it: no spaces, upper case, and never the country prefix, which
+ * `IdPaese` already carries (for IT the number is looked up in the Anagrafe Tributaria as is).
+ */
+function vatIdCode(vatId: string, countryCode: string): string {
+  const compact = vatId.replace(/\s+/g, '').toUpperCase();
+  const prefixes = new Set([defaultTaxUnionRegistry.vatPrefixFor(countryCode), countryCode.toUpperCase()]);
+  for (const prefix of prefixes) {
+    if (prefix && compact.length > prefix.length && compact.startsWith(prefix)) {
+      return compact.slice(prefix.length);
+    }
+  }
+  return compact;
+}
+
+/** The `AltriDatiGestionali` entries the country data asks for on a line with this exemption reason. */
+function lineManagementDataFor(line: NationalLine, natura: ExemptionCodeFact | undefined) {
+  const reason = line.exemptionReason;
+  if (!natura?.lineManagementData || !reason) return [];
+  return natura.lineManagementData
+    .filter((entry) => entry.exemptionReasons.includes(reason))
+    .map((entry) => ({ TipoDato: entry.type }));
+}
+
 function buildDettaglioLinea(line: NationalLine, currency: string, natura: ExemptionCodeFact | undefined) {
   const rate = line.vatRatePercent ?? 0;
+  const altriDatiGestionali = lineManagementDataFor(line, natura);
   return {
     NumeroLinea: line.index + 1,
     Descrizione: line.description,
@@ -219,7 +249,43 @@ function buildDettaglioLinea(line: NationalLine, currency: string, natura: Exemp
     AliquotaIVA: fmtRate(rate),
     // `DettaglioLineeType` has no `RiferimentoNormativo`; only `DatiRiepilogoType` does.
     ...(natura ? { Natura: natura.code } : {}),
+    ...(altriDatiGestionali.length > 0 ? { AltriDatiGestionali: altriDatiGestionali } : {}),
   };
+}
+
+/**
+ * `DatiBollo`, issue #774. A fixed stamp duty the country's format declares on a document that
+ * carries no VAT, above a threshold. Every figure comes from the country data's own `stampDuty`
+ * (amount, threshold, and the sellers it binds), never from a country branch here.
+ *
+ * The threshold is measured on the invoice's OWN non-VAT base, never on `ImportoTotaleDocumento`:
+ * on a mixed invoice the sum that counts is the one made of the components carrying no VAT
+ * (Agenzia delle Entrate, risposta a interpello n. 45/2024, recalling risoluzione n. 98/E of 2001).
+ *
+ * A non-euro document is left alone on purpose: the declared amount is a euro figure, and carrying
+ * it into another currency would need the ECB rate frozen at issue (`seller-currency.ts` already
+ * resolves that rate for the VAT statement), not plumbed here, and counting the euro amount as if
+ * it were the document's own currency would be worse than omitting the block.
+ */
+function datiBolloFor(
+  codes: CountryEinvoiceCodesFile,
+  sellerTaxScheme: TaxScheme | undefined,
+  totals: ReturnType<typeof computeDocumentTotals>,
+  currency: string,
+  sellerCountry: string,
+  formatCountry: string,
+): { BolloVirtuale: 'SI'; ImportoBollo: string } | undefined {
+  const fact = stampDutyFor(codes, sellerTaxScheme);
+  // The rule read above is the FORMAT's own country's (Italy's), so it only binds a seller that
+  // country actually taxes: a FatturaPA built for a seller established elsewhere declares no duty.
+  if (!fact || currency !== 'EUR' || sellerCountry !== formatCountry) return undefined;
+
+  const nonVatBaseMinor = totals.vatBreakdown
+    .filter((entry) => entry.ratePercent <= 0)
+    .reduce((sum, entry) => sum + entry.baseMinor, 0);
+  if (nonVatBaseMinor <= toMinor(fact.threshold, 'EUR')) return undefined;
+
+  return { BolloVirtuale: fact.bolloVirtuale, ImportoBollo: fmtAmount(fact.amount, 2) };
 }
 
 async function build(
@@ -254,6 +320,15 @@ async function build(
   const clienteVatId = getIdentifier(client, 'VAT') || '';
   const clienteVatCountry = resolvePartyCountryCode(client) ?? '';
   const clienteCf = getIdentifier(client, 'LEGAL_ID') || '';
+  const clienteIsForeign = !!clienteVatCountry && clienteVatCountry !== formatCountry;
+  // A foreign buyer without a VAT number is identified by its own country's tax identifier.
+  const clienteIdFiscale = clienteVatId
+    ? { IdPaese: clienteVatCountry, IdCodice: vatIdCode(clienteVatId, clienteVatCountry) }
+    : clienteIsForeign && clienteCf
+      ? { IdPaese: clienteVatCountry, IdCodice: clienteCf.replace(/\s+/g, '').toUpperCase() }
+      : undefined;
+  const clienteCodiceFiscale =
+    !clienteIsForeign && /^[A-Z0-9]{11,16}$/.test(clienteCf) ? clienteCf : undefined;
 
   // ── ProgressivoInvio: unique per invoice ─────────────────────────
   const progressivoInvio = invoiceNumber.replace(/[^A-Za-z0-9]/g, '').slice(0, 10) || '00001';
@@ -283,7 +358,7 @@ async function build(
     formatoTrasmissione = 'FPR12';
     codiceDestinatario = codes.recipientCodes.withoutCode;
     pecDestinatario = clientePec;
-  } else if (clienteVatCountry && clienteVatCountry !== formatCountry) {
+  } else if (clienteIsForeign) {
     formatoTrasmissione = 'FPR12';
     codiceDestinatario = codes.recipientCodes.establishedAbroad;
   } else {
@@ -303,15 +378,43 @@ async function build(
         'exemption rate from the list, or check the company VAT exemption setting.',
     );
 
-  // ── DatiRiepilogo: grouped by VAT rate, from totals.vatBreakdown (never recomputed) ───────────
-  // `vatBreakdown` groups strictly by NUMERIC percentage, never by catalog id — a seller mixing
-  // `it-esente` AND `it-non-imponibile` lines (both 0%) on the SAME invoice would fold them into ONE
-  // bucket here, which cannot honestly carry two different Natura codes at once. The FIRST
-  // contributing line's Natura stands for the bucket: right for the common case of a whole invoice
-  // under ONE regime, not a mix.
-  const riepilogoList = totals.vatBreakdown.map((entry) => {
-    const representativeLine = lines.find((line) => line.vatRatePercent === entry.ratePercent);
-    const natura = naturaFor(codes, representativeLine, entry.ratePercent, company.taxScheme);
+  const recipientErrors =
+    codiceDestinatario === codes.recipientCodes.establishedAbroad && !clienteIdFiscale
+      ? [
+          'The client is established abroad and has neither a VAT number nor a tax identifier: the SdI ' +
+            'rejects an invoice sent to XXXXXXX without the buyer IdFiscaleIVA (error 00313). Add the ' +
+            "client's tax identifier from its own country.",
+        ]
+      : [];
+
+  // ── DatiRiepilogo: one entry per VAT rate, and per Natura within an untaxed rate ───────────────
+  // `vatBreakdown` groups by numeric rate only, so two Natura codes at 0% would share a bucket; the
+  // SdI wants one summary per Natura found on the lines (error 00444). Amounts stay the ones
+  // `compute-totals` produced: a bucket's base is the exact sum of its lines' net amounts.
+  const riepilogoEntries = totals.vatBreakdown.flatMap((entry) => {
+    const bucketLines = lines
+      .map((line, i) => ({ line, natura: lineNaturas[i] }))
+      .filter(({ line }) => line.vatRatePercent === entry.ratePercent);
+    const byNatura = new Map<string, typeof bucketLines>();
+    if (entry.ratePercent <= 0) {
+      for (const item of bucketLines) {
+        if (!item.natura) continue;
+        byNatura.set(item.natura.code, [...(byNatura.get(item.natura.code) ?? []), item]);
+      }
+    }
+    if (byNatura.size > 1) {
+      return [...byNatura.values()].map((group) => ({
+        ratePercent: entry.ratePercent,
+        natura: group[0].natura,
+        baseMinor: group.reduce((sum, { line }) => sum + line.netMinor, 0),
+        vatMinor: group.reduce((sum, { line }) => sum + line.vatMinor, 0),
+      }));
+    }
+    const natura = naturaFor(codes, bucketLines[0]?.line, entry.ratePercent, company.taxScheme);
+    return [{ ratePercent: entry.ratePercent, natura, baseMinor: entry.baseMinor, vatMinor: entry.vatMinor }];
+  });
+  const riepilogoList = riepilogoEntries.map((entry) => {
+    const natura = entry.natura;
     return {
       AliquotaIVA: fmtRate(entry.ratePercent),
       // `DatiRiepilogoType` (the vendored `Schema_VFPR12.xsd`) declares its own element sequence as
@@ -334,12 +437,24 @@ async function build(
   if (company.email) contatti.Email = company.email;
 
   const totaleDocumento = fromMinor(totals.grossMinor, currency);
+  // A credit note (TD04) never declares the duty: it corrects an invoice that already carried it,
+  // and its own amounts are positive by construction (see this file's header, "TD04").
+  const datiBollo = isCreditNote
+    ? undefined
+    : datiBolloFor(
+        codes,
+        company.taxScheme,
+        totals,
+        currency,
+        resolvePartyCountryCode(company) ?? '',
+        formatCountry,
+      );
 
   const fattura = {
     'p:FatturaElettronica': {
       '@': {
         versione: formatoTrasmissione,
-        'xmlns:p': 'http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2',
+        'xmlns:p': 'http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2', // NOSONAR - XML namespace identifier fixed by the published schema, never fetched
         'xmlns:ds': 'http://www.w3.org/2000/09/xmldsig#',
         'xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
         // The schema itself judges BOTH FormatoTrasmissione values identically (see this file's own
@@ -349,7 +464,10 @@ async function build(
       },
       FatturaElettronicaHeader: {
         DatiTrasmissione: {
-          IdTrasmittente: { IdPaese: vatCountry, IdCodice: cf || vatId },
+          IdTrasmittente: {
+            IdPaese: vatCountry,
+            IdCodice: cf ? cf.replace(/\s+/g, '').toUpperCase() : vatIdCode(vatId, vatCountry),
+          },
           ProgressivoInvio: progressivoInvio,
           FormatoTrasmissione: formatoTrasmissione,
           CodiceDestinatario: codiceDestinatario,
@@ -357,7 +475,7 @@ async function build(
         },
         CedentePrestatore: {
           DatiAnagrafici: {
-            IdFiscaleIVA: { IdPaese: vatCountry, IdCodice: vatId },
+            IdFiscaleIVA: { IdPaese: vatCountry, IdCodice: vatIdCode(vatId, vatCountry) },
             Anagrafica: { Denominazione: company.name },
             RegimeFiscale: taxRegimeCodeFor(codes, company.taxScheme),
           },
@@ -372,8 +490,8 @@ async function build(
         },
         CessionarioCommittente: {
           DatiAnagrafici: {
-            ...(clienteVatId ? { IdFiscaleIVA: { IdPaese: clienteVatCountry, IdCodice: clienteVatId } } : {}),
-            ...(clienteCf && /^[A-Z0-9]{11,16}$/.test(clienteCf) ? { CodiceFiscale: clienteCf } : {}),
+            ...(clienteIdFiscale ? { IdFiscaleIVA: clienteIdFiscale } : {}),
+            ...(clienteCodiceFiscale ? { CodiceFiscale: clienteCodiceFiscale } : {}),
             Anagrafica: { Denominazione: client.name },
           },
           Sede: {
@@ -382,7 +500,7 @@ async function build(
             Comune: client.city || 'N/A',
             Nazione: clienteVatCountry || formatCountry,
           },
-          ...(clienteVatCountry && clienteVatCountry !== formatCountry
+          ...(clienteIsForeign
             ? {
                 StabileOrganizzazione: {
                   Indirizzo: client.address || 'N/A',
@@ -402,6 +520,9 @@ async function build(
             Divisa: currency,
             Data: issueDate,
             Numero: invoiceNumber,
+            // `DatiBollo` sits right after `Numero` in `DatiGeneraliDocumentoType`'s own sequence
+            // (the vendored XSD), before `DatiCassaPrevidenziale` and `ImportoTotaleDocumento`.
+            ...(datiBollo ? { DatiBollo: datiBollo } : {}),
             ImportoTotaleDocumento: fmtAmount(totaleDocumento, 2),
           },
           ...(correctedInvoice
@@ -440,7 +561,7 @@ async function build(
   const xml: string = await fpa2xml(escapeXmlTree(fattura) as Record<string, unknown>);
 
   const xsd = await validateXsd(xml, FATTURAPA_XSD);
-  const errors = [...naturaErrors, ...iscrizioneRea.errors, ...xsd.errors];
+  const errors = [...naturaErrors, ...recipientErrors, ...iscrizioneRea.errors, ...xsd.errors];
   return { bytes: new TextEncoder().encode(xml), validation: { valid: errors.length === 0, errors } };
 }
 

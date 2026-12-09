@@ -1,5 +1,6 @@
 import { escapeHtml } from '@/mail/escape-html';
 import { mailT } from '@/mail/i18n';
+import { ctaButtonHtml } from '@/mail/system-email-templates';
 import { RenderLanguage } from '@/modules/documents/rendering/language/supported-languages';
 
 /**
@@ -11,7 +12,7 @@ import { RenderLanguage } from '@/modules/documents/rendering/language/supported
  * deliberately deferred, follow-up — see this module's own `client-portal.module.ts` header.
  *
  * Kept as a pure function (no Nest, no Prisma) purely for the same reason
- * `actions/email-template.ts#buildSignatureRequestEmailParts` is: a unit test can build one without
+ * `mail/system-email-templates.ts#buildSignatureRequestEmailParts` is: a unit test can build one without
  * constructing anything.
  *
  * Multilingual since the client-facing-mail pass (step 4 of the multilingual-mail plan): this reaches
@@ -57,9 +58,9 @@ export function buildPortalInviteEmail(input: {
       signOffText,
     html:
       `<p>${t('layout.greeting')}</p><p>${introHtml}</p>` +
-      `<p style="text-align: center; margin: 30px 0;"><a href="${portalUrl}" style="background: ` +
-      `#007bff; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; ` +
-      `display: inline-block;">${t('portalInvite.buttonLabel')}</a></p>` +
+      '<p style="text-align: center; margin: 30px 0;">' +
+      ctaButtonHtml(portalUrl, t('portalInvite.buttonLabel')) +
+      '</p>' +
       `<p style="font-size: 12px; color: #666;">${t('portalInvite.privacyNotice')}</p><p>${signOffHtml}</p>`,
   };
 }

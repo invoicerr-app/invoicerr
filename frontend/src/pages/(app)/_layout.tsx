@@ -6,6 +6,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 
 import { BillingBanner } from "@/components/billing-banner"
 import { DemoBanner } from "@/components/demo-banner"
+import { ErrorTrackingConsentController } from "@/components/error-tracking-consent"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LegalLinks, useLegalLinks } from "@/components/legal-links"
@@ -14,13 +15,14 @@ import { OnboardingDialogHost, OnboardingDialogProvider } from "@/components/onb
 import { PageHeaderProvider, usePageHeaderContext } from "@/components/page-header-provider"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
 import { Sidebar } from "@/components/sidebar"
-import { WaitingForSeatScreen } from "@/components/waiting-for-seat-screen"
+import { NotEnoughSeatsScreen } from "@/components/not-enough-seats-screen"
 import { useDocumentEventsSse } from "@/hooks/use-document-events-sse"
 import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
 import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
-import { ApiError } from "@/hooks/use-api-query"
+import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
-import { authClient } from "@/lib/auth"
+import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
+import { useSessionUser } from "@/hooks/use-session-user"
 import { cn } from "@/lib/utils"
 
 const ALLOWED_PATHS = ["/signature/[^/]+"]
@@ -38,34 +40,26 @@ const PageHeaderTitle = () => {
   )
 }
 
-const PageHeaderActions = () => {
-  const { actions } = usePageHeaderContext()
-
-  if (!actions) return null
-
-  return <div className="flex items-center gap-2 ms-auto">{actions}</div>
-}
-
 /**
- * Issue #512 - `UnauthenticatedLayout`'s own header bar, but skipped ENTIRELY once neither
- * `PageHeaderTitle` nor `PageHeaderActions` has anything to show - the one route this layout serves
- * today (`/signature/:token`, `ALLOWED_PATHS` below) never calls `useSetPageHeader`, so the bar
- * rendered a bare `p-4 border-b` strip with nothing in it. That empty 33px (padding + border) sat
- * directly above `PublicPageShell`'s OWN header on every load, and was measured as part of why the
- * next required step on the signing page needed a scroll to reach on common laptop heights - the
- * shell's `h-dvh` sized itself against the full viewport while this layout's own nested
- * `h-full`/`overflow-y-auto` chain had already spent 33px of it here. Conditional rather than a flat
- * removal: a future path added to `ALLOWED_PATHS` that DOES set a title keeps its bar.
+ * Issue #512 - `UnauthenticatedLayout`'s own header bar, but skipped ENTIRELY once
+ * `PageHeaderTitle` has nothing to show (pages set a title and an icon, nothing else) - the one
+ * route this layout serves today (`/signature/:token`, `ALLOWED_PATHS` below) never calls
+ * `useSetPageHeader`, so the bar rendered a bare `p-4 border-b` strip with nothing in it. That
+ * empty 33px (padding + border) sat directly above `PublicPageShell`'s OWN header on every load,
+ * and was measured as part of why the next required step on the signing page needed a scroll to
+ * reach on common laptop heights - the shell's `h-dvh` sized itself against the full viewport while
+ * this layout's own nested `h-full`/`overflow-y-auto` chain had already spent 33px of it here.
+ * Conditional rather than a flat removal: a future path added to `ALLOWED_PATHS` that DOES set a
+ * title keeps its bar.
  */
 const UnauthenticatedHeader = () => {
-  const { title, actions } = usePageHeaderContext()
+  const { title } = usePageHeaderContext()
 
-  if (!title && !actions) return null
+  if (!title) return null
 
   return (
     <header className="p-4 bg-header border-b flex items-center gap-4">
       <PageHeaderTitle />
-      <PageHeaderActions />
     </header>
   )
 }
@@ -131,10 +125,10 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
                 <OfflineBanner />
                 <DemoBanner />
                 <BillingBanner />
+                <ErrorTrackingConsentController />
                 <header className="flex min-h-16 items-center gap-3 px-4 pt-4 pb-1 md:px-6 md:pt-6">
                   <SidebarTrigger className="-ms-1.5 hidden text-muted-foreground md:inline-flex" />
                   <PageHeaderTitle />
-                  <PageHeaderActions />
                 </header>
                 <section
                   className={cn(
@@ -204,7 +198,7 @@ const UnauthenticatedLayout = () => {
 
 const Layout = () => {
   const location = useLocation()
-  const { data: session, isPending } = authClient.useSession()
+  const { session, user, isPending } = useSessionUser()
   // `enabled: !!session` — no point asking before a session even exists, and this hook must never be
   // the thing that delays the sign-in redirect below. Always the empty/false shape outside SaaS mode
   // (`legal.service.ts#getStatus`), so this adds nothing to check for a self-hosted instance beyond
@@ -325,24 +319,38 @@ const Layout = () => {
   // TanStack Query never settles) and block the shell forever instead of letting a company-less user
   // reach `AuthenticatedLayout` below, where the onboarding dialog can actually run.
   const seatsRouteMissing = seatsErrored && seatsError instanceof ApiError && seatsError.status === 404
+  // A member with no seat cannot read anything on the company (product decision 2026-11-13), the
+  // seats view included: `billing/seat-gate.ts` answers `403 { code: SEAT_REQUIRED }` to that very
+  // request, and that answer IS the signal for the full-screen "not enough seats" takeover. Never the
+  // retry screen: retrying cannot help until an owner or admin buys or frees a seat, and a focus
+  // refetch picks that up on its own.
+  const seatRequired =
+    seatsErrored &&
+    seatsError instanceof ApiError &&
+    seatsError.status === 403 &&
+    apiErrorCode(seatsError) === SEAT_REQUIRED_CODE
   if (hasActiveCompany) {
     if (seatsPending) {
       return null
+    }
+    if (seatRequired) {
+      return <NotEnoughSeatsScreen />
     }
     if (seatsErrored && !seatsRouteMissing) {
       return <SeatCheckErrorScreen onRetry={() => refetchSeats()} />
     }
   }
 
-  const currentUserId = (session as { user?: { id?: string } } | null)?.user?.id
+  // Defensive second signal: a backend that still answers the seats view to a member with no seat
+  // (an older build than the read gate above) lists that member under `waiting`.
+  const currentUserId = user?.id
   const isWaitingForSeat =
     !!currentUserId && !!seatsView?.waiting.some((member) => member.userId === currentUserId)
   if (isWaitingForSeat) {
-    const owner = seatsView?.members.find((member) => member.role === "OWNER")
-    return <WaitingForSeatScreen ownerName={owner ? `${owner.firstname} ${owner.lastname}` : null} />
+    return <NotEnoughSeatsScreen />
   }
 
-  const accountLocale = (session as { user?: { locale?: string | null } } | null)?.user?.locale
+  const accountLocale = user?.locale
   return <AuthenticatedLayout accountLocale={accountLocale} />
 }
 

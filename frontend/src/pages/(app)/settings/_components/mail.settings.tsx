@@ -1,5 +1,3 @@
-"use client"
-
 import { zodResolver } from "@hookform/resolvers/zod"
 import { CheckCircle2, Mail } from "lucide-react"
 import { useMemo, useState } from "react"
@@ -22,7 +20,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
-import { ApiError } from "@/hooks/use-api-query"
+import { apiErrorMessage } from "@/hooks/use-api-query"
 import {
   useClearCompanyMailSettings,
   useCompanyMailSettings,
@@ -31,7 +29,12 @@ import {
   useTestCompanyMailSettings,
 } from "@/hooks/queries"
 import type { SetCompanyMailSettingsInput } from "@/hooks/queries"
-import { SettingsFormFooter, SettingsPage, SettingsSection, useSavedFlash } from "./settings-section"
+import {
+  SettingsFormFooter,
+  SettingsPage,
+  SettingsSection,
+  useSavedFlash,
+} from "@/components/settings-section"
 
 /**
  * Same pragmatic check as the backend's own `mail/is-valid-email.ts` — deliberately NOT an exact
@@ -65,8 +68,9 @@ function isPlausibleEmail(value: string): boolean {
   return labels.length >= 2 && labels.every((label) => label.length > 0)
 }
 
-/** Display label for a configured provider — the settings-screen equivalent of
- *  `channels.settings.tsx`'s own `PROVIDER_LABELS`. */
+/** Display label for a configured mail provider: product names, shown as-is rather than translated,
+ *  the same convention `components/channel-connect-prompt.tsx`'s own `PROVIDER_LABELS` holds for the
+ *  transport channels. */
 const PROVIDER_LABELS: Record<"smtp" | "resend", string> = {
   smtp: "SMTP",
   resend: "Resend",
@@ -239,9 +243,7 @@ function MailSettingsForm({
       },
       onError: (error) => {
         toast.error(
-          error instanceof ApiError
-            ? error.message
-            : t("settings.mail.messages.saveError", "Failed to save mail settings"),
+          apiErrorMessage(error, t("settings.mail.messages.saveError", "Failed to save mail settings")),
         )
       },
     })
@@ -478,9 +480,10 @@ function MailReplyToSection({ replyTo }: { replyTo: string | null }) {
         },
         onError: (error) => {
           toast.error(
-            error instanceof ApiError
-              ? error.message
-              : t("settings.mail.replyTo.messages.saveError", "Failed to save the Reply-To address"),
+            apiErrorMessage(
+              error,
+              t("settings.mail.replyTo.messages.saveError", "Failed to save the Reply-To address"),
+            ),
           )
         },
       },
@@ -587,9 +590,7 @@ export default function MailSettings() {
       },
       onError: (error) => {
         toast.error(
-          error instanceof ApiError
-            ? error.message
-            : t("settings.mail.messages.testError", "Failed to send the test email"),
+          apiErrorMessage(error, t("settings.mail.messages.testError", "Failed to send the test email")),
         )
       },
     })
@@ -604,9 +605,10 @@ export default function MailSettings() {
       },
       onError: (error) => {
         toast.error(
-          error instanceof ApiError
-            ? error.message
-            : t("settings.mail.messages.revertError", "Failed to revert to the instance mail server"),
+          apiErrorMessage(
+            error,
+            t("settings.mail.messages.revertError", "Failed to revert to the instance mail server"),
+          ),
         )
       },
     })

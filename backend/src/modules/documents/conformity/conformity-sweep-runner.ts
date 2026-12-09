@@ -13,12 +13,18 @@
 import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
 
 import {
+  clearConformityRejection,
   createAuthorityEvents,
   findConformitySweepCandidates,
   journalSyntheticEvent,
+  markConformityRejected,
   markConformityResolved,
 } from './authority-events.persistence';
-import { AuthorityStatusPollerRegistry, ChannelNotConnectedError } from './authority-status-poller';
+import {
+  AuthorityStatusPollerRegistry,
+  ChannelNotConnectedError,
+  RawAuthorityEvent,
+} from './authority-status-poller';
 import {
   BLOCKED_STATUS_CODE,
   buildConformityPollJobId,
@@ -29,8 +35,9 @@ import {
   readConformitySweepIntervalMs,
   readMaxPollAgeMs,
 } from './conformity-sweep';
+import { DAY_MS } from '@/lib/time';
 import { archiveTerminalAuthorityVerdictIfAny } from '../archive/archive-verdict-on-terminal';
-import { dispatchDocumentAuthorityEventWebhook } from '../queue/document-authority-webhook';
+import { announceAuthorityEvent } from '../queue/document-authority-webhook';
 import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { DocumentEventsPublisher } from '../queue/document-events-publisher';
 import { DocumentQueueDispatcher } from '../queue/document-queue.dispatcher';
@@ -143,7 +150,7 @@ export class ConformitySweepRunner {
           candidate.id,
           candidate.channelProviderId,
           GAVE_UP_STATUS_CODE,
-          `No terminal conformity verdict after ${Math.round(maxPollAgeMs / (24 * 60 * 60 * 1000))} day(s) — giving up.`,
+          `No terminal conformity verdict after ${Math.round(maxPollAgeMs / DAY_MS)} day(s) — giving up.`,
           now,
         );
         // Unconditional on `created` (unlike the SSE/webhook nudges below): this document IS gave-up
@@ -158,21 +165,15 @@ export class ConformitySweepRunner {
           // SSE nudge — journaled just above (Postgres already holds
           // 'poll:gave-up', a genuinely new row): publishing lets the conformity panel refresh
           // without a reload the moment this pass decides to stop waiting.
-          await this.eventsPublisher?.publish(candidate.companyId, {
-            documentId: candidate.id,
-            typeId: candidate.typeId,
-            kind: 'authority-event',
-          });
           // Webhook — same "genuinely new row" gate, for the OTHER subscriber: a third
           // party watching `DOCUMENT_AUTHORITY_EVENT`.
-          await dispatchDocumentAuthorityEventWebhook(
-            this.webhookDispatcher,
-            candidate.companyId,
-            candidate.typeId,
-            candidate.id,
-            candidate.channelProviderId,
-            GAVE_UP_STATUS_CODE,
-          );
+          await announceAuthorityEvent(this.eventsPublisher, this.webhookDispatcher, {
+            companyId: candidate.companyId,
+            typeId: candidate.typeId,
+            documentId: candidate.id,
+            providerId: candidate.channelProviderId,
+            statusCode: GAVE_UP_STATUS_CODE,
+          });
         }
         continue;
       }
@@ -281,28 +282,42 @@ export class ConformitySweepRunner {
         );
       }
 
+      // The latest terminal verdict decides the rejection flag; own try/catch for the same isolation.
+      try {
+        const verdict = latestEvent(events.filter((event) => poller.isTerminal(event.statusCode)));
+        if (verdict && poller.isRejection?.(verdict.statusCode)) {
+          await markConformityRejected(
+            data.companyId,
+            data.documentId,
+            verdict.observedAt,
+            verdict.reason ?? verdict.statusText ?? null,
+          );
+        } else if (verdict) {
+          await clearConformityRejection(data.companyId, data.documentId);
+        }
+      } catch (verdictError) {
+        this.logger.error(
+          `Recording the conformity verdict of document ${data.documentId} ("${data.providerId}") failed: ` +
+            `${verdictError instanceof Error ? verdictError.message : String(verdictError)}`,
+        );
+      }
+
       // SSE nudge — only when something was GENUINELY new (journaled > 0, never
       // for a re-poll that only rediscovered events already known) and only when this job data
       // actually carries a typeId (see `ConformityPollJobData.typeId`'s own header — several EXISTING
       // specs construct this shape without one, and there is nothing to invalidate a query FOR
       // without it).
       if (journaled > 0 && data.typeId) {
-        await this.eventsPublisher?.publish(data.companyId, {
-          documentId: data.documentId,
-          typeId: data.typeId,
-          kind: 'authority-event',
-        });
         // Webhook — `statusCode` is the LAST observed event: `events` can carry more
         // than one newly-journaled status per poll (a platform reporting several steps at once), and
         // "the most recent fact" is the honest single value for a payload that names only ONE.
-        await dispatchDocumentAuthorityEventWebhook(
-          this.webhookDispatcher,
-          data.companyId,
-          data.typeId,
-          data.documentId,
-          data.providerId,
-          events[events.length - 1].statusCode,
-        );
+        await announceAuthorityEvent(this.eventsPublisher, this.webhookDispatcher, {
+          companyId: data.companyId,
+          typeId: data.typeId,
+          documentId: data.documentId,
+          providerId: data.providerId,
+          statusCode: events[events.length - 1].statusCode,
+        });
       }
       return { journaled };
     } catch (error) {
@@ -329,19 +344,13 @@ export class ConformitySweepRunner {
         // Same "only on a genuinely new row, only with a typeId to invalidate" rule as the success
         // path above — a 'poll:blocked' verdict is exactly as conformity-panel-worthy as a real one.
         if (journaled > 0 && data.typeId) {
-          await this.eventsPublisher?.publish(data.companyId, {
-            documentId: data.documentId,
+          await announceAuthorityEvent(this.eventsPublisher, this.webhookDispatcher, {
+            companyId: data.companyId,
             typeId: data.typeId,
-            kind: 'authority-event',
+            documentId: data.documentId,
+            providerId: data.providerId,
+            statusCode: BLOCKED_STATUS_CODE,
           });
-          await dispatchDocumentAuthorityEventWebhook(
-            this.webhookDispatcher,
-            data.companyId,
-            data.typeId,
-            data.documentId,
-            data.providerId,
-            BLOCKED_STATUS_CODE,
-          );
         }
         return { journaled };
       } catch (journalError) {
@@ -356,7 +365,13 @@ export class ConformitySweepRunner {
   }
 }
 
+function latestEvent(events: RawAuthorityEvent[]): RawAuthorityEvent | undefined {
+  return events.reduce<RawAuthorityEvent | undefined>(
+    (latest, event) => (!latest || event.observedAt > latest.observedAt ? event : latest),
+    undefined,
+  );
+}
+
 /** Re-exported so a caller needing only the job-name constant doesn't have to reach into
- *  conformity-sweep.ts directly for it — same convenience `schedule-sweep-runner.ts` offers for
- *  `DocumentScheduleRecord`. */
+ *  conformity-sweep.ts directly for it. */
 export { CONFORMITY_POLL_JOB_NAME };

@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Module, OnApplicationBootstrap } from '@nestjs/common';
 import { Queue } from 'bullmq';
 
-import { ConfiguredRepeatable, retireSupersededRepeatables } from '@/lib/queue-repeatables';
+import { registerRepeatableSweeps } from '@/lib/queue-repeatables';
 
 import { BillingCoreModule } from './billing-core.module';
 import { BillingLifecycleProcessor } from './queue/billing-lifecycle.processor';
@@ -14,16 +14,11 @@ import {
 } from './queue/billing-queue.constants';
 
 /**
- * The CONSUMING half of the billing-lifecycle queue — the gate target for `WORKER_INLINE`
- * (default `true`), the exact same split `app.module.ts`'s own comment on
- * `DocumentsQueueWorkerModule` documents for the documents queue: `WorkerModule` (`ROLE=worker`)
- * ALWAYS imports this (gated only on `isBillingEnabled()` — a worker with no billing configured has
- * nothing to consume either); `AppModule` imports it only when `WORKER_INLINE !== 'false'` AND billing
- * is enabled. Nest only instantiates `@Processor()` classes reachable from an imported module, so
- * gating THIS import is enough to gate consumption entirely — a job is never consumed twice.
+ * Consuming half of the billing-lifecycle queue. Nest only instantiates `@Processor()` classes
+ * reachable from an imported module, so gating this import gates consumption entirely.
  *
- * Imports `BillingCoreModule` (never `BillingModule`, which also carries the HTTP controllers and the
- * API-only customer-provisioning boot step this worker process has no use for) so
+ * Imports `BillingCoreModule` (never `BillingModule`, which also carries the HTTP controllers this worker
+ * process has no use for) so
  * `BillingLifecycleProcessor` gets the SAME DI-wired `BillingLifecycleSweepRunner` (and therefore the
  * same `BillingExportService`/`DocumentsService`) the API process would have used inline — never a
  * second, parallel construction of them.
@@ -50,21 +45,12 @@ export class BillingQueueWorkerModule implements OnApplicationBootstrap {
   constructor(@InjectQueue(Q_BILLING_LIFECYCLE) private readonly queue: Queue) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    const configured: ConfiguredRepeatable = {
-      name: BILLING_LIFECYCLE_SWEEP_JOB_NAME,
-      repeat: { every: readBillingLifecycleSweepIntervalMs() },
-    };
-    await this.queue.add(
-      configured.name,
-      {},
+    await registerRepeatableSweeps(this.queue, [
       {
+        name: BILLING_LIFECYCLE_SWEEP_JOB_NAME,
         jobId: BILLING_LIFECYCLE_SWEEP_JOB_ID,
-        repeat: configured.repeat,
-        attempts: 1,
-        removeOnComplete: true,
-        removeOnFail: true,
+        repeat: { every: readBillingLifecycleSweepIntervalMs() },
       },
-    );
-    await retireSupersededRepeatables(this.queue, [configured]);
+    ]);
   }
 }

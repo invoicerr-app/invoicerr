@@ -6,6 +6,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
+import { readApiError } from "@/lib/api-error"
+
 import { ApiError } from "./use-api-query"
 import { portalFetch } from "./use-portal-fetch"
 
@@ -17,16 +19,10 @@ import { portalFetch } from "./use-portal-fetch"
  * the wrong pair by mistake would silently send the STAFF cookie (or nothing at all) instead of the
  * client's own bearer token. Two small, obviously-named files cost less than one that could be misused.
  */
-export async function portalApiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const fullUrl = url.startsWith("http") ? url : `${import.meta.env.VITE_BACKEND_URL || ""}${url}`
-  const res = await portalFetch(fullUrl, init)
+async function portalApiFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await portalFetch(url, init)
   if (!res.ok) {
-    const body = await res
-      .clone()
-      .json()
-      .catch(() => undefined)
-    const message =
-      typeof body?.message === "string" ? body.message : `${init?.method || "GET"} ${url} failed`
+    const { body, message } = await readApiError(res, init?.method || "GET", url)
     throw new ApiError(res.status, message, body)
   }
   if (res.status === 204) {
@@ -70,7 +66,7 @@ export function usePortalApiMutation<TVariables = unknown, TData = unknown>(
     },
     ...mutationOptions,
     onSuccess: (data, variables, onMutateResult, context) => {
-      for (const queryKey of invalidateKeys ?? []) queryClient.invalidateQueries({ queryKey })
+      for (const queryKey of invalidateKeys ?? []) void queryClient.invalidateQueries({ queryKey })
       return onSuccess?.(data, variables, onMutateResult, context)
     },
   })

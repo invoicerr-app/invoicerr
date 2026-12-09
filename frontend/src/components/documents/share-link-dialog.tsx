@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query"
 import { Copy, Link2 } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -15,7 +14,8 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { shareLinksKey, useCreateShareLink, useRevokeShareLink, useShareLinks } from "@/hooks/queries"
+import { useCreateShareLink, useRevokeShareLink, useShareLinks } from "@/hooks/queries"
+import { apiUrl } from "@/hooks/use-fetch"
 import { copyToClipboard } from "@/lib/clipboard"
 
 interface ShareLinkDialogProps {
@@ -33,12 +33,14 @@ interface ShareLinkDialogProps {
  * EXACT mechanism `authenticatedFetch` already uses to reach the backend cross-origin
  * (`VITE_BACKEND_URL`) — the same trap document-list.tsx's own PDF button comment already names
  * ("the third dead button of this family") for a relative URL resolved against the wrong origin.
- * `window.location.origin` is the correct fallback for the one topology where `VITE_BACKEND_URL` is
+ * `apiUrl` (use-fetch) applies that same `VITE_BACKEND_URL` rule; when it leaves the path relative,
+ * `window.location.origin` is the correct prefix for the one topology where `VITE_BACKEND_URL` is
  * deliberately left empty: production, where nginx proxies "/api" on the SAME origin (nginx.conf).
+ * A link that leaves this dialog has to be absolute, hence the origin.
  */
 function publicUrlFor(path: string): string {
-  const base = import.meta.env.VITE_BACKEND_URL || window.location.origin
-  return `${base}${path}`
+  const url = apiUrl(path)
+  return /^https?:/.test(url) ? url : `${window.location.origin}${url}`
 }
 
 /**
@@ -50,7 +52,6 @@ function publicUrlFor(path: string): string {
  */
 export function ShareLinkDialog({ typeId, documentId, open, onOpenChange }: ShareLinkDialogProps) {
   const { t } = useTranslation()
-  const queryClient = useQueryClient()
   const { data: links, isLoading } = useShareLinks(typeId, documentId, open)
   const createLink = useCreateShareLink()
   const revokeLink = useRevokeShareLink()
@@ -60,13 +61,10 @@ export function ShareLinkDialog({ typeId, documentId, open, onOpenChange }: Shar
 
   const activeLinks = (links ?? []).filter((link) => link.active)
 
-  const invalidateList = () => queryClient.invalidateQueries({ queryKey: shareLinksKey(typeId, documentId) })
-
   const handleCreate = async () => {
     try {
       const result = await createLink.mutateAsync({ typeId, documentId })
       setJustCreatedUrl(publicUrlFor(result.path))
-      invalidateList()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("documents.shareLink.createError"))
     }
@@ -85,7 +83,6 @@ export function ShareLinkDialog({ typeId, documentId, open, onOpenChange }: Shar
   const handleRevoke = async (tokenId: string) => {
     try {
       await revokeLink.mutateAsync({ typeId, documentId, tokenId })
-      invalidateList()
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("documents.shareLink.revokeError"))
     }

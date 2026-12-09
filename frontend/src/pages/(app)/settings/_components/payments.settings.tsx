@@ -1,5 +1,3 @@
-"use client"
-
 import { Copy } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -12,23 +10,13 @@ import { FieldLabel, fieldHelpId } from "@/components/ui/field-help"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useCompanies } from "@/hooks/queries"
-import { useGet, usePost, usePut, useDelete } from "@/hooks/use-fetch"
+import { apiUrl, useGet, usePost, usePut, useDelete } from "@/hooks/use-fetch"
 import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Company } from "@/types"
+import type { ChannelEnvironment, ChannelsResponse } from "@/types/channels"
 
-import { SettingsFormFooter, SettingsPage, SettingsSection } from "./settings-section"
-
-type ChannelEnvironment = "TEST" | "PROD"
-
-interface ConfiguredChannel {
-  providerId: string
-  environment: ChannelEnvironment
-  isActive: boolean
-}
-interface ChannelsResponse {
-  configured: ConfiguredChannel[]
-}
+import { SettingsFormFooter, SettingsPage, SettingsSection } from "@/components/settings-section"
 
 interface PaymentProviderField {
   key: string
@@ -244,9 +232,8 @@ function PaymentProviderCard({
   const [environment, setEnvironment] = useState<ChannelEnvironment>("TEST")
   const [values, setValues] = useState<Record<string, string>>({})
 
-  const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
   const webhookUrl = activeCompanyId
-    ? `${backendUrl}/api/public/payments/${provider.id}/${activeCompanyId}/webhook`
+    ? apiUrl(`/api/public/payments/${provider.id}/${activeCompanyId}/webhook`)
     : ""
 
   const { trigger: upsert, loading: connecting } = useMutationWithToast(

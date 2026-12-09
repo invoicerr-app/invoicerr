@@ -21,8 +21,6 @@
 import { ChannelNotConnectedError, RawAuthorityEvent } from '../conformity/authority-status-poller';
 import { assertDemoSendingAllowed } from '@/modules/demo/demo-blocked';
 
-export { ChannelNotConnectedError, RawAuthorityEvent };
-
 /** One line's declared arithmetic — see `build-declared-invoice.ts`'s own header: every figure here
  *  comes from `totals/compute-totals.ts`, NEVER recomputed by a provider. Major currency units
  *  (e.g. 1200.50), matching `SemanticLineInput`'s own convention for `unitPrice`. */
@@ -36,6 +34,11 @@ export interface DeclaredInvoiceLine {
   netAmount: number;
   vatAmount: number;
   grossAmount: number;
+  /** The EN 16931 VAT category the tax engine resolved for this line (S, AE, K, G, E, O, Z), when the
+   *  issued record carries one; absent for an ordinary domestic line, whose rate alone says it. */
+  vatCategory?: string;
+  /** The exemption reason the tax engine resolved with that category, when it gave one. */
+  exemptionReason?: string;
 }
 
 /** One party's identity, as far as a declarative provider needs it — deliberately narrower than
@@ -110,7 +113,26 @@ export interface DeclaredInvoice {
  */
 export interface DeclarationResult extends RawAuthorityEvent {
   authorityId: string;
+  /**
+   * Who minted `authorityId` (issue #767). Absent means `authority`, the contract this field had
+   * before the kind existed, so a provider written against it keeps declaring unchanged.
+   */
+  referenceKind?: DeclarationReferenceKind;
 }
+
+/**
+ * - `authority`: the tax administration's own identifier for the declaration (NAV, myDATA).
+ * - `platform`: an intermediary's own record id; the platform transmits to the administration later.
+ * - `synthesized`: built by this code because the authority returns none (Portugal's AT), never to be
+ *   shown as the administration's confirmation number.
+ */
+export type DeclarationReferenceKind = 'authority' | 'platform' | 'synthesized';
+
+export const DECLARATION_REFERENCE_KINDS: readonly DeclarationReferenceKind[] = [
+  'authority',
+  'platform',
+  'synthesized',
+];
 
 /**
  * One payment, ready to declare  -  the payment-data twin of `DeclaredInvoice` (CGI art. 290 A).
@@ -128,6 +150,17 @@ export interface DeclaredPayment {
   amount: number;
   invoice: DeclaredInvoice;
   subtotals: { vatRatePercent: number; taxableAmount: number; vatAmount: number }[];
+  /**
+   * Set when the obligation discharges this payment as a lifecycle status of the deposited invoice
+   * rather than as a separate record (`obligation-v2.ts#ObligationChannel.lifecycleStatus`).
+   */
+  lifecycleStatus?: string;
+  /**
+   * Where the invoice was delivered: the transport that carried it and that transport's own
+   * reference, both null when it went by email or was never sent. A lifecycle status can only be
+   * attached to a deposit the platform knows.
+   */
+  deposit?: { transportId: string | null; reference: string | null };
 }
 
 /**
@@ -164,6 +197,16 @@ export interface DeclarationProvider {
    * silently treats it as declared.
    */
   declarePayment?(companyId: string, payment: DeclaredPayment): Promise<DeclarationResult>;
+
+  /**
+   * Pushes the company facts the platform's own declaration schedule depends on (VAT regime, option
+   * for VAT on debits). Called when the company settings change, so a new answer takes effect before
+   * the next declaration. Optional: a provider whose platform keeps no such record does nothing.
+   *
+   * @throws ChannelNotConnectedError when no connected channel can carry this provider's obligation
+   *   right now. A settings write treats that as "nothing to sync yet", never as a save failure.
+   */
+  syncCompanyProfile?(companyId: string): Promise<void>;
 }
 
 /**
@@ -191,6 +234,22 @@ export class DeclarationProviderRegistry {
         return provider.declare(companyId, invoice);
       },
     };
+    // The wrapper must carry every optional method over, or it silently turns a provider that can
+    // declare payments into one that cannot.
+    const declarePayment = provider.declarePayment;
+    if (declarePayment) {
+      guarded.declarePayment = async (companyId, payment) => {
+        assertDemoSendingAllowed(`Declaring to "${providerId}"`);
+        return declarePayment(companyId, payment);
+      };
+    }
+    const syncCompanyProfile = provider.syncCompanyProfile;
+    if (syncCompanyProfile) {
+      guarded.syncCompanyProfile = (companyId) => {
+        assertDemoSendingAllowed('Declaration profile sync');
+        return syncCompanyProfile(companyId);
+      };
+    }
     this.providers.set(providerId, guarded);
   }
 

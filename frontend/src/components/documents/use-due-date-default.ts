@@ -1,11 +1,10 @@
 import { useEffect, useRef } from "react"
 import type { FieldValues, UseFormReturn } from "react-hook-form"
 
+import { isEmptyFieldValue } from "@/components/documents/list-fields"
 import type { DocumentFieldDescriptor } from "@/components/documents/types"
 import { usePaymentTerms } from "@/hooks/queries/use-payment-terms"
 import { computeDueDate } from "@/lib/due-date"
-
-const isEmpty = (value: unknown) => value === undefined || value === null || value === ""
 
 /**
  * Fills a NEW quote's or invoice's due date from the company's default terms (for an invoice, the
@@ -31,7 +30,7 @@ export function useDueDateDefault(
   const term = ownTerm ?? (applicable && typeId === "invoice" ? terms?.countryInvoiceFallback : undefined)
 
   const lastAutoFilled = useRef<string | undefined>(undefined)
-  const editedByHand = useRef(!isEmpty(seededDueDate))
+  const editedByHand = useRef(!isEmptyFieldValue(seededDueDate))
 
   useEffect(() => {
     if (!term) return

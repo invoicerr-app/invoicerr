@@ -25,13 +25,13 @@
  * list actually said, and a handler could persist a status the descriptor never declared at all.
  *
  * For an action that DOES change the acted-upon record's own status, `transitions` is strictly MORE
- * informative than `availableWhen` ever was (it says the RESULT too, not just the precondition), so
- * it becomes the single source of truth and `availableWhen` is RECOMPUTED from it
- * (`transitionsAvailableWhen`): a descriptor sets both by calling that helper for the second one
- * (see quote.descriptor.ts), and `validateLifecycle` independently re-derives it at registration to
- * catch a hand-typed value that drifted from its own `transitions` — two different pieces of code
- * agreeing is what makes either one trustworthy alone, the same argument `checkTransitionResult`'s own
- * comment makes for keeping IT independent of `validateLifecycle` too.
+ * informative than `availableWhen` ever was (it says the RESULT too, not just the precondition), so it
+ * becomes the single source of truth and `availableWhen` is RECOMPUTED from it
+ * (`transitionsAvailableWhen`): a descriptor declares only `transitions` and wraps the action in
+ * `transitionAction`, which fills `availableWhen` in, and `validateLifecycle` independently re-derives it
+ * at registration to catch a hand-typed value that drifted from its own `transitions` - two different
+ * pieces of code agreeing is what makes either one trustworthy alone, the same argument
+ * `checkTransitionResult`'s own comment makes for keeping IT independent of `validateLifecycle` too.
  *
  * Some real actions are gated by status yet never change ANY record's status themselves — their
  * effect, if any, lands on a DIFFERENT record entirely ("convert-to-invoice" writes a fresh invoice;
@@ -40,6 +40,7 @@
  * to derive `availableWhen` FROM — `transitions` stays absent and `availableWhen` remains the sole,
  * explicit, hand-declared fact, exactly as it was before this file existed.
  */
+import { ConflictException } from '@nestjs/common';
 import { ActionResult, DocumentInstanceResult } from '../actions/action-registry';
 import {
   DocumentActionDescriptor,
@@ -61,6 +62,19 @@ export function transitionsAvailableWhen(transitions: DocumentActionTransition[]
     }
   }
   return [...froms];
+}
+
+/**
+ * Builds an action that declares `transitions`, filling `availableWhen` in from them, so a descriptor
+ * never types the same fact twice - see `DocumentActionDescriptor.transitions` (types.ts) and this
+ * file's header. `validateLifecycle` still re-derives it independently at registration.
+ */
+export function transitionAction(
+  action: Omit<DocumentActionDescriptor, 'availableWhen' | 'transitions'> & {
+    transitions: DocumentActionTransition[];
+  },
+): DocumentActionDescriptor {
+  return { ...action, availableWhen: transitionsAvailableWhen(action.transitions) };
 }
 
 function availableWhenEquals(a: 'always' | string[], b: 'always' | string[]): boolean {
@@ -370,4 +384,25 @@ export function findUndeclaredStatusInstances(
     if (!isDeclared) violations.push({ typeId, status });
   }
   return violations;
+}
+
+/**
+ * The statuses a type's own "save-draft" action LOCKS (`DocumentActionDescriptor.lockedStatuses`,
+ * issue #468): "save-draft" is the only action that rewrites a document's `data`, so a status it
+ * locks is one whose content can no longer change, i.e. an ISSUED status. Read by
+ * `rendering/archived-pdf-policy.ts` (see its header), `rendering/status-line-policy.ts` and
+ * `documents.service.ts#runAction`.
+ */
+export function issuedStatusesOf(descriptor: DocumentTypeDescriptor): readonly string[] {
+  return descriptor.actions.find((action) => action.id === 'save-draft')?.lockedStatuses ?? [];
+}
+
+/** The 409 thrown when an action is refused because the document left draft (a locked status): the
+ *  one wording `documents.service.ts#runAction` and the invoice/credit-note "save-draft" handlers
+ *  share. */
+export function lockedStatusConflict(actionId: string, typeId: string, status: string): ConflictException {
+  return new ConflictException(
+    `Action "${actionId}" of document type "${typeId}" is refused once the document has left ` +
+      `draft (status "${status}"): an issued document is never rewritten.`,
+  );
 }

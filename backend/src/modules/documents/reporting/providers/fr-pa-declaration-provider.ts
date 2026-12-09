@@ -18,8 +18,8 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 
 import { resolveCompanyCountryCode, resolveCompanyProfile } from '../../country-policy/country-policy';
 import { defaultOperatorCatalog, OperatorCatalog } from '../../operators/registry';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import {
-  ChannelNotConnectedError,
   DeclarationProvider,
   DeclaredInvoice,
   DeclaredPayment,
@@ -52,18 +52,25 @@ export function buildFrenchPaDeclarationProvider(deps: FrenchPaDeclarationProvid
     ]);
 
     const candidates = channels.filter((channel) => channel.isActive);
+    let unsupportedReason: string | undefined;
     for (const channel of candidates) {
       const matches = operators.matchesForTransportId(channel.providerId);
-      const offering = matches.find(
-        (match) =>
-          match.offering.capabilities.eReporting &&
-          (!countryCode || match.offering.countries.includes(countryCode)),
+      const countryMatches = matches.filter(
+        (match) => !countryCode || match.offering.countries.includes(countryCode),
       );
-      if (!offering) continue;
+      const offering = countryMatches.find((match) => match.offering.capabilities.eReporting);
+      if (!offering) {
+        // A connected platform whose e-reporting API is unconfirmed is a NAMED refusal, but only when
+        // no other connected operator can declare.
+        const reason = deps.adapters.resolve(channel.providerId)?.unsupportedReason;
+        if (reason && countryMatches.length > 0) unsupportedReason ??= reason;
+        continue;
+      }
 
       const adapter = deps.adapters.resolve(channel.providerId);
       if (!adapter) {
         throw new ChannelNotConnectedError(
+          FRENCH_PA_PROVIDER_ID,
           `The connected operator "${offering.operator.name}" declares e-reporting support, but this ` +
             'build has no adapter for its API. Nothing was declared; connect an operator this ' +
             'version can speak to, or upgrade.',
@@ -72,7 +79,9 @@ export function buildFrenchPaDeclarationProvider(deps: FrenchPaDeclarationProvid
       return { adapter, profile };
     }
 
+    if (unsupportedReason) throw new ChannelNotConnectedError(FRENCH_PA_PROVIDER_ID, unsupportedReason);
     throw new ChannelNotConnectedError(
+      FRENCH_PA_PROVIDER_ID,
       'No connected operator can declare e-reporting for this company. Connect an accredited ' +
         'platform in company settings (Channels) first.',
     );
@@ -86,8 +95,10 @@ export function buildFrenchPaDeclarationProvider(deps: FrenchPaDeclarationProvid
     profile: Record<string, string>,
   ): Promise<void> {
     if (!adapter.syncCompanyProfile) return;
+    // Nothing to push until the company has answered its regime; the platform keeps its current one.
+    if (!profile.vatRegime) return;
     await adapter.syncCompanyProfile(companyId, {
-      vatRegime: profile.vatRegime ?? '',
+      vatRegime: profile.vatRegime,
       vatOnDebits: profile.vatDebitsOption === 'EXERCISED',
     });
   }
@@ -105,6 +116,17 @@ export function buildFrenchPaDeclarationProvider(deps: FrenchPaDeclarationProvid
       const { adapter, profile } = await resolveAdapter(companyId);
       await syncProfile(adapter, companyId, profile);
       return adapter.declarePayment(companyId, payment);
+    },
+
+    async syncCompanyProfile(companyId: string): Promise<void> {
+      try {
+        const { adapter, profile } = await resolveAdapter(companyId);
+        await syncProfile(adapter, companyId, profile);
+      } catch (error) {
+        // Nothing connected yet: the next declaration syncs the profile instead of failing a save.
+        if (error instanceof ChannelNotConnectedError) return;
+        throw error;
+      }
     },
   };
 }

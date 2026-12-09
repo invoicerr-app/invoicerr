@@ -97,15 +97,18 @@
  * `conformity/authority-status-poller.ts` exists for — `conformity/pollers/chorus-pro-status-poller.ts`
  * registers one, the same shape `superpdp-status-poller.ts`/`ksef-status-poller.ts` already hold.
  */
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { CHORUS_PRO_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
+import { loadSenderAndBuyer } from './load-sender-and-buyer';
 import { getIdentifier } from '@/utils/entity-identifiers';
-import prisma from '@/prisma/prisma.service';
 
 import {
   ChorusProClient,
@@ -113,10 +116,9 @@ import {
   FetchChorusProHttpPort,
   resolveChorusProSyntax,
 } from './chorus-pro/choruspro-client';
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { listCompanyPaymentMethods } from '../payment-methods/persistence';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -127,7 +129,7 @@ import {
 
 /** Issue #526 - exactly the four fields `extractChorusProCredentials` below reads, replacing the
  *  frontend's own hard-coded `chorus-pro` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const CHORUS_PRO_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const CHORUS_PRO_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'clientId',
     kind: 'text',
@@ -167,12 +169,6 @@ export interface ChorusProTransportDeps {
    *  vendored EN 16931 Schematron before this file ever sees the bytes. */
   facturxFormatProvider: DocumentFormatProvider;
 }
-
-export const CHORUS_PRO_PROVIDER_ID = 'chorus-pro';
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice every sibling transport
- *  makes for the identical reason - see `superpdp-transport.ts`'s own header. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /**
  * BT-1 (Invoice number) — Chorus Pro's OWN length/charset limit, independent of the base EN 16931
@@ -291,27 +287,24 @@ async function requireConnectedChorusPro(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<ChorusProCredentials> {
-  const resolved = await channelCredentials.resolveActive(companyId, CHORUS_PRO_PROVIDER_ID);
-  const credentials = resolved && extractChorusProCredentials(resolved);
-  if (!credentials) {
-    logger.warn('Chorus Pro transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Chorus Pro channel is not connected for this company (a PISTE client id/secret AND a ' +
-        'Chorus Pro technical account login/password are all required). Connect it in company ' +
-        'settings (Channels → Chorus Pro) before sending an invoice through it — there is no default ' +
-        'channel. See documentation/docs/developer-guide/credentials-guide.md §3 for how to obtain both.',
-    );
-  }
-  return credentials;
+  return requireChannelCredentials(
+    channelCredentials,
+    companyId,
+    CHORUS_PRO_PROVIDER_ID,
+    extractChorusProCredentials,
+    'Chorus Pro',
+    'The Chorus Pro channel is not connected for this company (a PISTE client id/secret AND a ' +
+      'Chorus Pro technical account login/password are all required). Connect it in company ' +
+      'settings (Channels → Chorus Pro) before sending an invoice through it — there is no default ' +
+      'channel. See documentation/docs/developer-guide/credentials-guide.md §3 for how to obtain both.',
+  );
 }
 
 /** Builds a REAL `ChorusProClient` for this company's connected credentials — one instance per call,
  *  same "no shared, cross-request state beyond the client's own short-lived token cache" choice every
- *  sibling transport's own client construction makes. */
-function buildClient(credentials: ChorusProCredentials): ChorusProClient {
+ *  sibling transport's own client construction makes. Also used by
+ *  `conformity/pollers/chorus-pro-status-poller.ts`, so the poller reaches the same endpoints. */
+export function buildChorusProClient(credentials: ChorusProCredentials): ChorusProClient {
   const urls = chorusProUrlsFor(credentials.environment);
   const config: ChorusProClientConfig = { ...urls, ...credentials };
   return new ChorusProClient(config, new FetchChorusProHttpPort());
@@ -351,31 +344,9 @@ export function buildChorusProTransport(deps: ChorusProTransportDeps): DocumentT
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
-      const clientId = typeof data.client === 'string' ? data.client : undefined;
-      const [company, client] = await Promise.all([
-        prisma.company.findUnique({ where: { id: ctx.companyId }, include: { partyIdentifiers: true } }),
-        // Scoped by companyId — `clientId` comes straight off the document's own `data.client`, never
-        // checked for existence at write time (descriptors/field-kinds.ts's own comment on the
-        // 'reference' kind), so a bare `findUnique` would happily hand back another tenant's client. A
-        // `null` result (foreign or nonexistent id) already lands on the exact same "no valid client on
-        // file" refusal just below that a genuinely absent client already produced.
-        clientId
-          ? prisma.client.findFirst({
-              where: { id: clientId, companyId: ctx.companyId },
-              include: { partyIdentifiers: true, contacts: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!company) {
-        throw new BadRequestException(`Company "${ctx.companyId}" not found.`);
-      }
-      if (!client) {
-        throw new BadRequestException(
-          `Cannot deposit to Chorus Pro: the ${ctx.label.toLowerCase()} has no valid client on file.`,
-        );
-      }
+      const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Chorus Pro');
 
       // THE RECIPIENT GATE — see this file's own header. `LEGAL_ID` is the SAME scheme the B2G FR
       // rule's own `requiredClientIdentifiers` names (label "SIRET") — reused, never redeclared.
@@ -427,23 +398,16 @@ export function buildChorusProTransport(deps: ChorusProTransportDeps): DocumentT
         );
       }
 
-      const buildResult = await deps.facturxFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(client),
-        ctx.companyId,
-        buildInput.options,
+      // Same gate `superpdp-transport.ts` enforces for its own build - an
+      // artifact that fails the EN 16931 Schematron is NEVER deposited, only refused, named.
+      const buildResult = await buildValidatedArtifact(
+        deps.facturxFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot deposit to Chorus Pro: the generated Factur-X document failed EN 16931 validation.',
       );
-      if (!buildResult.validation.valid) {
-        // Same gate `superpdp-transport.ts` enforces for its own build - an
-        // artifact that fails the EN 16931 Schematron is NEVER deposited, only refused, named.
-        throw new BadRequestException({
-          message:
-            'Cannot deposit to Chorus Pro: the generated Factur-X document failed EN 16931 validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const syntaxeFlux = resolveChorusProSyntax(deps.facturxFormatProvider.syntax);
       const fileName = `facturx-${ctx.document.id.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
@@ -463,7 +427,7 @@ export function buildChorusProTransport(deps: ChorusProTransportDeps): DocumentT
         },
       });
 
-      const chorusProClient = buildClient(credentials);
+      const chorusProClient = buildChorusProClient(credentials);
 
       let numeroFluxDepot: string;
       try {
@@ -474,14 +438,12 @@ export function buildChorusProTransport(deps: ChorusProTransportDeps): DocumentT
         );
         numeroFluxDepot = result.numeroFluxDepot;
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Chorus Pro deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries get
-        // a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Chorus Pro deposit failed: ${message}`);
+        failDeposit(
+          'Chorus Pro',
+          'Chorus Pro',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       if (!numeroFluxDepot) {

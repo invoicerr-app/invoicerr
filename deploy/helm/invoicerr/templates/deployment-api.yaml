@@ -26,6 +26,14 @@ spec:
       {{- end }}
     spec:
       serviceAccountName: {{ include "invoicerr.serviceAccountName" . }}
+      terminationGracePeriodSeconds: {{ .Values.api.terminationGracePeriodSeconds }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+      {{- end }}
       automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
@@ -57,6 +65,10 @@ spec:
         - name: invoicerr
           image: {{ include "invoicerr.appImage" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.containerSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - name: http
               containerPort: 80
@@ -270,6 +282,12 @@ spec:
           volumeMounts:
             - name: documents-data
               mountPath: /data
+          {{- end }}
+          {{- if gt (int .Values.api.preStopSleepSeconds) 0 }}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["sleep", "{{ int .Values.api.preStopSleepSeconds }}"]
           {{- end }}
           readinessProbe:
             {{- toYaml .Values.api.readinessProbe | nindent 12 }}

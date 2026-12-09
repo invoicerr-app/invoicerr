@@ -23,11 +23,22 @@ export interface ExemptionCodeSelector {
   vatRateIds?: string[];
 }
 
+/** A management data entry (FatturaPA's `AltriDatiGestionali`) a line carrying the code must hold. */
+export interface LineManagementDataFact {
+  /** The entry's type, carried as `TipoDato`. */
+  type: string;
+  /** Only a line whose resolved exemption reason is one of these carries the entry. */
+  exemptionReasons: string[];
+  provenance: PolicyProvenance;
+  notes?: string;
+}
+
 export interface ExemptionCodeFact {
   code: string;
   /** The legal basis printed next to the code on the document. */
   legalReference: string;
   appliesTo?: ExemptionCodeSelector;
+  lineManagementData?: LineManagementDataFact[];
   provenance: PolicyProvenance;
   notes?: string;
 }
@@ -48,12 +59,38 @@ export interface RecipientCodesFact {
   notes?: string;
 }
 
+/** Which sellers a stamp-duty rule binds. Same selector shape as an exemption code's `appliesTo`. */
+export interface StampDutySelector {
+  sellerTaxSchemes?: TaxScheme[];
+}
+
+/**
+ * A fixed stamp duty declared in the invoice's own XML because the document carries no VAT
+ * (FatturaPA's `DatiBollo`). Every number the builder needs (the amount, the threshold it applies
+ * from, and the sellers it binds) is declared here, never in a country branch (issue #774).
+ */
+export interface StampDutyFact {
+  /** The `BolloVirtuale` value the format requires when the duty is due. */
+  bolloVirtuale: 'SI';
+  /** The duty, in the document currency, for one document. */
+  amount: number;
+  /** Due only when the part of the invoice that carries no VAT EXCEEDS this amount. */
+  threshold: number;
+  appliesTo: StampDutySelector;
+  /** The legal basis printed next to the declaration. */
+  legalReference: string;
+  provenance: PolicyProvenance;
+  notes?: string;
+}
+
 export interface CountryEinvoiceCodesFile {
   /** ISO 3166-1 alpha-2, uppercase, must match the file's own name (`countries/data/all.ts` checks it). */
   countryCode: string;
   exemptionCodes: ExemptionCodeFact[];
   taxRegimeCodes: TaxRegimeCodeFact[];
   recipientCodes: RecipientCodesFact;
+  /** Absent when the country's format declares no stamp duty at all. */
+  stampDuty?: StampDutyFact;
   notes?: string;
 }
 
@@ -95,6 +132,29 @@ function assertValidSelector(fact: ExemptionCodeFact, context: string): void {
 }
 
 /** Every selector value may point at one code only, or the code a line gets would depend on file order. */
+function assertValidLineManagementData(fact: ExemptionCodeFact, context: string): void {
+  for (const entry of fact.lineManagementData ?? []) {
+    assertCode(entry.type, `exemption code "${fact.code}" lineManagementData type`, context);
+    const reasons = entry.exemptionReasons ?? [];
+    if (reasons.length === 0)
+      throw new InvalidEinvoiceCodesError(
+        `${context}: exemption code "${fact.code}" lineManagementData "${entry.type}" names no exemption reason.`,
+      );
+    const selected = fact.appliesTo?.exemptionReasons ?? [];
+    const foreign = reasons.find((reason) => !selected.includes(reason));
+    if (foreign !== undefined)
+      throw new InvalidEinvoiceCodesError(
+        `${context}: exemption code "${fact.code}" lineManagementData "${entry.type}" names "${foreign}", ` +
+          'which does not select this code.',
+      );
+    assertValidPolicyProvenance(
+      entry.provenance,
+      `${context} exemption code "${fact.code}" lineManagementData "${entry.type}"`,
+      'a line management data entry',
+    );
+  }
+}
+
 function assertSelectorsDisjoint(facts: ExemptionCodeFact[], context: string): void {
   for (const key of ['exemptionReasons', 'sellerTaxSchemes', 'vatRateIds'] as const) {
     assertUnique(
@@ -113,6 +173,7 @@ export function assertValidEinvoiceCodes(file: CountryEinvoiceCodesFile, context
     assertCode(fact.code, 'an exemption code', context);
     assertCode(fact.legalReference, `exemption code "${fact.code}" legalReference`, context);
     assertValidSelector(fact, context);
+    assertValidLineManagementData(fact, context);
     assertValidPolicyProvenance(
       fact.provenance,
       `${context} exemption code "${fact.code}"`,
@@ -145,4 +206,27 @@ export function assertValidEinvoiceCodes(file: CountryEinvoiceCodesFile, context
   assertCode(recipient.withoutCode, 'recipientCodes.withoutCode', context);
   assertCode(recipient.establishedAbroad, 'recipientCodes.establishedAbroad', context);
   assertValidPolicyProvenance(recipient.provenance, `${context} recipientCodes`, 'a recipient code');
+
+  const stampDuty = file.stampDuty;
+  if (stampDuty) {
+    if (stampDuty.bolloVirtuale !== 'SI')
+      throw new InvalidEinvoiceCodesError(
+        `${context}: stampDuty.bolloVirtuale must be "SI", the format declares no other value.`,
+      );
+    if (!Number.isFinite(stampDuty.amount) || stampDuty.amount <= 0)
+      throw new InvalidEinvoiceCodesError(`${context}: stampDuty.amount must be a positive number.`);
+    if (!Number.isFinite(stampDuty.threshold) || stampDuty.threshold < 0)
+      throw new InvalidEinvoiceCodesError(
+        `${context}: stampDuty.threshold must be zero or a positive number.`,
+      );
+    assertCode(stampDuty.legalReference, 'stampDuty.legalReference', context);
+    const schemes = stampDuty.appliesTo?.sellerTaxSchemes ?? [];
+    if (schemes.length === 0)
+      throw new InvalidEinvoiceCodesError(
+        `${context}: stampDuty.appliesTo.sellerTaxSchemes must name at least one scheme.`,
+      );
+    for (const scheme of schemes) assertTaxScheme(scheme, `${context} stampDuty`);
+    assertUnique(schemes, 'stampDuty.appliesTo.sellerTaxSchemes value', context);
+    assertValidPolicyProvenance(stampDuty.provenance, `${context} stampDuty`, 'a stamp duty');
+  }
 }

@@ -8,19 +8,7 @@ import { ArticleType, type Article } from "@/types/article"
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 import { toast } from "sonner"
-
-/** Same fetch-boundary mocking as `document-create-dialog.spec.tsx` (kept local, same convention). */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL, init?: RequestInit) => unknown
 

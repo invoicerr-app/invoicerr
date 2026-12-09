@@ -16,7 +16,7 @@ import {
   parseDashboardPeriodParams,
   resolveDashboardPeriod,
 } from "@/lib/dashboard-period"
-import { authClient } from "@/lib/auth"
+import { useSessionUser } from "@/hooks/use-session-user"
 import { languageToLocale } from "@/lib/i18n"
 import { cn } from "@/lib/utils"
 
@@ -149,8 +149,8 @@ export default function Dashboard() {
   const range = resolveDashboardPeriod(parseDashboardPeriodParams(searchParams))
   const { data: widgets = [], isLoading, isPlaceholderData } = useDashboardWidgets(range)
 
-  const { data: session } = authClient.useSession()
-  const firstname = (session?.user as { firstname?: string } | undefined)?.firstname
+  const { user } = useSessionUser()
+  const firstname = user?.firstname
   usePageHeader(firstname ? t("dashboard.hello", { name: firstname }) : t("dashboard.title"))
 
   return (

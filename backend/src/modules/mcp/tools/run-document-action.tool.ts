@@ -1,15 +1,12 @@
 import { z } from 'zod';
 
-import {
-  canWriteDocumentType,
-  DOCUMENT_WRITE_SCOPES,
-  hasAnyScope,
-  scopeForDocumentType,
-} from './scope-mapping';
-import { ToolDescriptor } from './types';
+import { DOCUMENT_WRITE_SCOPES, hasAnyScope } from '@/utils/scope-check';
+
+import { assertCanWriteDocumentType } from './scope-mapping';
+import { documentTypeIdInput, ToolDescriptor } from './types';
 
 const inputSchema = {
-  typeId: z.string().describe('A document type id from list_document_types, e.g. "quote" or "invoice"'),
+  typeId: documentTypeIdInput,
   actionId: z
     .string()
     .describe('A DECLARED action id from that type\'s descriptor, e.g. "save-draft" or "send"'),
@@ -57,16 +54,10 @@ export const runDocumentActionTool: ToolDescriptor<typeof inputSchema> = {
     '"delete" is destructive and irreversible: it permanently removes a draft that has never been ' +
     'numbered, with no confirmation step.',
   annotations: { destructiveHint: true },
-  isRegistered: (scopes) => hasAnyScope(DOCUMENT_WRITE_SCOPES, scopes),
+  isRegistered: (scopes) => hasAnyScope({ scopes }, DOCUMENT_WRITE_SCOPES),
   inputSchema,
   handler: async (ctx, input) => {
-    if (!canWriteDocumentType(ctx.scopes, input.typeId)) {
-      const required = scopeForDocumentType(input.typeId, 'write') ?? `${input.typeId}s:write`;
-      throw new Error(
-        `This API key's scopes do not include "${required}" — required to run actions on document ` +
-          `type "${input.typeId}".`,
-      );
-    }
+    assertCanWriteDocumentType(ctx.scopes, input.typeId);
 
     const result = await ctx.services.documentsService.runAction(
       ctx.companyId,

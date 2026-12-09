@@ -1,8 +1,8 @@
 ---
 title: Legal Notice
 sidebar_position: 5
-version: 2026-09-20
-effectiveDate: 2026-09-20
+version: 2026-12-01
+effectiveDate: 2026-12-01
 ---
 
 :::warning[Draft]
@@ -17,17 +17,19 @@ license in the `LICENSE` file at the root of the
 
 ## 1. Publisher
 
-- **Roméo Chevrier**, sole trader (entrepreneur individuel / micro-entreprise) under French law.
-- Registered under **SIREN 982 187 676 (SIRET 982 187 676 00019)**.
-- Registered address: **4 rue du Puits, 26120 Montélier, France**.
+- **INVOICERR**, a société par actions simplifiée (**SAS**) under French law, with a share capital of
+  **100 euros**.
+- Registered with the Lyon Trade and Companies Register under number **133 235 085**
+  (**RCS Lyon 133 235 085**).
+- Registered office: **63 avenue Jules Guesde, 69200 Vénissieux, France**.
+- Represented by its president, **Roméo Chevrier**.
 - Contact: **contact@invoicerr.app**.
-- VAT: **VAT not applicable — Art. 293 B of the French General Tax Code (franchise en base)**; see
-  Terms of Service, Section 1.1 for the same representation.
+- Intra-EU VAT number: **FR83133235085**. INVOICERR is subject to French VAT under the real regime.
 
 ## 2. Publication Director
 
-**Roméo Chevrier**, in his capacity as the sole trader publishing and operating the Service, is the
-publication director within the meaning of LCEN art. 6-III.
+**Roméo Chevrier**, president of INVOICERR, is the publication director within the meaning of LCEN
+art. 6-III.
 
 ## 3. Hosts
 
@@ -43,8 +45,8 @@ postal address; see Scaleway's own published legal notice (scaleway.com) for the
 reaches production and, during the beta programme, used by that programme's participants — is hosted
 by the Provider himself, on infrastructure he operates, in France: **Roméo Chevrier**, sole trader
 (entrepreneur individuel / micro-entreprise) under French law, registered under **SIREN 982 187 676
-(SIRET 982 187 676 00019)**, registered address **4 rue du Puits, 26120 Montélier, France** — the same
-identity given in Section 1. No third party hosts this environment. During the beta programme, the
+(SIRET 982 187 676 00019)**, registered address **4 rue du Puits, 26120 Montélier, France**.
+No third party hosts this environment. During the beta programme, the
 programme's participants' Customer Data — including real invoices and other real business records —
 resides on this environment, not on Scaleway's production infrastructure; see the
 [Privacy Policy](./privacy-policy.md), Section 4, for detail.
@@ -145,3 +147,10 @@ this document; they create no separate or additional rights.
   not a restatement: during the beta programme, participants' Customer Data — real invoices and other
   real business records — resides on the acceptance environment, not on Scaleway's production
   infrastructure — see Privacy Policy, Section 4.
+- **2026-12-01**: The Publisher is now **INVOICERR**, a SAS with a share capital of 100 euros,
+  registered with the Lyon Trade and Companies Register under number 133 235 085, registered office at
+  63 avenue Jules Guesde, 69200 Vénissieux, represented by its president, Roméo Chevrier, who is also
+  the publication director. INVOICERR is subject to French VAT under the real regime: the franchise en
+  base mention (Art. 293 B of the French General Tax Code) is removed. Section 3 (hosts) is unchanged,
+  except that the acceptance environment's host is no longer described as the identity given in
+  Section 1.

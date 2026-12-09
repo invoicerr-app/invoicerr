@@ -8,6 +8,8 @@
  *   - ISO 8601 timestamp format.
  */
 
+import { Logger } from '@nestjs/common';
+
 import { CredentialAccessAudit, credentialAudit } from './credential-access-audit';
 
 describe('CredentialAccessAudit', () => {
@@ -134,5 +136,53 @@ describe('CredentialAccessAudit', () => {
     audit.emit({ ...base, action: 'ROTATE', outcome: 'HIT' });
 
     expect(captured).toHaveLength(6);
+  });
+
+  describe('timestamp set by emit, key order', () => {
+    const NOW = '2026-11-30T12:00:00.000Z';
+    const KEYS = ['companyId', 'credentialRef', 'action', 'outcome', 'timestamp'];
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date(NOW));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    it.each([
+      { name: 'without context', context: undefined, keys: KEYS },
+      { name: 'with context', context: { reason: 'r' }, keys: [...KEYS, 'context'] },
+    ])('stamps the time, in the interface key order, in capture and log ($name)', ({ context, keys }) => {
+      const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+      // Keys deliberately given in reverse order: emit must rebuild them in the interface's order.
+      const emitOnce = () =>
+        audit.emit({ context, outcome: 'HIT', action: 'RESOLVE', credentialRef: 'ref', companyId: 'co' });
+
+      const captured = audit.capture();
+      emitOnce();
+      audit.stopCapture();
+      emitOnce();
+
+      expect(Object.keys(captured[0])).toEqual(keys);
+      expect(captured[0].timestamp).toBe(NOW);
+      expect(log).toHaveBeenCalledWith(JSON.stringify(captured[0]), 'CredentialAccessAudit');
+    });
+
+    it('keeps a timestamp the caller supplied', () => {
+      const captured = audit.capture();
+
+      audit.emit({
+        companyId: 'co',
+        credentialRef: 'pdp:TEST',
+        action: 'RESOLVE',
+        outcome: 'HIT',
+        timestamp: '2020-01-01T00:00:00.000Z',
+      });
+
+      expect(captured[0].timestamp).toBe('2020-01-01T00:00:00.000Z');
+    });
   });
 });

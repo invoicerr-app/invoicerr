@@ -1,5 +1,3 @@
-"use client"
-
 import { CheckCircle2, Copy, Plus, ShieldAlert, ShieldCheck, Trash2, XCircle } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -14,6 +12,7 @@ import { authenticatedFetch, useDelete, useGet, usePost, usePut } from "@/hooks/
 import { useDemoMode } from "@/hooks/queries"
 import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import { copyToClipboard } from "@/lib/clipboard"
+import { demoDisabledTooltip } from "@/lib/demo-actions"
 import {
   SettingsFormFooter,
   SettingsIconDisc,
@@ -22,7 +21,7 @@ import {
   SettingsPage,
   SettingsRowMenu,
   SettingsSection,
-} from "./settings-section"
+} from "@/components/settings-section"
 
 /**
  * One claimed domain and its verification state — the exact shape
@@ -152,7 +151,7 @@ export default function SsoSettings() {
   const [form, setForm] = useState<Record<string, string>>(emptyForm)
   const [editing, setEditing] = useState(false)
   const { demoMode } = useDemoMode()
-  const demoTooltip = demoMode ? t("demo.disabledTooltip", "Disabled in this demo.") : undefined
+  const demoTooltip = demoDisabledTooltip(t, demoMode)
 
   const { trigger: save, loading: saving } = useMutationWithToast(
     usePut("/api/company/sso"),
@@ -254,8 +253,7 @@ export default function SsoSettings() {
   const handleVerifyDomain = async (id: string) => {
     setVerifyingId(id)
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
-      const res = await authenticatedFetch(`${backendUrl}/api/company/sso/domains/${id}/verify`, {
+      const res = await authenticatedFetch(`/api/company/sso/domains/${id}/verify`, {
         method: "POST",
       })
       if (res.ok) {
@@ -287,8 +285,7 @@ export default function SsoSettings() {
   const handleRemoveDomain = async (id: string) => {
     setRemovingDomainId(id)
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
-      const res = await authenticatedFetch(`${backendUrl}/api/company/sso/domains/${id}`, {
+      const res = await authenticatedFetch(`/api/company/sso/domains/${id}`, {
         method: "DELETE",
       })
       if (res.ok) {

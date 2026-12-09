@@ -6,7 +6,7 @@ import { BadRequestException } from '@nestjs/common';
 
 import { ClientContactDto, IdentifierEntry } from '@/modules/clients/dto/clients.dto';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
-import { assertIdentifierValueMatchesPattern } from '../documents/country-identifiers/validate-identifier-value';
+import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
 import { normalizeClientContacts } from './contacts/normalize-contacts';
 
 export interface ClientCreatableCheckInput {
@@ -89,9 +89,7 @@ export async function assertClientCreatable(
 
   // Checked before any row exists, so a rejected import never leaves a half-written client.
   if (identifiers) {
-    for (const entry of identifiers) {
-      await assertIdentifierValueMatchesPattern({ countryCode, scheme: entry.scheme, value: entry.value });
-    }
+    await assertIdentifiersMatchPatterns(identifiers, countryCode);
   }
 
   await assertClientCustomFieldValuesValid(companyId, data.customFields);

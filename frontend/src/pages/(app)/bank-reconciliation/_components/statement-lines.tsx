@@ -9,9 +9,9 @@ import { PanelSection } from "../../_shared/data-list"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { currencies } from "@/lib/constants/currencies"
+import { formatMinor } from "@/lib/money"
 import { cn } from "@/lib/utils"
-import { ApiError } from "@/hooks/use-api-query"
+import { ApiError, apiErrorMessage } from "@/hooks/use-api-query"
 import { useBankStatementLines, useReconcileBankStatementLine } from "@/hooks/queries"
 
 interface StatementLinesProps {
@@ -44,8 +44,6 @@ export function StatementLines({ statementId }: StatementLinesProps) {
   }
 
   const { statement, candidates, lines } = data
-  const decimals = currencies[statement.currency]?.decimals ?? 2
-  const formatAmount = (minor: number) => (minor / 10 ** decimals).toFixed(decimals)
 
   const handleReconcile = async (lineId: string, documentId: string | undefined) => {
     if (!documentId) return
@@ -56,9 +54,7 @@ export function StatementLines({ statementId }: StatementLinesProps) {
       toast.error(
         error instanceof ApiError && error.status === 409
           ? t("bankReconciliation.lines.alreadyReconciled")
-          : error instanceof ApiError
-            ? error.message
-            : t("bankReconciliation.lines.reconcileError"),
+          : apiErrorMessage(error, t("bankReconciliation.lines.reconcileError")),
       )
     }
   }
@@ -101,7 +97,7 @@ export function StatementLines({ statementId }: StatementLinesProps) {
                       line.amountMinor < 0 && "text-destructive",
                     )}
                   >
-                    {formatAmount(line.amountMinor)} {statement.currency}
+                    {formatMinor(line.amountMinor, statement.currency)}
                   </TableCell>
                   <TableCell className="min-w-64">
                     {line.status === "RECONCILED" ? (
@@ -137,6 +133,14 @@ export function StatementLines({ statementId }: StatementLinesProps) {
                                     {t("bankReconciliation.lines.reasonReference")}
                                   </Badge>
                                 )}
+                                {suggestion.conformityRejected && (
+                                  <Badge
+                                    variant="destructive"
+                                    data-cy={`bank-reconciliation-suggestion-rejected-${suggestion.documentId}`}
+                                  >
+                                    {t("documents.rejection.badge")}
+                                  </Badge>
+                                )}
                               </Button>
                             ))}
                           </div>
@@ -160,6 +164,7 @@ export function StatementLines({ statementId }: StatementLinesProps) {
                                 <SelectItem key={candidate.documentId} value={candidate.documentId}>
                                   {candidate.displayNumber ?? candidate.documentId}
                                   {candidate.clientLabel ? ` — ${candidate.clientLabel}` : ""}
+                                  {candidate.conformityRejected ? ` (${t("documents.rejection.badge")})` : ""}
                                 </SelectItem>
                               ))}
                             </SelectContent>

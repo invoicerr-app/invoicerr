@@ -3,19 +3,7 @@ import { render, screen, waitFor } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 
 import { LegalLinks } from "./legal-links"
-
-/** Same fetch-boundary mocking convention as `pages/legal/_document.spec.tsx`. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 function installFetchMock(documents: unknown[]) {
   const fn = vi.fn(async () => jsonResponse({ saasMode: false, documents }))

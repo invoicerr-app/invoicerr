@@ -38,10 +38,7 @@ import { buildSuperPdpStatusPoller } from './conformity/pollers/superpdp-status-
 import { SuperPdpReceptionSweepRunner } from './conformity/reception-sweep-runner';
 import { ContributionRegistry } from './contributions/contribution-registry';
 import { DeclarationProviderRegistry } from './reporting/declaration-provider';
-import { EReportingAdapterRegistry } from './reporting/ereporting-adapter';
-import { buildFrenchPaDeclarationProvider } from './reporting/providers/fr-pa-declaration-provider';
-import { buildSuperPdpEReportingAdapter } from './reporting/providers/superpdp-ereporting-adapter';
-import { buildPtAtDeclarationProvider } from './reporting/providers/pt-declaration-provider';
+import { buildDeclarationProviderRegistry } from './reporting/providers/build-registry';
 import { ReportingRunner } from './reporting/reporting-runner';
 import { registerCreditNoteContributions } from './contributions/credit-note-contributions';
 import { registerExpenseContributions } from './contributions/expense-contributions';
@@ -89,6 +86,17 @@ import { buildSuperPdpTransport } from './transports/superpdp-transport';
 import { buildSuperPdpReceptionStatusPusher } from './transports/superpdp/superpdp-reception';
 import { buildSdiTransport } from './transports/sdi-transport';
 import { buildSdiPecTransport } from './transports/sdi-pec-transport';
+import {
+  ACUBE_PROVIDER_ID,
+  BILLIT_PROVIDER_ID,
+  CHORUS_PRO_PROVIDER_ID,
+  INVOPOP_PROVIDER_ID,
+  IOPOLE_PROVIDER_ID,
+  KSEF_PROVIDER_ID,
+  PDP_PROVIDER_ID,
+  SDI_PEC_PROVIDER_ID,
+  SDI_PROVIDER_ID,
+} from './transports/provider-ids';
 import { PecInboxPollerService } from './transports/sdi-pec/pec-inbox-poller.service';
 import { PecNotificheService } from './transports/sdi-pec/pec-notifiche.service';
 import { TransportRegistry, validateTransportCredentialFields } from './transports/transport-registry';
@@ -252,7 +260,7 @@ function buildTransportRegistry(
     }),
   );
   registry.register(
-    'pdp',
+    PDP_PROVIDER_ID,
     'PDP (France)',
     buildSuperPdpTransport({
       channelCredentials,
@@ -266,15 +274,23 @@ function buildTransportRegistry(
   // and with NO override: unlike "chorus-pro" below, Iopole reads BT-23 and the parties' legal
   // identifiers the ordinary EN 16931 way - see `transports/iopole-transport.ts`'s own header.
   registry.register(
-    'iopole',
+    IOPOLE_PROVIDER_ID,
     'Iopole (France)',
     buildIopoleTransport({
       channelCredentials,
       facturxFormatProvider: buildFacturxFormatProvider({ referenceRegistry }),
     }),
   );
-  registry.register('ksef', 'KSeF (Poland)', buildKsefTransport({ channelCredentials, fa3FormatProvider }));
-  registry.register('sdi', 'SdI (Italy)', buildSdiTransport({ channelCredentials, fatturapaFormatProvider }));
+  registry.register(
+    KSEF_PROVIDER_ID,
+    'KSeF (Poland)',
+    buildKsefTransport({ channelCredentials, fa3FormatProvider }),
+  );
+  registry.register(
+    SDI_PROVIDER_ID,
+    'SdI (Italy)',
+    buildSdiTransport({ channelCredentials, fatturapaFormatProvider }),
+  );
   // "sdi-pec" — the SAME Sistema di Interscambio as "sdi" above, reached over a certified-email (PEC)
   // mailbox instead of the accredited SDICoop web service — see `transports/sdi-pec-transport.ts`'s
   // own header for why this exists (SDICoop needs AdE accreditation this project cannot obtain; PEC
@@ -284,7 +300,7 @@ function buildTransportRegistry(
   // `actions/invoice-actions.ts`'s own mandate-satisfaction check). Own `fatturapaFormatProvider`
   // instance, same "stateless, no reason to couple two registries" reasoning "sdi" above already holds.
   registry.register(
-    'sdi-pec',
+    SDI_PEC_PROVIDER_ID,
     'SdI via PEC (Italy)',
     buildSdiPecTransport({ channelCredentials, fatturapaFormatProvider, mailService }),
   );
@@ -302,7 +318,11 @@ function buildTransportRegistry(
   // above blocks - read "Italy", choose it for Italy, get refused at send with no idea why. No
   // capability qualifier either: "Peppol access point" would be true of the ACCOUNT and false of
   // this transport, which builds FatturaPA and nothing else today.
-  registry.register('acube', 'A-Cube', buildAcubeTransport({ channelCredentials, fatturapaFormatProvider }));
+  registry.register(
+    ACUBE_PROVIDER_ID,
+    'A-Cube',
+    buildAcubeTransport({ channelCredentials, fatturapaFormatProvider }),
+  );
   // "chorus-pro" (France, B2G) — makes the channel the B2G FR routing rule
   // (`countries/data/fr.json (section "b2gRouting")`) has named since 3cb39f91 actually EXIST — see
   // `transports/chorus-pro-transport.ts`'s own header. Own `facturxFormatProvider` instance, same
@@ -324,7 +344,7 @@ function buildTransportRegistry(
   // already-proven-live CGI-reform BT-23 value AND SIREN identifier (2026-08-29, `fr:200→201→202`)
   // intact.
   registry.register(
-    'chorus-pro',
+    CHORUS_PRO_PROVIDER_ID,
     'Chorus Pro (France)',
     buildChorusProTransport({
       channelCredentials,
@@ -338,7 +358,7 @@ function buildTransportRegistry(
   // "invopop" - takes NO format provider, unlike every other structured transport above: the platform
   // speaks GOBL, its own JSON pivot, and converts to the local syntax itself. See
   // `transports/invopop-transport.ts`'s own header.
-  registry.register('invopop', 'Invopop (GOBL)', buildInvopopTransport({ channelCredentials }));
+  registry.register(INVOPOP_PROVIDER_ID, 'Invopop (GOBL)', buildInvopopTransport({ channelCredentials }));
 
   // "billit" (Belgium, and a Peppol access point for everyone else) - the FIRST transport in this
   // registry that speaks generic Peppol rather than one country's own authority protocol, which is
@@ -349,7 +369,7 @@ function buildTransportRegistry(
   // `transports/billit-transport.ts`'s own header for what it deliberately does NOT do - no poller,
   // and no French "plateforme agreee" flow.
   registry.register(
-    'billit',
+    BILLIT_PROVIDER_ID,
     'Billit (Peppol)',
     buildBillitTransport({ channelCredentials, peppolBisFormatProvider }),
   );
@@ -442,38 +462,6 @@ function buildPaymentProviderRegistry(): PaymentProviderRegistry {
 
   const paypalClient = useReal ? new RealPayPalClient() : new FakePayPalClient();
   registry.register(new PayPalProvider(paypalClient));
-
-  return registry;
-}
-
-/**
- * Declarative reporting (`reporting/`): a NEW concept, never a transport (see
- * `reporting/report-on-send.ts`'s own header). Same "a provider registers itself under an id" shape
- * as `buildAuthorityStatusPollerRegistry` just above. "nav" (Hungary, NAV Online Számla 3.0) and
- * "mydata" (Greece, AADE myDATA) were the first two shipped providers, but both HU and GR fell outside
- * the five-country scope decided 2026-09-10 — unlike the transports/formats deleted for the same
- * reason, their underlying `reporting/data/*.json` obligation files had ALREADY been removed by that
- * prune, so the providers were unreachable dead code even before this pass deleted them outright (see
- * `documentation/docs/developer-guide/live-testing.md` for what that gave up). "pt-at" (Portugal, AT "comunicação de
- * faturas") is the only provider left, implemented-to-contract-but-credential-gated, the exact same
- * "awaiting accreditation" posture `transports/sdi/` already carries — see
- * `reporting/providers/pt-at-client.ts`'s own header. It is gated by the exact same
- * `ChannelCredentialsService` every transport/poller already shares (credentials are generic,
- * per-`providerId`, reusable for a declarative channel with zero changes — see
- * `modules/company/channels/channels.service.ts`'s own header).
- */
-function buildDeclarationProviderRegistry(
-  channelCredentials: ChannelCredentialsService,
-): DeclarationProviderRegistry {
-  const registry = new DeclarationProviderRegistry();
-  registry.register(buildPtAtDeclarationProvider({ channelCredentials }));
-
-  // The French accredited-platform channel (CGI art. 290/290 A). The provider id names the legal
-  // channel, never a vendor: `operators/` decides which connected operator can discharge it and
-  // `EReportingAdapterRegistry` decides which API this build speaks.
-  const adapters = new EReportingAdapterRegistry();
-  adapters.register(buildSuperPdpEReportingAdapter({ channelCredentials }));
-  registry.register(buildFrenchPaDeclarationProvider({ channelCredentials, adapters }));
 
   return registry;
 }

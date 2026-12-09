@@ -11,16 +11,24 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
+import { guessCountryCode, vatIsoOf } from '@/utils/country-name-to-iso';
 
-import { Currency, Prisma, WebhookEvent } from '../../../../prisma/generated/prisma/client';
+import { ClientKind, ClientType, Currency, WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { resolveRequiredIdentifiers } from '../../documents/country-identifiers/country-identifiers';
 import { PartyType } from '../../documents/country-identifiers/schema';
 import { validateVat } from '../../documents/tax/vat-syntax';
 import { VatValidationPort } from '../../documents/tax/vat-validation';
 import { WebhookDispatcherService } from '../../webhooks/webhook-dispatcher.service';
+import { dispatchWebhookSafely, logWebhookDispatchFailure } from '../../webhooks/dispatch-webhook-safely';
 import { assertClientCreatable } from '../client-validation';
+import {
+  DUPLICATE_CANDIDATE_SELECT,
+  duplicateCandidateWhere,
+  duplicateIdentityKey,
+  NameCountryPair,
+} from '../duplicate-match';
 import { withDerivedContactFields } from '../primary-contact';
+import { syntaxInvalidVerdict, vatVerdictData } from '../vat-verdict';
 import {
   ClientImportConfirmResult,
   ClientImportPreviewResult,
@@ -29,13 +37,13 @@ import {
   MAX_IMPORT_ROWS,
 } from './client-import.types';
 
-// Keep imports above the module-load-time `Object.values(Currency)`: `nest start --watch` emits
-// require() calls in source order, so a later `Currency` import throws before initialization.
+// Keep imports above the module-load-time `Object.values(...)` sets below: `nest start --watch` emits
+// require() calls in source order, so a later enum import throws before initialization.
 
 /** ISO 4217 codes this Prisma schema declares, as a runtime set for a free-text CSV cell. */
 const VALID_CURRENCIES = new Set<string>(Object.values(Currency));
-const VALID_TYPES = new Set(['COMPANY', 'INDIVIDUAL']);
-const VALID_KINDS = new Set(['BUSINESS', 'GOVERNMENT']);
+const VALID_TYPES = new Set<string>(Object.values(ClientType));
+const VALID_KINDS = new Set<string>(Object.values(ClientKind));
 /** The template's only accepted date shape; anything else is rejected, never guessed. */
 const FOUNDED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -84,6 +92,22 @@ function duplicateIdentityName(row: {
   return (row.name ?? '').trim();
 }
 
+/** A row's duplicate identity, computed once for the file-wide query and once per row verdict: the
+ *  trimmed, lower-cased contact email, and the name + country pair with its case-folded key
+ *  (`duplicateIdentityKey` folds the case; the query compares case-insensitively). */
+function rowIdentity(row: ClientImportRow): {
+  email?: string;
+  nameCountry?: NameCountryPair & { key: string };
+} {
+  const email = row.contactEmail?.trim().toLowerCase() || undefined;
+  const name = duplicateIdentityName(row);
+  const country = row.country?.trim();
+  return {
+    email,
+    nameCountry: name && country ? { name, country, key: duplicateIdentityKey(name, country) } : undefined,
+  };
+}
+
 interface RowVerdict {
   result: ClientImportRowResult;
   row: ClientImportRow;
@@ -102,13 +126,13 @@ export class ClientImportService {
   private async evaluate(companyId: string, rows: ClientImportRow[]): Promise<RowVerdict[]> {
     // Collect identities first, then match the whole file in one query instead of one per row.
     const emails = new Set<string>();
-    const nameCountryPairs = new Set<string>();
+    const nameCountryPairs = new Map<string, NameCountryPair>();
     for (const row of rows) {
-      const email = row.contactEmail?.trim().toLowerCase();
+      const { email, nameCountry } = rowIdentity(row);
       if (email) emails.add(email);
-      const name = duplicateIdentityName(row).toLowerCase();
-      const country = row.country?.trim().toLowerCase();
-      if (name && country) nameCountryPairs.add(`${name}\u0000${country}`);
+      if (nameCountry) {
+        nameCountryPairs.set(nameCountry.key, { name: nameCountry.name, country: nameCountry.country });
+      }
     }
 
     const existingByEmail = new Map<string, { id: string; name: string; contactEmail: string | null }>();
@@ -117,34 +141,18 @@ export class ClientImportService {
       { id: string; name: string; contactEmail: string | null }
     >();
     if (emails.size > 0 || nameCountryPairs.size > 0) {
-      const or: Prisma.ClientWhereInput[] = [];
-      // Only the primary contact's email counts: that is the address delivery actually uses.
-      if (emails.size > 0) {
-        or.push({
-          contacts: { some: { isPrimary: true, email: { in: Array.from(emails), mode: 'insensitive' } } },
-        });
-      }
-      // Prisma has no IN over a composite pair; the row cap bounds how many clauses this adds.
-      for (const pair of nameCountryPairs) {
-        const [name, country] = pair.split('\u0000');
-        or.push({
-          name: { equals: name, mode: 'insensitive' },
-          country: { equals: country, mode: 'insensitive' },
-        });
-      }
+      // One clause per name + country pair: the row cap bounds how many this adds.
       const existing = await prisma.client.findMany({
-        where: { companyId, isActive: true, OR: or },
-        select: {
-          id: true,
-          name: true,
-          country: true,
-          contacts: { where: { isPrimary: true }, select: { email: true }, take: 1 },
-        },
+        where: duplicateCandidateWhere(companyId, {
+          primaryEmail: emails.size > 0 ? { in: Array.from(emails) } : undefined,
+          nameCountryPairs: Array.from(nameCountryPairs.values()),
+        }),
+        select: DUPLICATE_CANDIDATE_SELECT,
       });
       for (const row of existing) {
         const client = { id: row.id, name: row.name, contactEmail: row.contacts[0]?.email ?? null };
         if (client.contactEmail) existingByEmail.set(client.contactEmail.toLowerCase(), client);
-        existingByNameCountry.set(`${row.name.toLowerCase()}\u0000${row.country.toLowerCase()}`, client);
+        existingByNameCountry.set(duplicateIdentityKey(row.name, row.country), client);
       }
     }
 
@@ -231,10 +239,8 @@ export class ClientImportService {
         continue;
       }
 
-      const email = row.contactEmail?.trim().toLowerCase();
-      const identityName = duplicateIdentityName(row).toLowerCase();
-      const country = row.country?.trim().toLowerCase();
-      const nameCountryKey = identityName && country ? `${identityName}\u0000${country}` : undefined;
+      const { email, nameCountry } = rowIdentity(row);
+      const nameCountryKey = nameCountry?.key;
 
       // Email first, matching `ClientsService.findDuplicates`'s priority.
       const existingByEmailMatch = email ? existingByEmail.get(email) : undefined;
@@ -373,20 +379,15 @@ export class ClientImportService {
 
         for (const entry of row.identifiers ?? []) {
           // Syntax only here; VIES runs after commit. `countryCode` is already the resolved ISO.
-          let validationStatus: string | null = null;
           const iso = client.countryCode ?? undefined;
-          if (entry.scheme === 'VAT' && iso) {
-            const syntax = validateVat(entry.value, iso);
-            if (!syntax.valid) validationStatus = 'INVALID';
-          }
+          const syntaxInvalid = entry.scheme === 'VAT' && !!iso && !validateVat(entry.value, iso).valid;
           await tx.partyIdentifier.create({
             data: {
               clientId: client.id,
               scheme: entry.scheme,
               value: entry.value,
-              validationStatus,
-              validatedAt: validationStatus === 'INVALID' ? new Date() : undefined,
-              validationSource: validationStatus === 'INVALID' ? 'syntax-check' : undefined,
+              validationStatus: null,
+              ...(syntaxInvalid ? syntaxInvalidVerdict(new Date()) : {}),
             },
           });
         }
@@ -407,38 +408,39 @@ export class ClientImportService {
 
     // Post-commit work: a webhook or VIES failure is logged, never allowed to fail the import.
     for (const client of created) {
-      try {
-        const full = await prisma.client.findUnique({
+      const dispatchFailure = {
+        message: 'Failed to dispatch CLIENT_CREATED webhook for imported client',
+        category: 'client',
+        details: { clientId: client.id },
+      };
+      const full = await prisma.client
+        .findUnique({
           where: { id: client.id },
           include: { partyIdentifiers: true, contacts: true },
+        })
+        .catch((error: unknown) => {
+          logWebhookDispatchFailure(dispatchFailure, error);
+          return null;
         });
-        if (full) {
-          await this.webhookDispatcher.dispatch(WebhookEvent.CLIENT_CREATED, {
-            companyId,
-            client: withDerivedContactFields(full),
-          });
-        }
-      } catch (error) {
-        logger.error('Failed to dispatch CLIENT_CREATED webhook for imported client', {
-          category: 'client',
-          details: { error, clientId: client.id },
-        });
+      if (full) {
+        await dispatchWebhookSafely(
+          this.webhookDispatcher,
+          WebhookEvent.CLIENT_CREATED,
+          { companyId, client: withDerivedContactFields(full) },
+          dispatchFailure,
+        );
       }
 
       const vatIdentifier = await prisma.partyIdentifier.findFirst({
         where: { clientId: client.id, scheme: 'VAT', validationStatus: null },
       });
       if (vatIdentifier && client.countryCode) {
-        const iso = guessCountryCode(client.countryCode) ?? client.countryCode.toUpperCase();
+        const iso = vatIsoOf(client.countryCode);
         try {
           const result = await this.vatValidationClient.validate(iso, vatIdentifier.value);
           await prisma.partyIdentifier.update({
             where: { id: vatIdentifier.id },
-            data: {
-              validationStatus: result.status,
-              validatedAt: result.checkedAt,
-              validationSource: result.source,
-            },
+            data: vatVerdictData(result),
           });
         } catch (error) {
           logger.error('Post-import VAT validation failed', {

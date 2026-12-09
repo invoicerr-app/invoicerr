@@ -10,7 +10,7 @@
  * "which HTTP verb/path maps to which service method" and the `@nestjs/throttler` rate limits below.
  * That per-route throttle is DEFENSE IN DEPTH, never the actual bound on brute force: the real
  * guarantee is `SignaturesService`'s own lifetime `otpFailedAttempts` counter
- * (`signatures/otp.ts#MAX_FAILED_ATTEMPTS`), which caps an attacker at 5 guesses against a 10^8 code
+ * (`lib/otp.ts#MAX_FAILED_ATTEMPTS`), which caps an attacker at 5 guesses against a 10^8 code
  * space NO MATTER how many IPs they spread requests across — a per-IP rate limit alone could never
  * make that claim. `sign` (10/min/IP) and `otp` (3/min/IP) get tighter figures; `document` gets
  * `sign`'s own figure too — it carries no secret-guessing surface either, but on a cache miss it can
@@ -23,10 +23,12 @@
 import { Body, Controller, Get, HttpCode, Param, Post, Res } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
+import { STRICT_ANON_THROTTLE } from '@/lib/throttle-presets';
 import { Response } from 'express';
 
 import { Public } from '@thallesp/nestjs-better-auth';
 
+import { sendInlinePdf } from '../attachments/content-disposition';
 import { PublicSignatureView, SignaturesService } from '../signatures/signatures.service';
 
 @ApiTags('public-signatures')
@@ -54,7 +56,7 @@ export class PublicSignaturesController {
 
   @Public()
   @Get(':token/document')
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: STRICT_ANON_THROTTLE })
   @ApiOperation({
     summary: 'The exact PDF this signature will seal — no session required',
     description:
@@ -72,13 +74,10 @@ export class PublicSignaturesController {
   @ApiResponse({ status: 400, description: 'Unknown, locked, signed, or expired token — indistinguishable' })
   async getDocument(@Param('token') token: string, @Res() res: Response): Promise<void> {
     const { bytes, typeId, documentId } = await this.signaturesService.getPublicDocument(token);
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `inline; filename="${typeId}-${documentId}.pdf"`);
     // Never `public`/`max-age`: an intermediary or a shared browser profile caching this response
     // would hand the document to whoever opens the same URL next — see this route's own Swagger
     // description.
-    res.setHeader('Cache-Control', 'private, no-store');
-    res.send(bytes);
+    sendInlinePdf(res, typeId, documentId, bytes, { noStore: true });
   }
 
   @Public()
@@ -102,7 +101,7 @@ export class PublicSignaturesController {
   @Public()
   @Post(':token/sign')
   @HttpCode(200)
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @Throttle({ default: STRICT_ANON_THROTTLE })
   @ApiOperation({
     summary: 'Verify the submitted OTP and, on success, sign the document — no session required',
     description:
@@ -110,7 +109,7 @@ export class PublicSignaturesController {
       'wrong OTP code all answer the EXACT SAME 400, with the exact same body — see the header on ' +
       'SignaturesService.verifyAndSign for why that indistinguishability is the point. A wrong code ' +
       'counts against this signature request LIFETIME attempt budget ' +
-      '(signatures/otp.ts#MAX_FAILED_ATTEMPTS) regardless of this route own per-IP throttle.',
+      '(lib/otp.ts#MAX_FAILED_ATTEMPTS) regardless of this route own per-IP throttle.',
   })
   @ApiParam({ name: 'token', type: String })
   @ApiResponse({ status: 200, description: 'Document signed' })

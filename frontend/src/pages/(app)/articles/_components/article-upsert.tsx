@@ -1,5 +1,3 @@
-"use client"
-
 import { zodResolver } from "@hookform/resolvers/zod"
 import type { TFunction } from "i18next"
 import { useEffect, useMemo, useRef } from "react"
@@ -20,11 +18,11 @@ import {
   stepForField,
 } from "@/components/ui/stepped-dialog"
 import { Textarea } from "@/components/ui/textarea"
-import { useCompany } from "@/hooks/queries"
+import { useCompanyCurrencySymbol } from "@/hooks/queries"
 import { usePatch, usePost } from "@/hooks/use-fetch"
-import { currencies } from "@/lib/constants/currencies"
 import { queryKeys } from "@/lib/query-keys"
-import type { Article } from "@/types"
+import { applyZodIssues } from "@/lib/form-errors"
+import { type Article, ArticleType } from "@/types"
 
 // Basic stock management ("gestion de stock basique") — `number | null` on BOTH sides (never
 // `.optional()`, and no `z.preprocess`/`z.coerce`): the two inputs below convert an emptied box to
@@ -51,11 +49,22 @@ const nullableNonNegativeInt = (error: string) => z.number().int().min(0, { erro
 const requiredAmount = (requiredMessage: string, rangeMessage: string) =>
   z.number({ error: requiredMessage }).min(0, { error: rangeMessage })
 
+/** The article type options, in display order; literal keys so `scripts/i18n-check.mjs` sees them. */
+function articleTypeOptions(t: TFunction) {
+  return [
+    [ArticleType.HOUR, t("articles.fields.type.hour")],
+    [ArticleType.DAY, t("articles.fields.type.day")],
+    [ArticleType.DEPOSIT, t("articles.fields.type.deposit")],
+    [ArticleType.SERVICE, t("articles.fields.type.service")],
+    [ArticleType.PRODUCT, t("articles.fields.type.product")],
+  ] as const
+}
+
 const buildArticleSchema = (t: TFunction) =>
   z.object({
     name: z.string().min(1, { error: t("articles.upsert.errors.nameRequired") }),
     description: z.string().optional(),
-    type: z.enum(["HOUR", "DAY", "DEPOSIT", "SERVICE", "PRODUCT"]),
+    type: z.enum(ArticleType),
     unitPrice: requiredAmount(
       t("articles.upsert.errors.priceRequired"),
       t("articles.upsert.errors.priceMin"),
@@ -152,11 +161,11 @@ function PricingStep({
                 </SelectTrigger>
               </FormControl>
               <SelectContent dataCy="article-type-content">
-                <SelectItem value="HOUR">{t("articles.fields.type.hour")}</SelectItem>
-                <SelectItem value="DAY">{t("articles.fields.type.day")}</SelectItem>
-                <SelectItem value="DEPOSIT">{t("articles.fields.type.deposit")}</SelectItem>
-                <SelectItem value="SERVICE">{t("articles.fields.type.service")}</SelectItem>
-                <SelectItem value="PRODUCT">{t("articles.fields.type.product")}</SelectItem>
+                {articleTypeOptions(t).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <FormMessage />
@@ -295,8 +304,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
   const articleSchema = useMemo(() => buildArticleSchema(t), [t])
   const isEdit = !!article
   const queryClient = useQueryClient()
-  const { data: company } = useCompany()
-  const currencySymbol = company?.currency ? currencies[company.currency]?.symbol : undefined
+  const currencySymbol = useCompanyCurrencySymbol()
 
   const { trigger: createTrigger, loading: creating } = usePost("/api/articles")
   const { trigger: updateTrigger, loading: updating } = usePatch(`/api/articles/${article?.id || ""}`)
@@ -310,7 +318,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
     defaultValues: {
       name: "",
       description: "",
-      type: "SERVICE",
+      type: ArticleType.SERVICE,
       unitPrice: 0,
       vatRate: 0,
       // null, not 0 or undefined — see `optionalNonNegativeInt`'s own comment: an article starts
@@ -325,7 +333,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
       form.reset({
         name: article.name || "",
         description: article.description || "",
-        type: article.type || "SERVICE",
+        type: article.type || ArticleType.SERVICE,
         unitPrice: article.unitPrice ?? 0,
         vatRate: article.vatRate ?? 0,
         quantity: article.quantity ?? null,
@@ -335,7 +343,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
       form.reset({
         name: "",
         description: "",
-        type: "SERVICE",
+        type: ArticleType.SERVICE,
         unitPrice: 0,
         vatRate: 0,
         quantity: null,
@@ -383,13 +391,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
     // first one, so that message is never left sitting behind a step the user isn't even looking at.
     const parsed = articleSchema.safeParse(raw)
     if (!parsed.success) {
-      let firstErrorField: string | undefined
-      for (const issue of parsed.error.issues) {
-        const key = issue.path[0]
-        if (typeof key !== "string") continue
-        form.setError(key as never, { type: "manual", message: issue.message })
-        firstErrorField ??= key
-      }
+      const firstErrorField = applyZodIssues(form, parsed.error.issues)
       // Attaching the error to the field alone isn't enough — the step currently on screen (Stock,
       // in the exact scenario this guards) may not be the one that RENDERS it, so `FormMessage`
       // would sit invisible until the user happened to click back. Jump to whichever step actually
@@ -399,9 +401,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
         const stepIndex = stepForField(steps, firstErrorField)
         if (stepIndex !== undefined) dialogRef.current?.goToStep(stepIndex)
       }
-      toast.error(
-        t("articles.upsert.messages.validationError") || "Please fix the highlighted fields before saving",
-      )
+      toast.error(t("articles.upsert.messages.validationError"))
       return
     }
     const data = parsed.data
@@ -412,21 +412,17 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
       if (isEdit) {
         const result = await updateTrigger({ ...data })
         if (!result) throw new Error("Update failed")
-        toast.success(t("articles.upsert.messages.updateSuccess") || "Article updated")
+        toast.success(t("articles.upsert.messages.updateSuccess"))
       } else {
         const result = await createTrigger(data)
         if (!result) throw new Error("Create failed")
-        toast.success(t("articles.upsert.messages.addSuccess") || "Article added")
+        toast.success(t("articles.upsert.messages.addSuccess"))
       }
-      queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.articles.list() })
       onOpenChange(false)
     } catch (err) {
       console.error(err)
-      toast.error(
-        isEdit
-          ? t("articles.upsert.messages.updateError") || "Failed to update article"
-          : t("articles.upsert.messages.addError") || "Failed to add article",
-      )
+      toast.error(isEdit ? t("articles.upsert.messages.updateError") : t("articles.upsert.messages.addError"))
     }
   }
 
@@ -447,5 +443,3 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
     />
   )
 }
-
-export default ArticleUpsert

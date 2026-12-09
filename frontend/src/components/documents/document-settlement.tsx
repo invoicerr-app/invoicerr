@@ -6,12 +6,14 @@ import { StatusMark } from "@/components/ui/status-mark"
 import { statusPresentation } from "./status-presentation"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { Skeleton } from "@/components/ui/skeleton"
+import { todayCalendarDate } from "@/lib/calendar-date"
 import { formatServerMessages } from "@/lib/server-message"
 import { cn } from "@/lib/utils"
+import type { ClientStatementDocumentRow } from "@/types"
 
 import { SectionCard } from "./section-card"
 import type { DocumentSettlement } from "./types"
-import { formatMinor } from "./totals-calculator"
+import { formatMinor } from "@/lib/money"
 
 /**
  * The SOLDE — a PROJECTION derived from `computeSettlement` (backend) at read time, never a document
@@ -29,15 +31,24 @@ import { formatMinor } from "./totals-calculator"
  * `computeSettlement` to this screen.
  */
 
-export type SettlementTone = "neutral" | "warning" | "success" | "destructive"
+type SettlementStatus = "settled" | "partiallyPaid" | "late" | "unpaid"
 
 interface SettlementBadgeInfo {
-  tone: SettlementTone
-  labelKey: string
+  /** The last segment of `labelKey`: what `statusPresentation` and `data-settlement` read. */
+  status: SettlementStatus
+  labelKey: `documents.settlement.badge.${SettlementStatus}`
+}
+
+/** Same rule as the backend's overdue filter: a due date strictly before `today`, both compared as
+ *  bare "YYYY-MM-DD" calendar days, never as instants, so a record is not late on its due day in
+ *  any timezone. */
+export function isPastDue(dueDate: unknown, today: string): boolean {
+  if (typeof dueDate !== "string" || dueDate === "") return false
+  return dueDate.slice(0, 10) < today
 }
 
 /**
- * Pure: which tone/label a balance renders as — extracted so the list badge and the section's own
+ * Pure: which status/label a balance renders as - extracted so the list badge and the section's own
  * badge always agree, and so it's testable without mounting anything.
  *
  * ONE terminal state, "Settled", regardless of how the balance got to zero (paid, credited, or a mix
@@ -53,34 +64,34 @@ export function settlementBadgeInfo(
   due?: { dueDate?: unknown; today: string },
 ): SettlementBadgeInfo {
   if (settlement.settled) {
-    return { tone: "success", labelKey: "documents.settlement.badge.settled" }
+    return { status: "settled", labelKey: "documents.settlement.badge.settled" }
   }
   if (settlement.paidMinor > 0 || settlement.creditedMinor > 0) {
-    return { tone: "warning", labelKey: "documents.settlement.badge.partiallyPaid" }
+    return { status: "partiallyPaid", labelKey: "documents.settlement.badge.partiallyPaid" }
   }
-  // Same rule as the backend's overdue filter: a due date strictly before today. A partly paid
-  // record keeps its "Partially paid" mark; the amounts beside it say what is left.
-  const dueDate = typeof due?.dueDate === "string" ? due.dueDate.slice(0, 10) : ""
-  if (due && dueDate !== "" && dueDate < due.today) {
-    return { tone: "destructive", labelKey: "documents.settlement.badge.late" }
+  // A partly paid record keeps its "Partially paid" mark; the amounts beside it say what is left.
+  if (due && isPastDue(due.dueDate, due.today)) {
+    return { status: "late", labelKey: "documents.settlement.badge.late" }
   }
-  return { tone: "neutral", labelKey: "documents.settlement.badge.unpaid" }
+  return { status: "unpaid", labelKey: "documents.settlement.badge.unpaid" }
 }
 
-// Exported so a different screen rendering the same tone/label pair (clients/_components/
-// client-statement.tsx's own per-row badge) never invents a second color
-// mapping for the exact same three states. Theme tokens (index.css), the same three
-// document-status-badge.tsx already uses — they switch with `.dark` on their own.
-export const TONE_CLASSES: Record<SettlementTone, string> = {
-  neutral: "bg-secondary text-secondary-foreground",
-  success: "bg-success text-success-foreground",
-  warning: "bg-warning text-warning-foreground",
-  destructive: "bg-destructive-soft text-destructive-soft-foreground",
-}
-
-export function localIsoDate(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+/**
+ * The synthetic settlement a client-statement row stands for - shared by the staff statement
+ * (clients/_components/client-statement.tsx) and the client portal (pages/portal/index.tsx) so both
+ * badge a row exactly like that document's own settlement section would. `creditedMinor` is always 0:
+ * the row's own amount already has any credit netted in (see the backend's
+ * settlement/client-statement.ts header).
+ */
+export function statementRowSettlement(row: ClientStatementDocumentRow): DocumentSettlement {
+  return {
+    totalGrossMinor: row.amountMinor,
+    paidMinor: row.paidMinor,
+    creditedMinor: 0,
+    outstandingMinor: row.outstandingMinor,
+    excessMinor: 0,
+    settled: row.settled,
+  }
 }
 
 interface DocumentSettlementBadgeProps {
@@ -109,12 +120,12 @@ export function DocumentSettlementBadge({
   const { data } = useDocumentSettlement(typeId, documentId)
   if (!data) return null
 
-  const { labelKey } = settlementBadgeInfo(data.settlement, { dueDate, today: localIsoDate() })
+  const { status, labelKey } = settlementBadgeInfo(data.settlement, { dueDate, today: todayCalendarDate() })
   return (
     <StatusMark
-      {...statusPresentation(labelKey.split(".").pop() ?? "")}
+      {...statusPresentation(status)}
       className={className}
-      data-settlement={labelKey.split(".").pop()}
+      data-settlement={status}
       data-cy={dataCySuffix ? `document-settlement-badge-${dataCySuffix}` : "document-settlement-badge"}
     >
       {t(labelKey)}

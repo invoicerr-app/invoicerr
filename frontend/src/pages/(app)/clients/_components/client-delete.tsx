@@ -34,7 +34,7 @@ export function ClientDeleteDialog({ client, onOpenChange }: ClientDeleteDialogP
     // trigger toasts its own failure and resolves null, so this cannot reject.
     void trigger().then((result) => {
       if (!result) return
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
       onOpenChange(false)
     })
   }

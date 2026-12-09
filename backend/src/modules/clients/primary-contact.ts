@@ -22,9 +22,7 @@ export interface DerivedPrimaryContactFields {
 }
 
 /** Primary contact, falling back to the first row if none is flagged (the write path promotes one). */
-export function findPrimaryContact<T extends ContactLike>(
-  contacts: readonly T[] | null | undefined,
-): T | null {
+function findPrimaryContact<T extends ContactLike>(contacts: readonly T[] | null | undefined): T | null {
   if (!contacts || contacts.length === 0) return null;
   return contacts.find((c) => c.isPrimary) ?? contacts[0];
 }
@@ -47,12 +45,4 @@ export function withDerivedContactFields<T extends { contacts?: readonly Contact
   client: T,
 ): T & DerivedPrimaryContactFields {
   return { ...client, ...derivePrimaryContactFields(client.contacts) };
-}
-
-/** Primary first, then by position: the order the API and the contacts list expect. */
-export function orderContactsPrimaryFirst<T extends ContactLike>(contacts: readonly T[]): T[] {
-  return [...contacts].sort((a, b) => {
-    if (a.isPrimary !== b.isPrimary) return a.isPrimary ? -1 : 1;
-    return (a.position ?? 0) - (b.position ?? 0);
-  });
 }

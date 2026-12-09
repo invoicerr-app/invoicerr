@@ -12,7 +12,6 @@ vi.mock("@/hooks/queries", () => ({
   useCreatePortalAccess: vi.fn(),
   useRevokePortalAccess: vi.fn(),
   useRevokeAllPortalAccess: vi.fn(),
-  portalAccessKey: (clientId: string) => ["clients", clientId, "portal-access"],
 }))
 
 import {

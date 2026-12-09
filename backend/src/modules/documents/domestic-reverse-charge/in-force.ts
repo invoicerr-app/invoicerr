@@ -33,7 +33,7 @@ function toCalendarDate(onDate: string | Date): string | undefined {
  * case.
  *
  * An `onDate` that fails to parse returns `false` — never `true` — the same "an unparseable date is
- * never license to assume in force" posture `transports/channel-policy/mandate.ts#isOnOrAfter` already
+ * never license to assume in force" posture `calendar-day.ts#isOnOrAfterCalendarDay` already
  * holds for its own comparison.
  */
 export function isCategoryInForce(

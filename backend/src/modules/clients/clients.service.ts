@@ -1,4 +1,5 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { DAY_MS } from '@/lib/time';
 
 /** A VALID verdict is re-asked after this long; UNAVAILABLE is retried on every edit. */
 const REVALIDATE_AFTER_DAYS = 90;
@@ -7,7 +8,7 @@ function needsRevalidation(row?: { validationStatus: string | null; validatedAt:
   if (!row) return true;
   if (row.validationStatus !== 'VALID') return true;
   if (!row.validatedAt) return true;
-  const ageDays = (Date.now() - row.validatedAt.getTime()) / 86_400_000;
+  const ageDays = (Date.now() - row.validatedAt.getTime()) / DAY_MS;
   return ageDays > REVALIDATE_AFTER_DAYS;
 }
 
@@ -31,23 +32,25 @@ import {
   IdentifierEntry,
 } from '@/modules/clients/dto/clients.dto';
 import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service';
-import { Prisma, WebhookEvent } from '../../../prisma/generated/prisma/client';
+import { dispatchWebhookSafely } from '../webhooks/dispatch-webhook-safely';
+import { WebhookEvent } from '../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
+import { vatIsoOf } from '@/utils/country-name-to-iso';
 import { VatValidationPort } from '../documents/tax/vat-validation';
 import { validateVat } from '../documents/tax/vat-syntax';
-import { assertIdentifierValueMatchesPattern } from '../documents/country-identifiers/validate-identifier-value';
+import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
+import { deleteDroppedIdentifierSchemes } from '@/utils/party-identifiers';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
 import { assertClientCreatable, assertIndividualIdentity } from './client-validation';
-import { writeClientContacts } from './contacts/client-contacts';
+import { DUPLICATE_CANDIDATE_SELECT, duplicateCandidateWhere, duplicateIdentityKey } from './duplicate-match';
+import { CONTACTS_INCLUDE, writeClientContacts } from './contacts/client-contacts';
 import { withDerivedContactFields } from './primary-contact';
+import { syntaxInvalidVerdict, vatVerdictData } from './vat-verdict';
 
-/** Primary first, then position: the order every client read expects. */
-const CONTACTS_INCLUDE = {
-  orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }],
-} satisfies Prisma.Client$contactsArgs;
+/** What every client read returns: identifiers, and contacts in their expected order. */
+const CLIENT_READ_INCLUDE = { partyIdentifiers: true, contacts: CONTACTS_INCLUDE } as const;
 
 @Injectable()
 export class ClientsService {
@@ -60,7 +63,7 @@ export class ClientsService {
   async getClientById(companyId: string, id: string) {
     const client = await prisma.client.findFirst({
       where: { id, companyId },
-      include: { partyIdentifiers: true, contacts: CONTACTS_INCLUDE },
+      include: CLIENT_READ_INCLUDE,
     });
     return client ? withDerivedContactFields(client) : null;
   }
@@ -87,7 +90,7 @@ export class ClientsService {
       orderBy: {
         name: 'asc',
       },
-      include: { partyIdentifiers: true, contacts: CONTACTS_INCLUDE },
+      include: CLIENT_READ_INCLUDE,
     });
 
     const totalClients = await prisma.client.count({ where: { companyId } });
@@ -109,7 +112,7 @@ export class ClientsService {
         orderBy: {
           name: 'asc',
         },
-        include: { partyIdentifiers: true, contacts: CONTACTS_INCLUDE },
+        include: CLIENT_READ_INCLUDE,
       });
       return clients.map(withDerivedContactFields);
     }
@@ -136,18 +139,19 @@ export class ClientsService {
       orderBy: {
         name: 'asc',
       },
-      include: { partyIdentifiers: true, contacts: CONTACTS_INCLUDE },
+      include: CLIENT_READ_INCLUDE,
     });
 
-    try {
-      await this.webhookDispatcher.dispatch(WebhookEvent.CLIENT_SEARCHED, {
+    await dispatchWebhookSafely(
+      this.webhookDispatcher,
+      WebhookEvent.CLIENT_SEARCHED,
+      {
         companyId,
         query,
         results: results.length,
-      });
-    } catch (error) {
-      logger.error('Failed to dispatch CLIENT_SEARCHED webhook', { category: 'client', details: { error } });
-    }
+      },
+      { message: 'Failed to dispatch CLIENT_SEARCHED webhook', category: 'client' },
+    );
 
     return results.map(withDerivedContactFields);
   }
@@ -163,30 +167,15 @@ export class ClientsService {
     const hasNameCountry = !!name && !!country;
     if (!email && !hasNameCountry) return [];
 
-    // Only the primary contact's email counts: that is the address delivery actually uses.
-    const or: Prisma.ClientWhereInput[] = [];
-    if (email)
-      or.push({ contacts: { some: { isPrimary: true, email: { equals: email, mode: 'insensitive' } } } });
-    if (hasNameCountry) {
-      or.push({
-        name: { equals: name, mode: 'insensitive' },
-        country: { equals: country, mode: 'insensitive' },
-      });
-    }
-
     const rows = await prisma.client.findMany({
       where: {
-        companyId,
-        isActive: true,
+        ...duplicateCandidateWhere(companyId, {
+          primaryEmail: email ? { equals: email } : undefined,
+          nameCountryPairs: hasNameCountry ? [{ name: name!, country: country! }] : [],
+        }),
         ...(excludeId ? { id: { not: excludeId } } : {}),
-        OR: or,
       },
-      select: {
-        id: true,
-        name: true,
-        country: true,
-        contacts: { where: { isPrimary: true }, select: { email: true }, take: 1 },
-      },
+      select: DUPLICATE_CANDIDATE_SELECT,
       take: 10,
       orderBy: { name: 'asc' },
     });
@@ -199,8 +188,7 @@ export class ClientsService {
       }
       if (
         hasNameCountry &&
-        row.name.toLowerCase() === name!.toLowerCase() &&
-        row.country.toLowerCase() === country!.toLowerCase()
+        duplicateIdentityKey(row.name, row.country) === duplicateIdentityKey(name!, country!)
       ) {
         matchedOn.push('name_country');
       }
@@ -221,23 +209,9 @@ export class ClientsService {
     });
 
     // Validate every entry before writing any: a later failure must not leave earlier rows changed.
-    for (const entry of identifiers) {
-      const before = existing.find((r) => r.scheme === entry.scheme);
-      await assertIdentifierValueMatchesPattern({
-        countryCode,
-        scheme: entry.scheme,
-        value: entry.value,
-        previousValue: before?.value,
-      });
-    }
+    await assertIdentifiersMatchPatterns(identifiers, countryCode, existing);
 
-    const incomingSchemes = new Set(identifiers.map((i) => i.scheme));
-
-    for (const row of existing) {
-      if (!incomingSchemes.has(row.scheme)) {
-        await prisma.partyIdentifier.delete({ where: { id: row.id } });
-      }
-    }
+    await deleteDroppedIdentifierSchemes(existing, identifiers);
 
     for (const entry of identifiers) {
       const before = existing.find((r) => r.scheme === entry.scheme);
@@ -252,13 +226,13 @@ export class ClientsService {
       const valueChanged = before?.value !== entry.value;
       if (entry.scheme === 'VAT' && countryCode && (valueChanged || needsRevalidation(before))) {
         // Syntax before network: an invalid number is B2C and never worth a VIES round-trip.
-        const iso = guessCountryCode(countryCode) ?? countryCode.toUpperCase();
+        const iso = vatIsoOf(countryCode);
         const syntax = validateVat(entry.value, iso);
 
         if (!syntax.valid) {
           await prisma.partyIdentifier.update({
             where: { id: row.id },
-            data: { validationStatus: 'INVALID', validatedAt: new Date(), validationSource: 'syntax-check' },
+            data: syntaxInvalidVerdict(new Date()),
           });
           logger.warn('VAT number failed its own syntax check — treated as unverified (B2C)', {
             category: 'client',
@@ -268,14 +242,7 @@ export class ClientsService {
         }
 
         const result = await this.vatValidationClient.validate(iso, entry.value);
-        await prisma.partyIdentifier.update({
-          where: { id: row.id },
-          data: {
-            validationStatus: result.status,
-            validatedAt: result.checkedAt,
-            validationSource: result.source,
-          },
-        });
+        await prisma.partyIdentifier.update({ where: { id: row.id }, data: vatVerdictData(result) });
         if (result.status !== 'VALID') {
           logger.warn('VAT number not verified', {
             category: 'client',
@@ -336,14 +303,15 @@ export class ClientsService {
 
     logger.info('Client created', { category: 'client', details: { clientId: created.id } });
 
-    try {
-      await this.webhookDispatcher.dispatch(WebhookEvent.CLIENT_CREATED, {
+    await dispatchWebhookSafely(
+      this.webhookDispatcher,
+      WebhookEvent.CLIENT_CREATED,
+      {
         companyId,
         client: newClient,
-      });
-    } catch (error) {
-      logger.error('Failed to dispatch CLIENT_CREATED webhook', { category: 'client', details: { error } });
-    }
+      },
+      { message: 'Failed to dispatch CLIENT_CREATED webhook', category: 'client' },
+    );
 
     return newClient;
   }
@@ -407,6 +375,7 @@ export class ClientsService {
           language: dataFields.language,
           currency: dataFields.currency,
           type: dataFields.type,
+          vatRegistered: dataFields.vatRegistered,
           kind: dataFields.kind,
           isSupplier: dataFields.isSupplier,
           isActive: true,
@@ -433,14 +402,15 @@ export class ClientsService {
 
     logger.info('Client updated', { category: 'client', details: { clientId: updatedClient.id } });
 
-    try {
-      await this.webhookDispatcher.dispatch(WebhookEvent.CLIENT_UPDATED, {
+    await dispatchWebhookSafely(
+      this.webhookDispatcher,
+      WebhookEvent.CLIENT_UPDATED,
+      {
         companyId,
         client: fullClient,
-      });
-    } catch (error) {
-      logger.error('Failed to dispatch CLIENT_UPDATED webhook', { category: 'client', details: { error } });
-    }
+      },
+      { message: 'Failed to dispatch CLIENT_UPDATED webhook', category: 'client' },
+    );
 
     return fullClient;
   }
@@ -460,14 +430,15 @@ export class ClientsService {
 
     logger.info('Client deleted', { category: 'client', details: { clientId: id } });
 
-    try {
-      await this.webhookDispatcher.dispatch(WebhookEvent.CLIENT_DELETED, {
+    await dispatchWebhookSafely(
+      this.webhookDispatcher,
+      WebhookEvent.CLIENT_DELETED,
+      {
         companyId,
         client: existingClient,
-      });
-    } catch (error) {
-      logger.error('Failed to dispatch CLIENT_DELETED webhook', { category: 'client', details: { error } });
-    }
+      },
+      { message: 'Failed to dispatch CLIENT_DELETED webhook', category: 'client' },
+    );
 
     return deletedClient;
   }

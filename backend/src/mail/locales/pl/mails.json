@@ -1,7 +1,9 @@
 {
   "demo": {
     "greeting": "Cześć, {{name}}!",
-    "itemCount": "{{count}} przedmiotów",
+    "itemCount_few": "{{count}} przedmiotów",
+    "itemCount_many": "{{count}} przedmiotów",
+    "itemCount_other": "{{count}} przedmiotów",
     "itemCount_one": "{{count}} przedmiot"
   },
   "layout": {
@@ -37,21 +39,33 @@
     "ctaLabel": "Zarządzaj subskrypcją",
     "blockedZip": {
       "subject_one": "Wymagane działanie: Twoje dane Invoicerr zostaną zarchiwizowane za {{count}} dzień",
-      "subject": "Wymagane działanie: Twoje dane Invoicerr zostaną zarchiwizowane za {{count}} dni",
+      "subject_few": "Wymagane działanie: Twoje dane Invoicerr zostaną zarchiwizowane za {{count}} dni",
+      "subject_many": "Wymagane działanie: Twoje dane Invoicerr zostaną zarchiwizowane za {{count}} dni",
+      "subject_other": "Wymagane działanie: Twoje dane Invoicerr zostaną zarchiwizowane za {{count}} dni",
       "heading": "Wymagane działanie",
       "introText_one": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za {{count}} dzień jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji.",
-      "introText": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za {{count}} dni jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji.",
+      "introText_few": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za {{count}} dni jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji.",
+      "introText_many": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za {{count}} dni jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji.",
+      "introText_other": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za {{count}} dni jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji.",
       "introHtml_one": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za <strong>{{count}} dzień</strong> jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji.",
-      "introHtml": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za <strong>{{count}} dni</strong> jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji."
+      "introHtml_few": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za <strong>{{count}} dni</strong> jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji.",
+      "introHtml_many": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za <strong>{{count}} dni</strong> jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji.",
+      "introHtml_other": "Subskrypcja Invoicerr Twojej firmy jest nieaktywna — za <strong>{{count}} dni</strong> jej dokumenty zostaną wyeksportowane do pliku zip, a konto pozostanie tylko do odczytu do czasu wznowienia subskrypcji."
     },
     "deletion": {
       "subject_one": "Ostateczne powiadomienie: Twoja firma Invoicerr zostanie trwale usunięta za {{count}} dzień",
-      "subject": "Ostateczne powiadomienie: Twoja firma Invoicerr zostanie trwale usunięta za {{count}} dni",
+      "subject_few": "Ostateczne powiadomienie: Twoja firma Invoicerr zostanie trwale usunięta za {{count}} dni",
+      "subject_many": "Ostateczne powiadomienie: Twoja firma Invoicerr zostanie trwale usunięta za {{count}} dni",
+      "subject_other": "Ostateczne powiadomienie: Twoja firma Invoicerr zostanie trwale usunięta za {{count}} dni",
       "heading": "Ostateczne powiadomienie",
       "textBody_one": "Za {{count}} dzień Twoja firma i wszystkie zawarte w niej dokumenty zostaną TRWALE USUNIĘTE z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane.",
-      "textBody": "Za {{count}} dni Twoja firma i wszystkie zawarte w niej dokumenty zostaną TRWALE USUNIĘTE z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane.",
+      "textBody_few": "Za {{count}} dni Twoja firma i wszystkie zawarte w niej dokumenty zostaną TRWALE USUNIĘTE z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane.",
+      "textBody_many": "Za {{count}} dni Twoja firma i wszystkie zawarte w niej dokumenty zostaną TRWALE USUNIĘTE z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane.",
+      "textBody_other": "Za {{count}} dni Twoja firma i wszystkie zawarte w niej dokumenty zostaną TRWALE USUNIĘTE z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane.",
       "htmlBody_one": "Za <strong>{{count}} dzień</strong> Twoja firma i wszystkie zawarte w niej dokumenty zostaną <strong>trwale usunięte</strong> z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane.",
-      "htmlBody": "Za <strong>{{count}} dni</strong> Twoja firma i wszystkie zawarte w niej dokumenty zostaną <strong>trwale usunięte</strong> z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane."
+      "htmlBody_few": "Za <strong>{{count}} dni</strong> Twoja firma i wszystkie zawarte w niej dokumenty zostaną <strong>trwale usunięte</strong> z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane.",
+      "htmlBody_many": "Za <strong>{{count}} dni</strong> Twoja firma i wszystkie zawarte w niej dokumenty zostaną <strong>trwale usunięte</strong> z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane.",
+      "htmlBody_other": "Za <strong>{{count}} dni</strong> Twoja firma i wszystkie zawarte w niej dokumenty zostaną <strong>trwale usunięte</strong> z Invoicerr. Tej operacji nie można cofnąć. Wznów subskrypcję przed tym terminem, aby zachować swoje dane."
     }
   },
   "legalChanged": {
@@ -60,11 +74,17 @@
     "titlesTwo": "{first} i {second}",
     "titlesMany": "{first}, {second} i jeszcze {count}",
     "heading_one": "Zaktualizowano dokument prawny",
-    "heading": "Zaktualizowano dokumenty prawne",
+    "heading_few": "Zaktualizowano dokumenty prawne",
+    "heading_many": "Zaktualizowano dokumenty prawne",
+    "heading_other": "Zaktualizowano dokumenty prawne",
     "introText_one": "Zaktualizowaliśmy następujący dokument prawny. Nową wersję możesz sprawdzić tutaj:",
-    "introText": "Zaktualizowaliśmy następujące dokumenty prawne. Nowe wersje możesz sprawdzić tutaj:",
+    "introText_few": "Zaktualizowaliśmy następujące dokumenty prawne. Nowe wersje możesz sprawdzić tutaj:",
+    "introText_many": "Zaktualizowaliśmy następujące dokumenty prawne. Nowe wersje możesz sprawdzić tutaj:",
+    "introText_other": "Zaktualizowaliśmy następujące dokumenty prawne. Nowe wersje możesz sprawdzić tutaj:",
     "introHtml_one": "Zaktualizowaliśmy następujący dokument prawny:",
-    "introHtml": "Zaktualizowaliśmy następujące dokumenty prawne:",
+    "introHtml_few": "Zaktualizowaliśmy następujące dokumenty prawne:",
+    "introHtml_many": "Zaktualizowaliśmy następujące dokumenty prawne:",
+    "introHtml_other": "Zaktualizowaliśmy następujące dokumenty prawne:",
     "acceptNotice": "Przy następnym logowaniu zostaniesz poproszony/-a o zaakceptowanie zmian:",
     "acceptButton": "Sprawdź i zaakceptuj"
   },
@@ -120,23 +140,29 @@
     "body": "To jest wiadomość testowa potwierdzająca, że konfiguracja Twojego serwera pocztowego działa poprawnie."
   },
   "billingZipExport": {
-    "body": "Subskrypcja Invoicerr Twojej firmy jest zablokowana od 14 dni. W załączniku znajdziesz pełny eksport dokumentów Twojej firmy. Jeśli nie podejmiesz działania, te dane zostaną trwale usunięte."
+    "body": "Subskrypcja Invoicerr Twojej firmy jest zablokowana od {{days}} dni. W załączniku znajdziesz pełny eksport dokumentów Twojej firmy. Jeśli nie podejmiesz działania, te dane zostaną trwale usunięte."
   },
   "reminders": {
     "tier7": {
       "subject": "Przypomnienie o płatności — faktura {displayNumber}",
       "body_one": "Dzień dobry,\n\nUprzejmie przypominamy, że faktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dzień.\n\nProsimy o dokonanie płatności możliwie najszybciej. Jeśli płatność została już zrealizowana, prosimy zignorować tę wiadomość.\n\nDziękujemy,\n{companyName}",
-      "body": "Dzień dobry,\n\nUprzejmie przypominamy, że faktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni.\n\nProsimy o dokonanie płatności możliwie najszybciej. Jeśli płatność została już zrealizowana, prosimy zignorować tę wiadomość.\n\nDziękujemy,\n{companyName}"
+      "body_few": "Dzień dobry,\n\nUprzejmie przypominamy, że faktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni.\n\nProsimy o dokonanie płatności możliwie najszybciej. Jeśli płatność została już zrealizowana, prosimy zignorować tę wiadomość.\n\nDziękujemy,\n{companyName}",
+      "body_many": "Dzień dobry,\n\nUprzejmie przypominamy, że faktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni.\n\nProsimy o dokonanie płatności możliwie najszybciej. Jeśli płatność została już zrealizowana, prosimy zignorować tę wiadomość.\n\nDziękujemy,\n{companyName}",
+      "body_other": "Dzień dobry,\n\nUprzejmie przypominamy, że faktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni.\n\nProsimy o dokonanie płatności możliwie najszybciej. Jeśli płatność została już zrealizowana, prosimy zignorować tę wiadomość.\n\nDziękujemy,\n{companyName}"
     },
     "tier14": {
       "subject": "Drugie przypomnienie — faktura {displayNumber} jest przeterminowana",
       "body_one": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dzień. To nasze drugie przypomnienie — prosimy o jak najszybsze uregulowanie należności.\n\nJeśli napotykają Państwo trudności z płatnością, prosimy o kontakt, abyśmy mogli wspólnie znaleźć rozwiązanie.\n\n{companyName}",
-      "body": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni. To nasze drugie przypomnienie — prosimy o jak najszybsze uregulowanie należności.\n\nJeśli napotykają Państwo trudności z płatnością, prosimy o kontakt, abyśmy mogli wspólnie znaleźć rozwiązanie.\n\n{companyName}"
+      "body_few": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni. To nasze drugie przypomnienie — prosimy o jak najszybsze uregulowanie należności.\n\nJeśli napotykają Państwo trudności z płatnością, prosimy o kontakt, abyśmy mogli wspólnie znaleźć rozwiązanie.\n\n{companyName}",
+      "body_many": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni. To nasze drugie przypomnienie — prosimy o jak najszybsze uregulowanie należności.\n\nJeśli napotykają Państwo trudności z płatnością, prosimy o kontakt, abyśmy mogli wspólnie znaleźć rozwiązanie.\n\n{companyName}",
+      "body_other": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni. To nasze drugie przypomnienie — prosimy o jak najszybsze uregulowanie należności.\n\nJeśli napotykają Państwo trudności z płatnością, prosimy o kontakt, abyśmy mogli wspólnie znaleźć rozwiązanie.\n\n{companyName}"
     },
     "tier30": {
       "subject": "PILNE — faktura {displayNumber} jest znacznie przeterminowana",
       "body_one": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dzień. Pomimo naszych wcześniejszych przypomnień nadal pozostaje nieopłacona.\n\nProsimy o NATYCHMIASTOWE uregulowanie tej faktury, aby uniknąć dalszych działań. Prosimy o pilny kontakt w przypadku sporu lub trudności, o której jeszcze nie wiemy.\n\n{companyName}",
-      "body": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni. Pomimo naszych wcześniejszych przypomnień nadal pozostaje nieopłacona.\n\nProsimy o NATYCHMIASTOWE uregulowanie tej faktury, aby uniknąć dalszych działań. Prosimy o pilny kontakt w przypadku sporu lub trudności, o której jeszcze nie wiemy.\n\n{companyName}"
+      "body_few": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni. Pomimo naszych wcześniejszych przypomnień nadal pozostaje nieopłacona.\n\nProsimy o NATYCHMIASTOWE uregulowanie tej faktury, aby uniknąć dalszych działań. Prosimy o pilny kontakt w przypadku sporu lub trudności, o której jeszcze nie wiemy.\n\n{companyName}",
+      "body_many": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni. Pomimo naszych wcześniejszych przypomnień nadal pozostaje nieopłacona.\n\nProsimy o NATYCHMIASTOWE uregulowanie tej faktury, aby uniknąć dalszych działań. Prosimy o pilny kontakt w przypadku sporu lub trudności, o której jeszcze nie wiemy.\n\n{companyName}",
+      "body_other": "Dzień dobry,\n\nFaktura {displayNumber} na kwotę {amountOutstanding} miała termin płatności {dueDate} i jest obecnie przeterminowana o {{count}} dni. Pomimo naszych wcześniejszych przypomnień nadal pozostaje nieopłacona.\n\nProsimy o NATYCHMIASTOWE uregulowanie tej faktury, aby uniknąć dalszych działań. Prosimy o pilny kontakt w przypadku sporu lub trudności, o której jeszcze nie wiemy.\n\n{companyName}"
     }
   },
   "portalInvite": {

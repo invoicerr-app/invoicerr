@@ -3,7 +3,8 @@ import { toast } from "sonner"
 
 import { type DocumentInstance, type DocumentTypeDescriptor, statusLabel } from "@/components/documents/types"
 import { authenticatedFetch } from "@/hooks/use-fetch"
-import { downloadBlob } from "@/lib/download"
+import { IMPORT_ORIGINAL_NOT_PDF_CODE } from "@/lib/api-error-codes"
+import { downloadBlob, fetchBlob, openBlob } from "@/lib/download"
 
 /**
  * The two plain-GET downloads a document offers — its rendered PDF, and one of its normalized XML
@@ -27,15 +28,6 @@ export const DOCUMENT_XML_SYNTAXES: { syntax: DocumentXmlSyntax; labelKey: strin
   { syntax: "xrechnung", labelKey: "documents.list.downloadXmlXrechnung" },
 ]
 
-function openBlob(blob: Blob) {
-  const url = URL.createObjectURL(blob)
-  window.open(url, "_blank")
-}
-
-function saveBlob(blob: Blob, fileName: string) {
-  downloadBlob(blob, fileName)
-}
-
 const FILE_NAME_RESERVED = /[\\/:*?"<>|]+/g
 
 /** The document's own number, or "<type> <status> <short id>" while it has none (a draft, or a type
@@ -55,10 +47,10 @@ async function fetchDocumentPdf(typeId: string, documentId: string, t: TFunction
   if (!response.ok) {
     // The backend names the ONE refusal with a translated message worth surfacing:
     // an imported document whose original isn't a PDF (`documents.service.ts#renderInstancePdf`'s
-    // own `code: "IMPORT_ORIGINAL_NOT_PDF"`). Every other refusal keeps the generic HTTP error -
+    // own `code: IMPORT_ORIGINAL_NOT_PDF_CODE`). Every other refusal keeps the generic HTTP error -
     // this route, unlike downloadDocumentXml below, otherwise has no per-cause messages to relay.
     const body = await response.json().catch(() => null)
-    if (body?.code === "IMPORT_ORIGINAL_NOT_PDF") {
+    if (body?.code === IMPORT_ORIGINAL_NOT_PDF_CODE) {
       throw new Error(t("documents.list.downloadPdfNotPdfOriginal"))
     }
     throw new Error(`HTTP ${response.status}`)
@@ -86,7 +78,10 @@ export async function downloadDocumentPdf(
   t: TFunction,
 ) {
   try {
-    saveBlob(await fetchDocumentPdf(descriptor.id, instance.id, t), documentPdfFileName(descriptor, instance))
+    downloadBlob(
+      await fetchDocumentPdf(descriptor.id, instance.id, t),
+      documentPdfFileName(descriptor, instance),
+    )
   } catch (error) {
     toastPdfError(error, t)
   }
@@ -105,6 +100,23 @@ export async function downloadDocumentOriginal(typeId: string, documentId: strin
     openBlob(await response.blob())
   } catch (error) {
     toast.error(error instanceof Error ? error.message : t("documents.list.downloadOriginalError"))
+  }
+}
+
+/** Issue #364 - the proof file attached to a manual acceptance, served from the archive row. */
+export async function downloadManualAcceptanceAttachment(
+  typeId: string,
+  documentId: string,
+  fileName: string,
+  t: TFunction,
+) {
+  try {
+    downloadBlob(
+      await fetchBlob(`/api/documents/${documentId}/manual-acceptance/attachment?typeId=${typeId}`),
+      fileName,
+    )
+  } catch (error) {
+    toast.error(error instanceof Error ? error.message : t("documents.acceptance.manualAttachmentDownload"))
   }
 }
 

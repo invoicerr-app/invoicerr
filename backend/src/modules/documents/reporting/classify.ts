@@ -18,7 +18,9 @@
  *   A guess here would either declare an operation the law excludes or hide a real obligation.
  */
 import { PartyType } from '../country-identifiers/schema';
-import { ReportingObligationFact, ReportingScopeEntry } from './schema';
+import { taxUnionOf } from '../tax/classification';
+import { ReportingObligation } from './obligation-v2';
+import { ReportingScopeEntry } from './schema';
 
 export type LineNature = 'goods' | 'service';
 
@@ -42,6 +44,12 @@ export interface DeclarationOperation {
    * undetermined rather than treating a possibly-service line as goods.
    */
   lineNatures?: LineNature[];
+  /**
+   * The VAT rate of each invoice line, in percent, `null` for a line with no usable rate. Known only
+   * once the declaration job has priced the invoice (`reporting-runner.ts`); `undefined` at enqueue
+   * time, when the exempt-operation check is left to the job.
+   */
+  lineVatRatePercents?: (number | null)[];
   /** Present only for a payment declaration. */
   payment?: { amountMinor: number; paidAt: string };
 }
@@ -70,32 +78,76 @@ function establishmentOf(operation: DeclarationOperation): 'domestic' | 'foreign
     : 'foreign';
 }
 
+/** The seller is under the VAT franchise en base (art. 293 B): the one reading of its profile for it. */
+export function isFranchiseSeller(companyProfile: Record<string, string> | undefined): boolean {
+  return companyProfile?.vatRegime === 'FRANCHISE';
+}
+
 /**
- * Why a fact cannot fire: the seller's own exemption (CGI art. 261 to 261 E carve these operations
- * out of art. 290's B2C data set) and, for payments, the option for VAT on debits (art. 290 A only
- * targets VAT exigible on collection). Checked before the scope entries so an exempt operation never
- * needs a buyer type to be classified as out.
+ * Why a payment fact cannot fire because of the seller's VAT regime. Only payment data depends on it:
+ * art. 290 A targets VAT exigible on collection, so the option for VAT on debits is out, and a seller
+ * under the franchise en base sends none until legal counsel settles whether it owes payment data
+ * (decided on issue #761). Sales data does not: the franchise en base (art. 293 B) is not one of the
+ * art. 261 to 261 E exemptions art. 290 III carves out, and CGI ann. II art. 242 nonies O gives that
+ * regime its own transmission frequency. The CGI articles are recodified in the CIBS from 2027-01-01
+ * (ordonnance n° 2025-1247, renumbered by ordonnance n° 2026-671); the reasons cite both corpora, and
+ * the successor article numbers are not restated until a consolidated CIBS page is read. Checked
+ * before the scope entries so such a payment never needs a buyer type to be classified as out.
  */
 function outBecauseOfSellerRegime(
-  fact: ReportingObligationFact,
+  scopeEntries: ReportingScopeEntry[] | undefined,
   operation: DeclarationOperation,
 ): string | undefined {
-  const regime = operation.companyProfile?.vatRegime;
-  if (regime === 'FRANCHISE') {
-    return (
-      'The company is under the VAT franchise (franchise en base): operations exempt under CGI ' +
-      'art. 261 to 261 E are outside the e-reporting set.'
-    );
-  }
-  for (const entry of fact.scope ?? []) {
-    if (entry.transactions === 'payments' && entry.vatOnCollection === true && !operation.vatOnCollection) {
+  for (const entry of scopeEntries ?? []) {
+    if (entry.transactions !== 'payments' || entry.vatOnCollection !== true) continue;
+    if (isFranchiseSeller(operation.companyProfile)) {
+      return (
+        'The company is under the VAT franchise (franchise en base): its payment data is not ' +
+        'declared until the open question on CGI art. 290 A (recodified in the CIBS from 2027-01-01) ' +
+        'is answered.'
+      );
+    }
+    if (!operation.vatOnCollection) {
       return (
         'The company opted for VAT on debits: payment data only covers VAT due on collection ' +
-        '(CGI art. 290 A).'
+        '(CGI art. 290 A, recodified in the CIBS from 2027-01-01).'
       );
     }
   }
   return undefined;
+}
+
+/**
+ * Whether a matched scope entry that excludes exempt operations still covers this invoice. Judged
+ * last, after the windows, so an operation that is out for another reason (a business buyer, a date
+ * before the company's start) never journals a blocked declaration for its rates.
+ */
+function exemptOperationVerdict(
+  entry: ReportingScopeEntry,
+  operation: DeclarationOperation,
+): DeclarationVerdict | undefined {
+  if (entry.excludesExemptOperations !== true) return undefined;
+  // A seller under the franchise en base invoices every line at 0% without the operation being
+  // exempt: the franchise (art. 293 B) is not one of the art. 261 to 261 E exemptions (#1035).
+  if (isFranchiseSeller(operation.companyProfile)) return undefined;
+  const rates = (operation.lineVatRatePercents ?? []).filter((rate): rate is number => rate !== null);
+  if (rates.length === 0) return undefined;
+  const zeroRated = rates.filter((rate) => rate === 0).length;
+  if (zeroRated === 0) return undefined;
+  if (zeroRated === rates.length) {
+    return {
+      status: 'out',
+      reason:
+        'Every line of this invoice is at 0% VAT and the company is not under the VAT franchise: it is ' +
+        'an exempt operation, which this declaration does not cover.',
+    };
+  }
+  return {
+    status: 'undetermined',
+    reason:
+      'This invoice mixes lines at 0% VAT with taxed lines. Invoicerr cannot tell an exempt operation ' +
+      'from an out-of-scope disbursement, so it does not declare the invoice on a guess.',
+  };
 }
 
 function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperation): DeclarationVerdict {
@@ -120,6 +172,21 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
       reason:
         'The buyer country cannot be resolved, so the operation cannot be classified as domestic or foreign.',
     };
+  }
+
+  if (entry.buyerTaxUnion !== undefined && !operation.buyerCountryCode) {
+    return {
+      status: 'undetermined',
+      reason:
+        'The buyer country cannot be resolved, so it cannot be told whether the buyer is in the tax union.',
+    };
+  }
+  if (
+    entry.buyerTaxUnion !== undefined &&
+    operation.buyerCountryCode &&
+    taxUnionOf(operation.buyerCountryCode) !== entry.buyerTaxUnion
+  ) {
+    return { status: 'out', reason: `The buyer is not established in the ${entry.buyerTaxUnion}.` };
   }
 
   if (entry.buyerType && !entry.buyerType.includes(operation.buyerType)) {
@@ -158,11 +225,10 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
       if (!operation.payment) {
         return { status: 'out', reason: 'This fact covers payment data, not the invoice itself.' };
       }
-      if (operation.buyerType !== 'INDIVIDUAL') {
-        return { status: 'out', reason: 'This payment fact covers private buyers only.' };
-      }
-      if (entry.vatOnCollection === true && !operation.vatOnCollection) {
-        return { status: 'out', reason: 'VAT is not due on collection for this company.' };
+      // The buyer types a payment fact covers are its own `buyerType`, checked above; a fact that
+      // names none would declare every payment on a guess.
+      if (!entry.buyerType) {
+        return { status: 'out', reason: 'This payment fact names no buyer type it covers.' };
       }
       if (operation.lineNatures === undefined) {
         return {
@@ -183,18 +249,52 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
   return { status: 'in', scope: entry };
 }
 
+/** What the classifier reads of an obligation. */
+interface ClassifiableRule {
+  scope?: ReportingScopeEntry[];
+  windows?: { from: string; until?: string; companyProfile?: Record<string, string[]> }[];
+  sellerConditions?: Record<string, string[]>;
+}
+
 /**
- * The one entry point. Returns the FIRST matching scope entry (file order), the same "first match
- * wins, never merged" convention `channel-policy/mandate.ts` already holds.
+ * Whether an obligation covers this operation: its transaction scope, its applicability windows
+ * (with their `until` day) and its own `sellerConditions`. It does not look at the obligation's
+ * `trigger` or channels: choosing which obligations a trigger asks about is the caller's job.
  */
-export function classifyDeclaration(
-  fact: ReportingObligationFact,
+export function classifyObligation(
+  obligation: ReportingObligation,
   operation: DeclarationOperation | undefined,
 ): DeclarationVerdict {
-  // The legacy shape  -  one unscoped, provider-discharged fact that covers every document of its type
-  // (Portugal today)  -  needs no operation facts at all. Short-circuited first so that path never
-  // reads the database and its behaviour stays byte-for-byte what it was before the classifier.
-  if (!fact.scope && !fact.applicability) {
+  return classifyRule(
+    {
+      scope: obligation.scope.transactions,
+      windows: obligation.applicability?.map((window) => ({
+        from: window.from,
+        until: window.until,
+        companyProfile: window.when?.companyProfile,
+      })),
+      sellerConditions: obligation.sellerConditions?.companyProfile,
+    },
+    operation,
+  );
+}
+
+/**
+ * Whether classifying this obligation needs the operation's facts (client, lines, seller options). An
+ * unscoped obligation with no window and no seller condition (Portugal's) needs none, so its callers
+ * never read the database for it. A payment always needs them: that stays the callers' call.
+ */
+export function needsOperationFacts(obligation: ReportingObligation): boolean {
+  return Boolean(obligation.scope.transactions || obligation.applicability || obligation.sellerConditions);
+}
+
+function classifyRule(
+  rule: ClassifiableRule,
+  operation: DeclarationOperation | undefined,
+): DeclarationVerdict {
+  // An unscoped obligation with no window and no seller condition (Portugal's) covers every document of
+  // its types and needs no operation facts at all, so that path never reads the database.
+  if (!rule.scope && !rule.windows && !rule.sellerConditions) {
     return { status: 'in', scope: 'all' };
   }
 
@@ -205,16 +305,16 @@ export function classifyDeclaration(
     };
   }
 
-  const regimeReason = outBecauseOfSellerRegime(fact, operation);
+  const regimeReason = outBecauseOfSellerRegime(rule.scope, operation);
   if (regimeReason) return { status: 'out', reason: regimeReason };
 
   // Scope before applicability: an operation this fact does not cover is out even when the seller's
   // profile is incomplete, so a B2B invoice never journals a blocked B2C declaration for a missing
   // size category.
   let scope: ReportingScopeEntry | 'all' = 'all';
-  if (fact.scope && fact.scope.length > 0) {
+  if (rule.scope && rule.scope.length > 0) {
     let matched: ReportingScopeEntry | undefined;
-    for (const entry of fact.scope) {
+    for (const entry of rule.scope) {
       const verdict = scopeMatches(entry, operation);
       if (verdict.status === 'in') {
         matched = entry;
@@ -226,12 +326,26 @@ export function classifyDeclaration(
     scope = matched;
   }
 
-  if (fact.applicability && fact.applicability.length > 0) {
-    let sawMissing: string | undefined;
-    let matchingWindow: (typeof fact.applicability)[number] | undefined;
+  // A condition on the seller that holds for the whole obligation, judged after the scope for the same
+  // reason as the windows below.
+  if (rule.sellerConditions) {
+    const matched = matchesProfileCondition(rule.sellerConditions, operation.companyProfile ?? {});
+    if (matched.missing) {
+      return {
+        status: 'undetermined',
+        reason: `The company has not declared "${matched.missing}", which decides whether this obligation applies.`,
+      };
+    }
+    if (!matched.matches)
+      return { status: 'out', reason: "The company does not meet this obligation's conditions." };
+  }
 
-    for (const window of fact.applicability) {
-      const conditions = window.when?.companyProfile;
+  if (rule.windows && rule.windows.length > 0) {
+    let sawMissing: string | undefined;
+    let matchingWindow: (typeof rule.windows)[number] | undefined;
+
+    for (const window of rule.windows) {
+      const conditions = window.companyProfile;
       if (!conditions) {
         matchingWindow = window;
         break;
@@ -257,12 +371,24 @@ export function classifyDeclaration(
       return { status: 'out', reason: 'No applicability window matches this company.' };
     }
 
-    if (operation.documentIssueDate < matchingWindow.from.date) {
+    if (operation.documentIssueDate < matchingWindow.from) {
       return {
         status: 'out',
-        reason: `This obligation starts on ${matchingWindow.from.date} for this company.`,
+        reason: `This obligation starts on ${matchingWindow.from} for this company.`,
       };
     }
+    // `until` is exclusive (`obligation-v2.ts`), the same convention as every dated window there.
+    if (matchingWindow.until !== undefined && operation.documentIssueDate >= matchingWindow.until) {
+      return {
+        status: 'out',
+        reason: `This obligation ended on ${matchingWindow.until} for this company.`,
+      };
+    }
+  }
+
+  if (scope !== 'all') {
+    const exempt = exemptOperationVerdict(scope, operation);
+    if (exempt) return exempt;
   }
 
   return { status: 'in', scope };

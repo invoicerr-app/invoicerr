@@ -31,6 +31,7 @@ import {
   createBlockedReasons,
   extraActionGates,
   isOfferedOnRecord,
+  isRowOrDetailAction,
   presentActions,
   RECORD_PAYMENT_ACTION_ID,
   transitionHint,
@@ -47,7 +48,7 @@ import {
   previewDocumentPdf,
 } from "@/components/documents/document-downloads"
 import { ShareLinkDialog } from "@/components/documents/share-link-dialog"
-import { DocumentFieldValue } from "@/components/documents/field-value"
+import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { DocumentConformityListIndicator } from "@/components/documents/document-conformity-section"
 import {
   DocumentSettlementBadge,
@@ -59,12 +60,13 @@ import { formatTotal } from "@/components/documents/document-totals"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { type RowAmount, resolveRowAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
-import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { findCurrencyField } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { isActionAvailable, numberingDisplayState, statusLabel } from "@/components/documents/types"
 import { useDocumentActionRunner } from "@/components/documents/use-document-action-runner"
 import { DatePicker } from "@/components/date-picker"
+import { FilterChip, FilterChipGroup } from "@/components/filter-chips"
 import { fromCalendarDate, toCalendarDate } from "@/lib/calendar-date"
 import {
   useReferenceResolve,
@@ -94,7 +96,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { isDemoBlockedAction } from "@/lib/demo-actions"
+import { demoDisabledTooltip, isDemoBlockedAction } from "@/lib/demo-actions"
 import { cn } from "@/lib/utils"
 
 /** A row's grid — see DocumentListRow's own comment on why the desktop columns are fixed widths. */
@@ -135,7 +137,7 @@ function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
     () => resolveListFields(descriptor, descriptor.listItem?.titleFields),
     [descriptor],
   )
-  const hasTitle = titleFields.some((field) => !isEmptyFieldValue(instance.data[field.key]))
+  const hasTitle = hasAnyValue(titleFields, instance.data)
 
   if (!hasTitle) {
     return (
@@ -145,16 +147,7 @@ function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
     )
   }
 
-  return (
-    <>
-      {titleFields.map((field, index) => (
-        <span key={field.key}>
-          {index > 0 && <span className="text-muted-foreground"> · </span>}
-          <DocumentFieldValue field={field} value={instance.data[field.key]} data={instance.data} />
-        </span>
-      ))}
-    </>
-  )
+  return <TitleFieldValues fields={titleFields} data={instance.data} />
 }
 
 interface DocumentCardNumberProps {
@@ -317,23 +310,15 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
   // quote.descriptor.ts's own comment on why) from also being a button a human could click a
   // second time mid-flight and race the queue.
   const isProcessing = instance.status === "sending"
-  // "cancel" — same reasoning as "download-xml"/"share-link" right above: declared on the descriptor
-  // purely for the backend's own country-policy/status gates (cancel-policy.ts,
-  // invoice.descriptor.ts), but its ONE entry point is the correction-routes dialog
-  // (custom/invoice-correction-routes-button.tsx) — never a second, generic "Cancel" entry next to
-  // it. An irreversible action gets ONE clearly-labelled door, not two.
+  // "cancel" and "accept-manually" join "download-xml"/"share-link" right above: each has its own
+  // dedicated entry (the correction-routes dialog, the detail page's confirmation dialog), never a
+  // second, generic row entry - see `isRowOrDetailAction` in action-presentation.ts for the reason
+  // behind each one, shared with `use-document-form.ts`'s own filter.
   const availableActions = isProcessing
     ? []
     : descriptor.actions.filter(
         (action) =>
-          action.id !== "download-xml" &&
-          action.id !== "share-link" &&
-          action.id !== "cancel" &&
-          // "accept-manually" (issue #421) - same reasoning `use-document-form.ts` spells out for the
-          // detail page: it needs its own dedicated confirmation dialog (required note, an explicit
-          // "not an electronic signature" warning), which the row cluster does not offer. Marking a
-          // quote accepted is a detail-page action, not a one-click row action.
-          action.id !== "accept-manually" &&
+          isRowOrDetailAction(action) &&
           isOfferedOnRecord(action, instance.displayNumber) &&
           isActionAvailable(action, instance.status),
       )
@@ -381,7 +366,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
           size="sm"
           className="flex-1 text-link hover:text-link sm:flex-none"
           disabled={blocked}
-          tooltip={demoBlocked ? t("demo.disabledTooltip", "Disabled in this demo.") : undefined}
+          tooltip={demoDisabledTooltip(t, demoBlocked)}
           loading={isRunning && pendingAction === undefined}
           onClick={() => handleAction(primary)}
           dataCy={`document-row-action-${primary.id}-${instance.id}`}
@@ -395,9 +380,8 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
             describeTrigger
             dataCy={`document-row-blocked-reason-${primary.id}-${instance.id}`}
           >
-            {demoBlocked
-              ? t("demo.disabledTooltip", "Disabled in this demo.")
-              : t("documents.form.actionBlockedByPolicy", { reason: primary.policyBlockedReason })}
+            {demoDisabledTooltip(t, demoBlocked) ??
+              t("documents.form.actionBlockedByPolicy", { reason: primary.policyBlockedReason })}
           </FieldLock>
         )}
       </span>
@@ -464,9 +448,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
                       className="max-w-xs text-xs text-muted-foreground"
                       data-cy={`document-row-blocked-reason-${action.id}-${instance.id}`}
                     >
-                      {demoBlocked
-                        ? t("demo.disabledTooltip", "Disabled in this demo.")
-                        : t("documents.form.actionBlockedTitle")}
+                      {demoDisabledTooltip(t, demoBlocked) ?? t("documents.form.actionBlockedTitle")}
                     </span>
                   )}
                 </div>
@@ -651,7 +633,7 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
   const { t } = useTranslation()
   // Same generic gate use-document-form.ts's own settlement section uses: shown once "record-payment"
   // is actually OFFERED for this record's current status — never by naming a document type.
-  const recordPaymentAction = descriptor.actions.find((action) => action.id === "record-payment")
+  const recordPaymentAction = descriptor.actions.find((action) => action.id === RECORD_PAYMENT_ACTION_ID)
   const showSettlementBadge = !!recordPaymentAction && isActionAvailable(recordPaymentAction, instance.status)
 
   return (
@@ -696,6 +678,17 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
                     data-cy={`document-row-last-error-${instance.id}`}
                   >
                     {t("documents.list.lastActionError", { message: instance.lastActionError })}
+                  </p>
+                )}
+                {instance.conformityRejectedAt && (
+                  <p
+                    className="mt-1 line-clamp-2 text-xs font-semibold text-destructive-soft-foreground"
+                    title={instance.conformityRejectedReason ?? undefined}
+                    data-cy={`document-row-rejected-${instance.id}`}
+                  >
+                    {instance.conformityRejectedReason
+                      ? t("documents.rejection.listLine", { reason: instance.conformityRejectedReason })
+                      : t("documents.rejection.title")}
                   </p>
                 )}
               </div>
@@ -797,42 +790,6 @@ function DocumentListSkeleton() {
       <DocumentListSkeletonRow />
       <DocumentListSkeletonRow />
     </div>
-  )
-}
-
-interface StatusChipProps {
-  label: string
-  /** Omitted entirely once filtering moved server-side: a page-local count (or a count for a status
-   *  another status chip is currently narrowing away) would be actively misleading rather than
-   *  merely absent — see DocumentList's own header for the full reasoning. */
-  count?: number
-  active: boolean
-  onClick: () => void
-  dataCy: string
-}
-
-/** One status filter as a pressed/unpressed pill — a real `<button aria-pressed>`, not a `Badge`
- *  with an onClick: the old chips looked like static labels because they were. Active = filled with
- *  the foreground ink, not the primary blue, so the header keeps a single blue control. MULTIPLE
- *  chips can be active at once (status is now an OR-list filter, `?status=draft&status=sent`) — a
- *  click toggles this one chip, it never exclusively replaces whatever else is already active. */
-function StatusChip({ label, count, active, onClick, dataCy }: StatusChipProps) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "focus-ring inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm font-medium outline-none transition-colors duration-150",
-        active
-          ? "bg-card text-foreground shadow-[0_1px_2px_oklch(0.2_0.03_230/15%)] dark:bg-raised"
-          : "text-ink-2 hover:text-foreground",
-      )}
-      data-cy={dataCy}
-    >
-      <span>{label}</span>
-      {count !== undefined && <span className="tabular-nums text-xs text-muted-foreground">{count}</span>}
-    </button>
   )
 }
 
@@ -1327,21 +1284,18 @@ export function DocumentList({
           // A single scrolling line on a phone rather than a wrapping cloud: `-mx-6 px-6` lets the
           // pills run to the card's edge and the scroll start where the header's padding starts.
           // MULTI-select: every declared status gets its own chip, any number active at once — "All"
-          // is really "no status narrowing", active exactly when the list is empty.
-          <div
-            role="group"
-            aria-label={t("documents.list.filters.ariaLabel")}
-            className="flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-lg bg-muted p-[3px] [scrollbar-width:none]"
-            data-cy="document-status-filters"
-          >
-            <StatusChip
+          // is really "no status narrowing", active exactly when the list is empty. A click toggles
+          // one chip (status is an OR-list filter, `?status=draft&status=sent`). No chip carries a
+          // count since filtering moved server-side: a page-local count would mislead (see the header).
+          <FilterChipGroup label={t("documents.list.filters.ariaLabel")} dataCy="document-status-filters">
+            <FilterChip
               label={t("documents.list.filters.all")}
               active={statusFilter.length === 0}
               onClick={() => onStatusFilterChange([])}
               dataCy="document-status-filter-all"
             />
             {(descriptor.statuses ?? []).map((status) => (
-              <StatusChip
+              <FilterChip
                 key={status.id}
                 label={statusLabel(descriptor, status.id)}
                 active={statusFilter.includes(status.id)}
@@ -1349,7 +1303,7 @@ export function DocumentList({
                 dataCy={`document-status-filter-${status.id}`}
               />
             ))}
-          </div>
+          </FilterChipGroup>
         )}
       </div>
 

@@ -115,7 +115,10 @@ behind it with its source. Nothing in that section can be edited, and the API re
 Germany and Italy read a text that allows a calendar-year series for the invoice (Germany and France
 for the credit note too); Poland and Portugal, and every quote/purchase-order/goods-receipt format in
 every country, stay on one counter that never restarts: `{year}` there only prints the moment of
-issuance. The Number Formats section shows which applies to each type, and the source behind it. The
+issuance. The Number Formats section shows which applies to each type, and the source behind it: "source
+read" with the date the text was checked, "no rule in this country" when no text governs that document's
+number at all (quotes, purchase orders and goods receipts everywhere), or "source not yet confirmed" when
+a text governs the number but nothing read settles whether it may restart each year. The
 restart itself applies only from the first document dated **1 January 2027** or later: a series already
 running keeps its counter exactly where it stood, and a document dated in December but numbered in
 January still belongs to the old year's series.
@@ -181,9 +184,11 @@ company that invoices in several currencies.
 ### Cashed revenue
 
 The **Cashed revenue** settings tab lists, period by period, what was actually received against
-sent invoices, as opposed to what was invoiced, converted into your reference currency at each
+sent and imported invoices, as opposed to what was invoiced, converted into your reference currency at each
 payment's own rate, dated to when that payment arrived. Each period shows the rate, its date and
 its source, and a period where nothing was cashed still shows as zero rather than being left out.
+A payment recorded on an invoice imported from another tool counts here exactly as it does in the
+dashboard's **Collected** figure; a payment left on a cancelled invoice counts in neither.
 Export the whole thing as a CSV for your own records; the view and the export both say plainly that
 this is an aid, never your official declaration.
 
@@ -195,13 +200,17 @@ notes and the other document types) with four things:
 - **Logo** (PNG, JPEG or WebP, 10 MB at most), printed at the top left of the first page.
 - **Accent color**, used for the rule under the header and for the small section labels.
 - **Font**: Inter, Source Serif 4, IBM Plex Sans, DM Sans or Lora, or the default system font.
-- **Document template**: **Classic** or **Atelier**. Atelier is the default: new companies start
+- **Document template**: **Classic**, **Atelier** or **Original (v1)**. Atelier is the default: new companies start
   on it and existing companies were moved to it when the template feature shipped. Atelier
   sets the document title
   large in a serif face, puts the dates and references in a band tinted with your accent color,
   shows the totals in a tinted box and frames the payment details. It changes the presentation
   only: every word, identifier, legal mention and the Factur-X data are the same as with Classic.
-  Your logo, accent color and font apply to both.
+  **Original (v1)** brings back the look of the 1.x PDFs: the logo and the document title side by
+  side, plain labels, a table with a slate header and roomy rows, the grand total on a slate band
+  and the payment details in a grey box ruled with your accent color. It uses Arial unless you
+  pick a font. Like Atelier, it changes the presentation only.
+  Your logo, accent color and font apply to every template.
 
 Four **Presets** (Classic, Modern, Minimal, Bold) set an accent color and a font in one click. The
 **Preview** renders a sample invoice with your current settings, through the same renderer as a real

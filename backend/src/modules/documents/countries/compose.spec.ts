@@ -59,6 +59,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'paymentTerms',
         'companyLaw',
         'companyProfile',
+        'codeLists',
       ],
       DZ: [
         'policy',
@@ -90,6 +91,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'companyLookup',
         'paymentTerms',
         'companyLaw',
+        'cashRecording',
         'companyProfile',
       ],
       IT: [
@@ -108,6 +110,8 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'paymentTerms',
         'einvoiceCodes',
         'companyLaw',
+        'companyProfile',
+        'codeLists',
       ],
       PL: [
         'policy',
@@ -119,12 +123,14 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'channelPolicy',
         'retention',
         'localizedMentions',
+        'reporting',
         'countryFields',
         'b2gRouting',
         'companyLookup',
         'paymentTerms',
         'companyLaw',
         'companyProfile',
+        'codeLists',
       ],
       PT: [
         'policy',
@@ -143,6 +149,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'companyLookup',
         'paymentTerms',
         'companyLaw',
+        'codeLists',
       ],
     });
   });

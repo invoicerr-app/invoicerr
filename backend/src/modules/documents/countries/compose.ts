@@ -28,7 +28,7 @@ import { CountryChannelPolicyFile } from '../transports/channel-policy/schema';
 import { CountryRetentionFile } from '../archive/retention/schema';
 import { CountryMentionsFile } from '../mentions/schema';
 import { CountryLocalizedMentionsFile } from '../tax/localized-mentions';
-import { CountryReportingObligationFile } from '../reporting/schema';
+import { CountryReportingObligationFileV2 } from '../reporting/obligation-v2';
 import { CountryDomesticReverseChargeFile } from '../domestic-reverse-charge/schema';
 import { CountryFieldOverlayFile } from '../country-fields/schema';
 import { CountryContentRequirementsFile } from '../content-requirements/schema';
@@ -37,6 +37,7 @@ import { CountryCompanyLookupSection } from '../../company-lookup/coverage/schem
 import { CountryPaymentTermsFile } from '../payment-terms/schema';
 import { CountryEinvoiceCodesFile } from '../einvoice-codes/schema';
 import { CountryCompanyLawFile } from '../company-law/schema';
+import { CountryCashRecordingFile } from '../payment-ledger/cash-recording-schema';
 import { CountryCompanyProfileFile } from '../company-profile/schema';
 import { CountryCodeListsFile } from '../code-lists/schema';
 
@@ -55,7 +56,7 @@ export interface ComposedCountryView {
   retention?: CountryRetentionFile;
   mentions?: CountryMentionsFile;
   localizedMentions?: CountryLocalizedMentionsFile;
-  reporting?: CountryReportingObligationFile;
+  reporting?: CountryReportingObligationFileV2;
   domesticReverseCharge?: CountryDomesticReverseChargeFile;
   countryFields?: CountryFieldOverlayFile;
   contentRequirements?: CountryContentRequirementsFile;
@@ -64,6 +65,7 @@ export interface ComposedCountryView {
   paymentTerms?: CountryPaymentTermsFile;
   einvoiceCodes?: CountryEinvoiceCodesFile;
   companyLaw?: CountryCompanyLawFile;
+  cashRecording?: CountryCashRecordingFile;
   companyProfile?: CountryCompanyProfileFile;
   codeLists?: CountryCodeListsFile;
 }
@@ -91,6 +93,7 @@ export const COMPOSED_COUNTRY_SECTION_KEYS: ReadonlyArray<keyof Omit<ComposedCou
   'paymentTerms',
   'einvoiceCodes',
   'companyLaw',
+  'cashRecording',
   'companyProfile',
   'codeLists',
 ];

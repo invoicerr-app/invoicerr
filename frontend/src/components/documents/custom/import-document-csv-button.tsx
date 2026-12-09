@@ -31,8 +31,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { decodeCsvBytes, detectDelimiter, parseCsv } from "@/lib/csv-parse"
+import { readCsvFile } from "@/lib/csv-parse"
 import { downloadBlob } from "@/lib/download"
+import { INVOICE_ORIGINAL_ACCEPT } from "@/lib/attachment-rules"
 import { buildFileUploadForm, useUploadAttachment } from "@/hooks/queries/use-attachments"
 import {
   type DocumentImportCsvRow,
@@ -40,8 +41,11 @@ import {
   useImportDocumentsCsvConfirm,
   useImportDocumentsCsvPreview,
 } from "@/hooks/queries/use-document-import"
-import { ApiError } from "@/hooks/use-api-query"
+import { apiErrorMessage } from "@/hooks/use-api-query"
 
+/** Client-side mirror of `MAX_IMPORT_ROWS` in
+ *  `backend/src/modules/documents/import/document-import-csv.service.ts` (keep the two in step): an
+ *  oversized file is refused here before a network round-trip the server would refuse anyway. */
 const MAX_IMPORT_FILE_BYTES = 1_000_000
 const MAX_IMPORT_ROWS = 500
 
@@ -114,39 +118,33 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
       setFiles(uploaded)
       toast.success(t("documents.custom.importCsv.filesUploaded", { count: fileList.length }))
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : t("documents.custom.importCsv.uploadError"))
+      toast.error(apiErrorMessage(error, t("documents.custom.importCsv.uploadError")))
     } finally {
       setBusy(false)
     }
   }
 
   const handleCsv = async (file: File) => {
-    if (file.size > MAX_IMPORT_FILE_BYTES) {
-      toast.error(
-        t("documents.custom.importCsv.fileTooLarge", { maxKb: Math.round(MAX_IMPORT_FILE_BYTES / 1000) }),
-      )
-      return
-    }
     setBusy(true)
-    setCsvFileName(file.name)
     try {
-      const buffer = await file.arrayBuffer()
-      const text = decodeCsvBytes(buffer)
-      const delimiter = detectDelimiter(text.split(/\r\n|\r|\n/)[0] ?? "")
-      const { headers, rows: dataRows } = parseCsv(text, delimiter)
-
-      if (dataRows.length === 0) {
-        toast.error(t("documents.custom.importCsv.empty"))
-        setBusy(false)
-        return
-      }
-      if (dataRows.length > MAX_IMPORT_ROWS) {
+      const csv = await readCsvFile(file, { maxRows: MAX_IMPORT_ROWS, maxBytes: MAX_IMPORT_FILE_BYTES })
+      // Refused for its size before its name is shown, as when this check lived here.
+      if ("refused" in csv && csv.refused === "tooLarge") {
         toast.error(
-          t("documents.custom.importCsv.tooManyRows", { max: MAX_IMPORT_ROWS, count: dataRows.length }),
+          t("documents.custom.importCsv.fileTooLarge", { maxKb: Math.round(MAX_IMPORT_FILE_BYTES / 1000) }),
         )
-        setBusy(false)
         return
       }
+      setCsvFileName(file.name)
+      if ("refused" in csv) {
+        toast.error(
+          csv.refused === "empty"
+            ? t("documents.custom.importCsv.empty")
+            : t("documents.custom.importCsv.tooManyRows", { max: MAX_IMPORT_ROWS, count: csv.count }),
+        )
+        return
+      }
+      const { headers, rows: dataRows } = csv
 
       const parsedRows: DocumentImportCsvRow[] = dataRows.map((cells, index) => {
         const row: Record<string, string> = { rowNumber: String(index + 2) }
@@ -161,7 +159,7 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
       setRowVerdicts(response.rows)
       setStage("preview")
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : t("documents.custom.importCsv.parseFailed"))
+      toast.error(apiErrorMessage(error, t("documents.custom.importCsv.parseFailed")))
     } finally {
       setBusy(false)
     }
@@ -222,7 +220,7 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
                   ref={filesInputRef}
                   type="file"
                   multiple
-                  accept=".pdf,.xml,application/pdf,application/xml,text/xml"
+                  accept={INVOICE_ORIGINAL_ACCEPT}
                   data-cy="import-document-csv-files-input"
                   onChange={(event) => {
                     if (event.target.files) void handleOriginalFiles(event.target.files)
@@ -381,5 +379,3 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
 
 registerDocumentCustomComponent("invoice", "list-header-extra", ImportDocumentCsvButton)
 registerDocumentCustomComponent("credit-note", "list-header-extra", ImportDocumentCsvButton)
-
-export { ImportDocumentCsvButton }

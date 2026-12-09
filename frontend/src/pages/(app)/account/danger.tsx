@@ -18,17 +18,17 @@ import { Label } from "@/components/ui/label"
 import { useCompanies, useDemoMode } from "@/hooks/queries"
 import { type ApiHookError, useDelete } from "@/hooks/use-fetch"
 import { afterCompanyGone } from "@/lib/after-company-gone"
+import { ACCOUNT_IS_SOLE_OWNER_CODE, LAST_OWNER_CANNOT_LEAVE_CODE } from "@/lib/api-error-codes"
 import { authClient } from "@/lib/auth"
+import { demoDisabledTooltip } from "@/lib/demo-actions"
 import { useHasCredentialAccount } from "./_components/use-has-credential-account"
-import { SettingsSection } from "../settings/_components/settings-section"
+import { SettingsSection } from "@/components/settings-section"
 
-/** The exact shape depends on how the backend's `user.deleteUser.beforeDelete` hook reports the
- *  refusal — checked defensively on both a `code` field (this repo's own convention for a
- *  machine-readable refusal, e.g. `COMPANY_BLOCKED` — see `use-api-query.ts`'s own comment) and a
- *  plain substring of `message`, so this still works whichever one the backend actually sends. */
+/** The backend's `user.deleteUser.beforeDelete` hook refuses with `code: ACCOUNT_IS_SOLE_OWNER`
+ *  (`lib/auth.ts` forwards `error.code`); its message never carries the code, so only the code is
+ *  checked. */
 function isSoleOwnerError(error: { code?: string; message?: string } | null | undefined): boolean {
-  if (!error) return false
-  return error.code === "ACCOUNT_IS_SOLE_OWNER" || Boolean(error.message?.includes("ACCOUNT_IS_SOLE_OWNER"))
+  return error?.code === ACCOUNT_IS_SOLE_OWNER_CODE
 }
 
 /** Named so this screen can branch on the backend's own refusal (`companies.service.ts`'s exported
@@ -36,7 +36,7 @@ function isSoleOwnerError(error: { code?: string; message?: string } | null | un
  *  of `isSoleOwnerError` just above, for the SAME underlying fact (a company can never end up with
  *  no owner) reached through a different door. */
 function isLastOwnerLeaveError(error: { code?: string } | null | undefined): boolean {
-  return error?.code === "LAST_OWNER_CANNOT_LEAVE"
+  return error?.code === LAST_OWNER_CANNOT_LEAVE_CODE
 }
 
 export default function AccountDangerPage() {
@@ -214,7 +214,7 @@ export default function AccountDangerPage() {
           variant="destructive"
           onClick={openDialog}
           disabled={demoMode}
-          tooltip={demoMode ? t("demo.disabledTooltip", "Disabled in this demo.") : undefined}
+          tooltip={demoDisabledTooltip(t, demoMode)}
           data-cy="account-danger-delete-button"
         >
           {t("account.danger.card.button")}

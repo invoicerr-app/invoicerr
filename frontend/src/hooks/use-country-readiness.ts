@@ -1,4 +1,5 @@
 import { useApiQuery } from "./use-api-query"
+import { useCountryScopedQuery } from "./use-country-scoped-query"
 
 // Mirrors backend/src/modules/country-readiness/country-readiness.service.ts's
 // `CountryReadiness` — a country is "complete" only when it has a `data/xx.json` file in every one
@@ -17,7 +18,21 @@ export interface CountryReadiness {
 // company-creation time, both in the onboarding wizard and in company settings) — see the backend
 // controller's own header for why it carries no `@ActiveCompany()`.
 export function useCountryReadiness(countryCode: string | undefined | null) {
-  const url = countryCode ? `/api/country-readiness/${encodeURIComponent(countryCode)}` : null
+  return useCountryScopedQuery<CountryReadiness>(
+    ["country-readiness", countryCode],
+    countryCode,
+    (country) => `/api/country-readiness/${country}`,
+  )
+}
 
-  return useApiQuery<CountryReadiness>(["country-readiness", countryCode], url!, { enabled: !!url })
+const NO_DISABLED_COUNTRIES: string[] = []
+
+/** Countries this instance refuses as a company's own country. Clients there stay possible. */
+export function useDisabledSellerCountries(): string[] {
+  const { data } = useApiQuery<{ disabledCountryCodes: string[] }>(
+    ["country-readiness", "seller-countries"],
+    "/api/country-readiness/seller-countries",
+    { staleTime: Number.POSITIVE_INFINITY },
+  )
+  return data?.disabledCountryCodes ?? NO_DISABLED_COUNTRIES
 }

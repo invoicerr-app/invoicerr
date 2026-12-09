@@ -68,25 +68,18 @@ interface GithubReleaseApiEntry {
  * caller without push access to the repository).
  */
 export async function fetchGithubReleases(): Promise<GithubRelease[]> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  let body: unknown;
-  try {
-    const response = await fetch(RELEASES_URL, {
-      signal: controller.signal,
-      headers: {
-        Accept: 'application/vnd.github+json',
-        'User-Agent': 'invoicerr-instance-update-check',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-    });
-    if (!response.ok) {
-      throw new Error(`GitHub releases API responded with HTTP ${response.status}`);
-    }
-    body = await response.json();
-  } finally {
-    clearTimeout(timer);
+  const response = await fetch(RELEASES_URL, {
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    headers: {
+      Accept: 'application/vnd.github+json',
+      'User-Agent': 'invoicerr-instance-update-check',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`GitHub releases API responded with HTTP ${response.status}`);
   }
+  const body: unknown = await response.json();
 
   if (!Array.isArray(body)) {
     throw new Error('GitHub releases API did not return a list.');

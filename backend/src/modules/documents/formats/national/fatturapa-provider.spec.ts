@@ -453,11 +453,18 @@ const FORMAT_COUNTRY = nationalFormatCountry(fatturapaFormatProvider.id);
 
 // The SdI controls the XSD cannot express, as the SdI technical specifications 1.9.1 word them:
 // 00445 refuses the generic N2, N3 and N6 Natura codes, 00313 accepts XXXXXXX only for a recipient
-// with an IdFiscaleIVA whose IdPaese is not IT.
+// with an IdFiscaleIVA whose IdPaese is not IT, 00444 refuses a line Natura with no DatiRiepilogo of
+// its own.
 function sdiRejections(xml: string): string[] {
   const rejections: string[] = [];
   const naturas = [...xml.matchAll(/<Natura>([^<]*)<\/Natura>/g)].map((m) => m[1]);
   if (naturas.some((code) => ['N2', 'N3', 'N6'].includes(code))) rejections.push('00445');
+  const naturasIn = (block: string) =>
+    [...xml.matchAll(new RegExp(`<${block}>[\\s\\S]*?</${block}>`, 'g'))]
+      .map((m) => m[0].match(/<Natura>([^<]*)<\/Natura>/)?.[1])
+      .filter((code): code is string => !!code);
+  const summarised = new Set(naturasIn('DatiRiepilogo'));
+  if (naturasIn('DettaglioLinee').some((code) => !summarised.has(code))) rejections.push('00444');
   const recipient = xml.match(/<CessionarioCommittente>([\s\S]*?)<\/CessionarioCommittente>/)?.[1] ?? '';
   const recipientCountry = recipient.match(/<IdFiscaleIVA><IdPaese>([^<]*)<\/IdPaese>/)?.[1];
   if (
@@ -533,7 +540,11 @@ describe('fatturapa-provider - accepted by the SdI, not only by the XSD', () => 
       expect(result.validation.errors).toEqual([]);
       expect(result.validation.valid).toBe(true);
       expect(sdiRejections(xml)).toEqual([]);
-      expect(xml).toContain(`<AliquotaIVA>0.00</AliquotaIVA><Natura>${natura}</Natura></DettaglioLinee>`);
+      expect(xml).toMatch(
+        new RegExp(
+          `<AliquotaIVA>0\\.00</AliquotaIVA><Natura>${natura.replace('.', '\\.')}</Natura>(<AltriDatiGestionali>.*?</AltriDatiGestionali>)?</DettaglioLinee>`,
+        ),
+      );
       expect(xml).toContain(
         `<AliquotaIVA>0.00</AliquotaIVA><Natura>${natura}</Natura><ImponibileImporto>500.00</ImponibileImporto>`,
       );
@@ -661,9 +672,175 @@ describe('fatturapa-provider - accepted by the SdI, not only by the XSD', () => 
       expect(xml).toContain('<CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese>');
       expect(xml).toContain('<CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>DE</IdPaese>');
       expect(xml).toContain(
-        '<CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>DE</IdPaese><IdCodice>DE136695976</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Schmidt GmbH</Denominazione></Anagrafica></DatiAnagrafici><Sede><Indirizzo>Corso Italia 20</Indirizzo><CAP>00100</CAP><Comune>Roma</Comune><Nazione>DE</Nazione>',
+        '<CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>DE</IdPaese><IdCodice>136695976</IdCodice></IdFiscaleIVA><Anagrafica><Denominazione>Schmidt GmbH</Denominazione></Anagrafica></DatiAnagrafici><Sede><Indirizzo>Corso Italia 20</Indirizzo><CAP>00100</CAP><Comune>Roma</Comune><Nazione>DE</Nazione>',
       );
       expect(sdiRejections(xml)).toEqual([]);
+    });
+  });
+
+  describe('a mixed untaxed invoice gets one DatiRiepilogo per Natura', () => {
+    it('an exempt line and a non-taxable line at 0% are summarised apart, each with its own reference', async () => {
+      const data = {
+        client: 'client-1',
+        issueDate: '2026-10-24',
+        currency: 'EUR',
+        lines: [
+          {
+            description: 'Prestazione esente',
+            quantity: 1,
+            unit: 'unit',
+            unitPrice: 300,
+            vatRate: 'it-esente',
+          },
+          {
+            description: 'Cessione non imponibile',
+            quantity: 1,
+            unit: 'unit',
+            unitPrice: 200,
+            vatRate: 'it-non-imponibile',
+          },
+          {
+            description: 'Seconda prestazione esente',
+            quantity: 1,
+            unit: 'unit',
+            unitPrice: 50,
+            vatRate: 'it-esente',
+          },
+        ],
+      };
+
+      const { result, xml } = await buildSent(data, SELLER, ITALIAN_BUYER_WITH_CODE);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(sdiRejections(xml)).toEqual([]);
+      expect(xml).toContain(
+        '<DatiRiepilogo><AliquotaIVA>0.00</AliquotaIVA><Natura>N4</Natura><ImponibileImporto>350.00</ImponibileImporto>' +
+          '<Imposta>0.00</Imposta><EsigibilitaIVA>I</EsigibilitaIVA><RiferimentoNormativo>Esente art. 10 DPR 633/72</RiferimentoNormativo></DatiRiepilogo>',
+      );
+      expect(xml).toContain(
+        '<DatiRiepilogo><AliquotaIVA>0.00</AliquotaIVA><Natura>N3.1</Natura><ImponibileImporto>200.00</ImponibileImporto>' +
+          '<Imposta>0.00</Imposta><EsigibilitaIVA>I</EsigibilitaIVA><RiferimentoNormativo>Non imponibile art. 8 DPR 633/72</RiferimentoNormativo></DatiRiepilogo>',
+      );
+      expect(xml.match(/<DatiRiepilogo>/g)).toHaveLength(2);
+      expect(extractTag(xml, 'ImportoTotaleDocumento')).toBe('550.00');
+    });
+  });
+
+  describe('IdCodice carries the number without its country prefix', () => {
+    it('strips IT from the seller and DE from the buyer, and spaces from either', async () => {
+      const seller: DocumentFormatParty = {
+        ...SELLER,
+        partyIdentifiers: [{ scheme: 'VAT', value: 'it 1234 5678 901' }],
+      };
+      const data = sentData(
+        lineAt('it-standard', 'SERVICES'),
+        {},
+        { country: 'Germany', vat: 'DE136695976' },
+      );
+
+      const { result, xml } = await buildSent(data, seller, GERMAN_BUSINESS);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(xml).toContain(
+        '<CedentePrestatore><DatiAnagrafici><IdFiscaleIVA><IdPaese>IT</IdPaese><IdCodice>12345678901</IdCodice>',
+      );
+      expect(xml).toContain('<IdTrasmittente><IdPaese>IT</IdPaese><IdCodice>12345678901</IdCodice>');
+      expect(xml).toContain(
+        '<CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>DE</IdPaese><IdCodice>136695976</IdCodice>',
+      );
+    });
+
+    it('strips the VAT prefix a country uses when it differs from its ISO code (EL for Greece)', async () => {
+      const greekBusiness: DocumentFormatParty = {
+        ...BUYER,
+        name: 'Papadopoulos AE',
+        country: 'Greece',
+        partyIdentifiers: [{ scheme: 'VAT', value: 'EL094259216' }],
+      };
+      const data = sentData(lineAt('it-standard', 'SERVICES'), {}, { country: 'Greece', vat: 'EL094259216' });
+
+      const { result, xml } = await buildSent(data, SELLER, greekBusiness);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(xml).toContain(
+        '<CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>GR</IdPaese><IdCodice>094259216</IdCodice>',
+      );
+    });
+  });
+
+  describe('a consumer established abroad', () => {
+    const FRENCH_CONSUMER: DocumentFormatParty = {
+      ...BUYER,
+      name: 'Marie Dupont',
+      country: 'France',
+      partyIdentifiers: [{ scheme: 'LEGAL_ID', value: '1 23 45 678 901 23' }],
+    };
+
+    it('is identified by its own tax identifier in IdFiscaleIVA, so XXXXXXX passes control 00313', async () => {
+      const data = sentData(lineAt('it-standard', 'SERVICES'), {}, { country: 'France' });
+
+      const { result, xml } = await buildSent(data, SELLER, FRENCH_CONSUMER);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(extractTag(xml, 'CodiceDestinatario')).toBe('XXXXXXX');
+      expect(xml).toContain(
+        '<CessionarioCommittente><DatiAnagrafici><IdFiscaleIVA><IdPaese>FR</IdPaese><IdCodice>1234567890123</IdCodice></IdFiscaleIVA>',
+      );
+      expect(xml).not.toContain('<CodiceFiscale>');
+      expect(sdiRejections(xml)).toEqual([]);
+    });
+
+    it('without any identifier is refused, never sent to XXXXXXX with an invented placeholder', async () => {
+      const anonymous: DocumentFormatParty = { ...FRENCH_CONSUMER, partyIdentifiers: [] };
+      const data = sentData(lineAt('it-standard', 'SERVICES'), {}, { country: 'France' });
+
+      const { result } = await buildSent(data, SELLER, anonymous);
+
+      expect(result.validation.valid).toBe(false);
+      expect(result.validation.errors).toEqual([
+        'The client is established abroad and has neither a VAT number nor a tax identifier: the SdI ' +
+          'rejects an invoice sent to XXXXXXX without the buyer IdFiscaleIVA (error 00313). Add the ' +
+          "client's tax identifier from its own country.",
+      ]);
+    });
+  });
+
+  describe('INVCONT on a reverse-charge service to an EU business', () => {
+    it('a service to an EU business carries AltriDatiGestionali INVCONT right after its Natura', async () => {
+      const data = sentData(
+        lineAt('it-standard', 'SERVICES'),
+        {},
+        { country: 'Germany', vat: 'DE136695976' },
+      );
+
+      const { result, xml } = await buildSent(data, SELLER, GERMAN_BUSINESS);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(xml).toContain(
+        '<Natura>N2.1</Natura><AltriDatiGestionali><TipoDato>INVCONT</TipoDato></AltriDatiGestionali></DettaglioLinee>',
+      );
+    });
+
+    it('a service to a buyer outside the EU carries no INVCONT', async () => {
+      const data = sentData(
+        lineAt('it-standard', 'SERVICES'),
+        {},
+        { country: 'United States', vat: 'US123456789' },
+      );
+
+      const { result, xml } = await buildSent(data, SELLER, US_BUSINESS);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(xml).toContain('<Natura>N2.1</Natura>');
+      expect(xml).not.toContain('INVCONT');
+    });
+
+    it('goods to an EU business (N3.2) carry no INVCONT', async () => {
+      const data = sentData(lineAt('it-standard', 'GOODS'), {}, { country: 'Germany', vat: 'DE136695976' });
+
+      const { xml } = await buildSent(data, SELLER, GERMAN_BUSINESS);
+
+      expect(xml).not.toContain('INVCONT');
     });
   });
 
@@ -683,4 +860,86 @@ describe('fatturapa-provider - accepted by the SdI, not only by the XSD', () => 
       expect(result.validation.errors).toEqual([]);
     });
   });
+});
+
+describe('fatturapa-provider - DatiBollo, the stamp duty declared by the country data (issue #774)', () => {
+  const FORFETTARIO: DocumentFormatParty = { ...SELLER, taxScheme: 'FRANCHISE_BASE' };
+  const ITALIAN_BUYER: DocumentFormatParty = {
+    ...BUYER,
+    partyIdentifiers: [...BUYER.partyIdentifiers, { scheme: 'IT_SDI', value: 'ABCDEFG' }],
+  };
+
+  /** A single line the tax engine leaves UNTAXED, priced so the non-VAT base is exactly `unitPrice`. */
+  function exemptData(unitPrice: number, sellerTaxScheme?: TaxScheme, vatRate = 'it-standard') {
+    return sentData(
+      { description: 'Prestazione', quantity: 1, unit: 'unit', unitPrice, vatRate },
+      { taxScheme: sellerTaxScheme },
+      { country: 'Italy' },
+    );
+  }
+
+  it('a forfettario invoice whose non-VAT base is above the threshold carries DatiBollo', async () => {
+    const { result, xml } = await buildSent(exemptData(500, 'FRANCHISE_BASE'), FORFETTARIO, ITALIAN_BUYER);
+
+    expect(result.validation.errors).toEqual([]);
+    expect(result.validation.valid).toBe(true);
+    // Element order matters: the vendored XSD puts DatiBollo between Numero and ImportoTotaleDocumento.
+    expect(xml).toContain(
+      '<DatiBollo><BolloVirtuale>SI</BolloVirtuale><ImportoBollo>2.00</ImportoBollo></DatiBollo>',
+    );
+    expect(extractTag(xml, 'BolloVirtuale')).toBe('SI');
+    expect(extractTag(xml, 'ImportoBollo')).toBe('2.00');
+  }, 30_000);
+
+  it('at or below 77,47 euro the duty is not due', async () => {
+    const atThreshold = await buildSent(exemptData(77.47, 'FRANCHISE_BASE'), FORFETTARIO, ITALIAN_BUYER);
+    const below = await buildSent(exemptData(50, 'FRANCHISE_BASE'), FORFETTARIO, ITALIAN_BUYER);
+
+    expect(atThreshold.result.validation.valid).toBe(true);
+    expect(atThreshold.xml).not.toContain('<DatiBollo>');
+    expect(below.result.validation.valid).toBe(true);
+    expect(below.xml).not.toContain('<DatiBollo>');
+  }, 30_000);
+
+  it('an ordinary seller owes it too on an exempt invoice above the threshold', async () => {
+    const { result, xml } = await buildSent(exemptData(500, undefined, 'it-esente'), SELLER, ITALIAN_BUYER);
+
+    expect(extractTag(xml, 'Natura')).toBe('N4');
+    expect(result.validation.valid).toBe(true);
+    expect(extractTag(xml, 'ImportoBollo')).toBe('2.00');
+  }, 30_000);
+
+  it('a VAT-bearing invoice above the threshold carries no duty', async () => {
+    const { result, xml } = await buildSent(VALID_DATA, SELLER, ITALIAN_BUYER);
+
+    expect(result.validation.valid).toBe(true);
+    expect(xml).not.toContain('<DatiBollo>');
+  }, 30_000);
+
+  it('measures the threshold on the non-VAT part of a MIXED invoice, never on its total', async () => {
+    // 1 000,00 taxed at 22% and 50,00 exempt: the total is far above 77,47, the non-VAT part is not.
+    const mixed = (exemptPrice: number) => ({
+      client: 'client-1',
+      issueDate: '2026-10-24',
+      currency: 'EUR',
+      lines: [
+        {
+          description: 'Prestazione esente',
+          quantity: 1,
+          unit: 'unit',
+          unitPrice: exemptPrice,
+          vatRate: 'it-esente',
+        },
+        { description: 'Consulenza', quantity: 1, unit: 'unit', unitPrice: 1000, vatRate: '22' },
+      ],
+    });
+
+    const below = await buildSent(mixed(50), SELLER, ITALIAN_BUYER);
+    const above = await buildSent(mixed(100), SELLER, ITALIAN_BUYER);
+
+    expect(below.result.validation.valid).toBe(true);
+    expect(below.xml).not.toContain('<DatiBollo>');
+    expect(above.result.validation.valid).toBe(true);
+    expect(extractTag(above.xml, 'ImportoBollo')).toBe('2.00');
+  }, 30_000);
 });

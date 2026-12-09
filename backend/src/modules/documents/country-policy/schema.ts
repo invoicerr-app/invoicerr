@@ -20,21 +20,9 @@
  *    requests; this module says so rather than pretending a citation came from there when it didn't).
  */
 
-export interface LegalProvenance {
-  kind: 'legal';
-  /** The exact text this rule is based on — quoted, not paraphrased. */
-  sourceText: string;
-  /** ISO date (yyyy-mm-dd) this text was last checked against its source. */
-  sourceCheckedAt: string;
-}
+import { LegalProvenance, ProvenanceMessages, provenanceProblem, UnverifiedProvenance } from '../provenance';
 
-export interface UnverifiedProvenance {
-  kind: 'unverified';
-  /** What would have to be checked (which text, which register, which authority) to settle this
-   *  rule — never left blank: an "unverified" entry with no resolution note is exactly the kind of
-   *  "looks fine but isn't" state this format exists to make impossible. */
-  resolutionNote: string;
-}
+export { LegalProvenance, UnverifiedProvenance };
 
 export type PolicyProvenance = LegalProvenance | UnverifiedProvenance;
 
@@ -223,7 +211,7 @@ export interface DocumentValidationCodeFact {
   notes?: string;
 }
 
-export const REVENUE_BASES = ['invoiced', 'cashed'] as const;
+const REVENUE_BASES = ['invoiced', 'cashed'] as const;
 
 export interface RevenueBasisDefaultFact {
   basis: (typeof REVENUE_BASES)[number];
@@ -385,7 +373,7 @@ export function assertValidNumberingProvenance(fact: DocumentNumberingFact, cont
   );
 }
 
-export class InvalidDomesticInvoiceCurrencyError extends Error {}
+class InvalidDomesticInvoiceCurrencyError extends Error {}
 
 /**
  * The `domesticInvoiceCurrency` (issue #558) analogue of `assertValidProvenance` above - same
@@ -410,7 +398,7 @@ export function assertValidDomesticInvoiceCurrencyFact(
   );
 }
 
-export class InvalidInvoiceValidationFactError extends Error {}
+class InvalidInvoiceValidationFactError extends Error {}
 
 /**
  * The `invoiceValidation` (issue #581, owner's decision 2026-10-01) analogue of
@@ -462,6 +450,17 @@ export function assertValidDocumentValidationCodeFact(
   );
 }
 
+const POLICY_PROVENANCE_MESSAGES: ProvenanceMessages = {
+  'no-kind': (factLabel, kindLabel) =>
+    `${factLabel} has no valid provenance (kind must be "legal" or "unverified") - ${kindLabel} may ` +
+    'never exist without saying where it came from.',
+  'legal-incomplete': (factLabel) =>
+    `${factLabel} claims "legal" provenance but is missing sourceText and/or sourceCheckedAt.`,
+  'unverified-no-note': (factLabel) =>
+    `${factLabel} is "unverified" but has no resolutionNote - an unverified fact must say what ` +
+    'would settle it.',
+};
+
 /** The actual check, shared by both provenance gates above - see each one's own header for why there
  *  are two thin callers rather than one function with two possible input shapes. */
 export function assertValidPolicyProvenance(
@@ -469,30 +468,9 @@ export function assertValidPolicyProvenance(
   factLabel: string,
   kindLabel: string,
 ): void {
-  const candidate = provenance as { kind?: unknown } | null | undefined;
-  if (!candidate || (candidate.kind !== 'legal' && candidate.kind !== 'unverified')) {
-    throw new InvalidPolicyProvenanceError(
-      `${factLabel} has no valid provenance (kind must be "legal" or "unverified") - ${kindLabel} may ` +
-        'never exist without saying where it came from.',
-    );
-  }
-
-  if (candidate.kind === 'legal') {
-    const legal = provenance as LegalProvenance;
-    if (!legal.sourceText?.trim() || !legal.sourceCheckedAt?.trim()) {
-      throw new InvalidPolicyProvenanceError(
-        `${factLabel} claims "legal" provenance but is missing sourceText and/or sourceCheckedAt.`,
-      );
-    }
-    return;
-  }
-
-  const unverified = provenance as UnverifiedProvenance;
-  if (!unverified.resolutionNote?.trim()) {
-    throw new InvalidPolicyProvenanceError(
-      `${factLabel} is "unverified" but has no resolutionNote - an unverified fact must say what ` +
-        'would settle it.',
-    );
+  const problem = provenanceProblem(provenance);
+  if (problem) {
+    throw new InvalidPolicyProvenanceError(POLICY_PROVENANCE_MESSAGES[problem](factLabel, kindLabel));
   }
 }
 

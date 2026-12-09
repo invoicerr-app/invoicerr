@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, NotImplementedException } from '@nestjs/common';
+import { BadRequestException, NotImplementedException } from '@nestjs/common';
 
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
@@ -18,14 +18,16 @@ import {
 } from '../country-policy/country-policy';
 import { resolveInvoiceValidationTransmission } from '../country-policy/invoice-validation-transmission';
 import { runDomesticInvoiceCurrencyPreflight } from '../country-policy/domestic-currency-issuance';
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
+import { buildInvoiceDescriptor, INVOICE_CANCELLABLE_FROM } from '../descriptors/invoice.descriptor';
+import { lockedStatusConflict } from '../descriptors/lifecycle';
 import { stripSidecarKeys } from '../descriptors/validate';
 import { takeDocumentNumberForTransitionWithStatus } from '../numbering/take-number';
 import { findOwnedDocument, updateDocumentStatus } from '../persistence';
 import { DocumentEventPublisher } from '../queue/document-events';
-import { buildDocumentWebhookPayload, DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
-import { reportPaymentIfObligated } from '../reporting/report-payment';
+import { reportOnDocumentEvent } from '../reporting/on-document-event';
 import { computeSettlement, describeSettlement } from '../settlement/compute-settlement';
 import { resolvePaymentConversion } from '../settlement/convert-payment';
 import { resolveCreditsForDocument, toSettlementCreditInputs } from '../settlement/credits';
@@ -46,12 +48,16 @@ import {
   attachVatNationalCurrencyToNumberedDocument,
   runVatCurrencyPreflight,
 } from '../vat-currency/vat-currency-issuance';
-import { runAsyncSendAction } from './async-send';
+import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
 import { ActionContext, ActionRegistry, ActionResult } from './action-registry';
 import { attachAtcudToNumberedDocument, runAtcudPreflight } from './atcud-issuance';
 import { assertClientReadyForInvoice } from './client-issuance-readiness';
 import { assertInvoiceIdentifiersPresent } from './invoice-identifier-readiness';
-import { performSaveDraft, registerDeleteAction } from './generic-actions';
+import {
+  performSaveDraft,
+  registerDeleteAction,
+  registerRecordPaymentParamsDefaults,
+} from './generic-actions';
 
 export interface InvoiceActionDeps {
   transportRegistry: TransportRegistry;
@@ -630,10 +636,7 @@ function registerInvoiceSaveDraftAction(registry: ActionRegistry, webhooks?: Doc
     // Same message `documents.service.ts#runAction` throws for the exact same reason - see this
     // function's own header for why this can only ever fire if a caller skipped `runAction`.
     if (ctx.documentId && ctx.currentStatus && ctx.currentStatus !== 'draft') {
-      throw new ConflictException(
-        `Action "save-draft" of document type "invoice" is refused once the document has left draft ` +
-          `(status "${ctx.currentStatus}"): an issued document is never rewritten.`,
-      );
+      throw lockedStatusConflict('save-draft', 'invoice', ctx.currentStatus);
     }
     return performSaveDraft(
       ctx.companyId,
@@ -733,13 +736,13 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
     // (`documents-core.module.ts`) always provides one.
     // See async-send.ts's own `RunAsyncSendInput.webhooks` header.
     webhooks: deps.webhooks,
-    numberOnEnqueue: true, // invoice.descriptor.ts: numbering.onEnterStatus includes 'sending'
+    // Numbering and `decrementsStock` (the same fact as `INVOICE_DECREMENTS_STOCK` above).
+    ...asyncSendDescriptorFlags(INVOICE_DESCRIPTOR),
     // Issue #581 - "send" also starts from "validated" now (invoice.descriptor.ts's own
     // SEND_TRANSITIONS header): a validated-but-unsent invoice is already numbered, so this never
     // re-numbers it (see async-send.ts's own `additionalFromStatuses` header for why only the plain
     // status compare-and-swap needs widening, never the atomic-numbering branch).
     additionalFromStatuses: ['validated'],
-    decrementsStock: INVOICE_DECREMENTS_STOCK,
     // The country-mandate check runs as part of THIS preflight - see
     // `runInvoiceSendPreflight`'s own header. `data.issueDate` is the submitted field value at
     // ENQUEUE time; `descriptors/invoice.descriptor.ts` requires it, so by the time "send" can even
@@ -917,6 +920,16 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
         if (INVOICE_DECREMENTS_STOCK) {
           await applyStockOnIssuance(companyId, document);
         }
+        // Issue #768: validating issues the invoice, so the declarations its issuance makes due
+        // (Portugal's AT communication) are enqueued now, not left for a send that may never come.
+        // Never throws; a later send fires the same obligation again and the runner declares once.
+        await reportOnDocumentEvent({
+          event: 'issued',
+          companyId,
+          typeId: 'invoice',
+          documentId,
+          queueDispatcher: deps.queueDispatcher,
+        });
       }
       return { document, changed: true, message: 'Validated.' };
     },
@@ -980,35 +993,20 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     // otherwise both read "sent", both pass the gate, and both write "cancelled" — a second, spurious
     // DOCUMENT_CANCELLED webhook for a cancellation that already happened. Compare-and-swap turns the
     // loser into a named 409 instead, before it ever reaches the webhook dispatch below.
-    const document = await updateDocumentStatus(
+    const document = await updateDocumentStatus(companyId, 'invoice', documentId, 'cancelled', {
+      fromStatuses: INVOICE_CANCELLABLE_FROM,
+    });
+
+    await dispatchDocumentWebhookSafely(
+      deps.webhooks,
+      WebhookEvent.DOCUMENT_CANCELLED,
       companyId,
       'invoice',
-      documentId,
-      'cancelled',
-      null,
-      undefined,
-      undefined,
-      ['sent', 'send_failed'],
+      document,
+      {
+        failureMessage: 'Failed to dispatch a DOCUMENT_CANCELLED webhook — the invoice was still cancelled',
+      },
     );
-
-    if (deps.webhooks) {
-      try {
-        await deps.webhooks.dispatch(
-          WebhookEvent.DOCUMENT_CANCELLED,
-          buildDocumentWebhookPayload(companyId, 'invoice', document),
-        );
-      } catch (error) {
-        logger.error('Failed to dispatch a DOCUMENT_CANCELLED webhook — the invoice was still cancelled', {
-          category: 'documents',
-          details: {
-            companyId,
-            typeId: 'invoice',
-            documentId,
-            message: error instanceof Error ? error.message : String(error),
-          },
-        });
-      }
-    }
 
     return { document, changed: true, message: 'Cancelled.' };
   });
@@ -1021,15 +1019,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
   // `currencyField: 'currency'` (invoice.descriptor.ts) show the right symbol from the moment the
   // dialog opens, without the invoice's `data` ever being reachable from the params dialog's own,
   // separate form.
-  registry.registerParamsDefaults('invoice', 'record-payment', async ({ companyId, documentId }) => {
-    if (!documentId) return {};
-    const document = await findOwnedDocument(companyId, 'invoice', documentId);
-    const currency = (document.data as Record<string, unknown> | null)?.currency;
-    return {
-      paidAt: new Date().toISOString(),
-      ...(typeof currency === 'string' ? { currency } : {}),
-    };
-  });
+  registerRecordPaymentParamsDefaults(registry, 'invoice');
 
   /**
    * Records a payment against an ALREADY-SENT invoice (availableWhen: ['sent'] — see
@@ -1176,13 +1166,17 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     // CGI art. 290 A (payment data) is a fact about the payment, not about delivery: a company may
     // record several payments against one invoice, each its own declaration. Never throws and never
     // makes recording money fail; a missing channel is journaled `report:blocked` by the trigger.
-    await reportPaymentIfObligated({
+    await reportOnDocumentEvent({
+      event: 'payment',
       companyId,
+      typeId: 'invoice',
       documentId,
-      paymentId: newPayment.id,
-      amountMinor: newPayment.documentAmountMinor,
-      paidAt: newPayment.paidAt.toISOString().slice(0, 10),
       queueDispatcher: deps.queueDispatcher,
+      payment: {
+        paymentId: newPayment.id,
+        amountMinor: newPayment.documentAmountMinor,
+        paidAt: newPayment.paidAt.toISOString().slice(0, 10),
+      },
     });
 
     return {

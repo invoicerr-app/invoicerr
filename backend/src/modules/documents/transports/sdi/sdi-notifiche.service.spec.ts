@@ -21,7 +21,8 @@
 import { vi, type Mock } from 'vitest';
 import * as persistence from '../../conformity/authority-events.persistence';
 import * as documentPersistence from '../../persistence';
-import { SDI_PROVIDER_ID, SdiNotificheService } from './sdi-notifiche.service';
+import { SDI_PROVIDER_ID } from '../provider-ids';
+import { SdiNotificheService } from './sdi-notifiche.service';
 
 vi.mock('../../conformity/authority-events.persistence');
 // Needed ONLY for the "webhooks" describe block below:

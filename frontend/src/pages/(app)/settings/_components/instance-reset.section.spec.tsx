@@ -13,21 +13,7 @@ vi.mock("react-router", async () => {
 })
 
 import InstanceResetSection from "@/pages/(app)/settings/_components/instance-reset.section"
-
-/** Same fetch-boundary mocking convention as `client-upsert.spec.tsx`/`danger.settings.spec.tsx` — the
- *  hooks under test (`useApiQuery`/`useApiMutation`, `@/hooks/use-api-query`) go through the SAME
- *  global `fetch`, so intercepting it is what actually proves the request shape on the wire. */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 type FetchHandler = (url: URL, init?: RequestInit) => { status?: number; body: unknown }
 

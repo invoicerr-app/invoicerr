@@ -139,7 +139,7 @@ separate directory or file to open any more; the "Section" column names the exac
 | Content requirements | `contentRequirements` | Whether a specific EN 16931 field (e.g. BT-23) must carry a country-derived value from a date. | No - read live from the file. |
 | VAT rate catalog | `vatRates` | The rate **ladder** a user picks from on one invoice line (presentation data, not a tax computation). | No - read live from the file. |
 | Archive retention | `retention` | How long a document archived for this country must be kept, and - just as important - **what that duration is counted from** (`origin`: the archiving instant, the issue date, the end of its calendar year, or a safe reading of a financial-year close). A country may declare SEVERAL rules: they are simultaneous obligations, and the effective floor is their maximum, never a choice between them. | No - read live from the file; written onto `DocumentArchive.retentionUntil`/`retentionBasis` when an archive is created. |
-| Reporting obligation | `reporting` | Whether this country requires an invoice's data to reach its tax authority after issuance, independently of how the invoice was delivered - distinct from channel policy, which is about delivery. Each fact says WHO discharges it (`dischargedBy: "provider"`, the seller itself; or `"transport"`, when the delivery channel already carries the data as a legal side effect - France's PDP for a B2B-domestic invoice) and, optionally, WHICH transactions it covers (`scope`, e.g. `"b2c"`/`"international"`/`"payments"` - absent means "every transaction", the shape Portugal's own file still uses). Only an unscoped `"provider"` fact is auto-triggered at send time; a `"transport"` fact or a scoped one is catalog data only - see `reporting/schema.ts`'s own header. | No - read live from the file. |
+| Reporting obligation | `reporting` | The country's declaration duties, as a list of `obligations` in the format described in [Declarations](./declarations.md) (id, authority, kind, trigger, scope, timing, channels). Whether this country requires an invoice's data to reach its tax authority after issuance, independently of how the invoice was delivered - distinct from channel policy, which is about delivery. Each channel says WHO discharges it (`dischargedBy: "provider"`, the app on the seller's behalf; `"transport"`, when the delivery channel already carries the data as a legal side effect - France's accredited platform (PA) for a B2B-domestic invoice; `"export"` or `"manual"`, the user) and the obligation says, optionally, WHICH transactions it covers (`scope.transactions`, e.g. `"b2c"`/`"international"`/`"payments"` - absent means "every transaction", the shape Portugal's own file uses). A `"transport"` channel is never enqueued; a scoped obligation is declared only after the operation is classified against it. | No - read live from the file. |
 | VAT national currency | `vatCurrency` | Whether this country's VAT must additionally appear converted into its own national currency when the invoice is issued in another one, and whether the taxable amount must too. | No - read live from the file. |
 | Domestic reverse charge | `domesticReverseCharge` | The statutory categories in which the buyer, not the seller, owes the VAT on a purely domestic supply. | No - read live from the file; not wired into the tax engine yet. |
 | Company lookup | `companyLookup` | Which company registry providers autofill a company or client form for this country, in the order they are tried before the worldwide directories, and the i18n key of the note shown with it. See "Company lookup" below. | No - read live from the file by `company-lookup/coverage/registry.ts`. |
@@ -517,7 +517,8 @@ resolved list is stored in the `requiredFor` column of `CountryIdentifierRequire
 The flag cannot say what the invoice itself must show, because that depends on the transaction: a
 French seller states its VAT
 number unless it is under the franchise en base, and its client's VAT number only for an
-intra-Community B2B sale. Those rules live in the same `identifiers` section, under
+intra-Community B2B sale to a VAT-registered buyer. Those rules live in the same `identifiers`
+section, under
 `invoiceRequirements`, and are always read from the SELLER's country:
 
 ```json
@@ -525,7 +526,7 @@ intra-Community B2B sale. Those rules live in the same `identifiers` section, un
   {
     "party": "BUYER",
     "scheme": "VAT",
-    "when": { "buyerType": ["COMPANY"], "buyerEstablishment": ["OTHER_UNION_MEMBER"] },
+    "when": { "buyerVatRegistered": [true], "buyerEstablishment": ["OTHER_UNION_MEMBER"] },
     "provenance": { "kind": "legal", "sourceText": "...", "sourceCheckedAt": "2026-10-23" },
     "notes": "CGI ann. II art. 242 nonies A, I, 3° and 4°. ..."
   }
@@ -536,7 +537,7 @@ intra-Community B2B sale. Those rules live in the same `identifiers` section, un
 | --- | --- |
 | `party` | `SELLER` or `BUYER`. |
 | `scheme` | The cross-country scheme key (`LEGAL_ID`, `VAT`, or a national one such as `RC`). The value printed is the party's own, under the label its own country gives that scheme. |
-| `when` | Optional. Every axis listed must match; an absent axis matches anything; no `when` means always. `sellerVatRegime`: `STANDARD` or `FRANCHISE_BASE` (the company's small-business exemption setting). `buyerType`: `COMPANY` or `INDIVIDUAL` (the client's type). `buyerEstablishment`: `DOMESTIC` (same country as the seller) or `OTHER_UNION_MEMBER` (another member of the seller's tax union, from `tax/tax-unions/data/tax-unions.json`). |
+| `when` | Optional. Every axis listed must match; an absent axis matches anything; no `when` means always. `sellerVatRegime`: `STANDARD` or `FRANCHISE_BASE` (the company's small-business exemption setting). `buyerType`: `COMPANY` or `INDIVIDUAL` (the client's type). `buyerEstablishment`: `DOMESTIC` (same country as the seller), `OTHER_UNION_MEMBER` (another member of the seller's tax union, from `tax/tax-unions/data/tax-unions.json`) or `NON_UNION` (a known foreign buyer outside that union; every foreign buyer of a seller in no union). A buyer whose country is missing matches none of the three. `buyerVatRegistered`: `true` or `false` (whether the client is a VAT-registered business, from the client's own flag; a private client is always `false`, so a buyer VAT rule keyed on `true` needs no `buyerType`). |
 | `provenance`, `notes` | Same discipline as every other fact. Start `notes` with the short citation: the country pages show it. |
 
 Several rules for the same party and scheme are alternatives: France has two seller `VAT` rules, one
@@ -551,12 +552,13 @@ always binds a party type that the scheme's `required` / `requiredFor` leaves fr
 
 | Rule | Party type it binds | Form that must require the scheme |
 | --- | --- | --- |
-| `SELLER`, no `buyerType` or `buyerEstablishment` condition | `COMPANY` | Company settings and onboarding |
-| `BUYER`, `buyerEstablishment` absent or listing `DOMESTIC` | each `buyerType` listed, both when absent | Client wizard and client CSV import |
+| `SELLER`, no `buyerType`, `buyerEstablishment` or `buyerVatRegistered` condition | `COMPANY` | Company settings and onboarding |
+| `BUYER`, `buyerEstablishment` absent or listing `DOMESTIC`, and no `buyerVatRegistered` condition | each `buyerType` listed, both when absent | Client wizard and client CSV import |
 
-A `sellerVatRegime` or `buyerType` condition listing every value counts as absent; any other
-`sellerVatRegime` condition makes the rule conditional, and so does a `BUYER` rule for another member
-state only. A conditional rule is left to Validate. The refusal names every drift of the file at once,
+A `sellerVatRegime` or `buyerType` condition listing every value counts as absent, and so does a
+`buyerVatRegistered` condition listing both `true` and `false`; any other `sellerVatRegime`
+condition makes the rule conditional, and so does a `BUYER` rule for another member
+state only, or one keyed on `buyerVatRegistered` alone. A conditional rule is left to Validate. The refusal names every drift of the file at once,
 for example:
 
 ```text
@@ -821,22 +823,31 @@ comments explaining exactly why each field exists. A few shapes worth knowing up
 - `taxSystem` may omit `standardRate` for a VAT/GST country **if** the same file's own `vatRates`
  section already has a `STANDARD`-category entry - it's derived from there rather than duplicated
   (see `tax/tax-systems/schema.ts`'s own "DELIBERATE NON-DUPLICATION").
-- `reporting` every fact needs `dischargedBy`. Pick `"transport"` only when a DELIVERY channel
-  already carries the data to the authority as a legal side effect of sending the invoice (its
- `providerId` then names a `transports/transport-registry.ts` id, e.g. `"pdp"` - never validated
-  against that registry here, the same "two independently maintained sources" risk every sibling
-  `providerId` field already accepts); otherwise `"provider"`, and `providerId` names a
- `reporting/declaration-provider.ts` `DeclarationProviderRegistry` id - it may legitimately name
-  one nothing implements yet (an honest placeholder, same convention as Portugal's own `"fe-ap"`).
-  Add `scope` only when the LAW ITSELF carves out specific transaction categories
+- `reporting` holds an `obligations` list; any other shape is refused at load. Each
+  obligation has one or more `channels`, and each channel says who discharges it. Pick
+  `"transport"` only when a DELIVERY channel already carries the data to the authority as a legal
+  side effect of sending the invoice (the channel `id` then names a `transports/transport-registry.ts`
+  id, e.g. `"pdp"` - never validated against that registry here, the same "two independently
+  maintained sources" risk every sibling id field already accepts); `"provider"` when the app
+  declares it itself, and the channel `id` names a `reporting/declaration-provider.ts`
+  `DeclarationProviderRegistry` id - it may legitimately name one nothing implements yet (an honest
+  placeholder); `"export"` or `"manual"` when the user files it. Add `scope.transactions` only when
+  the LAW ITSELF carves out specific transaction categories
   (`"b2b-domestic"`/`"b2c"`/`"international"`/`"payments"`) — omit it when the law draws no such
-  distinction, never to "narrow" a fact for convenience. A scoped fact, or one with
-  `dischargedBy: "transport"`, is deliberately never auto-triggered at send time (this codebase has
-  no per-invoice B2B/B2C classifier yet) — it stays catalog data, read by the settings screen, until
-  that wiring exists.
+  distinction, never to "narrow" an obligation for convenience. A scoped obligation is declared only
+  after the operation is classified against it, and a `"transport"` channel is never enqueued.
+  When a `"transport"` channel and a `"provider"` channel are the same legal entity (France's `pdp`
+  transport and `fr-pa` provider are one accredited platform), give both the same `platformId` so
+  the settings card shows one platform. The load-time validator refuses a malformed obligation with
+  a named error: see [Declarations](./declarations.md) for the format and the full list of rules.
+  An obligation's `legalBasis.provenance` and `notes` are research provenance for maintainers and are never shown to
+  users. The Declarations card of the Channels settings shows, behind each platform's `?`, the text
+  written for users in `frontend/src/locales/en/translation.json` under
+  `settings.channels.declarations.<platformId>` (`label` and `explanation`), translated through
+  Weblate. A new `platformId` needs both keys; without an `explanation` the row has no `?`.
 
 - `companyProfile` attributes answer only when they are relevant. `askedWhen` names another attribute of the same file and the values that make this one apply, `{ "vatRegime": ["NORMAL"] }`, and a condition naming an attribute or a value the file does not declare is refused at load. An attribute the company does not answer declares `derived` instead, `{ "source": "exemptVat", "whenTrue": "FRANCHISE", "whenFalse": "NORMAL" }`: the settings screen shows it read-only and the API refuses a declared value for it.
-- `codeLists` is one array of lists, each with a camelCase `id`, an English `label`, a `provenance` and a non-empty `entries` array. An entry carries a `code`, a `label` and, when it answers only part of the input, a `when` object of input keys and the values they must take. A duplicate list id, a duplicate code inside one list and an empty list are refused at load. Read a list only through `code-lists/lookup.ts`.
+- `codeLists` is one array of lists, each with a camelCase `id`, an English `label`, a `provenance` and a non-empty `entries` array. An entry carries a `code`, a `label` and, when it answers only part of the input, a `when` object of input keys and the values they must take. A duplicate list id, a duplicate code inside one list and an empty list are refused at load. Read a list only through `code-lists/lookup.ts`: it answers the first entry whose conditions all hold and throws `UnmappedCodeError` when none does, so a code a declaration must send is never defaulted. Italy ships the two FatturaPA tables, `fatturaPaNatura` and `fatturaPaRegimeFiscale`, and Germany the Zusammenfassende Meldung `zmUmsatzart` and Poland the VAT-UE summary return parts `vatUePart`, selected by an `operation` input. Portugal ships `ptAtTaxCode`, selected by a `rateCategory` input (the `vatRates` category of the declared rate), and `ptAtTaxExemptionCode`, selected by a `category` and a `reason` input; they were the first lists a declaration reads: the `pt-at` provider takes each declared `TaxCode` and `TaxExemptionCode` from them.
 
 - `companyLookup` lists provider ids (`"providers": ["fr-recherche-entreprises", "eu-vies"]`, each the
   `id` of a provider registered in `company-lookup/registry.ts#buildDefaultProviders`) and an
@@ -1028,18 +1039,14 @@ country's other mechanisms.
   `unverified`, each with a specific, useful resolution note. This is not an unfinished section to
   be ashamed of; it is exactly what honest, partial research looks like in this format, and it is
   just as loadable and just as enforced as a fully-`legal` one.
-- **France's own `reporting` section (`countries/data/fr.json`)** - the section that grew
-  `reporting/schema.ts`'s `dischargedBy`/`scope` fields in the first place. Reading CGI art. 289 E
+- **France's own `reporting` section (`countries/data/fr.json`)** - the section that needs both
+  a `"transport"` channel and a transaction `scope`. Reading CGI art. 289 E
   in brut text showed that a B2B-domestic French
   invoice's data-transmission duty falls on the PDP platform, never the company — a fact this
-  catalog's original one-`providerId`-fires-unconditionally shape could not say at all — while
+  catalog says with a `"transport"` channel - while
   art. 290/290 A impose a SEPARATE, periodic obligation on the seller, but only for B2C, export/
-  intra-EU, and payment data. Three facts, three different `scope`s, one `dischargedBy: "transport"`
-  and two `dischargedBy: "provider"` (naming a provider nothing implements yet — see this page's own
-  bullet above on that being a legitimate, named placeholder) — and two of the three stay
-  `unverified` on purpose: the OBLIGATION itself was read in brut, but the calendar that says WHEN it
-  starts (a décret, size-tiered) was not, after several distinct attempts against Légifrance/JORF/
-  BOFiP all documented, dated, in the file's own `notes`.
+  intra-EU, and payment data. Three obligations, three different `scope`s, one `"transport"` channel
+  and two `"provider"` channels, with size-tiered start dates in their `applicability` windows.
 
 ## Seeing the result
 

@@ -95,11 +95,11 @@ You can now use these credentials to authenticate and call the SuperPDP API from
 
 Once your SuperPDP Application exists, open **Settings → E-invoicing** in Invoicerr. The screen has
 two levels: legal channels on the left, and the operators that implement the selected one on the
-right. France's own legal channel is **Accredited platform (PDP)**; it opens pre-selected, since it
+right. France's own legal channel is **Accredited platform (PA)**; it opens pre-selected, since it
 is this company's own obligation.
 
 Find **SuperPDP** in the operator list on the right (it is one of several operators implementing the
-same "Accredited platform (PDP)" legal channel: Billit, Iopole and Invopop are others) and click
+same "Accredited platform (PA)" legal channel: Billit, Iopole and Invopop are others) and click
 **Connect**. This opens a side sheet with the SuperPDP connection form:
 
 <img src="/img/settings-channels-connect-superpdp.png" alt="Connect SuperPDP side sheet" width="700" />
@@ -143,14 +143,17 @@ platform, not through Invoicerr directly.
 company size category, your VAT regime (normal monthly, normal quarterly, simplified, or franchise
 en base) and, unless you are exempt, whether you opted for VAT on debits. These answers decide when
 your obligation starts and how often SuperPDP transmits; Invoicerr sends the regime and the debits
-option to SuperPDP before every declaration. Without a size category, or for an SME that has not
-answered the VAT group question, nothing is sent: the Declarations screen shows the declaration as
-blocked, with the question to answer.
+option to SuperPDP when you save them, and again before every declaration. Without a size category,
+or for an SME that has not answered the VAT group question, nothing is sent: the Declarations screen
+shows the declaration as blocked, with the question to answer.
 
 **What is declared.** Sending an invoice to a private client in France declares its data.
 Recording a payment on a service invoice whose VAT is due on collection declares the payment amount,
 split by VAT rate. An invoice to a French business client is not declared here: the PDP transmits it
-as part of e-invoicing. A goods-only invoice, a company that opted for VAT on debits, and a company
+as part of e-invoicing. Recording a payment on such an invoice, when it is a service invoice with VAT
+due on collection, sends the « encaissée » status (fr:212) for that invoice to SuperPDP, with the
+amount received per VAT rate. If the invoice was not sent through SuperPDP, the declaration shows as
+blocked: the platform has no invoice to attach the status to. A goods-only invoice, a company that opted for VAT on debits, and a company
 under the franchise en base do not produce a payment declaration.
 
 **What the Declarations screen shows.** Each attempt appears in **Declarations**, with the platform's

@@ -4,14 +4,16 @@ import {
   registerReferenceCreateComponent,
   type ReferenceCreateComponentProps,
 } from "@/components/documents/reference-create-registry"
+import { queryKeys } from "@/lib/query-keys"
 import { ClientUpsert } from "@/pages/(app)/clients/_components/client-upsert"
 import type { Client } from "@/types"
 
 /**
  * Wires the "client" reference entity to the client form (client-upsert.tsx) in its quick mode
  * (name and country only, the full wizard one click away), reused and not re-implemented:
- * `onCreate` is the exact prop the standalone /clients screen already passes it, so a client made
- * from a document's own picker is saved through the identical mutation as one made from /clients.
+ * `ClientUpsert` saves through the identical mutation as on the standalone /clients screen, then calls
+ * its optional `onCreate` with the new client (/clients does not pass one; this picker does, to hand
+ * the new id back).
  *
  * Also invalidates the reference-search cache (`["document-references", "client", ...]`) — a
  * SEPARATE react-query namespace from `queryKeys.clients.listsAll()`, which is all `ClientUpsert`'s
@@ -28,7 +30,7 @@ function ClientQuickCreate({ open, onOpenChange, onCreated }: ReferenceCreateCom
       open={open}
       onOpenChange={onOpenChange}
       onCreate={(client: Client) => {
-        queryClient.invalidateQueries({ queryKey: ["document-references", "client"] })
+        void queryClient.invalidateQueries({ queryKey: queryKeys.documentReferences.entity("client") })
         onCreated(client.id)
       }}
     />
@@ -36,5 +38,3 @@ function ClientQuickCreate({ open, onOpenChange, onCreated }: ReferenceCreateCom
 }
 
 registerReferenceCreateComponent("client", ClientQuickCreate)
-
-export { ClientQuickCreate }

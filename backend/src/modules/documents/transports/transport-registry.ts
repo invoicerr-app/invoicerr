@@ -3,24 +3,12 @@ import { assertDemoSendingAllowed } from '@/modules/demo/demo-blocked';
 
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { ArchivedArtifactInput } from '../archive/hashing';
-import { DocumentTypeDescriptor } from '../descriptors/types';
-import { DocumentFormatBuildOptions } from '../formats/format-provider';
+import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
+import { TransportFormatSource } from '../formats/format-provider';
 
-/**
- * Issue #499 - what a transport that BUILDS a structured format (Factur-X, FatturaPA, Peppol BIS...)
- * builds from, when that is not the delivered document itself. The credit note's "send"
- * (`actions/credit-note-actions.ts`) is the one caller that sets it: a credit note owns neither a
- * client nor priced lines (`credit-note.descriptor.ts`, "Two shapes, one type"), so its electronic
- * form is built from the invoice it corrects, priced with the invoice descriptor and marked as a
- * credit note (`formats/credit-note-source.ts`), exactly as its own "download-xml" builds it
- * (`documents.service.ts#downloadDocumentFormat`). `document` keeps the credit note's own id and
- * number; only its `data` is the invoice-shaped, tax-resolved build input.
- */
-export interface TransportFormatSource {
-  descriptor: DocumentTypeDescriptor;
-  document: DocumentInstanceResult;
-  options?: DocumentFormatBuildOptions;
-}
+/** The invoice's OWN base descriptor, built once: every transport that builds a format is reached ONLY
+ *  through `invoiceTransportId`, so without a `ctx.formatSource` it always builds an invoice. */
+const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 /**
  * The build input of a format-building transport: `ctx.formatSource` when the caller set one, the
@@ -29,10 +17,9 @@ export interface TransportFormatSource {
  */
 export function formatBuildInputOf(
   ctx: DocumentTransportContext,
-  invoiceDescriptor: DocumentTypeDescriptor,
 ): Required<Pick<TransportFormatSource, 'descriptor' | 'document'>> & Pick<TransportFormatSource, 'options'> {
   return {
-    descriptor: ctx.formatSource?.descriptor ?? invoiceDescriptor,
+    descriptor: ctx.formatSource?.descriptor ?? INVOICE_DESCRIPTOR,
     document: ctx.formatSource?.document ?? ctx.document,
     options: ctx.formatSource?.options,
   };

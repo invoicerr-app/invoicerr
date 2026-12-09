@@ -117,7 +117,7 @@ function startFakeSuperPdpServer(): Promise<string> {
   if (fakeSuperPdpServerUrl) return Promise.resolve(fakeSuperPdpServerUrl);
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
-      const url = new URL(req.url ?? "/", "http://fake-pdp.local");
+      const url = new URL(req.url ?? "/", "http://fake-pdp.local"); // NOSONAR - placeholder base to parse a local test request path, no network call
 
       if (req.method === "POST" && url.pathname === "/oauth2/token") {
         res.writeHead(200, { "Content-Type": "application/json" });
@@ -233,7 +233,7 @@ function startFakePhotonServer(): Promise<string> {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
       fakePhotonRequests.push(req.url ?? "");
-      const url = new URL(req.url ?? "/", "http://fake-photon.local");
+      const url = new URL(req.url ?? "/", "http://fake-photon.local"); // NOSONAR - placeholder base to parse a local test request path, no network call
       if (req.method === "GET" && url.pathname === "/api/") {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ type: "FeatureCollection", features: fakePhotonFeatures }));
@@ -361,7 +361,7 @@ let fakeAtConfig: FakeAtConfig | null = null;
 const fakeAtRequests: string[] = [];
 
 function openssl(args: string[]): void {
-  execFileSync("openssl", args, { stdio: "pipe" });
+  execFileSync("openssl", args, { stdio: "pipe" }); // NOSONAR - test tooling resolved from the CI runner PATH
 }
 
 function startFakeAt(): Promise<FakeAtConfig> {
@@ -822,6 +822,30 @@ export default defineConfig({
           return `t=${timestampSeconds},v1=${hmac}`;
         },
 
+        /**
+         * Two-factor authentication (`128-two-factor.cy.ts`): the 6-digit code an authenticator app
+         * would show right now for a base32 secret, per RFC 6238 with better-auth's defaults
+         * (HMAC-SHA1, 30-second period, 6 digits). Node-side for the same reason as
+         * `stripeWebhookSignature` above: the browser has no `node:crypto`. The backend still runs its
+         * own verification against whatever this produces.
+         */
+        totpCode({ secret }: { secret: string }) {
+          const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+          let bits = "";
+          for (const char of secret.replace(/=+$/, "").toUpperCase()) {
+            const value = alphabet.indexOf(char);
+            if (value < 0) throw new Error(`totpCode: "${char}" is not a base32 character`);
+            bits += value.toString(2).padStart(5, "0");
+          }
+          const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((byte) => Number.parseInt(byte, 2)));
+          const counter = Buffer.alloc(8);
+          counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 1000 / 30)));
+          const digest = createHmac("sha1", key).update(counter).digest();
+          const offset = digest[digest.length - 1] & 0x0f;
+          const binary = digest.readUInt32BE(offset) & 0x7fffffff;
+          return String(binary % 1_000_000).padStart(6, "0");
+        },
+
         // See this file's own header just above for why a real
         // `node:http` server, not a `cy.intercept`, is what a server-to-server webhook needs.
         startWebhookReceiver() {
@@ -969,9 +993,9 @@ export default defineConfig({
          * `76-seats.cy.ts`'s ONE piece of Node-side help: sets a company's own BOUGHT seat quantity
          * directly — the same "write the row a real event would otherwise set" shape
          * `setStaleLegalAcceptance` already uses for `LegalAcceptance` rows, here standing in for a
-         * real Polar `subscription.updated` webhook or `seat-reconcile.ts`'s own SDK read (see
-         * `backend/src/modules/billing/seat-sync.ts`'s own header: this app never pushes a seat count
-         * to Polar, only reads one — this task is the offline suite's substitute for that read).
+         * real billing webhook (see `backend/src/modules/billing/seat-sync.ts`'s own header: this app
+         * never pushes a seat count to the provider, only reads one - this task is the offline suite's
+         * substitute for that read).
          * Resolves the company via its OWNER's email rather than needing a companyId threaded through
          * the whole spec, the same "resolve by email" convention `setStaleLegalAcceptance` holds.
          */

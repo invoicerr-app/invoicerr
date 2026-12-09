@@ -1,4 +1,4 @@
-import { transitionsAvailableWhen } from './lifecycle';
+import { transitionAction } from './lifecycle';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
 
 /**
@@ -145,20 +145,18 @@ export function buildGoodsReceiptDescriptor(): DocumentTypeDescriptor {
       },
     ],
     actions: [
-      {
+      transitionAction({
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(SAVE_DRAFT_TRANSITIONS),
-      },
-      {
+      }),
+      transitionAction({
         id: 'record',
         label: 'Record',
         transitions: RECORD_TRANSITIONS,
-        availableWhen: transitionsAvailableWhen(RECORD_TRANSITIONS),
         // No params — a plain, terminal status flip; the data was already saved by "save-draft" (see
         // this descriptor's own header).
-      },
+      }),
       {
         id: 'delete',
         label: 'Delete',

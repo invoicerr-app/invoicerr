@@ -5,11 +5,13 @@
 // Each VU takes its own seeded user (seed.mjs) and its session, then loops: dashboard, the three
 // lists, a 5-line quote converted to an invoice, the invoice's PDF rendered while still a draft
 // (Chromium in the api pod), then sent (numbering + Chromium again in a worker + e-mail), polled
-// until `sent`. Every 5th loop also uploads a scanned supplier invoice for OCR when SCAN is set.
+// until `sent`, then its PDF downloaded again as a customer would, issued this time. Every 5th loop also uploads a scanned supplier invoice for OCR when SCAN is set.
 import http from 'k6/http';
 import { check, fail, sleep } from 'k6';
 import exec from 'k6/execution';
 import { Counter, Trend } from 'k6/metrics';
+
+import { k6Thresholds } from './targets.js';
 
 const BASE = __ENV.BASE;
 const users = JSON.parse(open(__ENV.USERS || 'users.json'));
@@ -23,26 +25,9 @@ export const options = {
       : { executor: 'constant-vus', vus: Number(__ENV.VUS || 1), duration: __ENV.DURATION || '5m', gracefulStop: '2m' },
   },
   summaryTrendStats: ['avg', 'med', 'p(95)', 'p(99)', 'max', 'count'],
-  // k6 only exports a tagged sub-metric that carries a threshold; these always pass and exist so
-  // --summary-export holds one latency line per step.
-  thresholds: Object.fromEntries(
-    [
-      'login',
-      'session',
-      'company_info',
-      'dashboard',
-      'list_quotes',
-      'list_invoices',
-      'list_clients',
-      'quote_create',
-      'quote_convert',
-      'invoice_pdf',
-      'invoice_send',
-      'poll_invoice',
-      'ocr_upload',
-      'poll_ocr',
-    ].map((n) => [`http_req_duration{name:${n}}`, ['max>=0']]),
-  ),
+  // One p95 and one p99 target per named request (targets.js). A breach fails the run (k6 exits
+  // non-zero) once the stage is over; it does not stop the stage early.
+  thresholds: k6Thresholds(),
 };
 
 // Time from the "send" call returning to the worker having rendered, archived and mailed the
@@ -106,7 +91,7 @@ function signIn(user) {
       if (pair) return pair.split(';')[0].trim();
     }
     if (res.status === 429) throttled.add(1, { step: 'login' });
-    sleep(2 + Math.random() * 3);
+    sleep(2 + Math.random() * 3); // NOSONAR - load-test think-time jitter, not security sensitive
   }
   fail(`sign-in failed for ${user.email}`);
 }
@@ -171,6 +156,12 @@ export default function () {
     else if (status === 'sending') sendTimedOut.add(1);
     else sendFailed.add(1);
     check(status, { 'invoice sent': (s) => s === 'sent' });
+
+    // The issued invoice's PDF: the file stored at send time, not a new render.
+    if (status === 'sent') {
+      const issued = get(`/api/documents/${invoiceId}/pdf?typeId=invoice`, 'invoice_pdf_issued');
+      check(issued, { 'issued pdf is a PDF': (r) => r.status === 200 && String(r.body).startsWith('%PDF') });
+    }
   }
 
   // 5. Every 5th loop: a scanned supplier invoice through OCR. Trailing bytes after %%EOF make each

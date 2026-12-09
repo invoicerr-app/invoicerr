@@ -12,11 +12,52 @@ Portugal is one of five countries with data files in the per-country catalogues,
 runs for a company established there. Support is per mechanism, not a single yes or no.
 :::
 
+:::warning[AT-certified software is required from the first invoice]
+Decreto-Lei n.º 28/2019 art. 4.º n.º 1 binds a taxpayer to AT-certified invoicing software as soon as
+any one of three alternative conditions holds, and condition (b) is using invoicing software at all.
+The AT confirms that reading in its binding information PIV 29974, point 11. The €50,000 turnover of
+condition (a) is therefore not the trigger for anyone invoicing with Invoicerr. Invoicerr is not
+AT-certified today, so a Portuguese company issuing its invoices with it does not meet this
+obligation. See [Compliance - Portugal](/compliance/pt).
+:::
+
 Portugal's B2G entry (selling to a government client) names FE-AP as the transmission platform, and
 UBL 2.1 as the format it carries; there is no channel mandate for an ordinary B2B seller. `fe-ap` is
 not backed by a transport this app talks to yet, so a send to a government client is refused, naming
 the channel, rather than silently falling back to email. The AT monthly declaration now carries each
 document's real ATCUD and declares credit notes too (as `NC`, referencing the invoice they correct).
+Both obligations are triggered by `issued` (DL 198/2012, art. 3: the communication covers documents
+issued, by the 5th of the following month), so an invoice validated and never sent is declared too,
+and one validated then sent is declared once. That deadline is data (`timing.deadline`,
+`{ "monthsAfterTrigger": 1, "dayOfMonth": 5 }`), read by `reporting/periods.ts`. See
+[Declarations](../declarations.md).
+
+The `TaxCode` of each declared VAT-rate group (e-Fatura field 1.6.14.7.3) is read from the
+`ptAtTaxCode` table in the `codeLists` section of `countries/data/pt.json`, through the shared
+`code-lists/lookup.ts`, keyed on the category the `vatRates` section gives that rate: `NOR` for the
+taxa normal (23%), `INT` for the taxa intermédia (13%), `RED` for the taxa reduzida (6%), `ISE` for
+0%. A rate the catalogue does not list, or a line with no resolved rate, matches nothing and is
+refused (`report:failed`), never declared under a code it resembles.
+
+Every group declared at 0% also carries its `TaxExemptionCode` (field 1.6.14.8, which the manual makes
+mandatory there), from the `ptAtTaxExemptionCode` table, keyed on the VAT category and exemption
+reason the tax engine resolved for the line: `M16` for an intra-Community supply of goods, `M40` for a
+service to a business in another member state, `M05` for an export of goods, `M10` for a small
+business under CIVA art. 53.º, and `M07` for a domestic line at the catalogue's art. 9.º option. Lines
+are grouped by rate and by exemption code, one `LineSummary` each, as field 1.6.14 requires.
+
+Not covered yet, each refused rather than guessed:
+
+- a service to a buyer outside the European Union: the tax engine gives business and consumer
+  buyers the same category (`O`), and the AT table separates them (`M40`, `M44`, `M99`);
+- the Azores and Madeira: their regional rates are not in the `vatRates` catalogue, and the seller
+  carries no tax region, so `TaxCountryRegion` is always the seller's country, never `PT-AC` or `PT-MA`;
+- the AT software certification (Portaria n.º 363/2010): `SoftwareCertificateNumber` and
+  `HashCharacters` stay `0`, the manual's value for a program that is not certified. Certification is
+  an application the software producer files with the AT, not something code can do.
+
+None of this has made a round trip on the AT test environment: the provider has never run against
+the real endpoint.
 See [Compliance - Portugal](/compliance/pt) for the full, sourced picture.
 
 This page is a pointer by design. Everything Invoicerr knows about Portugal lives in its own data

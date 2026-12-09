@@ -20,11 +20,12 @@
  * stricter one (which forbids `unverified` for anything binding) — see `assertValidB2gRoutingFact`'s
  * own comment for why THIS format reuses the country-policy-style gate, not the channel-policy one.
  *
- * `PolicyProvenance`/`LegalProvenance`/`UnverifiedProvenance` are REUSED from `country-policy/schema.ts`
- * (types only, exactly like `channel-policy/schema.ts` already does) rather than redeclared — same
- * shape, same two kinds, no reason for a fourth copy of the interface.
+ * `PolicyProvenance` is REUSED from `country-policy/schema.ts` and `LegalProvenance`/`UnverifiedProvenance`
+ * from `../provenance.ts` (types only) rather than redeclared: same shape, same two kinds, no reason
+ * for another copy of the interface.
  */
-import { LegalProvenance, PolicyProvenance, UnverifiedProvenance } from '../country-policy/schema';
+import { PolicyProvenance } from '../country-policy/schema';
+import { LegalProvenance, UnverifiedProvenance } from '../provenance';
 
 export { LegalProvenance, UnverifiedProvenance };
 
@@ -89,12 +90,6 @@ export interface B2gRoutingRuleFact {
   provenance: PolicyProvenance;
   /** Free-form caveats — same convention as `channel-policy/schema.ts`'s own per-fact `notes`. */
   notes?: string;
-}
-
-export interface CountryB2gRoutingFile {
-  /** ISO 3166-1 alpha-2, uppercase — must match the file's own name (data/all.ts checks this). */
-  countryCode: string;
-  rule: B2gRoutingRuleFact;
 }
 
 export class InvalidB2gRoutingProvenanceError extends Error {}

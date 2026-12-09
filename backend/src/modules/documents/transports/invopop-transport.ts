@@ -42,22 +42,26 @@
  *    (`conformity/pollers/`), which is separate work and is deliberately not guessed at here - the
  *    same named remainder `superpdp-transport.ts`'s own header records for superpdp.
  */
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { INVOPOP_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import prisma from '@/prisma/prisma.service';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { loadSenderAndBuyer } from './load-sender-and-buyer';
 import { fromMinor } from '@/utils/financial';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
+import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { GOBL_MIME, GoblLineInput, buildGoblInvoice } from './invopop/gobl-invoice';
 import { InvopopClient, InvopopJob, InvopopSiloEntry } from './invopop/invopop-client';
 import { invopopDeterministicId } from './invopop/invopop-ids';
+import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -70,7 +74,7 @@ import {
  * never had an "invopop" key. `baseUrl` is the one OPTIONAL field here - see
  *  `InvopopCredentials.baseUrl`'s own header: every workspace is served from the same host, the API
  *  key alone decides which one. */
-export const INVOPOP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const INVOPOP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'baseUrl',
     kind: 'text',
@@ -94,9 +98,7 @@ export const INVOPOP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   },
 ];
 
-const PROVIDER_ID = 'invopop';
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice `superpdp-transport.ts` makes,
+/** Same "the invoice's OWN base descriptor, module-level constant" choice `transport-registry.ts` makes,
  *  for the identical reason: this transport is reached ONLY through `invoiceTransportId`, so it is
  *  always an invoice it builds a payload for, never another document type. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
@@ -137,21 +139,17 @@ async function requireConnectedInvopop(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<InvopopCredentials> {
-  const resolved = await channelCredentials.resolveActive(companyId, PROVIDER_ID);
-  const credentials = resolved && extractInvopopCredentials(resolved);
-  if (!credentials) {
-    logger.warn('Invopop transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The Invopop channel is not connected for this company. Connect it in company settings ' +
-        '(Channels → Invopop) with an API key AND the id of a published workflow before sending an ' +
-        'invoice through it - there is no default channel, and an entry with no workflow to run is ' +
-        'transmitted nowhere.',
-    );
-  }
-  return credentials;
+  return requireChannelCredentials(
+    channelCredentials,
+    companyId,
+    INVOPOP_PROVIDER_ID,
+    extractInvopopCredentials,
+    'Invopop',
+    'The Invopop channel is not connected for this company. Connect it in company settings ' +
+      '(Channels → Invopop) with an API key AND the id of a published workflow before sending an ' +
+      'invoice through it - there is no default channel, and an entry with no workflow to run is ' +
+      'transmitted nowhere.',
+  );
 }
 
 /** Reads the built document's own payable total out of whichever shape the platform answered with. */
@@ -190,27 +188,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
       const credentials = await requireConnectedInvopop(deps.channelCredentials, ctx.companyId);
 
       const data = (ctx.document.data ?? {}) as Record<string, unknown>;
-      const clientId = typeof data.client === 'string' ? data.client : undefined;
-      const [company, client] = await Promise.all([
-        prisma.company.findUnique({ where: { id: ctx.companyId }, include: { partyIdentifiers: true } }),
-        // Scoped by companyId - `clientId` comes straight off the document's own `data.client` and is
-        // never checked for existence at write time, so a bare `findUnique` would happily hand back
-        // another tenant's client. Same guard, same reasoning, as `superpdp-transport.ts`.
-        clientId
-          ? prisma.client.findFirst({
-              where: { id: clientId, companyId: ctx.companyId },
-              include: { partyIdentifiers: true, contacts: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!company) {
-        throw new BadRequestException(`Company "${ctx.companyId}" not found.`);
-      }
-      if (!client) {
-        throw new BadRequestException(
-          `Cannot deposit to Invopop: the ${ctx.label.toLowerCase()} has no valid client on file.`,
-        );
-      }
+      const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Invopop');
 
       const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, data);
       // No default. A currency this transport picked for the document would reach the platform as a
@@ -250,7 +228,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
         dueDate: typeof data.dueDate === 'string' ? data.dueDate : null,
         currency,
         seller: companyToFormatParty(company),
-        buyer: clientToFormatParty(client),
+        buyer: clientToFormatParty(withIssuedBuyerIdentifiers(client, ctx.document)),
         lines,
         notes: typeof data.notes === 'string' ? data.notes : null,
       });
@@ -278,14 +256,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
         // one the first PUT answered with.
         entry = await invopop.getSiloEntry(entryId);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('Invopop deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` - see async-send.ts's own header: BullMQ's retries get
-        // a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`Invopop deposit failed: ${message}`);
+        failDeposit('Invopop', 'Invopop', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       const reference = entry?.id ? String(entry.id) : '';
@@ -346,7 +317,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
           : `Deposited to Invopop - silo entry ${reference}, workflow job ${job.id} still running after ` +
             `${JOB_WAIT_SECONDS}s. The deposit is accepted; the authority verdict is not in yet.`,
         reference,
-        providerId: PROVIDER_ID,
+        providerId: INVOPOP_PROVIDER_ID,
         artifacts: [
           {
             role: 'gobl',

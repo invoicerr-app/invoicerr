@@ -2,23 +2,30 @@ import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 
 import { ClientsService } from '@/modules/clients/clients.service';
 import { MailService } from '@/mail/mail.service';
-import { logger } from '@/logger/logger.service';
 
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
 import { updateDocumentStatus } from '../persistence';
 import { DocumentEventPublisher } from '../queue/document-events';
-import { buildDocumentWebhookPayload, DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import { SigningCredentialsPort } from '../signing/signing-credentials-port';
-import { runAsyncSendAction } from './async-send';
 import { ActionRegistry } from './action-registry';
+import { registerEmailSendAction } from './email-send-action';
 import {
   registerDeleteAction,
   registerEmailRecipientDefaultFromClient,
   registerSaveDraftAction,
 } from './generic-actions';
-import { sendDocumentInstanceEmail } from './send-document-email';
+import {
+  buildPurchaseOrderDescriptor,
+  PURCHASE_ORDER_CANCELLABLE_FROM,
+} from '../descriptors/purchase-order.descriptor';
+
+/** Same direct-import model as quote-actions.ts's own `QUOTE_DESCRIPTOR` constant: computed once, so
+ *  the "send" numbering flags below are read off purchase-order.descriptor.ts, never retyped. */
+const PURCHASE_ORDER_DESCRIPTOR = buildPurchaseOrderDescriptor();
 
 export interface PurchaseOrderActionDeps {
   clientsService: ClientsService;
@@ -61,32 +68,10 @@ export function registerPurchaseOrderActions(registry: ActionRegistry, deps: Pur
   registerDeleteAction(registry, 'purchase-order', deps.webhooks);
   registerEmailRecipientDefaultFromClient(registry, 'purchase-order', deps.clientsService, 'supplier');
 
-  registry.register('purchase-order', 'send', async ({ companyId, documentId, data, params }) =>
-    runAsyncSendAction({
-      companyId,
-      typeId: 'purchase-order',
-      documentId,
-      data,
-      params,
-      queueDispatcher: deps.queueDispatcher,
-      events: deps.events,
-      webhooks: deps.webhooks,
-      numberOnEnqueue: true, // purchase-order.descriptor.ts: numbering.onEnterStatus === 'sending'
-      deliver: async ({ companyId: c, document }) => {
-        // See quote-actions.ts's own identical comment: `params.recipient` is already validated
-        // (required, non-empty text) by DocumentsService.runAction before this closure ever runs.
-        const recipient = params.recipient as string;
-        return sendDocumentInstanceEmail(
-          {
-            mailService: deps.mailService,
-            typeRegistry: deps.typeRegistry,
-            referenceRegistry: deps.referenceRegistry,
-            signingCertificates: deps.signingCertificates,
-          },
-          { companyId: c, typeId: 'purchase-order', document, recipient, label: 'Purchase order' },
-        );
-      },
-    }),
+  registerEmailSendAction(
+    registry,
+    { typeId: 'purchase-order', descriptor: PURCHASE_ORDER_DESCRIPTOR, label: 'Purchase order' },
+    deps,
   );
 
   /**
@@ -106,38 +91,21 @@ export function registerPurchaseOrderActions(registry: ActionRegistry, deps: Pur
     // "cancel-order" calls (or a double-click) would otherwise both pass the earlier country-policy
     // read and both flip the status, the second one dispatching a spurious second
     // DOCUMENT_CANCELLED. The compare-and-swap turns that second write into a named 409 instead.
-    const document = await updateDocumentStatus(
+    const document = await updateDocumentStatus(companyId, 'purchase-order', documentId, 'cancelled', {
+      fromStatuses: PURCHASE_ORDER_CANCELLABLE_FROM,
+    });
+
+    await dispatchDocumentWebhookSafely(
+      deps.webhooks,
+      WebhookEvent.DOCUMENT_CANCELLED,
       companyId,
       'purchase-order',
-      documentId,
-      'cancelled',
-      null,
-      undefined,
-      undefined,
-      ['sent', 'send_failed'],
-    );
-
-    if (deps.webhooks) {
-      try {
-        await deps.webhooks.dispatch(
-          WebhookEvent.DOCUMENT_CANCELLED,
-          buildDocumentWebhookPayload(companyId, 'purchase-order', document),
-        );
-      } catch (error) {
-        logger.error(
+      document,
+      {
+        failureMessage:
           'Failed to dispatch a DOCUMENT_CANCELLED webhook — the purchase order was still cancelled',
-          {
-            category: 'documents',
-            details: {
-              companyId,
-              typeId: 'purchase-order',
-              documentId,
-              message: error instanceof Error ? error.message : String(error),
-            },
-          },
-        );
-      }
-    }
+      },
+    );
 
     return { document, changed: true, message: 'Cancelled.' };
   });

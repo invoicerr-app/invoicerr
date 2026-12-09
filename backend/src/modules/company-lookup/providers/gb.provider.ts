@@ -4,9 +4,9 @@
  * with an empty password). Holds no VAT data, so it only answers on the company number.
  */
 import { defaultLookupCoverage } from '../coverage/registry';
-import { fetchJson, toDate } from '../http';
+import { alnum, DEFAULT_TIMEOUT_MS, fetchJson, toDate } from '../http';
 import { CompanyLookupCompany, CompanyLookupQuery, CompanyRegistryProvider, LookupScheme } from '../types';
-import { join } from './shared';
+import { credentialsPresent, join, readCredentials } from './shared';
 
 const COMPANIES_HOUSE_URL = 'https://api.company-information.service.gov.uk/company';
 
@@ -18,10 +18,10 @@ export class UkCompaniesHouseProvider implements CompanyRegistryProvider {
   readonly docsUrl = 'https://developer.company-information.service.gov.uk/';
   readonly credentialEnvVars = ['COMPANIES_HOUSE_API_KEY'] as const;
 
-  constructor(private readonly timeoutMs = 8000) {}
+  constructor(private readonly timeoutMs = DEFAULT_TIMEOUT_MS) {}
 
   isConfigured(): boolean {
-    return !!process.env.COMPANIES_HOUSE_API_KEY;
+    return credentialsPresent(this.credentialEnvVars);
   }
 
   supports(query: CompanyLookupQuery): boolean {
@@ -31,13 +31,14 @@ export class UkCompaniesHouseProvider implements CompanyRegistryProvider {
 
   /** Numeric numbers are zero-padded to 8; prefixed ones (SC, NI, OC…) are kept as typed. */
   private normalize(value: string): string {
-    const clean = (value ?? '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+    const clean = alnum(value);
     return /^\d+$/.test(clean) ? clean.padStart(8, '0') : clean;
   }
 
   async lookup(query: CompanyLookupQuery): Promise<CompanyLookupCompany | null> {
     const number = this.normalize(query.value);
-    const auth = Buffer.from(`${process.env.COMPANIES_HOUSE_API_KEY}:`).toString('base64');
+    const { COMPANIES_HOUSE_API_KEY } = readCredentials(this.credentialEnvVars);
+    const auth = Buffer.from(`${COMPANIES_HOUSE_API_KEY}:`).toString('base64');
     const data = await fetchJson<any>(`${COMPANIES_HOUSE_URL}/${number}`, {
       timeoutMs: this.timeoutMs,
       headers: { Authorization: `Basic ${auth}` },

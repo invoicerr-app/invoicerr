@@ -8,36 +8,7 @@ import type { DocumentTypeDescriptor } from "@/components/documents/types"
 
 import DocumentTypePage from "@/pages/(app)/documents/[typeId]/index"
 import NewDocumentPage from "@/pages/(app)/documents/[typeId]/new"
-
-/**
- * GitHub issue #451, defect 2 — ROOT CAUSE, established here: the client-aware descriptor refetch
- * landing while a sibling popover is open does NOT, on its own, unmount that popover. This test
- * proves it end to end through the REAL screen and a REAL `QueryClient` (no hooks mocked, same
- * `fetch`-boundary approach as `document-create-dialog.spec.tsx`): the client-aware response is held
- * back and released only once the calendar is already open, and the calendar survives regardless.
- *
- * A hand-mocked `useDocumentType` swap was tried FIRST and also reconciled fine (kept as
- * `use-document-form.spec.tsx`) — React's own `field.key`-keyed diffing does not care that
- * `effectiveDescriptor` is a new object identity, and this test additionally proves that holds
- * through the REAL fetch/query-client/select pipeline the live app actually runs. The popover that
- * actually did vanish in the traced CI failure is dismissed by a DIFFERENT, unrelated mechanism —
- * the same deferred close-autofocus race as defect 1, this time from the CLIENT reference field's
- * OWN popover closing right before the calendar opens — fixed in `search-input.tsx` and covered by
- * `search-input.sibling-popover.spec.tsx`. This file is kept as the regression guard for the
- * descriptor-identity theory specifically: whatever else changes about field rendering, an unchanged
- * field must never remount just because the descriptor object handed to it is a new instance.
- */
-function jsonResponse(body: unknown, status = 200): Response {
-  return {
-    ok: status >= 200 && status < 300,
-    status,
-    json: async () => body,
-    text: async () => JSON.stringify(body),
-    clone() {
-      return this as Response
-    },
-  } as Response
-}
+import { jsonResponse } from "@/test/json-response"
 
 function installFetchMock(handlers: Record<string, (url: URL) => unknown>) {
   const fn = vi.fn(async (input: RequestInfo | URL) => {

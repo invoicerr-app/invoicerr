@@ -3,9 +3,10 @@ import { useTranslation } from "react-i18next"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useGet } from "@/hooks/use-fetch"
+import { countryName } from "@/lib/display-names"
 import type { CompanyNumberFormat, CompanyNumberFormats } from "@/types"
 
-import { SettingsSection } from "./settings-section"
+import { SettingsSection } from "@/components/settings-section"
 
 /**
  * Loading placeholder for the list below, shaped like a real row (pattern + badge + next-number line,
@@ -61,15 +62,6 @@ export function NumberFormatsSection() {
     "goods-receipt": t("settings.company.numberFormats.types.goodsReceipt"),
   }
 
-  const countryName = (code: string | null) => {
-    if (!code) return ""
-    try {
-      return new Intl.DisplayNames([i18n.language || "en"], { type: "region" }).of(code) ?? code
-    } catch {
-      return code
-    }
-  }
-
   return (
     <SettingsSection
       title={t("settings.company.numberFormats.title")}
@@ -91,7 +83,7 @@ export function NumberFormatsSection() {
                 key={format.typeId}
                 format={format}
                 label={typeLabel[format.typeId] ?? format.typeId}
-                country={countryName(data.countryCode)}
+                country={countryName(i18n.language || "en", data.countryCode ?? undefined)}
               />
             ))}
           </ul>
@@ -119,6 +111,9 @@ function NumberFormatRow({
   country: string
 }) {
   const { t } = useTranslation()
+  // No rule governs this document's number in this country (a researched absence), so there is no
+  // source left to confirm for its reset either: "not yet confirmed" would read as missing work.
+  const isUnregulated = format.constraints.length === 0 && Boolean(format.unconstrained)
 
   return (
     <li className="grid gap-2 px-4 py-3" data-cy={`number-format-${format.typeId}`}>
@@ -161,7 +156,9 @@ function NumberFormatRow({
             ? t("settings.company.numberFormats.provenance.legal", {
                 date: format.resetProvenance.sourceCheckedAt,
               })
-            : t("settings.company.numberFormats.provenance.unverified")}
+            : isUnregulated
+              ? t("settings.company.numberFormats.provenance.unregulated")
+              : t("settings.company.numberFormats.provenance.unverified")}
           )
         </span>
       </p>

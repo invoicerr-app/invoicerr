@@ -5,35 +5,38 @@ import { toast } from "sonner"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { NoFreeSeatNotice } from "@/components/no-free-seat-notice"
 import { useCompanies } from "@/hooks/queries"
+import { isCompanyAdmin } from "@/hooks/queries/use-companies"
 import { authenticatedFetch, useGet } from "@/hooks/use-fetch"
-import { authClient } from "@/lib/auth"
+import { useSessionUser } from "@/hooks/use-session-user"
 import type { CompanyMember, CompanyRole } from "@/types"
 import {
   SettingsIconDisc,
   SettingsList,
+  SettingsListError,
   SettingsListRow,
   SettingsListSkeleton,
   SettingsPage,
   SettingsRowMenu,
-} from "./settings-section"
+} from "@/components/settings-section"
+
+import { CompanyRoleSelectItems } from "./company-role-select-items"
 
 export default function MembersSettings() {
   const { t } = useTranslation()
-  const { data: session } = authClient.useSession()
+  const { user } = useSessionUser()
   const { activeRole } = useCompanies()
 
-  const { data: members, loading, mutate } = useGet<CompanyMember[]>("/api/companies/members")
+  const { data: members, loading, error, mutate } = useGet<CompanyMember[]>("/api/companies/members")
 
-  const currentUserId = (session as { user?: { id?: string } } | null)?.user?.id
+  const currentUserId = user?.id
   const isOwner = activeRole === "OWNER"
 
   const changeMemberRole = async (userId: string, role: CompanyRole) => {
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
-      const res = await authenticatedFetch(`${backendUrl}/api/companies/members/${userId}`, {
+      const res = await authenticatedFetch(`/api/companies/members/${userId}`, {
         method: "PATCH",
         body: JSON.stringify({ role }),
       })
@@ -47,8 +50,7 @@ export default function MembersSettings() {
 
   const removeMember = async (userId: string) => {
     try {
-      const backendUrl = import.meta.env.VITE_BACKEND_URL || ""
-      const res = await authenticatedFetch(`${backendUrl}/api/companies/members/${userId}`, {
+      const res = await authenticatedFetch(`/api/companies/members/${userId}`, {
         method: "DELETE",
       })
       if (!res.ok) throw new Error("failed")
@@ -81,6 +83,8 @@ export default function MembersSettings() {
       <NoFreeSeatNotice data-cy="members-no-free-seat" />
       {loading ? (
         <SettingsListSkeleton rows={3} />
+      ) : !members && error ? (
+        <SettingsListError onRetry={mutate} dataCy="members-load-error" />
       ) : !members || members.length === 0 ? (
         <EmptyState icon={Users} size="sm" title={t("settings.members.empty")} data-cy="members-empty" />
       ) : (
@@ -88,7 +92,7 @@ export default function MembersSettings() {
           {members.map((member) => {
             const isSelf = member.userId === currentUserId
             const canEditRole = isOwner && !isSelf
-            const canRemove = !isSelf && (isOwner || activeRole === "ADMIN")
+            const canRemove = !isSelf && isCompanyAdmin(activeRole)
             return (
               <SettingsListRow
                 key={member.userId}
@@ -107,9 +111,7 @@ export default function MembersSettings() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="MEMBER">{t("settings.invitations.roles.member")}</SelectItem>
-                        <SelectItem value="ADMIN">{t("settings.invitations.roles.admin")}</SelectItem>
-                        <SelectItem value="OWNER">{t("settings.invitations.roles.owner")}</SelectItem>
+                        <CompanyRoleSelectItems />
                       </SelectContent>
                     </Select>
                   ) : undefined

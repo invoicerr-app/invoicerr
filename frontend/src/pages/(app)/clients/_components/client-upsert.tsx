@@ -5,6 +5,12 @@ import { Switch } from "@/components/ui/switch"
 import { usePatch, usePost } from "@/hooks/use-fetch"
 import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import { cn } from "@/lib/utils"
+import {
+  type IdentifierRow,
+  identifiersOnFile,
+  syncIdentifierRows,
+  withoutIdentifierAt,
+} from "@/lib/identifier-rows"
 import { queryKeys } from "@/lib/query-keys"
 import { useQueryClient } from "@tanstack/react-query"
 import { DocumentField } from "@/components/documents/document-field"
@@ -20,6 +26,12 @@ import { documentLanguageForCountry } from "@/lib/reference/countries"
 import { DatePicker } from "@/components/date-picker"
 import { fromCalendarDate, toCalendarDateInstant } from "@/lib/calendar-date"
 import { applyAddressSuggestion } from "@/lib/apply-address-suggestion"
+import {
+  DEFAULT_PEPPOL_SCHEME_ID,
+  peppolEndpointIdentifier,
+  splitPeppolEndpoint,
+  withoutPeppolEndpoint,
+} from "@/lib/peppol-endpoint"
 import { Input } from "@/components/ui/input"
 import { Loader2, Search, TriangleAlert } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
@@ -38,7 +50,7 @@ import { toast } from "sonner"
 import type { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 
-import { FormSection } from "../../_shared/form-dialog"
+import { FormSection } from "./form-dialog"
 import {
   FormPageDialog,
   type FormPageDialogHandle,
@@ -51,6 +63,7 @@ import { ClientPortalAccessDialog } from "./client-portal-access"
 import { ClientQuickForm } from "./client-quick-form"
 import { buildClientSchema } from "@/lib/client-schema"
 import { normalizeClientContacts } from "@/lib/normalize-client-contacts"
+import { applyZodIssues } from "@/lib/form-errors"
 
 /** A brand-new client always starts with ONE blank contact row, already flagged primary - the
  *  common case (a single contact) then needs no "Add contact" click at all, matching this form's
@@ -97,10 +110,7 @@ function buildClientPayload(data: {
   [key: string]: unknown
 }) {
   // Merge Peppol endpoint into identifiers (stored as PEPPOL_ENDPOINT party identifier)
-  const peppolEntry =
-    data.peppolSchemeId && data.peppolEndpointId?.trim()
-      ? { scheme: "PEPPOL_ENDPOINT", value: `${data.peppolSchemeId}:${data.peppolEndpointId.trim()}` }
-      : null
+  const peppolEntry = peppolEndpointIdentifier(data.peppolSchemeId, data.peppolEndpointId)
   const { peppolSchemeId: _ps, peppolEndpointId: _pe, ...dataWithoutPeppol } = data
 
   // The Identity section's contactFirstname/contactLastname are authoritative for an INDIVIDUAL client's
@@ -383,6 +393,7 @@ function AddressStep({ form }: { form: UseFormReturn<FieldValues> }) {
  */
 function FiscalStep({
   form,
+  clientType,
   isGovernment,
   b2gRule,
   b2gRuleLoading,
@@ -395,6 +406,7 @@ function FiscalStep({
   lookupIdentifierLabel,
 }: Readonly<{
   form: UseFormReturn<FieldValues>
+  clientType: string
   isGovernment: boolean
   b2gRule: B2gRoutingRule | null | undefined
   b2gRuleLoading: boolean
@@ -410,6 +422,12 @@ function FiscalStep({
   lookupIdentifierLabel: string | undefined
 }>) {
   const { t } = useTranslation()
+  const identifierRows = (form.watch("identifiers") as IdentifierRow[] | undefined) || []
+  const onFile = requiredIdentifiers
+    ? identifiersOnFile(identifierRows, new Set(requiredIdentifiers.map((r) => r.scheme)))
+    : []
+  const removeIdentifierAt = (index: number) =>
+    form.setValue("identifiers", withoutIdentifierAt(identifierRows, index))
   return (
     <div className="space-y-6" data-cy="client-form-fiscal">
       <FormSection title={t("clients.upsert.sections.classification")}>
@@ -457,6 +475,29 @@ function FiscalStep({
           )}
         />
 
+        {clientType === "COMPANY" ? (
+          <FormField
+            control={form.control}
+            name="vatRegistered"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 sm:col-span-2">
+                <div className="space-y-0.5">
+                  <FormLabel description={t("clients.upsert.fields.vatRegistered.description")}>
+                    {t("clients.upsert.fields.vatRegistered.label")}
+                  </FormLabel>
+                </div>
+                <FormControl>
+                  <Switch
+                    checked={field.value !== false}
+                    onCheckedChange={(value) => field.onChange(value)}
+                    data-cy="client-vat-registered-switch"
+                  />
+                </FormControl>
+              </FormItem>
+            )}
+          />
+        ) : null}
+
         {isGovernment ? (
           <div
             className="space-y-2 rounded-lg border bg-muted/30 p-4 text-sm sm:col-span-2"
@@ -503,7 +544,7 @@ function FiscalStep({
       </FormSection>
 
       {requiredIdentifiers?.length ? (
-        <FormSection title={t("clients.upsert.fields.identifiers.label") || "Country-specific identifiers"}>
+        <FormSection title={t("clients.upsert.fields.identifiers.label")}>
           {requiredIdentifiers.map((req) => {
             const current = form.watch("identifiers" as never) || []
             const formIndex = (current as { scheme: string }[]).findIndex((i) => i.scheme === req.scheme)
@@ -566,16 +607,53 @@ function FiscalStep({
         </p>
       ) : null}
 
-      <FormSection
-        title={t("clients.upsert.fields.peppol.label") || "Peppol / Electronic routing (optional)"}
-      >
+      {onFile.length > 0 && (
+        <FormSection
+          title={t("clients.upsert.fields.identifiers.onFile.label", "Other identifiers on file")}
+          columns="single"
+          dataCy="client-identifiers-on-file"
+        >
+          <p className="text-xs text-muted-foreground">
+            {t(
+              "clients.upsert.fields.identifiers.onFile.description",
+              "Saved on this client before, but not requested for its current country or kind. Kept as-is rather than removed automatically: remove one only if you're sure it's no longer needed.",
+            )}
+          </p>
+          <ul className="divide-y rounded-lg border">
+            {onFile.map((identifier) => (
+              <li key={identifier.index} className="flex items-center justify-between gap-4 p-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium">{identifier.scheme}</p>
+                  <p className="break-all text-muted-foreground">{identifier.value}</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  dataCy={`client-identifier-remove-${identifier.scheme}`}
+                  aria-label={t(
+                    "clients.upsert.fields.identifiers.onFile.removeScheme",
+                    "Remove {{scheme}}",
+                    { scheme: identifier.scheme },
+                  )}
+                  onClick={() => removeIdentifierAt(identifier.index)}
+                >
+                  {t("clients.upsert.fields.identifiers.onFile.remove", "Remove")}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </FormSection>
+      )}
+
+      <FormSection title={t("clients.upsert.fields.peppol.label")}>
         <FormField
           control={form.control}
           name="peppolSchemeId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t("clients.upsert.fields.peppolSchemeId.label") || "Peppol scheme"}</FormLabel>
-              <Select value={field.value || "0088"} onValueChange={field.onChange}>
+              <FormLabel>{t("clients.upsert.fields.peppolSchemeId.label")}</FormLabel>
+              <Select value={field.value || DEFAULT_PEPPOL_SCHEME_ID} onValueChange={field.onChange}>
                 <FormControl>
                   <SelectTrigger data-cy="client-peppol-scheme-select">
                     <SelectValue />
@@ -672,14 +750,12 @@ function FiscalStep({
                   "Leave blank if this client is not on the Peppol network"
                 }
               >
-                {t("clients.upsert.fields.peppolEndpointId.label") || "Peppol endpoint ID"}
+                {t("clients.upsert.fields.peppolEndpointId.label")}
               </FormLabel>
               <FormControl>
                 <Input
                   {...field}
-                  placeholder={
-                    t("clients.upsert.fields.peppolEndpointId.placeholder") || "e.g. 7300010000001"
-                  }
+                  placeholder={t("clients.upsert.fields.peppolEndpointId.placeholder")}
                   data-cy="client-peppol-endpoint-input"
                 />
               </FormControl>
@@ -1298,6 +1374,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
     defaultValues: {
       type: "COMPANY",
       kind: "BUSINESS",
+      vatRegistered: true,
       isSupplier: false,
       name: "",
       description: "",
@@ -1317,7 +1394,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
       countryCode: "",
       language: null,
       identifiers: [],
-      peppolSchemeId: "0088",
+      peppolSchemeId: DEFAULT_PEPPOL_SCHEME_ID,
       peppolEndpointId: "",
       customFields: {},
     },
@@ -1344,14 +1421,11 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
     setLanguageAutoFilled(false)
     if (isEditing && client) {
       // Parse Peppol endpoint from partyIdentifiers (format: 'schemeId:value')
-      const peppolEntry = (client.partyIdentifiers || []).find((pi) => pi.scheme === "PEPPOL_ENDPOINT")
-      const peppolRaw: string = peppolEntry?.value || ""
-      const colonIdx = peppolRaw.indexOf(":")
-      const parsedPeppolSchemeId = colonIdx >= 0 ? peppolRaw.slice(0, colonIdx) : "0088"
-      const parsedPeppolEndpointId = colonIdx >= 0 ? peppolRaw.slice(colonIdx + 1) : ""
+      const peppol = splitPeppolEndpoint(client.partyIdentifiers || [])
       form.reset({
         type: client.type || "COMPANY",
         kind: client.kind || "BUSINESS",
+        vatRegistered: client.vatRegistered ?? true,
         isSupplier: client.isSupplier ?? false,
         name: client.name || "",
         description: client.description || "",
@@ -1394,11 +1468,12 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
         country: client.country || "",
         countryCode: client.countryCode || "",
         language: client.language ?? null,
-        identifiers: (client.partyIdentifiers || [])
-          .filter((pi) => pi.scheme !== "PEPPOL_ENDPOINT")
-          .map((pi) => ({ scheme: pi.scheme, value: pi.value })),
-        peppolSchemeId: parsedPeppolSchemeId,
-        peppolEndpointId: parsedPeppolEndpointId,
+        identifiers: withoutPeppolEndpoint(client.partyIdentifiers || []).map((pi) => ({
+          scheme: pi.scheme,
+          value: pi.value,
+        })),
+        peppolSchemeId: peppol.schemeId,
+        peppolEndpointId: peppol.endpointId,
         customFields: client.customFields ?? {},
       })
     } else if (!isEditing) {
@@ -1424,7 +1499,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
         countryCode: "",
         language: null,
         identifiers: [],
-        peppolSchemeId: "0088",
+        peppolSchemeId: DEFAULT_PEPPOL_SCHEME_ID,
         peppolEndpointId: "",
         customFields: {},
       })
@@ -1434,18 +1509,10 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
   const {
     lookup: onCompanyLookup,
     isLoading: companyLookupLoading,
-    isAvailable: canLookupCompany,
-    schemes: lookupSchemes,
     identifierLabel: lookupIdentifierLabel,
+    canLookupScheme,
   } = useCompanyLookup(form, {
     countryCode: form.watch("countryCode"),
-    messages: {
-      invalid: t("clients.upsert.messages.lookupInvalid"),
-      notFound: t("clients.upsert.messages.lookupNotFound"),
-      success: t("clients.upsert.messages.lookupSuccess"),
-      error: t("clients.upsert.messages.lookupError"),
-      unavailable: t("clients.upsert.messages.lookupUnavailable"),
-    },
   })
   const countryCodeValue = form.watch("countryCode")
 
@@ -1525,29 +1592,11 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
   useEffect(() => {
     if (!requiredIdentifiers) return
     const requiredSchemes = new Set(requiredIdentifiers.map((r) => r.scheme))
-    const current: { scheme: string; value: string }[] = form.getValues("identifiers") || []
-    const formSchemes = new Set(current.map((i) => i.scheme))
-    const next = [...current]
-    let changed = false
-    for (const scheme of requiredSchemes) {
-      if (!formSchemes.has(scheme)) {
-        next.push({ scheme, value: "" })
-        changed = true
-      }
-    }
-    for (let i = next.length - 1; i >= 0; i--) {
-      if (next[i].scheme && !requiredSchemes.has(next[i].scheme)) {
-        next.splice(i, 1)
-        changed = true
-      }
-    }
+    const { rows, changed } = syncIdentifierRows(form.getValues("identifiers") || [], requiredSchemes)
     if (changed) {
-      form.setValue("identifiers", next)
+      form.setValue("identifiers", rows)
     }
   }, [requiredIdentifiers, form])
-
-  // The backend owns the per-country format rules; the button only needs a value.
-  const canLookupScheme = (scheme: string) => canLookupCompany && lookupSchemes.includes(scheme as never)
 
   const onSubmit = (data: z.infer<typeof clientSchema>) => {
     const trigger = isEditing ? updateClient : createClient
@@ -1556,7 +1605,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
     // trigger toasts its own failure and resolves null, so this cannot reject.
     void trigger(payload).then((createdClient) => {
       if (!createdClient) return
-      queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.clients.listsAll() })
       if (!isEditing && onCreate) {
         onCreate(createdClient)
       }
@@ -1613,6 +1662,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
       label: t("clients.upsert.stepped.steps.fiscal", "Tax & identifiers"),
       fields: [
         "kind",
+        "vatRegistered",
         "currency",
         "identifiers",
         ...identifierValuePaths,
@@ -1622,6 +1672,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
       render: () => (
         <FiscalStep
           form={form as unknown as UseFormReturn<FieldValues>}
+          clientType={clientType}
           isGovernment={isGovernment}
           b2gRule={b2gRule}
           b2gRuleLoading={b2gRuleLoading}
@@ -1702,13 +1753,7 @@ export function ClientUpsert({ client, open, onOpenChange, onCreate, quick }: Re
         onSubmit={(values) => {
           const parsed = clientSchema.safeParse(values)
           if (!parsed.success) {
-            let firstErrorField: string | undefined
-            for (const issue of parsed.error.issues) {
-              const key = issue.path[0]
-              if (typeof key !== "string") continue
-              form.setError(key as never, { type: "manual", message: issue.message })
-              firstErrorField ??= key
-            }
+            const firstErrorField = applyZodIssues(form, parsed.error.issues)
             if (firstErrorField) {
               const sectionId = sectionForField(sections, firstErrorField)
               if (sectionId) dialogRef.current?.goToSection(sectionId)

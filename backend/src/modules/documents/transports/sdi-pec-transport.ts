@@ -44,7 +44,8 @@
  * contract every transport in this directory enforces ("accepted with no usable reference is a
  * failure") without pretending to know an `IdentificativoSdI` that does not exist yet.
  */
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { SDI_PEC_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import { MailService } from '@/mail/mail.service';
@@ -52,11 +53,12 @@ import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import prisma from '@/prisma/prisma.service';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { failProviderCall } from './submission-failure';
+import { buildValidatedArtifact } from './build-validated-artifact';
+import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
 import {
   buildPecAttachmentFilename,
   PEC_RAW_ATTACHMENT_SAFE_MAX_BYTES,
@@ -78,7 +80,7 @@ import {
  *  SAME stored config blob by `pec-notifiche.service.ts` once SdI's own first reply names it, never
  *  typed by a human, so a connect form must read it back (to show it) but never render an editable
  *  input for it. */
-export const SDI_PEC_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const SDI_PEC_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'pecAddress',
     kind: 'text',
@@ -151,10 +153,6 @@ export interface SdiPecTransportDeps {
   mailService: MailService;
 }
 
-export const SDI_PEC_PROVIDER_ID = 'sdi-pec';
-
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
-
 interface SdiPecCredentials {
   /** This company's OWN PEC mailbox address — the SMTP envelope/header From, and the account whose
    *  inbox `pec-inbox-poller.service.ts` later drains for replies. */
@@ -181,7 +179,7 @@ interface SdiPecCredentials {
  *  convention, so this is a permissive default a company's own settings screen is expected to
  *  override, never a fact claimed from a source). `sdiReplyAddress` stays optional — its ABSENCE is the
  *  ordinary state for a company that has never sent through this channel yet. */
-export function extractSdiPecCredentials(resolved: ResolvedChannelConfig): SdiPecCredentials | null {
+function extractSdiPecCredentials(resolved: ResolvedChannelConfig): SdiPecCredentials | null {
   const { pecAddress, smtpHost, smtpPort, smtpSecure, username, password, idTrasmittente, sdiReplyAddress } =
     resolved.config;
   if (typeof pecAddress !== 'string' || !pecAddress) return null;
@@ -206,23 +204,19 @@ async function requireConnectedSdiPec(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<SdiPecCredentials> {
-  const resolved = await channelCredentials.resolveActive(companyId, SDI_PEC_PROVIDER_ID);
-  const credentials = resolved && extractSdiPecCredentials(resolved);
-  if (!credentials) {
-    logger.warn('SdI-via-PEC transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The SdI-via-PEC channel is not connected for this company (a PEC mailbox address, SMTP host/' +
-        'port, username/password, and idTrasmittente are all required). Connect it in company ' +
-        'settings (Channels → SdI via PEC) before sending an invoice through it — there is no default ' +
-        'channel. Unlike the SDICoop channel, this one requires NO AdE accreditation: any PEC mailbox ' +
-        'works ("Inviare la FatturaPA", fatturapa.gov.it: «L\'utilizzo del canale PEC non presuppone ' +
-        'alcun tipo di accreditamento preventivo presso il Sistema di Interscambio.»).',
-    );
-  }
-  return credentials;
+  return requireChannelCredentials(
+    channelCredentials,
+    companyId,
+    SDI_PEC_PROVIDER_ID,
+    extractSdiPecCredentials,
+    'SdI-via-PEC',
+    'The SdI-via-PEC channel is not connected for this company (a PEC mailbox address, SMTP host/' +
+      'port, username/password, and idTrasmittente are all required). Connect it in company ' +
+      'settings (Channels → SdI via PEC) before sending an invoice through it — there is no default ' +
+      'channel. Unlike the SDICoop channel, this one requires NO AdE accreditation: any PEC mailbox ' +
+      'works ("Inviare la FatturaPA", fatturapa.gov.it: «L\'utilizzo del canale PEC non presuppone ' +
+      'alcun tipo di accreditamento preventivo presso il Sistema di Interscambio.»).',
+  );
 }
 
 export function buildSdiPecTransport(deps: SdiPecTransportDeps): DocumentTransport {
@@ -243,46 +237,18 @@ export function buildSdiPecTransport(deps: SdiPecTransportDeps): DocumentTranspo
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
-      const clientId = typeof data.client === 'string' ? data.client : undefined;
-      const [company, client] = await Promise.all([
-        prisma.company.findUnique({ where: { id: ctx.companyId }, include: { partyIdentifiers: true } }),
-        // Scoped by companyId — `clientId` comes straight off the document's own `data.client`, never
-        // checked for existence at write time (descriptors/field-kinds.ts's own comment on the
-        // 'reference' kind), so a bare `findUnique` would happily hand back another tenant's client. A
-        // `null` result (foreign or nonexistent id) already lands on the exact same "no valid client on
-        // file" refusal just below that a genuinely absent client already produced.
-        clientId
-          ? prisma.client.findFirst({
-              where: { id: clientId, companyId: ctx.companyId },
-              include: { partyIdentifiers: true, contacts: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!company) {
-        throw new BadRequestException(`Company "${ctx.companyId}" not found.`);
-      }
-      if (!client) {
-        throw new BadRequestException(
-          `Cannot submit to SdI via PEC: the ${ctx.label.toLowerCase()} has no valid client on file.`,
-        );
-      }
+      const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot submit to SdI via PEC');
 
-      const buildResult = await deps.fatturapaFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(client),
-        ctx.companyId,
-        buildInput.options,
+      const buildResult = await buildValidatedArtifact(
+        deps.fatturapaFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot submit to SdI via PEC: the generated FatturaPA document failed XSD validation.',
       );
-      if (!buildResult.validation.valid) {
-        throw new BadRequestException({
-          message: 'Cannot submit to SdI via PEC: the generated FatturaPA document failed XSD validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
       const xmlBytes = Buffer.from(buildResult.bytes);
       if (xmlBytes.length > PEC_RAW_ATTACHMENT_SAFE_MAX_BYTES) {
@@ -315,7 +281,7 @@ export function buildSdiPecTransport(deps: SdiPecTransportDeps): DocumentTranspo
           category: 'documents',
           details: { companyId: ctx.companyId, filename, recipient },
         });
-        await deps.mailService.sendMail(
+        await deps.mailService.sendViaTenantSmtp(
           {
             to: recipient,
             subject: `Fattura elettronica — ${filename}`,
@@ -334,15 +300,16 @@ export function buildSdiPecTransport(deps: SdiPecTransportDeps): DocumentTranspo
           },
         );
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('SdI-via-PEC submission failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
         // Propagates as a named, loud failure — same "never silent" contract sdi-transport.ts's own
         // send() holds; BullMQ's own retries (async-send.ts) get a chance to run before this ever
         // becomes "send_failed".
-        throw new BadRequestException(`SdI PEC submission failed: ${message}`);
+        failProviderCall(
+          'submission',
+          'SdI-via-PEC',
+          'SdI PEC',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          error,
+        );
       }
 
       logger.info('SdI-via-PEC submission handed to the mail transport', {

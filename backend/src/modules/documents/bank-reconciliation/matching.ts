@@ -36,6 +36,8 @@
  * no invoice yet, are all real, permanently-unmatched rows — see this module's own
  * `BankStatementLineStatus.UNMATCHED` schema comment).
  */
+import { utcDayMs } from '../date-params';
+import { DAY_MS } from '@/lib/time';
 
 export type MatchReason = 'reference' | 'date-window';
 
@@ -48,6 +50,8 @@ export interface MatchCandidateInvoice {
   outstandingMinor: number;
   issueDate: string | null;
   dueDate: string | null;
+  /** The issuing e-invoicing platform rejected this invoice. */
+  conformityRejected: boolean;
 }
 
 export interface MatchSuggestion {
@@ -55,6 +59,7 @@ export interface MatchSuggestion {
   displayNumber: string | null;
   clientLabel: string | null;
   outstandingMinor: number;
+  conformityRejected: boolean;
   reasons: MatchReason[];
 }
 
@@ -72,7 +77,6 @@ const DAYS_BEFORE_ISSUE = 30;
 /** How far AFTER an invoice's own `dueDate` a line may still date — covers a genuinely late payer
  *  without stretching the window so wide it starts qualifying unrelated old invoices. */
 const DAYS_AFTER_DUE = 90;
-const MS_PER_DAY = 86_400_000;
 
 function normalize(value: string): string {
   return value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -85,19 +89,15 @@ function referenceAppears(candidate: MatchCandidateInvoice, line: BankLineForMat
   return [line.label, line.reference ?? ''].some((haystack) => normalize(haystack).includes(needle));
 }
 
-function toUtcDayMs(date: Date): number {
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-}
-
 function withinDateWindow(candidate: MatchCandidateInvoice, line: BankLineForMatching): boolean {
   const issue = candidate.issueDate ? new Date(candidate.issueDate) : null;
   const due = candidate.dueDate ? new Date(candidate.dueDate) : null;
   if (!issue && !due) return false; // an honest "cannot judge" — never a guessed window.
 
-  const lineDayMs = toUtcDayMs(line.date);
-  const earliestMs = issue ? toUtcDayMs(issue) - DAYS_BEFORE_ISSUE * MS_PER_DAY : -Infinity;
+  const lineDayMs = utcDayMs(line.date);
+  const earliestMs = issue ? utcDayMs(issue) - DAYS_BEFORE_ISSUE * DAY_MS : -Infinity;
   const anchorForLatest = due ?? issue!;
-  const latestMs = toUtcDayMs(anchorForLatest) + DAYS_AFTER_DUE * MS_PER_DAY;
+  const latestMs = utcDayMs(anchorForLatest) + DAYS_AFTER_DUE * DAY_MS;
   return lineDayMs >= earliestMs && lineDayMs <= latestMs;
 }
 
@@ -135,6 +135,7 @@ export function suggestMatches(
       displayNumber: candidate.displayNumber,
       clientLabel: candidate.clientLabel,
       outstandingMinor: candidate.outstandingMinor,
+      conformityRejected: candidate.conformityRejected,
       reasons,
     });
   }

@@ -1,4 +1,5 @@
-import { formatOtp, formatShortDate } from "@/lib/format"
+import { formatShortDate } from "@/lib/format"
+import { formatOtp, isOtpComplete, OTP_DISPLAY_LENGTH } from "@/lib/otp"
 import { AlertTriangle, ArrowRightLeft } from "lucide-react"
 import type React from "react"
 import { useState } from "react"
@@ -19,14 +20,14 @@ import { Input } from "@/components/ui/input"
 import { FieldLabel, fieldHelpId } from "@/components/ui/field-help"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ApiError } from "@/hooks/use-api-query"
+import { apiErrorMessage } from "@/hooks/use-api-query"
 import {
   useCancelCompanyTransfer,
   useCurrentCompanyTransfer,
   useInitiateTransfer,
   useRequestTransferOtp,
 } from "@/hooks/queries"
-import { SettingsSection } from "./settings-section"
+import { SettingsSection } from "@/components/settings-section"
 
 /**
  * Mounted inside `danger.settings.tsx` (that file's own `{/* transfer-company section mounts here *\/}`
@@ -35,7 +36,7 @@ import { SettingsSection } from "./settings-section"
  * (the page hosting it is itself gated the same way the rest of the danger zone is).
  *
  * The OTP step reuses the SAME `POST /danger/otp` challenge the reset actions above it on that page
- * use — see `backend/src/modules/company/transfer/danger-otp-check.ts`'s own header — so requesting a
+ * use - see `backend/src/modules/danger/danger-otp-check.ts`'s own header - so requesting a
  * code here and confirming a reset there (or vice versa) would invalidate each other's code; that is
  * the existing, one-challenge-per-company behavior, unchanged by this feature.
  */
@@ -64,9 +65,7 @@ export default function TransferCompanySection() {
         setOtpDialogOpen(true)
       },
       onError: (error) => {
-        toast.error(
-          error instanceof ApiError ? error.message : t("settings.transferCompany.messages.otpSentError"),
-        )
+        toast.error(apiErrorMessage(error, t("settings.transferCompany.messages.otpSentError")))
       },
     })
   }
@@ -85,9 +84,7 @@ export default function TransferCompanySection() {
           setOtp("")
         },
         onError: (error) => {
-          toast.error(
-            error instanceof ApiError ? error.message : t("settings.transferCompany.messages.initiateError"),
-          )
+          toast.error(apiErrorMessage(error, t("settings.transferCompany.messages.initiateError")))
         },
       },
     )
@@ -104,9 +101,7 @@ export default function TransferCompanySection() {
         },
         onError: (error) => {
           setCancelDialogOpen(false)
-          toast.error(
-            error instanceof ApiError ? error.message : t("settings.transferCompany.messages.cancelError"),
-          )
+          toast.error(apiErrorMessage(error, t("settings.transferCompany.messages.cancelError")))
         },
       },
     )
@@ -205,7 +200,7 @@ export default function TransferCompanySection() {
               onChange={handleOtpChange}
               placeholder={t("settings.transferCompany.otpDialog.otpPlaceholder")}
               className="text-center text-lg font-mono tracking-wider"
-              maxLength={9}
+              maxLength={OTP_DISPLAY_LENGTH}
               data-cy="transfer-company-otp-input"
             />
           </div>
@@ -220,7 +215,7 @@ export default function TransferCompanySection() {
             <Button
               variant="destructive"
               onClick={handleConfirm}
-              disabled={otp.length !== 9}
+              disabled={!isOtpComplete(otp)}
               loading={initiate.isPending}
               dataCy="transfer-company-otp-confirm"
             >

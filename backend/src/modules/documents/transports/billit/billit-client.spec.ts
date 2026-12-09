@@ -49,9 +49,60 @@ describe('extractInboxItemId', () => {
 });
 
 describe('BillitClient', () => {
+  // The outbound-URL guard short-circuits before any DNS lookup with this set, so the wire-contract
+  // tests below never touch the network. The guard itself is exercised with it OFF further down.
+  let previousAllowPrivate: string | undefined;
+  beforeEach(() => {
+    previousAllowPrivate = process.env.ALLOW_PRIVATE_OUTBOUND_URLS;
+    process.env.ALLOW_PRIVATE_OUTBOUND_URLS = '1';
+  });
+
   afterEach(() => {
+    if (previousAllowPrivate === undefined) delete process.env.ALLOW_PRIVATE_OUTBOUND_URLS;
+    else process.env.ALLOW_PRIVATE_OUTBOUND_URLS = previousAllowPrivate;
     vi.unstubAllGlobals();
     vi.clearAllMocks();
+  });
+
+  describe('outbound-URL guard on the tenant-supplied baseUrl', () => {
+    it.each([
+      'http://127.0.0.1:8080/v1',
+      'http://169.254.169.254/latest',
+      'http://10.0.0.5/v1',
+      'http://[::1]/v1',
+      'http://localhost/v1',
+    ])('refuses %s before any request is made, with a generic message', async (baseUrl) => {
+      process.env.ALLOW_PRIVATE_OUTBOUND_URLS = '0';
+      const fetchMock = stubFetch(200, '{"InboxItemID":1}');
+      const client = new BillitClient({ ...CREDENTIALS, baseUrl });
+
+      const send = client.sendPeppolXml('<Invoice/>');
+      await expect(send).rejects.toThrow(BillitApiError);
+      await expect(send).rejects.toThrow('Billit baseUrl failed outbound-URL validation.');
+      await expect(client.getParticipantInformation('0208:0563846944')).rejects.toThrow(
+        'Billit baseUrl failed outbound-URL validation.',
+      );
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('never follows a redirect and pins the connection to the address the guard checked', async () => {
+      const fetchMock = stubFetch(200, '{"InboxItemID":1}');
+      await new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>');
+      await new BillitClient(CREDENTIALS).getParticipantInformation('0208:0563846944').catch(() => undefined);
+
+      for (const [, init] of fetchMock.mock.calls) {
+        expect(init.redirect).toBe('manual');
+        expect('dispatcher' in init).toBe(true);
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports a redirect without echoing its body', async () => {
+      stubFetch(302, 'internal-secret-page');
+      const send = new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>');
+      await expect(send).rejects.toThrow(/HTTP 302/);
+      await expect(send).rejects.not.toThrow(/internal-secret-page/);
+    });
   });
 
   describe('sendPeppolXml', () => {
@@ -129,6 +180,44 @@ describe('BillitClient', () => {
       const info = await new BillitClient(CREDENTIALS).getParticipantInformation('0208:0437295999');
       expect(info.registered).toBe(false);
       expect(info.documentTypes).toEqual([]);
+    });
+  });
+
+  describe('e-reporting calls', () => {
+    it('posts an order and reads the bare integer id, with both headers', async () => {
+      const fetchMock = stubFetch(200, '2683999');
+      const answer = await new BillitClient(CREDENTIALS).postOrder({ OrderNumber: 'A-1' });
+
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('https://api.sandbox.billit.be/v1/orders');
+      expect(init.method).toBe('POST');
+      expect(init.headers).toMatchObject({ apikey: 'key-1', partyID: '1234567' });
+      expect(JSON.parse(init.body)).toEqual({ OrderNumber: 'A-1' });
+      expect(answer).toBe(2683999);
+    });
+
+    it('filters orders by number with the quote escaped', async () => {
+      const fetchMock = stubFetch(200, '[]');
+      await new BillitClient(CREDENTIALS).findOrdersByNumber("A'1");
+
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(init.method).toBe('GET');
+      const expected = "https://api.sandbox.billit.be/v1/orders?$filter=OrderNumber eq 'A''1'";
+      expect(decodeURIComponent(url)).toBe(expected);
+    });
+
+    it('posts a payment on the order', async () => {
+      const fetchMock = stubFetch(200, '');
+      await new BillitClient(CREDENTIALS).postOrderPayment('55', { Amount: 0.4, Date: '2026-07-14' });
+
+      const [url, init] = fetchMock.mock.calls[0];
+      expect(url).toBe('https://api.sandbox.billit.be/v1/orders/55/payments');
+      expect(JSON.parse(init.body)).toEqual({ Amount: 0.4, Date: '2026-07-14' });
+    });
+
+    it('turns a refusal into a BillitApiError', async () => {
+      stubFetch(400, '{"errors":[{"Code":"GenericError","Description":"bad"}]}');
+      await expect(new BillitClient(CREDENTIALS).postOrder({})).rejects.toThrow(BillitApiError);
     });
   });
 });

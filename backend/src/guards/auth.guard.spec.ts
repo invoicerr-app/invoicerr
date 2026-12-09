@@ -40,7 +40,7 @@ import { Reflector } from '@nestjs/core';
 
 import { AuthGuard } from './auth.guard';
 import { CompanyRole } from '../../prisma/generated/prisma/client';
-import { generateApiKey, hashApiKey } from '@/utils/api-key';
+import { apiKeyDisplayPrefix, generateApiKey, hashApiKey } from '@/utils/api-key';
 import { REQUIRES_SCOPE_KEY } from '@/utils/scope-check';
 import prisma from '@/prisma/prisma.service';
 
@@ -70,7 +70,7 @@ describe('AuthGuard — API key branch', () => {
     const apiKey = await prisma.apiKey.create({
       data: {
         name: 'Test key',
-        keyPrefix: rawKey.slice(0, 12),
+        keyPrefix: apiKeyDisplayPrefix(rawKey),
         keyHash: hashApiKey(rawKey),
         userId,
         companyId,

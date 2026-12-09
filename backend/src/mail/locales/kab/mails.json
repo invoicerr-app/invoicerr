@@ -1,7 +1,8 @@
 {
   "demo": {
     "greeting": "Azul a {{name}}!",
-    "itemCount": "{{count}} n iferdisen",
+    "itemCount_one": "{{count}} n iferdisen",
+    "itemCount_other": "",
     "englishOnly": ""
   },
   "layout": {

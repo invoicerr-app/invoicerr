@@ -1,6 +1,6 @@
 ---
 title: "Poland e-invoicing in Invoicerr"
-description: "Invoicerr ships Poland country data — policy, identifiers, tax, corrections, B2G routing and channel policy. Which mechanisms are covered, read from the application's own files."
+description: "Invoicerr ships Poland country data: policy, identifiers, tax, corrections, B2G routing, channel policy and declarations. Which mechanisms are covered, read from the application's own files."
 sidebar_label: "Poland (supported)"
 keywords: [Poland e-invoicing, FA(3), KSeF]
 ---
@@ -19,9 +19,9 @@ Table A rather than the ECB, frozen at issue.
 This page is a pointer by design. Everything Invoicerr knows about Poland lives in its own data
 files, and two pages already say it without anyone retyping it:
 
-- [Poland in the country compliance matrix](../country-support/pl.md) — every mechanism, and the
+- [Poland in the country compliance matrix](../country-support/pl.md): every mechanism, and the
   catalogue each answer comes from, regenerated from those files on every docs build.
-- [Compliance — Poland](/compliance/pl) — the same coverage, written for someone deciding whether
+- [Compliance, Poland](/compliance/pl): the same coverage, written for someone deciding whether
   to use Invoicerr in Poland.
 
 To widen that coverage, or to add a country of your own, see [Adding a
@@ -41,6 +41,19 @@ not offered the field.
 A Polish company client saved without its NIP keeps its record. The client form asks for it at the
 next edit, and Validate and Send keep refusing an invoice to it until it is filled in.
 :::
+
+## Buyer identifier in FA(3)
+
+The FA(3) file identifies the buyer (`Podmiot2`) from the prefix of the buyer's VAT number, not from
+its address:
+
+- a Polish number, with or without the `PL` prefix, is sent as `NIP`;
+- a number from another EU member state is sent as `KodUE` (the prefix, so `EL` for Greece and `XI`
+  for Northern Ireland) and `NrVatUE` (the number without it), the codes accepted being the
+  `TKodyKrajowUE` list of the vendored `schemat_FA3.xsd`;
+- any other tax identifier is sent as `NrID`, with `KodKraju` set to the buyer's country when it is
+  known;
+- a buyer with no VAT number is sent as `BrakID`.
 
 ## KSeF and private buyers
 
@@ -78,3 +91,59 @@ The NIP of point 3) is the `LEGAL_ID` identifier; the seat and address of point 
 address. Not modelled: the group of companies (point 5) and the unpaid contributions of a sp. z o.o.
 formed from the model agreement. Text read in the Kancelaria Sejmu consolidated text (t.j. Dz. U. z
 2024 r. poz. 18, with the amendments up to Dz. U. z 2026 r. poz. 644) on 2026-10-25.
+
+## Declarations
+
+Polish law asks a VAT-registered company for two periodic filings. Invoicerr builds the VAT-UE
+statement as a file you export and file yourself, and builds no JPK_VAT file. The `reporting` section
+of `countries/data/pl.json` holds one obligation, `pl-vat-ue:summary`, so no declaration fires on
+issue, send or payment, and the only thing a Polish company exports is that statement.
+
+| Filing | What the VAT act asks | In Invoicerr |
+| --- | --- | --- |
+| JPK_VAT (the JPK_V7M or JPK_V7K file) | The VAT return (art. 99 ust. 1) and the VAT records of art. 109 ust. 3, sent together as one electronic document (art. 99 ust. 11c). Monthly, by the 25th of the following month (art. 109 ust. 3b); a small taxpayer filing quarterly still sends its records for each month (art. 99 ust. 2 and 3, art. 109 ust. 3c). | Not built. |
+| VAT-UE (informacja podsumowująca) | A summary of intra-Community supplies and acquisitions of goods, triangular supplies, services taxed in the buyer's member state under art. 28b, and call-off stock transfers (art. 100 ust. 1). Monthly, electronically, by the 25th of the month after the tax point (art. 100 ust. 3). | Built as an export, see below. Parts D and F are not produced. |
+
+Text read in the consolidated VAT act (Dz.U. 2025 poz. 775) at api.sejm.gov.pl on 2026-11-17.
+
+### VAT-UE(5) export
+
+`pl-vat-ue:summary` is a `summary` obligation, triggered at period end, counted per month and due on
+the 25th of the following month, discharged by the `export` channel `pl-vat-ue-5-xml`. Its legal basis
+quotes art. 100 ust. 1, 3 and 8 of the VAT act. It covers invoices and credit notes to business buyers
+established in another EU member state (`buyerTaxUnion: EU`), and only for a company whose
+`vatUeRegistration` profile attribute is `REGISTERED`, whatever its VAT regime: a seller exempt from
+VAT is bound as well when it supplies art. 28b services to such buyers (art. 97 ust. 3 pkt 2). A company
+that has not answered the attribute gets its documents flagged as undetermined, not skipped.
+
+The format (`reporting/period/pl-vat-ue-5-format.ts`) writes the official VAT-UE(5) schema, version
+1-0E. Goods go to part C (`Grupa1`) and services to part E (`Grupa3`), one entry per buyer, the line's
+article type deciding which. A buyer's country is written as its VAT prefix (Greece is `EL`), and the
+VAT number without that prefix. Amounts are whole zloty taken from the PLN conversion frozen on the
+invoice when it was issued, never converted again. When one invoice mixes goods and services, its
+stored PLN total is shared between the two in proportion to the lines' own amounts, to the grosz, so
+the stored total is kept exactly. Two further profile and company facts are needed: the company's NIP
+(its `LEGAL_ID`) and the `taxOfficeCode` profile attribute, the 400 tax office codes of the schema.
+
+The schema and the files it imports are vendored in `formats/vendored/pl-vat-ue/` with their
+`schemaLocation` rewritten to local file names, and the format's spec validates the output against
+them with `validateXsd`.
+
+Not covered: parts D (acquisitions) and F (call-off stock); triangular transactions, always written as
+not triangular; correction filings, always written as the first filing; natural-person taxpayers,
+always written as a non-natural person; and the exclusion of art. 28b services that are exempt or
+taxed at 0 %, because the reverse-charge mark is not stored on an invoice.
+
+### Recapitulative statement parts
+
+The `codeLists` section of `countries/data/pl.json` carries `vatUePart`, the part of the VAT-UE(5)
+summary return (informacja podsumowująca) an intra-Community operation is reported in. Each entry is
+selected by an `operation` input: `C` for `GOODS_SUPPLY` (wewnątrzwspólnotowe dostawy towarów), `D` for
+`GOODS_ACQUISITION` (wewnątrzwspólnotowe nabycia towarów), `E` for `SERVICE_SUPPLY` (the services of
+art. 100 ust. 1 pkt 4 of the VAT act) and `F` for `CALL_OFF_STOCK_TRANSFER` (goods moved to another
+member state under a call-off stock arrangement). Any other operation throws `UnmappedCodeError`. The
+triangular-trade mark of parts C and D (column d, art. 135 to 138 of the VAT act) is a flag on the row,
+not a part, so it is not in the list. The list is read only through `code-lists/lookup.ts`; no
+export reads it. Source: Dz.U. 2022 poz. 332, the consolidated text of the
+Minister of Finance regulation of 26 June 2020, annex 1 (form) and annex 2 (explanations, points 4 to
+7), read at api.sejm.gov.pl on 2026-11-13.

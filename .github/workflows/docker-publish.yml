@@ -148,9 +148,20 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The candidate must survive an upgrade from the previous stable release, migrations and full e2e
+  # suite included (upgrade-test.yml), before `merge` creates the tag anyone can pull: a red upgrade
+  # test leaves the per-platform digests unreferenced and publishes nothing.
+  upgrade-test:
+    needs: prepare
+    permissions:
+      contents: read
+    uses: ./.github/workflows/upgrade-test.yml
+    with:
+      candidate: ${{ needs.prepare.outputs.image-tag }}
+
   merge:
     runs-on: ubuntu-latest
-    needs: [prepare, build]
+    needs: [prepare, build, upgrade-test]
     # `packages: write` because THIS is the job that creates the published tag: `docker buildx
     # imagetools create` reads back the per-platform digests `build` pushed and writes the manifest
     # list at `:<image-tag>` (plus `:latest` when `prepare` said so), all against ghcr.io under
@@ -225,7 +236,7 @@ jobs:
           exit-code: '0'
 
       - name: Upload Trivy report to the Security tab
-        uses: github/codeql-action/upload-sarif@33d7b85da1a04171e211befe2c739303b9a4c066 # v4 (4.38.2)
+        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4 (4.38.2)
         with:
           sarif_file: trivy-results.sarif
           category: trivy-release

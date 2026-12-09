@@ -9,6 +9,10 @@
  * reprise, not to this one.
  */
 
+import type { Invoice as EuInvoice } from '@e-invoice-eu/core';
+
+import { applyFrenchBusinessProcess, applyFrenchBusinessProcessInObject } from './business-process';
+
 /**
  * Split the one-note-many-contents block the generator emits into one note per mention.
  *
@@ -74,9 +78,24 @@ export function splitCiiIncludedNotes(ciiXml: string): string {
 export function splitCiiIncludedNotesInObject(cii: Record<string, unknown>): void {
   const invoiceRoot = cii?.['rsm:CrossIndustryInvoice'] as Record<string, unknown> | undefined;
   const exchangedDocument = invoiceRoot?.['rsm:ExchangedDocument'] as Record<string, unknown> | undefined;
-  const includedNote = exchangedDocument?.['ram:IncludedNote'] as Record<string, unknown> | undefined;
-  const contents = includedNote?.['ram:Content'];
-  if (!exchangedDocument || !Array.isArray(contents)) return; // nothing to split — safe no-op
+  const includedNote = exchangedDocument?.['ram:IncludedNote'];
+  if (!exchangedDocument || !includedNote) return; // nothing to split: safe no-op
+
+  // Newer generator releases already emit one note per mention; only the `#CODE#` prefix is left.
+  if (Array.isArray(includedNote)) {
+    for (const note of includedNote as Record<string, unknown>[]) {
+      if (note['ram:SubjectCode'] !== undefined) continue;
+      const m = /^#([A-Z0-9]{3})#([\s\S]*)$/.exec(String(note['ram:Content'] ?? ''));
+      if (m) {
+        note['ram:Content'] = m[2];
+        note['ram:SubjectCode'] = m[1];
+      }
+    }
+    return;
+  }
+
+  const contents = (includedNote as Record<string, unknown>)['ram:Content'];
+  if (!Array.isArray(contents)) return;
 
   exchangedDocument['ram:IncludedNote'] = contents.map((raw) => {
     const m = /^#([A-Z0-9]{3})#([\s\S]*)$/.exec(String(raw));
@@ -99,8 +118,11 @@ function escapeXmlText(value: string): string {
  *
  * A no-op when there is no description, so every existing caller keeps its byte-for-byte output.
  */
-export function applyCiiSellerLegalDescription(ciiXml: string, description: string | undefined): string {
+function applyCiiSellerLegalDescription(ciiXml: string, description: string | undefined): string {
   if (!description) return ciiXml;
+  const seller = /<ram:SellerTradeParty>([\s\S]*?)<\/ram:SellerTradeParty>/.exec(ciiXml);
+  // Newer generator releases map BT-33 themselves: never emit a second Description.
+  if (seller?.[1].includes('<ram:Description>')) return ciiXml;
   return ciiXml.replace(
     /(<ram:SellerTradeParty>[\s\S]*?<ram:Name>[^<]*<\/ram:Name>)/,
     `$1<ram:Description>${escapeXmlText(description)}</ram:Description>`,
@@ -113,7 +135,7 @@ export function applyCiiSellerLegalDescription(ciiXml: string, description: stri
  * above (the same gap `splitCiiIncludedNotesInObject` documents for notes). A no-op when there is no
  * description or no seller party.
  */
-export function applyCiiSellerLegalDescriptionInObject(
+function applyCiiSellerLegalDescriptionInObject(
   cii: Record<string, unknown>,
   description: string | undefined,
 ): void {
@@ -124,7 +146,7 @@ export function applyCiiSellerLegalDescriptionInObject(
     | Record<string, unknown>
     | undefined;
   const seller = agreement?.['ram:SellerTradeParty'] as Record<string, unknown> | undefined;
-  if (!seller) return;
+  if (!seller || 'ram:Description' in seller) return;
   // Rebuild in place so `ram:Description` keeps the position the UN/CEFACT TradePartyType sequence
   // gives it (right after `ram:Name`): the renderer serialises object keys in insertion order.
   const rebuilt: Record<string, unknown> = {};
@@ -135,4 +157,52 @@ export function applyCiiSellerLegalDescriptionInObject(
   if (!('ram:Description' in rebuilt)) rebuilt['ram:Description'] = description;
   for (const key of Object.keys(seller)) delete seller[key];
   Object.assign(seller, rebuilt);
+}
+
+/**
+ * The two values the CII post-processing chain reads off the semantic `EuInvoice`: the seller's BT-33
+ * company-law line (the CII mapping of `@e-invoice-eu/core` ignores `cbc:CompanyLegalForm`, see
+ * `applyCiiSellerLegalDescription`) and the BT-23 code `build-semantic-invoice.ts` sets only when a
+ * country's content requirement resolved one (see `business-process.ts`'s own header) - `undefined`
+ * for every other seller.
+ */
+export interface CiiPostProcessContext {
+  sellerLegalInformation: string | undefined;
+  businessProcessCode: string | undefined;
+}
+
+export function ciiPostProcessContext(euInvoice: EuInvoice): CiiPostProcessContext {
+  return {
+    sellerLegalInformation:
+      euInvoice['ubl:Invoice']['cac:AccountingSupplierParty']['cac:Party']['cac:PartyLegalEntity'][
+        'cbc:CompanyLegalForm'
+      ],
+    businessProcessCode: euInvoice['ubl:Invoice']['cbc:ProfileID'],
+  };
+}
+
+/**
+ * The full post-processing of a CII string rendered by `@e-invoice-eu/core`, shared by
+ * `cii-provider.ts` and the plain-CII gate of `facturx-provider.ts`: note split (and BT-21), then
+ * BT-33, then BT-23. The BT-23 step is belt-and-suspenders: the object-level `cbc:ProfileID` already
+ * reaches the rendered string (verified against the vendored dependency's own mapping, see
+ * `business-process.ts`'s header), but re-asserting it costs nothing and survives even if that
+ * propagation ever stopped holding for a library-internal reason this codebase does not control.
+ */
+export function postProcessCii(ciiXml: string, context: CiiPostProcessContext): string {
+  let xml = splitCiiIncludedNotes(ciiXml);
+  xml = applyCiiSellerLegalDescription(xml, context.sellerLegalInformation);
+  if (context.businessProcessCode) xml = applyFrenchBusinessProcess(xml, context.businessProcessCode);
+  return xml;
+}
+
+/**
+ * The same chain on the library's intermediate CII object, for the `postProcessor` of the Factur-X
+ * embed call, whose internal CII regeneration never sees the string `postProcessCii` fixes (see
+ * `facturx-provider.ts`'s own header).
+ */
+export function postProcessCiiInObject(cii: Record<string, unknown>, context: CiiPostProcessContext): void {
+  splitCiiIncludedNotesInObject(cii);
+  applyCiiSellerLegalDescriptionInObject(cii, context.sellerLegalInformation);
+  if (context.businessProcessCode) applyFrenchBusinessProcessInObject(cii, context.businessProcessCode);
 }

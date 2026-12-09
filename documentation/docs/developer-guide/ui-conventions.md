@@ -103,10 +103,14 @@ Statuses are open data: an id the table does not know reads as neutral, never hi
   form, behind an Edit / Preview switch on a phone) and the action bar held at the bottom. A section
   may set `foldOnPhone`. On a phone a filled line of a line-items field folds into a one-line summary.
   Short controls sit two to a row.
+- **Dialog footers** (`DialogFooter`, `AlertDialogFooter`): below 640 px (`sm`) the buttons stack
+  full width, the main action on top and cancel under it, easy to reach with a thumb. From 640 px
+  up they sit side by side, right-aligned, cancel first and the action last, each at its own width.
 - **Reading a document**: an issued document is shown as a flat sheet (`DocumentPaper`), generic
   from the descriptor, with the double rule under its total, every field still listed below it.
 - **Empty states** draw a sheet and a pencil from tokens, with the place's own icon in a disc; a
-  failed load shows a warning disc and a retry. A page that fails to render shows its title, an
+  failed load shows a warning disc and a retry, never the empty state or an endless skeleton (a
+  settings list uses `SettingsListError`). A page that fails to render shows its title, an
   explanation and a reload button, with the technical message folded behind **Details**.
 - **Phone**: a bottom tab bar holds the dashboard, documents and clients, "More" opens the full
   sidebar (an ellipsis, never a menu icon); there is no menu button in the header. A list's toolbar
@@ -390,6 +394,6 @@ not control may be excluded with `context: { exclude: [...] }` at the one call s
 a one-line comment naming the element.
 
 :::warning[Enforced in CI]
-The axe checks run with the Cypress suite on every pull request. On the pull request from `dev` to
-`main`, `lighthouse.yml` also fails when an audited page scores below 100 in Lighthouse accessibility.
+The axe checks run with the Cypress suite on every pull request. On pull requests that touch the app,
+`lighthouse.yml` also fails when an audited page scores below 100 in Lighthouse accessibility.
 :::

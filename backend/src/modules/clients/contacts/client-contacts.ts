@@ -12,6 +12,11 @@ import { Prisma } from '../../../../prisma/generated/prisma/client';
 import { ClientContactDto } from '../dto/clients.dto';
 import { isBlankContact, normalizeClientContacts } from './normalize-contacts';
 
+/** Primary first, then position: the order every client read expects. */
+export const CONTACTS_INCLUDE = {
+  orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }],
+} satisfies Prisma.Client$contactsArgs;
+
 const LEGACY_CONTACT_KEYS = ['contactFirstname', 'contactLastname', 'contactEmail', 'contactPhone'] as const;
 
 function hasLegacyContactField(rawPayload: Record<string, unknown>): boolean {

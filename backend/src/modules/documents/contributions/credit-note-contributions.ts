@@ -1,21 +1,13 @@
 import { NotFoundException } from '@nestjs/common';
 
 import { countDocuments, findOwnedDocument, listRecentDocuments } from '../persistence';
-import { serverMessage } from '../messages/server-message';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
-import { TableWidget, Widget } from './widgets';
+import { TableWidget, Widget, STATISTICS_TABLE_ROW_LIMIT, cappedTableWarning } from './widgets';
 
 /**
  * The FOURTH real contribution — STATISTICS only, by design. See `registerCreditNoteContributions`
  * below for exactly what that means for the descriptor.
  */
-
-/** How many rows the STATISTICS table below lists — a display cap on a screen listing individual
- *  credit notes, named in the widget's own `warnings` when the company has more. This file emits no
- *  aggregate at all (no total, no count), so the cap ends here: nothing is computed from the page.
- *  Credit-note ALLOCATION — the arithmetic that actually reduces what an invoice owes — reads every
- *  note instead (`settlement/credits.ts#listCreditNotes`). */
-const STATISTICS_TABLE_ROW_LIMIT = 500;
 
 /**
  * The invoice a credit note corrects, as a human-facing string — its own `displayNumber` when the
@@ -68,15 +60,11 @@ export const buildCreditNoteStatisticsWidgets: ContributionHandler = async ({ co
     label: 'All credit notes',
     // See invoice-contributions.ts's identical caveat: a list that silently stops at its cap reads
     // exactly like a complete one, so the widget says which it is.
-    warnings:
-      creditNoteCount > rows.length
-        ? [
-            serverMessage('documents.messages.widgets.creditNotesCapped', {
-              shown: rows.length,
-              total: creditNoteCount,
-            }),
-          ]
-        : undefined,
+    warnings: cappedTableWarning(
+      'documents.messages.widgets.creditNotesCapped',
+      rows.length,
+      creditNoteCount,
+    ),
     columns: [
       { key: 'issueDate', label: 'Issue date' },
       { key: 'invoice', label: 'Invoice' },
@@ -109,5 +97,4 @@ export function registerCreditNoteContributions(registry: ContributionRegistry):
 
 // Re-exported for tests that want to prove the arithmetic directly — same convention
 // invoice-contributions.ts's own bottom export follows.
-export type { Widget };
 export { resolveInvoiceLabel };

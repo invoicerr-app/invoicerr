@@ -153,7 +153,7 @@ import { URL } from 'node:url';
 
 import { create } from 'xmlbuilder2';
 
-import { firstByLocalName, parseXml, textOf } from '../../transports/sdi/xml-helpers';
+import { firstByLocalName, parseXmlStrict, textOf } from '../../xml/strict-parse';
 
 export const PT_AT_TEST_BASE_URL = 'https://servicos.portaldasfinancas.gov.pt:723/fatcorews/ws/';
 export const PT_AT_PROD_BASE_URL = 'https://servicos.portaldasfinancas.gov.pt:423/fatcorews/ws/';
@@ -162,7 +162,7 @@ const SOAP_ENVELOPE_NS = 'http://schemas.xmlsoap.org/soap/envelope/';
 const WSSE_NS = 'http://schemas.xmlsoap.org/ws/2002/12/secext';
 /** The request/response body namespace, read verbatim off the worked SOAP example's own
  *  `xmlns:doc="..."` declaration (Aspetos Específicos §2.1.1.3). */
-export const PT_AT_DOC_NS = 'http://factemi.at.min_financas.pt/documents';
+const PT_AT_DOC_NS = 'http://factemi.at.min_financas.pt/documents'; // NOSONAR - XML namespace identifier fixed by the published schema, never fetched
 
 export interface PtAtCredentials {
   /** WS-Security H.1 — `"<NIF do emitente>/<UserId>"`, e.g. "555555555/1234". Sent IN THE CLEAR (see
@@ -273,14 +273,14 @@ export function resolvePtAtBaseUrl(environment: 'TEST' | 'PROD', override?: stri
 
 // ---------------------------------------------------------------------------
 // WS-Security header construction — see this file's own header for the full, field-by-field
-// VERIFIED/⚠ UNVERIFIED breakdown. Every function below is pure and independently exported so
-// `pt-at-client.spec.ts` can assert on each step in isolation.
+// VERIFIED/⚠ UNVERIFIED breakdown. Every step below but the random key is pure and independently
+// exported so `pt-at-client.spec.ts` can assert on each step in isolation.
 // ---------------------------------------------------------------------------
 
-/** H.3's own `Ks` — a fresh, random 128-bit AES key. Exported (rather than only used internally) so a
- *  test can pin it and assert the REST of the header deterministically — see this file's own header,
- *  "a green mocked spec proves structure, not that AT accepts it". */
-export function generatePtAtSymmetricKey(): Buffer {
+/** H.3's own `Ks` - a fresh, random 128-bit AES key. Only ever a parameter DEFAULT (`symmetricKey`
+ *  below), so a test can pin it and assert the REST of the header deterministically - see this file's
+ *  own header, "a green mocked spec proves structure, not that AT accepts it". */
+function generatePtAtSymmetricKey(): Buffer {
   return randomBytes(16);
 }
 
@@ -298,7 +298,7 @@ export function encryptPtAtNonce(symmetricKey: Buffer, authPublicKeyPem: string)
  *  AES-128-ECB with Node's default (PKCS#7 == PKCS5 for a 16-byte block) padding — VERIFIED, see this
  *  file's own header. */
 export function encryptPtAtAesField(symmetricKey: Buffer, plaintextUtf8: string): string {
-  const cipher = createCipheriv('aes-128-ecb', symmetricKey, null);
+  const cipher = createCipheriv('aes-128-ecb', symmetricKey, null); // NOSONAR - AES-128-ECB is imposed by the AT web service spec
   const encrypted = Buffer.concat([cipher.update(plaintextUtf8, 'utf8'), cipher.final()]);
   return encrypted.toString('base64');
 }
@@ -370,6 +370,10 @@ export function buildPtAtEnvelope(
 // Response parsing — pure, exported for direct unit testing.
 // ---------------------------------------------------------------------------
 
+/** Ceiling on an AT response this module parses: the same 5 MB this parser applied when it went
+ *  through the SdI helpers. A RegisterInvoiceResponse is a few hundred bytes. */
+const PT_AT_RESPONSE_MAX_BYTES = 5 * 1024 * 1024;
+
 export interface PtAtRegisterInvoiceResult {
   codigoResposta: number;
   mensagem?: string;
@@ -380,9 +384,9 @@ export interface PtAtRegisterInvoiceResult {
  *  (namespace-agnostic — see this file's own header on why the response's exact tag
  *  namespace/casing is EXTRAPOLATED, not confirmed by a worked example). */
 export function parsePtAtRegisterInvoiceResponse(xml: string): PtAtRegisterInvoiceResult {
-  const { doc, errors } = parseXml(xml);
-  if (errors.length > 0) {
-    throw new Error(`AT response could not be parsed as XML: ${errors.join('; ')}`);
+  const { doc, errors } = parseXmlStrict(xml, { mime: 'text/xml', maxBytes: PT_AT_RESPONSE_MAX_BYTES });
+  if (!doc) {
+    throw new Error(`AT response could not be parsed as XML: ${errors.join('; ') || 'no root element'}`);
   }
   const codigoText = textOf(firstByLocalName(doc, 'CodigoResposta'));
   if (codigoText === undefined) {

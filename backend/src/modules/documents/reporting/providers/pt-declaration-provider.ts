@@ -45,13 +45,15 @@ import {
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
 
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import {
-  ChannelNotConnectedError,
   DeclarationProvider,
   DeclarationResult,
   DeclaredInvoice,
   DeclaredInvoiceLine,
 } from '../declaration-provider';
+import { lookupIn, UnmappedCodeError } from '../../code-lists/lookup';
+import { defaultComposedCountryCatalog } from '../../countries/registry';
 import { isAtcudTypeId, SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID } from '../../numbering/atcud';
 import {
   buildPtAtClient,
@@ -67,7 +69,7 @@ export const PT_AT_PROVIDER_ID = 'pt-at';
  *  `CodigoResposta` (see `pt-at-client.ts`'s own header), so a name has to be minted here rather than
  *  passed through from the authority. */
 export const PT_AT_STATUS_ACCEPTED = 'ACCEPTED';
-export const PT_AT_STATUS_REJECTED = 'REJECTED';
+const PT_AT_STATUS_REJECTED = 'REJECTED';
 
 export function extractPtAtCredentials(resolved: ResolvedChannelConfig): PtAtCredentials | null {
   const {
@@ -110,7 +112,7 @@ export function stripPtNifPrefix(vatNumber: string | undefined): string | undefi
 /** Field 1.6.6 (CustomerTaxID)'s own documented placeholder: "Quando não tenha sido recolhido no
  *  sistema de faturação do emissor, deve ser preenchido com 999999990" — a genuine, cited AT
  *  convention for "no buyer NIF on file", never an invented fallback. */
-export const PT_AT_UNKNOWN_CONSUMER_NIF = '999999990';
+const PT_AT_UNKNOWN_CONSUMER_NIF = '999999990';
 
 /** Field 1.6.4 (InvoiceType): "FT" for the invoice, "NC" for the credit note. The codes come from
  *  `numbering/atcud.ts#SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID`, the one table (sourced there to Portaria
@@ -121,44 +123,87 @@ export function ptAtInvoiceTypeFor(typeId: string): string {
   return isAtcudTypeId(typeId) ? SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID[typeId] : 'FT';
 }
 
+/** The `codeLists` tables (`countries/data/pt.json`) fields 1.6.14.7.3 and 1.6.14.8 are read from. */
+const PT_AT_TAX_CODE_LIST = 'ptAtTaxCode';
+const PT_AT_TAX_EXEMPTION_CODE_LIST = 'ptAtTaxExemptionCode';
+
+function codeListsOf(countryCode: string) {
+  const codeLists = defaultComposedCountryCatalog.get(countryCode)?.codeLists;
+  if (!codeLists) {
+    throw new UnmappedCodeError(
+      `No code lists are declared for ${countryCode}, so the e-Fatura tax codes cannot be looked up.`,
+    );
+  }
+  return codeLists;
+}
+
 /**
- * Field 1.6.14.7.3 (TaxCode) for one VAT-rate group — see `buildPtAtLineSummaries` below for why lines
- * are grouped by rate rather than declared one-for-one. This bridge does NOT have Portugal's own
- * reduced ("RED")/intermediate ("INT") rate-banding data threaded through `DeclaredInvoiceLine` (only
- * the bare percentage), so every genuinely resolved NON-ZERO rate falls back to "NOR" (taxa normal),
- * named here as a fallback rather than silently misclassified as reduced or intermediate. A `null`
- * rate (compute-totals.ts could not resolve one for this line — see `DeclaredInvoiceLine`'s own
- * header) is DIFFERENT from a genuinely resolved 0%: it uses "OUT" ("Outros, aplicável para regimes
- * especiais de IVA"), never "ISE" (isenta) — this bridge has no basis to claim the line was actually
- * EXEMPT, only that no rate could be determined for it.
+ * The category the seller country's own `vatRates` catalogue gives the rate one VAT-rate group is
+ * declared at (STANDARD, REDUCED, SUPER_REDUCED, ZERO, EXEMPT), or `undefined` when the rate is
+ * unresolved or the catalogue does not list it. The TaxCode is chosen from that category, never from
+ * the number: the catalogue is where a rate is named "normal", "intermédia" or "reduzida", and a rate
+ * it does not list (a regional rate, say) must not borrow the code of whichever rate it resembles.
  */
-export function ptAtTaxCodeFor(vatRatePercent: number | null): string {
-  if (vatRatePercent === null) return 'OUT';
-  if (vatRatePercent === 0) return 'ISE';
-  return 'NOR';
+export function ptAtRateCategoryOf(vatRatePercent: number | null, countryCode: string): string | undefined {
+  if (vatRatePercent === null) return undefined;
+  const rates = defaultComposedCountryCatalog.get(countryCode)?.vatRates?.rates ?? [];
+  return rates.find((fact) => fact.rate === vatRatePercent)?.category;
+}
+
+/**
+ * Field 1.6.14.7.3 (TaxCode) for one VAT-rate group (see `buildPtAtLineSummaries` below for why lines
+ * are grouped by rate). The codes are country data, read through the one code-list lookup
+ * (`code-lists/lookup.ts`), keyed on the rate's catalogue category: first matching entry wins, and an
+ * unresolved rate, a rate the catalogue does not list, or a country declaring no such table throws
+ * `UnmappedCodeError` (journaled `report:failed`), never a default code.
+ */
+export function ptAtTaxCodeFor(vatRatePercent: number | null, countryCode: string): string {
+  return lookupIn(codeListsOf(countryCode), PT_AT_TAX_CODE_LIST, {
+    rateCategory: ptAtRateCategoryOf(vatRatePercent, countryCode),
+  }).code;
+}
+
+/**
+ * Field 1.6.14.8 (TaxExemptionCode) for a line declared at 0%, which the manual makes mandatory
+ * there. Looked up on the category and reason the tax engine resolved for the line
+ * (`DeclaredInvoiceLine.vatCategory`/`exemptionReason`, read back from the issued record by
+ * `formats/shared-build.ts#extractLines`). An ordinary domestic line carries no engine category: the
+ * seller's own catalogue category for that rate stands in, since the catalogue option the user picked
+ * is what says which exemption applies. Nothing matching throws `UnmappedCodeError`, never a guessed
+ * code. Returns `undefined` for a taxed line, which carries no exemption code.
+ */
+export function ptAtTaxExemptionCodeFor(line: DeclaredInvoiceLine, countryCode: string): string | undefined {
+  if (line.vatRatePercent !== 0) return undefined;
+  return lookupIn(codeListsOf(countryCode), PT_AT_TAX_EXEMPTION_CODE_LIST, {
+    category: line.vatCategory ?? ptAtRateCategoryOf(0, countryCode),
+    reason: line.exemptionReason,
+  }).code;
 }
 
 interface PtAtLineSummaryGroup {
   vatRatePercent: number | null;
+  taxExemptionCode: string | undefined;
   netAmount: number;
 }
 
 /**
  * Field 1.6.14 (LineSummary) is explicit that it is a SUMMARY, not a per-line echo: "Deve existir uma,
- * e uma só linha, por cada taxa (TaxType, TaxCountryRegion, TaxCode)..." — this groups
- * `DeclaredInvoice.lines` by `vatRatePercent` and sums each group's own `netAmount`, rather than
- * emitting one `LineSummary` per invoice line the way a naive line-for-line mapping would (which AT's
- * own manual explicitly says is the wrong shape).
+ * e uma só linha, por cada taxa (TaxType, TaxCountryRegion, TaxCode), por cada motivo de isenção ou
+ * não liquidação (TaxExemptionCode)..." - this groups `DeclaredInvoice.lines` by `vatRatePercent` and
+ * exemption code and sums each group's own `netAmount`, rather than emitting one `LineSummary` per
+ * invoice line the way a naive line-for-line mapping would (which AT's own manual explicitly says is
+ * the wrong shape).
  */
-function groupPtAtLinesByVatRate(lines: DeclaredInvoiceLine[]): PtAtLineSummaryGroup[] {
+function groupPtAtLines(lines: DeclaredInvoiceLine[], countryCode: string): PtAtLineSummaryGroup[] {
   const groups = new Map<string, PtAtLineSummaryGroup>();
   for (const line of lines) {
-    const key = line.vatRatePercent === null ? 'null' : String(line.vatRatePercent);
+    const taxExemptionCode = ptAtTaxExemptionCodeFor(line, countryCode);
+    const key = `${line.vatRatePercent === null ? 'null' : line.vatRatePercent}|${taxExemptionCode ?? ''}`;
     const existing = groups.get(key);
     if (existing) {
       existing.netAmount += line.netAmount;
     } else {
-      groups.set(key, { vatRatePercent: line.vatRatePercent, netAmount: line.netAmount });
+      groups.set(key, { vatRatePercent: line.vatRatePercent, taxExemptionCode, netAmount: line.netAmount });
     }
   }
   return Array.from(groups.values());
@@ -215,8 +260,8 @@ function ptAtCorrectedInvoiceReferenceFor(invoice: DeclaredInvoice): string {
 }
 
 /**
- * Builds the `doc:LineSummary` array: one entry per distinct VAT rate present on the document (see
- * `groupPtAtLinesByVatRate` above). `TaxPointDate` (field 1.6.14.2, "data de envio da mercadoria ou
+ * Builds the `doc:LineSummary` array: one entry per distinct VAT rate and exemption code present on
+ * the document (see `groupPtAtLines` above). `TaxPointDate` (field 1.6.14.2, "data de envio da mercadoria ou
  * da prestação do serviço") falls back to the document's own `issueDate`: `DeclaredInvoice` carries
  * no separate dispatch/delivery date, so no finer timestamp is available to fill this field with.
  *
@@ -226,28 +271,31 @@ function ptAtCorrectedInvoiceReferenceFor(invoice: DeclaredInvoice): string {
  * to debit ("D"), and carries `Reference` (field 1.6.14.3, « Referência à fatura [...] através de
  * identificação única da mesma [...] Deve ser utilizada a estrutura de numeração do campo de origem »),
  * the corrected invoice's own number. The keys are emitted in the manual's field order (1.6.14.2,
- * 1.6.14.3, 1.6.14.4, then the amount and the tax), since the XML is written in insertion order.
+ * 1.6.14.3, 1.6.14.4, then the amount, the tax and the exemption code), since the XML is written in
+ * insertion order.
  */
 export function buildPtAtLineSummaries(invoice: DeclaredInvoice): Record<string, unknown>[] {
   const isCreditNote = invoice.typeId === 'credit-note';
   const reference = isCreditNote ? ptAtCorrectedInvoiceReferenceFor(invoice) : undefined;
-  return groupPtAtLinesByVatRate(invoice.lines).map((group) => ({
+  const taxCountryRegion = invoice.seller.countryCode ?? 'PT';
+  return groupPtAtLines(invoice.lines, taxCountryRegion).map((group) => ({
     'doc:TaxPointDate': invoice.issueDate,
     ...(reference ? { 'doc:Reference': reference } : {}),
     'doc:DebitCreditIndicator': isCreditNote ? 'D' : 'C',
     'doc:Amount': group.netAmount.toFixed(2),
     'doc:Tax': {
       'doc:TaxType': 'IVA',
-      'doc:TaxCountryRegion': invoice.seller.countryCode ?? 'PT',
-      'doc:TaxCode': ptAtTaxCodeFor(group.vatRatePercent),
+      'doc:TaxCountryRegion': taxCountryRegion,
+      'doc:TaxCode': ptAtTaxCodeFor(group.vatRatePercent, taxCountryRegion),
       'doc:TaxPercentage': (group.vatRatePercent ?? 0).toFixed(2),
     },
+    ...(group.taxExemptionCode ? { 'doc:TaxExemptionCode': group.taxExemptionCode } : {}),
   }));
 }
 
 /** The manual's own worked example value (Aspetos Específicos §2.1.1.3) — a fixed webservice-schema
  *  version, not this product's own. */
-export const PT_AT_EFATURA_MD_VERSION = '0.0.1';
+const PT_AT_EFATURA_MD_VERSION = '0.0.1';
 
 /**
  * The SAF-T (PT) structure version this field (`AuditFileVersion`, 1.2) declares the SENDING SOFTWARE
@@ -258,7 +306,7 @@ export const PT_AT_EFATURA_MD_VERSION = '0.0.1';
  * is populated purely to satisfy AT's mandatory schema field, mirroring the manual's own worked
  * example precisely; it is NOT a claim that this product supports SAF-T (PT) export.
  */
-export const PT_AT_AUDIT_FILE_VERSION = '1.04_01';
+const PT_AT_AUDIT_FILE_VERSION = '1.04_01';
 
 /**
  * Maps `DeclaredInvoice` onto `RegisterInvoiceRequest`'s own fields (Aspetos Específicos §2.1.1.1) —
@@ -340,7 +388,7 @@ export function buildPtAtInvoiceRequestFields(invoice: DeclaredInvoice): Record<
  * given how easy a synthesized id is to mistake for a real one once it is sitting in a UI next to
  * NAV's very real `transactionId`/myDATA's very real `invoiceMark`.
  */
-export function synthesizePtAtAuthorityId(invoice: DeclaredInvoice, dataOperacao: string): string {
+function synthesizePtAtAuthorityId(invoice: DeclaredInvoice, dataOperacao: string): string {
   const safeNumber = invoice.number.replace(/[^a-zA-Z0-9_-]/g, '_');
   return `pt-at-synth:${safeNumber}:${dataOperacao}`;
 }
@@ -378,6 +426,15 @@ export function buildPtAtDeclarationProvider(deps: PtAtDeclarationProviderDeps):
       const result: PtAtRegisterInvoiceResult = await client.registerInvoice(requestFields);
 
       const authorityId = synthesizePtAtAuthorityId(invoice, result.dataOperacao ?? new Date().toISOString());
+      const outcome = {
+        rawPayload: {
+          codigoResposta: result.codigoResposta,
+          mensagem: result.mensagem,
+          dataOperacao: result.dataOperacao,
+        },
+        authorityId,
+        referenceKind: 'synthesized' as const,
+      };
 
       if (result.codigoResposta < 0) {
         // A NEGATIVE CodigoResposta is a genuine, PERMANENT verdict about THIS invoice's own data
@@ -389,25 +446,11 @@ export function buildPtAtDeclarationProvider(deps: PtAtDeclarationProviderDeps):
           statusCode: PT_AT_STATUS_REJECTED,
           reason: result.mensagem ?? describePtAtCodigoResposta(result.codigoResposta),
           observedAt: new Date(),
-          rawPayload: {
-            codigoResposta: result.codigoResposta,
-            mensagem: result.mensagem,
-            dataOperacao: result.dataOperacao,
-          },
-          authorityId,
+          ...outcome,
         };
       }
 
-      return {
-        statusCode: PT_AT_STATUS_ACCEPTED,
-        observedAt: new Date(),
-        rawPayload: {
-          codigoResposta: result.codigoResposta,
-          mensagem: result.mensagem,
-          dataOperacao: result.dataOperacao,
-        },
-        authorityId,
-      };
+      return { statusCode: PT_AT_STATUS_ACCEPTED, observedAt: new Date(), ...outcome };
     },
   };
 }

@@ -197,6 +197,11 @@ nothing stood between writing it into a file and pushing it.
   To report a rule rather than write it, use the
   [country rule form](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml).
 
+- **Migrations stay compatible with the previous release.** The api migrates at boot while older
+  pods are still serving, so a drop, rename, type change or new `NOT NULL` ships one release after
+  the code stops depending on it (expand, then contract). CI flags those statements; see
+  [`documentation/docs/developer-guide/database-migrations.md`](./documentation/docs/developer-guide/database-migrations.md).
+
 ## Pull requests
 
 1. Branch from `dev` — that's this repository's default branch — unless a maintainer tells you

@@ -68,18 +68,34 @@ stay in force until 2026-12-31, so the citations above remain the ones in force 
 E-reporting is the seller's own declaration of data to the tax administration, separate from
 e-invoicing: it is transmitted through the accredited platform the company chose (CGI art. 290, I
 and III, « transmises [...] par la plateforme agréée choisie par la personne assujettie »).
-`countries/data/fr.json` carries two `reporting` facts with `providerId: "fr-pa"`, the legal channel,
+`countries/data/fr.json` carries three `reporting` obligations whose provider channel is `"fr-pa"`, the legal channel,
 never an operator name:
 
 - **Operation data** (CGI art. 290): domestic B2C sales (`scope.transactions: "b2c"`,
   `buyerType: ["INDIVIDUAL"]`, `buyerEstablishment: "domestic"`). The international B2B flows the
-  article also lists (10.1 and 10.2) are a follow-up slice and stay out of this fact, so they are
-  never pushed through the B2C transaction route. Operations exempt under CGI art. 261 to 261 E,
-  including a seller under the franchise en base, are outside the fact.
+  article also lists (10.1 and 10.2) are a follow-up slice and stay out of this obligation, so they are
+  never pushed through the B2C transaction route. Operations exempt under CGI art. 261 to 261 E
+  are outside the obligation (`scope.excludesExemptOperations: true`, on both obligations): an invoice whose
+  every line is at 0% VAT, from a seller outside the franchise en base, is not declared, and neither
+  is its payment. An invoice mixing 0% and taxed lines is journaled `report:blocked`, because a 0%
+  line may be an exempt operation or an out-of-scope disbursement and the data cannot tell them
+  apart. The rates are read when the declaration job prices the invoice, never at enqueue time. A
+  seller under the franchise en base (art. 293 B) is not one of those
+  exemptions and declares its B2C sales, at its own frequency (CGI ann. II art. 242 nonies O).
 - **Payment data** (CGI art. 290 A): `transactions: "payments"`, `vatOnCollection: true`. Only a
   domestic B2C service invoice whose VAT is due on collection is declared. The option for VAT on
-  debits, or a goods-only invoice, is out of scope. The amount actually received is split by VAT rate
+  debits, a goods-only invoice, or a seller under the franchise en base (pending legal counsel on
+  art. 290 A, decided on issue #761) is out of scope. The amount actually received is split by VAT rate
   from the invoice's own lines, never recomputed from the invoice total.
+- **Payment status of a domestic B2B e-invoice** (CGI art. 290 A): same scope, but
+  `buyerType: ["COMPANY"]`. The payment data of an invoice the accredited platform already carried
+  travels as the lifecycle status « encaissée » attached to that invoice, so the channel declares
+  `lifecycleStatus: "fr:212"`. `obligation-v2.ts` accepts that field only on a provider channel of a
+  payment obligation. The SuperPDP adapter posts the status to `/v1.beta/invoice_events` against the
+  platform's own invoice id (`transportRef`), with one `MEN` reported amount (amount received, VAT
+  included) per VAT rate. An invoice that did not go through the platform has no id to attach the
+  status to: the job is journaled `report:blocked` with that reason, never sent through the B2C
+  payment route. The id journaled is the platform's event id.
 
 The start date is data too. `applicability` holds one window per company profile answer: a LARGE or
 MID company and any member of an assujetti unique start on 2026-09-01; an SME or micro-enterprise
@@ -93,15 +109,17 @@ The frequency is the platform's own: three transmissions per month for the réel
 regime, one per month for the réel normal trimestriel and réel simplifié regimes, and one per two
 calendar months under the franchise en base (CGI ann. II art. 242 nonies O and P, created by décret
 n° 2026-677 du 27 juillet 2026). The company settings therefore ask the VAT regime and the option for
-VAT on debits, and `reporting/providers/superpdp-ereporting-adapter.ts` syncs both to the platform
-before every declaration.
+VAT on debits. A change to either answer is pushed to the platform when the settings are saved, and
+`reporting/providers/superpdp-ereporting-adapter.ts` syncs both again before every declaration.
 
 Happy path: a French company issues an invoice to a private client, the invoice is sent, and the
 `fr-pa` provider resolves its connected accredited platform from `operators/`
 (`capabilities.eReporting`) and calls that adapter. SuperPDP is the first adapter. The record id the
 platform returns is journaled on the Declarations screen and labelled as the platform's own record,
 not a tax-administration reference: the platform aggregates and transmits later. Recording a payment
-on a service invoice taxed on collection enqueues its own payment declaration.
+on a service invoice taxed on collection enqueues its own payment declaration. Each payment
+declaration is journaled under its payment id (`DocumentAuthorityEvent.subjectKey`), so the invoice
+declaration and every partial payment keep their own row even though all of them report `SUBMITTED`.
 
 "Never silent": no connected channel, no adapter for the connected operator, no usable credential,
 or an operation the classifier cannot establish all end in `report:blocked` with a readable reason.
@@ -211,3 +229,22 @@ R. 123-237, 1° is the `LEGAL_ID` identifier, already printed with the identifie
 office of 3° is the company address. Not modelled: liquidation (4°), foreign companies (5°),
 locataire-gérant (6°), contrat d'appui (7°), EIRL (8°), and the SA "à directoire et conseil de
 surveillance" wording. All texts were read at codes.droit.org, edition of 2026-10-01.
+
+## Payment records (CGI art. 286, I, 3° bis)
+
+A VAT-registered business recording payments from consumers in software must use software meeting
+conditions of inalterability, security, retention and archiving, proven by a certificate or by an
+individual attestation from the publisher. The `cashRecording` section of
+`countries/data/fr.json` carries:
+
+- the obligation and its scope, quoted from CGI art. 286, I, 3° bis and BOI-TVA-DECLA-30-10-30;
+- three exclusions: businesses selling only to professionals, businesses under the VAT franchise
+  or the agricultural flat-rate scheme or making only exempt supplies (CGI art. 286, II), and
+  foreign businesses not established in France;
+- the attestation model of BOI-LETTRE-000242, applicable since 2026-02-21, rendered per company;
+- the French notice put in every payment archive.
+
+The ledger itself is not French: payments are append-only, chained and closed for every company
+(see [Payment ledger](../payment-ledger.md)). Closures are an addition here: the BOFiP does not
+require them from invoicing software that can give the total of a period. NF525 certification is
+not covered.

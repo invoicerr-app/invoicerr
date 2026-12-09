@@ -17,7 +17,7 @@
         "emit": true,
         "receive": false,
         "lifecycleStatuses": false,
-        "eReporting": false
+        "eReporting": true
       },
       "sandbox": {
         "available": true,
@@ -28,7 +28,7 @@
         "sourceText": "backend/src/modules/documents/transports/billit-transport.ts header: \"Billit (billit.be), a Belgian Peppol access point that is also registered by the DGFiP as a French 'plateforme agreee'\".",
         "sourceCheckedAt": "2026-09-28"
       },
-      "notes": "Deposits Peppol BIS Billing 3.0 UBL, never the French PA-native flow (billit-transport.ts's own header: 'NO FRENCH plateforme agreee FLOW. Billit's PA routing is a different set of endpoints... this transport speaks Peppol only'). The credential shape has its own 'baseUrl' field (sandbox vs production host differ), but that is a routine environment split for this ONE dedicated 'billit' transport, not multi-operator disambiguation -- see this catalogue's own schema.ts header for why 'baseUrl' on an OperatorOffering is reserved for the 'pdp'-family multi-operator case."
+      "notes": "Deposits Peppol BIS Billing 3.0 UBL, never the French PA-native flow (billit-transport.ts's own header: 'NO FRENCH plateforme agreee FLOW. Billit's PA routing is a different set of endpoints... this transport speaks Peppol only'). The credential shape has its own 'baseUrl' field (sandbox vs production host differ), but that is a routine environment split for this ONE dedicated 'billit' transport, not multi-operator disambiguation -- see this catalogue's own schema.ts header for why 'baseUrl' on an OperatorOffering is reserved for the 'pdp'-family multi-operator case. E-REPORTING: capabilities.eReporting is true on the strength of Billit's published documentation, not a live sandbox round-trip: Billit e-reports French income invoices it stores (POST /v1/orders, B2C customer not VAT liable) and the payments posted on them (POST /v1/orders/{orderID}/payments), see reporting/providers/billit-ereporting-adapter.ts. The reporting cycle is set in the Billit interface."
     },
     {
       "legalChannel": "peppol",

@@ -41,13 +41,12 @@ export function useClientPaymentMethodRestriction(clientId: string, enabled: boo
 }
 
 /** Replaces a client's own restriction wholesale (`methodIds: []` clears it back to unrestricted).
- * No static `invalidateKeys` here - the query key is per-CLIENT (`queryKeys.paymentMethods.
- *  clientRestriction(clientId)`), only known from the mutation's own variables, not at hook-build
- * time - the exact same reason `useCreatePortalAccess`/`useRevokePortalAccess` leave invalidation to
- *  their own caller (`client-portal-access.tsx#invalidateList`) rather than this option. */
+ *  The query key is per-CLIENT (`queryKeys.paymentMethods.clientRestriction(clientId)`), only known
+ *  from the mutation's own variables, hence the function form of `invalidateKeys`. */
 export function useUpdateClientPaymentMethodRestriction() {
   return useApiMutation<{ clientId: string; methodIds: string[] }, ClientPaymentMethodRestriction>(
     "PATCH",
     ({ clientId }) => `/api/payment-methods/clients/${clientId}`,
+    { invalidateKeys: ({ clientId }) => [queryKeys.paymentMethods.clientRestriction(clientId)] },
   )
 }

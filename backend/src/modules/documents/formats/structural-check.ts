@@ -15,7 +15,7 @@
  * rather than being handed to node-schematron, whose own failure mode on garbage input is far less
  * legible than "this is not a CrossIndustryInvoice document".
  */
-import { DOMParser } from '@xmldom/xmldom';
+import { parseXmlStrict } from '../xml/strict-parse';
 
 export interface StructuralCheckResult {
   valid: boolean;
@@ -53,21 +53,10 @@ export function validateStructural(
   // e.g. a mismatched tag) THROWS a `ParseError` synchronously from `parseFromString` itself (see
   // `dom-parser.js`'s own `reportError`/fatalError implementation — verified by hand against the
   // installed version, since this differs from the DOM-standard `DOMParser`, which never throws).
-  // Both paths are handled: a thrown ParseError is caught below, and a non-fatal 'error' collected
-  // via the callback is still treated as malformed (an EN 16931 artifact has no room for either).
-  const parseErrors: string[] = [];
-  const parser = new DOMParser({
-    onError: (level: string, message: string) => {
-      if (level === 'error' || level === 'fatalError') parseErrors.push(message);
-    },
-  });
-  let doc: ReturnType<DOMParser['parseFromString']> | undefined;
-  try {
-    doc = parser.parseFromString(xml, 'application/xml');
-  } catch (error) {
-    parseErrors.push(error instanceof Error ? error.message : String(error));
-  }
-  if (parseErrors.length > 0 || !doc?.documentElement) {
+  // `parseXmlStrict` handles both paths: a thrown ParseError and a non-fatal 'error' collected via the
+  // callback are both treated as malformed (an EN 16931 artifact has no room for either). No size cap.
+  const { doc, errors: parseErrors } = parseXmlStrict(xml, { mime: 'application/xml' });
+  if (!doc?.documentElement) {
     return { valid: false, errors: [`Malformed XML: ${parseErrors.join('; ') || 'no root element'}`] };
   }
 

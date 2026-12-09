@@ -1,7 +1,8 @@
 {
   "demo": {
     "greeting": "Ciao, {{name}}!",
-    "itemCount": "{{count}} articoli",
+    "itemCount_many": "{{count}} articoli",
+    "itemCount_other": "{{count}} articoli",
     "itemCount_one": "{{count}} articolo"
   },
   "layout": {
@@ -37,21 +38,27 @@
     "ctaLabel": "Gestisci abbonamento",
     "blockedZip": {
       "subject_one": "Azione richiesta: i tuoi dati Invoicerr saranno archiviati tra {{count}} giorno",
-      "subject": "Azione richiesta: i tuoi dati Invoicerr saranno archiviati tra {{count}} giorni",
+      "subject_many": "Azione richiesta: i tuoi dati Invoicerr saranno archiviati tra {{count}} giorni",
+      "subject_other": "Azione richiesta: i tuoi dati Invoicerr saranno archiviati tra {{count}} giorni",
       "heading": "Azione richiesta",
       "introText_one": "L'abbonamento Invoicerr della tua azienda non è attivo: tra {{count}} giorno i suoi documenti saranno esportati in un file zip e l'account resterà in sola lettura finché non rinnoverai l'abbonamento.",
-      "introText": "L'abbonamento Invoicerr della tua azienda non è attivo: tra {{count}} giorni i suoi documenti saranno esportati in un file zip e l'account resterà in sola lettura finché non rinnoverai l'abbonamento.",
+      "introText_many": "L'abbonamento Invoicerr della tua azienda non è attivo: tra {{count}} giorni i suoi documenti saranno esportati in un file zip e l'account resterà in sola lettura finché non rinnoverai l'abbonamento.",
+      "introText_other": "L'abbonamento Invoicerr della tua azienda non è attivo: tra {{count}} giorni i suoi documenti saranno esportati in un file zip e l'account resterà in sola lettura finché non rinnoverai l'abbonamento.",
       "introHtml_one": "L'abbonamento Invoicerr della tua azienda non è attivo: tra <strong>{{count}} giorno</strong> i suoi documenti saranno esportati in un file zip e l'account resterà in sola lettura finché non rinnoverai l'abbonamento.",
-      "introHtml": "L'abbonamento Invoicerr della tua azienda non è attivo: tra <strong>{{count}} giorni</strong> i suoi documenti saranno esportati in un file zip e l'account resterà in sola lettura finché non rinnoverai l'abbonamento."
+      "introHtml_many": "L'abbonamento Invoicerr della tua azienda non è attivo: tra <strong>{{count}} giorni</strong> i suoi documenti saranno esportati in un file zip e l'account resterà in sola lettura finché non rinnoverai l'abbonamento.",
+      "introHtml_other": "L'abbonamento Invoicerr della tua azienda non è attivo: tra <strong>{{count}} giorni</strong> i suoi documenti saranno esportati in un file zip e l'account resterà in sola lettura finché non rinnoverai l'abbonamento."
     },
     "deletion": {
       "subject_one": "Ultimo avviso: la tua azienda Invoicerr sarà eliminata definitivamente tra {{count}} giorno",
-      "subject": "Ultimo avviso: la tua azienda Invoicerr sarà eliminata definitivamente tra {{count}} giorni",
+      "subject_many": "Ultimo avviso: la tua azienda Invoicerr sarà eliminata definitivamente tra {{count}} giorni",
+      "subject_other": "Ultimo avviso: la tua azienda Invoicerr sarà eliminata definitivamente tra {{count}} giorni",
       "heading": "Ultimo avviso",
       "textBody_one": "Tra {{count}} giorno, la tua azienda e tutti i documenti in essa contenuti saranno ELIMINATI DEFINITIVAMENTE da Invoicerr. Questa azione è irreversibile. Rinnova l'abbonamento entro tale termine per conservare i tuoi dati.",
-      "textBody": "Tra {{count}} giorni, la tua azienda e tutti i documenti in essa contenuti saranno ELIMINATI DEFINITIVAMENTE da Invoicerr. Questa azione è irreversibile. Rinnova l'abbonamento entro tale termine per conservare i tuoi dati.",
+      "textBody_many": "Tra {{count}} giorni, la tua azienda e tutti i documenti in essa contenuti saranno ELIMINATI DEFINITIVAMENTE da Invoicerr. Questa azione è irreversibile. Rinnova l'abbonamento entro tale termine per conservare i tuoi dati.",
+      "textBody_other": "Tra {{count}} giorni, la tua azienda e tutti i documenti in essa contenuti saranno ELIMINATI DEFINITIVAMENTE da Invoicerr. Questa azione è irreversibile. Rinnova l'abbonamento entro tale termine per conservare i tuoi dati.",
       "htmlBody_one": "Tra <strong>{{count}} giorno</strong>, la tua azienda e tutti i documenti in essa contenuti saranno <strong>eliminati definitivamente</strong> da Invoicerr. Questa azione è irreversibile. Rinnova l'abbonamento entro tale termine per conservare i tuoi dati.",
-      "htmlBody": "Tra <strong>{{count}} giorni</strong>, la tua azienda e tutti i documenti in essa contenuti saranno <strong>eliminati definitivamente</strong> da Invoicerr. Questa azione è irreversibile. Rinnova l'abbonamento entro tale termine per conservare i tuoi dati."
+      "htmlBody_many": "Tra <strong>{{count}} giorni</strong>, la tua azienda e tutti i documenti in essa contenuti saranno <strong>eliminati definitivamente</strong> da Invoicerr. Questa azione è irreversibile. Rinnova l'abbonamento entro tale termine per conservare i tuoi dati.",
+      "htmlBody_other": "Tra <strong>{{count}} giorni</strong>, la tua azienda e tutti i documenti in essa contenuti saranno <strong>eliminati definitivamente</strong> da Invoicerr. Questa azione è irreversibile. Rinnova l'abbonamento entro tale termine per conservare i tuoi dati."
     }
   },
   "legalChanged": {
@@ -60,11 +67,14 @@
     "titlesTwo": "{first} e {second}",
     "titlesMany": "{first}, {second} e altri {count}",
     "heading_one": "Documento legale aggiornato",
-    "heading": "Documenti legali aggiornati",
+    "heading_many": "Documenti legali aggiornati",
+    "heading_other": "Documenti legali aggiornati",
     "introText_one": "Abbiamo aggiornato il seguente documento legale. Puoi consultare la nuova versione qui:",
-    "introText": "Abbiamo aggiornato i seguenti documenti legali. Puoi consultare le nuove versioni qui:",
+    "introText_many": "Abbiamo aggiornato i seguenti documenti legali. Puoi consultare le nuove versioni qui:",
+    "introText_other": "Abbiamo aggiornato i seguenti documenti legali. Puoi consultare le nuove versioni qui:",
     "introHtml_one": "Abbiamo aggiornato il seguente documento legale:",
-    "introHtml": "Abbiamo aggiornato i seguenti documenti legali:",
+    "introHtml_many": "Abbiamo aggiornato i seguenti documenti legali:",
+    "introHtml_other": "Abbiamo aggiornato i seguenti documenti legali:",
     "acceptNotice": "Ti verrà chiesto di accettare le modifiche al prossimo accesso:",
     "acceptButton": "Consulta e accetta"
   },
@@ -120,23 +130,26 @@
     "body": "Questa è un'email di prova che conferma il corretto funzionamento della configurazione del tuo server di posta."
   },
   "billingZipExport": {
-    "body": "L'abbonamento Invoicerr della tua azienda è bloccato da 14 giorni. In allegato trovi un'esportazione completa dei documenti della tua azienda. Se non agisci, questi dati saranno eliminati definitivamente."
+    "body": "L'abbonamento Invoicerr della tua azienda è bloccato da {{days}} giorni. In allegato trovi un'esportazione completa dei documenti della tua azienda. Se non agisci, questi dati saranno eliminati definitivamente."
   },
   "reminders": {
     "tier7": {
       "subject": "Sollecito di pagamento — fattura {displayNumber}",
       "body_one": "Salve,\n\nQuesto è un cortese promemoria: la fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorno.\n\nLa preghiamo di provvedere al pagamento il prima possibile. Se ha già effettuato il pagamento, ignori pure questo messaggio.\n\nGrazie,\n{companyName}",
-      "body": "Salve,\n\nQuesto è un cortese promemoria: la fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni.\n\nLa preghiamo di provvedere al pagamento il prima possibile. Se ha già effettuato il pagamento, ignori pure questo messaggio.\n\nGrazie,\n{companyName}"
+      "body_many": "Salve,\n\nQuesto è un cortese promemoria: la fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni.\n\nLa preghiamo di provvedere al pagamento il prima possibile. Se ha già effettuato il pagamento, ignori pure questo messaggio.\n\nGrazie,\n{companyName}",
+      "body_other": "Salve,\n\nQuesto è un cortese promemoria: la fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni.\n\nLa preghiamo di provvedere al pagamento il prima possibile. Se ha già effettuato il pagamento, ignori pure questo messaggio.\n\nGrazie,\n{companyName}"
     },
     "tier14": {
       "subject": "Secondo sollecito — la fattura {displayNumber} è scaduta",
       "body_one": "Salve,\n\nLa fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorno. Questo è il nostro secondo sollecito — la preghiamo di saldarla il prima possibile.\n\nSe sta riscontrando difficoltà di pagamento, la preghiamo di contattarci per trovare insieme una soluzione.\n\n{companyName}",
-      "body": "Salve,\n\nLa fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni. Questo è il nostro secondo sollecito — la preghiamo di saldarla il prima possibile.\n\nSe sta riscontrando difficoltà di pagamento, la preghiamo di contattarci per trovare insieme una soluzione.\n\n{companyName}"
+      "body_many": "Salve,\n\nLa fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni. Questo è il nostro secondo sollecito — la preghiamo di saldarla il prima possibile.\n\nSe sta riscontrando difficoltà di pagamento, la preghiamo di contattarci per trovare insieme una soluzione.\n\n{companyName}",
+      "body_other": "Salve,\n\nLa fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni. Questo è il nostro secondo sollecito — la preghiamo di saldarla il prima possibile.\n\nSe sta riscontrando difficoltà di pagamento, la preghiamo di contattarci per trovare insieme una soluzione.\n\n{companyName}"
     },
     "tier30": {
       "subject": "URGENTE — la fattura {displayNumber} è gravemente scaduta",
       "body_one": "Salve,\n\nLa fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorno. Nonostante i solleciti precedenti, risulta ancora non pagata.\n\nLa invitiamo a saldare IMMEDIATAMENTE questa fattura per evitare ulteriori azioni. Ci contatti con urgenza in caso di contestazione o di una difficoltà di cui non siamo ancora a conoscenza.\n\n{companyName}",
-      "body": "Salve,\n\nLa fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni. Nonostante i solleciti precedenti, risulta ancora non pagata.\n\nLa invitiamo a saldare IMMEDIATAMENTE questa fattura per evitare ulteriori azioni. Ci contatti con urgenza in caso di contestazione o di una difficoltà di cui non siamo ancora a conoscenza.\n\n{companyName}"
+      "body_many": "Salve,\n\nLa fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni. Nonostante i solleciti precedenti, risulta ancora non pagata.\n\nLa invitiamo a saldare IMMEDIATAMENTE questa fattura per evitare ulteriori azioni. Ci contatti con urgenza in caso di contestazione o di una difficoltà di cui non siamo ancora a conoscenza.\n\n{companyName}",
+      "body_other": "Salve,\n\nLa fattura {displayNumber}, per un importo di {amountOutstanding}, era scaduta il {dueDate} ed è ora in ritardo di {{count}} giorni. Nonostante i solleciti precedenti, risulta ancora non pagata.\n\nLa invitiamo a saldare IMMEDIATAMENTE questa fattura per evitare ulteriori azioni. Ci contatti con urgenza in caso di contestazione o di una difficoltà di cui non siamo ancora a conoscenza.\n\n{companyName}"
     }
   },
   "portalInvite": {

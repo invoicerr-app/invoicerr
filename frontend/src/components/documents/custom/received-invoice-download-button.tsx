@@ -7,7 +7,7 @@ import {
   registerDocumentCustomComponent,
 } from "@/components/documents/custom-slots"
 import { Button } from "@/components/ui/button"
-import { authenticatedFetch } from "@/hooks/use-fetch"
+import { fetchBlob, openBlob } from "@/lib/download"
 
 /**
  * The "download the original file" button — registered at "list-row-extra"
@@ -22,16 +22,9 @@ function ReceivedInvoiceDownloadButton({ instance }: DocumentCustomSlotProps) {
   const handleDownload = async () => {
     if (!instance) return // Unreachable in practice — this slot is only ever rendered per-row.
     try {
-      // `authenticatedFetch`, not a plain `<a href>` — same cross-port/cookie reasoning
-      // document-downloads.ts's own header explains for the PDF download.
-      const response = await authenticatedFetch(`/api/documents/received-invoices/${instance.id}/file`)
-      if (!response.ok) {
-        const body = await response.json().catch(() => null)
-        throw new Error(body?.message || `HTTP ${response.status}`)
-      }
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      window.open(url, "_blank")
+      // `authenticatedFetch` (inside `fetchBlob`), not a plain `<a href>`: same cross-port/cookie
+      // reasoning document-downloads.ts's own header explains for the PDF download.
+      openBlob(await fetchBlob(`/api/documents/received-invoices/${instance.id}/file`))
     } catch (error) {
       toast.error(
         error instanceof Error ? error.message : t("documents.custom.receivedInvoiceDownload.error"),
@@ -58,5 +51,3 @@ function ReceivedInvoiceDownloadButton({ instance }: DocumentCustomSlotProps) {
 }
 
 registerDocumentCustomComponent("received-invoice", "list-row-extra", ReceivedInvoiceDownloadButton)
-
-export { ReceivedInvoiceDownloadButton }

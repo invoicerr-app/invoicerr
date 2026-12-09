@@ -24,9 +24,9 @@
     "@docusaurus/faster": "3.10.2",
     "@docusaurus/preset-classic": "3.10.2",
     "@easyops-cn/docusaurus-search-local": "^0.55.3",
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource-variable/space-grotesk": "^5.3.0",
-    "@fontsource/space-mono": "^5.3.0",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
+    "@fontsource/space-mono": "^5.3.1",
     "@mdx-js/react": "^3.1.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.577.0",
@@ -41,8 +41,8 @@
     "@docusaurus/tsconfig": "3.10.2",
     "@docusaurus/types": "3.10.2",
     "@mdx-js/mdx": "3.1.1",
-    "@types/react": "^19.3.0",
-    "docusaurus-plugin-llms": "^0.6.1",
+    "@types/react": "^19.3.3",
+    "docusaurus-plugin-llms": "^0.6.2",
     "typescript": "~6.0.3"
   },
   "browserslist": {
@@ -61,7 +61,7 @@
     "node": ">=26 <27"
   },
   "overrides": {
-    "image-size": "^2.1.0",
+    "image-size": "^2.3.0",
     "minimatch@^9": "^9.0.9",
     "qs": "^6.17.1",
     "serialize-javascript": "^7.0.5",
@@ -69,6 +69,8 @@
     "yaml@^2": "^2.8.3",
     "@docusaurus/core": {
       "tinypool": "^2.2.0"
-    }
+    },
+    "cross-spawn": "^7.1.2",
+    "websocket-driver": "^0.8.3"
   }
 }

@@ -72,6 +72,57 @@ function openTemplateEditor(typeId: string) {
 	cy.get(`[data-cy="email-template-subject-${typeId}"]`, { timeout: 10000 }).should("exist");
 }
 
+/** The TipTap contenteditable root of whichever template's editor is open. */
+const EDITOR = '[data-testid="rich-text-editor"] .ProseMirror';
+
+/** The slice of TipTap's editor that this spec reads; TipTap hangs the instance on its root node. */
+type EditorRoot = HTMLElement & {
+	editor: {
+		state: {
+			selection: { from: number; to: number; empty: boolean };
+			doc: { textBetween(from: number, to: number): string };
+		};
+	};
+};
+
+/** Selects the whole text of `label` as a DOM Range, which is what a user's drag builds. */
+function selectNodeText(label: HTMLElement) {
+	const range = label.ownerDocument.createRange();
+	range.selectNodeContents(label);
+	const selection = label.ownerDocument.getSelection();
+	selection?.removeAllRanges();
+	selection?.addRange(range);
+}
+
+/**
+ * Turns the last paragraph of the open editor into a link, through the real toolbar.
+ *
+ * ProseMirror only adopts a selection made through the DOM on its own next pass, and the focus it
+ * has just received resyncs the DOM selection from its state 20 ms later, which can collapse a
+ * range it has not adopted yet. A toolbar click that wins either race runs the link command against
+ * the collapsed caret, so no anchor is ever rendered. The toolbar is therefore only touched once the
+ * editor's own state holds exactly the paragraph's text; the range is set again while it does not.
+ */
+function linkLastParagraph(href: string) {
+	cy.get(EDITOR).focus();
+	cy.get(`${EDITOR} p`)
+		.last()
+		.invoke("text")
+		.then((labelText) => {
+			cy.get(EDITOR).should(($root) => {
+				const root = $root[0] as EditorRoot;
+				const { selection, doc } = root.editor.state;
+				const adopted = !selection.empty && doc.textBetween(selection.from, selection.to) === labelText;
+				if (!adopted) selectNodeText(Cypress._.last(root.querySelectorAll("p")) as HTMLElement);
+				expect(adopted, "the editor holds the paragraph as its selection").to.equal(true);
+			});
+		});
+
+	cy.get('[data-cy="rich-text-editor-link"]').click();
+	cy.get('[data-cy="rich-text-editor-link-input"]').type(href, { parseSpecialCharSequences: false });
+	cy.get('[data-cy="rich-text-editor-link-apply"]').click();
+}
+
 describe("Settings — email templates per document type", () => {
 	// A single capture of "quote"'s DEFAULT template, taken before any test touches it —
 	// it is THIS template (not a hand-copied value, which would diverge the day the
@@ -199,8 +250,7 @@ describe("Settings — email templates per document type", () => {
 		// only "Edit"/"Close" sits directly on a template row, every other action is one level down) —
 		// it needs no open editor, since it operates on the STORED override, not on unsaved form state.
 		cy.get('[data-cy="email-template-menu-quote"]', { timeout: 15000 }).click();
-		cy.wait(50);
-		cy.get('[data-cy="email-template-reset-quote"]').click();
+		cy.get('[data-cy="email-template-reset-quote"]').should("be.visible").click();
 		cy.get('[data-sonner-toast]', { timeout: 10000 }).should("contain.text", "reset to its default");
 
 		getDocumentEmailTemplate("quote").then((restored) => {
@@ -303,25 +353,20 @@ describe("Settings — email templates per document type", () => {
 		cy.get('[data-cy="email-template-subject-invoice"]')
 			.clear()
 			.type(distinctiveSubject, { parseSpecialCharSequences: false });
-		const editor = '[data-testid="rich-text-editor"] .ProseMirror';
-		cy.get(editor)
+		cy.get(EDITOR)
 			.clear()
 			.type("Issued {issueDate}. Due {dueDate}. Paid {amountPaid}. Balance {amountDue}.", {
 				parseSpecialCharSequences: false,
 				delay: 25,
 			});
-		cy.get(editor).type("{enter}View invoice", { delay: 25 });
-		cy.get(`${editor} p`).last().should("have.text", "View invoice").then(($label) => {
-			const label = $label[0];
-			const range = label.ownerDocument.createRange();
-			range.selectNodeContents(label);
-			label.ownerDocument.getSelection()?.removeAllRanges();
-			label.ownerDocument.getSelection()?.addRange(range);
-		});
-		cy.get('[data-cy="rich-text-editor-link"]').click();
-		cy.get('[data-cy="rich-text-editor-link-input"]').type("{viewUrl}", { parseSpecialCharSequences: false });
-		cy.get('[data-cy="rich-text-editor-link-apply"]').click();
+		cy.get(EDITOR).type("{enter}View invoice", { delay: 25 });
+		cy.get(`${EDITOR} p`).last().should("have.text", "View invoice");
 
+		linkLastParagraph("{viewUrl}");
+
+		// The mark must land on the paragraph in the EDITOR: if the selection was lost, this is where
+		// it shows, instead of three assertions later in a preview that renders the same body.
+		cy.get(`${EDITOR} a`).should("have.attr", "href", "{viewUrl}");
 		cy.get('[data-cy="email-template-variables"]').should("contain.text", "400.00 EUR");
 		cy.get('[data-cy="email-template-preview-body"]').should("contain.text", "Paid 400.00 EUR");
 		cy.get('[data-cy="email-template-preview-body"] a')
@@ -333,7 +378,7 @@ describe("Settings — email templates per document type", () => {
 		getDocumentEmailTemplate("invoice").its("html").should("include", 'href="{viewUrl}"');
 		cy.reload();
 		openTemplateEditor("invoice");
-		cy.get(`${editor} a`).should("have.attr", "href", "{viewUrl}");
+		cy.get(`${EDITOR} a`).should("have.attr", "href", "{viewUrl}");
 
 		cy.clearEmails();
 

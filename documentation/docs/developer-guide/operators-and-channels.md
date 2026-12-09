@@ -150,8 +150,9 @@ form collects.
 the seller's behalf, not that it can deliver an invoice. The two are independent: a French operator
 can emit invoices and also declare B2C data, while an email transport emits but declares nothing.
 
-The country file names the LEGAL channel, never the operator. France's two `reporting` facts carry
-`providerId: "fr-pa"`, registered by `reporting/providers/fr-pa-declaration-provider.ts`. That
+The country file names the LEGAL channel, never the operator (format, catalog API and the
+`DeclarationProvider` contract: [Declarations](./declarations.md)). France's two provider `reporting`
+facts carry `providerId: "fr-pa"`, registered by `reporting/providers/fr-pa-declaration-provider.ts`. That
 provider:
 
 1. reads the company's active channel rows (`ChannelCredentialsService.listCompanyChannels`);
@@ -165,6 +166,7 @@ One adapter per platform API, not one declaration provider per vendor. An adapte
 ```ts
 interface EReportingAdapter {
   readonly transportId: string;
+  readonly unsupportedReason?: string;
   declareTransaction(companyId: string, invoice: DeclaredInvoice): Promise<DeclarationResult>;
   declarePayment(companyId: string, payment: DeclaredPayment): Promise<DeclarationResult>;
   syncCompanyProfile?(companyId: string, profile: { vatRegime: string; vatOnDebits: boolean }): Promise<void>;
@@ -172,15 +174,45 @@ interface EReportingAdapter {
 ```
 
 `syncCompanyProfile` is optional: it tells the platform the VAT facts its own declaration schedule
-depends on. A connected offering that declares e-reporting but has no registered adapter is a named
+depends on. A declaration provider exposes the same operation as an optional
+`syncCompanyProfile(companyId)` (`reporting/declaration-provider.ts`), so a change to the company's
+answers is pushed as soon as the settings are saved (`reporting/profile-sync.ts`) instead of waiting
+for the next declaration; the provider also syncs before each declaration as a safety net. A
+connected offering that declares e-reporting but has no registered adapter is a named
 `ChannelNotConnectedError`, journaled `report:blocked`; it is never silently skipped, and it never
-falls back to a different operator the company did not connect. Adding Iopole, Billit or Invopop is
-one catalogue flag plus one adapter.
+falls back to a different operator the company did not connect. Adding a platform is one catalogue
+flag plus one adapter.
+
+An adapter registered with `unsupportedReason` (`reporting/providers/unsupported-ereporting-adapter.ts`)
+stands for a platform whose e-reporting API cannot be confirmed from its public documentation. Its
+catalogue flag stays `false`; when it is the only connected candidate, the provider journals
+`report:blocked` with that reason instead of the generic "no connected operator" one. If another
+connected operator can declare, that one is used.
 
 The first adapter is `reporting/providers/superpdp-ereporting-adapter.ts`, built on the published
 SuperPDP OpenAPI routes `POST /v1.beta/b2c_transactions`, `POST /v1.beta/b2c_payments` and
-`PATCH /v1.beta/companies`. Its live round-trip is gated by `SUPERPDP_LIVE` (see
+`PATCH /v1.beta/companies`. A SuperPDP declaration returns the platform's own record id, so its
+`DeclarationResult.referenceKind` is `platform`, never `authority`. Its live round-trip is gated by `SUPERPDP_LIVE` (see
 [Live testing](./live-testing.md)); the unit spec checks the published wire shapes only.
+
+Billit has no dedicated e-reporting route: it reports what it stores.
+`reporting/providers/billit-ereporting-adapter.ts` saves a B2C income order (`POST /v1/orders`, the
+customer a private person who is not VAT liable), resolves the order of a payment by its number
+(`GET /v1/orders?$filter=OrderNumber eq '...'`) and records it (`POST /v1/orders/{orderID}/payments`).
+The journaled reference is Billit's order id (and, for a payment, that id plus the payment id), with
+`referenceKind` `platform`. The reporting cycle is set in the Billit interface, so the adapter has no
+`syncCompanyProfile`, and a credit note is blocked because no order shape for it is documented. Its
+live round-trip is gated by `BILLIT_LIVE` and needs a sandbox company with France e-reporting
+activated.
+
+Iopole (its OpenAPI exposes no e-reporting route) and Invopop (e-reporting runs through a per-company
+reporting workflow and GOBL documents carrying the Flow 10 add-on, which this build does not
+configure) are registered with an `unsupportedReason`: a company connected to either gets a
+`report:blocked` naming it, never a guessed endpoint.
+
+`reporting/providers/ereporting-contract.spec.ts` replays one document against every adapter and
+asserts the same journal shape: a non-empty `platform` reference for those that deliver, a blocked
+declaration with a reason for those that cannot.
 
 
 

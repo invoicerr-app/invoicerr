@@ -14,7 +14,8 @@ import {
   useCompanies,
   useReceivedInvoiceReconciliation,
 } from "@/hooks/queries"
-import { ApiError } from "@/hooks/use-api-query"
+import { isCompanyAdmin } from "@/hooks/queries/use-companies"
+import { apiErrorMessage } from "@/hooks/use-api-query"
 import { cn } from "@/lib/utils"
 
 import { SectionCard } from "./section-card"
@@ -81,7 +82,7 @@ export function DocumentReconciliationSection({ documentId }: DocumentReconcilia
   const acceptVariance = useAcceptVariance()
   const [reason, setReason] = useState("")
 
-  const canAccept = activeRole === "OWNER" || activeRole === "ADMIN"
+  const canAccept = isCompanyAdmin(activeRole)
 
   const handleAccept = async () => {
     try {
@@ -89,7 +90,7 @@ export function DocumentReconciliationSection({ documentId }: DocumentReconcilia
       setReason("")
       toast.success(t("documents.reconciliation.acceptSuccess"))
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : t("documents.reconciliation.acceptError"))
+      toast.error(apiErrorMessage(error, t("documents.reconciliation.acceptError")))
     }
   }
 

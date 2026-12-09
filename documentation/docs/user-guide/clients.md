@@ -55,6 +55,12 @@ enabled on your instance, picking one fills the whole block.
 
 - **Client kind**: **Business** or **Government**. A government client is sent through the channel
   its country requires for public buyers
+- **VAT registered**: shown for a company only, on by default. A business registered for VAT carries
+  a VAT number on the invoices whose country rules ask the buyer for one (an intra-EU business sale,
+  for example). Turn it off for a business that is not registered, such as a micro-entrepreneur under
+  the franchise en base or an association outside the scope of VAT: the invoice then asks it for no
+  VAT number, while its national identifier (a SIREN, for example) is still printed. A private client
+  is never asked the question
 - **Currency**: overrides your company's default currency for this client
 - **Country-specific identifiers**: the identifiers your client's country asks for (for example a
   SIREN or SIRET in France, a NIF in Portugal). The ones marked as required must be filled in to save
@@ -67,6 +73,10 @@ enabled on your instance, picking one fills the whole block.
   in is printed on the client's documents. Where
   your instance supports it, **Look up** fills the client's name, address and founded date from the
   official business registry
+- **Other identifiers on file**: an identifier already saved on the client that its current country
+  or kind no longer asks for (after you change the country, or switch the client from government to
+  business). It is kept as it is and saved again unchanged; click **Remove** next to it only if the
+  client no longer needs it
 - **Peppol**: an optional electronic routing address
 
 ### Contact & portal
@@ -117,6 +127,20 @@ Picking a country fills in **Currency** with that country's usual currency, and,
 suggests a **Document Language** when the country has one clear choice. Both are only starting
 points: change either one freely. Editing an existing client never changes its currency or language
 on its own; only picking a different country fills in the currency again.
+
+## Editing a client after issuing documents
+
+Editing a client changes the documents you issue from then on, never the ones already issued. When a
+document gets its number, it keeps the client's identifiers as they stand at that moment: the VAT
+number with the result of its last validation, and the legal identifiers.
+
+:::info[What stays as issued]
+- The PDF, the e-invoice XML and every declaration sent for an issued document keep the identifiers
+  it was numbered with, even after you correct the client's VAT number or a new validation finds it
+  invalid.
+- A credit note keeps the identifiers of the invoice it corrects.
+- A draft has no number yet, so it always shows the client's current details.
+:::
 
 ## Restricting payment methods for a client
 

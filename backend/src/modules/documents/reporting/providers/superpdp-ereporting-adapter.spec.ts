@@ -6,6 +6,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
+import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
 import { buildSuperPdpEReportingAdapter } from './superpdp-ereporting-adapter';
 
@@ -98,6 +99,7 @@ describe('SuperPDP e-reporting adapter  -  B2C transaction', () => {
       },
     ]);
     expect(result.authorityId).toBe('42');
+    expect(result.referenceKind).toBe('platform');
     expect(result.statusCode).toBe('SUBMITTED');
     expect(result.statusText).toContain("platform's own record");
     expect(result.observedAt).toBeInstanceOf(Date);
@@ -194,6 +196,95 @@ describe('SuperPDP e-reporting adapter  -  B2C payment', () => {
       },
     ]);
     expect(result.authorityId).toBe('99');
+    expect(result.referenceKind).toBe('platform');
+  });
+});
+
+describe('SuperPDP e-reporting adapter  -  domestic B2B payment status', () => {
+  function b2bPayment(overrides: Partial<DeclaredPayment> = {}): DeclaredPayment {
+    return {
+      documentId: 'doc-1',
+      paymentId: 'pay-1',
+      paidAt: '2027-10-05',
+      currency: 'EUR',
+      amount: 66,
+      invoice: invoice(),
+      subtotals: [
+        { vatRatePercent: 20, taxableAmount: 50, vatAmount: 10 },
+        { vatRatePercent: 10, taxableAmount: 5, vatAmount: 0.5 },
+      ],
+      lifecycleStatus: 'fr:212',
+      deposit: { transportId: 'pdp', reference: '4242' },
+      ...overrides,
+    };
+  }
+
+  it('attaches the status to the deposited invoice, never through the B2C payment route', async () => {
+    const event = { id: 777, invoice_id: 4242, status_code: 'fr:212' };
+    const pushLifecycleStatus = vi.fn().mockResolvedValue(event);
+    const createB2cPayments = vi.fn();
+
+    const result = await adapter({ pushLifecycleStatus, createB2cPayments }).declarePayment(
+      'company-1',
+      b2bPayment(),
+    );
+
+    expect(createB2cPayments).not.toHaveBeenCalled();
+    expect(pushLifecycleStatus).toHaveBeenCalledWith(4242, 'fr:212', undefined, [
+      { type_code: 'MEN', amount: '60.00', currency_code: 'EUR', value_percent: '20.00', date: '2027-10-05' },
+      { type_code: 'MEN', amount: '5.50', currency_code: 'EUR', value_percent: '10.00', date: '2027-10-05' },
+    ]);
+    expect(result.authorityId).toBe('777');
+    expect(result.referenceKind).toBe('platform');
+    expect(result.statusText).toMatch(/payment status 777/);
+  });
+
+  it('blocks an invoice that was not delivered through the platform', async () => {
+    const pushLifecycleStatus = vi.fn();
+    for (const deposit of [
+      { transportId: null, reference: null },
+      { transportId: 'email', reference: null },
+      { transportId: 'ksef', reference: '12' },
+    ]) {
+      await expect(
+        adapter({ pushLifecycleStatus }).declarePayment('company-1', b2bPayment({ deposit })),
+      ).rejects.toBeInstanceOf(ChannelNotConnectedError);
+    }
+    await expect(
+      adapter({ pushLifecycleStatus }).declarePayment('company-1', b2bPayment({ deposit: undefined })),
+    ).rejects.toBeInstanceOf(ChannelNotConnectedError);
+    expect(pushLifecycleStatus).not.toHaveBeenCalled();
+  });
+
+  it('refuses a platform reference that is not an invoice id', async () => {
+    const pushLifecycleStatus = vi.fn();
+    await expect(
+      adapter({ pushLifecycleStatus }).declarePayment(
+        'company-1',
+        b2bPayment({ deposit: { transportId: 'pdp', reference: 'abc' } }),
+      ),
+    ).rejects.toThrow(/not a platform invoice id/);
+    expect(pushLifecycleStatus).not.toHaveBeenCalled();
+  });
+
+  it('refuses a status code that is not a payment status', async () => {
+    const pushLifecycleStatus = vi.fn();
+    await expect(
+      adapter({ pushLifecycleStatus }).declarePayment('company-1', b2bPayment({ lifecycleStatus: 'fr:210' })),
+    ).rejects.toThrow(/not a payment status/);
+    expect(pushLifecycleStatus).not.toHaveBeenCalled();
+  });
+
+  it('propagates a platform error so the job retries, then journals report:failed', async () => {
+    const pushLifecycleStatus = vi.fn().mockRejectedValue(new Error('SuperPDP 500'));
+    const declared = adapter({ pushLifecycleStatus }).declarePayment('company-1', b2bPayment());
+    await expect(declared).rejects.toThrow('SuperPDP 500');
+  });
+
+  it('refuses an accepted status with no event id', async () => {
+    const pushLifecycleStatus = vi.fn().mockResolvedValue({});
+    const declared = adapter({ pushLifecycleStatus }).declarePayment('company-1', b2bPayment());
+    await expect(declared).rejects.toThrow(/without returning an event id/);
   });
 });
 

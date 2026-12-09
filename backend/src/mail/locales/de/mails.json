@@ -1,7 +1,7 @@
 {
   "demo": {
     "greeting": "Hallo, {{name}}!",
-    "itemCount": "{{count}} Artikel",
+    "itemCount_other": "{{count}} Artikel",
     "itemCount_one": "{{count}} Artikel"
   },
   "layout": {
@@ -37,21 +37,21 @@
     "ctaLabel": "Abonnement verwalten",
     "blockedZip": {
       "subject_one": "Handlung erforderlich: Ihre Invoicerr-Daten werden in {{count}} Tag archiviert",
-      "subject": "Handlung erforderlich: Ihre Invoicerr-Daten werden in {{count}} Tagen archiviert",
+      "subject_other": "Handlung erforderlich: Ihre Invoicerr-Daten werden in {{count}} Tagen archiviert",
       "heading": "Handlung erforderlich",
       "introText_one": "Das Invoicerr-Abonnement Ihres Unternehmens ist nicht aktiv. In {{count}} Tag werden dessen Dokumente in eine Zip-Datei exportiert, und das Konto bleibt schreibgeschützt, bis Sie das Abonnement erneuern.",
-      "introText": "Das Invoicerr-Abonnement Ihres Unternehmens ist nicht aktiv. In {{count}} Tagen werden dessen Dokumente in eine Zip-Datei exportiert, und das Konto bleibt schreibgeschützt, bis Sie das Abonnement erneuern.",
+      "introText_other": "Das Invoicerr-Abonnement Ihres Unternehmens ist nicht aktiv. In {{count}} Tagen werden dessen Dokumente in eine Zip-Datei exportiert, und das Konto bleibt schreibgeschützt, bis Sie das Abonnement erneuern.",
       "introHtml_one": "Das Invoicerr-Abonnement Ihres Unternehmens ist nicht aktiv. In <strong>{{count}} Tag</strong> werden dessen Dokumente in eine Zip-Datei exportiert, und das Konto bleibt schreibgeschützt, bis Sie das Abonnement erneuern.",
-      "introHtml": "Das Invoicerr-Abonnement Ihres Unternehmens ist nicht aktiv. In <strong>{{count}} Tagen</strong> werden dessen Dokumente in eine Zip-Datei exportiert, und das Konto bleibt schreibgeschützt, bis Sie das Abonnement erneuern."
+      "introHtml_other": "Das Invoicerr-Abonnement Ihres Unternehmens ist nicht aktiv. In <strong>{{count}} Tagen</strong> werden dessen Dokumente in eine Zip-Datei exportiert, und das Konto bleibt schreibgeschützt, bis Sie das Abonnement erneuern."
     },
     "deletion": {
       "subject_one": "Letzte Mahnung: Ihr Invoicerr-Unternehmen wird in {{count}} Tag endgültig gelöscht",
-      "subject": "Letzte Mahnung: Ihr Invoicerr-Unternehmen wird in {{count}} Tagen endgültig gelöscht",
+      "subject_other": "Letzte Mahnung: Ihr Invoicerr-Unternehmen wird in {{count}} Tagen endgültig gelöscht",
       "heading": "Letzte Mahnung",
       "textBody_one": "In {{count}} Tag werden Ihr Unternehmen und alle darin enthaltenen Dokumente ENDGÜLTIG AUS Invoicerr GELÖSCHT. Dies kann nicht rückgängig gemacht werden. Erneuern Sie Ihr Abonnement vorher, um Ihre Daten zu behalten.",
-      "textBody": "In {{count}} Tagen werden Ihr Unternehmen und alle darin enthaltenen Dokumente ENDGÜLTIG AUS Invoicerr GELÖSCHT. Dies kann nicht rückgängig gemacht werden. Erneuern Sie Ihr Abonnement vorher, um Ihre Daten zu behalten.",
+      "textBody_other": "In {{count}} Tagen werden Ihr Unternehmen und alle darin enthaltenen Dokumente ENDGÜLTIG AUS Invoicerr GELÖSCHT. Dies kann nicht rückgängig gemacht werden. Erneuern Sie Ihr Abonnement vorher, um Ihre Daten zu behalten.",
       "htmlBody_one": "In <strong>{{count}} Tag</strong> werden Ihr Unternehmen und alle darin enthaltenen Dokumente <strong>endgültig gelöscht</strong>. Dies kann nicht rückgängig gemacht werden. Erneuern Sie Ihr Abonnement vorher, um Ihre Daten zu behalten.",
-      "htmlBody": "In <strong>{{count}} Tagen</strong> werden Ihr Unternehmen und alle darin enthaltenen Dokumente <strong>endgültig gelöscht</strong>. Dies kann nicht rückgängig gemacht werden. Erneuern Sie Ihr Abonnement vorher, um Ihre Daten zu behalten."
+      "htmlBody_other": "In <strong>{{count}} Tagen</strong> werden Ihr Unternehmen und alle darin enthaltenen Dokumente <strong>endgültig gelöscht</strong>. Dies kann nicht rückgängig gemacht werden. Erneuern Sie Ihr Abonnement vorher, um Ihre Daten zu behalten."
     }
   },
   "legalChanged": {
@@ -60,11 +60,11 @@
     "titlesTwo": "{first} und {second}",
     "titlesMany": "{first}, {second} und {count} weitere",
     "heading_one": "Aktualisiertes Rechtsdokument",
-    "heading": "Aktualisierte Rechtsdokumente",
+    "heading_other": "Aktualisierte Rechtsdokumente",
     "introText_one": "Wir haben das folgende Rechtsdokument aktualisiert. Die neue Version finden Sie hier:",
-    "introText": "Wir haben die folgenden Rechtsdokumente aktualisiert. Die neuen Versionen finden Sie hier:",
+    "introText_other": "Wir haben die folgenden Rechtsdokumente aktualisiert. Die neuen Versionen finden Sie hier:",
     "introHtml_one": "Wir haben das folgende Rechtsdokument aktualisiert:",
-    "introHtml": "Wir haben die folgenden Rechtsdokumente aktualisiert:",
+    "introHtml_other": "Wir haben die folgenden Rechtsdokumente aktualisiert:",
     "acceptNotice": "Sie werden bei Ihrer nächsten Anmeldung gebeten, die Änderungen zu akzeptieren:",
     "acceptButton": "Prüfen und akzeptieren"
   },
@@ -120,23 +120,23 @@
     "body": "Dies ist eine Test-E-Mail zur Bestätigung, dass die Konfiguration Ihres Mailservers funktioniert."
   },
   "billingZipExport": {
-    "body": "Das Invoicerr-Abonnement Ihres Unternehmens ist seit 14 Tagen blockiert. Im Anhang finden Sie einen vollständigen Export der Dokumente Ihres Unternehmens. Wenn Sie nicht handeln, werden diese Daten endgültig gelöscht."
+    "body": "Das Invoicerr-Abonnement Ihres Unternehmens ist seit {{days}} Tagen blockiert. Im Anhang finden Sie einen vollständigen Export der Dokumente Ihres Unternehmens. Wenn Sie nicht handeln, werden diese Daten endgültig gelöscht."
   },
   "reminders": {
     "tier7": {
       "subject": "Zahlungserinnerung — Rechnung {displayNumber}",
       "body_one": "Hallo,\n\ndies ist eine freundliche Erinnerung, dass Rechnung {displayNumber} über {amountOutstanding} am {dueDate} fällig war und nun seit {{count}} Tag überfällig ist.\n\nBitte veranlassen Sie die Zahlung schnellstmöglich. Sollten Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nVielen Dank,\n{companyName}",
-      "body": "Hallo,\n\ndies ist eine freundliche Erinnerung, dass Rechnung {displayNumber} über {amountOutstanding} am {dueDate} fällig war und nun seit {{count}} Tagen überfällig ist.\n\nBitte veranlassen Sie die Zahlung schnellstmöglich. Sollten Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nVielen Dank,\n{companyName}"
+      "body_other": "Hallo,\n\ndies ist eine freundliche Erinnerung, dass Rechnung {displayNumber} über {amountOutstanding} am {dueDate} fällig war und nun seit {{count}} Tagen überfällig ist.\n\nBitte veranlassen Sie die Zahlung schnellstmöglich. Sollten Sie bereits bezahlt haben, betrachten Sie diese Nachricht bitte als gegenstandslos.\n\nVielen Dank,\n{companyName}"
     },
     "tier14": {
       "subject": "Zweite Mahnung — Rechnung {displayNumber} ist überfällig",
       "body_one": "Hallo,\n\nRechnung {displayNumber} über {amountOutstanding} war am {dueDate} fällig und ist nun seit {{count}} Tag überfällig. Dies ist unsere zweite Mahnung — bitte begleichen Sie den Betrag so bald wie möglich.\n\nFalls Sie Zahlungsschwierigkeiten haben, kontaktieren Sie uns bitte, damit wir gemeinsam eine Lösung finden können.\n\n{companyName}",
-      "body": "Hallo,\n\nRechnung {displayNumber} über {amountOutstanding} war am {dueDate} fällig und ist nun seit {{count}} Tagen überfällig. Dies ist unsere zweite Mahnung — bitte begleichen Sie den Betrag so bald wie möglich.\n\nFalls Sie Zahlungsschwierigkeiten haben, kontaktieren Sie uns bitte, damit wir gemeinsam eine Lösung finden können.\n\n{companyName}"
+      "body_other": "Hallo,\n\nRechnung {displayNumber} über {amountOutstanding} war am {dueDate} fällig und ist nun seit {{count}} Tagen überfällig. Dies ist unsere zweite Mahnung — bitte begleichen Sie den Betrag so bald wie möglich.\n\nFalls Sie Zahlungsschwierigkeiten haben, kontaktieren Sie uns bitte, damit wir gemeinsam eine Lösung finden können.\n\n{companyName}"
     },
     "tier30": {
       "subject": "DRINGEND — Rechnung {displayNumber} ist erheblich überfällig",
       "body_one": "Hallo,\n\nRechnung {displayNumber} über {amountOutstanding} war am {dueDate} fällig und ist nun seit {{count}} Tag überfällig. Trotz unserer vorherigen Mahnungen ist sie weiterhin unbezahlt.\n\nBitte begleichen Sie diese Rechnung UMGEHEND, um weitere Schritte zu vermeiden. Kontaktieren Sie uns dringend, falls es einen Streitfall oder eine uns noch nicht bekannte Schwierigkeit gibt.\n\n{companyName}",
-      "body": "Hallo,\n\nRechnung {displayNumber} über {amountOutstanding} war am {dueDate} fällig und ist nun seit {{count}} Tagen überfällig. Trotz unserer vorherigen Mahnungen ist sie weiterhin unbezahlt.\n\nBitte begleichen Sie diese Rechnung UMGEHEND, um weitere Schritte zu vermeiden. Kontaktieren Sie uns dringend, falls es einen Streitfall oder eine uns noch nicht bekannte Schwierigkeit gibt.\n\n{companyName}"
+      "body_other": "Hallo,\n\nRechnung {displayNumber} über {amountOutstanding} war am {dueDate} fällig und ist nun seit {{count}} Tagen überfällig. Trotz unserer vorherigen Mahnungen ist sie weiterhin unbezahlt.\n\nBitte begleichen Sie diese Rechnung UMGEHEND, um weitere Schritte zu vermeiden. Kontaktieren Sie uns dringend, falls es einen Streitfall oder eine uns noch nicht bekannte Schwierigkeit gibt.\n\n{companyName}"
     }
   },
   "portalInvite": {

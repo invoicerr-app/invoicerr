@@ -34,12 +34,14 @@
  * `issueDate` is carried as a plain ISO string throughout this codebase — sometimes bare
  * ("2026-09-01", what a hand-typed form or a Cypress fixture sends), sometimes a full timestamp
  * ("2026-09-01T00:00:00.000Z", what `new Date().toISOString()` produces, e.g.
- * `actions/convert-to-invoice.ts`). `isOnOrAfter` below compares both the same way (as calendar
- * instants), so it makes no difference which shape a given caller happens to have on hand.
+ * `actions/convert-to-invoice.ts`). `isOnOrAfterCalendarDay` (`documents/calendar-day.ts`) compares
+ * both the same way (as calendar days), so it makes no difference which shape a given caller happens
+ * to have on hand.
  */
 import { CompanyProfileValues, ProfileCondition } from '../../company-profile/schema';
 import { PartyType } from '../../country-identifiers/schema';
-import { LegalProvenance } from '../../country-policy/schema';
+import { LegalProvenance } from '../../provenance';
+import { isOnOrAfterCalendarDay } from '../../calendar-day';
 import { ChannelPolicyCatalog, defaultChannelPolicyCatalog } from './registry';
 import { ChannelPolicyFact, ChannelPolicyScope } from './schema';
 
@@ -59,44 +61,6 @@ export interface ActiveChannelMandate {
    *  fact through; `invoice-actions.ts`'s own preflight is what actually treats a listed id as
    *  equally compliant with `providerId` itself. */
   equivalentProviderIds?: string[];
-}
-
-/** The literal "YYYY-MM-DD" prefix of an ISO date/datetime string — see `isOnOrAfter` below for why
- *  this is read off the string as WRITTEN rather than through `Date`'s own timezone conversion. */
-function calendarDatePart(value: string): string | undefined {
-  return /^\d{4}-\d{2}-\d{2}/.exec(value.trim())?.[0];
-}
-
-/**
- * True when `issueDate` is on or after `mandatedFrom`, compared as CALENDAR DATES — the literal
- * "YYYY-MM-DD" each ISO string starts with — never as epoch instants. An `issueDate` carrying an
- * explicit non-UTC offset (`"2026-09-01T00:00:00+02:00"` — never a shape this codebase's own date
- * field produces, but reachable via a third-party import or API) converts, through `getTime()`, to an
- * EARLIER UTC instant (2026-08-31T22:00:00Z) than `mandatedFrom`'s own bare-date UTC midnight
- * (2026-09-01T00:00:00Z) — so an epoch comparison would judge a mandate that legally already applies
- * on this invoice's own issue day as not yet in force, missing it by exactly one day. The question
- * this file exists to answer ("was this OPERATION carried out on or after the mandate's date") is
- * about a calendar day, not a millisecond: the string already states which day it is, so this reads
- * that day literally rather than translating it through any timezone at all. `getTime()` is used only
- * to reject a genuinely unparseable value (unchanged from before) — never to decide the >= itself.
- *
- * An `issueDate` that is missing or fails to parse returns `false` — NEVER `true`: this function only
- * ever concludes a mandate is ALREADY active from a genuine, parseable date that has actually reached
- * it. It never treats "I don't know the invoice's own issue date" as license to assume the mandate
- * must already apply — inventing a date to enforce against would be exactly the kind of guess this
- * codebase's own ⚖ discipline forbids, and an invoice descriptor's `issueDate` is a REQUIRED field
- * validated at "save-draft" in the first place (`descriptors/invoice.descriptor.ts`), so this branch
- * is expected to be unreachable in practice, not a normal case this function is designed to paper over.
- */
-function isOnOrAfter(issueDate: string | undefined, mandatedFrom: string): boolean {
-  if (!issueDate) return false;
-  if (Number.isNaN(new Date(issueDate).getTime()) || Number.isNaN(new Date(mandatedFrom).getTime())) {
-    return false;
-  }
-  const issuedDay = calendarDatePart(issueDate);
-  const startsDay = calendarDatePart(mandatedFrom);
-  if (!issuedDay || !startsDay) return false;
-  return issuedDay >= startsDay;
 }
 
 /**
@@ -145,7 +109,7 @@ export function activeChannelMandateFor(
     // data/all.ts — guarantees a 'mandated' fact always carries a non-empty `mandatedFrom` and
     // 'legal' provenance; a fact that failed either check never made it into the catalog at all, so
     // the non-null assertions below are backed by that load-time gate, not by hope.
-    if (isOnOrAfter(issueDate, fact.mandatedFrom!)) {
+    if (isOnOrAfterCalendarDay(issueDate, fact.mandatedFrom!)) {
       return toActiveMandate(fact);
     }
   }
@@ -197,10 +161,7 @@ export interface ChannelMandateOperation {
 /** Whether a fact's seller condition covers this seller. An attribute the seller has not declared
  *  counts as covered, so an undeclared size category never lifts a mandate, and a seller that has
  *  not answered a question declared in only one start date's condition is bound by that date. */
-export function sellerIsInScope(
-  condition: ProfileCondition | undefined,
-  profile?: CompanyProfileValues,
-): boolean {
+function sellerIsInScope(condition: ProfileCondition | undefined, profile?: CompanyProfileValues): boolean {
   if (!condition) return true;
   return Object.entries(condition).every(([key, values]) => {
     const declared = profile?.[key];
@@ -257,7 +218,7 @@ export function activeChannelMandateForOperation(
 ): ActiveChannelMandate | undefined {
   for (const fact of catalog.factsFor(operation.sellerCountryCode)) {
     if (fact.requirement !== 'mandated') continue;
-    if (!isOnOrAfter(operation.issueDate, fact.mandatedFrom!)) continue;
+    if (!isOnOrAfterCalendarDay(operation.issueDate, fact.mandatedFrom!)) continue;
     // A fact with no `scope` binds unconditionally - the behaviour every fact had before `scope` was
     // read at all (schema.ts's own header on that field).
     if (fact.scope?.parties === 'domestic' && !isDomestic(operation)) continue;

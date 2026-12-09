@@ -24,6 +24,7 @@ import {
 import { decryptJson, encryptJson, isEncryptionAvailable } from '@/utils/secret-crypto';
 import { credentialAudit } from '@/utils/credential-access-audit';
 import { ChannelEnvironment, CompanySigningCertificate } from '../../../../prisma/generated/prisma/client';
+import { toChannelEnvironment } from '../channel-environment';
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Public DTOs (no secret fields — see this file's own header)
@@ -132,11 +133,6 @@ function parsePfx(pfxBase64: string, password: string): ParsedPfx {
   return { notBefore, notAfter, serial, subject, certPem, certDer, privateKeyPem };
 }
 
-function toChannelEnvironment(value: string | undefined): ChannelEnvironment {
-  if (value === ChannelEnvironment.PROD) return ChannelEnvironment.PROD;
-  return ChannelEnvironment.TEST;
-}
-
 /** Strip secret fields — never expose PFX or password through HTTP. */
 function toMeta(row: CompanySigningCertificate): CertificateMetaResponse {
   return {
@@ -205,7 +201,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
         credentialRef: certRef,
         action: 'RESOLVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason: 'no_active_cert' },
       });
       return null;
@@ -223,7 +218,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
         credentialRef: row.id,
         action: 'RESOLVE',
         outcome: 'MISS',
-        timestamp: new Date().toISOString(),
         context: { reason: 'cert_expired', label: row.label },
       });
       return null;
@@ -242,7 +236,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
         credentialRef: row.id,
         action: 'RESOLVE',
         outcome: 'HIT',
-        timestamp: new Date().toISOString(),
         context: { label: row.label, environment: row.environment },
       });
       return {
@@ -261,7 +254,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
         credentialRef: row.id,
         action: 'RESOLVE',
         outcome: 'ERROR',
-        timestamp: new Date().toISOString(),
         context: { reason: 'decrypt_failed' },
       });
       return null;
@@ -342,7 +334,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
       credentialRef: row.id,
       action: 'UPLOAD',
       outcome: 'HIT',
-      timestamp: new Date().toISOString(),
       context: { label: row.label, applicability, environment },
     });
 
@@ -363,7 +354,6 @@ export class SigningCertificatesService implements SigningCredentialsPort {
       credentialRef: certId,
       action: 'DEACTIVATE',
       outcome: count > 0 ? 'HIT' : 'MISS',
-      timestamp: new Date().toISOString(),
     });
     return { deactivated: count > 0 };
   }

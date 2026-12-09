@@ -500,6 +500,41 @@ cert-manager has issued the certificate (`kubectl get certificate`), the app is 
    goes wrong — it does **not** revert a database migration or catalog purge that already ran; check
    the release notes for the version you are rolling back from before relying on it for either.
 
+### Graceful stop during a rollout
+
+An api pod being replaced keeps serving until it is out of the load balancer, then drains:
+
+1. Kubernetes removes the pod from the Service endpoints and runs the `preStop` hook, a
+   `sleep` of `api.preStopSleepSeconds` (default 5). kube-proxy and the ingress controller take a few
+   seconds to stop sending new requests; the pod still answers them during the sleep.
+2. The container receives SIGTERM. nginx stops accepting connections and finishes the requests in
+   progress, for up to 20 seconds; open live-update (SSE) streams are closed then, and the browser
+   reconnects to another pod.
+3. The backend closes its queues, Redis and database connections and exits. It is killed after
+   `BACKEND_STOP_TIMEOUT` seconds (default 10) if a shutdown hook hangs.
+
+`api.terminationGracePeriodSeconds` (default 45) must stay above the sleep plus those 30 seconds,
+or the kubelet kills the pod mid-request. Run at least two api replicas for a rollout with no
+downtime at all: with one, there is no other pod to serve while it restarts.
+
+### Non-root pods
+
+The api, worker and `catalogs-release` pods run as uid/gid `10001` with every capability dropped and
+`allowPrivilegeEscalation: false` (`podSecurityContext` and `containerSecurityContext` in
+`values.yaml`). Two things come with it:
+
+- `fsGroup: 10001` has the kubelet hand the documents PVC to that group when it is mounted, so a PVC
+  written by an older image (which ran as root) keeps working after the upgrade.
+- The api pod sets the sysctl `net.ipv4.ip_unprivileged_port_start=0` so nginx can listen on port 80
+  without root. It is a namespaced "safe" sysctl, allowed by default since Kubernetes 1.22; a cluster
+  whose policy rejects pod sysctls refuses the pod with a clear event.
+
+`seccompProfile: RuntimeDefault` blocks the user namespaces Chromium's sandbox needs, so PDFs render
+without it (the default `CHROMIUM_SANDBOX=auto` logs a warning once). To render inside the sandbox,
+give the api and worker pods a seccomp profile that allows `clone`/`unshare` with `CLONE_NEWUSER`
+(`type: Unconfined`, or a `Localhost` profile) and set `CHROMIUM_SANDBOX=on`. No added capability is
+needed.
+
 ### Upgrading from a chart that pulled `latest`
 
 The chart's defaults now follow the Kubernetes rules SonarCloud checks. On `helm upgrade`, with
@@ -546,6 +581,10 @@ against a real cluster:
   the symptom if you install an older chart: `kubectl get job` shows `0/1`, `kubectl get pods`
   shows nothing at all for it, and `kubectl describe job/invoicerr-catalogs-release` names the
   missing ServiceAccount.
+- **Compression happens in the pod.** The api pod's own nginx already compresses the frontend and
+  the API's JSON (see [Response compression](./docker-installation.md#response-compression)).
+  There is nothing to turn on in the Ingress; ingress-nginx forwards the compressed responses as they
+  are.
 - **First-boot ordering.** A Kubernetes Deployment has no equivalent of `docker-compose.yml`'s
   `depends_on: condition: service_healthy`: `api` and `worker` start at the same time as Redis and
   each other. The chart's `api` and `worker` Deployments carry `initContainers` that wait for Redis

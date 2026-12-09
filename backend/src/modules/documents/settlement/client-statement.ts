@@ -1,9 +1,8 @@
+import { wholeUtcDaysSince } from '../date-params';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { listAllDocuments } from '../persistence';
-import { computeDocumentTotals } from '../totals/compute-totals';
-import { computeSettlement } from './compute-settlement';
-import { creditsForInvoiceFromNotes, listCreditNotes, toSettlementCreditInputs } from './credits';
-import { sumPaidMinorByDocument } from './payments';
+import { listCreditNotes } from './credits';
+import { ISSUED_INVOICE_STATUSES, resolveInvoiceBalances } from './unsettled-invoices';
 
 /**
  * "Client account statement" — a PER-CLIENT aggregation of facts that
@@ -67,6 +66,8 @@ export interface ClientStatementDocumentRow {
   /** `compute-settlement.ts`'s own `settled` for an invoice; always `true` for a credit note (see
    *  `outstandingMinor`'s own comment — nothing about a sent credit note is ever "still owed"). */
   settled: boolean;
+  /** The issuing e-invoicing platform rejected this invoice: still owed, but needs correcting. */
+  conformityRejected: boolean;
 }
 
 /** One currency's own aged balance — see `resolveAgingBucket` for the exact boundaries. NEVER
@@ -127,14 +128,8 @@ function zeroTotals(currency: string): ClientStatementCurrencyTotals {
  *  - otherwise         -> '60+'       (more than 60 days late)
  */
 export function resolveAgingBucket(dueDate: string | null | undefined, asOf: Date): AgingBucketKey {
-  if (!dueDate) return 'current';
-  const due = new Date(dueDate);
-  if (Number.isNaN(due.getTime())) return 'current';
-
-  const dueUtcMs = Date.UTC(due.getUTCFullYear(), due.getUTCMonth(), due.getUTCDate());
-  const asOfUtcMs = Date.UTC(asOf.getUTCFullYear(), asOf.getUTCMonth(), asOf.getUTCDate());
-  const daysOverdue = Math.floor((asOfUtcMs - dueUtcMs) / 86_400_000);
-
+  const daysOverdue = wholeUtcDaysSince(dueDate, asOf);
+  if (daysOverdue === null) return 'current';
   if (daysOverdue < 0) return 'current';
   if (daysOverdue <= 30) return '0-30';
   if (daysOverdue <= 60) return '31-60';
@@ -188,33 +183,22 @@ export async function resolveClientStatement(
   // nothing on the statement indicating a single row was missing.
   const invoices = await listAllDocuments(companyId, {
     typeId: 'invoice',
-    status: ['sent', 'imported'],
+    status: [...ISSUED_INVOICE_STATUSES],
     dataEquals: { client: clientId },
   });
 
-  const paidByDocument = await sumPaidMinorByDocument(
-    companyId,
-    invoices.map((invoice) => invoice.id),
-  );
   // Company-wide, ONE query — the same "one query, many callers" shape sumPaidMinorByDocument itself
   // already gives payments, and invoice-contributions.ts's own dashboard widget already gives credit
-  // notes: cheaper than one `listCreditNotes` per invoice on this client's statement.
+  // notes: cheaper than one `listCreditNotes` per invoice on this client's statement. Read here because
+  // the credit-note rows below need each note's own status and issue date.
   const creditNotes = await listCreditNotes(companyId);
+  const balances = await resolveInvoiceBalances(companyId, INVOICE_DESCRIPTOR, invoices, creditNotes);
 
   const documents: ClientStatementDocumentRow[] = [];
   const totalsByCurrency = new Map<string, ClientStatementCurrencyTotals>();
 
-  for (const invoice of invoices) {
+  for (const { invoice, totals, credits, settlement } of balances) {
     const data = (invoice.data ?? {}) as Record<string, unknown>;
-    const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, data);
-    const paidMinor = paidByDocument.get(invoice.id) ?? 0;
-    const { credits } = creditsForInvoiceFromNotes(creditNotes, invoice.id, INVOICE_DESCRIPTOR, data);
-    const settlement = computeSettlement(
-      totals.grossMinor,
-      [{ amountMinor: paidMinor }],
-      toSettlementCreditInputs(credits),
-    );
-
     const currency = typeof data.currency === 'string' ? data.currency : '';
     const dueDate = typeof data.dueDate === 'string' ? data.dueDate : null;
     const issueDate = typeof data.issueDate === 'string' ? data.issueDate : null;
@@ -231,6 +215,7 @@ export async function resolveClientStatement(
       paidMinor: settlement.paidMinor,
       outstandingMinor: settlement.outstandingMinor,
       settled: settlement.settled,
+      conformityRejected: Boolean(invoice.conformityRejectedAt),
     });
 
     for (const credit of credits) {
@@ -248,6 +233,7 @@ export async function resolveClientStatement(
         paidMinor: 0,
         outstandingMinor: 0,
         settled: true,
+        conformityRejected: false,
       });
     }
 

@@ -73,7 +73,7 @@ function toArtifactMetas(artifacts: ArchivedArtifactInput[]): StoredArtifactMeta
  * header exists to fix. Returns `undefined` — never "now", never a throw — for a document with no
  * parseable `issueDate` at all (a type with no such field, or a genuinely malformed one):
  * `computeRetention` already treats a missing issue date as "cannot resolve this rule" rather than a
- * license to guess, the same posture `transports/channel-policy/mandate.ts#isOnOrAfter` holds for the
+ * license to guess, the same posture `calendar-day.ts#isOnOrAfterCalendarDay` holds for the
  * very same field.
  */
 async function resolveDocumentIssueDate(companyId: string, documentId: string): Promise<Date | undefined> {
@@ -85,6 +85,11 @@ async function resolveDocumentIssueDate(companyId: string, documentId: string): 
   if (typeof rawIssueDate !== 'string' && typeof rawIssueDate !== 'number') return undefined;
   const issueDate = new Date(rawIssueDate);
   return Number.isNaN(issueDate.getTime()) ? undefined : issueDate;
+}
+
+/** The artifact metadata a `DocumentArchive` row stores as JSON. */
+function artifactsOf(row: { artifacts: Prisma.JsonValue | null }): StoredArtifactMeta[] {
+  return (row.artifacts ?? []) as unknown as StoredArtifactMeta[];
 }
 
 function toResult(row: {
@@ -115,7 +120,7 @@ function toResult(row: {
     parentArchiveId: row.parentArchiveId ?? null,
     contentHash: row.contentHash,
     uri: row.uri,
-    artifacts: (row.artifacts ?? []) as unknown as StoredArtifactMeta[],
+    artifacts: artifactsOf(row),
     archivedAt: row.archivedAt,
     retentionUntil: row.retentionUntil,
     retentionBasis: row.retentionBasis,
@@ -329,6 +334,21 @@ export interface ManualAcceptanceManifest {
    * manifest says plainly that no archived version could be named.
    */
   deliveredVersion: AcceptedDeliveredVersion | null;
+  /**
+   * Issue #364 - the file the issuer attached as proof (a scan of the signed paper, say), stored as a
+   * second artifact of the SAME archive row under `MANUAL_ACCEPTANCE_ATTACHMENT_ROLE`, so one
+   * `contentHash` covers both. Absent when no file was attached.
+   */
+  attachment?: ManualAcceptanceAttachmentMeta;
+}
+
+/** Issue #364 - the attached file, named in the manifest's own bytes. */
+export interface ManualAcceptanceAttachmentMeta {
+  fileName: string;
+  mime: string;
+  byteLength: number;
+  /** SHA-256 (hex) of the attached bytes, the same value the uploaded file was addressed by. */
+  sha256: string;
 }
 
 /** Issue #373 - the accepted option, frozen with its own lines and totals. */
@@ -366,14 +386,18 @@ export interface ESignatureAcceptanceManifest {
 }
 
 /** The artifact role a manual-acceptance manifest is stored under - see `DocumentArchiveKind`'s own
- *  schema comment on the `ACCEPTANCE` kind. Exported so `actions/quote-manual-acceptance.ts` (the
- *  writer) and this file's own read side below agree on the exact same string without either one
- *  hand-typing it twice. */
-export const MANUAL_ACCEPTANCE_ROLE = 'manual-acceptance';
+ *  schema comment on the `ACCEPTANCE` kind. Named once so this file's writer
+ *  (`createManualAcceptanceArchive`) and its read side below agree on the exact same string without
+ *  either one hand-typing it twice. */
+const MANUAL_ACCEPTANCE_ROLE = 'manual-acceptance';
+
+/** Issue #364 - the artifact role of the file attached to a manual acceptance, stored in the same
+ *  ACCEPTANCE row as the manifest. */
+const MANUAL_ACCEPTANCE_ATTACHMENT_ROLE = 'manual-acceptance-attachment';
 
 /** The artifact role an e-signature acceptance manifest is stored under (issue #477). Distinct from
  *  `MANUAL_ACCEPTANCE_ROLE` so `findManualAcceptanceArchive` never reads one as the other. */
-export const ESIGNATURE_ACCEPTANCE_ROLE = 'e-signature';
+const ESIGNATURE_ACCEPTANCE_ROLE = 'e-signature';
 
 /**
  * The most recent DELIVERY archive of a document, as an acceptance manifest names it - see
@@ -415,8 +439,18 @@ export async function createManualAcceptanceArchive(input: {
    *  file never knows its shape, the same "content is the caller's business" discipline
    *  `createDocumentArchive` already holds for a DELIVERY's own artifacts). */
   manifest: Uint8Array;
+  /** Issue #364 - the attached proof file, written into the SAME row (one `persistArtifacts` call,
+   *  one `contentHash`), never added to an existing row afterwards. */
+  attachment?: { mime: string; bytes: Uint8Array };
 }): Promise<DocumentArchiveResult> {
-  return createAcceptanceArchive({ ...input, role: MANUAL_ACCEPTANCE_ROLE });
+  const { attachment, ...rest } = input;
+  return createAcceptanceArchive({
+    ...rest,
+    role: MANUAL_ACCEPTANCE_ROLE,
+    extraArtifacts: attachment
+      ? [{ role: MANUAL_ACCEPTANCE_ATTACHMENT_ROLE, mime: attachment.mime, bytes: attachment.bytes }]
+      : [],
+  });
 }
 
 /**
@@ -439,9 +473,13 @@ async function createAcceptanceArchive(input: {
   manifest: Uint8Array;
   role: string;
   parentArchiveId?: string;
+  extraArtifacts?: ArchivedArtifactInput[];
 }): Promise<DocumentArchiveResult> {
   const { companyId, documentId, manifest, role } = input;
-  const artifacts: ArchivedArtifactInput[] = [{ role, mime: 'application/json', bytes: manifest }];
+  const artifacts: ArchivedArtifactInput[] = [
+    { role, mime: 'application/json', bytes: manifest },
+    ...(input.extraArtifacts ?? []),
+  ];
   const { uri, contentHash } = await persistArtifacts(documentId, artifacts);
   const archivedAt = new Date();
 
@@ -494,6 +532,15 @@ async function createAcceptanceArchive(input: {
   return toResult(created);
 }
 
+/** The most recent ACCEPTANCE row holding a manual-acceptance manifest (see the #477 note below). */
+async function findLatestManualAcceptanceRow(companyId: string, documentId: string) {
+  const candidates = await prisma.documentArchive.findMany({
+    where: { companyId, documentId, kind: DocumentArchiveKind.ACCEPTANCE },
+    orderBy: { archivedAt: 'desc' },
+  });
+  return candidates.find((row) => artifactsOf(row).some((meta) => meta.role === MANUAL_ACCEPTANCE_ROLE));
+}
+
 /**
  * The most recent manual-acceptance manifest actually archived for this document, read back off
  * storage (never off the `artifacts` metadata column alone, which never carries the note/actor text -
@@ -512,26 +559,48 @@ export async function findManualAcceptanceArchive(
   // Issue #477: an e-signature now writes an ACCEPTANCE row too (`ESIGNATURE_ACCEPTANCE_ROLE`), so
   // "the most recent ACCEPTANCE row" is no longer necessarily a manual one - picked by its artifact
   // role, never by kind alone.
-  const candidates = await prisma.documentArchive.findMany({
-    where: { companyId, documentId, kind: DocumentArchiveKind.ACCEPTANCE },
-    orderBy: { archivedAt: 'desc' },
-  });
-  const archive = candidates.find((row) =>
-    ((row.artifacts ?? []) as unknown as StoredArtifactMeta[]).some(
-      (meta) => meta.role === MANUAL_ACCEPTANCE_ROLE,
-    ),
-  );
+  const archive = await findLatestManualAcceptanceRow(companyId, documentId);
   if (!archive) return null;
 
-  const bytes = await readArchivedArtifact(archive.uri, MANUAL_ACCEPTANCE_ROLE, 'application/json');
-  if (!bytes) return null;
+  return readManualAcceptanceManifest(archive.uri);
+}
 
+/**
+ * The manual-acceptance manifest stored under this archive row's `uri`, or `null` when it is missing
+ * or its bytes are corrupted/truncated - the same "cannot prove it, never throw" posture for both.
+ */
+async function readManualAcceptanceManifest(uri: string): Promise<ManualAcceptanceManifest | null> {
+  const bytes = await readArchivedArtifact(uri, MANUAL_ACCEPTANCE_ROLE, 'application/json');
+  if (!bytes) return null;
   try {
     return JSON.parse(bytes.toString('utf8')) as ManualAcceptanceManifest;
   } catch {
-    // Corrupted/truncated bytes - same "cannot prove it, never throw" posture as a missing file.
     return null;
   }
+}
+
+/**
+ * Issue #364 - the file attached to the most recent manual acceptance, read back from the ARCHIVE row
+ * itself (never from the upload store), so what is downloaded is exactly what was hashed. `null` when
+ * the quote was never manually accepted, no file was attached, or the bytes are no longer readable.
+ */
+export async function findManualAcceptanceAttachment(
+  companyId: string,
+  documentId: string,
+): Promise<{ bytes: Buffer; mime: string; fileName: string } | null> {
+  const archive = await findLatestManualAcceptanceRow(companyId, documentId);
+  if (!archive) return null;
+  const meta = artifactsOf(archive).find((entry) => entry.role === MANUAL_ACCEPTANCE_ATTACHMENT_ROLE);
+  if (!meta) return null;
+
+  const [bytes, manifest] = await Promise.all([
+    readArchivedArtifact(archive.uri, MANUAL_ACCEPTANCE_ATTACHMENT_ROLE, meta.mime),
+    readManualAcceptanceManifest(archive.uri),
+  ]);
+  if (!bytes) return null;
+
+  // An unreadable manifest only loses the original file name, never the archived bytes.
+  return { bytes, mime: meta.mime, fileName: manifest?.attachment?.fileName || 'attachment' };
 }
 
 /** Every archive for a document, most recent first — a re-send produces several of them (see the
@@ -585,7 +654,7 @@ export async function findArchivedPdfArtifact(
   if (!archive) return null;
   if (isServable && !isServable(archive.documentDataHash ?? null)) return null;
 
-  const metas = (archive.artifacts ?? []) as unknown as StoredArtifactMeta[];
+  const metas = artifactsOf(archive);
   const pdfMeta = metas.find((meta) => meta.role === 'pdf' && meta.mime === 'application/pdf');
   if (!pdfMeta) return null;
 
@@ -614,7 +683,7 @@ export async function findImportOriginalArtifact(
   });
   if (!archive) return null;
 
-  const metas = (archive.artifacts ?? []) as unknown as StoredArtifactMeta[];
+  const metas = artifactsOf(archive);
   const originalMeta = metas.find((meta) => meta.role === 'import-original');
   if (!originalMeta) return null;
 

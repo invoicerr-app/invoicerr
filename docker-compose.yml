@@ -1,6 +1,9 @@
 services:
   invoicerr:
     image: ghcr.io/invoicerr-app/invoicerr:latest
+    # On `docker compose down` or an update, the container drains nginx (up to 20 s), then stops the
+    # backend (up to 10 s). Docker's default of 10 s would SIGKILL it mid-request.
+    stop_grace_period: 40s
     ports:
       - "80:80"
     volumes:
@@ -39,6 +42,10 @@ services:
       # whose client/company/user never chose one of their own — see the Document Language page in the
       # docs. Left unset, everything renders in English exactly as before.
       # - DEFAULT_LOCALE=fr
+
+      # Optional: countries this instance refuses as a company's own country (comma-separated ISO
+      # codes). Buyers there stay invoiceable. Left unset, every supported country stays available.
+      # - DISABLED_SELLER_COUNTRIES=
 
       # OIDC. Endpoints come EITHER from discovery OR from the manual variables, never both:
       # OIDC_DISCOVERY_URL is checked first, and when it is set the three manual endpoints are not
@@ -139,6 +146,41 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
 
+  # Scheduled database dump. Without it, the only copy of every invoice is the db_data volume above.
+  # Runs pg_dump from the same postgres image, writes one dump per run to the db_backups volume and
+  # deletes dumps older than DB_BACKUP_KEEP_DAYS. Copy that volume off this host too: a backup on the
+  # same disk does not survive losing the disk. Restore steps: docs, user-guide/backups.md.
+  invoicerr_db_backup:
+    image: postgres:15
+    environment:
+      PGHOST: invoicerr_db
+      PGUSER: invoicerr
+      PGDATABASE: invoicerr_db
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in a .env file next to docker-compose.yml, see .env.example}
+      DB_BACKUP_INTERVAL_SECONDS: ${DB_BACKUP_INTERVAL_SECONDS:-86400}
+      DB_BACKUP_KEEP_DAYS: ${DB_BACKUP_KEEP_DAYS:-14}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        until pg_isready -q; do sleep 5; done
+        while true; do
+          file="/backups/invoicerr_db-$$(date -u +%Y%m%dT%H%M%SZ).dump"
+          if pg_dump --format=custom --file="$$file.partial"; then
+            mv "$$file.partial" "$$file"
+            echo "Database backup written: $$file"
+          else
+            rm -f "$$file.partial"
+            echo "Database backup FAILED" >&2
+          fi
+          find /backups -name 'invoicerr_db-*.dump' -mtime +"$$DB_BACKUP_KEEP_DAYS" -delete
+          sleep "$$DB_BACKUP_INTERVAL_SECONDS"
+        done
+    volumes:
+      - db_backups:/backups
+    depends_on:
+      - invoicerr_db
+    restart: unless-stopped
+
   # OCR of scanned received invoices — our own image (github.com/invoicerr-app/ocr-image): ocrmypdf
   # plus the Tesseract language packs this product's markets need. Adding a language is one apt line
   # in that repo. Opt-in: started only by `docker compose --profile ocr up`, and reached only through
@@ -169,6 +211,9 @@ services:
 
 volumes:
   db_data:
+    driver: local
+  # Database dumps written by invoicerr_db_backup.
+  db_backups:
     driver: local
   redis-data:
     driver: local

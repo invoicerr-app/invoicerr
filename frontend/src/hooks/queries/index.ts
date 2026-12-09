@@ -7,11 +7,8 @@ export {
   useClientDuplicates,
   useImportClientsPreview,
   useImportClientsConfirm,
-  type ClientsListResponse,
   type ClientImportRowResultWire,
   type ClientImportDuplicateMatchWire,
-  type ClientImportPreviewResponse,
-  type ClientImportConfirmResponse,
 } from "./use-clients"
 export { useCompany } from "./use-company"
 export { useCompanies } from "./use-companies"
@@ -22,10 +19,6 @@ export {
   useClearBrandingLogo,
   downloadBrandingLogo,
   useBrandingPreview,
-  type BrandingPreset,
-  type BrandingFontOption,
-  type BrandingStatus,
-  type SetBrandingInput,
 } from "./use-company-branding"
 export {
   useCompanyMailSettings,
@@ -33,15 +26,13 @@ export {
   useClearCompanyMailSettings,
   useTestCompanyMailSettings,
   useSetCompanyMailReplyTo,
-  type CompanyMailSettingsStatus,
   type SetCompanyMailSettingsInput,
-  type SetCompanyMailSmtpSettings,
-  type SetCompanyMailResendSettings,
 } from "./use-company-mail-settings"
 export {
   useDeclarations,
-  type DeclarationEntry,
-  type DeclarationsListResponse,
+  useExportPeriodDeclaration,
+  useMarkPeriodFiled,
+  usePeriodDeclarations,
 } from "./use-declarations"
 export {
   useLegalDocuments,
@@ -50,17 +41,10 @@ export {
   useDemoMode,
   type DemoInstanceView,
   type LegalDocumentView,
-  type LegalDocumentsView,
-  type LegalStatusView,
 } from "./use-legal"
-export { useRegistrationStatus, type RegistrationStatusView } from "./use-registration"
-export {
-  useInstancePreflight,
-  useRequestInstanceResetOtp,
-  useConfirmInstanceReset,
-  type InstancePreflightView,
-  type ConfirmInstanceResetInput,
-} from "./use-instance"
+export { useRegistrationStatus } from "./use-registration"
+export { useErrorTrackingConsent, useDecideErrorTrackingConsent } from "./use-error-tracking-consent"
+export { useInstancePreflight, useRequestInstanceResetOtp, useConfirmInstanceReset } from "./use-instance"
 export {
   useDocumentTypesList,
   useAvailableDocumentTypes,
@@ -74,7 +58,6 @@ export {
   useVerifyDocumentArchive,
   useDocumentManualAcceptance,
   useCorrectionRoutes,
-  useDocumentAuthorityEvents,
   useRunDocumentAction,
   useResolveActionParamsDefaults,
   useReferenceSearch,
@@ -86,23 +69,17 @@ export {
   useDocumentOperators,
   useSelectableRows,
   useFetchSelectableRows,
-  type AvailableDocumentTypesResult,
-  type EntityReferenceSearchHit,
-  type SelectableRow,
-  type SelectableRowsResult,
   type CredentialFieldDescriptor,
-  type DocumentTransportSummary,
   type DocumentOperator,
   type DocumentOperatorOffering,
 } from "./use-document-types"
 export { useDashboardWidgets, useInvoiceOverview, useStatisticsWidgets } from "./use-widgets"
 export type { InvoiceOverview } from "./use-widgets"
-export { useVersionInfo, type VersionInfo } from "./use-version"
+export { useVersionInfo } from "./use-version"
 export {
   useUploadReceivedInvoice,
   useReceivedInvoiceOcrResult,
   type UploadReceivedInvoicePreview,
-  type ReceivedInvoiceOcrResult,
 } from "./use-received-invoices"
 export {
   useDocumentSchedules,
@@ -110,13 +87,12 @@ export {
   useSetDocumentScheduleEnabled,
   useDeleteDocumentSchedule,
 } from "./use-document-schedules"
-export { useShareLinks, useCreateShareLink, useRevokeShareLink, shareLinksKey } from "./use-share-links"
+export { useShareLinks, useCreateShareLink, useRevokeShareLink } from "./use-share-links"
 export {
   usePublicSignature,
   usePublicSignatureDocument,
   useRequestPublicSignatureOtp,
   useSignPublicSignature,
-  type PublicSignatureView,
   type PublicSignatureOptionTotal,
 } from "./use-public-signature"
 export {
@@ -124,7 +100,6 @@ export {
   useCreatePortalAccess,
   useRevokePortalAccess,
   useRevokeAllPortalAccess,
-  portalAccessKey,
 } from "./use-portal-access"
 export {
   usePortalProfile,
@@ -143,35 +118,20 @@ export {
   useUpdateTimeEntry,
   useDeleteTimeEntry,
   useGenerateInvoiceFromTimeEntries,
-  type ProjectsFilters,
-  type CreateProjectVariables,
-  type EditProjectVariables,
-  type TimeEntriesFilters,
-  type CreateTimeEntryVariables,
-  type EditTimeEntryVariables,
-  type GenerateInvoiceVariables,
 } from "./use-time-tracking"
 export {
   useImportBankStatement,
   useBankStatements,
   useBankStatementLines,
   useReconcileBankStatementLine,
-  type ImportBankStatementVariables,
-  type ReconcileBankStatementLineVariables,
 } from "./use-bank-reconciliation"
 export {
   usePaymentMethods,
   useUpdatePaymentMethod,
-  type UpdatePaymentMethodVariables,
   useClientPaymentMethodRestriction,
   useUpdateClientPaymentMethodRestriction,
 } from "./use-payment-methods"
-export {
-  useUploadAttachment,
-  downloadAttachment,
-  buildFileUploadForm,
-  type AttachmentRef,
-} from "./use-attachments"
+export { useUploadAttachment, downloadAttachment, buildFileUploadForm } from "./use-attachments"
 export {
   useCompanyCustomFieldDefinitions,
   useResolvedCompanyCustomFields,
@@ -180,10 +140,7 @@ export {
   useArchiveCompanyCustomField,
   useRestoreCompanyCustomField,
   type CompanyCustomFieldTarget,
-  type CompanyCustomFieldOption,
   type CompanyCustomFieldDefinition,
-  type CreateCompanyCustomFieldInput,
-  type UpdateCompanyCustomFieldInput,
 } from "./use-company-custom-fields"
 export {
   useExpenseCategories,
@@ -191,8 +148,6 @@ export {
   useUpdateExpenseCategory,
   useArchiveExpenseCategory,
   type ExpenseCategory,
-  type CreateExpenseCategoryInput,
-  type UpdateExpenseCategoryInput,
 } from "./use-expense-categories"
 export {
   useReceivedInvoiceReconciliation,
@@ -200,30 +155,9 @@ export {
   useReconciliationSettings,
   useSetReconciliationSettings,
   type LineMatchVerdict,
-  type ReconciliationLine,
-  type VarianceAcceptance,
-  type ReconciliationResult,
-  type ReconciliationSettings,
 } from "./use-reconciliation"
-export {
-  useBillingStatus,
-  useStartCheckout,
-  useOpenCustomerPortal,
-  useOpenLegacyCustomerPortal,
-  useBillingEmail,
-  useSetBillingEmail,
-  type BillingStatusView,
-  type CompanySubscriptionStatus,
-  type StartCheckoutBody,
-  type BillingEmailView,
-} from "./use-billing"
-export {
-  useSeats,
-  useMoveSeat,
-  type SeatsView,
-  type SeatMemberView,
-  type MoveSeatVariables,
-} from "./use-seats"
+export { useBillingStatus, type CompanySubscriptionStatus, type PriceGrid } from "./use-billing"
+export { seatHeadcount, useSeats, useMoveSeat, type SeatsView, type SeatMemberView } from "./use-seats"
 export {
   useCurrentCompanyTransfer,
   useRequestTransferOtp,
@@ -231,7 +165,7 @@ export {
   useCancelCompanyTransfer,
   useReceivedTransfers,
   useAcceptCompanyTransfer,
-  type OwnershipTransferStatus,
   type OwnershipTransferView,
-  type InitiateTransferInput,
 } from "./use-company-transfer"
+export { usePaymentTerms } from "./use-payment-terms"
+export { useCompanyCurrencySymbol } from "./use-company"

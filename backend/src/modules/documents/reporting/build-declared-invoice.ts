@@ -107,6 +107,8 @@ export function buildDeclaredInvoice(
       netAmount: fromMinor(lineTotal.netMinor, currency),
       vatAmount: fromMinor(lineTotal.vatMinor, currency),
       grossAmount: fromMinor(lineTotal.grossMinor, currency),
+      ...(description?.vatCategory ? { vatCategory: description.vatCategory } : {}),
+      ...(description?.exemptionReason ? { exemptionReason: description.exemptionReason } : {}),
     };
   });
 

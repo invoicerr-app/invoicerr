@@ -6,6 +6,8 @@ import {
   useQueryClient,
 } from "@tanstack/react-query"
 
+import { readApiError } from "@/lib/api-error"
+
 import { authenticatedFetch } from "./use-fetch"
 
 export class ApiError extends Error {
@@ -20,22 +22,28 @@ export class ApiError extends Error {
   }
 }
 
+/** The machine-readable `code` a coded backend refusal carries in its JSON body, if any. */
+export function apiErrorCode(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined
+  return (error.body as { code?: string } | undefined)?.code
+}
+
+/** The backend's own message for an API refusal, or `fallback` for anything else (network failure,
+ *  thrown bug). Keep the `t("…")` literal at the call site so the i18n check still sees the key. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof ApiError ? error.message : fallback
+}
+
 /** Exported so a hook that needs to fan out to SEVERAL queries at once (e.g. a multi-target
  *  'reference' field searching across every entity it allows — see useMultiEntityReferenceSearch)
  *  can build each one with `useQueries` instead of duplicating this fetch/error-shape logic. */
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
-  const fullUrl = url.startsWith("http") ? url : `${import.meta.env.VITE_BACKEND_URL || ""}${url}`
-  const res = await authenticatedFetch(fullUrl, init)
+  const res = await authenticatedFetch(url, init)
   if (!res.ok) {
     // Nest exceptions (NotFoundException, ConflictException, NotImplementedException, ...) reply
     // with a JSON body carrying a human-readable `message` — surfacing it is what turns "an action
     // is blocked" from a fact only the server log knows into something the caller can show.
-    const body = await res
-      .clone()
-      .json()
-      .catch(() => undefined)
-    const message =
-      typeof body?.message === "string" ? body.message : `${init?.method || "GET"} ${url} failed`
+    const { body, message } = await readApiError(res, init?.method || "GET", url)
     throw new ApiError(res.status, message, body)
   }
   if (res.status === 204) {
@@ -59,7 +67,10 @@ export function useApiQuery<T>(
 }
 
 interface UseApiMutationOptions<TVariables, TData> extends UseMutationOptions<TData, ApiError, TVariables> {
-  invalidateKeys?: (readonly unknown[])[]
+  /** Query keys invalidated once the mutation succeeds. A function of the mutation's own variables
+   *  for a key only those variables can name (one client's portal invites, one document's share
+   *  links), resolved in `onSuccess` from the variables that call actually used. */
+  invalidateKeys?: (readonly unknown[])[] | ((variables: TVariables) => (readonly unknown[])[])
 }
 
 export function useApiMutation<TVariables = unknown, TData = unknown>(
@@ -88,7 +99,8 @@ export function useApiMutation<TVariables = unknown, TData = unknown>(
     },
     ...mutationOptions,
     onSuccess: (data, variables, onMutateResult, context) => {
-      for (const queryKey of invalidateKeys ?? []) queryClient.invalidateQueries({ queryKey })
+      const keys = typeof invalidateKeys === "function" ? invalidateKeys(variables) : (invalidateKeys ?? [])
+      for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey })
       return onSuccess?.(data, variables, onMutateResult, context)
     },
   })

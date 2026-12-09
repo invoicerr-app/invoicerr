@@ -23,18 +23,20 @@
  * the hard-success contract (documentation/docs/developer-guide/live-testing.md): a reference nobody can look up is not a
  * reference at all.
  */
-import { BadRequestException, NotImplementedException } from '@nestjs/common';
+import { PDP_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
+import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
-import prisma from '@/prisma/prisma.service';
+import { requireChannelCredentials } from './resolve-channel-credentials';
+import { buildValidatedArtifact } from './build-validated-artifact';
+import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
-import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
+import { failDeposit } from './submission-failure';
 import { SuperPdpClient } from './superpdp/superpdp-client';
 import {
   CredentialFieldDescriptor,
@@ -46,7 +48,7 @@ import {
 
 /** Issue #526 - exactly the three fields `extractSuperPdpCredentials` below reads, replacing the
  *  frontend's own hard-coded `pdp` entry in `PROVIDER_FIELDS` (`channels.settings.tsx`). */
-export const SUPER_PDP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
+const SUPER_PDP_CREDENTIAL_FIELDS: CredentialFieldDescriptor[] = [
   {
     key: 'baseUrl',
     kind: 'text',
@@ -80,15 +82,6 @@ export interface SuperPdpTransportDeps {
   facturxFormatProvider: DocumentFormatProvider;
 }
 
-const PROVIDER_ID = 'pdp';
-
-/** Same "the invoice's OWN base descriptor, module-level constant" choice `invoice-actions.ts` makes
- *  for the identical reason — this transport is reached ONLY through `invoiceTransportId` (see
- *  `transport-registry.ts`'s own header: "See invoice-actions.ts's 'send' for the one caller
- *  today"), so it is always an invoice, never another document type, that this file ever builds a
- *  payload for. */
-const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
-
 export interface SuperPdpCredentials {
   baseUrl: string;
   clientId: string;
@@ -108,19 +101,15 @@ async function requireConnectedSuperPdp(
   channelCredentials: ChannelCredentialsService,
   companyId: string,
 ): Promise<SuperPdpCredentials> {
-  const resolved = await channelCredentials.resolveActive(companyId, PROVIDER_ID);
-  const credentials = resolved && extractSuperPdpCredentials(resolved);
-  if (!credentials) {
-    logger.warn('SuperPDP transport blocked: channel not connected (or incomplete config)', {
-      category: 'documents',
-      details: { companyId },
-    });
-    throw new NotImplementedException(
-      'The PDP channel is not connected for this company. Connect it in company settings ' +
-        '(Channels → PDP) before sending an invoice through it — there is no default channel.',
-    );
-  }
-  return credentials;
+  return requireChannelCredentials(
+    channelCredentials,
+    companyId,
+    PDP_PROVIDER_ID,
+    extractSuperPdpCredentials,
+    'SuperPDP',
+    'The PDP channel is not connected for this company. Connect it in company settings ' +
+      '(Channels → PDP) before sending an invoice through it — there is no default channel.',
+  );
 }
 
 export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTransport {
@@ -147,50 +136,22 @@ export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTra
 
       // Issue #499: built from `ctx.formatSource` when the caller set one (a credit note, built from the
       // invoice it corrects), from the delivered invoice itself otherwise (`formatBuildInputOf`).
-      const buildInput = formatBuildInputOf(ctx, INVOICE_DESCRIPTOR);
+      const buildInput = formatBuildInputOf(ctx);
       const data = (buildInput.document.data ?? {}) as Record<string, unknown>;
-      const clientId = typeof data.client === 'string' ? data.client : undefined;
-      const [company, client] = await Promise.all([
-        prisma.company.findUnique({ where: { id: ctx.companyId }, include: { partyIdentifiers: true } }),
-        // Scoped by companyId — `clientId` comes straight off the document's own `data.client`, never
-        // checked for existence at write time (descriptors/field-kinds.ts's own comment on the
-        // 'reference' kind), so a bare `findUnique` would happily hand back another tenant's client. A
-        // `null` result (foreign or nonexistent id) already lands on the exact same "no valid client on
-        // file" refusal just below that a genuinely absent client already produced.
-        clientId
-          ? prisma.client.findFirst({
-              where: { id: clientId, companyId: ctx.companyId },
-              include: { partyIdentifiers: true, contacts: true },
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!company) {
-        throw new BadRequestException(`Company "${ctx.companyId}" not found.`);
-      }
-      if (!client) {
-        throw new BadRequestException(
-          `Cannot deposit to PDP: the ${ctx.label.toLowerCase()} has no valid client on file.`,
-        );
-      }
+      const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to PDP');
 
-      const buildResult = await deps.facturxFormatProvider.build(
-        buildInput.descriptor,
-        buildInput.document,
-        companyToFormatParty(company),
-        clientToFormatParty(client),
-        ctx.companyId,
-        buildInput.options,
+      // Same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download -
+      // an invalid EN 16931 artifact is never deposited either, just like it is never served.
+      const buildResult = await buildValidatedArtifact(
+        deps.facturxFormatProvider,
+        buildInput,
+        company,
+        client,
+        ctx,
+        'Cannot deposit to PDP: the generated Factur-X document failed EN 16931 validation.',
       );
-      if (!buildResult.validation.valid) {
-        // Same gate `documents.service.ts#downloadDocumentFormat` enforces for a manual download —
-        // an invalid EN 16931 artifact is never deposited either, just like it is never served.
-        throw new BadRequestException({
-          message: 'Cannot deposit to PDP: the generated Factur-X document failed EN 16931 validation.',
-          errors: buildResult.validation.errors,
-        });
-      }
 
-      const superPdpClient = new SuperPdpClient({ ...credentials, apiStyle: 'superpdp' });
+      const superPdpClient = new SuperPdpClient(credentials);
 
       let depositId: string;
       try {
@@ -200,14 +161,7 @@ export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTra
         });
         depositId = invoice?.id != null ? String(invoice.id) : '';
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        logger.warn('SuperPDP deposit failed', {
-          category: 'documents',
-          details: { companyId: ctx.companyId, documentId: ctx.document.id, message },
-        });
-        // Propagates UNCAUGHT into `deliver()` — see async-send.ts's own header: BullMQ's retries
-        // get a chance to run before this ever becomes "send_failed".
-        throw new BadRequestException(`PDP deposit failed: ${message}`);
+        failDeposit('SuperPDP', 'PDP', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
       }
 
       if (!depositId) {
@@ -230,7 +184,7 @@ export function buildSuperPdpTransport(deps: SuperPdpTransportDeps): DocumentTra
           `Deposited to the PDP — deposit id ${depositId}. Conformity status (fr:200→201→202, or a ` +
           'fr:213 rejection) is tracked by the post-deposit sweep — see conformity/ for the timeline.',
         reference: depositId,
-        providerId: PROVIDER_ID,
+        providerId: PDP_PROVIDER_ID,
         // Legal archiving — the ONLY artifact this transport ever delivers is
         // the Factur-X actually deposited (`buildResult.bytes`, already gated valid above): never a
         // second, separately-rendered "plain PDF" nobody actually sent anywhere through this

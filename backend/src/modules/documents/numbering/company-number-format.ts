@@ -86,12 +86,12 @@ export interface ResolvedNumberFormat {
 /** A company whose country has no `numberFormats` for this type cannot number it: there is no
  *  fallback format, the same "no permissive fallback" discipline country-policy.ts holds for actions.
  *  A 400, not a 500: the fix is a company setting (its country), never a code change. */
-export class NumberFormatUnavailableError extends BadRequestException {}
+class NumberFormatUnavailableError extends BadRequestException {}
 
 /** Thrown inside the numbering transaction when a real, just-rendered number breaks a constraint (a
  *  counter that outgrew the worst case `patternViolations` judged the pattern against). The
  *  transaction rolls back, so no number is spent. */
-export class NumberFormatViolationError extends BadRequestException {}
+class NumberFormatViolationError extends BadRequestException {}
 
 /**
  * Pure: resolves the format for `typeId` in `countryCode`, given the company's running series

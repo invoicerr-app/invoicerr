@@ -5,19 +5,18 @@ import type React from "react"
 type PageHeaderValue = {
   title: React.ReactNode
   icon: React.ReactNode
-  actions: React.ReactNode
 }
 
-type PageHeaderSetter = (title: React.ReactNode, icon?: React.ReactNode, actions?: React.ReactNode) => void
+type PageHeaderSetter = (title: React.ReactNode, icon?: React.ReactNode) => void
 
 const PageHeaderStateContext = createContext<PageHeaderValue | undefined>(undefined)
 const PageHeaderSetterContext = createContext<PageHeaderSetter | undefined>(undefined)
 
 export function PageHeaderProvider({ children }: { children: React.ReactNode }) {
-  const [value, setValue] = useState<PageHeaderValue>({ title: null, icon: null, actions: null })
+  const [value, setValue] = useState<PageHeaderValue>({ title: null, icon: null })
 
-  const setPageHeader = useCallback<PageHeaderSetter>((title, icon, actions) => {
-    setValue({ title, icon: icon ?? null, actions: actions ?? null })
+  const setPageHeader = useCallback<PageHeaderSetter>((title, icon) => {
+    setValue({ title, icon: icon ?? null })
   }, [])
 
   return (

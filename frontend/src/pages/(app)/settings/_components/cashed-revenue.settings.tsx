@@ -1,22 +1,20 @@
-"use client"
-
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { Wallet } from "lucide-react"
 
-import { formatMinor } from "@/components/documents/totals-calculator"
+import { formatMinor } from "@/lib/money"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { authenticatedFetch, useGet } from "@/hooks/use-fetch"
-import { downloadBlob } from "@/lib/download"
+import { useGet } from "@/hooks/use-fetch"
+import { downloadBlob, fetchBlob } from "@/lib/download"
 import type { CashedRevenueReport } from "@/types"
 
-import { SettingsList, SettingsListRow, SettingsPage, SettingsSection } from "./settings-section"
+import { SettingsList, SettingsListRow, SettingsPage, SettingsSection } from "@/components/settings-section"
 
 /** The company's own default ("" - resolved server-side from `Company.revenuePeriod`, see
  *  `resolve-revenue-basis.ts`), or an explicit override for THIS screen only - never written back to
@@ -44,12 +42,7 @@ export default function CashedRevenueSettings() {
   const handleDownload = async () => {
     setDownloading(true)
     try {
-      const response = await authenticatedFetch(`/api/revenue/cashed/export${query}`)
-      if (!response.ok) {
-        const body = await response.json().catch(() => null)
-        throw new Error(body?.message || `HTTP ${response.status}`)
-      }
-      const blob = await response.blob()
+      const blob = await fetchBlob(`/api/revenue/cashed/export${query}`)
       downloadBlob(blob, `cashed-revenue-${report?.granularity ?? "export"}.csv`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("settings.cashedRevenue.messages.exportError"))

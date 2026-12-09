@@ -7,6 +7,8 @@ interface CountrySelectProps {
   value: string | null | undefined
   onChange: (value: string | string[]) => void
   onCountryCodeChange?: (code: string) => void
+  /** ISO codes left out of the list. A saved value among them is still shown. */
+  excludedCodes?: readonly string[]
   "data-cy"?: string
   id?: string
   "aria-describedby"?: string
@@ -17,6 +19,7 @@ export default function CountrySelect({
   value,
   onChange,
   onCountryCodeChange,
+  excludedCodes,
   "data-cy": dataCyValue,
   ...aria
 }: CountrySelectProps) {
@@ -24,10 +27,13 @@ export default function CountrySelect({
 
   const allOptions = useMemo(() => {
     const displayNames = new Intl.DisplayNames([i18n.language, "en"], { type: "region" })
-    const options = countryCodes.map((code) => {
-      const label = displayNames.of(code) || code
-      return { label, value: label, code }
-    })
+    const excluded = new Set(excludedCodes ?? [])
+    const options = countryCodes
+      .filter((code) => !excluded.has(code))
+      .map((code) => {
+        const label = displayNames.of(code) || code
+        return { label, value: label, code }
+      })
 
     // Preserve a previously saved free-text value not present in the list (legacy data, other language, etc.)
     if (value && !options.some((option) => option.value === value)) {
@@ -35,7 +41,7 @@ export default function CountrySelect({
     }
 
     return options.sort((a, b) => a.label.localeCompare(b.label))
-  }, [i18n.language, value])
+  }, [i18n.language, value, excludedCodes])
 
   const [options, setOptions] = useState(allOptions)
 

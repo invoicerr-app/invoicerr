@@ -21,6 +21,7 @@ question once is enough for Invoicerr to apply the matching rules afterwards.
 | France | Company size category | The date from which an invoice must be issued through an accredited platform depends on it. |
 | France | VAT regime | Shown from your VAT exemption switch, not asked: the franchise in base is the exempt scheme. |
 | France | Option for VAT on debits | Asked only under the normal regime, since only a company that charges VAT can opt to pay it on debits. |
+| Italy | Health professional | A health professional's invoices to private patients must not go through the SdI, so they are not refused for lack of an SdI channel. Invoices to businesses still need it. Left unanswered, every invoice to a private client still needs the SdI. |
 | Germany | Recapitulative statement period | Monthly by default; quarterly below the turnover threshold set by the law, yearly for a company exempted from advance returns. |
 | Poland | Intra-EU VAT registration | Whether your company is entered in the VAT UE register an intra-Community supply requires. |
 | Algeria | Tax regime | The regime under which your company is taxed on its turnover. |

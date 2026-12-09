@@ -161,21 +161,24 @@ const locales = fs
 
 /* ---------- checks ---------- */
 
+// i18next v4 plurals: code calls the bare key with `count`, the catalog holds `key_one`/`key_other`.
+const PLURAL_SUFFIX = /_(zero|one|two|few|many|other)$/;
+const isDefined = (key) => enKeys.has(key) || enKeys.has(`${key}_other`);
+
 // 1. Used keys missing from the source locale (hard failure).
-const missing = [...staticKeys.keys()].filter((k) => !enKeys.has(k)).sort((a, b) => a.localeCompare(b));
+const missing = [...staticKeys.keys()].filter((k) => !isDefined(k)).sort((a, b) => a.localeCompare(b));
 
 // 2. Dead source-locale keys: not statically used, not matching a dynamic pattern, not an
 //    external key, and not present as a quoted literal anywhere in the sources
-//    (keys are sometimes stored in data structures and passed to t() later). Expected to catch, for
-//    instance, this catalog's own plural `_one` variants (i18next resolves those from the BARE key
-//    called in code, e.g. `demo.itemCount`, never from the suffixed one) — a warning, never a failure,
-//    exactly like the frontend catalog's own already-shipped plural keys.
+//    (keys are sometimes stored in data structures and passed to t() later). A plural form counts as
+//    used when its bare key is.
 const corpus = walk(SRC_DIR)
   .map((f) => fs.readFileSync(f, 'utf8'))
   .join('\n');
 const patternList = [...dynamicPatterns.values()].map((p) => p.regex);
 const isProtected = (key) =>
   staticKeys.has(key) ||
+  (PLURAL_SUFFIX.test(key) && staticKeys.has(key.replace(PLURAL_SUFFIX, ''))) ||
   EXTERNAL_KEY_PREFIXES.some((p) => key.startsWith(p)) ||
   patternList.some((re) => re.test(key)) ||
   corpus.includes(`'${key}'`) ||

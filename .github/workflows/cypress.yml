@@ -90,7 +90,16 @@ jobs:
       # (~3ms idle vs ~980ms measured under a 2-core+`yes` repro) — fewer, less-contended workers
       # gives each one a real core against that, the same way it already does for the backend suite.
       - name: Run frontend unit tests (vitest)
-        run: cd frontend && ./node_modules/.bin/vitest run --maxWorkers=2
+        run: cd frontend && ./node_modules/.bin/vitest run --maxWorkers=2 --coverage
+
+      # Read by sonarcloud.yml, which runs after this workflow.
+      - name: Upload frontend coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-frontend
+          path: frontend/coverage/lcov.info
+          if-no-files-found: ignore
+          retention-days: 3
 
   i18n-check:
     runs-on: ubuntu-latest
@@ -157,7 +166,7 @@ jobs:
       DATABASE_URL: postgresql://postgres@localhost:5432/invoicerr_test?schema=public
     services:
       postgres:
-        image: postgres:16@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -211,7 +220,16 @@ jobs:
       # getting a real core is the fix; raising that test's timeout again would only have moved the
       # next failure somewhere else.
       - name: Run backend tests (Vitest)
-        run: cd backend && ./node_modules/.bin/vitest run --maxWorkers=2
+        run: cd backend && ./node_modules/.bin/vitest run --maxWorkers=2 --coverage
+
+      # Read by sonarcloud.yml, which runs after this workflow.
+      - name: Upload backend coverage
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: coverage-backend
+          path: backend/coverage/lcov.info
+          if-no-files-found: ignore
+          retention-days: 3
 
   queue-integration:
     runs-on: ubuntu-latest
@@ -220,7 +238,7 @@ jobs:
       REDIS_URL: redis://localhost:6379
     services:
       redis:
-        image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - "6379:6379"
         options: >-
@@ -229,7 +247,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       postgres:
-        image: postgres:16@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -242,7 +260,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"
@@ -350,6 +368,17 @@ jobs:
           SESSION_CACHE_REDIS_TESTS: '1'
         run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism src/lib/session-cache
 
+      # The three real-Redis proofs that each gate on their OWN flag (see `src/test/redis-gate.ts`):
+      # SSO registry pub/sub across two instances, the auth rate-limit Lua counter, and the legal
+      # release notify lock. Until this step existed no workflow set those flags, so the suites were
+      # always skipped.
+      - name: Run SSO sync, auth rate-limit and legal release lock Redis specs
+        env:
+          SSO_REGISTRY_SYNC_REDIS_TESTS: '1'
+          AUTH_RATE_LIMIT_REDIS_TESTS: '1'
+          LEGAL_RELEASE_LOCK_REDIS_TESTS: '1'
+        run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism src/modules/company/sso/sso-registry-sync.service.redis.spec.ts src/lib/auth-rate-limit.redis.spec.ts src/legal/legal-release-lock.redis.spec.ts
+
       # The migration-vs-schema enum tripwire: deploys the FULL migration chain on
       # its own disposable database (never `invoicerr_test`, the one this job already migrated above)
       # and compares the resulting `pg_enum` against the generated client's enum exports, for every
@@ -363,6 +392,13 @@ jobs:
           MIGRATION_FRESH_TESTS: '1'
         run: cd backend && ./node_modules/.bin/vitest run prisma/migration-fresh-schema.spec.ts
 
+      # The real boot-time schema sync (src/prisma/sync-schema.ts) on throwaway databases: empty,
+      # legacy v1.4.4a without history, and v1.4.4a re-pushed under a history that claims more.
+      - name: Run boot-time schema sync against real Postgres states
+        env:
+          MIGRATION_FRESH_TESTS: '1'
+        run: cd backend && ./node_modules/.bin/vitest run prisma/sync-schema-real-postgres.spec.ts
+
       # #415 ("several contacts per client") data-preservation tripwire: applies every migration
       # BEFORE `client_contacts` on its own disposable database, inserts realistic pre-existing
       # client rows, then applies that one migration and asserts every value survived exactly. Same
@@ -372,6 +408,14 @@ jobs:
         env:
           MIGRATION_FRESH_TESTS: '1'
         run: cd backend && ./node_modules/.bin/vitest run prisma/migration-client-contacts.spec.ts
+
+      # Upgrade from a release whose database has clients, api keys or invitation codes but no
+      # company: the multi-company migrations must attach them instead of failing at boot. Same gate
+      # and disposable-Postgres reasoning as above; see the spec's own header.
+      - name: Run multi-company orphan-rows migration tripwire
+        env:
+          MIGRATION_FRESH_TESTS: '1'
+        run: cd backend && ./node_modules/.bin/vitest run prisma/migration-multi-company-orphans.spec.ts
 
   # Three shards, three COMPLETE stacks. This job used to run all 73 specs back to back in one runner:
   # 55, 56, 71, 73 and 73 minutes over the five most recent green runs, while every other job in this
@@ -417,7 +461,7 @@ jobs:
       ADDRESS_AUTOCOMPLETE_URL: http://127.0.0.1:19876
     services:
       postgres-test:
-        image: postgres:16@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: invoicerr
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -429,7 +473,7 @@ jobs:
           --health-interval 2s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"
@@ -439,7 +483,7 @@ jobs:
       # too. Without this service the Nest app fails to boot and every e2e times out on a hung /api.
       # redisConnection() defaults to localhost:6379, so no backend env change is needed.
       redis:
-        image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - "6379:6379"
         options: >-
@@ -641,7 +685,7 @@ jobs:
           # copied `data/*.json` into dist, and the app then boots with an empty country catalogue.
           (cd "$GITHUB_WORKSPACE/backend" && npm run build)
           (cd "$GITHUB_WORKSPACE/backend" && npm run start:test:built > "$GITHUB_WORKSPACE/logs/backend-shard-$SHARD.log" 2>&1 &)
-          (cd "$GITHUB_WORKSPACE/frontend" && npm run start:test > /dev/null 2>&1 &)
+          (cd "$GITHUB_WORKSPACE/frontend" && npm run start:test > "$GITHUB_WORKSPACE/logs/frontend-shard-$SHARD.log" 2>&1 &)
           # wait-on above only checked the DB/mail/Redis ports were open, not that the
           # Nest app itself finished booting — a slow boot or a startup crash used to
           # go unnoticed until the Cypress specs failed with confusing auth errors.
@@ -658,26 +702,54 @@ jobs:
           # One Cypress process per spec, each under a wall-clock limit (e2e/scripts/run-specs.sh): a
           # hung browser is killed and reported red after minutes instead of holding the shard until the
           # merge queue gives up on it.
-          (cd "$GITHUB_WORKSPACE/e2e" && scripts/run-specs.sh "$SPECS" --browser firefox)
+          #
+          # `trashAssetsBeforeRuns=false`: each spec is its own `cypress run`, and Cypress empties the
+          # screenshots folder at the start of every run, so a spec's screenshots (failure ones, and
+          # the `pr-screens/` ones uploaded below) would be deleted by the next spec of the shard.
+          (cd "$GITHUB_WORKSPACE/e2e" && scripts/run-specs.sh "$SPECS" --browser firefox --config trashAssetsBeforeRuns=false)
 
       # Artifact names carry the shard: `actions/upload-artifact@v4` REFUSES a name another job in the
       # same run already uploaded (v3 merged them silently), so three shards uploading `backend-logs`
       # would fail two of the three uploads - the same per-leg naming scenarios.yml already uses.
       - name: Upload backend logs
         if: always() && steps.scope.outputs.needed == 'true'
+        # Diagnostics only: an artifact storage outage must not turn green tests red.
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: backend-logs-shard-${{ matrix.shard }}
           path: ${{ github.workspace }}/logs/backend-shard-${{ matrix.shard }}.log
 
+      # The Vite dev server's own output: a browser-side error raised while it serves a module
+      # (an optimized dependency failing to evaluate, for instance) is unexplained without it.
+      - name: Upload frontend logs
+        if: failure() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-logs-shard-${{ matrix.shard }}
+          path: ${{ github.workspace }}/logs/frontend-shard-${{ matrix.shard }}.log
+
       - name: Upload Cypress videos and screenshots
         if: failure() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cypress-videos-screenshots-shard-${{ matrix.shard }}
           path: |
             ${{ github.workspace }}/e2e/cypress/videos
             ${{ github.workspace }}/e2e/cypress/screenshots
+
+      # Screenshots a spec takes on purpose for a pull request (`cy.screenshot('pr-screens/<name>')`),
+      # kept on success too so a reviewer can see the UI a change produces without running anything.
+      - name: Upload pull request screenshots
+        if: always() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-screenshots-shard-${{ matrix.shard }}
+          path: ${{ github.workspace }}/e2e/cypress/screenshots/**/pr-screens/**
+          if-no-files-found: ignore
 
   # The hosted-billing seat model (76-seats.cy.ts) and the SaaS-mode legal-acceptance flow
   # (75-legal-acceptance.cy.ts) both self-detect `saasMode` and skip their own SaaS-only tests when
@@ -690,27 +762,24 @@ jobs:
   # on and `CYPRESS_expectSaas=1` (see both specs' own `before()` hooks) so a misconfiguration that
   # left billing off would fail the job outright instead of quietly reporting pending again.
   #
-  # The Polar credentials below are throwaway, non-functional strings, not real sandbox secrets:
-  # `billing-customer.ts`'s own header records that a company's Polar customer is created LAZILY, on
-  # its first real checkout, never at signup or company creation — and neither spec this job runs ever
-  # starts one (`76-seats.cy.ts`'s own header: seat quantity is read via `cy.task`, standing in for a
-  # webhook, never pushed to Polar). `polar-env.ts#assertPolarEnvConfiguredForBoot` only checks these
-  # vars are non-blank at boot; nothing in either spec's path calls the real Polar API.
   cypress-run-saas:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
       REDIS_URL: redis://localhost:6379
       WARNING__ENABLE_BILLING_FOR_USERS__WARNING: "true"
-      POLAR_ACCESS_TOKEN: e2e-saas-lane-dummy-token
-      POLAR_WEBHOOK_SECRET: whsec_e2e_saas_lane_dummy_secret
-      POLAR_ORGANIZATION_ID: e2e-saas-lane-dummy-org
-      POLAR_PRODUCT_ID_MONTHLY: e2e-saas-lane-dummy-monthly
-      POLAR_PRODUCT_ID_YEARLY: e2e-saas-lane-dummy-yearly
-      POLAR_SERVER: sandbox
+      # Throwaway, non-functional values, not real secrets (`stripe-env.ts#assertStripeEnvConfiguredForBoot`,
+      # `stripe-price-catalog.ts#readStripePriceCatalog`): a `sk_test_` shaped key, a non-blank webhook
+      # secret and two `price_` shaped ids for the standard plan let the backend boot; the plugin makes
+      # no Stripe call at boot and neither spec this job runs starts a checkout (`76-seats.cy.ts`
+      # writes the seat quantity through `cy.task`, standing in for a webhook).
+      STRIPE_SECRET_KEY: sk_test_e2e_saas_lane_dummy_key
+      STRIPE_WEBHOOK_SECRET: whsec_e2e_saas_lane_dummy_secret
+      STRIPE_PRICE_STANDARD_MONTHLY: price_e2e_saas_lane_standard_monthly
+      STRIPE_PRICE_STANDARD_YEARLY: price_e2e_saas_lane_standard_yearly
     services:
       postgres-test:
-        image: postgres:16@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: invoicerr
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -722,12 +791,12 @@ jobs:
           --health-interval 2s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"
       redis:
-        image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - "6379:6379"
         options: >-
@@ -842,7 +911,7 @@ jobs:
           # Built first, same reason as `cypress-run` above.
           (cd "$GITHUB_WORKSPACE/backend" && npm run build)
           (cd "$GITHUB_WORKSPACE/backend" && npm run start:test:built > "$GITHUB_WORKSPACE/logs/backend.log" 2>&1 &)
-          (cd "$GITHUB_WORKSPACE/frontend" && npm run start:test > /dev/null 2>&1 &)
+          (cd "$GITHUB_WORKSPACE/frontend" && npm run start:test > "$GITHUB_WORKSPACE/logs/frontend.log" 2>&1 &)
           "$GITHUB_WORKSPACE/e2e/node_modules/.bin/wait-on" http-get://localhost:4000/api/health --timeout 120000
           # Same Firefox-over-Electron reasoning as `cypress-run` above. `CYPRESS_expectSaas=1` makes
           # both specs' own `before()` hook fail the run instead of silently skipping if `saasMode`
@@ -851,13 +920,23 @@ jobs:
 
       - name: Upload backend logs (SaaS lane)
         if: always() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: backend-logs-saas
           path: ${{ github.workspace }}/logs/backend.log
 
+      - name: Upload frontend logs (SaaS lane)
+        if: failure() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-logs-saas
+          path: ${{ github.workspace }}/logs/frontend.log
+
       - name: Upload Cypress videos and screenshots (SaaS lane)
         if: failure() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cypress-videos-screenshots-saas
@@ -886,7 +965,7 @@ jobs:
       DEMO_MODE: "true"
     services:
       postgres-test:
-        image: postgres:16@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
         env:
           POSTGRES_USER: invoicerr
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -898,12 +977,12 @@ jobs:
           --health-interval 2s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
         ports:
           - "8025:8025"
           - "1025:1025"
       redis:
-        image: redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - "6379:6379"
         options: >-
@@ -1028,20 +1107,30 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/logs"
           # The previous step already ran `nest build`; boot that build, same reason as `cypress-run` above.
           (cd "$GITHUB_WORKSPACE/backend" && npm run start:test:built > "$GITHUB_WORKSPACE/logs/backend.log" 2>&1 &)
-          (cd "$GITHUB_WORKSPACE/frontend" && npm run start:test > /dev/null 2>&1 &)
+          (cd "$GITHUB_WORKSPACE/frontend" && npm run start:test > "$GITHUB_WORKSPACE/logs/frontend.log" 2>&1 &)
           "$GITHUB_WORKSPACE/e2e/node_modules/.bin/wait-on" http-get://localhost:4000/api/health --timeout 120000
           # Same Firefox-over-Electron reasoning as `cypress-run` above.
           (cd "$GITHUB_WORKSPACE/e2e" && ./node_modules/.bin/cypress run --browser firefox --spec "cypress/e2e/100-demo-mode.cy.ts")
 
       - name: Upload backend logs (demo lane)
         if: always() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: backend-logs-demo
           path: ${{ github.workspace }}/logs/backend.log
 
+      - name: Upload frontend logs (demo lane)
+        if: failure() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: frontend-logs-demo
+          path: ${{ github.workspace }}/logs/frontend.log
+
       - name: Upload Cypress videos and screenshots (demo lane)
         if: failure() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: cypress-videos-screenshots-demo

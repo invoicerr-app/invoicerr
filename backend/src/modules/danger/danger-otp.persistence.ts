@@ -3,18 +3,21 @@
  * full "why": a process-wide, in-memory OTP singleton used to let one company's OWNER silently
  * overwrite the code another company's OWNER had just been emailed). Plain functions over the Prisma
  * singleton, never a repository class — the same split `documents/signatures/signature.persistence.ts`
- * already holds, whose CSPRNG/hash/timing-safe-compare primitives (`documents/signatures/otp.ts`) this
+ * already holds, and whose CSPRNG/hash/timing-safe-compare primitives (`lib/otp.ts`) this
  * file reuses rather than re-implementing a second, parallel OTP scheme.
  */
 import prisma from '@/prisma/prisma.service';
 
-import { MAX_FAILED_ATTEMPTS } from '@/modules/documents/signatures/otp';
+import { MAX_FAILED_ATTEMPTS, OtpChallengeStore } from '@/lib/otp';
 
 /** 10 minutes — the product's own pre-existing window (unchanged from the removed in-memory
  *  implementation); deliberately NOT `documents/signatures/otp.ts#OTP_WINDOW_MS` (5 minutes), which is
  *  that module's own tuning for a bearer link an anonymous third party might be holding, not this
- *  already-authenticated, OWNER-only flow. */
-const DANGER_OTP_WINDOW_MS = 10 * 60 * 1000;
+ *  already-authenticated, OWNER-only flow. Exported in minutes because the e-mail quotes it
+ *  (`danger.service.ts`): the window the code really lives and the one the owner is told are the same
+ *  constant. */
+export const DANGER_OTP_WINDOW_MINUTES = 10;
+const DANGER_OTP_WINDOW_MS = DANGER_OTP_WINDOW_MINUTES * 60 * 1000;
 
 /**
  * How long a lockout holds before the company may arm a fresh challenge again — the DOOR out of
@@ -26,7 +29,7 @@ const DANGER_OTP_WINDOW_MS = 10 * 60 * 1000;
  * row ever unlocking. This challenge guards the opposite — the only route that DELETES the company
  * (`danger.controller.ts#deleteCompany`, the one carrying `@LegalGateExempt()` precisely so an OWNER
  * can always end the relationship), plus the company-data reset and the ownership transfer that reuses
- * this same challenge (`company/transfer/danger-otp-check.ts`). A lock with no door on THAT route does
+ * this same challenge (`danger/danger-otp-check.ts`). A lock with no door on THAT route does
  * not merely deny an action: it denies the exit, and nobody else can open it — the locked-out party IS
  * the OWNER, and `guards/instance-operator.guard.ts` answers to `INSTANCE_OPERATOR_EMAILS`, which is
  * unset on every self-hosted instance by default and on the hosted offering names the provider, i.e.
@@ -37,7 +40,7 @@ const DANGER_OTP_WINDOW_MS = 10 * 60 * 1000;
  * hijacked OWNER session but NOT the owner's inbox gets `MAX_FAILED_ATTEMPTS` guesses per lockout and
  * no more, because `mintDangerOtp` below is the only way to re-arm and it refuses for the whole
  * window; that is 5 × 365 = 1 825 guesses against `OTP_CODE_SPACE` (10^8) over a full year of
- * uninterrupted attack — 0.0018 %, still inside the 0.01 % ceiling `documents/signatures/otp.ts`'s own
+ * uninterrupted attack - 0.0018 %, still inside the 0.01 % ceiling `lib/otp.ts`'s own
  * "the guarantee" pins, with room to spare. `danger-otp-lockout.spec.ts` recomputes that fraction from
  * these constants and fails if either drifts. Every one of those re-arms also e-mails the real OWNER a
  * code they did not ask for, so the attack is loud as well as slow.
@@ -87,12 +90,12 @@ export type MintDangerOtpResult =
  * signature link is (see this file's own header).
  *
  * Once the window HAS elapsed, re-arming clears `lockedAt` in the SAME write that stores the fresh
- * code — it has to be the same write, and it has to clear the stamp: `verifyAndConsumeOtp` (and
- * `company/transfer/danger-otp-check.ts`) both treat any non-null `lockedAt` as "this code is dead",
- * so a fresh code left sitting on a still-stamped row could never verify and the door would only
- * appear to open. The counter goes back to zero with it, which is the point of a cooldown: the next
- * lockout costs the attacker another full `DANGER_OTP_LOCKOUT_HOURS`, and costs a legitimate OWNER who
- * mistyped nothing but the wait.
+ * code - it has to be the same write, and it has to clear the stamp: `lib/otp.ts#verifyAndConsumeOtp`
+ * (behind both `danger.service.ts` and `danger/danger-otp-check.ts`) treats any non-null `lockedAt` as
+ * "this code is dead", so a fresh code left sitting on a still-stamped row could never verify and
+ * the door would only appear to open. The counter goes back to zero with it, which is the point of a
+ * cooldown: the next lockout costs the attacker another full `DANGER_OTP_LOCKOUT_HOURS`, and costs a
+ * legitimate OWNER who mistyped nothing but the wait.
  *
  * Not fully atomic against a concurrent `recordDangerOtpFailedAttempt` reaching the lock threshold at
  * the exact same instant (a plain read-then-write, not a guarded `updateMany` — unlike every OTHER
@@ -160,3 +163,12 @@ export async function recordDangerOtpFailedAttempt(companyId: string): Promise<{
 export async function clearDangerOtp(companyId: string): Promise<void> {
   await prisma.dangerOtp.deleteMany({ where: { companyId } });
 }
+
+/** This company's own challenge (never a different one - see `DangerOtp.companyId`'s own uniqueness),
+ *  as `lib/otp.ts#verifyAndConsumeOtp` reads, burns and consumes it. The one store both the danger
+ *  zone (`danger.service.ts`) and ownership transfer (`danger-otp-check.ts`) verify against. */
+export const DANGER_OTP_STORE: OtpChallengeStore = {
+  find: findDangerOtp,
+  recordFailure: recordDangerOtpFailedAttempt,
+  clear: clearDangerOtp,
+};

@@ -2,6 +2,10 @@ import { z } from "zod"
 import type { TFunction } from "i18next"
 
 import { isValidPostalCode } from "@/lib/postal-code"
+import { identifierFailsPattern } from "@/lib/identifier-rows"
+
+/** The phone number shape every form accepts (client contact, client phone, company phone). */
+export const PHONE_PATTERN = /^[+]?[0-9\s\-()]{8,20}$/
 
 /** One identifier requirement, as `useRequiredIdentifiers` already shapes it - re-exported here
  *  rather than imported from that hook so this file (used from a plain, non-React context by the CSV
@@ -40,6 +44,7 @@ export function buildClientSchema(
   return z
     .object({
       type: z.enum(["INDIVIDUAL", "COMPANY"]),
+      vatRegistered: z.boolean().optional(),
       kind: z.enum(["BUSINESS", "GOVERNMENT"]),
       isSupplier: z.boolean().optional(),
       name: z.string().optional(),
@@ -56,7 +61,7 @@ export function buildClientSchema(
         .optional()
         .refine((val) => {
           if (!val) return true
-          return /^[+]?[0-9\s\-()]{8,20}$/.test(val)
+          return PHONE_PATTERN.test(val)
         }, t("clients.upsert.validation.contactPhone.format")),
       contactEmail: z
         .string()
@@ -86,7 +91,7 @@ export function buildClientSchema(
             phone: z
               .string()
               .optional()
-              .refine((val) => !val || /^[+]?[0-9\s\-()]{8,20}$/.test(val), {
+              .refine((val) => !val || PHONE_PATTERN.test(val), {
                 error: t("clients.upsert.validation.contactPhone.format"),
               }),
             isPrimary: z.boolean().optional(),
@@ -157,16 +162,7 @@ export function buildClientSchema(
           })
           continue
         }
-        if (!req.pattern || req.scheme === "VAT") continue
-        if (!value || value.trim() === "") continue
-        if (value === originalIdentifierValues.get(req.scheme)) continue
-        let matches = true
-        try {
-          matches = new RegExp(req.pattern).test(value)
-        } catch {
-          matches = true
-        }
-        if (!matches) {
+        if (identifierFailsPattern(req, value, originalIdentifierValues)) {
           ctx.addIssue({
             code: "custom",
             path: ["identifiers", idx, "value"],
@@ -180,6 +176,3 @@ export function buildClientSchema(
       }
     })
 }
-
-export type ClientSchema = ReturnType<typeof buildClientSchema>
-export type ClientSchemaValues = z.infer<ClientSchema>

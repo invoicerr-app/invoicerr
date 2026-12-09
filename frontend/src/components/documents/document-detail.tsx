@@ -67,10 +67,10 @@ import {
   useDocumentOptionTotals,
   useDocumentTotals,
 } from "@/components/documents/document-totals"
-import { decimalsFor } from "@/components/documents/totals-calculator"
-import { DocumentFieldValue } from "@/components/documents/field-value"
+import { decimalsFor } from "@/lib/money"
+import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { hasUnsavedChanges } from "@/components/documents/form-dirty"
-import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { MarkQuoteAcceptedDialog } from "@/components/documents/mark-quote-accepted-dialog"
 import { SectionCard } from "@/components/documents/section-card"
 import { ShareLinkDialog } from "@/components/documents/share-link-dialog"
@@ -85,7 +85,7 @@ import { type DocumentFormState, useDocumentForm } from "@/components/documents/
 import { useUnsavedChanges } from "@/components/documents/use-unsaved-changes"
 import { useDemoMode } from "@/hooks/queries"
 import { ProseHelp } from "@/components/ui/prose-help"
-import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { DocumentPaper } from "@/components/documents/document-paper"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -100,7 +100,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Form } from "@/components/ui/form"
-import { isDemoBlockedAction } from "@/lib/demo-actions"
+import { demoDisabledTooltip, isDemoBlockedAction } from "@/lib/demo-actions"
 
 interface DocumentDetailProps {
   descriptor: DocumentTypeDescriptor
@@ -134,7 +134,7 @@ interface DocumentDetailProps {
  * its own real column). Only ever meaningful for a "imported" document; the caller checks that
  * separately.
  */
-export function hasImportTransmissionEvidence(instance: DocumentInstance): boolean {
+function hasImportTransmissionEvidence(instance: DocumentInstance): boolean {
   const evidence = (instance.data?.importTransmissionEvidence ?? {}) as Record<string, unknown>
   return Boolean(
     (typeof evidence.sdiId === "string" && evidence.sdiId.trim()) ||
@@ -256,6 +256,10 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
             {t("documents.list.lastActionError", { message: instance.lastActionError })}
           </AlertDescription>
         </Alert>
+      )}
+
+      {liveInstance.conformityRejectedAt && (
+        <DocumentRejectionBanner descriptor={descriptor} instance={liveInstance} />
       )}
 
       {saveLockedMessage && (
@@ -459,7 +463,7 @@ function DocumentDetailHeader({ descriptor, instance, state, children }: Documen
   const { t } = useTranslation()
   const titleFields = resolveListFields(descriptor, descriptor.listItem?.titleFields)
   const secondaryFields = resolveListFields(descriptor, descriptor.listItem?.secondaryFields)
-  const hasTitle = titleFields.some((field) => !isEmptyFieldValue(instance.data[field.key]))
+  const hasTitle = hasAnyValue(titleFields, instance.data)
 
   return (
     <header className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -507,12 +511,7 @@ function DocumentDetailHeader({ descriptor, instance, state, children }: Documen
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted-foreground">
           {hasTitle && (
             <span className="font-medium text-foreground" data-cy="document-detail-title">
-              {titleFields.map((field, index) => (
-                <span key={field.key}>
-                  {index > 0 && <span className="text-muted-foreground"> · </span>}
-                  <DocumentFieldValue field={field} value={instance.data[field.key]} data={instance.data} />
-                </span>
-              ))}
+              <TitleFieldValues fields={titleFields} data={instance.data} />
             </span>
           )}
           {secondaryFields.map((field) => {
@@ -537,7 +536,13 @@ function DocumentDetailHeader({ descriptor, instance, state, children }: Documen
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2 lg:justify-end">{children}</div>
+      {/* Top-aligned so the primary button's caption hangs below it instead of lifting it. */}
+      <div
+        className="flex shrink-0 flex-wrap items-start gap-2 lg:justify-end"
+        data-cy="document-detail-actions"
+      >
+        {children}
+      </div>
     </header>
   )
 }
@@ -566,7 +571,7 @@ function HeadlineAmount({
   if (!headline) return null
   return (
     <span className="amount text-lg text-foreground" data-cy="document-detail-amount">
-      <LtrValue>{formatTotal(headline.grossMinor, headline.currency || "")}</LtrValue>
+      <LtrValue>{formatTotal(headline.grossMinor, headline.currency)}</LtrValue>
     </span>
   )
 }
@@ -765,9 +770,7 @@ function DocumentDetailActions({
                       className="max-w-xs text-xs text-muted-foreground"
                       data-cy={`document-blocked-reason-${action.id}`}
                     >
-                      {demoBlocked
-                        ? t("demo.disabledTooltip", "Disabled in this demo.")
-                        : t("documents.form.actionBlockedTitle")}
+                      {demoDisabledTooltip(t, demoBlocked) ?? t("documents.form.actionBlockedTitle")}
                     </span>
                   )}
                 </div>
@@ -909,5 +912,38 @@ function DraftLivePaper({
       <p className="mb-3 text-[14px] font-semibold text-ink-2">{t("documents.form.editor.previewLabel")}</p>
       <DocumentPaper descriptor={descriptor} data={values} displayNumber={displayNumber} />
     </section>
+  )
+}
+
+/** The e-invoicing platform rejected this document: its reason, and whatever correction entry point
+ *  the document's type registers at "rejection-actions" (custom-slots.ts). */
+function DocumentRejectionBanner({
+  descriptor,
+  instance,
+}: {
+  descriptor: DocumentTypeDescriptor
+  instance: DocumentInstance
+}) {
+  const { t } = useTranslation()
+  const actions = getDocumentCustomComponents(descriptor.id, "rejection-actions")
+  return (
+    <Alert variant="destructive" data-cy="document-rejection-banner">
+      <AlertTitle>{t("documents.rejection.title")}</AlertTitle>
+      <AlertDescription>
+        <p>{t("documents.rejection.detail")}</p>
+        {instance.conformityRejectedReason && (
+          <p className="font-semibold" data-cy="document-rejection-reason">
+            {t("documents.rejection.reason", { reason: instance.conformityRejectedReason })}
+          </p>
+        )}
+        {actions.length > 0 && (
+          <div className="mt-2 flex flex-wrap gap-2">
+            {actions.map((Action) => (
+              <Action key={Action.name} descriptor={descriptor} instance={instance} />
+            ))}
+          </div>
+        )}
+      </AlertDescription>
+    </Alert>
   )
 }

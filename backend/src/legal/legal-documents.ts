@@ -227,13 +227,8 @@ export function getLegalDocument(slug: string): LegalDocument | undefined {
 }
 
 /** `undefined` for an unknown slug — callers treat that as "nothing to accept/compare", never as an
- *  error (see `legal-acceptance.ts`'s own header on why an unknown slug is skipped, not thrown). */
-export function currentVersionOf(slug: string): string | undefined {
-  return getLegalDocument(slug)?.version;
-}
-
-/** The hash-based sibling of `currentVersionOf` — see `LegalDocument.contentHash`'s own comment for
- *  why acceptance/release comparisons are keyed on this rather than on `version`. */
+ *  error (see `legal-acceptance.ts`'s own header on why an unknown slug is skipped, not thrown). Keyed
+ *  on the content hash rather than on `version`: see `LegalDocument.contentHash`'s own comment. */
 export function currentContentHashOf(slug: string): string | undefined {
   return getLegalDocument(slug)?.contentHash;
 }

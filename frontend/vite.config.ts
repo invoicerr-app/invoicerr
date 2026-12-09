@@ -1,5 +1,6 @@
 // `defineConfig` comes from vitest/config rather than vite so the `test` block below is typed.
 // It is a superset of vite's own — `vite build` and `vite dev` behave exactly as before.
+import { searchForWorkspaceRoot } from "vite"
 import { defineConfig } from "vitest/config"
 import generouted from "@generouted/react-router/plugin"
 import react from "@vitejs/plugin-react"
@@ -32,7 +33,7 @@ export default defineConfig({
         name: "Invoicerr",
         short_name: "Invoicerr",
         description:
-          "Simple, open-source invoicing app for freelancers: quotes, invoices, clients, and payments.",
+          "Open-source invoicing and e-invoicing for freelancers, small businesses and their accountants.",
         lang: "en",
         dir: "ltr",
         start_url: "/",
@@ -140,6 +141,9 @@ export default defineConfig({
     port: process.env.VITE_PORT ? parseInt(process.env.VITE_PORT) : 5173,
     // Lazy pages are otherwise transformed on first visit, inside the e2e specs' timeouts.
     warmup: { clientFiles: ["./src/pages/**/*.tsx", "!./src/**/*.spec.tsx"] },
+    // The redaction rules shared with the backend live outside this project (see
+    // `src/lib/error-tracking-scrub.ts`): the dev server may read that one file and nothing else there.
+    fs: { allow: [searchForWorkspaceRoot(process.cwd()), "../backend/src/logger/redaction-rules.ts"] },
   },
   // Lazy pages are invisible to the dev dependency scan, which then reloads the page on first visit.
   optimizeDeps: {
@@ -157,6 +161,13 @@ export default defineConfig({
     setupFiles: ["./src/test/node-webstorage.ts", "./src/test/setup.ts"],
     // Colocated `*.spec.ts(x)` next to the code they cover — the same convention as the backend.
     // Cypress owns `e2e/`, which is a separate npm project and never seen by this glob.
-    include: ["src/**/*.spec.{ts,tsx}"],
+    include: ["src/**/*.spec.{ts,tsx}", "*.spec.ts"],
+    // Only with `--coverage`. CI uploads the lcov report for SonarCloud.
+    coverage: {
+      provider: "v8",
+      reporter: ["text-summary", "lcov"],
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: ["src/**/*.spec.{ts,tsx}", "src/test/**"],
+    },
   },
 })

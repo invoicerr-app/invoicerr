@@ -10,16 +10,21 @@
  * refuses every change.
  */
 
-import { vi } from 'vitest';
+import { vi, type Mock } from 'vitest';
 
 vi.mock('../webhooks/webhook-dispatcher.service', () => ({
   WebhookDispatcherService: vi.fn(),
+}));
+
+vi.mock('@/modules/documents/reporting/profile-sync', () => ({
+  syncDeclaredCompanyProfile: vi.fn().mockResolvedValue(undefined),
 }));
 
 import { randomUUID } from 'node:crypto';
 
 import { BadRequestException, MethodNotAllowedException } from '@nestjs/common';
 import { CompanyService } from './company.service';
+import { syncDeclaredCompanyProfile } from '@/modules/documents/reporting/profile-sync';
 import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service';
 import { getSeatsView } from '@/modules/billing/seats-view';
 import prisma from '@/prisma/prisma.service';
@@ -317,6 +322,21 @@ describe('CompanyService - the company profile its country asks for', () => {
     });
   });
 
+  it('a German company is asked its EC sales list period, and nothing else', async () => {
+    await withCompany(async (companyId) => {
+      await prisma.company.update({
+        where: { id: companyId },
+        data: { country: 'Germany', countryCode: 'DE' },
+      });
+
+      const attributes = (await service.getCompanyInfo(companyId))?.companyProfileAttributes ?? [];
+      expect(attributes.map((attribute) => attribute.key)).toEqual(['ecSalesListPeriod']);
+      expect(attributes[0].values.map((value) => value.value)).toEqual(['MONTHLY', 'QUARTERLY', 'ANNUAL']);
+      expect(attributes[0].askedWhen).toBeUndefined();
+      expect(attributes[0].derived).toBeUndefined();
+    });
+  });
+
   it('stores a declared size category, and clears it with null', async () => {
     await withCompany(async (companyId) => {
       expect(
@@ -335,6 +355,18 @@ describe('CompanyService - the company profile its country asks for', () => {
       await edit(companyId, { reportingProfile: { sizeCategory: 'SME' } });
 
       expect((await edit(companyId, { name: 'Renamed' })).reportingProfile).toEqual({ sizeCategory: 'SME' });
+    });
+  });
+
+  it('pushes a changed profile to the declaration channel, never on an unrelated rename', async () => {
+    const sync = syncDeclaredCompanyProfile as unknown as Mock;
+    await withCompany(async (companyId) => {
+      sync.mockClear();
+      await edit(companyId, { name: 'Renamed' });
+      expect(sync).not.toHaveBeenCalled();
+
+      await edit(companyId, { reportingProfile: { sizeCategory: 'SME' } });
+      expect(sync).toHaveBeenCalledWith(companyId);
     });
   });
 
@@ -450,6 +482,123 @@ describe('CompanyService#createCompany - the document template of a new company'
     } finally {
       if (companyId) await prisma.company.delete({ where: { id: companyId } }).catch(() => undefined);
       await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+    }
+  });
+});
+
+describe('CompanyService - seller countries disabled on this instance', () => {
+  const service = new CompanyService(fakeWebhookDispatcher);
+  const original = process.env.DISABLED_SELLER_COUNTRIES;
+
+  afterEach(() => {
+    if (original === undefined) delete process.env.DISABLED_SELLER_COUNTRIES;
+    else process.env.DISABLED_SELLER_COUNTRIES = original;
+  });
+
+  async function createOwner() {
+    return prisma.user.create({
+      data: {
+        id: randomUUID(),
+        firstname: 'Seller',
+        lastname: 'Owner',
+        email: `company-service-spec-seller-${Date.now()}-${Math.random()}@example.com`,
+      },
+    });
+  }
+
+  async function expectSellerCountryRefusal(promise: Promise<unknown>) {
+    let thrown: unknown;
+    try {
+      await promise;
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(BadRequestException);
+    expect((thrown as BadRequestException).getResponse()).toMatchObject({ code: 'SELLER_COUNTRY_DISABLED' });
+  }
+
+  it('creates a company in a country when the setting is unset', async () => {
+    delete process.env.DISABLED_SELLER_COUNTRIES;
+    const owner = await createOwner();
+    let companyId: string | undefined;
+    try {
+      const company = await service.createCompany(owner.id, {
+        name: 'Unset Setting Co',
+        country: 'Portugal',
+        countryCode: 'PT',
+      } as never);
+      companyId = company.id;
+      expect(company.countryCode).toBe('PT');
+    } finally {
+      if (companyId) await prisma.company.delete({ where: { id: companyId } }).catch(() => undefined);
+      await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+    }
+  });
+
+  it('refuses to create a company in a listed country, before any row is written', async () => {
+    process.env.DISABLED_SELLER_COUNTRIES = 'PT';
+    const owner = await createOwner();
+    try {
+      await expectSellerCountryRefusal(
+        service.createCompany(owner.id, {
+          name: 'Refused Co',
+          country: 'Portugal',
+          countryCode: 'PT',
+        } as never),
+      );
+      expect(await prisma.userCompany.count({ where: { userId: owner.id } })).toBe(0);
+    } finally {
+      await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+    }
+  });
+
+  it('refuses it too when only the country name is given', async () => {
+    process.env.DISABLED_SELLER_COUNTRIES = 'PT';
+    const owner = await createOwner();
+    try {
+      await expectSellerCountryRefusal(
+        service.createCompany(owner.id, { name: 'Refused By Name Co', country: 'Portugal' } as never),
+      );
+    } finally {
+      await prisma.user.delete({ where: { id: owner.id } }).catch(() => undefined);
+    }
+  });
+
+  it('refuses moving an existing company to a listed country', async () => {
+    process.env.DISABLED_SELLER_COUNTRIES = 'PT';
+    const company = await createTestCompany();
+    try {
+      await expectSellerCountryRefusal(
+        service.editCompanyInfo(company.id, { country: 'Portugal', countryCode: 'PT' } as never),
+      );
+      const stored = await prisma.company.findUnique({ where: { id: company.id } });
+      expect(stored?.countryCode).toBe('FR');
+    } finally {
+      await prisma.company.delete({ where: { id: company.id } }).catch(() => undefined);
+    }
+  });
+
+  it('lets a company already established in a listed country keep editing its other settings', async () => {
+    delete process.env.DISABLED_SELLER_COUNTRIES;
+    const company = await prisma.company.create({
+      data: {
+        name: 'Already There Co',
+        foundedAt: new Date('2020-01-01'),
+        address: '1 Rua de Teste',
+        postalCode: '1000-001',
+        city: 'Lisboa',
+        country: 'Portugal',
+        countryCode: 'PT',
+        phone: '+351210000000',
+        email: `company-service-spec-pt-${Date.now()}-${Math.random()}@example.com`,
+      },
+    });
+    process.env.DISABLED_SELLER_COUNTRIES = 'PT';
+    try {
+      const updated = await service.editCompanyInfo(company.id, { name: 'Renamed There Co' } as never);
+      expect(updated.name).toBe('Renamed There Co');
+    } finally {
+      await prisma.company.delete({ where: { id: company.id } }).catch(() => undefined);
     }
   });
 });

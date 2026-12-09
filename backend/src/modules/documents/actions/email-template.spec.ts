@@ -7,8 +7,6 @@ import { SUPPORTED_RENDER_LANGUAGES } from '../rendering/language/supported-lang
 import { DocumentTotals } from '../totals/compute-totals';
 import {
   buildEmailTemplateParts,
-  buildOtpEmailParts,
-  buildSignatureRequestEmailParts,
   deriveTextFromHtml,
   describeDocumentEmailVocabulary,
   describeSendablePlaceholders,
@@ -634,14 +632,17 @@ describe('credit-note and expense own emailTranslations — gap 3 of the multili
   it.each([
     ['credit-note', buildCreditNoteDescriptor()],
     ['expense', buildExpenseDescriptor()],
-  ] as const)('%s declares its own translated default for every non-English supported language', (_name, descriptor) => {
-    for (const language of NON_ENGLISH_LANGUAGES) {
-      const translated = descriptor.emailTranslations?.[language];
-      expect(translated).toBeDefined();
-      // Genuinely translated — never the English default surviving under a language key by accident.
-      expect(translated).not.toEqual(descriptor.email);
-    }
-  });
+  ] as const)(
+    '%s declares its own translated default for every non-English supported language',
+    (_name, descriptor) => {
+      for (const language of NON_ENGLISH_LANGUAGES) {
+        const translated = descriptor.emailTranslations?.[language];
+        expect(translated).toBeDefined();
+        // Genuinely translated — never the English default surviving under a language key by accident.
+        expect(translated).not.toEqual(descriptor.email);
+      }
+    },
+  );
 
   it.each([
     ['credit-note', buildCreditNoteDescriptor()],
@@ -722,30 +723,5 @@ describe('resolveEmailTemplateSource', () => {
     expect(resolveEmailTemplate({ ...descriptor, email: undefined }, {})).toBe(
       GENERIC_FALLBACK_EMAIL_TEMPLATE,
     );
-  });
-});
-
-describe("the system families' vocabularies — built by a function, never a duplicated list", () => {
-  it('builds the signature-request parts the sender substitutes', () => {
-    expect(
-      buildSignatureRequestEmailParts({
-        appUrl: 'https://app.test',
-        signatureUrl: 'https://app.test/signature/abc',
-        signatureId: 'sig-1',
-        signatureNumber: 'QUOTE-2026-0001',
-      }),
-    ).toEqual({
-      appUrl: 'https://app.test',
-      signatureUrl: 'https://app.test/signature/abc',
-      signatureId: 'sig-1',
-      signatureNumber: 'QUOTE-2026-0001',
-    });
-  });
-
-  it('builds the verification-code parts, carrying the DISPLAY form of the code only', () => {
-    expect(buildOtpEmailParts({ appUrl: 'https://app.test', otpCode: '1234-5678' })).toEqual({
-      appUrl: 'https://app.test',
-      otpCode: '1234-5678',
-    });
   });
 });

@@ -1,5 +1,3 @@
-"use client"
-
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 
@@ -10,13 +8,15 @@ import ChannelConnectPrompt from "@/components/channel-connect-prompt"
 import type { Company } from "@/types"
 import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
+import { useDisabledSellerCountries } from "@/hooks/use-country-readiness"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+import { syncIdentifierRows } from "@/lib/identifier-rows"
 import { typeErrors } from "@/lib/zod-messages"
 import { toast } from "sonner"
 import { useForm } from "react-hook-form"
-import { useNavigate } from "react-router"
 import { usePost } from "@/hooks/use-fetch"
+import { useSwitchCompany } from "@/hooks/use-switch-company"
 import { createContext, useContext, useEffect, useState } from "react"
 import type React from "react"
 import { useTranslation } from "react-i18next"
@@ -55,14 +55,11 @@ export function useOnboardingDialog() {
 }
 
 interface OnBoardingProps {
-  isLoading?: boolean
-  isOpen?: boolean
-  onOpenChange?: (open: boolean) => void
-  // Reused both for first-run onboarding (POST /api/company/info, the
-  // singleton "no company yet" flow) and for creating an additional company
-  // from the switcher (POST /api/companies) — same form, different target.
-  endpoint?: string
-  onSuccess?: (company: Company) => void
+  isOpen: boolean
+  onOpenChange: (open: boolean) => void
+  // Called once the wizard is finished with the company it created. `destination` is set only when
+  // the person picked a specific page to land on ("Connect channels"); "Finish" leaves it undefined.
+  onSuccess: (company: Company, destination?: string) => void
 }
 
 // Four-step wizard:
@@ -82,21 +79,15 @@ type WizardStep = "country" | "identifier" | "company" | "channels"
 
 const STEP_ORDER: WizardStep[] = ["country", "identifier", "company", "channels"]
 
-export default function OnBoarding({
-  isLoading: externalLoading,
-  isOpen = true,
-  onOpenChange,
-  endpoint = "/api/company/info",
-  onSuccess,
-}: OnBoardingProps) {
+function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
   const { t } = useTranslation()
-  const navigate = useNavigate()
+  const disabledSellerCountries = useDisabledSellerCountries()
   const [isLoading, setIsLoading] = useState(false)
   const [step, setStep] = useState<WizardStep>("country")
   const [createdCompany, setCreatedCompany] = useState<Company | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
-  const { trigger } = usePost<Company>(endpoint)
+  const { trigger } = usePost<Company>("/api/companies")
 
   const companySchema = z.object({
     name: z
@@ -132,8 +123,6 @@ export default function OnBoarding({
     },
   })
 
-  const loading = isLoading || externalLoading
-
   const countryCodeValue = form.watch("countryCode")
   const { data: requiredIdentifiersResult } = useRequiredIdentifiers(countryCodeValue || undefined, "COMPANY")
   // Always offer a VAT field — see withVatIdentifier's own header for why this is a format
@@ -152,20 +141,11 @@ export default function OnBoarding({
     note: lookupNoteText,
     isAvailable: canLookupCompany,
     coverage: lookupCoverage,
-    schemes: lookupSchemes,
     identifierLabel: lookupIdentifierLabel,
+    canLookupScheme,
   } = useCompanyLookup(form, {
     countryCode: form.watch("countryCode"),
-    messages: {
-      invalid: t("clients.upsert.messages.lookupInvalid"),
-      notFound: t("clients.upsert.messages.lookupNotFound"),
-      success: t("clients.upsert.messages.lookupSuccess"),
-      error: t("clients.upsert.messages.lookupError"),
-      unavailable: t("clients.upsert.messages.lookupUnavailable"),
-    },
   })
-  // The backend owns the per-country format rules; the button only needs a value.
-  const canLookupScheme = (scheme: string) => canLookupCompany && lookupSchemes.includes(scheme as never)
 
   // A search is worth attempting automatically only when a REAL national register
   // answered — the worldwide directories (GLEIF, Peppol) technically "cover" every
@@ -188,37 +168,14 @@ export default function OnBoarding({
 
   useEffect(() => {
     if (!requiredIdentifiers) return
-    const requiredSchemes = new Set(requiredIdentifiers.map((r) => r.scheme))
-    const current: { scheme: string; value: string }[] = form.getValues("identifiers") || []
-    const formSchemes = new Set(current.map((i) => i.scheme))
-    const next = [...current]
-    let changed = false
-    for (const scheme of requiredSchemes) {
-      if (!formSchemes.has(scheme)) {
-        next.push({ scheme, value: "" })
-        changed = true
-      }
-    }
-    for (let i = next.length - 1; i >= 0; i--) {
-      const entry = next[i]
-      if (!entry.scheme || requiredSchemes.has(entry.scheme)) continue
-      // LEGAL_ID is always collected in Step 2, independent of whether the
-      // country-identifiers catalog declares anything for this country — never
-      // drop it here just because that catalog stays silent (it covers only a
-      // couple of countries today).
-      if (entry.scheme === "LEGAL_ID") continue
-      // Never silently discard a value the user already typed — e.g. a VAT number entered while a
-      // country with its own catalog VAT entry was selected, then the user goes back and picks a
-      // different country whose catalog stays silent on VAT (the synthetic entry from
-      // withVatIdentifier would still be there in that case, but a hypothetical future scheme might
-      // not be). Only an EMPTY placeholder row for a scheme this country no longer asks for is safe
-      // to prune here.
-      if (entry.value.trim() !== "") continue
-      next.splice(i, 1)
-      changed = true
-    }
+    // LEGAL_ID is always collected in Step 2, independent of whether the country-identifiers catalog
+    // declares anything for this country: it counts as required here so its row is never pruned (the
+    // catalog covers only a couple of countries today). A filled row of a scheme this country no
+    // longer asks for is kept too; syncIdentifierRows only prunes EMPTY placeholder rows.
+    const requiredSchemes = new Set([...requiredIdentifiers.map((r) => r.scheme), "LEGAL_ID"])
+    const { rows, changed } = syncIdentifierRows(form.getValues("identifiers") || [], requiredSchemes)
     if (changed) {
-      form.setValue("identifiers", next)
+      form.setValue("identifiers", rows)
     }
   }, [requiredIdentifiers, form])
 
@@ -234,16 +191,12 @@ export default function OnBoarding({
 
   // The former single-step completion logic — now triggered from the final
   // step ("Finish" or "Connect channels") instead of the company step's success.
-  function completeOnboarding(destination: string) {
+  function completeOnboarding(destination?: string) {
     const company = createdCompany
     resetWizard()
-    onOpenChange?.(false)
+    onOpenChange(false)
     if (!company) return
-    if (onSuccess) {
-      onSuccess(company)
-    } else {
-      void navigate(destination)
-    }
+    onSuccess(company, destination)
   }
 
   async function goToIdentifierStep() {
@@ -303,7 +256,7 @@ export default function OnBoarding({
       }
       toast.success(t("settings.company.messages.updateSuccess"))
       // Company is created now (same as before) — only the dialog close +
-      // onSuccess/navigate moves to the final step's Finish button.
+      // onSuccess moves to the final step's buttons.
       setCreatedCompany(created)
       setStep("channels")
     } catch (error) {
@@ -418,6 +371,7 @@ export default function OnBoarding({
                         value={field.value}
                         onChange={(value) => field.onChange(value)}
                         onCountryCodeChange={(code) => form.setValue("countryCode", code)}
+                        excludedCodes={disabledSellerCountries}
                         data-cy="onboarding-company-country-input"
                       />
                     </FormControl>
@@ -616,7 +570,7 @@ export default function OnBoarding({
               {requiredIdentifiers?.filter((r) => r.scheme !== "LEGAL_ID").length ? (
                 <div className="space-y-4 border rounded-lg p-4 bg-muted/30">
                   <p className="text-sm font-medium text-muted-foreground">
-                    {t("settings.company.form.identifiers.label") || "Country-specific identifiers"}
+                    {t("settings.company.form.identifiers.label")}
                   </p>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {requiredIdentifiers
@@ -694,8 +648,8 @@ export default function OnBoarding({
                 >
                   {t("common.previous")}
                 </Button>
-                <Button type="submit" disabled={loading} data-cy="onboarding-submit-btn">
-                  {loading
+                <Button type="submit" disabled={isLoading} data-cy="onboarding-submit-btn">
+                  {isLoading
                     ? t("common.loading")
                     : submitError
                       ? t("settings.company.onboarding.retry", "Retry")
@@ -749,11 +703,7 @@ export default function OnBoarding({
               >
                 {t("settings.company.onboarding.connectChannels", "Connect channels")}
               </Button>
-              <Button
-                type="button"
-                data-cy="onboarding-finish-btn"
-                onClick={() => completeOnboarding("/settings/company")}
-              >
+              <Button type="button" data-cy="onboarding-finish-btn" onClick={() => completeOnboarding()}>
                 {t("common.finish")}
               </Button>
             </div>
@@ -765,30 +715,21 @@ export default function OnBoarding({
 }
 
 /**
- * Mounts the actual dialog for `useOnboardingDialog`'s shared state — rendered once, at the layout
- * level (a sibling of `Sidebar`, not a child), so it stays reachable on mobile. `endpoint`/`onSuccess`
- * are fixed to "create a new company" (see this component's own header on why: both the sidebar's
- * first-run auto-open and its "create new company" menu item drive the exact same flow, just from
- * different triggers).
+ * Mounts the actual dialog for `useOnboardingDialog`'s shared state, rendered once, at the layout
+ * level (a sibling of `Sidebar`, not a child), so it stays reachable on mobile. Both the sidebar's
+ * first-run auto-open and its "create new company" menu item drive this same flow: create the company
+ * (`POST /api/companies`), make it the active one, then load the page the person picked ("Connect
+ * channels" → `/settings/channels`) or reload the current one ("Finish").
  */
 export function OnboardingDialogHost() {
   const { open, setOpen } = useOnboardingDialog()
-  const { trigger: switchCompanyApi } = usePost<{ success: boolean }>("/api/companies/switch")
+  const { switchCompany } = useSwitchCompany()
 
-  const handleCompanyCreated = async (created: Company) => {
-    await switchCompanyApi({ companyId: created.id })
-    // Same full-reload rationale as Sidebar's own switchCompany: company-scoped data is split across
-    // TanStack Query and the older use-fetch.ts hooks, and only a reload guarantees both re-fetch
-    // under the newly active company.
-    window.location.reload()
+  const handleCompanyCreated = async (created: Company, destination?: string) => {
+    // Full page load either way (see useSwitchCompany for why). A refused switch still reloads, as
+    // before: the company now exists and the sidebar's list must show it.
+    if (!(await switchCompany(created.id, destination))) window.location.reload()
   }
 
-  return (
-    <OnBoarding
-      isOpen={open}
-      onOpenChange={setOpen}
-      endpoint="/api/companies"
-      onSuccess={handleCompanyCreated}
-    />
-  )
+  return <OnBoarding isOpen={open} onOpenChange={setOpen} onSuccess={handleCompanyCreated} />
 }
