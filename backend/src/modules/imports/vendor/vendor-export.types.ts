@@ -139,3 +139,14 @@ export interface VendorMappedClientRow {
   /** Which of the client import's two duplicate rules matched. */
   duplicateMatchedOn?: 'email' | 'name_country';
 }
+
+/**
+ * A tool whose export exists but cannot be read as columns. Abby is the case this reader has to
+ * name honestly: it exports invoices as a PDF archive only, so there is no row-shaped file to map.
+ */
+export interface UnsupportedVendorExport {
+  vendor: VendorId;
+  kind: VendorExportKind;
+  reason: string;
+  source: string;
+}
