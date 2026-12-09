@@ -12,6 +12,15 @@ Portugal is one of five countries with data files in the per-country catalogues,
 runs for a company established there. Support is per mechanism, not a single yes or no.
 :::
 
+:::warning[AT-certified software is required from the first invoice]
+Decreto-Lei n.º 28/2019 art. 4.º n.º 1 binds a taxpayer to AT-certified invoicing software as soon as
+any one of three alternative conditions holds, and condition (b) is using invoicing software at all.
+The AT confirms that reading in its binding information PIV 29974, point 11. The €50,000 turnover of
+condition (a) is therefore not the trigger for anyone invoicing with Invoicerr. Invoicerr is not
+AT-certified today, so a Portuguese company issuing its invoices with it does not meet this
+obligation. See [Compliance - Portugal](/compliance/pt).
+:::
+
 Portugal's B2G entry (selling to a government client) names FE-AP as the transmission platform, and
 UBL 2.1 as the format it carries; there is no channel mandate for an ordinary B2B seller. `fe-ap` is
 not backed by a transport this app talks to yet, so a send to a government client is refused, naming
