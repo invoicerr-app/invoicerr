@@ -8,8 +8,9 @@ keywords: [United States e-invoicing, e-invoicing United States, Peppol USA, US 
 # United States e-invoicing
 
 :::warning[Invoicerr does not support the United States yet]
-`countries/data/us.json` carries only two sections today: `taxSystem` (sales tax state base rates)
-and `identifiers` (a client's exemption or resale certificate). There is no country policy yet, so
+`countries/data/us.json` carries only three sections today: `taxSystem` (sales tax state base
+rates), `identifiers` (a client's exemption or resale certificate) and `companyLookup` (the register
+note shown by the onboarding wizard). There is no country policy yet, so
 every document action for a United States seller is still refused with a 403. See
 [Sales tax](#sales-tax) for what the tax part does. The countries Invoicerr does cover are listed in
 the [country directory](./index.md).

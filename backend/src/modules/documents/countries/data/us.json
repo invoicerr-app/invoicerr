@@ -78,5 +78,9 @@
       "resolutionNote": "State base sales tax rates (50 states plus the District of Columbia) as of July 1, 2026, read on 2026-12-10 from the Tax Foundation midyear table (https://taxfoundation.org/data/all/state/2026-sales-tax-rates-midyear/, published July 6, 2026). California (1.25%), Utah (1.25%) and Virginia (1%) include the mandatory statewide local add-on, as that table does. No statewide base rate changed on January 1, 2026. The District of Columbia increase to 7% is postponed: the Office of Tax and Revenue states the rate stays 6% through September 30, 2027 (https://otr.cfo.dc.gov/page/sales-tax-information-tax-law-and-guidance). Local (county, city, district) rates are NOT included: a line with no rate typed gets the state base rate only. What would settle it: each state's own sales tax statute, read and quoted per state, and a dated re-check before every quarter (states change rates on January 1, April 1, July 1 and October 1)."
     },
     "notes": "Destination-based: the buyer's state picks the rate. No nexusSubdivisions on purpose: economic nexus (South Dakota v. Wayfair, 585 U.S. 162 (2018)) depends on the seller's own sales volume per state, which this data cannot know. The engine treats the seller's own state as nexus; a rate typed on a line always wins. Issue #1158."
+  },
+  "companyLookup": {
+    "countryCode": "US",
+    "noteKey": "companyLookup.notes.US"
   }
 }

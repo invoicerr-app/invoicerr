@@ -152,9 +152,10 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'companyLaw',
         'codeLists',
       ],
-      // Issue #1158: sales tax state rates and the exemption certificate scheme only. No policy yet,
-      // so a US seller still cannot send (the country policy and the rest arrive with issue #799).
-      US: ['identifiers', 'taxSystem'],
+      // Issue #1158: sales tax state rates and the exemption certificate scheme, plus the register
+      // note moved out of company-lookup/data/coverage.json. No policy yet, so a US seller still
+      // cannot send (the country policy and the rest arrive with issue #799).
+      US: ['identifiers', 'taxSystem', 'companyLookup'],
     });
   });
 

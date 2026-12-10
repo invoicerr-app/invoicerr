@@ -84,11 +84,18 @@ describe("currencyForCountry", () => {
   it("agrees with the domestic currency of every backend country file", () => {
     const files = backendCountryFiles()
     expect(files.length).toBeGreaterThan(0)
-    const disagreements = files.flatMap((file) => {
+    // A file with neither fact declares no domestic currency (backend country-policy/schema.ts,
+    // `domesticInvoiceCurrency`: absence means "no rule found"), so there is nothing to agree with.
+    // us.json is one: sales tax, no VAT, no federal currency rule.
+    const declared = files.flatMap((file) => {
       const backend =
         file.policy?.domesticInvoiceCurrency?.currency ?? file.vatCurrency?.rule.nationalCurrency
-      const frontend = currencyForCountry(file.countryCode)
-      return backend === frontend ? [] : [{ countryCode: file.countryCode, backend, frontend }]
+      return backend ? [{ countryCode: file.countryCode, backend }] : []
+    })
+    expect(declared.length).toBeGreaterThan(0)
+    const disagreements = declared.flatMap(({ countryCode, backend }) => {
+      const frontend = currencyForCountry(countryCode)
+      return backend === frontend ? [] : [{ countryCode, backend, frontend }]
     })
     expect(disagreements).toEqual([])
   })
