@@ -16,9 +16,9 @@ describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files',
   // for DE, FR and PT only at first — PL and IT had no country-identifiers file yet. IT and PL were
   // added afterwards (see it.json/pl.json's own file-level `notes` for the research). US, GB and BE
   // (below) were removed by the prune along with every other country outside FR/PL/IT/PT/DE.
-  it('loads exactly the six countries this mechanism ships', () => {
+  it('loads exactly the seven countries this mechanism ships', () => {
     const codes = ALL_COUNTRY_IDENTIFIER_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('every fact in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit here)', () => {
@@ -105,6 +105,8 @@ describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files',
       'NIS',
       'NIF',
       'AI',
+      'STATE_TAX_ID',
+      'OSS_ID',
     ]);
     for (const file of ALL_COUNTRY_IDENTIFIER_FILES) {
       for (const fact of file.schemes) {

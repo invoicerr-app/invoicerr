@@ -28,12 +28,12 @@
  *
  * ## What it seeds
  *
- * One company per country `defaultCountryPolicyCatalog.countries()` currently declares (today:
- * DE/FR/IT/PL/PT), each with domestic + foreign clients, a small article catalog, and at least two
- * documents of every document type that country's own policy offers; see `seed-company.ts`'s own
- * header for exactly which actions build which state. Every date is relative to THIS run's own clock
- * (`new Date()` below, threaded through as `now`), never a fixed literal, so the dashboard never
- * looks stale between resets, per the issue's own requirement.
+ * One company per country `defaultCountryPolicyCatalog.countries()` currently declares that also has a
+ * demo data pool (`SUPPORTED_COUNTRY_CODES`), each with domestic + foreign clients, a small article
+ * catalog, and at least two documents of every document type that country's own policy offers; see
+ * `seed-company.ts`'s own header for exactly which actions build which state. Every date is relative
+ * to THIS run's own clock (`new Date()` below, threaded through as `now`), never a fixed literal, so
+ * the dashboard never looks stale between resets, per the issue's own requirement.
  *
  * ## The demo account itself
  *
@@ -62,7 +62,7 @@ import { ArticlesService } from '../src/modules/articles/articles.service';
 import { ClientsService } from '../src/modules/clients/clients.service';
 import { defaultCountryPolicyCatalog } from '../src/modules/documents/country-policy/registry';
 import { createRng } from '../src/modules/demo/generators/rng';
-import { SupportedCountryCode } from '../src/modules/demo/generators/data-pools';
+import { SUPPORTED_COUNTRY_CODES, SupportedCountryCode } from '../src/modules/demo/generators/data-pools';
 import { seedCountryCompany } from '../src/modules/demo/seed-runtime/seed-company';
 import { retireDemoCompanies } from '../src/modules/demo/seed-runtime/retire-companies';
 import { sessionCache } from '../src/lib/session-cache';
@@ -138,7 +138,14 @@ async function main(): Promise<void> {
 
     const now = new Date();
     const rng = createRng(seed);
-    const countries = defaultCountryPolicyCatalog.countries() as SupportedCountryCode[];
+    // A country the policy catalog ships but the demo data pools do not cover (no city, street or
+    // company-name pool, no demo identifier generator) is skipped rather than failing the whole reset:
+    // shipping a country file must never break the demo instance.
+    const supported = new Set<string>(SUPPORTED_COUNTRY_CODES);
+    const declared = defaultCountryPolicyCatalog.countries();
+    const countries = declared.filter((cc): cc is SupportedCountryCode => supported.has(cc));
+    const skipped = declared.filter((cc) => !supported.has(cc));
+    if (skipped.length > 0) logger.log(`No demo data pool for ${skipped.join(', ')}: not seeded.`);
     if (countries.length === 0) {
       throw new Error('demo-reset: defaultCountryPolicyCatalog.countries() returned none, nothing to seed.');
     }
