@@ -103,7 +103,13 @@ function renderFieldValue(
       // share link — so what renders here decides whether submitted data can run as script inside
       // the backend's own network. Escape first; there is no formatting to preserve, this returns
       // the stored string either way, written in the document locale when there is one.
-      return escapeHtml(formatDocumentDate(String(value), strings.documentLocale));
+      const dateText =
+        typeof value === 'string' || typeof value === 'number'
+          ? String(value)
+          : value instanceof Date
+            ? value.toISOString()
+            : (JSON.stringify(value) ?? '');
+      return escapeHtml(formatDocumentDate(dateText, strings.documentLocale));
     }
 
     case 'boolean': {

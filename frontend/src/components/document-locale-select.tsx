@@ -36,7 +36,7 @@ export default function DocumentLocaleSelect({
   onChange,
   "data-cy": dataCy,
   ...aria
-}: DocumentLocaleSelectProps) {
+}: Readonly<DocumentLocaleSelectProps>) {
   const { t } = useTranslation()
   const locales = value && !DOCUMENT_LOCALES.includes(value) ? [value, ...DOCUMENT_LOCALES] : DOCUMENT_LOCALES
 

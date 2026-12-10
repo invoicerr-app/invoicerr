@@ -32,7 +32,7 @@ export default function StateInput({
   placeholder,
   "data-cy": dataCy,
   ...aria
-}: StateInputProps) {
+}: Readonly<StateInputProps>) {
   const subdivisions = subdivisionsForCountry(countryCode)
 
   if (!subdivisions) {

@@ -45,7 +45,7 @@ export const DOCUMENT_LOCALES: string[] = Array.from(
       reference?.documentLocale ? [reference.documentLocale] : [],
     ),
   ]),
-).sort()
+).sort((a, b) => a.localeCompare(b))
 
 function referenceFor(countryCode: string | null | undefined): CountryReference | undefined {
   const normalized = countryCode?.trim().toUpperCase()
