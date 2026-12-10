@@ -122,6 +122,11 @@ export async function listCompanyPaymentMethods(companyId: string): Promise<Paym
   return Promise.all(defaultPaymentMethodRegistry.list().map((method) => loadOne(companyId, method)));
 }
 
+/** A config field as stored on Company: the string itself when non-empty, otherwise `null`. */
+function nonEmptyStringOrNull(value: unknown): string | null {
+  return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
 /**
  * Updates ONE method's own config for `companyId` — `enabled`/`config` are each independently
  * optional so a plain toggle (no `config`) and the config dialog's own "Save" (both together) share
@@ -158,8 +163,8 @@ export async function updateCompanyPaymentMethodConfig(
       await prisma.company.update({
         where: { id: companyId },
         data: {
-          iban: typeof config.iban === 'string' && config.iban.length > 0 ? config.iban : null,
-          bic: typeof config.bic === 'string' && config.bic.length > 0 ? config.bic : null,
+          iban: nonEmptyStringOrNull(config.iban),
+          bic: nonEmptyStringOrNull(config.bic),
         },
       });
     }
