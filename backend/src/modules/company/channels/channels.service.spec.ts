@@ -392,32 +392,20 @@ describe('ChannelCredentialsService', () => {
       }
     });
 
-    // fr.json ships four reporting facts and this settings read returns them unfiltered, unlike the
+    // fr.json ships six reporting facts and this settings read returns them unfiltered, unlike the
     // send-time trigger, which classifies the scoped ones against the operation.
     it("a French company's reporting obligations reflect the real fr.json facts — not a hard-coded empty guess", async () => {
       mockedPrisma.company.findUnique.mockResolvedValue({ country: 'France', countryCode: 'FR' });
       const facts = await service.reportingObligations('company-1');
+      const legalInvoiceFact = (providerId: string) =>
+        expect.objectContaining({
+          providerId,
+          appliesTo: 'invoice',
+          provenance: expect.objectContaining({ kind: 'legal' }),
+        });
       expect(facts).toEqual([
-        expect.objectContaining({
-          providerId: 'pdp',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
-        expect.objectContaining({
-          providerId: 'fr-pa',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
-        expect.objectContaining({
-          providerId: 'fr-pa',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
-        expect.objectContaining({
-          providerId: 'fr-pa',
-          appliesTo: 'invoice',
-          provenance: expect.objectContaining({ kind: 'legal' }),
-        }),
+        legalInvoiceFact('pdp'),
+        ...Array.from({ length: 5 }, () => legalInvoiceFact('fr-pa')),
       ]);
     });
   });
@@ -430,6 +418,8 @@ describe('ChannelCredentialsService', () => {
         'FR',
         [
           { providerId: 'pdp', platformId: 'fr-pa', appliesTo: 'invoice' },
+          { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
+          { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
           { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
           { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
           { providerId: 'fr-pa', platformId: 'fr-pa', appliesTo: 'invoice' },
@@ -489,14 +479,28 @@ describe('ChannelCredentialsService', () => {
     it('a French company sees each payment declaration as its own row, triggered by the payment', async () => {
       mockedPrisma.company.findUnique.mockResolvedValue({ country: 'France', countryCode: 'FR' });
       const rows = await service.reportingObligations('company-1');
-      expect(rows.map((row) => row.trigger)).toEqual(['sent', 'sent', 'payment', 'payment']);
-      expect(rows.map((row) => row.dischargedBy)).toEqual(['transport', 'provider', 'provider', 'provider']);
+      expect(rows.map((row) => row.trigger)).toEqual([
+        'sent',
+        'sent',
+        'payment',
+        'payment',
+        'sent',
+        'payment',
+      ]);
+      expect(rows.map((row) => row.dischargedBy)).toEqual([
+        'transport',
+        'provider',
+        'provider',
+        'provider',
+        'provider',
+        'provider',
+      ]);
     });
 
     it('a French company sees one accredited platform: the transport row is shown under "fr-pa"', async () => {
       mockedPrisma.company.findUnique.mockResolvedValue({ country: 'France', countryCode: 'FR' });
       const rows = await service.reportingObligations('company-1');
-      expect(rows.map((row) => row.providerId)).toEqual(['pdp', 'fr-pa', 'fr-pa', 'fr-pa']);
+      expect(rows.map((row) => row.providerId)).toEqual(['pdp', 'fr-pa', 'fr-pa', 'fr-pa', 'fr-pa', 'fr-pa']);
       expect(new Set(rows.map((row) => row.platformId))).toEqual(new Set(['fr-pa']));
     });
 

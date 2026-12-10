@@ -98,6 +98,11 @@ export interface DeclaredInvoice {
    * Absent on an invoice.
    */
   correctedInvoice?: { number: string; issueDate: string };
+  /** The platform flow of the obligation that covers this declaration
+   *  (`obligation-v2.ts#ObligationChannel.flow`), set by the runner; absent when it names none. */
+  flow?: string;
+  /** Whether the seller's VAT on services is due on collection, when the runner established it. */
+  vatOnCollection?: boolean;
 }
 
 /**

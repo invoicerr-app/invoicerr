@@ -42,23 +42,29 @@ describe('ReportingObligationCatalogV2 on the shipped files', () => {
 
   // Every French obligation is either transport-discharged (the accredited platform already carries
   // the data) or scoped (classified per operation), so none may be declared without classifying.
-  it('FR has three obligations, two provider ones, and none declarable without classifying', () => {
+  it('FR has six obligations, five provider ones, and none declarable without classifying', () => {
     expect(ids(v2.obligationsFor('FR'))).toEqual([
       'pdp:invoice:b2b-domestic',
       'fr-pa:invoice:b2c',
       'fr-pa:invoice:payments',
       'fr-pa:invoice:payments-b2b-domestic',
+      'fr-pa:invoice:b2b-international',
+      'fr-pa:invoice:payments-b2b-international',
     ]);
     expect(ids(v2.providerObligationsFor('FR', 'invoice'))).toEqual([
       'fr-pa:invoice:b2c',
       'fr-pa:invoice:payments',
       'fr-pa:invoice:payments-b2b-domestic',
+      'fr-pa:invoice:b2b-international',
+      'fr-pa:invoice:payments-b2b-international',
     ]);
     expect(v2.unscopedProviderObligationFor('FR', 'invoice')).toBeUndefined();
     expect(ids(v2.obligationsForProvider('fr-pa', 'invoice'))).toEqual([
       'fr-pa:invoice:b2c',
       'fr-pa:invoice:payments',
       'fr-pa:invoice:payments-b2b-domestic',
+      'fr-pa:invoice:b2b-international',
+      'fr-pa:invoice:payments-b2b-international',
     ]);
     // A transport id is never a declaration provider.
     expect(v2.obligationsForProvider('pdp', 'invoice')).toEqual([]);

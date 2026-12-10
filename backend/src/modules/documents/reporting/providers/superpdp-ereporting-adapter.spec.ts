@@ -288,6 +288,204 @@ describe('SuperPDP e-reporting adapter  -  domestic B2B payment status', () => {
   });
 });
 
+describe('SuperPDP e-reporting adapter  -  international B2B invoice (flow 10.1)', () => {
+  const zeroRatedLine = (vatCategory: string | undefined, exemptionReason?: string) => ({
+    description: 'Service',
+    quantity: 1,
+    unitPrice: 100,
+    vatRatePercent: 0,
+    netAmount: 100,
+    vatAmount: 0,
+    grossAmount: 100,
+    ...(vatCategory ? { vatCategory } : {}),
+    ...(exemptionReason ? { exemptionReason } : {}),
+  });
+  const international = (overrides: Partial<DeclaredInvoice> = {}) =>
+    invoice({
+      flow: '10.1',
+      buyer: { ...invoice().buyer, countryCode: 'DE', vatNumber: 'DE999' },
+      lines: [zeroRatedLine('AE', 'Reverse charge')],
+      lineNatures: ['service'],
+      netTotal: 100,
+      vatTotal: 0,
+      grossTotal: 100,
+      ...overrides,
+    });
+
+  it('sends the published b2bint_invoice shape, never through the B2C transaction route', async () => {
+    const createB2bIntInvoices = vi.fn().mockResolvedValue([{ id: 51 }]);
+    const createB2cTransactions = vi.fn();
+
+    const result = await adapter({ createB2bIntInvoices, createB2cTransactions }).declareTransaction(
+      'company-1',
+      international(),
+    );
+
+    expect(createB2cTransactions).not.toHaveBeenCalled();
+    expect(createB2bIntInvoices).toHaveBeenCalledWith([
+      {
+        direction: 'out',
+        number: 'INV-2026-0001',
+        issue_date: '2027-10-01',
+        type_code: '380',
+        tax_due_date_type_code: '3',
+        currency_code: 'EUR',
+        notes: [],
+        business_process: { id: 'S1', type_id: 'urn.cpro.gouv.fr:1p0:ereporting' },
+        seller: { country: 'FR', tax_registration_id: 'FR123' },
+        buyer: { country: 'DE', tax_registration_id: 'DE999' },
+        total: { currency_code: 'EUR', tax_exclusive_amount: '100.00', tax_amount: '0.00' },
+        tax_subtotals: [
+          {
+            taxable_amount: '100.00',
+            tax_amount: '0.00',
+            tax_category: { code: 'AE', percent: '0.00', exemption_reason: 'Reverse charge' },
+          },
+        ],
+      },
+    ]);
+    expect(result.authorityId).toBe('51');
+    expect(result.referenceKind).toBe('platform');
+    expect(result.statusText).toMatch(/international invoice 51/);
+  });
+
+  it('keeps an intra-EU supply and an export apart by their resolved categories', async () => {
+    const createB2bIntInvoices = vi.fn().mockResolvedValue([{ id: 52 }]);
+    await adapter({ createB2bIntInvoices }).declareTransaction(
+      'company-1',
+      international({
+        lines: [zeroRatedLine('K'), zeroRatedLine('G'), zeroRatedLine('K')],
+        lineNatures: ['goods', 'goods', 'goods'],
+        netTotal: 300,
+        grossTotal: 300,
+      }),
+    );
+    const payload = createB2bIntInvoices.mock.calls[0][0][0];
+    expect(payload.business_process.id).toBe('B1');
+    expect(payload.tax_subtotals).toEqual([
+      { taxable_amount: '200.00', tax_amount: '0.00', tax_category: { code: 'K', percent: '0.00' } },
+      { taxable_amount: '100.00', tax_amount: '0.00', tax_category: { code: 'G', percent: '0.00' } },
+    ]);
+  });
+
+  it('gives a taxed line the standard category and dates VAT on collection for services', async () => {
+    const createB2bIntInvoices = vi.fn().mockResolvedValue([{ id: 53 }]);
+    await adapter({ createB2bIntInvoices }).declareTransaction(
+      'company-1',
+      international({ lines: invoice().lines, netTotal: 200, vatTotal: 40, vatOnCollection: true }),
+    );
+    const payload = createB2bIntInvoices.mock.calls[0][0][0];
+    expect(payload.tax_due_date_type_code).toBe('432');
+    expect(payload.tax_subtotals).toEqual([
+      { taxable_amount: '200.00', tax_amount: '40.00', tax_category: { code: 'S', percent: '20.00' } },
+    ]);
+  });
+
+  it('declares a credit note with its type code and the invoice it corrects', async () => {
+    const createB2bIntInvoices = vi.fn().mockResolvedValue([{ id: 54 }]);
+    await adapter({ createB2bIntInvoices }).declareTransaction(
+      'company-1',
+      international({
+        typeId: 'credit-note',
+        correctedInvoice: { number: 'INV-2026-0000', issueDate: '2027-09-01' },
+      }),
+    );
+    const payload = createB2bIntInvoices.mock.calls[0][0][0];
+    expect(payload.type_code).toBe('381');
+    expect(payload.references).toEqual([{ ref_id: 'INV-2026-0000', issue_date: '2027-09-01' }]);
+  });
+
+  it('refuses a 0% line with no resolved category rather than guessing its nature', async () => {
+    const createB2bIntInvoices = vi.fn();
+    const declared = adapter({ createB2bIntInvoices }).declareTransaction(
+      'company-1',
+      international({ lines: [zeroRatedLine(undefined)] }),
+    );
+    await expect(declared).rejects.toThrow(/carries no resolved VAT category/);
+    expect(createB2bIntInvoices).not.toHaveBeenCalled();
+  });
+
+  it('refuses an operation whose buyer country is unknown', async () => {
+    const createB2bIntInvoices = vi.fn();
+    const declared = adapter({ createB2bIntInvoices }).declareTransaction(
+      'company-1',
+      international({ buyer: { ...invoice().buyer, countryCode: undefined } }),
+    );
+    await expect(declared).rejects.toThrow(/country of both parties/);
+    expect(createB2bIntInvoices).not.toHaveBeenCalled();
+  });
+
+  it('refuses a flow it does not implement, sending nothing', async () => {
+    const createB2bIntInvoices = vi.fn();
+    const createB2cTransactions = vi.fn();
+    const declared = adapter({ createB2bIntInvoices, createB2cTransactions }).declareTransaction(
+      'company-1',
+      international({ flow: '10.3' }),
+    );
+    await expect(declared).rejects.toThrow(/flow "10.3" is not implemented/);
+    expect(createB2bIntInvoices).not.toHaveBeenCalled();
+    expect(createB2cTransactions).not.toHaveBeenCalled();
+  });
+
+  it('refuses an accepted invoice with no record id', async () => {
+    const createB2bIntInvoices = vi.fn().mockResolvedValue([{}]);
+    const declared = adapter({ createB2bIntInvoices }).declareTransaction('company-1', international());
+    await expect(declared).rejects.toThrow(/without returning a record id/);
+  });
+});
+
+describe('SuperPDP e-reporting adapter  -  international B2B payment (flow 10.2)', () => {
+  const payment = (overrides: Partial<DeclaredPayment> = {}): DeclaredPayment => ({
+    documentId: 'doc-1',
+    paymentId: 'pay-1',
+    paidAt: '2027-10-05',
+    currency: 'EUR',
+    amount: 120,
+    invoice: invoice({ flow: '10.2', buyer: { ...invoice().buyer, countryCode: 'DE' } }),
+    subtotals: [{ vatRatePercent: 20, taxableAmount: 100, vatAmount: 20 }],
+    ...overrides,
+  });
+
+  it('sends the published create_b2bint_payment shape, never the B2C payment route', async () => {
+    const createB2bIntPayments = vi.fn().mockResolvedValue([{ id: 61 }]);
+    const createB2cPayments = vi.fn();
+    const pushLifecycleStatus = vi.fn();
+
+    const client = { createB2bIntPayments, createB2cPayments, pushLifecycleStatus };
+    const result = await adapter(client).declarePayment('company-1', payment());
+
+    expect(createB2cPayments).not.toHaveBeenCalled();
+    expect(pushLifecycleStatus).not.toHaveBeenCalled();
+    expect(createB2bIntPayments).toHaveBeenCalledWith([
+      {
+        invoice_number: 'INV-2026-0001',
+        issue_date: '2027-10-01',
+        payment_date: '2027-10-05',
+        role_code: 'SE',
+        subtotals: [{ amount: '120.00', currency_code: 'EUR', tax_percent: '20.00' }],
+      },
+    ]);
+    expect(result.authorityId).toBe('61');
+    expect(result.statusText).toMatch(/international payment 61/);
+  });
+
+  it('refuses a flow it does not implement, sending nothing', async () => {
+    const createB2bIntPayments = vi.fn();
+    const declared = adapter({ createB2bIntPayments }).declarePayment(
+      'company-1',
+      payment({ invoice: invoice({ flow: '10.1' }) }),
+    );
+    await expect(declared).rejects.toThrow(/flow "10.1" is not implemented/);
+    expect(createB2bIntPayments).not.toHaveBeenCalled();
+  });
+
+  it('refuses an accepted payment with no record id', async () => {
+    const createB2bIntPayments = vi.fn().mockResolvedValue([{}]);
+    const declared = adapter({ createB2bIntPayments }).declarePayment('company-1', payment());
+    await expect(declared).rejects.toThrow(/without returning a record id/);
+  });
+});
+
 describe('SuperPDP e-reporting adapter  -  VAT regime sync', () => {
   it('maps the company profile regime to the platform vocabulary', async () => {
     const updateCompanyVatRegime = vi.fn().mockResolvedValue({});
