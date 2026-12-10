@@ -52,6 +52,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'channelPolicy',
         'retention',
         'localizedMentions',
+        'reporting',
         'domesticReverseCharge',
         'countryFields',
         'b2gRouting',

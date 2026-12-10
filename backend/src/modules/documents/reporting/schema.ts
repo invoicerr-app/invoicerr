@@ -60,6 +60,11 @@ export interface ReportingScopeEntry {
   /** The tax union the buyer's country must belong to, from the shared tax-union table. */
   buyerTaxUnion?: 'EU' | 'GCC';
   /**
+   * `true` means the buyer must be established in the same tax union as the seller (the union table in
+   * `tax/tax-unions/`), `false` that it must not be. Absent means no restriction on this axis.
+   */
+  sameTaxUnion?: boolean;
+  /**
    * Payment scope only: `true` means the declaration covers operations whose VAT is due on
    * collection, so it must not fire when the company opted for VAT on debits. Absent means the
    * legal text draws no condition on this axis.
@@ -149,6 +154,11 @@ export function assertValidReportingScopeEntry(
   if (entry.buyerTaxUnion !== undefined && entry.buyerTaxUnion !== 'EU' && entry.buyerTaxUnion !== 'GCC') {
     throw new InvalidReportingObligationProvenanceError(
       `${context}: ${label} has an unknown "scope.buyerTaxUnion" "${String(entry.buyerTaxUnion)}" (must be "EU" or "GCC").`,
+    );
+  }
+  if (entry.sameTaxUnion !== undefined && typeof entry.sameTaxUnion !== 'boolean') {
+    throw new InvalidReportingObligationProvenanceError(
+      `${context}: ${label} declares a non-boolean "scope.sameTaxUnion".`,
     );
   }
   if (entry.vatOnCollection !== undefined && typeof entry.vatOnCollection !== 'boolean') {

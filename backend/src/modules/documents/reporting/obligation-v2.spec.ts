@@ -126,6 +126,11 @@ describe('v2 reporting obligation validator', () => {
       /"sellerConditions\.companyProfile" must be a non-empty object/,
     ],
     [
+      'a non-boolean tax union condition',
+      (o) => (o.scope.transactions = [{ transactions: 'international', sameTaxUnion: 'yes' }]),
+      /non-boolean "scope\.sameTaxUnion"/,
+    ],
+    [
       'a seller condition with no values',
       (o) => (o.sellerConditions = { companyProfile: { sizeCategory: [] } }),
       /condition "sizeCategory" has no non-empty value list/,

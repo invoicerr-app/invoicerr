@@ -26,6 +26,31 @@
           "sourceText": "(1) Der Unternehmer im Sinne des § 2 hat bis zum 25. Tag nach Ablauf jedes Kalendermonats (Meldezeitraum), in dem er innergemeinschaftliche Warenlieferungen oder Lieferungen im Sinne des § 25b Absatz 2 ausgeführt hat, dem Bundeszentralamt für Steuern eine Meldung (Zusammenfassende Meldung) nach amtlich vorgeschriebenem Datensatz über die amtlich bestimmte Schnittstelle zu übermitteln […] Soweit die Summe der Bemessungsgrundlagen für innergemeinschaftliche Warenlieferungen und für Lieferungen im Sinne des § 25b Absatz 2 weder für das laufende Kalendervierteljahr noch für eines der vier vorangegangenen Kalendervierteljahre jeweils mehr als 50 000 Euro beträgt, kann die Zusammenfassende Meldung bis zum 25. Tag nach Ablauf des Kalendervierteljahres übermittelt werden. […] (9) Hat das Finanzamt den Unternehmer von der Verpflichtung zur Abgabe der Voranmeldungen und Entrichtung der Vorauszahlungen befreit (§ 18 Absatz 2 Satz 3), kann er die Zusammenfassende Meldung abweichend von den Absätzen 1 und 2 bis zum 25. Tag nach Ablauf jedes Kalenderjahres abgeben […]",
           "sourceCheckedAt": "2026-10-31"
         }
+      },
+      {
+        "key": "vatRegime",
+        "label": "VAT status",
+        "help": "Whether the company is a small business under section 19 UStG, which follows from the small-business VAT exemption setting. A small business charges no VAT and makes no tax-exempt intra-Community supplies, so it files no recapitulative statement.",
+        "values": [
+          {
+            "value": "REGULAR",
+            "label": "Regular VAT status"
+          },
+          {
+            "value": "SMALL_BUSINESS",
+            "label": "Small business (section 19 UStG)"
+          }
+        ],
+        "derived": {
+          "source": "exemptVat",
+          "whenTrue": "SMALL_BUSINESS",
+          "whenFalse": "REGULAR"
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ein von einem im Inland oder in den in § 1 Absatz 3 bezeichneten Gebieten ansässigen Unternehmer bewirkter Umsatz im Sinne des § 1 Absatz 1 Nummer 1 ist steuerfrei, wenn der Gesamtumsatz nach Absatz 2 im vorangegangenen Kalenderjahr 25 000 Euro nicht überschritten hat und im laufenden Kalenderjahr 100 000 Euro nicht überschreitet. In den Fällen des Satzes 1 finden die Vorschriften über die Steuerbefreiung innergemeinschaftlicher Lieferungen (§ 4 Nummer 1 Buchstabe b, § 6a) [...] keine Anwendung [...] (§ 19 Absatz 1 UStG)",
+          "sourceCheckedAt": "2026-12-06"
+        }
       }
     ]
   },
@@ -1323,6 +1348,68 @@
       }
     },
     "notes": "Every mention reads the business-letter provisions of the GmbHG, AktG and HGB. Not modelled: capital details (only required when stated), companies in liquidation, branches of foreign companies."
+  },
+  "reporting": {
+    "countryCode": "DE",
+    "obligations": [
+      {
+        "id": "bzst:zm",
+        "authority": {
+          "countryCode": "DE",
+          "name": "Bundeszentralamt für Steuern"
+        },
+        "kind": "summary",
+        "trigger": "period-end",
+        "scope": {
+          "documentTypes": ["invoice", "credit-note"],
+          "transactions": [
+            {
+              "transactions": "international",
+              "buyerType": ["COMPANY"],
+              "buyerEstablishment": "foreign",
+              "sameTaxUnion": true
+            }
+          ]
+        },
+        "sellerConditions": {
+          "companyProfile": {
+            "vatRegime": ["REGULAR"]
+          }
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "(1) Der Unternehmer im Sinne des § 2 hat bis zum 25. Tag nach Ablauf jedes Kalendermonats (Meldezeitraum), in dem er innergemeinschaftliche Warenlieferungen oder Lieferungen im Sinne des § 25b Absatz 2 ausgeführt hat, dem Bundeszentralamt für Steuern eine Meldung (Zusammenfassende Meldung) nach amtlich vorgeschriebenem Datensatz über die amtlich bestimmte Schnittstelle zu übermitteln […] Soweit die Summe der Bemessungsgrundlagen für innergemeinschaftliche Warenlieferungen und für Lieferungen im Sinne des § 25b Absatz 2 weder für das laufende Kalendervierteljahr noch für eines der vier vorangegangenen Kalendervierteljahre jeweils mehr als 50 000 Euro beträgt, kann die Zusammenfassende Meldung bis zum 25. Tag nach Ablauf des Kalendervierteljahres übermittelt werden. […] (9) Hat das Finanzamt den Unternehmer von der Verpflichtung zur Abgabe der Voranmeldungen und Entrichtung der Vorauszahlungen befreit (§ 18 Absatz 2 Satz 3), kann er die Zusammenfassende Meldung abweichend von den Absätzen 1 und 2 bis zum 25. Tag nach Ablauf jedes Kalenderjahres abgeben […] (8) Die Angaben nach Absatz 7 Satz 1 Nummer 1 und 2 sind für den Meldezeitraum zu machen, in dem die Rechnung für die innergemeinschaftliche Warenlieferung ausgestellt wird [...]",
+            "sourceCheckedAt": "2026-12-06"
+          }
+        },
+        "timing": {
+          "period": "quarter"
+        },
+        "timingNote": "Quarterly by default, due on the 25th day after the quarter. A company whose intra-Community supplies of goods exceed 50 000 EUR in the current or one of the four preceding quarters files monthly: the Periods tab lists quarters, so a monthly filer assembles the months from the same documents. Periods count on the invoice issue date (section 18a (8) UStG).",
+        "channels": [
+          {
+            "dischargedBy": "export",
+            "id": "elster-zm-csv-v3",
+            "unit": "period"
+          }
+        ],
+        "aggregation": {
+          "groupBy": ["buyerVatId", "supplyKind"],
+          "amountField": "net",
+          "currency": "EUR",
+          "rounding": {
+            "to": "major",
+            "method": "half-up"
+          },
+          "due": {
+            "monthsAfterPeriodEnd": 1,
+            "dayOfMonth": 25
+          }
+        },
+        "notes": "Invoicerr builds the file and the user imports it in Mein ELSTER; nothing is filed automatically. Lines are the ones the tax engine flags EC_SALES_LIST: a business buyer in another member state of the seller's tax union, goods (L) or services (S). Triangular transactions (D) are not produced. The rounding method to whole euros is not stated in section 18a UStG and is an unverified choice."
+      }
+    ]
   },
   "codeLists": {
     "countryCode": "DE",

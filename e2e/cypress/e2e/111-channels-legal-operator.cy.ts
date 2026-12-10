@@ -234,8 +234,12 @@ describe("Channels settings - legal channel, then operator (issue #527)", () => 
 		cy.get('[data-cy="channel-detail-peppol-outside"]').should("not.exist");
 		cy.get('[data-cy="channel-detail-peppol-not-accepted"]').should("not.exist");
 
-		// No declarations for Germany - reporting/data/ has no de.json.
-		cy.get('[data-cy="channels-declarations"]').should("not.exist");
+		// Germany declares its intra-Community supplies to the BZSt (Zusammenfassende Meldung, issue
+		// #777): the "reporting" section of countries/data/de.json renders exactly one declaration row,
+		// discharged by the ELSTER CSV export, never as a delivery channel.
+		cy.get('[data-cy="channels-declarations"]').should("exist");
+		cy.get('[data-cy="declaration-elster-zm-csv-v3"]').should("have.length", 1).and("contain.text", "Declaration");
+		cy.get('[data-cy="channel-nav-elster-zm-csv-v3"]').should("not.exist");
 	});
 
 	it("PL (suggested, not mandated): the banner and nav both say \"recommended\", never \"mandatory\" - the data genuinely stops short of a mandate", () => {
