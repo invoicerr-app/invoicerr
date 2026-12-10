@@ -389,3 +389,4 @@ own reviews and tests; it does not replace them. `wyro.json` at the root holds i
 [AGPL-3.0](./LICENSE) — free for any use, commercial included. If you run a modified version as a
 network service, you offer its source to the people using it (section 13). That is the whole deal;
 there is no second licence and no paid tier of the software itself.
+Implementing US locale support
