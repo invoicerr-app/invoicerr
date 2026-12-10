@@ -58,7 +58,9 @@ export class PolandWykazProvider implements CompanyRegistryProvider {
   async lookup(query: CompanyLookupQuery): Promise<CompanyLookupCompany | null> {
     const nip = digits(stripVatPrefix(query.value, query.countryCode));
     const date = localDate('Europe/Warsaw');
-    const data = await fetchJson<any>(`${WL_URL}/${nip}?date=${date}`, { timeoutMs: this.timeoutMs });
+    const data = await fetchJson<any>(`${WL_URL}/${encodeURIComponent(nip)}?date=${date}`, {
+      timeoutMs: this.timeoutMs,
+    });
     const subject = data?.result?.subject;
     if (!subject) return null;
 

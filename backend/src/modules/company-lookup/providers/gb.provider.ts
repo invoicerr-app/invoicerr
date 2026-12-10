@@ -39,7 +39,7 @@ export class UkCompaniesHouseProvider implements CompanyRegistryProvider {
     const number = this.normalize(query.value);
     const { COMPANIES_HOUSE_API_KEY } = readCredentials(this.credentialEnvVars);
     const auth = Buffer.from(`${COMPANIES_HOUSE_API_KEY}:`).toString('base64');
-    const data = await fetchJson<any>(`${COMPANIES_HOUSE_URL}/${number}`, {
+    const data = await fetchJson<any>(`${COMPANIES_HOUSE_URL}/${encodeURIComponent(number)}`, {
       timeoutMs: this.timeoutMs,
       headers: { Authorization: `Basic ${auth}` },
     });

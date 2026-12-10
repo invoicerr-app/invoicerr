@@ -33,7 +33,9 @@ export class NorwayBrregProvider implements CompanyRegistryProvider {
 
   async lookup(query: CompanyLookupQuery): Promise<CompanyLookupCompany | null> {
     const orgnr = digits(query.value);
-    const data = await fetchJson<any>(`${BRREG_URL}/${orgnr}`, { timeoutMs: this.timeoutMs });
+    const data = await fetchJson<any>(`${BRREG_URL}/${encodeURIComponent(orgnr)}`, {
+      timeoutMs: this.timeoutMs,
+    });
     if (!data?.organisasjonsnummer) return null;
 
     const addr = data.forretningsadresse ?? data.postadresse ?? {};
