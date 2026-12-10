@@ -866,6 +866,82 @@ describe('renderDocumentHtml', () => {
     });
   });
 
+  describe('document locale', () => {
+    const descriptor: DocumentTypeDescriptor = {
+      id: 'invoice',
+      label: 'Invoice',
+      fields: [
+        { key: 'currency', kind: 'text', label: 'Currency' },
+        { key: 'issueDate', kind: 'date', label: 'Issue date' },
+        { key: 'deposit', kind: 'money', label: 'Deposit', currencyField: 'currency' },
+      ],
+      actions: [],
+    };
+    const totals = {
+      currency: 'USD',
+      lines: [],
+      netMinor: 123456,
+      vatMinor: 0,
+      grossMinor: 123456,
+      vatBreakdown: [],
+      warnings: [],
+      showVat: false,
+    };
+    const instance = {
+      ...baseInstance,
+      createdAt: new Date('2026-12-10T12:00:00.000Z'),
+      data: { currency: 'USD', issueDate: '2026-12-10', deposit: 1500 },
+    };
+
+    it('writes amounts and dates the en-US way', () => {
+      const html = renderDocumentHtml({
+        descriptor,
+        instance,
+        company: baseCompany,
+        referenceLabels: {},
+        totals,
+        documentLocale: 'en-US',
+      });
+
+      expect(html).toContain('1,234.56 USD');
+      expect(html).toContain('1,500.00 USD');
+      expect(html).toContain('12/10/2026');
+      expect(html).not.toContain('2026-12-10');
+    });
+
+    it('keeps the plain rendering without a locale', () => {
+      const html = renderDocumentHtml({
+        descriptor,
+        instance,
+        company: baseCompany,
+        referenceLabels: {},
+        totals,
+      });
+
+      expect(html).toContain('1234.56 USD');
+      expect(html).toContain('1500.00 USD');
+      expect(html).toContain('2026-12-10');
+      expect(html).not.toContain('12/10/2026');
+    });
+
+    it('prints a state on the locality line as "City, ST ZIP"', () => {
+      const html = renderDocumentHtml({
+        descriptor,
+        instance,
+        company: { ...baseCompany, city: 'San Francisco', state: 'CA', postalCode: '94105-1234' },
+        referenceLabels: {},
+      });
+
+      expect(html).toContain('<div>San Francisco, CA 94105-1234</div>');
+    });
+
+    it('keeps "ZIP City" when there is no state', () => {
+      const html = renderDocumentHtml({ descriptor, instance, company: baseCompany, referenceLabels: {} });
+
+      expect(html).toContain('<div>12345 Springfield</div>');
+    });
+  });
+
   describe('document numbering (numbering/)', () => {
     const numberedDescriptor: DocumentTypeDescriptor = {
       id: 'invoice',

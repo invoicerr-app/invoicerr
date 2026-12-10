@@ -1,7 +1,8 @@
 import { formatServerMessage } from '../messages/server-message';
 import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/types';
 import { numberingDisplayState } from '../numbering/display-state';
-import { decimalsFor, formatMinor } from '@/utils/financial';
+import { formatAmount, formatMinor } from '@/utils/financial';
+import { formatDocumentDate } from '@/utils/document-locale';
 import type { PaymentMethodPresentation } from '../payment-methods/types';
 import type { DocumentTotals } from '../totals/compute-totals';
 import type { CompanyLawLine } from '../company-law/company-law';
@@ -9,6 +10,10 @@ import { fontFaceCssFor, fontStackFor } from './branding/font-catalog';
 import { templateStyleBlock } from './branding/templates';
 import { lineColumnHeader, pdfChromeStrings, PdfChromeStrings } from './language/pdf-chrome-strings';
 import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from './language/supported-languages';
+
+/** The chrome vocabulary plus the document locale every amount and date on the page is written in
+ *  (`RenderDocumentHtmlInput.documentLocale`). */
+type RenderStrings = PdfChromeStrings & { documentLocale?: string | null };
 
 /** The EXACT pre-branding values (chantier B, 2026-09-15) — what every render used unconditionally
  *  before `RenderDocumentHtmlInput.branding` existed, and what a company with no branding set still
@@ -49,7 +54,7 @@ function renderFieldValue(
   value: unknown,
   referenceLabels: Record<string, string>,
   data: Record<string, unknown>,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
   // An 'array' table's closing row (the totals), kept on the same page as the table's last line.
   tail = '',
 ): string {
@@ -83,8 +88,7 @@ function renderFieldValue(
       if (Number.isNaN(amount)) {
         return escapeHtml(String(value));
       }
-      const decimals = decimalsFor(currency ?? '');
-      const formatted = amount.toFixed(decimals);
+      const formatted = formatAmount(amount, currency ?? '', strings.documentLocale);
       return `${escapeHtml(formatted)} ${escapeHtml(currency ?? '')}`;
     }
 
@@ -98,8 +102,8 @@ function renderFieldValue(
       // `--no-sandbox` (see render-pdf.ts#launchBrowser) and reachable anonymously through a public
       // share link — so what renders here decides whether submitted data can run as script inside
       // the backend's own network. Escape first; there is no formatting to preserve, this returns
-      // the stored string either way.
-      return escapeHtml(String(value));
+      // the stored string either way, written in the document locale when there is one.
+      return escapeHtml(formatDocumentDate(String(value), strings.documentLocale));
     }
 
     case 'boolean': {
@@ -201,7 +205,7 @@ function renderFieldValue(
  */
 function renderTotalsRows(
   totals: DocumentTotals,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
   // Issue #373 follow-up ("no meaningless common total") - true only for a REAL option's own block,
   // and only when a common group exists alongside it (`renderOptionGroupsField`'s own call site):
   // swaps the gross row's label for `strings.totalIncludingCommonLines` so a reader can tell this
@@ -215,7 +219,7 @@ function renderTotalsRows(
 
   let html = '';
   if (showVat) {
-    const netDisplay = formatMinor(totals.netMinor, currency);
+    const netDisplay = formatMinor(totals.netMinor, currency, strings.documentLocale);
     html += `
       <div class="totals-row">
         <span>${escapeHtml(strings.net)}</span>
@@ -223,8 +227,8 @@ function renderTotalsRows(
       </div>
 `;
     for (const entry of totals.vatBreakdown) {
-      const baseDisplay = formatMinor(entry.baseMinor, currency);
-      const vatDisplay = formatMinor(entry.vatMinor, currency);
+      const baseDisplay = formatMinor(entry.baseMinor, currency, strings.documentLocale);
+      const vatDisplay = formatMinor(entry.vatMinor, currency, strings.documentLocale);
       html += `
       <div class="totals-row">
         <span>${escapeHtml(strings.vatOn(entry.ratePercent.toString(), baseDisplay))}</span>
@@ -234,7 +238,7 @@ function renderTotalsRows(
     }
   }
 
-  const grossDisplay = formatMinor(totals.grossMinor, currency);
+  const grossDisplay = formatMinor(totals.grossMinor, currency, strings.documentLocale);
   const grossLabel = totalLabelIncludesCommon ? strings.totalIncludingCommonLines : strings.total;
   html += `
       <div class="totals-row summary">
@@ -267,13 +271,13 @@ function renderTotalsRows(
  */
 function renderVatNationalCurrencyRows(
   vatNationalCurrency: NonNullable<RenderDocumentHtmlInput['vatNationalCurrency']>,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
 ): string {
   const { currency, vatMinor, taxableMinor, rate, rateAsOf } = vatNationalCurrency;
   let html = '';
 
   if (taxableMinor !== null) {
-    const taxableDisplay = formatMinor(taxableMinor, currency);
+    const taxableDisplay = formatMinor(taxableMinor, currency, strings.documentLocale);
     html += `
       <div class="totals-row totals-converted">
         <span>${escapeHtml(strings.taxableInNationalCurrency(currency))}</span>
@@ -282,7 +286,7 @@ function renderVatNationalCurrencyRows(
 `;
   }
 
-  const vatDisplay = formatMinor(vatMinor, currency);
+  const vatDisplay = formatMinor(vatMinor, currency, strings.documentLocale);
   html += `
       <div class="totals-row totals-converted">
         <span>${escapeHtml(strings.vatInNationalCurrency(currency))}</span>
@@ -311,7 +315,7 @@ function renderOptionGroupsField(
   optionGroups: NonNullable<RenderDocumentHtmlInput['optionGroups']>,
   referenceLabels: Record<string, string>,
   documentData: Record<string, unknown>,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
   // The company's own accent color (`renderDocumentHtml`'s own `accentColor` local) - applied INLINE
   // here rather than through a static CSS rule referencing it: a static rule would put the literal
   // color into the <style> block of EVERY document, options or not, which is exactly the "PDF
@@ -386,6 +390,8 @@ export interface PartyAddress {
   addressLine2?: string | null;
   city?: string | null;
   postalCode?: string | null;
+  /** State, province or region, printed on the locality line when present. */
+  state?: string | null;
   country?: string | null;
 }
 
@@ -398,7 +404,7 @@ export interface PartyIdentifierLine {
 
 function renderPartyIdentifiers(
   identifiers: readonly PartyIdentifierLine[] | undefined,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
 ): string {
   if (!identifiers?.length) return '';
   const lines = identifiers
@@ -414,7 +420,7 @@ function renderPartyIdentifiers(
   return `\n        <div class="party-identifiers">${lines}</div>`;
 }
 
-function renderCompanyLaw(lines: readonly CompanyLawLine[] | undefined, strings: PdfChromeStrings): string {
+function renderCompanyLaw(lines: readonly CompanyLawLine[] | undefined, strings: RenderStrings): string {
   if (!lines?.length) return '';
   const rendered = lines
     .map((line) => {
@@ -432,7 +438,11 @@ function renderCompanyLaw(lines: readonly CompanyLawLine[] | undefined, strings:
 }
 
 function renderPartyAddress(party: PartyAddress): string {
-  const locality = [party.postalCode, party.city].filter(Boolean).join(' ');
+  // With a state, the locality reads "City, ST 12345" (the order the countries that print a
+  // subdivision in the address use); without one, "12345 City" as before.
+  const locality = party.state
+    ? [[party.city, party.state].filter(Boolean).join(', '), party.postalCode].filter(Boolean).join(' ')
+    : [party.postalCode, party.city].filter(Boolean).join(' ');
   return [party.address, party.addressLine2, locality, party.country]
     .filter(Boolean)
     .map((line) => `<div>${escapeHtml(String(line))}</div>`)
@@ -622,6 +632,12 @@ export interface RenderDocumentHtmlInput {
    */
   language?: RenderLanguage;
   /**
+   * BCP 47 locale (`Company.documentLocale`, e.g. "en-US") every amount and date on the page is
+   * written in: `1,234.56 USD`, `12/10/2026`. Absent or null keeps the plain rendering
+   * (`1234.56 USD`, `2026-12-10`) byte for byte.
+   */
+  documentLocale?: string | null;
+  /**
    * Chantier B (2026-09-15 product decision) — the company's OWN document
    * branding, resolved by the caller (`render-instance-pdf.ts`) from `Company.brandingAccentColor`/
    * `brandingFont`/`brandingLogoId`/`brandingTemplate`. The PDF itself stays a FIXED document — no
@@ -659,9 +675,18 @@ export interface RenderDocumentHtmlInput {
  */
 export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const { descriptor, instance, company, referenceLabels } = input;
-  const strings = pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE);
+  const strings: RenderStrings = {
+    ...pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE),
+    documentLocale: input.documentLocale ?? null,
+  };
 
-  const createdDate = new Date(instance.createdAt).toISOString().split('T')[0];
+  const createdDate = formatDocumentDate(
+    new Date(instance.createdAt).toISOString().split('T')[0],
+    strings.documentLocale,
+  );
+  const correctedIssueDate = input.correctedInvoice?.issueDate
+    ? formatDocumentDate(input.correctedInvoice.issueDate, strings.documentLocale)
+    : '-';
 
   // Chantier B — see `RenderDocumentHtmlInput.branding`'s own header for the byte-for-byte guarantee
   // every one of these three defaults exists to uphold when `input.branding` (or a given field on it)
@@ -1046,7 +1071,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
             input.correctedInvoice
               ? `\n          <div class="corrected-invoice">${strings.correctsInvoice(
                   escapeHtml(input.correctedInvoice.displayNumber ?? strings.issuedWithoutNumber),
-                  escapeHtml(input.correctedInvoice.issueDate ?? '-'),
+                  escapeHtml(correctedIssueDate),
                 )}</div>`
               : ''
           }

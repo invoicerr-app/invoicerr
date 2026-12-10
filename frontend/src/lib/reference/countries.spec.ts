@@ -6,8 +6,16 @@ import { describe, expect, it } from "vitest"
 import { DOCUMENT_LANGUAGE_CODES } from "./countries"
 import { currencies } from "@/lib/constants/currencies"
 import { countryCodes } from "@/lib/constants/countries"
-import { currencyForCountry, documentLanguageForCountry } from "./countries"
+import {
+  currencyForCountry,
+  DOCUMENT_LOCALES,
+  documentLanguageForCountry,
+  documentLocaleForCountry,
+  postalCodeRuleForCountry,
+  subdivisionsForCountry,
+} from "./countries"
 import reference from "./countries.json"
+import subdivisions from "./subdivisions.json"
 
 const BACKEND_COUNTRIES_DIR = join(__dirname, "../../../../backend/src/modules/documents/countries/data")
 
@@ -91,5 +99,50 @@ describe("currencyForCountry", () => {
       return backend === frontend ? [] : [{ countryCode: file.countryCode, backend, frontend }]
     })
     expect(disagreements).toEqual([])
+  })
+})
+
+describe("address and locale reference", () => {
+  const entries = Object.entries(reference) as [
+    string,
+    { documentLocale?: string; postalCode?: { pattern: string; example: string } },
+  ][]
+
+  it("only declares canonical locales the document locale picker offers", () => {
+    for (const [code, entry] of entries) {
+      if (!entry.documentLocale) continue
+      expect(Intl.getCanonicalLocales(entry.documentLocale), code).toEqual([entry.documentLocale])
+      expect(DOCUMENT_LOCALES, code).toContain(entry.documentLocale)
+      expect(documentLocaleForCountry(code.toLowerCase())).toBe(entry.documentLocale)
+    }
+  })
+
+  it("accepts its own postal code examples and rejects a malformed code", () => {
+    for (const [code, entry] of entries) {
+      if (!entry.postalCode) continue
+      expect(postalCodeRuleForCountry(code)).toEqual(entry.postalCode)
+      for (const example of entry.postalCode.example.split(",").map((value) => value.trim())) {
+        expect(new RegExp(entry.postalCode.pattern).test(example), `${code} ${example}`).toBe(true)
+      }
+      expect(new RegExp(entry.postalCode.pattern).test("!!"), code).toBe(false)
+    }
+  })
+
+  it("lists each subdivision once, for a country the country picker offers", () => {
+    for (const [code, list] of Object.entries(subdivisions)) {
+      expect(countryCodes, code).toContain(code)
+      expect(subdivisionsForCountry(code)).toEqual(list)
+      const codes = list.map((subdivision) => subdivision.code)
+      expect(new Set(codes).size, code).toBe(codes.length)
+      for (const subdivision of list) {
+        expect(subdivision.name.trim(), `${code} ${subdivision.code}`).not.toBe("")
+      }
+    }
+  })
+
+  it("resolves no subdivisions, locale or postal code rule for a missing country code", () => {
+    expect(subdivisionsForCountry(undefined)).toBeUndefined()
+    expect(documentLocaleForCountry("")).toBeUndefined()
+    expect(postalCodeRuleForCountry(null)).toBeUndefined()
   })
 })

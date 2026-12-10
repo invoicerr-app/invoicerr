@@ -19,8 +19,22 @@ Your business identity — this information appears on every document you issue.
 - **Default document language** — the language a document (PDF and email) renders in for any client
   who hasn't set one of their own; see [Document Language](../document-language.md)
 
-Picking a country fills in **Currency** with that country's usual currency. Change it if you invoice
-in another one; opening the settings again never changes it on its own.
+- **Number and date format**: the locale your PDFs write amounts and dates in. With `en-US`, an
+  amount prints as `1,234.56 USD` and a date as `12/31/2026`. The plain format, the default, keeps
+  `1234.56 USD` and `2026-12-31`.
+
+Picking a country fills in **Currency** with that country's usual currency, and **Number and date
+format** with that country's usual format when one is known (`en-US` for the United States). Change
+either if it does not suit you; opening the settings again never changes them on its own.
+
+:::info[Addresses in the United States]
+
+For a United States address, **State / Province** is a list of the 50 states, the District of
+Columbia and the territories, and the postal code must be a ZIP code (`94105`) or a ZIP+4 code
+(`94105-1234`). The state is required for your company. On the PDF, the locality line reads
+`San Francisco, CA 94105`.
+
+:::
 
 Your country matters more than it looks: it decides which identifiers you are asked for, which VAT
 rates you can pick, how an invoice may be corrected, and whether the law forces a particular delivery

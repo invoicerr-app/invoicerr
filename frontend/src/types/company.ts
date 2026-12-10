@@ -44,6 +44,8 @@ export interface Company {
   // backend's `Company.language` schema.prisma comment and
   // documents/rendering/language/resolve-recipient-language.ts.
   language?: string | null
+  // BCP 47 locale the PDF writes amounts and dates in; null keeps the plain rendering.
+  documentLocale?: string | null
   phone: string
   email: string
   /** BT-84 (Payment account identifier) — the seller's own receiving account, optional. Required by

@@ -29,6 +29,9 @@ export class EditCompanyDto {
   // documents/rendering/language/resolve-recipient-language.ts for the resolution order. Free-text,
   // never validated here — same reasoning as `EditClientsDto.language`.
   language?: string | null;
+  /** BCP 47 locale the PDF writes amounts and dates in (`en-US`); see Company.documentLocale's own
+   *  schema.prisma comment. Null or empty clears it back to the plain rendering. */
+  documentLocale?: string | null;
   phone?: string;
   email?: string;
   /** BT-84 (Payment account identifier) — see Company.iban's own schema.prisma comment. Null/absent

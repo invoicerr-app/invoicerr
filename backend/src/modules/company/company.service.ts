@@ -69,6 +69,7 @@ import { companyMemberIds } from '@/modules/company/company-member-ids';
 import { loadPaymentTerms } from '@/modules/company/payment-terms/load-payment-terms';
 import { NEW_COMPANY_TEMPLATE } from '@/modules/documents/rendering/branding/templates';
 import { appOrigin } from '@/utils/app-origin';
+import { InvalidDocumentLocaleError, normalizeDocumentLocale } from '@/utils/document-locale';
 
 /**
  * One system email template as the settings routes hand it over: the signature request and the
@@ -115,6 +116,7 @@ type PickedCompanyInput = Pick<
   | 'country'
   | 'countryCode'
   | 'language'
+  | 'documentLocale'
   | 'phone'
   | 'email'
   | 'iban'
@@ -148,6 +150,15 @@ function normalizeDistanceSalesRegime(value: string | null | undefined): string 
     );
   }
   return normalized;
+}
+
+function normalizeCompanyDocumentLocale(value: string | null | undefined): string | null | undefined {
+  try {
+    return normalizeDocumentLocale(value);
+  } catch (error) {
+    if (error instanceof InvalidDocumentLocaleError) throw new BadRequestException(error.message);
+    throw error;
+  }
 }
 
 function normalizeCompanyLaw(value: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | undefined {
@@ -232,6 +243,7 @@ export function pickCompanyInput(
     country: input.country,
     countryCode: input.countryCode,
     language: input.language,
+    documentLocale: normalizeCompanyDocumentLocale(input.documentLocale),
     phone: input.phone,
     email: input.email,
     iban: input.iban,
