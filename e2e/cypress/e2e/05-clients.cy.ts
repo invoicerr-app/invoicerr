@@ -94,7 +94,7 @@ describe("Clients E2E", () => {
 			cy.get('[name="postalCode"]').clear().type("100-0005");
 			cy.get('[name="city"]').clear().type("Tokyo");
 
-			// Japan has no per-country identifiers catalog of its own (no `countries/data/jp.json`;
+			// Japan has no per-country identifiers catalog of its own (no Japanese country data file;
 			// the United States used to play this role until it shipped `us.json`, which declares
 			// optional EIN, state permit and OSS schemes), so the Tax & identifiers step must show
 			// the honest "unknown country" placeholder rather than silently rendering nothing. This is
