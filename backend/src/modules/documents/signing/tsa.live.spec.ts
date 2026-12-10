@@ -12,7 +12,7 @@
  *
  * Usage:
  *   cd backend
- *   TSA_LIVE=1 TSA_URL=https://freetsa.org/tsr npx vitest run src/modules/documents/signing/tsa.live.spec.ts
+ *   TSA_LIVE=1 TSA_URL=http://timestamp.digicert.com npx vitest run src/modules/documents/signing/tsa.live.spec.ts
  */
 
 import * as forge from 'node-forge';
