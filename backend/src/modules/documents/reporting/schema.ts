@@ -111,6 +111,30 @@ export function assertValidProvenance(
   }
 }
 
+/** The optional `scope.buyerType` list of one `scope` entry: non-empty, known party types only. */
+function assertValidScopeBuyerType(
+  buyerType: ReportingScopeEntry['buyerType'],
+  context: string,
+  label: string,
+): void {
+  if (buyerType === undefined) {
+    return;
+  }
+  if (!Array.isArray(buyerType) || buyerType.length === 0) {
+    throw new InvalidReportingObligationProvenanceError(
+      `${context}: ${label} declares an empty "scope.buyerType" - omit it to ` +
+        'leave the buyer type unrestricted.',
+    );
+  }
+  const unknownType = buyerType.find((type) => !VALID_PARTY_TYPES.includes(type));
+  if (unknownType) {
+    throw new InvalidReportingObligationProvenanceError(
+      `${context}: ${label} declares an unknown "scope.buyerType" party type ` +
+        `"${unknownType}" (must be one of ${VALID_PARTY_TYPES.join(', ')}).`,
+    );
+  }
+}
+
 /**
  * One `scope` entry's own rules, applied by the v2 obligation validator (`obligation-v2.ts`).
  * `label` names the carrier in the message, e.g. `obligation "pt-at:invoice"`.
@@ -126,21 +150,7 @@ export function assertValidReportingScopeEntry(
         `"${entry?.transactions}" (must be one of ${VALID_TRANSACTION_SCOPES.join(', ')}).`,
     );
   }
-  if (entry.buyerType !== undefined) {
-    if (!Array.isArray(entry.buyerType) || entry.buyerType.length === 0) {
-      throw new InvalidReportingObligationProvenanceError(
-        `${context}: ${label} declares an empty "scope.buyerType" - omit it to ` +
-          'leave the buyer type unrestricted.',
-      );
-    }
-    const unknownType = entry.buyerType.find((type) => !VALID_PARTY_TYPES.includes(type));
-    if (unknownType) {
-      throw new InvalidReportingObligationProvenanceError(
-        `${context}: ${label} declares an unknown "scope.buyerType" party type ` +
-          `"${unknownType}" (must be one of ${VALID_PARTY_TYPES.join(', ')}).`,
-      );
-    }
-  }
+  assertValidScopeBuyerType(entry.buyerType, context, label);
   if (
     entry.buyerEstablishment !== undefined &&
     entry.buyerEstablishment !== 'domestic' &&
