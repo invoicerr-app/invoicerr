@@ -74,7 +74,9 @@ function setDistanceSalesRegime(regime: "ORIGIN" | "DESTINATION") {
 type VatFieldExpectation =
 	| { kind: "required"; value: string }
 	| { kind: "offered-empty" }
-	| { kind: "not-offered" };
+	| { kind: "not-offered" }
+	/** The country ships an identifiers catalog, but it declares no VAT scheme (us.json, issue #1158). */
+	| { kind: "no-vat-scheme" };
 
 /**
  * The client-creation flow THROUGH THE SCREEN shared by every cross-border case below (not the
@@ -118,6 +120,11 @@ function createClientThroughScreen(opts: {
 		cy.get('[data-cy="client-identifiers-unknown-country"]', { timeout: 10000 }).should(
 			"be.visible",
 		);
+		cy.get('[data-cy="client-identifier-VAT"]').should("not.exist");
+	} else if (opts.vat.kind === "no-vat-scheme") {
+		// A catalog exists, so no "unknown country" message - and no VAT field either, because the
+		// catalog has no VAT scheme to offer.
+		cy.get('[data-cy="client-identifiers-unknown-country"]').should("not.exist");
 		cy.get('[data-cy="client-identifier-VAT"]').should("not.exist");
 	} else {
 		cy.get('[data-cy="client-identifiers-unknown-country"]').should("not.exist");
@@ -555,18 +562,18 @@ describe("The cross-border case, through the screen", () => {
 	it("a United States client - FR->US invoice via email, export goods, 0%, category G, art. 146 mention", () => {
 		setInvoiceTransport("email");
 
-		// The US has no country file under countries/data/ at all - no identifier scheme is known
-		// for it, which is a SEPARATE fact from this PR's own reference table (see "EU/GCC
-		// membership and Peppol EAS live in a reference table, not a country file" in
-		// adding-a-country.md): a country can be absent from both, absent from one, or present in
-		// both, independently. No VAT field is offered - never one left blank on purpose.
+		// The US country file (countries/data/us.json, issue #1158) declares only an optional sales
+		// tax exemption scheme - no VAT identifier, which is a SEPARATE fact from this PR's own
+		// reference table (see "EU/GCC membership and Peppol EAS live in a reference table, not a
+		// country file" in adding-a-country.md): a country can be absent from both, absent from one,
+		// or present in both, independently. No VAT field is offered - never one left blank on purpose.
 		createClientThroughScreen({
 			name: "American Exports Inc",
 			countryLabel: "United States",
 			address: "350 Fifth Avenue",
 			postalCode: "10118",
 			city: "New York",
-			vat: { kind: "not-offered" },
+			vat: { kind: "no-vat-scheme" },
 			email: "ap@american-exports.example",
 		});
 
