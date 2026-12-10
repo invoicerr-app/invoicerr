@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button"
 import { ListSkeleton, PanelSection } from "../../_shared/data-list"
 import { EmptyState } from "@/components/ui/empty-state"
 import { cn } from "@/lib/utils"
-import { useCompanyCurrencySymbol, useUpdateProject } from "@/hooks/queries"
+import { useCompanyCurrency, useUpdateProject } from "@/hooks/queries"
+import { formatMajor } from "@/lib/money"
 import type { Project } from "@/types"
 
 import { ProjectUpsert } from "./project-upsert"
@@ -21,7 +22,9 @@ interface ProjectListProps {
 
 export function ProjectList({ projects, loading, selectedProjectId, onSelect }: ProjectListProps) {
   const { t } = useTranslation()
-  const currencySymbol = useCompanyCurrencySymbol("")
+  const currency = useCompanyCurrency()
+  const hourShort = t("timeTracking.units.hourShort")
+  const perHour = (rate: number) => `${formatMajor(rate, currency ?? "")}/${hourShort}`
   const { mutateAsync: updateProject } = useUpdateProject()
 
   const [createOpen, setCreateOpen] = useState(false)
@@ -88,10 +91,7 @@ export function ProjectList({ projects, loading, selectedProjectId, onSelect }: 
                     {project.client.name}
                     {project.hourlyRate != null && (
                       <>
-                        <span className="ms-3 tabular-nums">
-                          {project.hourlyRate}
-                          {currencySymbol}/{t("timeTracking.units.hourShort")}
-                        </span>
+                        <span className="ms-3 tabular-nums">{perHour(project.hourlyRate)}</span>
                       </>
                     )}
                   </div>

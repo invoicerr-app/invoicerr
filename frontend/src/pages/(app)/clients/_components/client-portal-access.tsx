@@ -22,6 +22,7 @@ import {
 } from "@/hooks/queries"
 import { copyToClipboard } from "@/lib/clipboard"
 import type { Client, PortalInviteEmailStatus } from "@/types"
+import { formatDateTime } from "@/lib/format"
 
 interface ClientPortalAccessDialogProps {
   client: Client | null
@@ -195,12 +196,12 @@ export function ClientPortalAccessDialog({ client, onOpenChange }: ClientPortalA
                     <div>
                       <div data-cy="portal-access-created-at">
                         {t("clients.portalAccess.createdAt", {
-                          date: new Date(invite.createdAt).toLocaleString(),
+                          date: formatDateTime(invite.createdAt),
                         })}
                       </div>
                       <div className="text-xs text-muted-foreground" data-cy="portal-access-expires-at">
                         {t("clients.portalAccess.expiresAt", {
-                          date: new Date(invite.expiresAt).toLocaleString(),
+                          date: formatDateTime(invite.expiresAt),
                         })}
                       </div>
                     </div>

@@ -19,6 +19,8 @@ import { apiErrorMessage } from "@/hooks/use-api-query"
 import { cn } from "@/lib/utils"
 
 import { SectionCard } from "./section-card"
+import { formatDateTime } from "@/lib/format"
+import { interfaceLocale } from "@/lib/interface-locale"
 
 /**
  * Three-way match (rapprochement à 3 voies) — the "Reconciliation" panel on
@@ -67,7 +69,7 @@ function VerdictBadge({ verdict, dataCy }: { verdict: LineMatchVerdict; dataCy: 
 }
 
 function formatNumber(value: number): string {
-  return value.toLocaleString(undefined, { maximumFractionDigits: 2 })
+  return value.toLocaleString(interfaceLocale(), { maximumFractionDigits: 2 })
 }
 
 function formatPercent(value: number | null): string {
@@ -195,7 +197,7 @@ export function DocumentReconciliationSection({ documentId }: DocumentReconcilia
           <p className="text-xs text-muted-foreground" data-cy="document-reconciliation-acceptance">
             {t("documents.reconciliation.acceptedBy", {
               name: acceptance.acceptedByLabel,
-              date: new Date(acceptance.acceptedAt).toLocaleString(),
+              date: formatDateTime(acceptance.acceptedAt),
             })}
             {acceptance.reason ? ` — ${acceptance.reason}` : ""}
           </p>

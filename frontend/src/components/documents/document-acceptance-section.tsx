@@ -7,6 +7,7 @@ import { useDocumentManualAcceptance } from "@/hooks/queries"
 import { downloadManualAcceptanceAttachment } from "./document-downloads"
 
 import { SectionCard } from "./section-card"
+import { formatDateTime } from "@/lib/format"
 
 interface DocumentAcceptanceSectionProps {
   typeId: string
@@ -75,7 +76,7 @@ export function DocumentAcceptanceSection({
             <p className="text-muted-foreground" data-cy="document-acceptance-manual-entry">
               {t("documents.acceptance.manualEntry", { actorName: manual.actorName, note: manual.note })}
             </p>
-            <p className="text-xs text-muted-foreground">{new Date(manual.acceptedAt).toLocaleString()}</p>
+            <p className="text-xs text-muted-foreground">{formatDateTime(manual.acceptedAt)}</p>
             {manual.attachment && (
               <div className="flex items-center gap-2" data-cy="document-acceptance-manual-attachment">
                 <span className="truncate" data-cy="document-acceptance-manual-attachment-name">
@@ -116,7 +117,7 @@ export function DocumentAcceptanceSection({
               {t("documents.acceptance.signedLabel")}
             </p>
             <p className="text-muted-foreground" data-cy="document-acceptance-signed-entry">
-              {t("documents.acceptance.signedEntry", { date: new Date(updatedAt).toLocaleString() })}
+              {t("documents.acceptance.signedEntry", { date: formatDateTime(updatedAt) })}
             </p>
           </div>
         </div>

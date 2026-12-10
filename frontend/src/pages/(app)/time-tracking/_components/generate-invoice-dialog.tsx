@@ -5,10 +5,14 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { ApiError } from "@/hooks/use-api-query"
-import { useCompanyCurrencySymbol, useGenerateInvoiceFromTimeEntries } from "@/hooks/queries"
+import { useCompanyCurrency, useGenerateInvoiceFromTimeEntries } from "@/hooks/queries"
+import { formatMajor } from "@/lib/money"
 import type { GenerateInvoiceFromTimeEntriesResult, TimeEntry } from "@/types"
 
 import { entryAmount, entryHours } from "./entry-amount"
+import { interfaceLocale } from "@/lib/interface-locale"
+
+const HOURS = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 
 interface GenerateInvoiceDialogProps {
   clientId: string
@@ -26,7 +30,7 @@ export function GenerateInvoiceDialog({
   onGenerated,
 }: GenerateInvoiceDialogProps) {
   const { t } = useTranslation()
-  const currencySymbol = useCompanyCurrencySymbol("")
+  const currency = useCompanyCurrency()
   const { mutateAsync: generateInvoice, isPending } = useGenerateInvoiceFromTimeEntries()
 
   const total = entries.reduce((sum, entry) => sum + entryAmount(entry), 0)
@@ -76,11 +80,10 @@ export function GenerateInvoiceDialog({
                 <TableRow key={entry.id} data-cy={`generate-invoice-row-${entry.id}`}>
                   <TableCell>{entry.description || entry.project.name}</TableCell>
                   <TableCell dir="ltr" className="text-right tabular-nums">
-                    {entryHours(entry).toFixed(2)}
+                    {entryHours(entry).toLocaleString(interfaceLocale(), HOURS)}
                   </TableCell>
                   <TableCell dir="ltr" className="amount text-right">
-                    {entryAmount(entry).toFixed(2)}
-                    {currencySymbol}
+                    {formatMajor(entryAmount(entry), currency ?? "")}
                   </TableCell>
                 </TableRow>
               ))}
@@ -89,8 +92,7 @@ export function GenerateInvoiceDialog({
         </div>
 
         <div className="amount flex justify-end gap-1 text-base" data-cy="generate-invoice-total">
-          {t("timeTracking.generateInvoice.total")}: {total.toFixed(2)}
-          {currencySymbol}
+          {t("timeTracking.generateInvoice.total")}: {formatMajor(total, currency ?? "")}
         </div>
 
         <DialogFooter>

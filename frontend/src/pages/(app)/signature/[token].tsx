@@ -21,6 +21,7 @@ import {
   useRequestPublicSignatureOtp,
   useSignPublicSignature,
 } from "@/hooks/queries"
+import { formatDateTime } from "@/lib/format"
 
 type SignatureStep = "review" | "verify" | "signed"
 const STEP_ORDER: SignatureStep[] = ["review", "verify", "signed"]
@@ -370,7 +371,7 @@ export default function PublicSignaturePage() {
             </p>
             <p className="text-xs text-muted-foreground" data-cy="signature-signed-at">
               {t("documents.publicSignature.signedAtLabel", {
-                date: new Date(signedAt).toLocaleString(),
+                date: formatDateTime(signedAt),
               })}
             </p>
           </div>

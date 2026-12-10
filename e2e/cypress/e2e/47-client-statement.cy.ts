@@ -1,3 +1,4 @@
+import { uiMoney } from "../support/money";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 /**
@@ -19,12 +20,12 @@ const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString
 const ISSUE_DATE = "2026-08-31";
 const DUE_31_60 = daysAgo(40); // 40 days overdue → bucket 31-60
 const DUE_60_PLUS = daysAgo(72); // 72 days overdue → bucket 60+
-// The exact same `${(minor/100).toFixed(2)} ${currency}` shape `client-statement.tsx#formatMinor`
+// The exact same shape `client-statement.tsx#formatMinor`
 // renders — EUR always has 2 decimals (`totals-calculator.ts#decimalsFor`'s own default). Deriving
 // the expected text from the SAME `minor` value the API step already read, rather than a hand-typed
 // literal, is what actually catches a bucket swap (31-60 shown where 60+ belongs) or a wrong field
 // mapping: a literal string would have to be wrong in exactly the same way to hide either.
-const formatEur = (minor: number) => `${(minor / 100).toFixed(2)} EUR`;
+const formatEur = (minor: number) => uiMoney(minor / 100);
 
 function createClient() {
 	return cy

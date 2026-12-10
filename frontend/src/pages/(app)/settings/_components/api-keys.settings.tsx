@@ -28,6 +28,7 @@ import {
   SettingsSection,
   useSavedFlash,
 } from "@/components/settings-section"
+import { formatDateTime } from "@/lib/format"
 
 interface ApiKey {
   id: string
@@ -165,7 +166,7 @@ export default function ApiKeysSettings() {
                     {key.keyPrefix}… ·{" "}
                     {key.lastUsedAt
                       ? t("settings.apiKeys.card.lastUsed", {
-                          date: new Date(key.lastUsedAt).toLocaleString(),
+                          date: formatDateTime(key.lastUsedAt),
                         })
                       : t("settings.apiKeys.card.neverUsed")}
                   </span>

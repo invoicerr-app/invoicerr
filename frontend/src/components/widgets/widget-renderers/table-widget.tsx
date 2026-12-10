@@ -9,6 +9,7 @@ import { WidgetValue } from "@/components/widgets/widget-value"
 import { AmountBasisCaption } from "./amount-basis"
 import type { TableWidget } from "@/components/widgets/types"
 import type { WidgetRendererProps } from "./registry"
+import { interfaceLocale } from "@/lib/interface-locale"
 
 /** One cell — a `status` column reads through the SAME badge every document list already shows for
  *  the exact same status (never a plain lowercase word next to the colored badge the list uses for
@@ -41,7 +42,7 @@ function TableCellValue({
     return <DocumentStatusBadge status={value} />
   }
   if (typeof value === "number") {
-    return <span className="amount tabular-nums">{value.toLocaleString()}</span>
+    return <span className="amount tabular-nums">{value.toLocaleString(interfaceLocale())}</span>
   }
   return <span>{value}</span>
 }

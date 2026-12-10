@@ -9,6 +9,7 @@ import { type ConformityVerdict, computeConformityVerdict } from "./conformity-v
 import { SectionCard } from "./section-card"
 import { type StatusPresentation, statusPresentation } from "./status-presentation"
 import type { DocumentAuthorityEvent } from "./types"
+import { formatDateTime } from "@/lib/format"
 
 /**
  * Post-deposit conformity tracking (PDP: fr:200 deposited →
@@ -125,7 +126,7 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
                   {event.statusCode}
                 </span>
                 <span className="tabular-nums" data-cy="document-conformity-event-date">
-                  {new Date(event.observedAt).toLocaleString()}
+                  {formatDateTime(event.observedAt)}
                 </span>
               </p>
               {event.reason && (
@@ -148,9 +149,7 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
           <StatusMark {...statusPresentation("draft")} className="mt-0.5 gap-0" aria-hidden="true" />
           <div className="min-w-0 space-y-0.5">
             <p className="font-semibold">{t("documents.conformity.timeline.created")}</p>
-            <p className="text-xs tabular-nums text-muted-foreground">
-              {new Date(createdAt).toLocaleString()}
-            </p>
+            <p className="text-xs tabular-nums text-muted-foreground">{formatDateTime(createdAt)}</p>
           </div>
         </li>
       )}

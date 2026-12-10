@@ -23,6 +23,7 @@ import {
   SettingsRowMenu,
   SettingsSection,
 } from "@/components/settings-section"
+import { formatDate } from "@/lib/format"
 
 /** The source document's own human-facing label — via the SAME generic 'reference' resolve endpoint
  *  a `DocumentFieldDescriptor` of kind 'reference' already uses (document reference providers are
@@ -35,9 +36,9 @@ function ScheduleSourceLabel({ typeId, sourceDocumentId }: { typeId: string; sou
   return <span>{data?.label ?? `${sourceDocumentId.slice(0, 8)}…`}</span>
 }
 
-function formatDate(iso: string | null): string {
+function formatRunDate(iso: string | null): string {
   if (!iso) return "—"
-  return new Date(iso).toLocaleDateString()
+  return formatDate(iso)
 }
 
 interface ScheduleRowProps {
@@ -92,10 +93,10 @@ function ScheduleRow({ schedule, typeLabel }: ScheduleRowProps) {
       meta={
         <span className="flex flex-wrap gap-x-4">
           <span className="tabular-nums" data-cy={`document-schedule-next-run-${schedule.id}`}>
-            {t("documents.schedules.list.nextRunAt", { date: formatDate(schedule.nextRunAt) })}
+            {t("documents.schedules.list.nextRunAt", { date: formatRunDate(schedule.nextRunAt) })}
           </span>
           <span className="tabular-nums" data-cy={`document-schedule-last-run-${schedule.id}`}>
-            {t("documents.schedules.list.lastRunAt", { date: formatDate(schedule.lastRunAt) })}
+            {t("documents.schedules.list.lastRunAt", { date: formatRunDate(schedule.lastRunAt) })}
           </span>
         </span>
       }

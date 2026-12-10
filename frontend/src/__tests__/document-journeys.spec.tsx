@@ -600,8 +600,8 @@ describe("Credit note — the mandatory reference, the locked currency, the cred
 
     fireEvent.click(await screen.findByTestId("document-open-link-inv-9"))
     await screen.findByTestId("document-settlement-section")
-    expect(screen.getByTestId("document-settlement-credit-cn-1")).toHaveTextContent("120.00 EUR")
-    expect(screen.getByTestId("document-settlement-credited")).toHaveTextContent("120.00 EUR")
+    expect(screen.getByTestId("document-settlement-credit-cn-1")).toHaveTextContent("€120.00")
+    expect(screen.getByTestId("document-settlement-credited")).toHaveTextContent("€120.00")
   })
   // MUTATION (proven, reverted): document-settlement.tsx — the credits block's own guard,
   // `credits.length > 0 || warnings.length > 0` -> `false`. RED: "document-settlement-credit-cn-1"
@@ -710,7 +710,7 @@ describe("Settlement - a settled invoice no longer offers Record payment", () =>
     expect(screen.queryByTestId("document-action-record-payment")).not.toBeInTheDocument()
     expect(screen.queryByTestId("document-action-export-accounting")).not.toBeInTheDocument()
     // Settled, the balance stays on the page.
-    expect(screen.getByTestId("document-settlement-outstanding")).toHaveTextContent("0.00 EUR")
+    expect(screen.getByTestId("document-settlement-outstanding")).toHaveTextContent("€0.00")
 
     openMenu(screen.getByTestId("document-actions-menu"))
     const menu = await screen.findByTestId("document-actions-menu-content")

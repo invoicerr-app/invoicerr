@@ -1,3 +1,4 @@
+import { uiMoney } from "../support/money";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 /**
@@ -155,10 +156,9 @@ describe("Document totals", () => {
 		// The totals, on the Summary step — the displayed fact comes from the client-side
 		// recalculation (document-totals.tsx), mirroring the backend.
 		cy.get('[data-cy="document-totals"]', { timeout: 10000 }).should("exist");
-		// Anchored, not a bare substring: `formatTotal` renders exactly "120.00 EUR" for 100 net @
-		// 20% — a `"contain", "120"` check would pass identically for a x10 amplification bug
-		// rendering "1200.00 EUR".
-		cy.get('[data-cy="document-totals-gross"]').invoke("text").should("match", /^120\.00 EUR$/);
+		// Exact, not a bare substring: a `"contain", "120"` check would pass identically for a x10
+		// amplification bug rendering 1200.00.
+		cy.get('[data-cy="document-totals-gross"]').invoke("text").should("eq", uiMoney(120));
 	});
 
 	// A due date sits a full year (or more) past its issue date often enough in real invoicing —
@@ -454,7 +454,7 @@ describe("VAT display for a VAT-exempt company", () => {
 					cy.get('[data-cy="document-totals-vat"]').should("not.exist");
 					// The total itself is untouched by this display flag — see this describe's own
 					// header and compute-totals.ts's own `DocumentTotals.showVat`.
-					cy.get('[data-cy="document-totals-gross"]').invoke("text").should("match", /^120\.00 EUR$/);
+					cy.get('[data-cy="document-totals-gross"]').invoke("text").should("eq", uiMoney(120));
 				});
 			});
 	});

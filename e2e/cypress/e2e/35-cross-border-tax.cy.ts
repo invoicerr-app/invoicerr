@@ -1,3 +1,4 @@
+import { uiMoney } from "../support/money";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 /**
@@ -311,8 +312,8 @@ describe("The cross-border case, through the screen", () => {
 					// this is the assertion that would have failed on the defect.
 					cy.openDocument(invoiceId);
 					cy.get('[data-cy="document-totals-gross"]', { timeout: 10000 })
-						.should("contain", "1000.00")
-						.and("not.contain", "1200.00");
+						.should("contain", uiMoney(1000))
+						.and("not.contain", uiMoney(1200));
 					// Back to the list: the PDF button below is the ROW's own.
 					cy.visit("/documents/invoice");
 

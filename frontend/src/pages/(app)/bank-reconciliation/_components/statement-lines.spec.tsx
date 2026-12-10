@@ -45,12 +45,12 @@ describe("<StatementLines> currency decimals", () => {
   it("shows a zero-decimal currency's minor amount without dividing it", () => {
     renderStatement("JPY", 1234)
 
-    expect(screen.getByText("1234 JPY")).toBeInTheDocument()
+    expect(screen.getByText("¥1,234")).toBeInTheDocument()
   })
 
   it("shows a two-decimal currency whose display metadata says otherwise with its stored decimals", () => {
     renderStatement("XPF", 1500)
 
-    expect(screen.getByText("15.00 XPF")).toBeInTheDocument()
+    expect(screen.getByText(/^\D*15\.00\D*$/)).toBeInTheDocument()
   })
 })
