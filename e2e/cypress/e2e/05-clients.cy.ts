@@ -89,13 +89,14 @@ describe("Clients E2E", () => {
 			cy.get('[name="contactLastname"]').clear().type("Doe");
 			cy.get('[name="description"]').clear().type("Freelance developer");
 
-			cy.selectCountry("client-country-select", "United States");
-			cy.get('[name="address"]').clear().type("456 Developer Lane");
-			cy.get('[name="postalCode"]').clear().type("67890");
-			cy.get('[name="city"]').clear().type("Los Angeles");
+			cy.selectCountry("client-country-select", "Japan");
+			cy.get('[name="address"]').clear().type("1-1 Marunouchi");
+			cy.get('[name="postalCode"]').clear().type("100-0005");
+			cy.get('[name="city"]').clear().type("Tokyo");
 
-			// The United States has no per-country identifiers catalog of its own (only the five
-			// in-scope countries — FR/DE/IT/PL/PT — have one) — the Tax & identifiers step must show
+			// Japan has no per-country identifiers catalog of its own (no `countries/data/jp.json`;
+			// the United States used to play this role until it shipped `us.json`, which declares
+			// optional EIN, state permit and OSS schemes), so the Tax & identifiers step must show
 			// the honest "unknown country" placeholder rather than silently rendering nothing. This is
 			// the ONLY place in the suite that proves the placeholder's
 			// POSITIVE existence: `35-cross-border-tax.cy.ts` only ever asserts its ABSENCE (for a
