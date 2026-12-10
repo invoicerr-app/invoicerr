@@ -1,0 +1,82 @@
+{
+  "countryCode": "US",
+  "identifiers": {
+    "countryCode": "US",
+    "schemes": [
+      {
+        "scheme": "SALES_TAX_EXEMPTION",
+        "appliesTo": "BOTH",
+        "label": "Sales tax exemption or resale certificate number",
+        "required": false,
+        "helpText": "The number on the exemption or resale certificate this customer gave you. When set, domestic invoices to this customer carry no sales tax and print this number as the exemption reason.",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No single statute governs exemption certificates in the United States: each state sets its own form and its own retention rules. The two multistate forms most states accept were read on 2026-12-10: the Streamlined Sales and Use Tax Agreement Certificate of Exemption (form F0003, https://www.streamlinedsalestax.org/Certificate-of-Exemption) and the Multistate Tax Commission Uniform Sales & Use Tax Resale Certificate (https://www.mtc.gov/uniform-sales-use-tax-exemption-resale-certificate-multijurisdiction/). Both identify the purchaser by a certificate or registration number, which is what this field stores. What would settle it: each state's own exemption-certificate statute or regulation, read and cited per state."
+        },
+        "notes": "Optional on purpose: most customers are taxable. Issue #1158."
+      }
+    ]
+  },
+  "taxSystem": {
+    "countryCode": "US",
+    "kind": "SALES_TAX",
+    "stateRates": {
+      "AK": 0,
+      "AL": 4,
+      "AR": 6.5,
+      "AZ": 5.6,
+      "CA": 7.25,
+      "CO": 2.9,
+      "CT": 6.35,
+      "DC": 6,
+      "DE": 0,
+      "FL": 6,
+      "GA": 4,
+      "HI": 4,
+      "IA": 6,
+      "ID": 6,
+      "IL": 6.25,
+      "IN": 7,
+      "KS": 6.5,
+      "KY": 6,
+      "LA": 5,
+      "MA": 6.25,
+      "MD": 6,
+      "ME": 5.5,
+      "MI": 6,
+      "MN": 6.875,
+      "MO": 4.225,
+      "MS": 7,
+      "MT": 0,
+      "NC": 4.75,
+      "ND": 5,
+      "NE": 5.5,
+      "NH": 0,
+      "NJ": 6.625,
+      "NM": 4.875,
+      "NV": 6.85,
+      "NY": 4,
+      "OH": 5.75,
+      "OK": 4.5,
+      "OR": 0,
+      "PA": 6,
+      "RI": 7,
+      "SC": 6,
+      "SD": 4.2,
+      "TN": 7,
+      "TX": 6.25,
+      "UT": 6.1,
+      "VA": 5.3,
+      "VT": 6,
+      "WA": 6.5,
+      "WI": 5,
+      "WV": 6,
+      "WY": 4
+    },
+    "provenance": {
+      "kind": "unverified",
+      "resolutionNote": "State base sales tax rates (50 states plus the District of Columbia) as of July 1, 2026, read on 2026-12-10 from the Tax Foundation midyear table (https://taxfoundation.org/data/all/state/2026-sales-tax-rates-midyear/, published July 6, 2026). California (1.25%), Utah (1.25%) and Virginia (1%) include the mandatory statewide local add-on, as that table does. No statewide base rate changed on January 1, 2026. The District of Columbia increase to 7% is postponed: the Office of Tax and Revenue states the rate stays 6% through September 30, 2027 (https://otr.cfo.dc.gov/page/sales-tax-information-tax-law-and-guidance). Local (county, city, district) rates are NOT included: a line with no rate typed gets the state base rate only. What would settle it: each state's own sales tax statute, read and quoted per state, and a dated re-check before every quarter (states change rates on January 1, April 1, July 1 and October 1)."
+    },
+    "notes": "Destination-based: the buyer's state picks the rate. No nexusSubdivisions on purpose: economic nexus (South Dakota v. Wayfair, 585 U.S. 162 (2018)) depends on the seller's own sales volume per state, which this data cannot know. The engine treats the seller's own state as nexus; a rate typed on a line always wins. Issue #1158."
+  }
+}

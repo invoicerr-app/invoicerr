@@ -3,6 +3,8 @@ import {
   extractCurrency,
   extractIssueDate,
   ForeignVatRateError,
+  InvalidSalesTaxRateError,
+  isInvoiceTaxBlockError,
   resolveInvoiceCrossBorderTax,
   UnresolvedBuyerCountryError,
   UnresolvedSellerCountryError,
@@ -50,6 +52,81 @@ describe('resolveInvoiceCrossBorderTax — pure domestic: nothing changes', () =
       data,
     });
     expect(result.crossBorder).toBe(false);
+  });
+});
+
+// Issue #1158: a domestic sale in a SALES_TAX country runs the engine against the shipped US data
+// (countries/data/us.json, section taxSystem), never the VAT fast path.
+describe('resolveInvoiceCrossBorderTax: US domestic sales tax', () => {
+  const usData = (vatRate: string) =>
+    dataWithLines([{ description: 'x', quantity: 1, unitPrice: 100, vatRate }], { currency: 'USD' });
+  const lineOf = (data: Record<string, unknown>) => (data.lines as Record<string, unknown>[])[0];
+
+  it("CA seller, CA buyer, no rate typed: California's base rate (7.25%) and a warning that local taxes are not included", () => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'CA' },
+      buyer: { countryCode: 'US', subdivision: 'ca' },
+      data: usData(''),
+    });
+    expect(result.crossBorder).toBe(false);
+    expect(lineOf(result.data).vatRate).toBe('7.25');
+    expect(lineOf(result.data).__crossBorderCategory).toBe('S');
+    expect(result.warnings).toEqual([
+      { key: 'documents.messages.tax.salesTaxStateRateApplied', params: { state: 'CA', rate: 7.25 } },
+    ]);
+  });
+
+  it('a rate typed on the line is kept as typed, with no warning', () => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'CA' },
+      buyer: { countryCode: 'US', subdivision: 'CA' },
+      data: usData('9.5'),
+    });
+    expect(lineOf(result.data).vatRate).toBe('9.5');
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('an exempt client: 0%, category E, its certificate number in the reason and in the printed mentions', () => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'TX' },
+      buyer: { countryCode: 'US', subdivision: 'TX', taxExemptionCertificate: ' 01-2345678 ' },
+      data: usData('8.25'),
+    });
+    expect(lineOf(result.data).vatRate).toBe('0');
+    expect(lineOf(result.data).__crossBorderCategory).toBe('E');
+    expect(lineOf(result.data).__crossBorderExemptionReason).toBe(
+      'Exempt from sales tax: exemption certificate 01-2345678',
+    );
+    const mentions = result.data.__crossBorderMentions as { code: string }[];
+    expect(mentions.map((m) => m.code)).toEqual(['SALES_TAX_EXEMPT']);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it('a client with no state and no rate typed: no tax, and a warning naming what to fix', () => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'CA' },
+      buyer: { countryCode: 'US' },
+      data: usData(''),
+    });
+    expect(lineOf(result.data).vatRate).toBe('0');
+    expect(lineOf(result.data).__crossBorderCategory).toBe('O');
+    expect(result.warnings).toEqual([{ key: 'documents.messages.tax.salesTaxBuyerStateMissing' }]);
+  });
+
+  it('a rate that is not a percentage is refused, named, never read as 0', () => {
+    const input = {
+      seller: { countryCode: 'US', subdivision: 'CA' },
+      buyer: { countryCode: 'US', subdivision: 'CA' },
+      data: usData('fr-standard'),
+    };
+    const run = () => resolveInvoiceCrossBorderTax(input);
+    expect(run).toThrow(InvalidSalesTaxRateError);
+    expect(run).toThrow(/"fr-standard" on line 1 is not a percentage/);
+    try {
+      run();
+    } catch (error) {
+      expect(isInvoiceTaxBlockError(error)).toBe(true);
+    }
   });
 });
 

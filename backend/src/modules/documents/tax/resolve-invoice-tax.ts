@@ -124,6 +124,7 @@ import { TrustFlagVatValidator, VatValidator, taxUnionOf } from './classificatio
 import { determineTax, DocumentTaxResult } from './tax-engine';
 import { defaultTaxSystemRegistry, TaxSystemRegistry } from './tax-systems/registry';
 import {
+  CountryTaxSystemProfile,
   DistanceSalesRegime,
   DocumentLine,
   LegalMention,
@@ -139,6 +140,7 @@ class UnresolvedSellerTaxSystemError extends Error {}
 export class UnsupportedOssDestinationError extends Error {}
 export class UndeclaredDistanceSalesRegimeError extends Error {}
 export class ForeignVatRateError extends Error {}
+export class InvalidSalesTaxRateError extends Error {}
 
 /** Every NAMED hard-block this module can throw — callers (`invoice-actions.ts`'s preflight,
  *  `documents.service.ts#downloadDocumentFormat`) turn any of these into a 400: a data problem the
@@ -151,7 +153,8 @@ export function isInvoiceTaxBlockError(error: unknown): error is Error {
     error instanceof UnresolvedSellerTaxSystemError ||
     error instanceof UnsupportedOssDestinationError ||
     error instanceof UndeclaredDistanceSalesRegimeError ||
-    error instanceof ForeignVatRateError
+    error instanceof ForeignVatRateError ||
+    error instanceof InvalidSalesTaxRateError
   );
 }
 
@@ -196,6 +199,12 @@ export interface InvoiceTaxPartyInput {
    *  `UndeclaredDistanceSalesRegimeError` and this file's own header. Nothing sets it on the `buyer`
    *  input: the regime is a fact about the SELLER, never about who it sells to. */
   distanceSalesRegime?: DistanceSalesRegime;
+  /** State, province or region code (`Company.state` / `Client.state`). Read only by a sales tax
+   *  country, where the BUYER's state picks the rate and the SELLER's own state counts as nexus. */
+  subdivision?: string | null;
+  /** BUYER side, sales tax only: the exemption or resale certificate number on file for this client
+   *  (its `SALES_TAX_EXEMPTION` identifier). Present means a domestic sale is exempt. */
+  taxExemptionCertificate?: string | null;
 }
 
 export interface BuyerVatIdentifierInput {
@@ -509,6 +518,110 @@ function applyDomesticTaxScheme(
   };
 }
 
+/** A typed sales tax rate: blank is "no rate typed" (the state rate applies), anything else must be a
+ *  plain percentage between 0 and 100. Sales tax countries ship no rate catalog, so a catalog id
+ *  (`fr-standard`) or free text is refused, named, rather than silently read as 0. */
+function parseSalesTaxRate(stored: unknown, lineNumber: number): number | undefined {
+  if (stored === undefined || stored === null) return undefined;
+  const text = String(stored).trim();
+  if (text === '') return undefined;
+  const rate = Number(text);
+  if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+    throw new InvalidSalesTaxRateError(
+      `The sales tax rate "${text}" on line ${lineNumber} is not a percentage between 0 and 100. ` +
+        'Type the combined state and local rate (for example 8.25), 0 for a non-taxable item, or leave ' +
+        "it blank to apply the buyer's state base rate.",
+    );
+  }
+  return rate;
+}
+
+/**
+ * Domestic sale in a SALES_TAX country (issue #1158). Destination-based: the BUYER's state picks the
+ * rate. Per line, in this order (`tax-engine.ts#salesTax` holds the same order):
+ *  1. the buyer has an exemption or resale certificate on file: 0%, category E, the number printed;
+ *  2. a rate typed on the line wins (the seller's combined state + local rate, or 0 if non-taxable);
+ *  3. otherwise the buyer state's BASE rate, when the seller has nexus there (its own state, or a
+ *     state the country data declares). Local rates are not modelled, so this case always warns.
+ * The seller's taxScheme check above runs first, unchanged.
+ */
+function applyDomesticSalesTax(
+  input: ResolveInvoiceCrossBorderTaxInput,
+  sellerCC: string,
+  rows: Record<string, unknown>[],
+  sellerProfile: CountryTaxSystemProfile,
+  vatValidator: VatValidator,
+): ResolveInvoiceCrossBorderTaxResult {
+  const sellerState = (input.seller.subdivision ?? '').trim().toUpperCase();
+  const buyerState = (input.buyer.subdivision ?? '').trim().toUpperCase();
+  const certificate = (input.buyer.taxExemptionCertificate ?? '').trim();
+
+  const address = (subdivision: string) =>
+    subdivision ? { line1: '', postalCode: '', city: '', subdivision, countryCode: sellerCC } : undefined;
+  const supplier: PartyTaxProfile = {
+    legalName: 'seller',
+    countryCode: sellerCC,
+    role: 'B2B',
+    identifiers: [],
+    address: address(sellerState),
+  };
+  const buyer: PartyTaxProfile = {
+    legalName: 'buyer',
+    countryCode: sellerCC,
+    role: 'B2C',
+    identifiers: [],
+    address: address(buyerState),
+    ...(certificate ? { taxExemptionCertificate: certificate } : {}),
+  };
+  const taxRateHints = rows.map((row, index) => parseSalesTaxRate(row.vatRate, index + 1));
+  const lines: DocumentLine[] = rows.map((row, index) => ({
+    id: String(index),
+    description: '',
+    quantity: 1,
+    unitNetMinor: 0,
+    supplyType: extractSupplyType(row.supplyType) ?? 'SERVICES',
+    taxRateHint: taxRateHints[index],
+  }));
+
+  const result = determineTax(
+    {
+      supplier,
+      buyer,
+      lines,
+      issueDate: extractIssueDate(input.data),
+      currency: extractCurrency(input.data),
+    },
+    sellerProfile,
+    vatValidator,
+    sellerProfile,
+  );
+  const { rows: clonedRows, mentions } = applyTaxResult(rows, result);
+
+  const warnings: ServerMessage[] = [];
+  const anyUntyped = !certificate && taxRateHints.some((hint) => hint === undefined);
+  if (anyUntyped && !buyerState) {
+    warnings.push(serverMessage('documents.messages.tax.salesTaxBuyerStateMissing'));
+  } else if (anyUntyped) {
+    const stateRateLine = result.lines.find(
+      (line, index) => taxRateHints[index] === undefined && line.treatment.components[0]?.category === 'S',
+    );
+    if (stateRateLine) {
+      warnings.push(
+        serverMessage('documents.messages.tax.salesTaxStateRateApplied', {
+          state: buyerState,
+          rate: stateRateLine.treatment.components[0].rate,
+        }),
+      );
+    }
+  }
+
+  return {
+    data: { ...input.data, lines: clonedRows, __crossBorderMentions: mentions },
+    crossBorder: false,
+    warnings,
+  };
+}
+
 export function resolveInvoiceCrossBorderTax(
   input: ResolveInvoiceCrossBorderTaxInput,
   deps: {
@@ -565,6 +678,12 @@ export function resolveInvoiceCrossBorderTax(
         vatValidator,
         input.seller.taxScheme,
       );
+    }
+    // A sales tax country (no VAT at all) cannot take the fast path: a blank line rate means "apply the
+    // state rate" and an exempt customer must print its certificate, both of which rewrite the lines.
+    const sellerProfile = taxSystemRegistry.resolve(sellerCC);
+    if (sellerProfile?.taxSystem.kind === 'SALES_TAX') {
+      return applyDomesticSalesTax(input, sellerCC, rows, sellerProfile, vatValidator);
     }
     assertDomesticRatesKnown(sellerCC, rows, vatRateCatalog);
     return { data: input.data, crossBorder: false, warnings: [] };

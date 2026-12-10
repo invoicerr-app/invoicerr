@@ -102,6 +102,9 @@ export interface PartyTaxProfile {
    *  regime before the engine is ever called on the one branch that reads it. */
   distanceSalesRegime?: DistanceSalesRegime;
   address?: StructuredAddress;
+  /** BUYER side, sales tax only: the exemption or resale certificate number the buyer gave the seller.
+   *  Present means every line of a domestic sale is exempt; the number is printed as the reason. */
+  taxExemptionCertificate?: string;
 }
 
 export interface DocumentLine {

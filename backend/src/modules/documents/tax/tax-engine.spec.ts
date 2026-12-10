@@ -396,6 +396,84 @@ describe('TaxEngine — United States sales tax (no VAT)', () => {
     expect(t.components[0].rate).toBe(0);
     expect(t.mentions.map((m) => m.code)).toContain('US_NO_NEXUS');
   });
+
+  // Issue #1158: exemption certificates, typed rates, and the seller's own state as nexus.
+  const statesOnly: CountryTaxSystemProfile = {
+    countryCode: 'US',
+    taxSystem: { kind: 'SALES_TAX', stateRates: { CA: 7.25, TX: 6.25, OR: 0 } },
+  };
+
+  it('US→US, buyer holds an exemption certificate: 0%, category E, the number printed as reason and mention', () => {
+    const buyer = { ...party('US', 'B2B', { state: 'CA' }), taxExemptionCertificate: 'SR-123' };
+    const t = determineLineTax(
+      party('US', 'B2B', { state: 'CA' }),
+      buyer,
+      line('GOODS', { rate: 8.5 }),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(t.components[0].category).toBe('E');
+    expect(t.components[0].rate).toBe(0);
+    expect(t.components[0].reason).toBe('Exempt from sales tax: exemption certificate SR-123');
+    expect(t.mentions).toEqual([
+      { code: 'SALES_TAX_EXEMPT', text: 'Exempt from sales tax: exemption certificate SR-123' },
+    ]);
+  });
+
+  it('US→US, a rate typed on the line wins over the state base rate (combined state + local rate)', () => {
+    const t = determineLineTax(
+      party('US', 'B2B', { state: 'CA' }),
+      party('US', 'B2B', { state: 'CA' }),
+      line('GOODS', { rate: 9.5 }),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(t.components[0].category).toBe('S');
+    expect(t.components[0].rate).toBe(9.5);
+    expect(t.components[0].subdivision).toBe('CA');
+  });
+
+  it('US→US, a typed 0% is a non-taxable item: category E with a reason, never a silent O', () => {
+    const t = determineLineTax(
+      party('US', 'B2B', { state: 'TX' }),
+      party('US', 'B2B', { state: 'TX' }),
+      line('SERVICES', { rate: 0 }),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(t.components[0].category).toBe('E');
+    expect(t.components[0].reason).toBe('Not subject to sales tax');
+  });
+
+  it("US→US, no rate typed: the seller's own state is nexus, so the buyer state's base rate applies", () => {
+    const t = determineLineTax(
+      party('US', 'B2B', { state: 'tx' }),
+      party('US', 'B2B', { state: 'TX' }),
+      line('GOODS'),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(t.components[0].category).toBe('S');
+    expect(t.components[0].rate).toBe(6.25);
+    expect(t.components[0].name).toBe('Sales Tax (TX)');
+  });
+
+  it('US→US, no rate typed, buyer in another state the data declares no nexus for: no tax, use-tax note', () => {
+    const t = determineLineTax(
+      party('US', 'B2B', { state: 'TX' }),
+      party('US', 'B2B', { state: 'CA' }),
+      line('GOODS'),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(t.components[0].category).toBe('O');
+    expect(t.mentions.map((m) => m.code)).toEqual(['US_NO_NEXUS']);
+  });
 });
 
 describe('TaxEngine — document-level aggregation', () => {

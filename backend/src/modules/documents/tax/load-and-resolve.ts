@@ -26,13 +26,26 @@ export interface CrossBorderTaxCompanyFacts {
   countryCode: string | null;
   exemptVat: boolean;
   distanceSalesRegime: string | null;
+  /** `Company.state`: the seller's own state counts as sales tax nexus. Optional so a caller with no
+   *  sales tax concern need not select it. */
+  state?: string | null;
 }
 
 /** The client facts the cross-border resolver reads. */
 export interface CrossBorderTaxClientFacts {
   country: string | null;
   countryCode: string | null;
+  /** `Client.state`: the buyer's state picks the sales tax rate. */
+  state?: string | null;
+  /** The client's identifiers; only `SALES_TAX_EXEMPTION_SCHEME` is read here (the VAT row is passed
+   *  separately as `buyerVatRow`). */
+  partyIdentifiers?: { scheme: string; value: string }[];
 }
+
+/** The identifier scheme a sales tax country declares for a client's exemption or resale certificate
+ *  (`countries/data/<cc>.json`, section `identifiers`). Generic on purpose: any SALES_TAX country can
+ *  declare it. */
+export const SALES_TAX_EXEMPTION_SCHEME = 'SALES_TAX_EXEMPTION';
 
 /**
  * The resolver's input, built from a company row, a client row and the buyer VAT identifier row the
@@ -71,11 +84,19 @@ export function buildCrossBorderTaxInput(
       // named refusal on the branch that needs it, never a silently-chosen regime. See
       // `resolve-invoice-tax.ts`'s own header, "undeclared intra-Community distance-sales regime".
       distanceSalesRegime: parseDistanceSalesRegime(company?.distanceSalesRegime),
+      subdivision: company?.state,
     },
     // No client row at all (a data problem `documents.service.ts`'s own validation already catches
     // earlier — `client` is a required field) resolves to an unresolved buyer country, which is
     // EXACTLY the named hard block `resolve-invoice-tax.ts` requires — never a second, silent code path.
-    buyer: { country: client?.country, countryCode: client?.countryCode },
+    buyer: {
+      country: client?.country,
+      countryCode: client?.countryCode,
+      subdivision: client?.state,
+      taxExemptionCertificate: client?.partyIdentifiers?.find(
+        (identifier) => identifier.scheme === SALES_TAX_EXEMPTION_SCHEME && identifier.value.trim() !== '',
+      )?.value,
+    },
     buyerVat: buyerVatRow
       ? { value: buyerVatRow.value, validationStatus: buyerVatRow.validationStatus }
       : undefined,
@@ -92,7 +113,7 @@ export async function resolveInvoiceCrossBorderTaxForCompany(
   const [company, client] = await Promise.all([
     prisma.company.findUnique({
       where: { id: companyId },
-      select: { country: true, countryCode: true, exemptVat: true, distanceSalesRegime: true },
+      select: { country: true, countryCode: true, exemptVat: true, distanceSalesRegime: true, state: true },
     }),
     clientId
       ? prisma.client.findFirst({
@@ -107,13 +128,17 @@ export async function resolveInvoiceCrossBorderTaxForCompany(
           select: {
             country: true,
             countryCode: true,
-            partyIdentifiers: { where: { scheme: 'VAT' }, select: { value: true, validationStatus: true } },
+            state: true,
+            partyIdentifiers: {
+              where: { scheme: { in: ['VAT', SALES_TAX_EXEMPTION_SCHEME] } },
+              select: { scheme: true, value: true, validationStatus: true },
+            },
           },
         })
       : Promise.resolve(null),
   ]);
 
-  const buyerVatRow = client?.partyIdentifiers?.[0];
+  const buyerVatRow = client?.partyIdentifiers?.find((identifier) => identifier.scheme === 'VAT');
 
   return resolveInvoiceCrossBorderTax(buildCrossBorderTaxInput(company, client, buyerVatRow, data));
 }
