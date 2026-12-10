@@ -136,7 +136,7 @@ function buildClientPayload(data: {
   // row the identity fields belong to, never about which row survives blank-dropping below.
   const isIndividual = data.type === "INDIVIDUAL"
   const rawFirstFlagged = rawContacts.findIndex((c) => c.isPrimary)
-  const rawPrimaryIndex = rawFirstFlagged >= 0 ? rawFirstFlagged : 0
+  const rawPrimaryIndex = Math.max(rawFirstFlagged, 0)
   const annotatedContacts = rawContacts.map((c, index) => ({
     ...c,
     firstName: isIndividual && index === rawPrimaryIndex ? data.contactFirstname : c.firstName,
@@ -218,7 +218,10 @@ function CustomFieldsSection() {
  * this company (`isSupplier`, a role independent of "kind" below — see that field's own schema
  * comment). None of this depends on the country chosen on the next section.
  */
-function IdentityStep({ form, clientType }: { form: UseFormReturn<FieldValues>; clientType: string }) {
+function IdentityStep({
+  form,
+  clientType,
+}: Readonly<{ form: UseFormReturn<FieldValues>; clientType: string }>) {
   const { t } = useTranslation()
   return (
     <div className="grid gap-4 sm:grid-cols-2" data-cy="client-form-identity">
@@ -290,7 +293,7 @@ function IdentityStep({ form, clientType }: { form: UseFormReturn<FieldValues>; 
  * because it drives BOTH the required-identifiers catalog and the currency default the Fiscalité section
  * shows.
  */
-function AddressStep({ form }: { form: UseFormReturn<FieldValues> }) {
+function AddressStep({ form }: Readonly<{ form: UseFormReturn<FieldValues> }>) {
   const { t, i18n } = useTranslation()
   return (
     <div className="grid gap-4 sm:grid-cols-2" data-cy="client-form-address">
@@ -776,7 +779,10 @@ function FiscalStep({
  * has something to check. Debounced so it fires once typing pauses, not once per keystroke.
  * `excludeId` is the client being EDITED, so an unchanged record never flags itself.
  */
-function DuplicateWarning({ form, excludeId }: { form: UseFormReturn<FieldValues>; excludeId?: string }) {
+function DuplicateWarning({
+  form,
+  excludeId,
+}: Readonly<{ form: UseFormReturn<FieldValues>; excludeId?: string }>) {
   const { t } = useTranslation()
   // The PRIMARY contact's email (#415) - the duplicate rule matches on it specifically, see
   // `ClientsService.findDuplicates`'s own header. Resolved through `normalizeClientContacts` (#415
@@ -865,7 +871,10 @@ function DuplicateWarning({ form, excludeId }: { form: UseFormReturn<FieldValues
  * VALUES (not the array's shape) still flow through the ordinary `form.watch("contacts")` read below,
  * since `useFieldArray`'s own `fields` only carries each row's IDENTITY, not its live edited values.
  */
-function ContactsSection({ form, clientType }: { form: UseFormReturn<FieldValues>; clientType: string }) {
+function ContactsSection({
+  form,
+  clientType,
+}: Readonly<{ form: UseFormReturn<FieldValues>; clientType: string }>) {
   const { t } = useTranslation()
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "contacts" as never })
   const contacts =
@@ -1101,7 +1110,7 @@ function ContactStep({
   onOpenPaymentMethods,
   languageSuggested,
   onLanguageManuallyChanged,
-}: {
+}: Readonly<{
   form: UseFormReturn<FieldValues>
   clientType: string
   isEditing: boolean
@@ -1119,7 +1128,7 @@ function ContactStep({
    *  rest of this form session (`Client.language` is decided by that country ONLY until a human
    *  says otherwise). */
   onLanguageManuallyChanged: () => void
-}) {
+}>) {
   const { t } = useTranslation()
   return (
     <div className="space-y-6" data-cy="client-form-contact">
@@ -1146,13 +1155,12 @@ function ContactStep({
                   />
                 </FormControl>
                 {languageSuggested && (
-                  <p
-                    className="text-xs text-muted-foreground"
-                    role="status"
+                  <output
+                    className="block text-xs text-muted-foreground"
                     data-cy="client-language-suggested-hint"
                   >
                     {t("clients.upsert.fields.language.suggested")}
-                  </p>
+                  </output>
                 )}
                 <FormMessage />
               </FormItem>
@@ -1219,11 +1227,11 @@ function RecapStep({
   form,
   isGovernment,
   requiredIdentifiers,
-}: {
+}: Readonly<{
   form: UseFormReturn<FieldValues>
   isGovernment: boolean
   requiredIdentifiers: IdentifierRequirement[] | undefined
-}) {
+}>) {
   const { t } = useTranslation()
   // Keys `contacts` by each row's own stable `field.id` below (`useFieldArray`, same reason
   // `ContactsSection` uses it) - this recap has no inputs of its own, but a stable key still keeps
