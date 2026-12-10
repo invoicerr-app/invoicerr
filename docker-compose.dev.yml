@@ -11,7 +11,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: invoicerr
-      POSTGRES_PASSWORD: invoicerr
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-invoicerr}
       POSTGRES_DB: invoicerr_db
     ports:
       - "5433:5432"
