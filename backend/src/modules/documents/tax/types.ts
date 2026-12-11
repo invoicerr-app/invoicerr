@@ -101,6 +101,12 @@ export interface PartyTaxProfile {
    *  its own historic behaviour as a total function — `resolve-invoice-tax.ts` refuses an undeclared
    *  regime before the engine is ever called on the one branch that reads it. */
   distanceSalesRegime?: DistanceSalesRegime;
+  /** SELLER side only: the Member State of identification of the seller's own non-Union One-Stop-Shop
+   *  registration (Directive 2006/112/EC art. 358a to 369k), `undefined` when it declared none. It is
+   *  a declaration, never derived from `countryCode`: `tax-engine.ts` reads it to tax a B2C service
+   *  to a consumer of that union at the consumer's Member State VAT (art. 58 for electronically
+   *  supplied services), for a seller established outside the union. */
+  nonUnionOssMemberState?: ISO3166Alpha2;
   address?: StructuredAddress;
 }
 

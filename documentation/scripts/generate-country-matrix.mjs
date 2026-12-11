@@ -1291,12 +1291,12 @@ function transportWithModel(id, locale) {
   return `${label} (${STRINGS[locale].transportModel[model]})`;
 }
 
-// The 5 countries kept by the 2026-09-10 prune, plus Algeria (DZ, issue #558). Every one of these
+// The 5 countries kept by the 2026-09-10 prune, plus Algeria (DZ, issue #558) and the United States. Every one of these
 // gets a full two-part narrative page (Part 1 "In plain words" + Part 2 "The details");
 // `unionCountries` below is, as a direct consequence, ALSO exactly this set: there is no country
 // left with data in only some mechanisms and no page at all, unlike the pre-prune matrix, which had
 // rows with no detail page (a thin row for a country nobody had written a narrative for yet).
-const DETAIL_PAGES = ['DE', 'DZ', 'FR', 'IT', 'PL', 'PT'];
+const DETAIL_PAGES = ['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US'];
 
 // =================================================================================================
 // TEXT / MDX HELPERS

@@ -404,3 +404,72 @@ describe('PecNotificheService.handleMessage', () => {
     });
   });
 });
+
+describe('PecNotificheService.handleMessage  -  receipts for a copy deposited by a declaration', () => {
+  const mockedFindByDeclaration = persistence.findOwnedDocumentByDeclarationRef as Mock;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedFindDocument.mockResolvedValue(null);
+  });
+
+  afterEach(() => {
+    mockedFindByDeclaration.mockReset();
+  });
+
+  it('journals the receipt under the declaration provider when no delivery carries the NomeFile', async () => {
+    mockedFindByDeclaration.mockResolvedValue({
+      id: 'doc-7',
+      companyId: 'company-42',
+      typeId: 'invoice',
+      providerId: 'transport-copy',
+    });
+    mockedCreateEvents.mockResolvedValue(1);
+    const service = new PecNotificheService(buildChannelCredentials() as never);
+
+    const result = await service.handleMessage(
+      'company-42',
+      message({
+        attachments: [
+          {
+            filename: 'IT01234567890_00009.xml',
+            content: Buffer.from(notificaXml('notificaScarto', '555', 'IT01234567890_00009.xml')),
+          },
+        ],
+      }),
+    );
+
+    expect(result).toMatchObject({ handled: true, notificaType: 'NS', internalStatus: 'REJECTED' });
+    expect(mockedFindByDeclaration).toHaveBeenCalledWith(
+      'company-42',
+      SDI_PEC_PROVIDER_ID,
+      'IT01234567890_00009.xml',
+    );
+    expect(mockedCreateEvents).toHaveBeenCalledWith(
+      'company-42',
+      'doc-7',
+      'transport-copy',
+      expect.arrayContaining([expect.objectContaining({ statusCode: 'it:NS' })]),
+    );
+  });
+
+  it('still journals nothing when neither a delivery nor a declaration knows the NomeFile', async () => {
+    mockedFindByDeclaration.mockResolvedValue(null);
+    const service = new PecNotificheService(buildChannelCredentials() as never);
+
+    const result = await service.handleMessage(
+      'company-42',
+      message({
+        attachments: [
+          {
+            filename: 'IT01234567890_00010.xml',
+            content: Buffer.from(notificaXml('ricevutaConsegna', '556', 'IT01234567890_00010.xml')),
+          },
+        ],
+      }),
+    );
+
+    expect(result).toMatchObject({ handled: false });
+    expect(mockedCreateEvents).not.toHaveBeenCalled();
+  });
+});

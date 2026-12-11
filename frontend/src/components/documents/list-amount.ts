@@ -50,6 +50,15 @@ export function resolveRowAmount(
     return { minor: totals.grossMinor, currency: totals.currency }
   }
 
+  return firstMoneyFieldAmount(descriptor, data)
+}
+
+/** Source 2 of `resolveRowAmount`: the first top-level `money` field that carries a value, in its
+ *  own declared currency. Null when none does. */
+function firstMoneyFieldAmount(
+  descriptor: DocumentTypeDescriptor,
+  data: Record<string, unknown>,
+): RowAmount | null {
   for (const field of descriptor.fields) {
     if (field.kind !== "money") continue
     const raw = data[field.key]

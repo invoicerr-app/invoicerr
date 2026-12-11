@@ -41,6 +41,7 @@ import { logoDataUriFor } from './branding/logo-storage';
 import { renderDocumentHtml, RenderDocumentHtmlInput } from './render-html';
 import { renderPdf } from './render-pdf';
 import { buildEpcPayload, renderSepaQrDataUri } from './sepa-qr';
+import { paymentTermDays, sellerTaxKind } from './tax-wording';
 import { printsStatusLine, RenderPurpose } from './status-line-policy';
 
 export interface RenderDocumentInstanceDeps {
@@ -597,6 +598,9 @@ export async function renderDocumentInstance(
       : undefined,
     language,
     documentLocale: company.documentLocale,
+    taxKind: sellerTaxKind(seller.countryCode),
+    // Printed on the invoice only: on a quote the due date is a proposal, not an agreed term yet.
+    paymentTermDays: descriptor.usesLegalMentions ? paymentTermDays(instanceData) : undefined,
     legalMentions,
     paymentQr: await sepaPaymentQrFor(descriptor, company, totals, instanceData, instance.displayNumber),
     paymentMethods,

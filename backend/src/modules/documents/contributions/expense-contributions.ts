@@ -8,7 +8,6 @@ import {
   MetricWidget,
   MetricWidgetLink,
   TableWidget,
-  Widget,
   STATISTICS_TABLE_ROW_LIMIT,
   cappedTableWarning,
 } from './widgets';

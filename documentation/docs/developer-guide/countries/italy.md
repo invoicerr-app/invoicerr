@@ -83,6 +83,42 @@ consolidated text that also replaces D.Lgs. 127/2015 art. 1. The article carryin
 forward was not read, so `it.json` does not cite it yet.
 :::
 
+## Esterometro: sales to buyers abroad
+
+D.Lgs. 127/2015 art. 1 comma 3 binds SdI to operations between parties established in Italy, so an
+invoice to a buyer abroad is outside the mandate and may leave by e-mail. Comma 3-bis then asks the
+Italian seller to transmit the data of that operation through SdI, in the FatturaPA format, for
+operations from 2022-07-01, within the invoice issuing deadline (12 days, DPR 633/1972 art. 21
+comma 4). This is the "esterometro".
+
+It is declared as data, in the `reporting` section of `countries/data/it.json`: one v2 obligation,
+`transport-copy:invoice:international`, scoped to invoices to a business buyer established outside
+the seller country, with three channels:
+
+- `transport` `sdi` and `transport` `sdi-pec`: an invoice delivered through either one already is
+  the transmission, with `CodiceDestinatario` `XXXXXXX` and the buyer's foreign `IdFiscaleIVA`;
+- `provider` `transport-copy`: otherwise, the declaration provider in
+  `reporting/providers/transport-copy-declaration-provider.ts` runs on send.
+
+The provider reads its transports from the obligation, never from code. It journals
+`copy:delivered` when the document went out through one of them, and otherwise deposits the
+FatturaPA through the first one the company has connected and journals `copy:deposited` with the
+transport's reference (the PEC attachment's file name). The buyer still receives the invoice by
+e-mail. SdI receipts arriving in the PEC mailbox are matched to the copy through that reference
+(`findOwnedDocumentByDeclarationRef`) and journaled under the provider, so a rejection (`it:NS`)
+shows on the invoice.
+
+It blocks, with a named reason and no retry, when no listed transport is connected or when the
+client has no VAT number to put in `IdFiscaleIVA`. No seller condition is declared: the periods of
+comma 3 that used to exempt forfettari are repealed, so a forfettario is covered.
+
+:::info[Not covered yet]
+Sales to foreign private individuals, credit notes (a `TD04` copy), the customs-declaration
+exclusion, the purchase side (comma 3-bis letter b), receipts arriving through the SDICoop web
+service for a copy, and invoices never sent through Invoicerr. The deposit through a real PEC
+mailbox has not been proven live; the specs cover the flow with test doubles only.
+:::
+
 ## Partita IVA and codice fiscale
 
 DPR 633/1972 art. 21, comma 2 asks every invoice for the seller's Partita IVA (lettera d) and, for

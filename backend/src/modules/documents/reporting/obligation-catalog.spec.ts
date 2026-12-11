@@ -18,9 +18,9 @@ const ids = (obligations: ReportingObligation[]) => obligations.map((o) => o.id)
 describe('ReportingObligationCatalogV2 on the shipped files', () => {
   const countries = ALL_REPORTING_OBLIGATION_FILES.map((f) => f.countryCode);
 
-  // Only DE, FR, PL and PT ship a reporting section; every other country declares nothing.
-  it('loads exactly DE, FR, PL and PT, in load order', () => {
-    expect(countries).toEqual(['DE', 'FR', 'PL', 'PT']);
+  // Only DE, FR, IT, PL and PT ship a reporting section; every other country declares nothing.
+  it('loads exactly DE, FR, IT, PL and PT, in load order', () => {
+    expect(countries).toEqual(['DE', 'FR', 'IT', 'PL', 'PT']);
     expect(v2.countries()).toEqual(countries);
   });
 
@@ -68,6 +68,24 @@ describe('ReportingObligationCatalogV2 on the shipped files', () => {
     ]);
     // A transport id is never a declaration provider.
     expect(v2.obligationsForProvider('pdp', 'invoice')).toEqual([]);
+  });
+
+  // The copy is discharged by the delivery when it goes through either SdI transport, and by the
+  // copy provider otherwise.
+  it('IT has one scoped obligation, discharged by two transports or the transport-copy provider', () => {
+    expect(ids(v2.obligationsFor('IT'))).toEqual(['transport-copy:invoice:international']);
+    const [obligation] = v2.obligationsFor('IT');
+    expect(obligation.channels.map((c) => `${c.dischargedBy}:${c.id}`)).toEqual([
+      'transport:sdi',
+      'transport:sdi-pec',
+      'provider:transport-copy',
+    ]);
+    expect(obligation.legalBasis.provenance.kind).toBe('legal');
+    expect(v2.unscopedProviderObligationFor('IT', 'invoice')).toBeUndefined();
+    expect(ids(v2.obligationsForProvider('transport-copy', 'invoice'))).toEqual([
+      'transport-copy:invoice:international',
+    ]);
+    expect(v2.providerObligationsFor('IT', 'credit-note')).toEqual([]);
   });
 
   it('a transport-discharged obligation is never a provider obligation', () => {

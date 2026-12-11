@@ -38,6 +38,7 @@ import { seedSequenceStart } from '@/modules/documents/numbering/sequence';
 import { constraintsFor, patternViolations } from '@/modules/documents/country-policy/number-formats';
 import { defaultCountryPolicyCatalog } from '@/modules/documents/country-policy/registry';
 import { assertSellerCountryEnabled } from '@/modules/country-readiness/seller-country-availability';
+import { NON_UNION_OSS_TAX_UNION, taxUnionOf } from '@/modules/documents/tax/classification';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 import {
   applyCompanyProfileInput,
@@ -126,6 +127,7 @@ type PickedCompanyInput = Pick<
   | 'approvalThresholdMinor'
   | 'remindersEnabled'
   | 'distanceSalesRegime'
+  | 'nonUnionOssMemberState'
   | 'revenueBasis'
   | 'revenuePeriod'
   | 'quoteDueDays'
@@ -159,6 +161,28 @@ function normalizeCompanyDocumentLocale(value: string | null | undefined): strin
     if (error instanceof InvalidDocumentLocaleError) throw new BadRequestException(error.message);
     throw error;
   }
+}
+
+/**
+ * `nonUnionOssMemberState` is the ISO code of a Member State of the union that runs the non-Union
+ * One-Stop-Shop scheme (the Member State of identification of that registration), or nothing. Read
+ * from the tax-unions table, never from a list written here. A code outside that union would be stored
+ * and then ignored by the tax engine, leaving the company believing it declared a registration that
+ * changes nothing. A company established inside the union may store one too: the engine only reads it
+ * for a seller established outside, which is the scheme's own condition (art. 358a(1)).
+ * `undefined` keeps the column, null or blank clears it.
+ */
+function normalizeNonUnionOssMemberState(value: string | null | undefined): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null || value.trim() === '') return null;
+  const normalized = value.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(normalized) || taxUnionOf(normalized) !== NON_UNION_OSS_TAX_UNION) {
+    throw new BadRequestException(
+      `nonUnionOssMemberState must be the ISO code of an ${NON_UNION_OSS_TAX_UNION} Member State (or empty ` +
+        `when the company is not registered for the non-Union One-Stop-Shop scheme), not "${value}".`,
+    );
+  }
+  return normalized;
 }
 
 function normalizeCompanyLaw(value: unknown): Prisma.InputJsonValue | typeof Prisma.DbNull | undefined {
@@ -253,6 +277,7 @@ export function pickCompanyInput(
     approvalThresholdMinor: input.approvalThresholdMinor,
     remindersEnabled: input.remindersEnabled,
     distanceSalesRegime: normalizeDistanceSalesRegime(input.distanceSalesRegime),
+    nonUnionOssMemberState: normalizeNonUnionOssMemberState(input.nonUnionOssMemberState),
     revenueBasis: normalizeRevenueBasis(input.revenueBasis),
     revenuePeriod: normalizeRevenuePeriod(input.revenuePeriod),
     quoteDueDays: normalizeDueDays('quoteDueDays', input.quoteDueDays),

@@ -6,9 +6,15 @@ import { formatDocumentDate } from '@/utils/document-locale';
 import type { PaymentMethodPresentation } from '../payment-methods/types';
 import type { DocumentTotals } from '../totals/compute-totals';
 import type { CompanyLawLine } from '../company-law/company-law';
+import type { TaxSystemKind } from '../tax/types';
 import { fontFaceCssFor, fontStackFor } from './branding/font-catalog';
 import { templateStyleBlock } from './branding/templates';
-import { lineColumnHeader, pdfChromeStrings, PdfChromeStrings } from './language/pdf-chrome-strings';
+import {
+  lineColumnHeader,
+  pdfChromeStrings,
+  PdfChromeStrings,
+  withTaxWording,
+} from './language/pdf-chrome-strings';
 import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from './language/supported-languages';
 
 /** The chrome vocabulary plus the document locale every amount and date on the page is written in
@@ -643,6 +649,17 @@ export interface RenderDocumentHtmlInput {
    * (`1234.56 USD`, `2026-12-10`) byte for byte.
    */
   documentLocale?: string | null;
+   * The kind of tax the seller's country levies (`taxSystem.kind` in its country file), resolved by
+   * the caller. `SALES_TAX` names the tax "Sales tax" instead of "VAT" in the totals and the line-table
+   * header (`withTaxWording`). Absent keeps the VAT wording.
+   */
+  taxKind?: TaxSystemKind;
+  /**
+   * Calendar days from the issue date to the due date, resolved by the caller
+   * (`tax-wording.ts#paymentTermDays`). Printed in the header as "Payment terms: Net 30", or "Due on
+   * receipt" for zero. Absent prints no such line.
+   */
+  paymentTermDays?: number;
   /**
    * Chantier B (2026-09-15 product decision) — the company's OWN document
    * branding, resolved by the caller (`render-instance-pdf.ts`) from `Company.brandingAccentColor`/
@@ -675,6 +692,12 @@ export interface RenderDocumentHtmlInput {
   };
 }
 
+/** "Due on receipt" for a zero-day term, "Net {days}" otherwise. */
+function paymentTermLabel(days: number, strings: PdfChromeStrings): string {
+  if (days === 0) return strings.dueOnReceipt;
+  return strings.netDays(String(days));
+}
+
 /**
  * Pure function: renders a document as self-contained HTML with inline styles.
  * Never relies on external CSS or fonts — everything is inline.
@@ -682,9 +705,14 @@ export interface RenderDocumentHtmlInput {
 export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const { descriptor, instance, company, referenceLabels } = input;
   const strings: RenderStrings = {
-    ...pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE),
+    ...withTaxWording(pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE), input.taxKind),
     documentLocale: input.documentLocale ?? null,
   };
+  let paymentTermsHtml = '';
+  if (input.paymentTermDays !== undefined) {
+    const term = escapeHtml(paymentTermLabel(input.paymentTermDays, strings));
+    paymentTermsHtml = `\n          <div class="payment-terms"><strong>${escapeHtml(strings.paymentTerms)}:</strong> ${term}</div>`;
+  }
 
   const createdDate = formatDocumentDate(
     new Date(instance.createdAt).toISOString().split('T')[0],
@@ -1073,7 +1101,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
               ? ''
               : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(instance.status)}</div>`
           }
-          <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${
+          <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${paymentTermsHtml}${
             input.correctedInvoice
               ? `\n          <div class="corrected-invoice">${strings.correctsInvoice(
                   escapeHtml(input.correctedInvoice.displayNumber ?? strings.issuedWithoutNumber),

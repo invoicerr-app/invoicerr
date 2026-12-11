@@ -320,6 +320,19 @@ model Company {
   // that is not exactly one of the two values as "not declared" — the enum would buy a second,
   // migration-bound source of truth for a set that is closed by the Directive, not by us.
   distanceSalesRegime String?
+
+  // The Member State of identification this seller chose when it registered for the non-Union
+  // One-Stop-Shop scheme (Directive 2006/112/EC art. 358a to 369k): the special scheme for a taxable
+  // person NOT established in the Union that supplies services to consumers in a Member State. NULL
+  // means "not registered". A non-NULL value is the seller's own DECLARATION, never derived from its
+  // country: being established in a given country does not register anyone for anything. Read by
+  // documents/tax/tax-engine.ts, which then taxes a B2C service to a consumer in that union at the
+  // consumer's Member State VAT (art. 58 for electronically supplied services) instead of treating the
+  // sale as an export. The OSS identification number itself is a company identifier (scheme OSS_ID),
+  // not this column. Plain `String?` read back through ONE parser
+  // (documents/tax/resolve-invoice-tax.ts#parseNonUnionOssMemberState), same reasoning as
+  // `distanceSalesRegime` above.
+  nonUnionOssMemberState String?
   address             String
   addressLine2        String? // Second line for address (apartment, suite, etc.)
   postalCode          String

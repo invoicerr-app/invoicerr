@@ -162,6 +162,13 @@ tag from the [releases page](https://github.com/invoicerr-app/invoicerr/releases
    The app will not boot at all without a reachable Redis — it is not optional, and there is no
    degraded fallback if it is missing.
 
+   An external Redis or Valkey in cluster mode (some managed services run one even with a single
+   node) needs `BULLMQ_PREFIX={bull-invoicerr}` on the `invoicerr` service, or boot fails with
+   `CROSSSLOT Keys in request don't hash to the same slot`. The braces are a hash tag that keeps
+   every key of a queue on one slot. Only a single-node cluster is supported, and the variable is
+   best set before the first boot: jobs waiting under the default `bull` prefix are not moved. See
+   [Redis or Valkey in cluster mode](./kubernetes.md#4-redis) for the details.
+
    The `invoicerr_db_backup` service dumps the database once a day and keeps two weeks of dumps.
    See [Database backups with Docker Compose](./backups.md#database-backups-with-docker-compose) to
    change that, copy the dumps off the host and restore one.

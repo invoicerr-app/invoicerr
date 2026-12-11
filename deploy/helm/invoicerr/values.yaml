@@ -503,6 +503,12 @@ redis:
   external:
     host: ""
     port: 6379
+  # BULLMQ_PREFIX on the api and worker Deployments. Empty keeps BullMQ's default "bull". Set
+  # "{bull-invoicerr}" when redis.external.host is a Redis or Valkey in cluster mode: the braces are a
+  # hash tag that keeps every key of a queue on one slot (otherwise boot fails with CROSSSLOT). Change
+  # it only with empty queues, since jobs waiting under the old prefix are not moved. Single-node
+  # clusters only: a multi-node cluster needs a cluster-aware client, which the backend does not use.
+  bullmqPrefix: ""
   image:
     repository: bitnami/redis
     # bitnami/redis publishes only `latest` on Docker Hub, so the default pins that image by digest.
