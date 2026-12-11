@@ -12,7 +12,6 @@ import {
   MetricWidgetLink,
   ShortListWidget,
   TableWidget,
-  Widget,
   STATISTICS_TABLE_ROW_LIMIT,
   cappedTableWarning,
 } from './widgets';
