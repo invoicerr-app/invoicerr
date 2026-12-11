@@ -12,10 +12,13 @@ import { buildBillitEReportingAdapter } from './billit-ereporting-adapter';
 import { buildFrenchPaDeclarationProvider } from './fr-pa-declaration-provider';
 import { buildPtAtDeclarationProvider } from './pt-declaration-provider';
 import { buildSuperPdpEReportingAdapter } from './superpdp-ereporting-adapter';
+import { buildTransportCopyDeclarationProvider } from './transport-copy-declaration-provider';
 import { buildUnsupportedEReportingAdapter } from './unsupported-ereporting-adapter';
+import type { TransportRegistry } from '../../transports/transport-registry';
 
 export function buildDeclarationProviderRegistry(
   channelCredentials: ChannelCredentialsService,
+  transports?: TransportRegistry,
 ): DeclarationProviderRegistry {
   const registry = new DeclarationProviderRegistry();
   registry.register(buildPtAtDeclarationProvider({ channelCredentials }));
@@ -43,6 +46,7 @@ export function buildDeclarationProviderRegistry(
     ),
   );
   registry.register(buildFrenchPaDeclarationProvider({ channelCredentials, adapters }));
+  registry.register(buildTransportCopyDeclarationProvider({ channelCredentials, transports }));
 
   return registry;
 }

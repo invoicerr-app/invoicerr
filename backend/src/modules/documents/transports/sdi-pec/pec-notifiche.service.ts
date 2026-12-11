@@ -50,6 +50,7 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 
 import {
   createAuthorityEvents,
+  findOwnedDocumentByDeclarationRef,
   findOwnedDocumentByTransportRef,
 } from '../../conformity/authority-events.persistence';
 import { RawAuthorityEvent } from '../../conformity/authority-status-poller';
@@ -110,7 +111,16 @@ export class PecNotificheService {
       // used to) could journal an authority event onto ANOTHER tenant's document on a filename
       // collision, or one deliberately forged by whoever controls messages landing in this mailbox —
       // see `conformity/authority-events.persistence.ts#findOwnedDocumentByTransportRef`'s own header.
-      const document = await findOwnedDocumentByTransportRef(companyId, SDI_PEC_PROVIDER_ID, parsed.nomeFile);
+      const delivered = await findOwnedDocumentByTransportRef(
+        companyId,
+        SDI_PEC_PROVIDER_ID,
+        parsed.nomeFile,
+      );
+      // A copy deposited for a declaration: the document went to its buyer another way, so only the
+      // declaration event knows this NomeFile.
+      const document = delivered
+        ? { ...delivered, providerId: SDI_PEC_PROVIDER_ID }
+        : await findOwnedDocumentByDeclarationRef(companyId, SDI_PEC_PROVIDER_ID, parsed.nomeFile);
       if (!document) {
         logger.warn(
           `SdI PEC notifica ${parsed.notificaType} received for an unknown NomeFile — nothing ` +
@@ -175,7 +185,7 @@ export class PecNotificheService {
         },
       };
 
-      const count = await createAuthorityEvents(document.companyId, document.id, SDI_PEC_PROVIDER_ID, [
+      const count = await createAuthorityEvents(document.companyId, document.id, document.providerId, [
         event,
       ]);
       logger.info(
@@ -188,7 +198,7 @@ export class PecNotificheService {
           companyId: document.companyId,
           typeId: document.typeId,
           documentId: document.id,
-          providerId: SDI_PEC_PROVIDER_ID,
+          providerId: document.providerId,
           statusCode: event.statusCode,
         });
       }
