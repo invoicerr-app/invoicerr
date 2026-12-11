@@ -335,6 +335,14 @@ once that is set.
 Besides the document queues, every `api` replica reads a few small keys from Redis on each signed-in request to know whether its in-memory copy of the session is still current (`app.sessionCacheTtlMs`, 10 seconds by default, `"0"` to turn it off). A managed Redis must keep its default `noeviction` memory policy, which BullMQ already requires: a policy that evicts keys could drop the record of a sign-out or a removed membership before every replica has seen it.
 :::
 
+:::info[Redis or Valkey in cluster mode]
+Some managed Redis and Valkey services run in cluster mode, even with a single node, and cannot turn it off. With BullMQ's default key prefix the backend then stops at boot with `CROSSSLOT Keys in request don't hash to the same slot`. Set `redis.bullmqPrefix: "{bull-invoicerr}"`: Redis Cluster hashes only the part of a key between the first pair of braces, so every key of a queue lands on the same slot, and the name keeps Invoicerr's keys apart from any other application on the same Redis.
+
+- Leave it empty (BullMQ's default `bull`) on an instance that works today. Jobs still waiting under the old prefix are not moved, so change it only once the queues are empty; the recurring sweeps register themselves again at boot.
+- Only a **single-node** cluster is supported. A cluster with several nodes answers with `MOVED` redirects that need a cluster-aware client, which Invoicerr does not use.
+- A cluster has only database `0`: do not put a database index in the Redis address.
+:::
+
 ## 5. Create the Secret
 
 ```bash

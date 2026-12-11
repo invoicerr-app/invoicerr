@@ -160,6 +160,10 @@ spec:
                   name: {{ include "invoicerr.secretName" . }}
                   key: REDIS_PASSWORD
                   optional: true
+            {{- with .Values.redis.bullmqPrefix }}
+            - name: BULLMQ_PREFIX
+              value: {{ . | quote }}
+            {{- end }}
 
             # Legal archive storage — see values.yaml's own `archive` header for why `s3` is this
             # chart's default. Read by backend/src/modules/documents/archive/storage.ts.
