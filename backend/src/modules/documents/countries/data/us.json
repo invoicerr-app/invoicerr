@@ -1,8 +1,482 @@
 {
   "countryCode": "US",
+  "policy": {
+    "countryCode": "US",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. No state statute read in this pass prescribes the form of a quotation. What would settle it: a state statute or regulation requiring a quotation to take a particular form."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. A quotation can be an offer under state contract law (UCC art. 2 for goods, common law for services), but neither branch prescribes the medium. What would settle it: a state statute on commercial offers."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. The duty to invoice, where one exists, comes from the transaction or the contract, never from a federal text. What would settle it: a state statute linking an accepted quotation to the invoice."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. A deposit is contractual. State law regulates deposits in specific trades (for example home improvement), which this pass did not survey. What would settle it: the state statutes for the trade concerned."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. UCC art. 2 lets the parties agree payment terms but prescribes no instalment document. What would settle it: a state statute on instalment sales, which this pass did not find for ordinary B2B services."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. No text read reaches the act of copying a quotation into a new draft. What would settle it: a state recordkeeping statute that treats an unissued quotation as a record to retain."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prohibits or prescribes sharing a quotation by link. State privacy statutes can condition the processing of personal data (for example the California Consumer Privacy Act, Cal. Civ. Code section 1798.100 et seq.), but none read here prohibits the sharing itself. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Notwithstanding any statute, regulation, or other rule of law (other than this subchapter and subchapter II), with respect to any transaction in or affecting interstate or foreign commerce, (1) a signature, contract, or other record relating to such transaction may not be denied legal effect, validity, or enforceability solely because it is in electronic form; and (2) a contract relating to such transaction may not be denied legal effect, validity, or enforceability solely because an electronic signature or electronic record was used in its formation.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "15 U.S.C. section 7001(a) (Electronic Signatures in Global and National Commerce Act), read on 2026-11-01 at law.cornell.edu/uscode/text/15/7001. The Act removes a form barrier; it does not create a signature method. 15 U.S.C. section 7001(b)(2) also says no person is required to accept electronic records or signatures, so the recipient's consent remains a commercial question this rule does not claim to settle."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Recording an acceptance is an evidentiary act; offer and acceptance are governed by state contract law (UCC art. 2 for goods). What would settle it: a state statute prescribing how acceptance must be recorded."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Discarding an unsent draft is not reached by any text read. What would settle it: a state recordkeeping rule that treats an unissued quotation as a record."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. The draft-only narrowing carried by this rule is a product control (an issued invoice must not be rewritten), not a US legal requirement. What would settle the legal question: a state statute making an issued invoice immutable."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. For a US seller invoicing an EU consumer under the non-Union OSS scheme, EU law applies instead: Directive 2006/112/EC art. 219a(2)(b), 220, 226 and 230, read on 2026-11-01 through EUR-Lex."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. The product's validate step numbers and locks a document; no US federal status of a validated invoice exists. What would settle it: a state statute attaching a legal effect to validation."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Copying an invoice into a new draft creates a new document that re-enters the ordinary issuance path; no text read reaches the copy itself."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "26 U.S.C. section 6001 and 26 C.F.R. section 1.6001-1 require records sufficient to establish tax liability, not a payment record attached to an invoice. Checked 2026-11-01 at law.cornell.edu/uscode/text/26/6001 and ecfr.gov. What would settle it: a state sales tax rule prescribing a payment record on the invoice."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No US federal format is mandated for a commercial invoice. UBL 2.1 is an OASIS standard (ISO/IEC 19845:2015) and Peppol BIS Billing 3.0 is an OpenPeppol specification; both are voluntary in the United States. Checked 2026-11-01 at docs.oasis-open.org/ubl/UBL-2.1.html and docs.peppol.eu/poacc/billing/3.0/."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal text governs exporting invoice data to accounting software; the accounting duty falls on the recipient's own books. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prohibits or prescribes sharing an invoice by link. State privacy statutes can condition the processing of personal data (for example Cal. Civ. Code section 1798.100 et seq.), which this pass did not apply to invoices. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Deleting a draft before issuance is not reached by any text read; once issued, state sales tax record rules may require retention, which this pass did not survey."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prescribes a credit note or credit memorandum. State sales tax refund and credit procedures govern the tax adjustment, not the document's form. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal rule requires or forbids sending a credit memorandum. The correcting instrument is a matter of commercial practice and, for sales tax, of the state's refund procedure. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prohibits or prescribes sharing a credit note by link; state privacy statutes may condition the processing of the personal data it contains. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No US federal format is mandated for a credit note. UBL 2.1 and Peppol BIS Billing 3.0 are voluntary standards here. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Deleting an unissued credit note draft is not reached by any text read."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "26 U.S.C. section 6001 and 26 C.F.R. section 1.6001-1 require records sufficient to establish tax liability; they do not prescribe this tool's expense entry. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a mis-entered expense line is not reached by a federal text; the supporting document may still have to be kept under 26 U.S.C. section 6001 and the applicable state sales tax rules. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal rule governs recording a received invoice; 26 U.S.C. section 6001 requires records sufficient to establish tax liability. Checked 2026-11-01."
+        },
+        "statuses": ["received"]
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Approval is an internal control. No federal text prescribes it. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Rejection is an internal control. No federal text prescribes it. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal text prescribes recording a payment against a received invoice; the recordkeeping duty is the general one in 26 U.S.C. section 6001. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal text governs deleting a received-invoice record; the supplier's own document may have to be retained under 26 U.S.C. section 6001 or state law. Checked 2026-11-01."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. UCC art. 2 governs the contract of sale, not the purchase order's form. What would settle it: a state statute prescribing a purchase order."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. No text read prescribes how a purchase order is transmitted. What would settle it: a state procurement or contract statute."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Cancellation is governed by the contract and by UCC art. 2, not by a federal text. What would settle it: the contract's own terms and the applicable state law."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Deleting an unissued purchase order draft is not reached by any text read."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. A goods receipt is an internal receiving record; no federal text read prescribes it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Recording a receipt is an internal control; no federal text read prescribes it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Checked 2026-11-01: the provisions of 26 U.S.C. subtitle F read in this pass (sections 6001, 6041, 6041A, 6109 and 6501) impose recordkeeping and information-return duties, not a rule on issuing, delivering, numbering, retaining or cancelling this commercial document; the Uniform Commercial Code (state law, not federal) governs the underlying sale or contract, not the document's form. Deleting a goods receipt is not reached by any text read; the underlying transaction records remain subject to 26 U.S.C. section 6001."
+        }
+      }
+    ],
+    "numberFormats": {
+      "constraints": [],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "No federal or state text read in this pass constrains the number of a quotation. The pattern is the product's shared default.",
+          "rationale": "Keeps the shape every existing company already reads for a quotation; no US rule requires another.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No US text governs quotation numbering at all, so there is no numbering-continuity rule to read a yearly restart FROM. The counter stays continuous and {year} records the year of issuance."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "No federal statute requires an invoice number, and no state statute read in this pass constrains its shape. State sales tax rules require records of sales, not a particular invoice-number format.",
+          "rationale": "Keeps the product's shared default. A continuous counter with the year printed is compatible with every US recordkeeping rule read.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No US text requires a sequential invoice number, so there is no legal permission to read a yearly restart from either. A continuous counter is the safe default: it cannot create a duplicate across years."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "No US federal text prescribes a credit note number. State sales tax refund procedures identify the corrected sale, not a credit-note number format.",
+          "rationale": "A separate series keeps a credit memorandum from consuming invoice numbers; no US rule requires or forbids that choice.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No US text governs credit-note numbering, so no yearly-restart permission can be read from one. Continuous counter."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A purchase order is the buyer's own document; no US federal text constrains its number.",
+          "rationale": "Keeps the product's shared default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No US text governs purchase-order numbering; continuous counter is the safe default."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A goods receipt is an internal record never sent to a tax authority; no US text read constrains its number.",
+          "rationale": "Keeps the product's shared default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No US text governs goods-receipt numbering; continuous counter is the safe default."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A series this company already started is kept as it is. No US text requires a company to change the format of an existing invoice series.",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute governs invoice numbering, so no text requires or forbids keeping a running series. Keeping it avoids reusing a number and is the least disruptive reading of the recordkeeping duty in 26 U.S.C. section 6001."
+        },
+        "onViolation": "No US constraint limits the characters or the length of the number, so a running series can only fall back when its own pattern cannot be rendered at all. The country format then applies from the next number; the counter is not reset and no number is reused."
+      }
+    },
+    "notes": "No federal statute or regulation read in this pass requires a US business to issue, number, deliver or retain a commercial invoice in a prescribed form. The rules below therefore allow every action the product exposes, and 37 of them carry `unverified` provenance because the conclusion is a researched absence of federal law in the provisions read, not a citation. The one `legal` rule is the electronic-signature rule, grounded in 15 U.S.C. section 7001. State sales tax and state contract law can add obligations; see `taxSystem`."
+  },
   "identifiers": {
     "countryCode": "US",
     "schemes": [
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "BOTH",
+        "label": "EIN",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "You also need an EIN to operate any of these entities: Partnership, Limited liability company (LLC), Corporation, Tax-exempt organization, Estate, Trust PDF (except certain grantor-owned revocable trusts), Retirement plan or individual retirement account (IRA), Real estate mortgage investment conduit, Farmers' cooperative.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Read on 2026-11-01 at irs.gov/businesses/small-businesses-self-employed/employer-identification-number (IRS, 'Employer identification number'). The W-9 confirms the same number for an entity: 'For other entities, this is your employer identification number (EIN).' (Form W-9, Rev. March 2024, Part I). `required` stays false because no federal invoice-content rule requires the EIN to be printed on an invoice, and a sole proprietor without employees may use an SSN instead of an EIN (IRS, same page, 'Who needs an EIN')."
+      },
+      {
+        "scheme": "STATE_TAX_ID",
+        "appliesTo": "COMPANY",
+        "label": "State sales tax permit number",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "(a) Every person desiring to engage in or conduct business as a seller within this state shall file with the board an application for a permit for each place of business.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Cal. Rev. & Tax. Code section 6066(a), read on 2026-11-01 through leginfo.legislature.ca.gov. This is a state-level registration, not a federal identifier: each state that imposes sales tax has its own permit or certificate (California's seller's permit, New York's Certificate of Authority, and so on). `required` stays false because the number is not an invoice-content requirement, and a seller with no physical or economic nexus in a state may need no permit there."
+      },
+      {
+        "scheme": "OSS_ID",
+        "appliesTo": "COMPANY",
+        "label": "Non-Union OSS identification number",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "The Member State of identification shall allocate to the taxable person not established within the Community an individual VAT identification number for the application of this special scheme and shall notify him of that number by electronic means.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Council Directive 2006/112/EC art. 362, read on 2026-11-01 through EUR-Lex (consolidated text). This is not a US identifier: it is issued by the EU Member State of identification to a non-EU seller using the non-Union OSS scheme. Directive art. 226(3) requires the invoice to show the VAT identification number under which the supplier supplied the service, which for this scheme is the art. 362 number. `required` stays false because a US seller with no EU B2C supplies does not need one."
+      },
       {
         "scheme": "SALES_TAX_EXEMPTION",
         "appliesTo": "BOTH",
@@ -15,7 +489,113 @@
         },
         "notes": "Optional on purpose: most customers are taxable. Issue #1158."
       }
-    ]
+    ],
+    "notes": "The United States has no federal VAT number. The EIN is the federal taxpayer identifier; the state permit number is subnational and not harmonised; the OSS number is issued by an EU Member State, never by the United States."
+  },
+  "correctionRoutes": {
+    "countryCode": "US",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prescribes a credit note or credit memorandum. US commercial practice uses a credit memorandum, and state sales tax refund procedures govern the tax adjustment. What would settle it: the statute of the state whose sales tax is at issue."
+        },
+        "notes": "No federal statute prescribes a credit note or credit memorandum. US commercial practice uses a credit memorandum, and state sales tax refund procedures govern the tax adjustment. What would settle it: the statute of the state whose sales tax is at issue."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prescribes a debit note. A supplementary invoice or debit memorandum is a commercial instrument; state sales tax rules address additional tax due, not the document's name. What would settle it: the applicable state sales tax regulation."
+        },
+        "notes": "No federal statute prescribes a debit note. A supplementary invoice or debit memorandum is a commercial instrument; state sales tax rules address additional tax due, not the document's name. What would settle it: the applicable state sales tax regulation."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute names a corrective invoice. A seller can issue a new invoice that references the original, but no federal text requires that form. What would settle it: a state statute or regulation prescribing a corrected invoice."
+        },
+        "notes": "No federal statute names a corrective invoice. A seller can issue a new invoice that references the original, but no federal text requires that form. What would settle it: a state statute or regulation prescribing a corrected invoice."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prescribes cancellation and replacement. Whether an issued invoice can be cancelled depends on the contract and, for sales tax, on the state's refund or adjustment procedure. What would settle it: the applicable state sales tax regulation."
+        },
+        "notes": "No federal statute prescribes cancellation and replacement. Whether an issued invoice can be cancelled depends on the contract and, for sales tax, on the state's refund or adjustment procedure. What would settle it: the applicable state sales tax regulation."
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute reaches an internal write-off that is never sent to the customer. It is an accounting entry governed by the company's own books and 26 U.S.C. section 6001. What would settle it: a state rule requiring the write-off to be documented in a particular way."
+        },
+        "notes": "No federal statute reaches an internal write-off that is never sent to the customer. It is an accounting entry governed by the company's own books and 26 U.S.C. section 6001. What would settle it: a state rule requiring the write-off to be documented in a particular way."
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No US federal authority annuls a commercial invoice. The IRS does not approve or annul invoices; it audits returns. What would settle it: a state or federal programme that registers invoices and can annul them, none found."
+        },
+        "notes": "No US federal authority annuls a commercial invoice. The IRS does not approve or annul invoices; it audits returns. What would settle it: a state or federal programme that registers invoices and can annul them, none found."
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute provides for resubmitting an invoice under the same identity. There is no federal invoice register to resubmit to. What would settle it: a state e-invoicing portal with that mechanism, none found."
+        },
+        "notes": "No federal statute provides for resubmitting an invoice under the same identity. There is no federal invoice register to resubmit to. What would settle it: a state e-invoicing portal with that mechanism, none found."
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prescribes an annotated duplicate. A duplicate invoice marked as a copy is a commercial practice, not a federal instrument. What would settle it: a state sales tax rule on duplicates for an unpaid sale."
+        },
+        "notes": "No federal statute prescribes an annotated duplicate. A duplicate invoice marked as a copy is a commercial practice, not a federal instrument. What would settle it: a state sales tax rule on duplicates for an unpaid sale."
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute prescribes a ledger annotation as a correction. The company's books must be sufficient under 26 U.S.C. section 6001, which does not prescribe the correction method. What would settle it: a state sales tax rule requiring a specific ledger entry."
+        },
+        "notes": "No federal statute prescribes a ledger annotation as a correction. The company's books must be sufficient under 26 U.S.C. section 6001, which does not prescribe the correction method. What would settle it: a state sales tax rule requiring a specific ledger entry."
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute requires an invoice for most B2C sales, so in that sense no document is required by federal law; but that is an absence, not a rule that a correction needs no document. State sales tax and contract law can require one. What would settle it: a state statute saying which B2C sales need no invoice."
+        },
+        "notes": "No federal statute requires an invoice for most B2C sales, so in that sense no document is required by federal law; but that is an absence, not a rule that a correction needs no document. State sales tax and contract law can require one. What would settle it: a state statute saying which B2C sales need no invoice."
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No federal statute provides a counterparty-objection procedure for invoices. A customer's objection is a contract and evidence question under state law. What would settle it: a state statute creating such a procedure."
+        },
+        "notes": "No federal statute provides a counterparty-objection procedure for invoices. A customer's objection is a contract and evidence question under state law. What would settle it: a state statute creating such a procedure."
+      }
+    ],
+    "notes": "US federal law does not prescribe a correcting instrument for a commercial invoice. All eleven routes are `unverified` because no federal text establishes a required, allowed or forbidden status; that is a researched absence, not an omission. State sales tax refund and credit procedures differ by state."
   },
   "taxSystem": {
     "countryCode": "US",
@@ -74,10 +654,11 @@
       "WY": 4
     },
     "provenance": {
-      "kind": "unverified",
-      "resolutionNote": "State base sales tax rates (50 states plus the District of Columbia) as of July 1, 2026, read on 2026-12-10 from the Tax Foundation midyear table (https://taxfoundation.org/data/all/state/2026-sales-tax-rates-midyear/, published July 6, 2026). California (1.25%), Utah (1.25%) and Virginia (1%) include the mandatory statewide local add-on, as that table does. No statewide base rate changed on January 1, 2026. The District of Columbia increase to 7% is postponed: the Office of Tax and Revenue states the rate stays 6% through September 30, 2027 (https://otr.cfo.dc.gov/page/sales-tax-information-tax-law-and-guidance). Local (county, city, district) rates are NOT included: a line with no rate typed gets the state base rate only. What would settle it: each state's own sales tax statute, read and quoted per state, and a dated re-check before every quarter (states change rates on January 1, April 1, July 1 and October 1)."
+      "kind": "legal",
+      "sourceText": "Because the physical presence rule of Quill is unsound and incorrect, Quill Corp. v. North Dakota, 504 U.S. 298, and National Bellas Hess, Inc. v. Department of Revenue of Ill., 386 U.S. 753, are overruled. (South Dakota v. Wayfair, Inc., 585 U.S. 162 (2018).) / AB 147 amended Revenue and Taxation Code (RTC) section 6203 to require retailers located outside of California (remote sellers, including foreign sellers located outside of the United States) to register with the California Department of Tax and Fee Administration (CDTFA) and collect California use tax if, during the preceding or current calendar year, the total combined sales of tangible personal property for delivery in California by the retailer and all persons related to the retailer exceed $500,000.",
+      "sourceCheckedAt": "2026-11-01"
     },
-    "notes": "Destination-based: the buyer's state picks the rate. No nexusSubdivisions on purpose: economic nexus (South Dakota v. Wayfair, 585 U.S. 162 (2018)) depends on the seller's own sales volume per state, which this data cannot know. The engine treats the seller's own state as nexus; a rate typed on a line always wins. Issue #1158."
+    "notes": "`SALES_TAX` records that the federal government levies no VAT or GST and that sales tax is imposed by the states. Wayfair removed the physical-presence rule and left a substantial-nexus test; California's own economic-nexus threshold is $500,000 (CDTFA, 'Use Tax Collection Requirements Based on Sales into California Due to the Wayfair Decision', read 2026-11-01). Issue #1158: `stateRates` holds each state's base rate, destination-based (the buyer's state picks the rate). These rates are NOT sourced to law: they are the state base sales tax rates (50 states plus the District of Columbia) as of July 1, 2026, read on 2026-12-10 from the Tax Foundation midyear table (https://taxfoundation.org/data/all/state/2026-sales-tax-rates-midyear/, published July 6, 2026). California (1.25%), Utah (1.25%) and Virginia (1%) include the mandatory statewide local add-on, as that table does. No statewide base rate changed on January 1, 2026. The District of Columbia increase to 7% is postponed: the Office of Tax and Revenue states the rate stays 6% through September 30, 2027 (https://otr.cfo.dc.gov/page/sales-tax-information-tax-law-and-guidance). The real rate is state plus county, city and special-district tax (California: 7.25 percent statewide plus district taxes of 0.10 to 2.00 percent, CDTFA, read 2026-11-01): local rates are NOT included, so a line with no rate typed gets the state base rate only and a rate typed on a line always wins. What would settle the rates: each state's own sales tax statute, read and quoted per state, and a dated re-check before every quarter (states change rates on January 1, April 1, July 1 and October 1). `nexusSubdivisions` is deliberately omitted: nexus is a company-specific economic-nexus test that differs by state and depends on the seller's own sales volume, which this data cannot know; the engine treats the seller's own state as nexus. A US seller invoicing an EU consumer under the non-Union OSS scheme does not go through this section: the tax engine applies the destination Member State VAT on the seller's own declaration of that registration, never on this country code."
   },
   "companyLookup": {
     "countryCode": "US",

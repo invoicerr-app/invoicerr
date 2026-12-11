@@ -28,8 +28,9 @@ describe("INDIVIDUAL client primary contact is the identity person (#474 follow-
 
 	it("disables another row's primary control, the summary matches what saves, and saving keeps Marie's name", () => {
 		// Seeded through the API - a COUNTRY whose identifiers catalog requires nothing (United States:
-		// only an optional sales tax exemption scheme, issue #1158) so the Tax & identifiers step has
-		// nothing this test needs to fill in, keeping it focused on the Contact step and the Summary.
+		// EIN, state permit, OSS and sales tax exemption schemes, all optional) so the Tax & identifiers
+		// step has nothing this test needs to fill in, keeping it focused on the Contact step and the
+		// Summary.
 		cy.request({
 			method: "POST",
 			url: `${api}/api/clients`,

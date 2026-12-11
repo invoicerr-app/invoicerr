@@ -21,6 +21,13 @@ export function taxUnionOf(country: ISO3166Alpha2): TaxUnion | null {
   return defaultTaxUnionRegistry.taxUnionOf(country);
 }
 
+/**
+ * The tax union whose non-Union One-Stop-Shop scheme a seller can register for: Title XII, Chapter 6,
+ * Section 2 of Directive 2006/112/EC (art. 358a to 369k) is a scheme of the European Union, so the
+ * Member State of identification and the consumer must both be in it. A union, never a country.
+ */
+export const NON_UNION_OSS_TAX_UNION: TaxUnion = 'EU';
+
 /** Pluggable VAT-number validation (VIES, registry lookups, …). */
 export interface VatValidator {
   hasValidVat(party: PartyTaxProfile): boolean;

@@ -116,6 +116,27 @@ When the client has none of them:
 
 ---
 
+## Invoices to clients abroad (esterometro)
+
+An invoice to a business established outside Italy does not have to go through SDI to reach your
+client: you can send it by e-mail. Italian law still asks you to send the invoice data to SDI within
+12 days (the "esterometro"). Invoicerr does it for you:
+
+- if the invoice goes through your SDI channel, that delivery already counts;
+- if you send it by e-mail, Invoicerr also deposits a copy through your connected SDI channel (web
+  service or PEC), with the code `XXXXXXX` and your client's VAT number.
+
+The invoice's history shows the deposit, then SDI's receipt or rejection when it reaches your PEC
+mailbox. Your client must have a VAT number on file, and an SDI channel must be connected; otherwise
+the invoice shows that the declaration is blocked and why.
+
+:::info[What is not handled yet]
+Invoices to private individuals abroad, credit notes to foreign clients, and purchases from foreign
+suppliers are not sent to SDI by Invoicerr. Declare them yourself, or through your accountant.
+:::
+
+---
+
 ## Regime forfettario
 
 If your company is under the regime forfettario, turn on the VAT exemption toggle in **Settings →

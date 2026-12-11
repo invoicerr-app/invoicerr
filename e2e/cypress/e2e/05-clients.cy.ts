@@ -89,26 +89,27 @@ describe("Clients E2E", () => {
 			cy.get('[name="contactLastname"]').clear().type("Doe");
 			cy.get('[name="description"]').clear().type("Freelance developer");
 
-			// Canada has no per-country identifiers catalog (only DE/DZ/FR/IT/PL/PT/US ship one), so the
-			// Tax & identifiers step must show the honest "unknown country" placeholder rather than
-			// silently rendering nothing. This is the ONLY place in the suite that proves the placeholder's
-			// POSITIVE existence: `35-cross-border-tax.cy.ts` only ever asserts its ABSENCE (for a
-			// country that DOES have a file), and `scenarios/full-lifecycle.cy.ts`'s own equivalent
-			// branch is unreachable - every one of its six legs pairs two countries that ship a catalog.
-			// This used to be proven with the United States itself, until issue #1158 gave us.json an
-			// identifiers section (SALES_TAX_EXEMPTION).
-			cy.selectCountry("client-country-select", "Canada");
-			cy.get('[data-cy="client-identifiers-unknown-country"]', { timeout: 10000 }).should("exist");
-
+			// The United States ships its optional sales tax exemption scheme (issue #1158) next to the EIN,
+			// state permit and OSS schemes: picking it offers that field, never the placeholder.
 			cy.selectCountry("client-country-select", "United States");
-			cy.get('[name="address"]').clear().type("456 Developer Lane");
-			cy.get('[name="postalCode"]').clear().type("67890");
-			cy.get('[name="city"]').clear().type("Los Angeles");
-
-			// The United States now ships its optional sales tax exemption scheme (issue #1158): the
-			// placeholder gives way to that field, left empty here because this client is taxable.
 			cy.get('[data-cy="client-identifier-SALES_TAX_EXEMPTION"]', { timeout: 10000 }).should("exist");
 			cy.get('[data-cy="client-identifiers-unknown-country"]').should("not.exist");
+
+			cy.selectCountry("client-country-select", "Japan");
+			cy.get('[name="address"]').clear().type("1-1 Marunouchi");
+			cy.get('[name="postalCode"]').clear().type("100-0005");
+			cy.get('[name="city"]').clear().type("Tokyo");
+
+			// Japan has no per-country identifiers catalog of its own (no Japanese country data file;
+			// the United States used to play this role until it shipped `us.json`, which declares
+			// optional EIN, state permit and OSS schemes), so the Tax & identifiers step must show
+			// the honest "unknown country" placeholder rather than silently rendering nothing. This is
+			// the ONLY place in the suite that proves the placeholder's
+			// POSITIVE existence: `35-cross-border-tax.cy.ts` only ever asserts its ABSENCE (for a
+			// country that DOES have a file), and `scenarios/full-lifecycle.cy.ts`'s own equivalent
+			// branch is unreachable - every one of its six legs pairs two of the five in-scope
+			// countries, all five of which ship a catalog.
+			cy.get('[data-cy="client-identifiers-unknown-country"]', { timeout: 10000 }).should("exist");
 
 			// The "Supplier" switch and currency select share the Identity/Tax steps with everything
 			// else now — no more scrolling past unrelated fields to reach the currency select.

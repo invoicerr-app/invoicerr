@@ -30,6 +30,8 @@ export const SERVER_MESSAGES_EN = {
     "No sales tax rate was typed on some lines and this client has no state, so no state rate could be applied and those lines carry no sales tax. Set the client's state, or type the rate on each line.",
   'documents.messages.tax.ossStandardRate':
     "This invoice is an intra-Community distance sale taxed in {{country}} (EU One-Stop-Shop, Directive 2006/112/EC art. 33(a)), so {{country}}'s STANDARD VAT rate ({{rate}}%) was applied. {{country}}'s own reduced rates are not modelled here and an invoice line carries nothing that says which products they cover. Check the destination rate yourself if what you are selling is reduced-rated there, or this invoice over-charges the customer.",
+  'documents.messages.tax.nonUnionOssStandardRate':
+    "This invoice has services to a consumer in {{country}}, taxed there under the non-Union One-Stop-Shop scheme (Directive 2006/112/EC art. 58 and 359), with no VAT rate on the line, so {{country}}'s STANDARD VAT rate ({{rate}}%) was applied. Set the rate on the line if the service is reduced-rated in {{country}}, or this invoice over-charges the customer.",
 
   'documents.messages.totals.currencyMissing': 'Document currency not found, using the default (2 decimals).',
   'documents.messages.totals.nonNumericQuantity':

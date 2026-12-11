@@ -52,7 +52,8 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
   },
-  // No US identifier is required: the sales tax exemption certificate (issue #1158) is optional.
+  // No US identifier is required: the EIN, the state permit and the sales tax exemption
+  // certificate (issue #1158) all stay optional.
   US: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
 };
 

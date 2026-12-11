@@ -15,6 +15,7 @@ import {
   BuyerVatIdentifierInput,
   companyTaxScheme,
   parseDistanceSalesRegime,
+  parseNonUnionOssMemberState,
   resolveInvoiceCrossBorderTax,
   ResolveInvoiceCrossBorderTaxInput,
   ResolveInvoiceCrossBorderTaxResult,
@@ -26,6 +27,9 @@ export interface CrossBorderTaxCompanyFacts {
   countryCode: string | null;
   exemptVat: boolean;
   distanceSalesRegime: string | null;
+  /** Optional so a caller holding an older, narrower row type still compiles; absent reads as "not
+   *  registered", the same as NULL. */
+  nonUnionOssMemberState?: string | null;
   /** `Company.state`: the seller's own state counts as sales tax nexus. Optional so a caller with no
    *  sales tax concern need not select it. */
   state?: string | null;
@@ -85,6 +89,10 @@ export function buildCrossBorderTaxInput(
       // `resolve-invoice-tax.ts`'s own header, "undeclared intra-Community distance-sales regime".
       distanceSalesRegime: parseDistanceSalesRegime(company?.distanceSalesRegime),
       subdivision: company?.state,
+      // `Company.nonUnionOssMemberState` (`schema.prisma`): the seller's own declaration of a non-Union
+      // One-Stop-Shop registration, narrowed through the one shared parser so a blank or unknown value
+      // means "not registered" here and at `documents.service.ts#downloadDocumentFormat` alike.
+      nonUnionOssMemberState: parseNonUnionOssMemberState(company?.nonUnionOssMemberState),
     },
     // No client row at all (a data problem `documents.service.ts`'s own validation already catches
     // earlier — `client` is a required field) resolves to an unresolved buyer country, which is
@@ -113,7 +121,14 @@ export async function resolveInvoiceCrossBorderTaxForCompany(
   const [company, client] = await Promise.all([
     prisma.company.findUnique({
       where: { id: companyId },
-      select: { country: true, countryCode: true, exemptVat: true, distanceSalesRegime: true, state: true },
+      select: {
+        country: true,
+        countryCode: true,
+        exemptVat: true,
+        distanceSalesRegime: true,
+        nonUnionOssMemberState: true,
+        state: true,
+      },
     }),
     clientId
       ? prisma.client.findFirst({

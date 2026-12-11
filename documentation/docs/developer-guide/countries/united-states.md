@@ -1,59 +1,47 @@
 ---
-title: "United States e-invoicing"
-description: "The United States' e-invoicing landscape and what adding it to Invoicerr would involve. Invoicerr does not support the United States today."
-sidebar_label: "United States"
-keywords: [United States e-invoicing, e-invoicing United States, Peppol USA, US invoice XML]
+title: "United States in Invoicerr"
+description: "Invoicerr ships United States country data: policy, identifiers, sales-tax system and correction routes. What a company established in the United States can do today, and the API flow to invoice an EU consumer."
+sidebar_label: "United States (supported)"
+keywords: [United States invoicing, US company EU VAT, non-Union OSS, sales tax invoice]
 ---
 
-# United States e-invoicing
+# United States in Invoicerr
 
-:::warning[Invoicerr does not support the United States yet]
-`countries/data/us.json` carries only three sections today: `taxSystem` (sales tax state base
-rates), `identifiers` (a client's exemption or resale certificate) and `companyLookup` (the register
-note shown by the onboarding wizard). There is no country policy yet, so
-every document action for a United States seller is still refused with a 403. See
-[Sales tax](#sales-tax) for what the tax part does. The countries Invoicerr does cover are listed in
-the [country directory](./index.md).
+:::tip[Invoicerr supports the United States]
+The United States has a data file, `backend/src/modules/documents/countries/data/us.json`, so the
+application runs for a company established there. Support is per mechanism, not a single yes or no:
+the [United States in the country compliance matrix](../country-support/us.md) is regenerated from
+that file on every docs build and is the only page that can say which mechanism is covered.
 :::
 
-No system, authority, or platform is documented for the United States in this repository's own
-research; the only fact on record is that a United States e-invoicing path would route through the
-Peppol network.
+There is no federal e-invoicing mandate and no federal invoice-content statute in the United States.
+An invoice between two private parties is a commercial document, so the data file holds what an
+invoicing application needs to issue one, and leaves out what no source established.
 
-## What supporting United States would involve
+## What the data file declares
 
-| | |
+| Section | What it says |
 |---|---|
-| **System** | Not established here. |
-| **Authority** | Not established here. |
-| **Format** | EN 16931 (Peppol BIS). This repository already builds and validates it (`formats/peppol-bis-provider.ts`, `formats/ubl-provider.ts`), so the format would not have to be written from scratch. |
-| **Transmission** | Peppol Access Point. The Peppol transport was removed from this repository on 2026-09-15 for want of a real Access Point account, so one would have to be built. |
+| `policy` | Every document action is allowed, with the number formats used when nothing else is configured. |
+| `identifiers` | Four optional schemes: the EIN (`LEGAL_ID`), a state sales-tax permit number (`STATE_TAX_ID`), the identification number an EU Member State allocates under the non-Union One-Stop-Shop (`OSS_ID`), and a client's sales tax exemption or resale certificate number (`SALES_TAX_EXEMPTION`). None is required, because no federal rule requires one on an invoice. |
+| `taxSystem` | `SALES_TAX`. Sales tax is levied by the states, not the federal government, and is not a VAT. `stateRates` holds each state's base rate; see [Sales tax](#sales-tax). |
+| `correctionRoutes` | All eleven canonical routes, each `unverified`: there is no federal rule on how an issued invoice is corrected. A local cancel is therefore refused. |
+| `companyLookup` | The register search used by the onboarding wizard. |
 
-## Which catalogues a contributor would add
+Nothing else is declared: no B2G routing, no channel mandate, no retention rule, no mentions and no
+reporting obligation. Each of those is absent because no source gave it content, not because it was
+forgotten. See [Adding a country](../adding-a-country.md) for what each section would have to prove.
 
-Adding a country is data, not code. [Adding a country](../adding-a-country.md) is the procedure and
-the contract each section has to satisfy; this is only the shopping list of sections United States would need in
-`countries/data/us.json`.
+## Selling to EU consumers
 
-- `policy` - which document actions United States allows. Start here: without this
-  section every action is refused with a 403, naming the country.
-- `identifiers` - which national identifier a party must carry.
-- `taxSystem` and `vatRates` - the tax kind, and the rate ladder
-  offered on an invoice line.
-- `correctionRoutes` - all eleven canonical correction routes, `unverified` where
-  unresearched, never omitted.
-- `b2gRouting` - the channel and format a public buyer in the United States requires.
-- `channelPolicy` - whether a channel is legally required of a seller
-  established in United States, and from what date.
-- `retention` - how long an archived document is kept, and what the duration is
-  counted from.
+A company established in the United States that supplies services to consumers in the European Union
+owes the VAT of each consumer's Member State. The non-Union One-Stop-Shop lets it register in one
+Member State and declare that VAT there. Invoicerr handles that case through a company declaration,
+described on [Non-Union One-Stop-Shop](./non-union-oss.md). Without the declaration, a sale to an EU
+consumer keeps the out-of-scope treatment (0%, the customer self-assesses).
 
-Add `mentions`, `contentRequirements`, `countryFields`, `reporting` and
-`domesticReverseCharge` sections only where the law actually gives them content.
-
-Data alone will not finish the job here: a Peppol Access Point is a transmission channel this
-repository does not implement, which is code, not a JSON file — see [When a country needs more than
-a file](../adding-a-country.md).
+The US address, currency and identifier fields of the screens are not part of this page. Sales tax
+on a sale inside the United States is described under [Sales tax](#sales-tax).
 
 ## Sales tax
 
@@ -87,8 +75,9 @@ is not a percentage between 0 and 100 blocks the send with a named error.
 | Economic nexus: a state may tax a remote seller with no physical presence | *South Dakota v. Wayfair, Inc.*, 585 U.S. 162 (2018); for example California's $500,000 threshold, [CDTFA](https://www.cdtfa.ca.gov/industry/wayfair.htm) | 2026-12-10 |
 | Exemption and resale certificates | [Streamlined Sales Tax Certificate of Exemption (F0003)](https://www.streamlinedsalestax.org/Certificate-of-Exemption), [MTC Uniform Sales & Use Tax Resale Certificate](https://www.mtc.gov/uniform-sales-use-tax-exemption-resale-certificate-multijurisdiction/) | 2026-12-10 |
 
-Every rate carries `unverified` provenance: the table is a secondary source, not each state's
-statute.
+The rates are not sourced to law: the table is a secondary source, not each state's statute, and
+the `taxSystem` notes in `us.json` say so. The section's `legal` provenance covers the `SALES_TAX`
+kind and the Wayfair nexus rule only.
 
 ### What it does not do
 
@@ -106,11 +95,61 @@ tax applies. Until local rates exist (issue #1165), the seller types the combine
 - **Rates must be re-checked every quarter.** States change rates on January 1, April 1, July 1 and
   October 1.
 
-## Want United States supported?
+## The API flow: create, send, fetch the PDF
 
-Check the [open compliance
-issues](https://github.com/invoicerr-app/invoicerr/issues?q=is%3Aissue+label%3Acompliance) first. If
-there is no issue for United States, [open
-one](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml) and name which of the files above
-you need — a request that names one mechanism is far more actionable than "please add United
-States".
+Every request carries an API key (`Authorization: Bearer <api-key>`, see
+[Authentication](../authentication.md#api-key-authentication)). The base URL is your instance's, with
+`/api` in front of each path.
+
+**1. Declare the company once.** `nonUnionOssMemberState` is the Member State of identification of
+the OSS registration. A code outside the European Union is refused with a 400.
+
+```bash
+curl -X POST "$INVOICERR/api/company/info" \
+  -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"name":"Acme Software Inc","country":"United States","countryCode":"US","currency":"EUR",
+       "invoiceTransportId":"email","nonUnionOssMemberState":"IE"}'
+```
+
+**2. Create the consumer.** A private person with no VAT number is a consumer.
+
+```bash
+curl -X POST "$INVOICERR/api/clients" \
+  -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"type":"INDIVIDUAL","contactFirstname":"Lena","contactLastname":"Verbraucher",
+       "address":"Alexanderplatz 1","postalCode":"10178","city":"Berlin","country":"Germany",
+       "countryCode":"DE","currency":"EUR","isActive":true,
+       "contacts":[{"firstName":"Lena","lastName":"Verbraucher","email":"lena@example.com","isPrimary":true}]}'
+```
+
+**3. Save the draft.** Each line carries the VAT rate of the consumer's Member State, as a percentage
+or as a rate id of that country's catalog. The response holds `document.id` and `document.data`.
+
+```bash
+curl -X POST "$INVOICERR/api/documents/types/invoice/actions/save-draft" \
+  -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"data":{"client":"<client-id>","issueDate":"2026-12-01","dueDate":"2026-12-31","currency":"EUR",
+       "lines":[{"description":"Software subscription","quantity":1,"unit":"unit","unitPrice":100,
+                 "vatRate":"19","supplyType":"SERVICES"}]}}'
+```
+
+**4. Send it.** Sending numbers the invoice, resolves its tax and emails the PDF to the client's
+primary contact. It runs through the queue: the response says `sending`, and the document reaches
+`sent` shortly after.
+
+```bash
+curl -X POST "$INVOICERR/api/documents/types/invoice/actions/send" \
+  -H "Authorization: Bearer $API_KEY" -H "Content-Type: application/json" \
+  -d '{"documentId":"<document-id>","data":<document.data from step 3>}'
+
+curl "$INVOICERR/api/documents/<document-id>?typeId=invoice" -H "Authorization: Bearer $API_KEY"
+```
+
+**5. Fetch the PDF.**
+
+```bash
+curl -o invoice.pdf "$INVOICERR/api/documents/<document-id>/pdf?typeId=invoice" \
+  -H "Authorization: Bearer $API_KEY"
+```
+
+`e2e/cypress/e2e/131-us-non-union-oss-api.cy.ts` runs this exact flow against a real stack.
