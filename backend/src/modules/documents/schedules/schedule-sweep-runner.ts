@@ -23,7 +23,6 @@ import {
 } from './schedule-sweep';
 import {
   advanceSchedule,
-  DocumentScheduleRecord,
   listDueSchedules,
   recordOccurrenceOutcome,
 } from './schedule.persistence';
