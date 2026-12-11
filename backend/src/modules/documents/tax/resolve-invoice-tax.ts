@@ -95,6 +95,18 @@
  *   actually turns on it is gated: domestic invoices, every B2B branch, exports, and B2C SERVICES
  *   (taxed where the supplier is regardless) are completely unaffected.
  *
+ * ## Non-Union One-Stop-Shop: the caller's rate, checked against the consumer's Member State
+ *
+ * A seller established outside the Union that declared a non-Union OSS registration
+ * (`Company.nonUnionOssMemberState`) charges a consumer in the Union the VAT of the consumer's Member
+ * State on a service (`tax-engine.ts#isNonUnionOssSupply`). On those lines the user's `vatRate` is
+ * the rate charged, but it is a rate of the BUYER's country, not the seller's: it is resolved against
+ * the buyer country's catalog, and a rate that catalog does not list is `ForeignVatRateError`. With
+ * no catalog for the buyer's country, any finite percentage from 0 to 100 is taken as given, the same
+ * "no known list blocks nobody" rule as above. A line with no rate gets the destination's standard
+ * rate, with the `nonUnionOssStandardRate` warning; with neither a rate nor a destination tax system it is
+ * `UnsupportedOssDestinationError`, never a rate made up here.
+ *
  * ## Never a blind store
  *
  * The rewritten `Record<string, unknown>` this function returns is a DEEP CLONE, computed fresh on
@@ -120,8 +132,8 @@ import { extractSupplyType } from '../formats/semantic/supply-type';
 import { ServerMessage, serverMessage } from '../messages/server-message';
 
 import { defaultVatRateCatalog, resolveVatRatePercentage, VatRateCatalog } from '../vat-rates/registry';
-import { TrustFlagVatValidator, VatValidator, taxUnionOf } from './classification';
-import { determineTax, DocumentTaxResult } from './tax-engine';
+import { NON_UNION_OSS_TAX_UNION, TrustFlagVatValidator, VatValidator, taxUnionOf } from './classification';
+import { determineTax, DocumentTaxResult, isNonUnionOssSupply } from './tax-engine';
 import { defaultTaxSystemRegistry, TaxSystemRegistry } from './tax-systems/registry';
 import {
   DistanceSalesRegime,
@@ -170,6 +182,17 @@ export function parseDistanceSalesRegime(value: unknown): DistanceSalesRegime | 
   return value === 'ORIGIN' || value === 'DESTINATION' ? value : undefined;
 }
 
+/**
+ * Narrows a STORED `Company.nonUnionOssMemberState` to the Member State code the engine reads, or
+ * `undefined` ("not registered") for NULL, a blank, or anything that is not a Member State of the
+ * scheme's own union. Shared by both Prisma-aware call sites, like `parseDistanceSalesRegime` above.
+ */
+export function parseNonUnionOssMemberState(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const code = value.trim().toUpperCase();
+  return /^[A-Z]{2}$/.test(code) && taxUnionOf(code) === NON_UNION_OSS_TAX_UNION ? code : undefined;
+}
+
 /** `Company.exemptVat` is the small-business VAT exemption, never the stronger `EXEMPT` scheme. */
 export function companyTaxScheme(company: { exemptVat: boolean }): TaxScheme | undefined {
   return company.exemptVat ? 'FRANCHISE_BASE' : undefined;
@@ -196,6 +219,9 @@ export interface InvoiceTaxPartyInput {
    *  `UndeclaredDistanceSalesRegimeError` and this file's own header. Nothing sets it on the `buyer`
    *  input: the regime is a fact about the SELLER, never about who it sells to. */
   distanceSalesRegime?: DistanceSalesRegime;
+  /** SELLER side only: `Company.nonUnionOssMemberState`, already narrowed by
+   *  `parseNonUnionOssMemberState`. `undefined` is "not registered". */
+  nonUnionOssMemberState?: string;
 }
 
 export interface BuyerVatIdentifierInput {
@@ -655,6 +681,54 @@ export function resolveInvoiceCrossBorderTax(
     // has already refused; it can still be `undefined` here for an invoice whose lines are all
     // SERVICES, where the engine never reads it.
     distanceSalesRegime: sellerRegime,
+    // Read by `determineLineTax`'s non-Union OSS branch only (`isNonUnionOssSupply`).
+    nonUnionOssMemberState: input.seller.nonUnionOssMemberState,
+  };
+
+  // Lines taxed under the non-Union OSS scheme, decided by the SAME predicate the engine uses, so the
+  // rate checks below and the engine's branch can never disagree about which lines they cover.
+  const isNonUnionOssLine = rows.map((_row, index) =>
+    isNonUnionOssSupply(supplier, buyer, supplyTypes[index]),
+  );
+  const destinationSystem = buyerProfile?.taxSystem;
+  const destinationStandardRate =
+    destinationSystem && destinationSystem.kind !== 'SALES_TAX' && destinationSystem.kind !== 'NONE'
+      ? destinationSystem.standardRate
+      : undefined;
+  let nonUnionOssStandardRateApplied = false;
+
+  /** The caller's rate on a non-Union OSS line, checked against the BUYER's country (see this file's
+   *  own header). `undefined` lets the engine apply the destination's standard rate. */
+  const nonUnionOssRate = (row: Record<string, unknown>, index: number): number | undefined => {
+    const raw = row.vatRate;
+    const stored = typeof raw === 'number' ? String(raw) : typeof raw === 'string' ? raw : '';
+    if (stored.trim() === '') {
+      if (destinationStandardRate === undefined) {
+        throw new UnsupportedOssDestinationError(
+          `Line ${index + 1} is a service to a consumer in ${buyerCC}, taxed there under the non-Union ` +
+            `One-Stop-Shop scheme, but it carries no VAT rate and no VAT rate table is known for ` +
+            `${buyerCC}. Refusing to invent one: set the ${buyerCC} VAT rate on the line before sending.`,
+        );
+      }
+      nonUnionOssStandardRateApplied = true;
+      return undefined;
+    }
+    if (vatRateCatalog.has(buyerCC)) {
+      const resolved = resolveVatRatePercentage(vatRateCatalog, buyerCC, stored.trim());
+      if (resolved !== null) return resolved;
+      const known = vatRateCatalog.ratesFor(buyerCC).map((r) => `${r.rate}%`);
+      throw new ForeignVatRateError(
+        `The VAT rate "${stored}" on line ${index + 1} is not one of ${buyerCC}'s known VAT rates ` +
+          `(${known.join(', ')}). Under the non-Union One-Stop-Shop scheme a service to a consumer in ` +
+          `${buyerCC} is taxed at a ${buyerCC} rate: refusing to send it at a rate foreign to ${buyerCC}.`,
+      );
+    }
+    const asNumber = Number(stored);
+    if (Number.isFinite(asNumber) && asNumber >= 0 && asNumber <= 100) return asNumber;
+    throw new ForeignVatRateError(
+      `The VAT rate "${stored}" on line ${index + 1} is not a percentage: a service to a consumer in ` +
+        `${buyerCC} under the non-Union One-Stop-Shop scheme needs the ${buyerCC} rate as a number.`,
+    );
   };
 
   // The seller's own country is the taxing jurisdiction on exactly TWO cross-border branches, both of
@@ -682,6 +756,7 @@ export function resolveInvoiceCrossBorderTax(
   };
 
   const taxRateHints = rows.map((row, index) => {
+    if (isNonUnionOssLine[index]) return nonUnionOssRate(row, index);
     const stored = row.vatRate;
     if (typeof stored !== 'string' || stored.trim() === '') return undefined;
     const resolved = resolveVatRatePercentage(vatRateCatalog, sellerCC, stored);
@@ -730,6 +805,17 @@ export function resolveInvoiceCrossBorderTax(
         }),
       );
     }
+  }
+
+  // Same reasoning as the distance-sales warning above: the destination's standard rate is the only
+  // one this module can pick on its own, so a line that left the rate to it says so, once per invoice.
+  if (nonUnionOssStandardRateApplied && destinationStandardRate !== undefined) {
+    warnings.push(
+      serverMessage('documents.messages.tax.nonUnionOssStandardRate', {
+        country: buyerCC,
+        rate: destinationStandardRate,
+      }),
+    );
   }
 
   const lines: DocumentLine[] = rows.map((_row, index) => ({

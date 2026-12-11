@@ -52,6 +52,8 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
   },
+  // No federal rule requires an identifier on a US invoice: the EIN and state permit stay optional.
+  US: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
 };
 
 const COUNTRY_NAMES: Record<string, string> = {
@@ -61,6 +63,7 @@ const COUNTRY_NAMES: Record<string, string> = {
   IT: 'Italy',
   PL: 'Poland',
   PT: 'Portugal',
+  US: 'United States',
 };
 
 const COUNTRIES = Object.keys(EXPECTED);
