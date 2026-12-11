@@ -82,6 +82,14 @@ const MENTION = {
     code: 'US_NO_NEXUS',
     text: 'No sales tax collected — no nexus in destination state (buyer may owe use tax)',
   },
+  salesTaxExempt: {
+    code: 'SALES_TAX_EXEMPT',
+    text: 'Exempt from sales tax: exemption certificate',
+  },
+  salesTaxNonTaxable: {
+    code: 'SALES_TAX_NON_TAXABLE',
+    text: 'Not subject to sales tax',
+  },
 } as const;
 
 /** The generic `MENTION` entries a country's own statute can override with a prescribed wording; the
@@ -131,7 +139,7 @@ export function determineLineTax(
   }
 
   // 0. Supplier has no VAT system.
-  if (sys.kind === 'SALES_TAX') return salesTax(supplier, buyer, sys, buyerProfile);
+  if (sys.kind === 'SALES_TAX') return salesTax(supplier, buyer, line, sys, buyerProfile);
   if (sys.kind === 'NONE') {
     return treatment(
       {
@@ -412,6 +420,7 @@ function ossDestinationVat(
 function salesTax(
   supplier: PartyTaxProfile,
   buyer: PartyTaxProfile,
+  line: DocumentLine,
   sys: SalesTaxSystemSpec,
   buyerProfile?: CountryTaxSystemProfile,
 ): TaxTreatment {
@@ -438,10 +447,58 @@ function salesTax(
     );
   }
 
-  // Domestic US: destination-based; collect only where the seller has nexus.
-  const state = (buyer.address?.subdivision ?? '').toUpperCase();
-  const hasNexus = !!sys.nexusSubdivisions?.map((s) => s.toUpperCase()).includes(state);
-  if (!state || !hasNexus) {
+  // Domestic: destination-based, keyed on the buyer's state.
+  const state = (buyer.address?.subdivision ?? '').trim().toUpperCase();
+  const subdivision = state || undefined;
+  const salesTaxName = state ? `Sales Tax (${state})` : 'Sales Tax';
+
+  // An exemption or resale certificate on file exempts the whole sale; the number is the evidence.
+  const certificate = buyer.taxExemptionCertificate?.trim();
+  if (certificate) {
+    const text = `${MENTION.salesTaxExempt.text} ${certificate}`;
+    return treatment(
+      {
+        taxSystem: 'SALES_TAX',
+        name: salesTaxName,
+        category: 'E',
+        rate: 0,
+        jurisdiction: bCountry,
+        subdivision,
+        reason: text,
+      },
+      false,
+      [],
+      [{ code: MENTION.salesTaxExempt.code, text }],
+    );
+  }
+
+  // A rate typed on the line wins: it is the seller's combined state and local rate, or 0 for a
+  // non-taxable item. Nexus and local rates are the seller's own facts, never guessed here.
+  if (line.taxRateHint !== undefined) {
+    const rate = line.taxRateHint;
+    return treatment(
+      {
+        taxSystem: 'SALES_TAX',
+        name: salesTaxName,
+        category: rate > 0 ? 'S' : 'E',
+        rate,
+        jurisdiction: bCountry,
+        subdivision,
+        ...(rate > 0 ? {} : { reason: MENTION.salesTaxNonTaxable.text }),
+      },
+      false,
+      [],
+      [],
+    );
+  }
+
+  // No rate typed: the state base rate applies where the seller has nexus. Its own state always counts
+  // (physical presence); other states only through the data's declared list.
+  const sellerState = (supplier.address?.subdivision ?? '').trim().toUpperCase();
+  const hasNexus =
+    !!state &&
+    (state === sellerState || !!sys.nexusSubdivisions?.map((s) => s.toUpperCase()).includes(state));
+  if (!hasNexus) {
     return treatment(
       {
         taxSystem: 'SALES_TAX',
@@ -449,7 +506,7 @@ function salesTax(
         category: 'O',
         rate: 0,
         jurisdiction: bCountry,
-        subdivision: state || undefined,
+        subdivision,
         reason: MENTION.usNoNexus.text,
       },
       false,
@@ -461,7 +518,7 @@ function salesTax(
   return treatment(
     {
       taxSystem: 'SALES_TAX',
-      name: `Sales Tax (${state})`,
+      name: salesTaxName,
       category: rate > 0 ? 'S' : 'O',
       rate,
       jurisdiction: bCountry,

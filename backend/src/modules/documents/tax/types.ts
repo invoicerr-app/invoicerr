@@ -108,6 +108,9 @@ export interface PartyTaxProfile {
    *  supplied services), for a seller established outside the union. */
   nonUnionOssMemberState?: ISO3166Alpha2;
   address?: StructuredAddress;
+  /** BUYER side, sales tax only: the exemption or resale certificate number the buyer gave the seller.
+   *  Present means every line of a domestic sale is exempt; the number is printed as the reason. */
+  taxExemptionCertificate?: string;
 }
 
 export interface DocumentLine {

@@ -76,6 +76,7 @@ type VatFieldExpectation =
 	| { kind: "required"; value: string }
 	| { kind: "offered-empty" }
 	| { kind: "not-offered" }
+	/** The country ships an identifiers catalog, but it declares no VAT scheme (us.json). */
 	| { kind: "no-vat-scheme"; offeredScheme: string };
 
 /**
@@ -565,11 +566,11 @@ describe("The cross-border case, through the screen", () => {
 	it("a United States client - FR->US invoice via email, export goods, 0%, category G, art. 146 mention", () => {
 		setInvoiceTransport("email");
 
-		// The US country file (countries/data/us.json) offers an optional EIN but no VAT scheme,
-		// which is a SEPARATE fact from this PR's own reference table (see "EU/GCC membership and
-		// Peppol EAS live in a reference table, not a country file" in adding-a-country.md): a
-		// country can be absent from both, absent from one, or present in both, independently. No
-		// VAT field is offered - never one left blank on purpose.
+		// The US country file (countries/data/us.json) offers an optional EIN and, since issue #1158, an
+		// optional sales tax exemption scheme, but no VAT scheme, which is a SEPARATE fact from this PR's
+		// own reference table (see "EU/GCC membership and Peppol EAS live in a reference table, not a
+		// country file" in adding-a-country.md): a country can be absent from both, absent from one, or
+		// present in both, independently. No VAT field is offered - never one left blank on purpose.
 		createClientThroughScreen({
 			name: "American Exports Inc",
 			countryLabel: "United States",

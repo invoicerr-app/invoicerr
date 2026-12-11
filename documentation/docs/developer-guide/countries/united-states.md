@@ -23,8 +23,8 @@ invoicing application needs to issue one, and leaves out what no source establis
 | Section | What it says |
 |---|---|
 | `policy` | Every document action is allowed, with the number formats used when nothing else is configured. |
-| `identifiers` | Three optional schemes: the EIN (`LEGAL_ID`), a state sales-tax permit number (`STATE_TAX_ID`), and the identification number an EU Member State allocates under the non-Union One-Stop-Shop (`OSS_ID`). None is required, because no federal rule requires one on an invoice. |
-| `taxSystem` | `SALES_TAX`. Sales tax is levied by the states, not the federal government, and is not a VAT. |
+| `identifiers` | Four optional schemes: the EIN (`LEGAL_ID`), a state sales-tax permit number (`STATE_TAX_ID`), the identification number an EU Member State allocates under the non-Union One-Stop-Shop (`OSS_ID`), and a client's sales tax exemption or resale certificate number (`SALES_TAX_EXEMPTION`). None is required, because no federal rule requires one on an invoice. |
+| `taxSystem` | `SALES_TAX`. Sales tax is levied by the states, not the federal government, and is not a VAT. `stateRates` holds each state's base rate; see [Sales tax](#sales-tax). |
 | `correctionRoutes` | All eleven canonical routes, each `unverified`: there is no federal rule on how an issued invoice is corrected. A local cancel is therefore refused. |
 | `companyLookup` | The register search used by the onboarding wizard. |
 
@@ -40,8 +40,60 @@ Member State and declare that VAT there. Invoicerr handles that case through a c
 described on [Non-Union One-Stop-Shop](./non-union-oss.md). Without the declaration, a sale to an EU
 consumer keeps the out-of-scope treatment (0%, the customer self-assesses).
 
-Sales tax between US states, and the US address, currency and identifier fields of the screens, are
-not part of this page.
+The US address, currency and identifier fields of the screens are not part of this page. Sales tax
+on a sale inside the United States is described under [Sales tax](#sales-tax).
+
+## Sales tax
+
+The United States has no VAT. Sales tax is set by each state, and by counties, cities and special
+districts on top of it. It is destination-based: the buyer's state picks the rate.
+
+### What Invoicerr computes
+
+For a domestic invoice (seller and buyer both in the United States), each line is resolved in this
+order (`tax/tax-engine.ts`, `salesTax`, and `tax/resolve-invoice-tax.ts`, `applyDomesticSalesTax`):
+
+1. **Exempt customer.** The client has a `SALES_TAX_EXEMPTION` identifier (the number on the
+   exemption or resale certificate it gave the seller): 0%, category E, and the invoice prints
+   "Exempt from sales tax: exemption certificate" followed by the number.
+2. **Rate typed on the line.** The seller types the combined state and local rate for the
+   customer's address, or 0 for a non-taxable item (category E). A typed rate always wins.
+3. **No rate typed.** The buyer state's base rate applies when the seller has nexus there. The
+   seller's own state (`Company.state`) always counts as nexus. The invoice screen warns that local
+   taxes are not included.
+
+A client with no state and no typed rate gets no tax and a warning asking for the state. A rate that
+is not a percentage between 0 and 100 blocks the send with a named error.
+
+### Sources
+
+| Fact | Source | Checked |
+|---|---|---|
+| State base rates, 50 states and DC, as of July 1, 2026 | [Tax Foundation, State Sales Tax Rates, midyear 2026](https://taxfoundation.org/data/all/state/2026-sales-tax-rates-midyear/) | 2026-12-10 |
+| California (1.25%), Utah (1.25%) and Virginia (1%) rates include the mandatory statewide local add-on | Same table, footnotes | 2026-12-10 |
+| DC stays at 6% through September 30, 2027 (increase to 7% postponed) | [DC Office of Tax and Revenue](https://otr.cfo.dc.gov/page/sales-tax-information-tax-law-and-guidance) | 2026-12-10 |
+| Economic nexus: a state may tax a remote seller with no physical presence | *South Dakota v. Wayfair, Inc.*, 585 U.S. 162 (2018); for example California's $500,000 threshold, [CDTFA](https://www.cdtfa.ca.gov/industry/wayfair.htm) | 2026-12-10 |
+| Exemption and resale certificates | [Streamlined Sales Tax Certificate of Exemption (F0003)](https://www.streamlinedsalestax.org/Certificate-of-Exemption), [MTC Uniform Sales & Use Tax Resale Certificate](https://www.mtc.gov/uniform-sales-use-tax-exemption-resale-certificate-multijurisdiction/) | 2026-12-10 |
+
+The rates are not sourced to law: the table is a secondary source, not each state's statute, and
+the `taxSystem` notes in `us.json` say so. The section's `legal` provenance covers the `SALES_TAX`
+kind and the Wayfair nexus rule only.
+
+### What it does not do
+
+:::info[Local rates are not modelled]
+County, city and district rates (thousands of jurisdictions, changing every quarter) are not in the
+data. A line with no typed rate gets the state base rate only, which under-charges wherever a local
+tax applies. Until local rates exist (issue #1165), the seller types the combined rate on each line.
+:::
+
+- **Economic nexus is not computed.** It depends on the seller's own sales volume per state, which
+  Invoicerr cannot see. `nexusSubdivisions` stays empty; a seller with nexus in another state types
+  that state's rate on the line.
+- **Product taxability is not modelled.** Groceries, clothing or software are taxed differently from
+  state to state. The seller types 0 for a non-taxable item.
+- **Rates must be re-checked every quarter.** States change rates on January 1, April 1, July 1 and
+  October 1.
 
 ## The API flow: create, send, fetch the PDF
 

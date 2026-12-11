@@ -107,6 +107,8 @@ describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files',
       'AI',
       'STATE_TAX_ID',
       'OSS_ID',
+      // Issue #1158: a client's sales tax exemption or resale certificate (us.json).
+      'SALES_TAX_EXEMPTION',
     ]);
     for (const file of ALL_COUNTRY_IDENTIFIER_FILES) {
       for (const fact of file.schemes) {

@@ -89,6 +89,12 @@ describe("Clients E2E", () => {
 			cy.get('[name="contactLastname"]').clear().type("Doe");
 			cy.get('[name="description"]').clear().type("Freelance developer");
 
+			// The United States ships its optional sales tax exemption scheme (issue #1158) next to the EIN,
+			// state permit and OSS schemes: picking it offers that field, never the placeholder.
+			cy.selectCountry("client-country-select", "United States");
+			cy.get('[data-cy="client-identifier-SALES_TAX_EXEMPTION"]', { timeout: 10000 }).should("exist");
+			cy.get('[data-cy="client-identifiers-unknown-country"]').should("not.exist");
+
 			cy.selectCountry("client-country-select", "Japan");
 			cy.get('[name="address"]').clear().type("1-1 Marunouchi");
 			cy.get('[name="postalCode"]').clear().type("100-0005");
@@ -101,7 +107,7 @@ describe("Clients E2E", () => {
 			// the ONLY place in the suite that proves the placeholder's
 			// POSITIVE existence: `35-cross-border-tax.cy.ts` only ever asserts its ABSENCE (for a
 			// country that DOES have a file), and `scenarios/full-lifecycle.cy.ts`'s own equivalent
-			// branch is unreachable — every one of its six legs pairs two of the five in-scope
+			// branch is unreachable - every one of its six legs pairs two of the five in-scope
 			// countries, all five of which ship a catalog.
 			cy.get('[data-cy="client-identifiers-unknown-country"]', { timeout: 10000 }).should("exist");
 
