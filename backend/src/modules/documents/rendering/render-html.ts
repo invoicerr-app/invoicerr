@@ -649,6 +649,7 @@ export interface RenderDocumentHtmlInput {
    * (`1234.56 USD`, `2026-12-10`) byte for byte.
    */
   documentLocale?: string | null;
+  /**
    * The kind of tax the seller's country levies (`taxSystem.kind` in its country file), resolved by
    * the caller. `SALES_TAX` names the tax "Sales tax" instead of "VAT" in the totals and the line-table
    * header (`withTaxWording`). Absent keeps the VAT wording.
