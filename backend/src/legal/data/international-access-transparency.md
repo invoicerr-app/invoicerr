@@ -1,8 +1,8 @@
 ---
 title: International Access Transparency
 sidebar_position: 7
-version: 2026-10-13
-effectiveDate: 2026-10-13
+version: 2026-12-11
+effectiveDate: 2026-12-11
 ---
 
 :::warning[Draft]
@@ -38,8 +38,8 @@ above, not a weaker one. The Provider himself, of course, remains subject to Fre
 the same way any operator of the Service would be. Neither environment, nor Your Data on either one, is
 hosted, mirrored, or backed up outside France/the EU. Where a sub-processor named in the
 [Privacy Policy](./privacy-policy.md), Section 4,
-and the [Data Processing Agreement](./data-processing-agreement.md), Annex IV (Polar for
-subscription billing, Resend for transactional email, Cloudflare and Google LLC for inbound support
+and the [Data Processing Agreement](./data-processing-agreement.md), Annex IV (Stripe for
+subscription payments, Resend for transactional email, Cloudflare and Google LLC for inbound support
 correspondence) is a non-EU entity or may process data outside the EEA, that processing is limited to
 account/billing data or support correspondence — never Your Data or the documents you create through
 the Service, on either environment — and relies on that provider's own GDPR Chapter V safeguards, as
@@ -146,3 +146,5 @@ Questions about this page can be sent to **contact@invoicerr.app**.
 - **2026-10-13**: Cross-references updated after the Data Processing Agreement became the European
   Commission's standard contractual clauses: its former Section 7 (sub-processors) is now Clause 7.7
   and Annex IV, its former Section 9 (security measures) is now Annex III. No measure changed.
+- **2026-12-11**: The former merchant of record is no longer used: Stripe processes the payments for the subscription and is
+  named in its place.

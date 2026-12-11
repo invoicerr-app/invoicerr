@@ -7,13 +7,10 @@ language: pl
 Wersja robocza — jeszcze niezweryfikowana przez prawnika.
 :::
 
-Niniejsza Polityka Zwrotów i Anulowania dotyczy **oferty hostowanej** Invoicerr. **Zwroty należą do
-Polar.** Subskrypcję sprzedaje Ci **Polar Software, Inc.** („Polar”), która działa jako sprzedawca
-(*merchant of record*) (Regulamin Świadczenia Usług, sekcje 1.5 i 7.1), więc płatność, każdy zwrot i
-każde obciążenie zwrotne (*chargeback*) podlegają [Buyer Terms and
-Conditions](https://polar.sh/legal/checkout-buyer-terms) Polar, a nie niniejszej Polityce. Dalsza część
-dotyczy wyłącznie tego, co należy do nas: jak anulowanie kończy korzystanie z Usługi i co dzieje się
-wtedy z Twoimi danymi. Uzupełnia ona [Regulamin Świadczenia Usług](./terms-of-service.md), w
+Niniejsza Polityka Zwrotów i Anulowania dotyczy **oferty hostowanej** Invoicerr. Subskrypcję
+sprzedajemy Ci my, a płatności przetwarza nasz dostawca usług płatniczych, **Stripe** (Regulamin
+Świadczenia Usług, sekcje 1.5 i 7). Niniejsza Polityka określa, jak poprosić o zwrot, jak anulowanie
+kończy korzystanie z Usługi i co dzieje się wtedy z Twoimi danymi. Uzupełnia ona [Regulamin Świadczenia Usług](./terms-of-service.md), w
 szczególności jego sekcje 8, 9, 12 i 13; jeżeli oba dokumenty można odczytać różnie, pierwszeństwo ma
 Regulamin Świadczenia Usług.
 
@@ -27,33 +24,29 @@ infrastrukturze nie wiąże się z żadną płatnością na rzecz kogokolwiek, w
 
 ## 2. Zwroty
 
-Polar sprzedaje subskrypcję i decyduje o zwrotach, zgodnie ze swoimi Buyer Terms and Conditions (w
-szczególności sekcjami „Refund Policy” i „Subscriptions”). Aby poprosić o zwrot, skontaktuj się z Polar
-pod adresem **support@polar.sh** albo napisz do nas na **contact@invoicerr.app**, a przekażemy Twoją
-prośbę. Nigdy nie wypłacamy zwrotu sami: gdy się na niego zgadzamy, jest on wypłacany za pośrednictwem
-Polar.
+Aby poprosić o zwrot, napisz do nas na **contact@invoicerr.app**. O każdej prośbie decydujemy my. Gdy
+zgadzamy się na zwrot, jest on zwracany za pośrednictwem Stripe na metodę płatności, której użyto.
 
 ## 3. Automatyczne Odnowienie
 
 **Twoja subskrypcja odnawia się automatycznie**, co miesiąc lub co rok zależnie od wybranego cyklu,
 według obowiązującej wówczas stawki za miejsce, dopóki jej nie anulujesz (Regulamin Świadczenia Usług,
-sekcje 6 i 12.1). Polar przedstawia cenę, częstotliwość odnowienia i sposób anulowania przed płatnością
-oraz wysyła przypomnienia o odnowieniu, gdy wymaga tego prawo.
+sekcje 6 i 12.1). Strona płatności (checkout) przedstawia cenę, częstotliwość odnowienia i sposób
+anulowania przed płatnością.
 
 ## 4. Anulowanie
 
-Możesz anulować w dowolnym momencie, w portalu klienta Polar (Ustawienia > Subskrypcja > Zarządzaj
-subskrypcją) lub pisząc na **contact@invoicerr.app**. Anulowanie wywołuje skutek z **końcem już
+Możesz anulować w dowolnym momencie, w portalu rozliczeniowym (Ustawienia > Subskrypcja > Otwórz
+portal rozliczeniowy) lub pisząc na **contact@invoicerr.app**. Anulowanie wywołuje skutek z **końcem już
 opłaconego okresu**, czyli z końcem bieżącego miesiąca lub roku, a do tego czasu zachowujesz pełny
-dostęp do płatnych funkcji (Regulamin Świadczenia Usług, sekcja 12.2). Z naszej strony niewykorzystana
-część tego okresu nie jest rozliczana proporcjonalnie; nie ogranicza to żadnego zwrotu, którego Polar
-udzieli na własnych warunkach.
+dostęp do płatnych funkcji (Regulamin Świadczenia Usług, sekcja 12.2). Niewykorzystana część tego okresu
+nie jest rozliczana proporcjonalnie.
 
 ## 5. Zmiana Liczby Miejsc w Trakcie Cyklu
 
 Cena subskrypcji jest ustalana **za miejsce** (Regulamin Świadczenia Usług, sekcja 6). Liczba miejsc
-odpowiada faktycznemu składowi Twojej Firmy, a zmiana wpływa na kwotę, którą Polar pobiera za
-**następny** cykl rozliczeniowy, chyba że rozliczenia Polar uwzględnią ją wcześniej (Regulamin
+odpowiada faktycznemu składowi Twojej Firmy, a zmiana wpływa na kwotę pobieraną za **następny** cykl
+rozliczeniowy, chyba że rozliczenia dostawcy usług płatniczych uwzględnią ją wcześniej (Regulamin
 Świadczenia Usług, sekcja 7.3).
 
 ## 6. Bezpłatny Okres Próbny
@@ -91,22 +84,21 @@ zmiany, jego okres przejściowy oraz to, że nie pobieramy żadnych opłat za zm
 
 ## 9. Nieudane Płatności i Obciążenia Zwrotne (Chargeback)
 
-Nieudane płatności, spory i obciążenia zwrotne obsługuje Polar. Jeżeli odnowienie lub opłata za miejsce
-się nie powiedzie, zaktualizuj metodę płatności w portalu klienta Polar; jeżeli problem nie zostanie
+Jeżeli odnowienie lub opłata za miejsce się nie powiedzie, zaktualizuj metodę płatności w portalu
+rozliczeniowym (Ustawienia > Subskrypcja); jeżeli problem nie zostanie
 rozwiązany, Twoja Firma może przejść w status **Płatność nieudana**, a następnie w zawieszenie w trybie
 tylko do odczytu opisane w sekcji 7 powyżej.
 
 ## 10. Czego Niniejsza Polityka Nie Ogranicza
 
 Nic w niniejszej Polityce nie ogranicza prawa przysługującego Ci na podstawie bezwzględnie
-obowiązującego przepisu, prawa przysługującego Ci wobec Polar na jej własnych warunkach ani naszej
+obowiązującego przepisu ani naszej
 odpowiedzialności za niewykonanie zobowiązań wynikających z Regulaminu Świadczenia Usług.
 
 ## 11. Pytania
 
-Pytania dotyczące niniejszej Polityki lub anulowania można kierować na adres **contact@invoicerr.app**.
-Pytania dotyczące obciążenia lub zwrotu można też kierować bezpośrednio do Polar na adres
-**support@polar.sh**.
+Pytania dotyczące niniejszej Polityki, anulowania, obciążenia lub zwrotu można kierować na adres
+**contact@invoicerr.app**.
 
 ## 12. Język Rozstrzygający
 

@@ -575,10 +575,9 @@ najmniej 30-dniowym wyprzedzeniem.
 
 ### Uwagi do załącznika IV
 
-**Podmioty niebędące podmiotami podprzetwarzającymi w rozumieniu niniejszej Umowy Powierzenia.** Polar
-Software, Inc. sprzedaje Klientowi subskrypcję jako sprzedawca (merchant of record) i przetwarza
-zbierane przez siebie dane dotyczące zakupu jako niezależny administrator (Polityka Prywatności, sekcje
-3 i 4), nigdy dane osobowe zawarte w dokumentach Klienta. GitHub, Inc. hostuje publiczną stronę
+**Podmioty niebędące podmiotami podprzetwarzającymi w rozumieniu niniejszej Umowy Powierzenia.** Stripe
+przetwarza płatność za subskrypcję Usługi wykupioną przez Klienta (Polityka Prywatności, sekcje 3 i 4),
+nigdy dane osobowe zawarte w dokumentach Klienta. GitHub, Inc. hostuje publiczną stronę
 dokumentacji i repozytorium kodu źródłowego, które nigdy nie otrzymują danych Klienta (Polityka
 Prywatności, sekcja 10). Środowisko akceptacyjne jest obsługiwane przez sam Podmiot przetwarzający, na
 jego własnej infrastrukturze, we Francji: nie hostuje go żadna osoba trzecia.

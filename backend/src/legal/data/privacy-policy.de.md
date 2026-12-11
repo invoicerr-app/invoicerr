@@ -53,7 +53,7 @@ Sicherheitsdaten).
 | --- | --- | --- | --- |
 | Kontodaten | Name, E-Mail-Adresse, gehashtes Passwort, Sitzungstoken | ermöglicht Ihnen die Anmeldung und Nutzung des Dienstes | Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO) |
 | Unternehmensdaten | Firmenname, Anschrift, von Ihnen konfigurierte nationale Kennungen (z. B. SIREN/USt-IdNr.) | Betrieb des Arbeitsbereichs Ihres Unternehmens, Befüllung der von Ihnen ausgestellten Dokumente | Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO) |
-| Abonnementdaten | Tarif, Anzahl der Plätze, Abonnementstatus, Testzeiträume | Verwaltung Ihres Abonnements; Polar verarbeitet und speichert Ihre Zahlungsmethode und Rechnungsanschrift als Vertragshändler (Merchant of Record) — siehe Abschnitt 5 | Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO) |
+| Abonnementdaten | Tarif, Anzahl der Plätze, Abonnementstatus, Testzeiträume | Verwaltung Ihres Abonnements; Stripe, unser Zahlungsdienstleister, verarbeitet und speichert Ihre Zahlungsmethode und Rechnungsanschrift; siehe Abschnitt 5 | Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO) |
 | Verbindungs- und Sicherheitsdaten | IP-Adresse, Zeitstempel von Authentifizierungsereignissen, Anwendungsprotokolle, der kurzlebige Zähler je IP-Adresse, der das Wartelisten-Formular schützt | Missbrauchserkennung, Aufrechterhaltung der Sicherheit des Dienstes, Diagnose von Vorfällen | Berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO) |
 | Nachweis der Annahme | welches Rechtsdokument und welche Fassung Sie angenommen haben, wann, sowie die IP-Adresse und der Browser-User-Agent, von denen aus dies geschah | belegen, dass Sie der Fassung zugestimmt haben, die zum Zeitpunkt Ihrer Zustimmung galt | Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO) und unser berechtigtes Interesse, diese Zustimmung nachweisen zu können (Art. 6 Abs. 1 lit. f DSGVO) |
 | Support-Kommunikation | Inhalt der E-Mails, die Sie an contact@invoicerr.app senden | Bearbeitung Ihrer Anfrage | Berechtigtes Interesse (Art. 6 Abs. 1 lit. f DSGVO), oder Vertragserfüllung, sofern die Anfrage Ihr Abonnement betrifft |
@@ -94,9 +94,9 @@ genannten Zeitraum. Schreiben Sie jederzeit an
 Wir teilen die oben genannten Konto- und Abrechnungsdaten mit den folgenden Unterauftragsverarbeitern,
 die jeweils im Rahmen ihrer eigenen Datenverarbeitungsbedingungen beauftragt wurden:
 
-- **Polar Software Inc.** — Zahlungsabwicklung und Rechnungsstellung; handelt als **Vertragshändler
-  (Merchant of Record)** für Ihr Abonnement (Allgemeine Geschäftsbedingungen (AGB), Abschnitt 7.1) und
-  ist selbst Verantwortlicher für die Zahlungsdetails, die sie direkt von Ihnen erhebt.
+- **Stripe**: Zahlungsabwicklung für Ihr Abonnement (Allgemeine Geschäftsbedingungen (AGB),
+  Abschnitt 7); die Angaben zur Zahlungsmethode, die Sie beim Bezahlvorgang eingeben, werden von Stripe
+  erhoben und gespeichert, nicht von uns.
 - **Resend** — Zustellung transaktionaler E-Mails, die vom Dienst versendet werden (Anmeldelinks,
   Benachrichtigungen), sowie Zustellung der Kopie jedes Wartelisteneintrags an
   **contact@invoicerr.app** (Abschnitt 3).
@@ -142,7 +142,7 @@ in Bezug auf die personenbezogenen Daten in diesen Dokumenten wird im Auftragsve
 
 ## 5. Internationale Datenübermittlungen
 
-Einige der oben genannten Unterauftragsverarbeiter (Polar, Resend, Cloudflare, Google LLC) können Daten
+Einige der oben genannten Unterauftragsverarbeiter (Stripe, Resend, Cloudflare, Google LLC) können Daten
 außerhalb des Europäischen Wirtschaftsraums verarbeiten, unter anderem in den Vereinigten Staaten. In
 diesem Fall stützt sich die Übermittlung auf die vom jeweiligen Anbieter selbst getroffenen geeigneten
 Garantien nach Kapitel V der DSGVO (etwa die Standardvertragsklauseln der Europäischen Kommission).

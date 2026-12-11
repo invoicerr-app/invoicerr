@@ -52,7 +52,7 @@ bezpieczeństwa).
 | --- | --- | --- | --- |
 | Dane konta | imię i nazwisko, adres e-mail, zahaszowane hasło, tokeny sesji | umożliwienie logowania i korzystania z Usługi | Wykonanie umowy (art. 6 ust. 1 lit. b)) |
 | Dane firmy | nazwa firmy, adres, konfigurowane przez Ciebie krajowe identyfikatory (np. SIREN/VAT) | obsługa przestrzeni roboczej Twojej Firmy, wypełnianie wystawianych przez Ciebie dokumentów | Wykonanie umowy (art. 6 ust. 1 lit. b)) |
-| Dane subskrypcji | plan, liczba miejsc, status subskrypcji, daty okresu próbnego | obsługa Twojej subskrypcji; Polar przetwarza i przechowuje Twoją metodę płatności oraz adres rozliczeniowy jako sprzedawca formalny (merchant of record) — zob. sekcja 5 | Wykonanie umowy (art. 6 ust. 1 lit. b)) |
+| Dane subskrypcji | plan, liczba miejsc, status subskrypcji, daty okresu próbnego | obsługa Twojej subskrypcji; Stripe, nasz dostawca usług płatniczych, przetwarza i przechowuje Twoją metodę płatności oraz adres rozliczeniowy; zob. sekcja 5 | Wykonanie umowy (art. 6 ust. 1 lit. b)) |
 | Dane dotyczące połączenia i bezpieczeństwa | adres IP, znaczniki czasu zdarzeń uwierzytelniania, dzienniki aplikacji, krótkotrwały licznik według adresu IP chroniący formularz listy oczekujących | wykrywanie nadużyć, zapewnienie bezpieczeństwa Usługi, diagnozowanie incydentów | Prawnie uzasadniony interes (art. 6 ust. 1 lit. f)) |
 | Dowód akceptacji | który dokument prawny i którą jego wersję zaakceptowałeś, kiedy, a także adres IP i identyfikator przeglądarki (user agent), z których dokonano akceptacji | wykazanie, że zaakceptowałeś tekst obowiązujący w chwili akceptacji | Wykonanie umowy (art. 6 ust. 1 lit. b)) oraz nasz prawnie uzasadniony interes polegający na możliwości udowodnienia tej akceptacji (art. 6 ust. 1 lit. f)) |
 | Korespondencja pomocy technicznej | treść wiadomości e-mail wysyłanych na adres contact@invoicerr.app | udzielenie odpowiedzi na Twoje zgłoszenie | Prawnie uzasadniony interes (art. 6 ust. 1 lit. f)), lub wykonanie umowy, jeżeli zgłoszenie dotyczy Twojej subskrypcji |
@@ -91,10 +91,9 @@ sekcji 4), przez okres wskazany w sekcji 6. Napisz na adres
 Udostępniamy powyższe dane dotyczące konta i rozliczeń następującym dalszym podmiotom
 przetwarzającym, z których każdy związany jest własnymi warunkami przetwarzania danych:
 
-- **Polar Software Inc.** — przetwarzanie płatności i rozliczenia; działa jako **sprzedawca
-  formalny (merchant of record)** w odniesieniu do Twojej subskrypcji (Regulamin Świadczenia Usług,
-  sekcja 7.1) i sam jest administratorem danych dotyczących płatności, które zbiera bezpośrednio od
-  Ciebie.
+- **Stripe**: przetwarzanie płatności za Twoją subskrypcję (Regulamin Świadczenia Usług, sekcja 7);
+  dane metody płatności wprowadzane przez Ciebie przy płatności (checkout) są zbierane i
+  przechowywane przez Stripe, a nie przez nas.
 - **Resend** — dostarczanie wiadomości e-mail transakcyjnych wysyłanych przez Usługę (linki
   logowania, powiadomienia) oraz dostarczanie kopii każdego wpisu na listę oczekujących wysyłanej na
   adres **contact@invoicerr.app** (sekcja 3).
@@ -139,7 +138,7 @@ Polityce skierowanej do administratora.
 
 ## 5. Międzynarodowe przekazywanie danych
 
-Niektóre z powyższych dalszych podmiotów przetwarzających (Polar, Resend, Cloudflare, Google LLC) mogą
+Niektóre z powyższych dalszych podmiotów przetwarzających (Stripe, Resend, Cloudflare, Google LLC) mogą
 przetwarzać dane poza Europejskim Obszarem Gospodarczym, w tym w Stanach Zjednoczonych. W takim
 przypadku przekazanie danych opiera się na odpowiednich zabezpieczeniach stosowanych przez danego
 dostawcę zgodnie z rozdziałem V RODO (takich jak standardowe klauzule umowne Komisji Europejskiej).

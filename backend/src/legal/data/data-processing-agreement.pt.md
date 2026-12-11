@@ -574,10 +574,9 @@ pretendida com, pelo menos, 30 dias de antecedência.
 
 ### Notas ao anexo IV
 
-**Não são subcontratantes ulteriores ao abrigo do presente Acordo.** A Polar Software, Inc. vende a
-subscrição ao Cliente como revendedor (merchant of record) e trata os dados de compra que recolhe como
-responsável pelo tratamento independente (Política de Privacidade, Secções 3 e 4), nunca os dados
-pessoais contidos nos documentos do Cliente. A GitHub, Inc. aloja o sítio público de documentação e o
+**Não são subcontratantes ulteriores ao abrigo do presente Acordo.** A Stripe processa o pagamento
+da subscrição do Cliente ao Serviço (Política de Privacidade, Secções 3 e 4), nunca os dados pessoais
+contidos nos documentos do Cliente. A GitHub, Inc. aloja o sítio público de documentação e o
 repositório do código-fonte, que nunca recebem dados do Cliente (Política de Privacidade, Secção 10). O
 ambiente de aceitação é operado pelo próprio Subcontratante, na sua própria infraestrutura, em França:
 nenhum terceiro o aloja.

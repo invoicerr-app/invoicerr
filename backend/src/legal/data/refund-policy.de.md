@@ -7,13 +7,11 @@ language: de
 Entwurf — noch nicht anwaltlich geprüft.
 :::
 
-Diese Rückerstattungs- und Kündigungsrichtlinie betrifft das **gehostete Angebot** von Invoicerr.
-**Rückerstattungen sind Sache von Polar.** Das Abonnement wird Ihnen von **Polar Software, Inc.**
-(„Polar“) verkauft, die als Händler (*Merchant of Record*) handelt (AGB, Abschnitte 1.5 und 7.1);
-Zahlung, jede Rückerstattung und jede Rückbuchung (*Chargeback*) richten sich daher nach den [Buyer
-Terms and Conditions](https://polar.sh/legal/checkout-buyer-terms) von Polar, nicht nach dieser
-Richtlinie. Das Folgende betrifft nur, was bei uns liegt: wie eine Kündigung Ihre Nutzung des Dienstes
-beendet und was dann mit Ihren Daten geschieht. Sie ergänzt die [Allgemeinen Geschäftsbedingungen
+Diese Rückerstattungs- und Kündigungsrichtlinie betrifft das **gehostete Angebot** von Invoicerr. Das
+Abonnement wird Ihnen von uns verkauft, und Zahlungen werden von unserem Zahlungsdienstleister
+**Stripe** abgewickelt (AGB, Abschnitte 1.5 und 7). Diese Richtlinie legt fest, wie Sie eine
+Rückerstattung beantragen, wie eine Kündigung Ihre Nutzung des Dienstes beendet und was dann mit Ihren
+Daten geschieht. Sie ergänzt die [Allgemeinen Geschäftsbedingungen
 (AGB)](./terms-of-service.md), insbesondere deren Abschnitte 8, 9, 12 und 13; wo beide unterschiedlich
 gelesen werden könnten, gehen die AGB vor.
 
@@ -28,34 +26,30 @@ Rückerstattungsfrage stellt sich daher nicht.
 
 ## 2. Rückerstattungen
 
-Polar verkauft das Abonnement und entscheidet über Rückerstattungen, nach ihren Buyer Terms and
-Conditions (insbesondere den Abschnitten „Refund Policy“ und „Subscriptions“). Um eine Rückerstattung zu
-beantragen, wenden Sie sich an Polar unter **support@polar.sh** oder schreiben Sie uns an
-**contact@invoicerr.app**; wir leiten Ihre Anfrage weiter. Wir zahlen nie selbst eine Rückerstattung
-aus: Stimmen wir einer zu, wird sie über Polar gezahlt.
+Um eine Rückerstattung zu beantragen, schreiben Sie uns an **contact@invoicerr.app**. Wir entscheiden
+über jede Anfrage. Stimmen wir einer Rückerstattung zu, wird sie über Stripe auf die von Ihnen
+verwendete Zahlungsmethode zurückgezahlt.
 
 ## 3. Automatische Verlängerung
 
 **Ihr Abonnement verlängert sich automatisch**, monatlich oder jährlich je nach gewähltem Zyklus, zum
-dann geltenden Preis pro Platz, bis Sie es kündigen (AGB, Abschnitte 6 und 12.1). Polar zeigt vor der
-Zahlung den Preis, die Verlängerungshäufigkeit und das Kündigungsverfahren an und versendet
-Verlängerungserinnerungen, wo das Gesetz dies verlangt.
+dann geltenden Preis pro Platz, bis Sie es kündigen (AGB, Abschnitte 6 und 12.1). Der Bezahlvorgang zeigt
+vor der Zahlung den Preis, die Verlängerungshäufigkeit und das Kündigungsverfahren an.
 
 ## 4. Kündigen
 
-Sie können jederzeit kündigen, über das Kundenportal von Polar (Einstellungen > Abonnement > Abonnement
-verwalten) oder per E-Mail an **contact@invoicerr.app**. Die Kündigung wird zum **Ende des bereits
+Sie können jederzeit kündigen, über das Abrechnungsportal (Einstellungen > Abonnement > Abrechnungsportal
+öffnen) oder per E-Mail an **contact@invoicerr.app**. Die Kündigung wird zum **Ende des bereits
 bezahlten Zeitraums** wirksam, also zum Ende des laufenden Monats oder Jahres, und Sie behalten bis
-dahin vollen Zugriff auf die kostenpflichtigen Funktionen (AGB, Abschnitt 12.2). Unsererseits wird der
-nicht genutzte Teil dieses Zeitraums nicht anteilig verrechnet; dies schränkt keine Rückerstattung ein,
-die Polar nach ihren eigenen Bedingungen gewährt.
+dahin vollen Zugriff auf die kostenpflichtigen Funktionen (AGB, Abschnitt 12.2). Der nicht genutzte Teil
+dieses Zeitraums wird nicht anteilig verrechnet.
 
 ## 5. Änderung der Plätze während des Zyklus
 
 Der Preis des Abonnements bemisst sich **pro Platz** (AGB, Abschnitt 6). Ihre Anzahl an Plätzen folgt
 der tatsächlichen Mitgliederzahl Ihres Unternehmens, und eine Änderung wirkt sich auf den Betrag aus,
-den Polar für Ihren **nächsten** Abrechnungszyklus berechnet, sofern die Abrechnung von Polar sie nicht
-früher anwendet (AGB, Abschnitt 7.3).
+der für Ihren **nächsten** Abrechnungszyklus berechnet wird, sofern die Abrechnung des
+Zahlungsdienstleisters sie nicht früher anwendet (AGB, Abschnitt 7.3).
 
 ## 6. Die kostenlose Testphase
 
@@ -93,22 +87,19 @@ wir keine Wechselentgelte berechnen.
 
 ## 9. Zahlungsausfälle und Rückbuchungen
 
-Zahlungsausfälle, Streitigkeiten und Rückbuchungen werden von Polar bearbeitet. Schlägt eine
-Verlängerung oder eine Zahlung für einen Platz fehl, aktualisieren Sie Ihre Zahlungsmethode im
-Kundenportal von Polar; wird der Ausfall nicht behoben, kann Ihr Unternehmen in den Status **Zahlung
+Schlägt eine Verlängerung oder eine Zahlung für einen Platz fehl, aktualisieren Sie Ihre
+Zahlungsmethode im Abrechnungsportal (Einstellungen > Abonnement); wird der Ausfall nicht behoben, kann Ihr Unternehmen in den Status **Zahlung
 fehlgeschlagen** und anschließend in die in Abschnitt 7 oben beschriebene Nur-Lese-Sperre übergehen.
 
 ## 10. Was diese Richtlinie nicht einschränkt
 
-Nichts in dieser Richtlinie schränkt ein Recht ein, das Ihnen nach zwingendem Recht zusteht, ein Recht,
-das Ihnen gegenüber Polar nach deren eigenen Bedingungen zusteht, oder unsere eigene Haftung für die
-Nichterfüllung unserer Pflichten aus den AGB.
+Nichts in dieser Richtlinie schränkt ein Recht ein, das Ihnen nach zwingendem Recht zusteht, oder unsere
+eigene Haftung für die Nichterfüllung unserer Pflichten aus den AGB.
 
 ## 11. Fragen
 
-Fragen zu dieser Richtlinie oder zu einer Kündigung können an **contact@invoicerr.app** gerichtet
-werden. Fragen zu einer Abbuchung oder Rückerstattung können auch direkt an Polar unter
-**support@polar.sh** gerichtet werden.
+Fragen zu dieser Richtlinie, zu einer Kündigung, einer Abbuchung oder einer Rückerstattung können an
+**contact@invoicerr.app** gerichtet werden.
 
 ## 12. Maßgebliche Sprache
 
