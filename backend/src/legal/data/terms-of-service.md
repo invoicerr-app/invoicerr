@@ -1,8 +1,8 @@
 ---
 title: Terms of Service
 sidebar_position: 1
-version: 2026-11-20
-effectiveDate: 2026-11-20
+version: 2026-12-11
+effectiveDate: 2026-12-11
 ---
 
 :::warning[Draft]
@@ -28,11 +28,9 @@ registry does not itself return a VAT regime field) ("**we**", "**us**", "**the 
 entity that uses the Service ("**you**", "**the Customer**"). By creating an account, starting a
 trial, or subscribing to the Service, you accept these Terms in full.
 
-1.5. **Who sells the subscription.** The paid subscription is not sold by us. It is sold to you by
-**Polar Software, Inc.** ("**Polar**"), which acts as merchant of record and reseller of the Service
-(Section 7.1). Your purchase is a contract between you and Polar, governed by Polar's own terms. These
-Terms are the terms of the Supplier (the Provider) that Polar's terms refer to: they govern your access
-to and use of the Service.
+1.5. **Who sells the subscription.** The paid subscription is sold to you by us, the Provider. Payments
+are processed by our payment service provider, **Stripe** (Section 7.1). These Terms govern your
+subscription and your access to and use of the Service.
 
 1.2. **The Service is offered strictly business-to-business (B2B).** By entering into this Agreement
 you represent and warrant that you are acting for purposes within your trade, business, craft, or
@@ -61,7 +59,7 @@ obligations under this Agreement in full.
 - **"Seat"** — a billable slot corresponding to one user account attached to a Company; see
   Section 6.2.
 - **"Fees"**: the price of your subscription, as published on our pricing page and charged to you
-  by Polar (Section 7).
+  through our payment service provider (Section 7).
 - **"Your Data"** — the documents, business records, configuration, and other content you or your
   users input into, or generate through, the Service.
 
@@ -113,28 +111,23 @@ a pending, unaccepted invitation is never billed.
 tiers, is published on our pricing page and may be revised from time to time; the rate in effect at
 the start of each billing period governs that period.
 
-6.4. You choose a **monthly** or an **annual** billing cycle. Polar charges an annual subscription
+6.4. You choose a **monthly** or an **annual** billing cycle. An annual subscription is charged
 once, in advance, at the then-current annual per-Seat rate published on our pricing page, multiplied by
 your Seat count at the time of billing.
 
-## 7. Purchase from Polar, Payment, Invoices and Taxes
+## 7. Payment, Invoices and Taxes
 
-7.1. **Polar is the seller.** Polar Software, Inc. ("Polar") acts as **merchant of record** and
-reseller of the Service. You buy the subscription from Polar, through Polar's checkout, under Polar's
-[Buyer Terms and Conditions](https://polar.sh/legal/checkout-buyer-terms), which govern the purchase,
-the payment, cancellation of the purchase, refunds, and chargebacks. These Terms govern your right to
-access and use the Service. Where Polar's terms and these Terms deal with the same matter, Polar's
-terms govern the purchase and the payment, and these Terms govern the use of the Service.
+7.1. **Payment processing.** You pay the Fees through the checkout of our payment service provider,
+**Stripe**, which processes the payment on our behalf. Your use of Stripe's checkout and billing portal
+is also subject to Stripe's own terms.
 
-7.2. **Payment, invoices and taxes.** Polar charges the Fees, in **United States Dollars (USD)**,
-calculates, collects, and remits any sales tax, VAT, or similar tax due, and issues the invoice for your
-subscription. **Fees published on our pricing page are exclusive of VAT and any similar tax**, which
-Polar adds at checkout where it applies. We do not invoice you for the subscription and never ask you
-to pay us directly.
+7.2. **Invoices and taxes.** The Fees are charged in the currency shown at checkout. We issue the
+invoice for your subscription. **Fees published on our pricing page are exclusive of VAT and any
+similar tax**, which is added at checkout where it applies.
 
 7.3. Your Seat count is kept in sync with your Company's actual membership throughout the billing
-period; changes are reflected in the Fees Polar charges for the following billing cycle unless
-Polar's billing mechanics apply a change sooner.
+period; changes are reflected in the Fees charged for the following billing cycle unless the payment
+service provider's billing mechanics apply a change sooner.
 
 7.4. This Agreement covers only your subscription to the Service. It does **not** cover any means you
 connect to collect payment from **your own** customers on the invoices **you** issue through the
@@ -246,11 +239,11 @@ business purposes, for the number of Seats you hold.
 12.1. Your subscription runs for the billing cycle you selected (monthly or annual) and renews
 automatically at the end of each cycle unless cancelled.
 
-12.2. **You may cancel at any time**, from the Polar customer portal or by writing to
+12.2. **You may cancel at any time**, from the billing portal (Settings > Subscription) or by writing to
 **contact@invoicerr.app**. Cancellation takes effect at the **end of the period you have already paid
 for** (the end of the current month or year), and access to paid features continues until then. We do
-not prorate the unused portion of a cancelled period. Any refund is a matter for Polar, as seller,
-under its own terms; see the [Refund and Cancellation Policy](./refund-policy.md).
+not prorate the unused portion of a cancelled period. For refund requests, see the
+[Refund and Cancellation Policy](./refund-policy.md).
 
 ## 13. Suspension for Non-Payment, End of Subscription, Data Archive and Deletion
 
@@ -296,8 +289,7 @@ beta participant's Customer Data once it is retired.
    - **Scaleway SAS** — Kubernetes infrastructure, managed PostgreSQL database, and object storage for
      the **production** environment of the Service and its archived documents (Paris region, France),
      the database reached over Scaleway's own private network rather than the public internet.
-   - **Polar Software, Inc.**: seller of your subscription as merchant of record, payment processing,
-     and billing (Section 7).
+   - **Stripe**: payment processing for your subscription (Section 7).
    - **Resend** — delivery of transactional email sent by the Service.
    - The **national e-invoicing and government platforms you choose to connect** (for example, the
      French PDP, Poland's KSeF, Italy's SdI, Portugal's AT, or France's Chorus Pro for B2G invoicing)
@@ -365,7 +357,7 @@ law does not allow us to exclude.
 consequential damages, including loss of profit, revenue, or data; and (b) our total liability **to
 you** arising out of or relating to this Agreement is capped at the **total amounts you paid for your
 subscription to the Service in the twelve (12) months preceding the event giving rise to the claim**,
-those amounts being the price paid to Polar, as seller of the subscription (Section 7.1).
+those amounts being the price paid for the subscription (Section 7).
 
 17.2. Nothing in this Agreement limits or excludes either party's liability for its own gross
 negligence, willful misconduct (*dol*), or death or personal injury, or any other liability that
@@ -425,8 +417,6 @@ replaced by one that reflects, as closely as possible, its intended commercial e
 21.2. **Entire agreement.** This Agreement — these Terms together with the Privacy Policy, the Data
 Processing Agreement, and the Cookies & Acceptable Use Policy — is the entire agreement between you
 and us regarding the Service, and supersedes any prior agreement or understanding on the same subject.
-Your purchase of the subscription from Polar is governed by Polar's own terms and is not part of this
-Agreement (Section 7.1).
 
 21.3. **No waiver.** A failure to enforce any provision of this Agreement is not a waiver of the right
 to enforce it later.
@@ -602,3 +592,11 @@ this document; they create no separate or additional rights.
   the same cap and window, now described as the price paid to Polar as seller rather than an amount paid
   to Polar "on our behalf". Definition of "Fees", Sections 6.1, 6.4, 7.3, 14.2 and 21.2 reworded to
   match. No section renumbered.
+- **2026-12-11**: The former merchant of record is no longer used. The subscription is now sold by us directly, and payments are
+  processed by Stripe. Section 1.5 now says we sell the subscription. Section 7 is renamed "Payment,
+  Invoices and Taxes": Stripe processes the payment, we issue the invoice and charge VAT where it
+  applies, in the currency shown at checkout. Section 12.2 points to the billing portal and to the
+  Refund and Cancellation Policy for refund requests. Section 14.2 names Stripe instead of the former merchant of record.
+  Section 17.1(b) keeps the same cap and window, now described as the price paid for the subscription.
+  Section 21.2 no longer refers to a separate purchase contract. Definition of "Fees" and Sections 6.4
+  and 7.3 reworded to match. No section renumbered.

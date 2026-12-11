@@ -45,11 +45,9 @@ par e-mail. Un tel transfert ne réduit pas les droits dont vous disposez au tit
 Conditions ; la société bénéficiaire du transfert reprend intégralement les obligations du Prestataire
 au titre du présent Contrat.
 
-1.5. **Qui vend l'abonnement.** L'abonnement payant n'est pas vendu par nous. Il vous est vendu par
-**Polar Software, Inc.** (« **Polar** »), qui agit en qualité de revendeur (*merchant of record*) du
-Service (Section 7.1). Votre achat est un contrat entre vous et Polar, régi par les conditions propres de
-Polar. Les présentes Conditions sont les conditions du Fournisseur (le Prestataire) auxquelles renvoient
-les conditions de Polar : elles régissent votre accès au Service et son utilisation.
+1.5. **Qui vend l'abonnement.** L'abonnement payant vous est vendu par nous, le Prestataire. Les
+paiements sont traités par notre prestataire de services de paiement, **Stripe** (Section 7.1). Les
+présentes Conditions régissent votre abonnement ainsi que votre accès au Service et son utilisation.
 
 ## 2. Définitions
 
@@ -65,7 +63,7 @@ les conditions de Polar : elles régissent votre accès au Service et son utilis
 - **« Siège »** — un emplacement facturable correspondant à un compte utilisateur rattaché à une
   Société ; voir Section 6.2.
 - **« Frais »** : le prix de votre abonnement, tel que publié sur notre page tarifaire et facturé par
-  Polar (Section 7).
+  l'intermédiaire de notre prestataire de services de paiement (Section 7).
 - **« Vos Données »** — les documents, données commerciales, éléments de configuration et autres
   contenus que vous ou vos utilisateurs saisissez dans le Service, ou générez au moyen de celui-ci.
 
@@ -121,30 +119,25 @@ acceptée** — une invitation en attente, non acceptée, n'est jamais facturée
 compris les éventuels paliers de volume, est publié sur notre page tarifaire et peut être révisé de
 temps à autre ; le tarif en vigueur au début de chaque période de facturation régit cette période.
 
-6.4. Vous choisissez un cycle de facturation **mensuel** ou **annuel**. Polar facture un abonnement
-annuel en une fois, à l'avance, au tarif annuel par Siège alors en vigueur publié sur notre page
+6.4. Vous choisissez un cycle de facturation **mensuel** ou **annuel**. Un abonnement annuel est
+facturé en une fois, à l'avance, au tarif annuel par Siège alors en vigueur publié sur notre page
 tarifaire, multiplié par votre nombre de Sièges au moment de la facturation.
 
-## 7. Achat auprès de Polar, Paiement, Factures et Taxes
+## 7. Paiement, Factures et Taxes
 
-7.1. **Polar est le vendeur.** Polar Software, Inc. (« Polar ») agit en qualité de revendeur
-(*merchant of record*) du Service. Vous achetez l'abonnement à Polar, via le paiement en ligne de Polar,
-selon les [Buyer Terms and Conditions](https://polar.sh/legal/checkout-buyer-terms) de Polar, qui
-régissent l'achat, le paiement, l'annulation de l'achat, les remboursements et les rétrofacturations
-(*chargebacks*). Les présentes Conditions régissent votre droit d'accéder au Service et de l'utiliser.
-Lorsque les conditions de Polar et les présentes Conditions traitent d'un même sujet, celles de Polar
-régissent l'achat et le paiement, et les présentes Conditions régissent l'utilisation du Service.
+7.1. **Traitement des paiements.** Vous payez les Frais via la page de paiement de notre prestataire de
+services de paiement, **Stripe**, qui traite le paiement pour notre compte. Votre utilisation de la page
+de paiement et du portail de facturation de Stripe est également soumise aux conditions propres de
+Stripe.
 
-7.2. **Paiement, factures et taxes.** Polar facture les Frais, en **dollars des États-Unis (USD)**,
-calcule, collecte et reverse toute taxe sur les ventes, TVA ou taxe similaire due, et émet la facture de
-votre abonnement. **Les Frais publiés sur notre page tarifaire s'entendent hors TVA et hors toute taxe
-similaire**, que Polar ajoute lors du paiement lorsqu'elle s'applique. Nous ne vous facturons pas
-l'abonnement et ne vous demandons jamais de nous payer directement.
+7.2. **Factures et taxes.** Les Frais sont facturés dans la devise indiquée lors du paiement. Nous
+émettons la facture de votre abonnement. **Les Frais publiés sur notre page tarifaire s'entendent hors
+TVA et hors toute taxe similaire**, qui est ajoutée lors du paiement lorsqu'elle s'applique.
 
 7.3. Votre nombre de Sièges est maintenu en cohérence avec la composition réelle de votre Société tout
-au long de la période de facturation ; les changements sont répercutés sur les Frais facturés par Polar
-lors du cycle de facturation suivant, sauf si les mécanismes de facturation de Polar appliquent un changement
-plus tôt.
+au long de la période de facturation ; les changements sont répercutés sur les Frais facturés lors du
+cycle de facturation suivant, sauf si les mécanismes de facturation du prestataire de services de
+paiement appliquent un changement plus tôt.
 
 7.4. Le présent Contrat ne porte que sur votre abonnement au Service. Il ne couvre **pas** les moyens
 que vous connectez pour encaisser le paiement de **vos propres** clients sur les factures que **vous**
@@ -271,11 +264,11 @@ fins commerciales internes, pour le nombre de Sièges que vous détenez.
 12.1. Votre abonnement court pour le cycle de facturation que vous avez choisi (mensuel ou annuel) et se
 renouvelle automatiquement à la fin de chaque cycle, sauf résiliation.
 
-12.2. **Vous pouvez résilier à tout moment**, depuis le portail client de Polar ou en écrivant à
+12.2. **Vous pouvez résilier à tout moment**, depuis le portail de facturation (Paramètres > Abonnement) ou en écrivant à
 **contact@invoicerr.app**. La résiliation prend effet à la **fin de la période déjà payée** (fin du mois
 ou de l'année en cours), et l'accès aux fonctionnalités payantes se poursuit jusqu'à cette date. Nous
-n'appliquons aucun prorata pour la partie non utilisée d'une période résiliée. Tout remboursement relève
-de Polar, en qualité de vendeur, selon ses propres conditions ; voir la
+n'appliquons aucun prorata pour la partie non utilisée d'une période résiliée. Pour les demandes de
+remboursement, voir la
 [Politique de Remboursement et de Résiliation](./refund-policy.md).
 
 ## 13. Suspension pour Non-Paiement, Fin d'Abonnement, Archivage et Suppression des Données
@@ -328,8 +321,7 @@ retiré.
      pour l'**environnement de production** du Service et ses documents archivés (région de Paris,
      France), la base de données étant accessible via le réseau privé propre de Scaleway plutôt que par
      l'internet public.
-   - **Polar Software, Inc.** : vendeur de votre abonnement en qualité de *merchant of record*,
-     traitement des paiements et facturation (Section 7).
+   - **Stripe** : traitement des paiements de votre abonnement (Section 7).
    - **Resend** — envoi des e-mails transactionnels du Service.
    - Les **plateformes nationales de facturation électronique et plateformes gouvernementales que vous
      choisissez de connecter** (par exemple la PDP française, le KSeF polonais, le SdI italien, l'AT
@@ -402,8 +394,8 @@ droit applicable ne nous permet pas d'exclure.
 indirects, accessoires ou consécutifs, y compris la perte de profit, de revenus ou de données ; et
 (b) notre responsabilité totale **envers vous** découlant du présent Contrat ou s'y rapportant est
 plafonnée au **montant total que vous avez payé au titre de votre abonnement au Service au cours des
-douze (12) mois précédant l'événement à l'origine de la réclamation**, ce montant étant le prix payé à
-Polar, en qualité de vendeur de l'abonnement (Section 7.1).
+douze (12) mois précédant l'événement à l'origine de la réclamation**, ce montant étant le prix payé pour
+l'abonnement (Section 7).
 
 17.2. Rien dans le présent Contrat ne limite ou n'exclut la responsabilité de l'une ou l'autre partie au
 titre de sa propre faute lourde, de son dol, d'un décès ou d'une atteinte à l'intégrité physique, ou de
@@ -468,9 +460,7 @@ remplacée par une disposition reflétant, aussi fidèlement que possible, l'eff
 21.2. **Intégralité de l'accord.** Le présent Contrat — les présentes Conditions ainsi que la Politique
 de Confidentialité, l'Accord de Traitement des Données et la Cookies et Politique d'Utilisation
 Acceptable — constitue l'intégralité de l'accord entre vous et nous concernant le Service, et prévaut
-sur tout accord ou entente antérieurs portant sur le même objet. Votre achat de l'abonnement auprès de
-Polar est régi par les conditions propres de Polar et ne fait pas partie du présent Contrat
-(Section 7.1).
+sur tout accord ou entente antérieurs portant sur le même objet.
 
 21.3. **Absence de renonciation.** Le fait de ne pas faire respecter une disposition du présent Contrat
 ne constitue pas une renonciation au droit de la faire respecter ultérieurement.

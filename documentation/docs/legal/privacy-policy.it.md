@@ -49,7 +49,7 @@ tabella) sia automaticamente mentre utilizza il Servizio (dati di connessione e 
 | --- | --- | --- | --- |
 | Dati di account | nome, email, password con hash, token di sessione | consentirLe di accedere e utilizzare il Servizio | Esecuzione di un contratto (art. 6, par. 1, lett. b) |
 | Dati dell'Azienda | ragione sociale, indirizzo, identificativi nazionali configurati (es. SIREN/partita IVA) | gestire l'area di lavoro della Sua Azienda, compilare i documenti che emette | Esecuzione di un contratto (art. 6, par. 1, lett. b) |
-| Dati di abbonamento | piano, numero di posti, stato dell'abbonamento, date di prova | gestire il Suo abbonamento; Polar tratta e conserva il Suo metodo di pagamento e l'indirizzo di fatturazione in qualità di merchant of record — vedi Sezione 5 | Esecuzione di un contratto (art. 6, par. 1, lett. b) |
+| Dati di abbonamento | piano, numero di posti, stato dell'abbonamento, date di prova | gestire il Suo abbonamento; Stripe, il nostro prestatore di servizi di pagamento, tratta e conserva il Suo metodo di pagamento e l'indirizzo di fatturazione; vedi Sezione 5 | Esecuzione di un contratto (art. 6, par. 1, lett. b) |
 | Dati di connessione e sicurezza | indirizzo IP, timestamp degli eventi di autenticazione, log applicativi, il contatore di breve durata per indirizzo IP che protegge il modulo della lista d'attesa | rilevare abusi, mantenere sicuro il Servizio, diagnosticare incidenti | Legittimo interesse (art. 6, par. 1, lett. f) |
 | Prova dell'accettazione | quale documento legale e quale versione Lei ha accettato, quando, nonché l'indirizzo IP e lo user agent del browser da cui l'ha accettato | dimostrare che Lei ha accettato il testo in vigore nel momento in cui lo ha accettato | Esecuzione di un contratto (art. 6, par. 1, lett. b) e nostro legittimo interesse a poterne dare prova (art. 6, par. 1, lett. f) |
 | Comunicazioni di supporto | il contenuto delle email inviate a contact@invoicerr.app | rispondere alla Sua richiesta | Legittimo interesse (art. 6, par. 1, lett. f), oppure esecuzione di un contratto se la richiesta riguarda il Suo abbonamento |
@@ -88,9 +88,9 @@ cancellare; non deve fornire alcuna motivazione.
 Condividiamo i dati di account e fatturazione sopra indicati con i seguenti sub-responsabili del
 trattamento, ciascuno vincolato dai propri termini di trattamento dei dati:
 
-- **Polar Software Inc.** — elaborazione dei pagamenti e fatturazione; agisce come **merchant of
-  record** per il Suo abbonamento (Termini di Servizio, Sezione 7.1) ed è essa stessa titolare del
-  trattamento per i dati di pagamento che raccoglie direttamente da Lei.
+- **Stripe**: elaborazione dei pagamenti per il Suo abbonamento (Termini di Servizio, Sezione 7); i
+  dati del metodo di pagamento che inserisce al momento del pagamento sono raccolti e conservati da
+  Stripe, non da noi.
 - **Resend** — invio delle email transazionali inviate dal Servizio (link di accesso, notifiche) e
   invio della copia di ogni iscrizione alla lista d'attesa indirizzata a **contact@invoicerr.app**
   (Sezione 3).
@@ -135,7 +135,7 @@ Informativa rivolta al titolare del trattamento.
 
 ## 5. Trasferimenti internazionali
 
-Alcuni dei sub-responsabili sopra indicati (Polar, Resend, Cloudflare, Google LLC) possono trattare i
+Alcuni dei sub-responsabili sopra indicati (Stripe, Resend, Cloudflare, Google LLC) possono trattare i
 dati al di fuori dello Spazio Economico Europeo, inclusi gli Stati Uniti. In tal caso, il trasferimento
 si basa sulle garanzie adeguate proprie di ciascun fornitore ai sensi del Capo V del GDPR (come le
 Clausole Contrattuali Standard della Commissione Europea). La presente sezione è una dichiarazione

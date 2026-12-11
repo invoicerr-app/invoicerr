@@ -1,8 +1,8 @@
 ---
 title: Privacy Policy
 sidebar_position: 2
-version: 2026-09-24
-effectiveDate: 2026-09-24
+version: 2026-12-11
+effectiveDate: 2026-12-11
 ---
 
 :::warning[Draft]
@@ -48,7 +48,7 @@ use the Service (connection and security data).
 | --- | --- | --- | --- |
 | Account data | name, email, hashed password, session tokens | let you sign in and use the Service | Performance of a contract (Art. 6(1)(b)) |
 | Company data | company name, address, national identifiers you configure (e.g. SIREN/VAT) | operate your Company's workspace, populate the documents you issue | Performance of a contract (Art. 6(1)(b)) |
-| Subscription data | plan, seat count, subscription status, trial dates | run your subscription; Polar processes and stores your payment method and billing address as merchant of record — see Section 5 | Performance of a contract (Art. 6(1)(b)) |
+| Subscription data | plan, seat count, subscription status, trial dates | run your subscription; Stripe, our payment service provider, processes and stores your payment method and billing address; see Section 5 | Performance of a contract (Art. 6(1)(b)) |
 | Connection & security data | IP address, timestamps of authentication events, application logs, the short-lived per-IP counter behind the waiting-list form | detect abuse, keep the Service secure, diagnose incidents | Legitimate interest (Art. 6(1)(f)) |
 | Proof of acceptance | which legal document and version you accepted, when, and the IP address and browser user agent you accepted it from | show that you agreed to the text that was in force when you agreed to it | Performance of a contract (Art. 6(1)(b)), and our legitimate interest in being able to evidence that agreement (Art. 6(1)(f)) |
 | Support communications | the content of emails you send to contact@invoicerr.app | answer your request | Legitimate interest (Art. 6(1)(f)), or performance of a contract where the request concerns your subscription |
@@ -84,9 +84,8 @@ have it deleted; you do not have to give a reason.
 We share the account and billing data above with the following sub-processors, each engaged under its
 own data-processing terms:
 
-- **Polar Software Inc.** — payment processing and billing; acts as **merchant of record** for your
-  subscription (Terms of Service Section 7.1) and is itself a controller for the payment details it
-  collects from you directly.
+- **Stripe**: payment processing for your subscription (Terms of Service Section 7); the payment
+  method details you enter at checkout are collected and stored by Stripe, not by us.
 - **Resend** — delivery of transactional email sent by the Service (sign-in links, notifications), and
   delivery of the copy of each waiting-list entry sent to **contact@invoicerr.app** (Section 3).
 - **Cloudflare, Inc.** — inbound email routing for correspondence sent to **contact@invoicerr.app**
@@ -126,7 +125,7 @@ not in this controller-facing Policy.
 
 ## 5. International Transfers
 
-Some of the sub-processors above (Polar, Resend, Cloudflare, Google LLC) may process data outside the
+Some of the sub-processors above (Stripe, Resend, Cloudflare, Google LLC) may process data outside the
 European Economic Area, including in the United States. Where that is the case, the transfer relies on
 that provider's own appropriate safeguards under GDPR Chapter V (such as the European Commission's
 Standard Contractual Clauses). This section is a general statement, not a representation about any
@@ -432,3 +431,5 @@ this document; they create no separate or additional rights.
   that page, on Cloudflare rather than on Scaleway, until the hosted version opens. This is a new
   fact, not a restatement: it is the first processing this Policy describes of personal data
   belonging to someone who has no account on the Service.
+- **2026-12-11**: The former merchant of record is no longer used. Stripe processes the payments for the subscription, which we
+  now sell directly. Sections 3, 4 and 5 name Stripe instead of the former merchant of record.

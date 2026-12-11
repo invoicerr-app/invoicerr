@@ -589,9 +589,8 @@ schriftliche Genehmigung). Der Kunde wird über jede beabsichtigte Hinzufügung 
 
 ### Hinweise zu Anhang IV
 
-**Keine Unterauftragsverarbeiter im Sinne dieses AVV.** Polar Software, Inc. verkauft dem Kunden das
-Abonnement als Händler (Merchant of Record) und verarbeitet die von ihr erhobenen Kaufdaten als
-eigenständiger Verantwortlicher (Datenschutzerklärung, Abschnitte 3 und 4), niemals die
+**Keine Unterauftragsverarbeiter im Sinne dieses AVV.** Stripe verarbeitet die Zahlung für das Abonnement
+des Kunden für den Dienst (Datenschutzerklärung, Abschnitte 3 und 4), niemals die
 personenbezogenen Daten in den Dokumenten des Kunden. GitHub, Inc. hostet die öffentliche
 Dokumentationswebsite und das Quellcode-Repository, die niemals Kundendaten erhalten
 (Datenschutzerklärung, Abschnitt 10). Die Abnahmeumgebung betreibt der Auftragsverarbeiter selbst, auf

@@ -39,8 +39,8 @@ soumis au droit français et de l'Union européenne, comme tout exploitant du Se
 environnement, ni Vos Données sur l'un ou l'autre, ne sont hébergés, dupliqués ou sauvegardés en dehors
 de la France/de l'UE. Lorsqu'un sous-traitant nommé dans la
 [Politique de Confidentialité](./privacy-policy.md), Section 4, et l'
-[Accord de Traitement des Données](./data-processing-agreement.md), annexe IV (Polar pour la
-facturation de l'abonnement, Resend pour les e-mails transactionnels, Cloudflare et Google LLC pour la
+[Accord de Traitement des Données](./data-processing-agreement.md), annexe IV (Stripe pour les
+paiements de l'abonnement, Resend pour les e-mails transactionnels, Cloudflare et Google LLC pour la
 correspondance de support entrante) est une entité non-UE ou peut traiter des données en dehors de
 l'EEE, ce traitement se limite aux données de compte/facturation ou à la correspondance de support —
 jamais à Vos Données ni aux documents que vous créez au moyen du Service, sur l'un ou l'autre

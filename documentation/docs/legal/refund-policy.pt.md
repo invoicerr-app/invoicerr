@@ -7,13 +7,11 @@ language: pt
 Rascunho — ainda não revisto por um advogado.
 :::
 
-A presente Política de Reembolso e Cancelamento diz respeito à **oferta alojada** do Invoicerr. **Os
-reembolsos cabem à Polar.** A subscrição é-lhe vendida pela **Polar Software, Inc.** ("Polar"), que atua
-como revendedor (*merchant of record*) (Termos de Serviço, Secções 1.5 e 7.1): o pagamento, qualquer
-reembolso e qualquer estorno (*chargeback*) regem-se, portanto, pelos [Buyer Terms and
-Conditions](https://polar.sh/legal/checkout-buyer-terms) da Polar, e não pela presente Política. O que
-se segue diz respeito apenas ao que é nosso: como o cancelamento põe fim à sua utilização do Serviço e o
-que acontece então aos seus dados. Complementa os [Termos de Serviço](./terms-of-service.md), em
+A presente Política de Reembolso e Cancelamento diz respeito à **oferta alojada** do Invoicerr. A
+subscrição é-lhe vendida por nós, e os pagamentos são processados pelo nosso prestador de serviços de
+pagamento, a **Stripe** (Termos de Serviço, Secções 1.5 e 7). A presente Política indica como pedir um
+reembolso, como o cancelamento põe fim à sua utilização do Serviço e o que acontece então aos seus
+dados. Complementa os [Termos de Serviço](./terms-of-service.md), em
 particular as Secções 8, 9, 12 e 13; se os dois puderem ser lidos de forma diferente, prevalecem os
 Termos de Serviço.
 
@@ -27,33 +25,31 @@ implica qualquer pagamento a ninguém, pelo que não se coloca qualquer questão
 
 ## 2. Reembolsos
 
-A Polar vende a subscrição e decide sobre os reembolsos, nos termos dos seus Buyer Terms and Conditions
-(em particular as secções "Refund Policy" e "Subscriptions"). Para pedir um reembolso, contacte a Polar
-em **support@polar.sh**, ou escreva-nos para **contact@invoicerr.app** e encaminharemos o seu pedido.
-Nunca pagamos um reembolso nós próprios: quando aceitamos um, é pago através da Polar.
+Para pedir um reembolso, escreva-nos para **contact@invoicerr.app**. Decidimos sobre cada pedido.
+Quando aceitamos um reembolso, este é devolvido através da Stripe para o método de pagamento que
+utilizou.
 
 ## 3. Renovação Automática
 
 **A sua subscrição renova-se automaticamente**, mensal ou anualmente consoante o ciclo escolhido, ao
-preço por lugar então em vigor, até a cancelar (Termos de Serviço, Secções 6 e 12.1). A Polar apresenta
-o preço, a frequência de renovação e o processo de cancelamento antes do pagamento, e envia lembretes de
-renovação quando a lei o exige.
+preço por lugar então em vigor, até a cancelar (Termos de Serviço, Secções 6 e 12.1). A página de
+pagamento (checkout) apresenta o preço, a frequência de renovação e o processo de cancelamento antes do
+pagamento.
 
 ## 4. Cancelar
 
-Pode cancelar a qualquer momento, a partir do portal de cliente da Polar (Definições > Subscrição >
-Gerir subscrição) ou escrevendo para **contact@invoicerr.app**. O cancelamento produz efeitos no **fim
+Pode cancelar a qualquer momento, a partir do portal de faturação (Definições > Subscrição >
+Abrir portal de faturação) ou escrevendo para **contact@invoicerr.app**. O cancelamento produz efeitos no **fim
 do período já pago**, o fim do mês ou do ano em curso, e mantém acesso total às funcionalidades pagas
-até essa data (Termos de Serviço, Secção 12.2). Da nossa parte, não há qualquer cálculo proporcional da
-parte não utilizada desse período; isto não limita qualquer reembolso que a Polar conceda nos seus
-próprios termos.
+até essa data (Termos de Serviço, Secção 12.2). Não há qualquer cálculo proporcional da parte não
+utilizada desse período.
 
 ## 5. Alterações de lugares a Meio do Ciclo
 
 O preço da subscrição é calculado **por lugar** (Termos de Serviço, Secção 6). O número de lugares
-acompanha a composição real da sua Empresa, e uma alteração reflete-se no montante que a Polar cobra
-pelo seu **próximo** ciclo de faturação, salvo se a faturação da Polar a aplicar mais cedo (Termos de
-Serviço, Secção 7.3).
+acompanha a composição real da sua Empresa, e uma alteração reflete-se no montante cobrado pelo seu
+**próximo** ciclo de faturação, salvo se a faturação do prestador de serviços de pagamento a aplicar
+mais cedo (Termos de Serviço, Secção 7.3).
 
 ## 6. O Período Experimental Gratuito
 
@@ -92,22 +88,19 @@ transição e o facto de não cobrarmos qualquer taxa de mudança.
 
 ## 9. Falhas de Pagamento e Estornos
 
-As falhas de pagamento, os litígios e os estornos são tratados pela Polar. Se uma renovação ou uma
-cobrança de lugar falhar, atualize o seu método de pagamento no portal de cliente da Polar; se a falha
-não for resolvida, a sua Empresa pode passar ao estado **Pagamento falhado** e depois à suspensão só de
+Se uma renovação ou uma cobrança de lugar falhar, atualize o seu método de pagamento no portal de
+faturação (Definições > Subscrição); se a falha não for resolvida, a sua Empresa pode passar ao estado **Pagamento falhado** e depois à suspensão só de
 leitura descrita na Secção 7 acima.
 
 ## 10. O Que a Presente Política Não Limita
 
-Nada na presente Política limita um direito que lhe assista por força de uma norma imperativa, um
-direito que lhe assista perante a Polar nos seus próprios termos, ou a nossa responsabilidade pelo
-incumprimento das nossas obrigações ao abrigo dos Termos de Serviço.
+Nada na presente Política limita um direito que lhe assista por força de uma norma imperativa, ou a
+nossa responsabilidade pelo incumprimento das nossas obrigações ao abrigo dos Termos de Serviço.
 
 ## 11. Perguntas
 
-As perguntas sobre a presente Política ou sobre um cancelamento podem ser enviadas para
-**contact@invoicerr.app**. As perguntas sobre uma cobrança ou um reembolso também podem ser enviadas
-diretamente à Polar para **support@polar.sh**.
+As perguntas sobre a presente Política, um cancelamento, uma cobrança ou um reembolso podem ser
+enviadas para **contact@invoicerr.app**.
 
 ## 12. Língua que Prevalece
 
