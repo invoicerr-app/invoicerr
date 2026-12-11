@@ -245,7 +245,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
       let entry: InvopopSiloEntry;
       let job: InvopopJob;
       try {
-        entry = await invopop.putSiloEntry(entryId, goblInvoice);
+        await invopop.putSiloEntry(entryId, goblInvoice);
         job = await invopop.putJob(jobId, {
           workflowId: credentials.workflowId,
           siloEntryId: entryId,

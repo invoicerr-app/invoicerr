@@ -27,7 +27,6 @@ import {
   ShortListWidget,
   TableWidget,
   TimeSeriesWidget,
-  Widget,
   STATISTICS_TABLE_ROW_LIMIT,
   cappedTableWarning,
 } from './widgets';

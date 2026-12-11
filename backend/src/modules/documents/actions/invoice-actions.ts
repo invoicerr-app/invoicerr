@@ -800,7 +800,7 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
       // ALREADY resolved is exactly the idempotence `resolve-invoice-tax.ts` guarantees (it decides
       // the cross-border treatment from `supplyType` + seller/buyer identity, never from a line's
       // existing `vatRate`) - see `resolve-invoice-tax.spec.ts`'s own idempotence proof.
-      let resolvedData = deliverData;
+      let resolvedData: typeof deliverData;
       try {
         resolvedData = (await resolveInvoiceCrossBorderTaxForCompany(c, deliverData)).data;
       } catch (error) {
