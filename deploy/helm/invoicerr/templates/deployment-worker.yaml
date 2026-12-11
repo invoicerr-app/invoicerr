@@ -140,6 +140,10 @@ spec:
                   name: {{ include "invoicerr.secretName" . }}
                   key: REDIS_PASSWORD
                   optional: true
+            {{- with .Values.redis.bullmqPrefix }}
+            - name: BULLMQ_PREFIX
+              value: {{ . | quote }}
+            {{- end }}
 
             # A queued "send" archived by THIS process must be readable by the api process afterwards
             # (a verify/download call) — same reasoning docker-compose.scale.yml's own shared-volume

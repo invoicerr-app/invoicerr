@@ -14,13 +14,13 @@ import { Module } from '@nestjs/common';
 
 import { MailService } from '@/mail/mail.service';
 
-import { redisConnection } from '@/lib/redis-connection';
+import { bullmqQueueOptions } from '@/lib/redis-connection';
 import { TransferExpirySweepRunner } from './transfer-expiry-sweep-runner';
 import { Q_COMPANY_TRANSFER, TRANSFER_BULL_CONFIG_KEY } from './queue/transfer-queue.constants';
 
 @Module({
   imports: [
-    BullModule.forRoot(TRANSFER_BULL_CONFIG_KEY, { connection: redisConnection() }),
+    BullModule.forRoot(TRANSFER_BULL_CONFIG_KEY, bullmqQueueOptions()),
     BullModule.registerQueue({ configKey: TRANSFER_BULL_CONFIG_KEY, name: Q_COMPANY_TRANSFER }),
   ],
   providers: [MailService, TransferExpirySweepRunner],

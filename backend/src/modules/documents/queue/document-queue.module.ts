@@ -19,13 +19,13 @@ import { DocumentEventsPublisher } from './document-events-publisher';
 import { DocumentQueueDispatcher } from './document-queue.dispatcher';
 import { Q_DOCUMENT_ACTION } from './queue.constants';
 import { ReceivedInvoiceOcrDispatcher } from './received-invoice-ocr.dispatcher';
-import { redisConnection } from '@/lib/redis-connection';
+import { bullmqQueueOptions } from '@/lib/redis-connection';
 import { DocumentQueueRedisRequiredGuard } from './redis-required.guard';
 
 @Global()
 @Module({
   imports: [
-    BullModule.forRoot({ connection: redisConnection() }),
+    BullModule.forRoot(bullmqQueueOptions()),
     BullModule.registerQueue({ name: Q_DOCUMENT_ACTION }),
     // A DEDICATED queue for received-invoice OCR (`ocr-queue.constants.ts`) — its own concurrency cap
     // (`RECEIVED_INVOICE_OCR_CONCURRENCY`) so a burst of CPU-heavy Tesseract jobs can never throttle

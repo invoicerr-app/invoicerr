@@ -6,7 +6,7 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 
-import { redisConnection } from '@/lib/redis-connection';
+import { bullmqQueueOptions } from '@/lib/redis-connection';
 import { Q_WEBHOOK_DELIVERY, WEBHOOK_BULL_CONFIG_KEY } from './queue/webhook-queue.constants';
 import { WebhookDeliveryService } from './webhook-delivery.service';
 import { WebhookDispatcherService } from './webhook-dispatcher.service';
@@ -14,7 +14,7 @@ import { WebhooksService } from './webhooks.service';
 
 @Module({
   imports: [
-    BullModule.forRoot(WEBHOOK_BULL_CONFIG_KEY, { connection: redisConnection() }),
+    BullModule.forRoot(WEBHOOK_BULL_CONFIG_KEY, bullmqQueueOptions()),
     BullModule.registerQueue({ configKey: WEBHOOK_BULL_CONFIG_KEY, name: Q_WEBHOOK_DELIVERY }),
   ],
   providers: [WebhooksService, WebhookDispatcherService, WebhookDeliveryService],
