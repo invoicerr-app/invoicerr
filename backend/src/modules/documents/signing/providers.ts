@@ -254,20 +254,22 @@ async function applyTimestampCades(p7mDer: Buffer, tsa: TsaPort): Promise<Buffer
 }
 
 // ---------------------------------------------------------------------------
-// XAdES provider — enveloped XAdES-BES over XML documents. NOT wired to any flow today (no channel
-// in this product needs it: only `sign-instance-pdf.ts` signs, with PAdES); reprised and tested so the
-// capability exists the day one does.
+// Shared template for the certificate-based providers below (XAdES, CAdES): resolve the
+// certificate, pass the artifact through unsigned when none is configured or when signing throws,
+// and leave the actual signature to each subclass's own `signPayload`.
 // ---------------------------------------------------------------------------
 
-export class XadesSigningProvider implements SigningProvider {
-  readonly algo: SignAlgo = 'XAdES';
+abstract class CertSigningProviderBase implements SigningProvider {
+  abstract readonly algo: SignAlgo;
 
-  private readonly signatureLevel: SignatureLevel;
-  private readonly tsa: TsaPort;
+  protected readonly signatureLevel: SignatureLevel;
+  protected readonly tsa: TsaPort;
 
-  constructor(
-    private readonly credentials: SigningCredentialsPort = new NullSigningCredentials(),
-    options: TimestampOptions = {},
+  protected constructor(
+    private readonly logTag: string,
+    private readonly algoLabel: string,
+    private readonly credentials: SigningCredentialsPort,
+    options: TimestampOptions,
   ) {
     this.signatureLevel = options.signatureLevel ?? 'BES';
     this.tsa = options.tsa ?? new NullTsaClient();
@@ -277,53 +279,86 @@ export class XadesSigningProvider implements SigningProvider {
     const material = await this.credentials.resolve(certRef);
     if (!material) {
       log.warn(
-        'signing/xades',
-        `No signing cert configured for "${certRef}" — artifact passed through unsigned`,
+        this.logTag,
+        `No signing cert configured for "${certRef}" \u2014 artifact passed through unsigned`,
       );
       return { ...artifact };
     }
 
     try {
-      ensureXmlCryptoEngine();
-
-      const xmlString = Buffer.from(artifact.bytes).toString('utf-8');
-      const xmlDoc = XmlParse(xmlString);
-
-      const [privateKey, publicKey] = await Promise.all([
-        importPrivateKeyPem(material.privateKeyPem),
-        importPublicKeyFromCertDer(material.certDer),
-      ]);
-
-      const signedXml = new SignedXml();
-      await signedXml.Sign(RSA_ALGO, privateKey, xmlDoc, {
-        keyValue: publicKey,
-        references: [{ hash: 'SHA-256', transforms: ['enveloped'] }],
-      });
-
-      // Apply RFC 3161 timestamp when level ≥ T and a TSA is wired up.
-      let signedXmlString = signedXml.toString();
-      if (this.signatureLevel !== 'BES') {
-        signedXmlString = await applyTimestampXades(signedXmlString, this.tsa);
-      }
-
-      const signedBytes = Buffer.from(signedXmlString, 'utf-8');
-      const level = this.signatureLevel !== 'BES' ? `-${this.signatureLevel}` : '-BES';
-      log.info(
-        'signing/xades',
-        `XAdES${level} signed ${artifact.label ?? artifact.mime} with cert "${certRef}" (${signedBytes.length} bytes)`,
-      );
-      return {
-        ...artifact,
-        bytes: new Uint8Array(signedBytes),
-        signature: { algo: 'XAdES', certRef },
-      };
+      return await this.signPayload(artifact, certRef, material, log);
     } catch (err) {
       log.warn(
-        'signing/xades',
-        `XAdES signing failed for "${certRef}": ${(err as Error).message} — artifact passed through unsigned`,
+        this.logTag,
+        `${this.algoLabel} signing failed for "${certRef}": ${(err as Error).message} \u2014 artifact passed through unsigned`,
       );
       return { ...artifact };
     }
+  }
+
+  protected abstract signPayload(
+    artifact: SigningArtifact,
+    certRef: string,
+    material: SigningCredentialsMaterial,
+    log: SigningLogger,
+  ): Promise<SignedArtifact>;
+}
+
+// ---------------------------------------------------------------------------
+// XAdES provider — enveloped XAdES-BES over XML documents. NOT wired to any flow today (no channel
+// in this product needs it: only `sign-instance-pdf.ts` signs, with PAdES); reprised and tested so the
+// capability exists the day one does.
+// ---------------------------------------------------------------------------
+
+export class XadesSigningProvider extends CertSigningProviderBase {
+  readonly algo: SignAlgo = 'XAdES';
+
+  constructor(
+    credentials: SigningCredentialsPort = new NullSigningCredentials(),
+    options: TimestampOptions = {},
+  ) {
+    super('signing/xades', 'XAdES', credentials, options);
+  }
+
+  protected async signPayload(
+    artifact: SigningArtifact,
+    certRef: string,
+    material: SigningCredentialsMaterial,
+    log: SigningLogger,
+  ): Promise<SignedArtifact> {
+    ensureXmlCryptoEngine();
+
+    const xmlString = Buffer.from(artifact.bytes).toString('utf-8');
+    const xmlDoc = XmlParse(xmlString);
+
+    const [privateKey, publicKey] = await Promise.all([
+      importPrivateKeyPem(material.privateKeyPem),
+      importPublicKeyFromCertDer(material.certDer),
+    ]);
+
+    const signedXml = new SignedXml();
+    await signedXml.Sign(RSA_ALGO, privateKey, xmlDoc, {
+      keyValue: publicKey,
+      references: [{ hash: 'SHA-256', transforms: ['enveloped'] }],
+    });
+
+    // Apply RFC 3161 timestamp when level ≥ T and a TSA is wired up.
+    let signedXmlString = signedXml.toString();
+    if (this.signatureLevel !== 'BES') {
+      signedXmlString = await applyTimestampXades(signedXmlString, this.tsa);
+    }
+
+    const signedBytes = Buffer.from(signedXmlString, 'utf-8');
+    const level = this.signatureLevel !== 'BES' ? `-${this.signatureLevel}` : '-BES';
+    log.info(
+      'signing/xades',
+      `XAdES${level} signed ${artifact.label ?? artifact.mime} with cert "${certRef}" (${signedBytes.length} bytes)`,
+    );
+    return {
+      ...artifact,
+      bytes: new Uint8Array(signedBytes),
+      signature: { algo: 'XAdES', certRef },
+    };
   }
 }
 
@@ -332,56 +367,40 @@ export class XadesSigningProvider implements SigningProvider {
 // `sign-instance-pdf.ts` signs, with PAdES (SdI accepts CAdES but that channel is not accredited).
 // ---------------------------------------------------------------------------
 
-export class CadesSigningProvider implements SigningProvider {
+export class CadesSigningProvider extends CertSigningProviderBase {
   readonly algo: SignAlgo = 'CAdES';
 
-  private readonly signatureLevel: SignatureLevel;
-  private readonly tsa: TsaPort;
-
   constructor(
-    private readonly credentials: SigningCredentialsPort = new NullSigningCredentials(),
+    credentials: SigningCredentialsPort = new NullSigningCredentials(),
     options: TimestampOptions = {},
   ) {
-    this.signatureLevel = options.signatureLevel ?? 'BES';
-    this.tsa = options.tsa ?? new NullTsaClient();
+    super('signing/cades', 'CAdES', credentials, options);
   }
 
-  async sign(artifact: SigningArtifact, certRef: string, log: SigningLogger): Promise<SignedArtifact> {
-    const material = await this.credentials.resolve(certRef);
-    if (!material) {
-      log.warn(
-        'signing/cades',
-        `No signing cert configured for "${certRef}" — artifact passed through unsigned`,
-      );
-      return { ...artifact };
+  protected async signPayload(
+    artifact: SigningArtifact,
+    certRef: string,
+    material: SigningCredentialsMaterial,
+    log: SigningLogger,
+  ): Promise<SignedArtifact> {
+    let p7mBytes = await this.signWithForge(artifact.bytes, material);
+
+    // Apply RFC 3161 timestamp when level ≥ T and a TSA is wired up.
+    if (this.signatureLevel !== 'BES') {
+      p7mBytes = await applyTimestampCades(p7mBytes, this.tsa);
     }
 
-    try {
-      let p7mBytes = await this.signWithForge(artifact.bytes, material);
-
-      // Apply RFC 3161 timestamp when level ≥ T and a TSA is wired up.
-      if (this.signatureLevel !== 'BES') {
-        p7mBytes = await applyTimestampCades(p7mBytes, this.tsa);
-      }
-
-      const level = this.signatureLevel !== 'BES' ? `-${this.signatureLevel}` : '-BES';
-      log.info(
-        'signing/cades',
-        `CAdES${level} signed ${artifact.label ?? artifact.mime} with cert "${certRef}" (${p7mBytes.length} bytes .p7m)`,
-      );
-      return {
-        ...artifact,
-        bytes: new Uint8Array(p7mBytes),
-        mime: 'application/pkcs7-mime',
-        signature: { algo: 'CAdES', certRef },
-      };
-    } catch (err) {
-      log.warn(
-        'signing/cades',
-        `CAdES signing failed for "${certRef}": ${(err as Error).message} — artifact passed through unsigned`,
-      );
-      return { ...artifact };
-    }
+    const level = this.signatureLevel !== 'BES' ? `-${this.signatureLevel}` : '-BES';
+    log.info(
+      'signing/cades',
+      `CAdES${level} signed ${artifact.label ?? artifact.mime} with cert "${certRef}" (${p7mBytes.length} bytes .p7m)`,
+    );
+    return {
+      ...artifact,
+      bytes: new Uint8Array(p7mBytes),
+      mime: 'application/pkcs7-mime',
+      signature: { algo: 'CAdES', certRef },
+    };
   }
 
   private async signWithForge(content: Uint8Array, material: SigningCredentialsMaterial): Promise<Buffer> {
