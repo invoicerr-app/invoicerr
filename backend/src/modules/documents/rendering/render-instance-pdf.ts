@@ -241,6 +241,7 @@ async function recipientClientFor(
       addressLine2: true,
       postalCode: true,
       city: true,
+      state: true,
       country: true,
       countryCode: true,
       type: true,
@@ -268,6 +269,7 @@ function recipientPartyFor(
     addressLine2: client.addressLine2,
     postalCode: client.postalCode,
     city: client.city,
+    state: client.state,
     country: client.country,
     identifiers,
   };
@@ -401,10 +403,12 @@ export async function renderDocumentInstance(
       addressLine2: true,
       city: true,
       postalCode: true,
+      state: true,
       country: true,
       countryCode: true,
       iban: true,
       language: true,
+      documentLocale: true,
       exemptVat: true,
       partyIdentifiers: { select: { scheme: true, value: true } },
       companyLaw: true,
@@ -593,6 +597,7 @@ export async function renderDocumentInstance(
         }
       : undefined,
     language,
+    documentLocale: company.documentLocale,
     taxKind: sellerTaxKind(seller.countryCode),
     // Printed on the invoice only: on a quote the due date is a proposal, not an agreed term yet.
     paymentTermDays: descriptor.usesLegalMentions ? paymentTermDays(instanceData) : undefined,

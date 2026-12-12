@@ -21,6 +21,7 @@ import type { Client } from "@/types"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { AddressAutocompleteInput } from "@/components/address-autocomplete-input"
 import CurrencySelect from "@/components/currency-select"
+import StateInput from "@/components/state-input"
 import DocumentLanguageSelect from "@/components/document-language-select"
 import { documentLanguageForCountry } from "@/lib/reference/countries"
 import { DatePicker } from "@/components/date-picker"
@@ -375,7 +376,15 @@ function AddressStep({ form }: Readonly<{ form: UseFormReturn<FieldValues> }>) {
             <FormItem>
               <FormLabel>{t("clients.upsert.fields.state.label")}</FormLabel>
               <FormControl>
-                <Input {...field} placeholder={t("clients.upsert.fields.state.placeholder")} />
+                <StateInput
+                  name={field.name}
+                  value={field.value}
+                  onChange={field.onChange}
+                  onBlur={field.onBlur}
+                  countryCode={form.watch("countryCode")}
+                  placeholder={t("clients.upsert.fields.state.placeholder")}
+                  data-cy="client-state-input"
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

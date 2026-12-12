@@ -350,7 +350,8 @@
           "required": "Address is required"
         },
         "postalCode": {
-          "format": "Postal code format is invalid"
+          "format": "Postal code format is invalid",
+          "countryFormat": "Enter a valid postal code, such as {{example}}"
         },
         "city": {
           "required": "City is required"
@@ -2334,7 +2335,8 @@
           "label": "Postal Code",
           "placeholder": "Enter postal code",
           "errors": {
-            "format": "Postal code format is invalid"
+            "format": "Postal code format is invalid",
+            "countryFormat": "Enter a valid postal code, such as {{example}}"
           }
         },
         "city": {
@@ -2345,9 +2347,12 @@
           }
         },
         "state": {
-          "label": "State/Province (Optional)",
+          "label": "State/Province",
           "placeholder": "Enter state or province",
-          "description": "State or province (e.g., CA, TX, Ontario)"
+          "description": "State or province (e.g., CA, TX, Ontario)",
+          "errors": {
+            "required": "State is required for this country"
+          }
         },
         "country": {
           "label": "Country",
@@ -2523,6 +2528,10 @@
           "description": "What your country's company law requires on your documents, such as your legal form, share capital and trade register. Printed under your company name. The fields depend on the legal form you choose.",
           "legalFormPlaceholder": "Choose your legal form",
           "amountPlaceholder": "Amount"
+        },
+        "documentLocale": {
+          "label": "Number and date format",
+          "description": "Locale the PDF writes amounts and dates in, for example 1,234.56 and 12/31/2026 for en-US. Choose the plain format to keep 1234.56 and 2026-12-31."
         }
       },
       "onboarding": {
@@ -2905,7 +2914,7 @@
       },
       "declarations": {
         "description": "Not a delivery channel: a separate duty to declare invoice data to a tax authority.",
-      "help": "Your invoice still leaves by whatever transport you chose. The declaration is filed separately, at the point each country requires.",
+        "help": "Your invoice still leaves by whatever transport you chose. The declaration is filed separately, at the point each country requires.",
         "pt-at": {
           "explanation": "Every invoice and credit note you issue must be communicated to the Portuguese Tax Authority (AT) by electronic transmission, separately from sending it to your client. (Decreto-Lei n.º 198/2012, art. 3)",
           "label": "Portuguese Tax Authority (AT)"
@@ -4021,6 +4030,9 @@
         "bodyMissing": "Missing: {{list}}",
         "none": "none"
       }
+    },
+    "document-locale-select": {
+      "plain": "Plain (1234.56 · 2026-12-31)"
     }
   },
   "offline": {

@@ -490,6 +490,10 @@ model Company {
 
   dateFormat String @default("dd/MM/yyyy") // Date format for quotes and invoices
 
+  // BCP 47 locale (e.g. "en-US") the PDF formats its amounts and dates in. NULL keeps the plain
+  // rendering every document had before this column existed ("1234.56 USD", "2026-12-10").
+  documentLocale String?
+
   // Legal form and the company-law values its country's `companyLaw` section asks for, e.g.
   // `{ "legalForm": "SAS", "values": { "registerCity": "Lyon" } }`. Read through
   // documents/company-law/company-law.ts#readCompanyLawDetails, which ignores any entry of the wrong shape.

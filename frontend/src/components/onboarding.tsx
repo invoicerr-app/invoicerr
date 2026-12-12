@@ -10,6 +10,9 @@ import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
 import { useDisabledSellerCountries } from "@/hooks/use-country-readiness"
 import { Input } from "@/components/ui/input"
+import StateInput from "@/components/state-input"
+import { isValidPostalCode } from "@/lib/postal-code"
+import { documentLocaleForCountry, postalCodeRuleForCountry } from "@/lib/reference/countries"
 import { cn } from "@/lib/utils"
 import { syncIdentifierRows } from "@/lib/identifier-rows"
 import { typeErrors } from "@/lib/zod-messages"
@@ -89,7 +92,7 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
 
   const { trigger } = usePost<Company>("/api/companies")
 
-  const companySchema = z.object({
+  const companyFields = z.object({
     name: z
       .string({ error: typeErrors({ required: t("settings.company.form.company.errors.required") }) })
       .min(1, t("settings.company.form.company.errors.empty"))
@@ -104,6 +107,19 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
     city: z.string().optional(),
     state: z.string().optional(),
     identifiers: z.array(z.object({ scheme: z.string(), value: z.string() })).optional(),
+  })
+
+  const companySchema = companyFields.superRefine((values, ctx) => {
+    const postalCodeRule = postalCodeRuleForCountry(values.countryCode)
+    if (postalCodeRule && !isValidPostalCode(values.postalCode ?? "", values.countryCode)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["postalCode"],
+        message: t("settings.company.form.postalCode.errors.countryFormat", {
+          example: postalCodeRule.example,
+        }),
+      })
+    }
   })
 
   const form = useForm<z.infer<typeof companySchema>>({
@@ -245,6 +261,7 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
     try {
       const payload = {
         ...values,
+        documentLocale: documentLocaleForCountry(values.countryCode) ?? null,
         identifiers: (values.identifiers || []).filter((i) => i.value.trim() !== ""),
       }
       const created = await trigger(payload)
@@ -555,9 +572,13 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
                     <FormItem>
                       <FormLabel>{t("settings.company.form.state.label")}</FormLabel>
                       <FormControl>
-                        <Input
+                        <StateInput
+                          name={field.name}
+                          value={field.value}
+                          onChange={field.onChange}
+                          onBlur={field.onBlur}
+                          countryCode={countryCodeValue}
                           placeholder={t("settings.company.form.state.placeholder")}
-                          {...field}
                           data-cy="onboarding-company-state-input"
                         />
                       </FormControl>

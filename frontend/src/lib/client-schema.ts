@@ -2,6 +2,7 @@ import { z } from "zod"
 import type { TFunction } from "i18next"
 
 import { isValidPostalCode } from "@/lib/postal-code"
+import { postalCodeRuleForCountry } from "@/lib/reference/countries"
 import { identifierFailsPattern } from "@/lib/identifier-rows"
 
 /** The phone number shape every form accepts (client contact, client phone, company phone). */
@@ -149,6 +150,17 @@ export function buildClientSchema(
             message: t("clients.upsert.validation.name.required"),
           })
         }
+      }
+
+      const postalCodeRule = postalCodeRuleForCountry(val.countryCode)
+      if (postalCodeRule && !isValidPostalCode(val.postalCode, val.countryCode)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["postalCode"],
+          message: t("clients.upsert.validation.postalCode.countryFormat", {
+            example: postalCodeRule.example,
+          }),
+        })
       }
 
       for (const req of requiredIdentifiers) {
