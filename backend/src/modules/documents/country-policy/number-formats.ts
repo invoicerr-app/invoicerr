@@ -43,6 +43,21 @@ export interface NumberFormatViolation {
   message: string;
 }
 
+/** The `allowedCharacters` check of `numberViolations`, or `undefined` when the number passes it. */
+function allowedCharactersViolation(
+  displayNumber: string,
+  c: NumberFormatConstraintFact,
+): NumberFormatViolation | undefined {
+  if (c.allowedCharacters === undefined) return undefined;
+  const bad = [...displayNumber].filter((ch) => !new RegExp(`^[${c.allowedCharacters}]$`).test(ch));
+  if (bad.length === 0) return undefined;
+  const listed = [...new Set(bad)].map((ch) => JSON.stringify(ch)).join(', ');
+  return {
+    constraintId: c.id,
+    message: `"${displayNumber}" contains characters outside [${c.allowedCharacters}]: ${listed}`,
+  };
+}
+
 /** Checks one already-rendered number against every constraint given. Empty means lawful. */
 export function numberViolations(
   displayNumber: string,
@@ -56,19 +71,8 @@ export function numberViolations(
         message: `"${displayNumber}" is ${displayNumber.length} characters, the limit is ${c.maxLength}`,
       });
     }
-    if (c.allowedCharacters !== undefined) {
-      const bad = [...displayNumber].filter((ch) => !new RegExp(`^[${c.allowedCharacters}]$`).test(ch));
-      if (bad.length > 0) {
-        violations.push({
-          constraintId: c.id,
-          message: `"${displayNumber}" contains characters outside [${c.allowedCharacters}]: ${[
-            ...new Set(bad),
-          ]
-            .map((ch) => JSON.stringify(ch))
-            .join(', ')}`,
-        });
-      }
-    }
+    const charactersViolation = allowedCharactersViolation(displayNumber, c);
+    if (charactersViolation) violations.push(charactersViolation);
     if (c.requiresDigit && !/[0-9]/.test(displayNumber)) {
       violations.push({ constraintId: c.id, message: `"${displayNumber}" contains no digit` });
     }
