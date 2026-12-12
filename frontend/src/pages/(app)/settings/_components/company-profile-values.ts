@@ -13,6 +13,19 @@ export function isProfileAttributeAsked(
 }
 
 /**
+ * The value the source imposes on a derived attribute, or undefined while the attribute is a declared
+ * question (France's VAT regime is FRANCHISE while the company is exempt, and a declared choice
+ * otherwise). Read from the source alone: a declared answer never makes the attribute read-only.
+ */
+export function derivedProfileValue(
+  attribute: CompanyProfileAttribute,
+  exemptVat: boolean,
+): string | undefined {
+  if (!attribute.derived) return undefined
+  return exemptVat ? attribute.derived.whenTrue : attribute.derived.whenFalse
+}
+
+/**
  * The values a condition is read against on screen, with the same reading the backend applies: the
  * derived value follows the live switch, and a declared answer whose own question no longer holds is
  * not carried, so it cannot satisfy a second-level condition or be sent. Dropping repeats to a fixed
@@ -26,17 +39,15 @@ export function profileValuesForDisplay(
 ): Record<string, string | undefined> {
   const values: Record<string, string | undefined> = {}
   for (const attribute of attributes) {
-    if (!attribute.derived) continue
-    values[attribute.key] = exemptVat ? attribute.derived.whenTrue : attribute.derived.whenFalse
+    const derived = derivedProfileValue(attribute, exemptVat)
+    if (derived !== undefined) values[attribute.key] = derived
   }
   const declared: Record<string, string> = {}
   for (const [key, value] of Object.entries({ ...stored, ...edited })) {
     if (!value) continue
     const attribute = attributes.find((candidate) => candidate.key === key)
     if (!attribute) continue
-    // A derived attribute is read-only only while the source derives it (France's VAT regime is
-    // FRANCHISE while the company is exempt, and a declared choice otherwise).
-    if (attribute.derived && values[key] !== undefined) continue
+    if (derivedProfileValue(attribute, exemptVat) !== undefined) continue
     declared[key] = value
   }
   const carried = new Set(Object.keys(declared))
