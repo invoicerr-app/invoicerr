@@ -67,7 +67,7 @@ import {
 } from "@/hooks/use-required-identifiers"
 import type { Company, ResolvedRevenueSettings } from "@/types"
 import { FieldLabel, fieldHelpId, fieldLockId } from "@/components/ui/field-help"
-import { isProfileAttributeAsked, profileValuesForDisplay } from "./company-profile-values"
+import { derivedProfileValue, isProfileAttributeAsked, profileValuesForDisplay } from "./company-profile-values"
 import {
   profileAttributeHelp,
   profileAttributeLabel,
@@ -322,11 +322,12 @@ export default function CompanySettings() {
   // The attributes the country asks for right now: a condition follows the value on screen, so a
   // question that stops being relevant disappears without a save. The derived value is rebuilt from
   // the live switch, never from the stored one the server computed its values with.
+  const exemptVatOnScreen = form.watch("exemptVat") === true
   const profileValues = profileValuesForDisplay(
     profileAttributes,
     data?.companyProfileValues,
     form.watch("reportingProfile"),
-    form.watch("exemptVat") === true,
+    exemptVatOnScreen,
   )
   const askedProfileAttributes = profileAttributes.filter((attribute) =>
     isProfileAttributeAsked(attribute, profileValues),
@@ -538,7 +539,7 @@ export default function CompanySettings() {
                 .filter(
                   (attribute) =>
                     isProfileAttributeAsked(attribute, profileValues) &&
-                    (!attribute.derived || profileValues[attribute.key] === undefined),
+                    derivedProfileValue(attribute, !!values.exemptVat) === undefined,
                 )
                 .map((attribute) => [attribute.key, reportingProfile?.[attribute.key] || null]),
             )
@@ -1359,7 +1360,8 @@ export default function CompanySettings() {
               {askedProfileAttributes.map((attribute) => {
                 // Read-only only while the source derives it; otherwise the country is asking a
                 // question the company answers (France's three non-exempt VAT regimes).
-                if (attribute.derived && profileValues[attribute.key] !== undefined) {
+                const derived = derivedProfileValue(attribute, exemptVatOnScreen)
+                if (derived !== undefined) {
                   const fieldId = `company-profile-${attribute.key}-derived`
                   return (
                     <div key={attribute.key} className="space-y-1.5">
@@ -1370,7 +1372,7 @@ export default function CompanySettings() {
                       >
                         {profileAttributeLabel(t, attribute)}
                       </FieldLabel>
-                      <Select value={profileValues[attribute.key] ?? ""} disabled>
+                      <Select value={derived} disabled>
                         <SelectTrigger
                           id={fieldId}
                           className="w-full disabled:opacity-100"
