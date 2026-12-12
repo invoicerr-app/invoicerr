@@ -10,10 +10,12 @@ const api = Cypress.env("apiUrl");
 
 /** Picks a value in a company-profile select and waits for Radix's scroll lock to be released:
  *  the body keeps `pointer-events: none` while the dropdown closes, which makes the next click on
- *  the submit button flaky. */
+ *  the submit button flaky. `cy.openSelect` clicks the option again when Radix takes the first
+ *  release as the end of the opening press and leaves the dropdown open. */
 function selectProfileOption(attribute: string, value: string) {
-	cy.get(`[data-cy="company-profile-${attribute}-select"]`, { timeout: 20000 }).scrollIntoView().click();
-	cy.get(`[data-cy="company-profile-${attribute}-option-${value}"]`).click();
+	const trigger = `[data-cy="company-profile-${attribute}-select"]`;
+	cy.get(trigger, { timeout: 20000 }).scrollIntoView();
+	cy.openSelect(trigger, `[data-cy="company-profile-${attribute}-option-${value}"]`);
 	cy.get("body").should("not.have.attr", "data-scroll-locked");
 }
 
