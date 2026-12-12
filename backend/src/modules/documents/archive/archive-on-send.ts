@@ -159,13 +159,10 @@ async function recordArchiveFailure(
     // human: no retry is possible at all (just above), or the retries have run and the document
     // is still unarchived (`archive-retry-sweep-runner.ts`'s own escalation). The row is
     // persisted either way, and the document carries the error below.
-    logger.warn(
-      'Document archiving failed after a successful delivery \u2014 artifacts kept for retry',
-      {
-        category: 'documents',
-        details: { companyId, documentId, message },
-      },
-    );
+    logger.warn('Document archiving failed after a successful delivery \u2014 artifacts kept for retry', {
+      category: 'documents',
+      details: { companyId, documentId, message },
+    });
   }
 
   try {
