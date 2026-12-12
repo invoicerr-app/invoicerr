@@ -67,7 +67,11 @@ import {
 } from "@/hooks/use-required-identifiers"
 import type { Company, ResolvedRevenueSettings } from "@/types"
 import { FieldLabel, fieldHelpId, fieldLockId } from "@/components/ui/field-help"
-import { derivedProfileValue, isProfileAttributeAsked, profileValuesForDisplay } from "./company-profile-values"
+import {
+  derivedProfileValue,
+  isProfileAttributeAsked,
+  profileValuesForDisplay,
+} from "./company-profile-values"
 import {
   profileAttributeHelp,
   profileAttributeLabel,

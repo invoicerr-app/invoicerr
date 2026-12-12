@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import type { CompanyProfileAttribute } from "@/types"
 
-import { derivedProfileValue, isProfileAttributeAsked, profileValuesForDisplay } from "./company-profile-values"
+import {
+  derivedProfileValue,
+  isProfileAttributeAsked,
+  profileValuesForDisplay,
+} from "./company-profile-values"
 
 const vatRegime: CompanyProfileAttribute = {
   key: "vatRegime",

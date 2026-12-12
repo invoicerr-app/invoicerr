@@ -17,7 +17,10 @@ export function isProfileAttributeAsked(
  * question (France's VAT regime is FRANCHISE while the company is exempt, and a declared choice
  * otherwise). Read from the source alone: a declared answer never makes the attribute read-only.
  */
-export function derivedProfileValue(attribute: CompanyProfileAttribute, exemptVat: boolean): string | undefined {
+export function derivedProfileValue(
+  attribute: CompanyProfileAttribute,
+  exemptVat: boolean,
+): string | undefined {
   if (!attribute.derived) return undefined
   return exemptVat ? attribute.derived.whenTrue : attribute.derived.whenFalse
 }
