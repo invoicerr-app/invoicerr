@@ -86,7 +86,9 @@ describe('renderFieldValue, one case per kind', () => {
   });
 
   it('rowSelection: a list of escaped ids, and an em dash when empty', () => {
-    expect(render(field('rowSelection'), ['a<b'])).toBe('<ul style="margin: 8px 0 8px 20px;"><li>a&lt;b</li></ul>');
+    expect(render(field('rowSelection'), ['a<b'])).toBe(
+      '<ul style="margin: 8px 0 8px 20px;"><li>a&lt;b</li></ul>',
+    );
     expect(render(field('rowSelection'), [])).toBe('\u2014');
   });
 
