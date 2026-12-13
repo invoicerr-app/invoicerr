@@ -1,6 +1,8 @@
 import "./index.css"
 import "./lib/i18n"
 import "./lib/zod-messages"
+// Registers the core document field renderers (see components/documents/field-renderers/index.ts).
+import "@/components/documents/field-renderers"
 
 import { QueryClientProvider } from "@tanstack/react-query"
 import { Routes } from "@generouted/react-router/lazy"

@@ -7,7 +7,7 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 
 import { DeclarationProviderRegistry } from '../declaration-provider';
 import { EReportingAdapterRegistry } from '../ereporting-adapter';
-import { BILLIT_PROVIDER_ID, INVOPOP_PROVIDER_ID, IOPOLE_PROVIDER_ID } from '../../transports/provider-ids';
+import { INVOPOP_PROVIDER_ID, IOPOLE_PROVIDER_ID } from '../../transports/provider-ids';
 import { buildBillitEReportingAdapter } from './billit-ereporting-adapter';
 import { buildFrenchPaDeclarationProvider } from './fr-pa-declaration-provider';
 import { buildPtAtDeclarationProvider } from './pt-declaration-provider';

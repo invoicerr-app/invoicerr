@@ -9,6 +9,8 @@ import "@testing-library/jest-dom/vitest"
 // costs one module load and means a component rendering a number is actually rendering it.
 import "@/lib/i18n"
 import "@/lib/zod-messages"
+// Same side-effect import as main.tsx: registers the core document field renderers.
+import "@/components/documents/field-renderers"
 import { configure } from "@testing-library/dom"
 import i18n from "i18next"
 
