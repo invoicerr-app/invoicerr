@@ -74,7 +74,8 @@ export function renderFieldValue(
     case 'text':
       return renderTextValue(field, value, strings);
     case 'longText':
-      return `<pre style="white-space: pre-wrap; word-wrap: break-word;">${escapeHtml(String(value))}</pre>`;
+      // A longText value is a string; the cast only states it, String() still runs on the value as before.
+      return `<pre style="white-space: pre-wrap; word-wrap: break-word;">${escapeHtml(String(value as string))}</pre>`;
     case 'number':
       return escapeHtml(String(value));
     case 'money':
