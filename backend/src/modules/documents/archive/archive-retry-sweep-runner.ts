@@ -16,8 +16,10 @@
  * (`queue/document-queue.dispatcher.ts`) and consumed by `DocumentActionProcessor` — never a
  * `setInterval` inside each process, for the reason every sweep on that queue shares: BullMQ fires one
  * occurrence cluster-wide and exactly one consumer picks it up, so three replicas still retry a row
- * once per tick rather than three times (and never concurrently with each other, which is what makes
- * "read due rows, attempt them, reschedule them" safe without a lock).
+ * once per tick rather than three times. Two passes can still overlap (a slow pass still running at
+ * the next tick, a stalled job redelivered, a worker running several jobs at once), so each row is
+ * claimed with one conditional write (`claimPendingArchive`) before it is attempted: a row is never
+ * archived twice or booked as failed twice by two passes.
  *
  * ## Failure posture — and how an exhausted failure stays distinguishable from noise
  *
@@ -49,9 +51,11 @@ import prisma from '@/prisma/prisma.service';
 import {
   buildEscalatedArchiveError,
   readArchiveRetryBatchSize,
+  readArchiveRetryClaimLeaseMs,
   shouldEscalateArchiveRetry,
 } from './archive-retry-sweep';
 import {
+  claimPendingArchive,
   clearPendingArchive,
   countPendingArchives,
   decodePendingArtifacts,
@@ -64,6 +68,8 @@ import { createDocumentArchive } from './persistence';
 export interface RunArchiveRetrySweepResult {
   /** Rows this pass actually attempted (bounded — see `readArchiveRetryBatchSize`). */
   attempted: number;
+  /** Due rows left alone because an overlapping pass claimed them first. */
+  skipped: number;
   /** Rows whose artifacts finally made it into a real `DocumentArchive` on this pass. The journal
    *  row is gone and `DocumentInstance.lastArchiveError` is cleared for each of them. */
   archived: number;
@@ -95,10 +101,19 @@ export class ArchiveRetrySweepRunner {
   async runSweep(now: Date = new Date()): Promise<RunArchiveRetrySweepResult> {
     const due = await findDuePendingArchives(now, readArchiveRetryBatchSize());
 
+    const leaseUntil = new Date(now.getTime() + readArchiveRetryClaimLeaseMs());
+    let attempted = 0;
+    let skipped = 0;
     let archived = 0;
     let failed = 0;
     let escalated = 0;
     for (const row of due) {
+      const claimed = await claimPendingArchive({ id: row.id, nextAttemptAt: row.nextAttemptAt, leaseUntil });
+      if (!claimed) {
+        skipped += 1;
+        continue;
+      }
+      attempted += 1;
       // Every write below is company-scoped, and this worker has no request of its own to carry a
       // company context (`@/lib/request-context.ts`) — without this, the `Log` row an escalation
       // writes would belong to no company at all and never appear on the screen of the one company
@@ -113,14 +128,15 @@ export class ArchiveRetrySweepRunner {
 
     const pending = await this.countPending();
     const result: RunArchiveRetrySweepResult = {
-      attempted: due.length,
+      attempted,
+      skipped,
       archived,
       failed,
       escalated,
       pending,
     };
 
-    if (due.length === 0 && pending === 0) {
+    if (attempted === 0 && pending === 0) {
       this.logger.log('Archive-retry sweep: nothing pending — every delivered document is archived.');
       return result;
     }

@@ -48,6 +48,7 @@ describe('CurrencyRateSweepRunner.runSweep', () => {
     clientGroupBy.mockResolvedValue([]);
     documentPaymentGroupBy.mockResolvedValue([]);
     queryRaw.mockResolvedValue([]);
+    createMany.mockImplementation(async ({ data }: { data: unknown[] }) => ({ count: data.length }));
   });
 
   afterEach(() => vi.resetAllMocks());
@@ -63,6 +64,7 @@ describe('CurrencyRateSweepRunner.runSweep', () => {
 
     expect(result).toEqual({ ok: true, companiesProcessed: 1, inserted: 1, skipped: 0 });
     expect(createMany).toHaveBeenCalledWith({
+      skipDuplicates: true,
       data: [
         {
           companyId: 'company-1',
@@ -121,6 +123,7 @@ describe('CurrencyRateSweepRunner.runSweep', () => {
 
     expect(result).toEqual({ ok: true, companiesProcessed: 1, inserted: 1, skipped: 0 });
     expect(createMany).toHaveBeenCalledWith({
+      skipDuplicates: true,
       data: [
         {
           companyId: 'company-1',
@@ -238,6 +241,7 @@ describe('CurrencyRateSweepRunner.runSweep', () => {
 
       expect(result).toEqual({ ok: true, companiesProcessed: 1, inserted: 1, skipped: 0 });
       expect(createMany).toHaveBeenCalledWith({
+        skipDuplicates: true,
         data: [expect.objectContaining({ companyId: 'company-1', from: 'USD', to: 'EUR', source: 'ecb' })],
       });
     });
@@ -262,6 +266,7 @@ describe('CurrencyRateSweepRunner.runSweep', () => {
       // GBP -> USD crosses through EUR (currency-rate-sweep.spec.ts's own `computeCrossRate` cases).
       expect(result).toEqual({ ok: true, companiesProcessed: 1, inserted: 1, skipped: 0 });
       expect(createMany).toHaveBeenCalledWith({
+        skipDuplicates: true,
         data: [expect.objectContaining({ companyId: 'company-1', from: 'GBP', to: 'USD', source: 'ecb' })],
       });
     });
@@ -311,6 +316,7 @@ describe('CurrencyRateSweepRunner.runSweep', () => {
 
       expect(result).toEqual({ ok: true, companiesProcessed: 1, inserted: 1, skipped: 0 });
       expect(createMany).toHaveBeenCalledWith({
+        skipDuplicates: true,
         data: [
           expect.objectContaining({
             companyId: 'company-1',
@@ -347,5 +353,17 @@ describe('CurrencyRateSweepRunner.runSweep', () => {
       expect(result).toEqual({ ok: true, companiesProcessed: 0, inserted: 0, skipped: 0 });
       expect(createMany).not.toHaveBeenCalled();
     });
+  });
+
+  it('counts a rate an overlapping pass already wrote as skipped, not inserted', async () => {
+    fetchEcb.mockResolvedValue({ referenceDate: '2026-09-11', rates: new Map([['USD', 1.0812]]) });
+    findMany
+      .mockResolvedValueOnce([{ companyId: 'company-1', from: 'EUR', to: 'USD' }])
+      .mockResolvedValueOnce([]); // the other pass had not committed yet when this one read
+    createMany.mockResolvedValue({ count: 0 }); // its row won the unique index
+
+    const result = await new CurrencyRateSweepRunner().runSweep();
+
+    expect(result).toEqual({ ok: true, companiesProcessed: 1, inserted: 0, skipped: 1 });
   });
 });

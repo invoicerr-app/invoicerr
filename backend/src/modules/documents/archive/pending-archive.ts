@@ -46,6 +46,8 @@ export interface DuePendingArchive {
   attempts: number;
   lastError: string;
   escalatedAt: Date | null;
+  /** The deadline the pass read, matched by `claimPendingArchive` so only one pass works on the row. */
+  nextAttemptAt: Date;
   /** The document's own number, joined here purely so the escalation names something a human can
    *  look for (`archive-retry-sweep.ts#buildEscalatedArchiveError`). Null for a type that never
    *  numbers, or a document that failed before numbering. */
@@ -152,6 +154,7 @@ export async function findDuePendingArchives(now: Date, take: number): Promise<D
     attempts: row.attempts,
     lastError: row.lastError,
     escalatedAt: row.escalatedAt,
+    nextAttemptAt: row.nextAttemptAt,
     displayNumber: row.document?.displayNumber ?? null,
     typeId: row.document?.typeId ?? '',
   }));
@@ -159,6 +162,24 @@ export async function findDuePendingArchives(now: Date, take: number): Promise<D
 
 /** What one more failed attempt left behind — read by the sweep to decide whether THIS pass is the
  *  one that has to tell a human (see `archive-retry-sweep.ts`'s own header). */
+/**
+ * Reserves one due row for this pass: moves `nextAttemptAt` from the value the pass read to
+ * `leaseUntil`, in one conditional write. Two overlapping passes cannot both match the old value, so
+ * the loser gets `false` and leaves the row alone. A pass that dies holding the claim only delays the
+ * row until the lease ends.
+ */
+export async function claimPendingArchive(input: {
+  id: string;
+  nextAttemptAt: Date;
+  leaseUntil: Date;
+}): Promise<boolean> {
+  const { count } = await prisma.pendingDocumentArchive.updateMany({
+    where: { id: input.id, nextAttemptAt: input.nextAttemptAt },
+    data: { nextAttemptAt: input.leaseUntil },
+  });
+  return count === 1;
+}
+
 export interface ArchiveRetryFailure {
   attempts: number;
   /** True only on the pass that actually crossed the threshold — a row already escalated reports

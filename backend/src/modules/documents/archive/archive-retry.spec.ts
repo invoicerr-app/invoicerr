@@ -37,6 +37,11 @@ interface FakeDocumentRow {
   lastArchiveError: string | null;
 }
 
+interface ClaimArgs {
+  where: { id: string; nextAttemptAt: Date };
+  data: { nextAttemptAt: Date };
+}
+
 interface FakeLogRow {
   level: string;
   category: string;
@@ -92,6 +97,13 @@ vi.mock('@/prisma/prisma.service', () => ({
         if (!row) throw new Error(`No pending archive "${where.id}".`);
         Object.assign(row, data);
         return row;
+      }),
+      // Check and write in one synchronous step, like the single conditional UPDATE it stands for.
+      updateMany: vi.fn(async ({ where, data }: ClaimArgs) => {
+        const row = [...db.pending.values()].find((candidate) => candidate.id === where.id);
+        if (!row || row.nextAttemptAt.getTime() !== where.nextAttemptAt.getTime()) return { count: 0 };
+        Object.assign(row, data);
+        return { count: 1 };
       }),
       deleteMany: vi.fn(async ({ where }: { where: { documentId: string } }) => {
         const deleted = db.pending.delete(where.documentId);
@@ -322,5 +334,49 @@ describe('a legal archiving failure is retried, and stops being silent when retr
     const recovered = await runner.runSweep(minutes(60 * 24 * 7));
     expect(recovered).toMatchObject({ archived: 1, pending: 0 });
     expect(db.documents.get(DOCUMENT)?.lastArchiveError).toBeNull();
+  });
+
+  it('archives a row once when two passes overlap', async () => {
+    mockedCreateArchive.mockRejectedValue(new Error('S3 503 SlowDown'));
+    await archiveDeliveredArtifactsIfAny({ companyId: COMPANY, documentId: DOCUMENT, artifacts: DELIVERED });
+    mockedCreateArchive.mockReset();
+    mockedCreateArchive.mockResolvedValue({ id: 'archive-1' });
+
+    const [first, second] = await Promise.all([
+      runner.runSweep(minutes(2)),
+      new ArchiveRetrySweepRunner().runSweep(minutes(2)),
+    ]);
+
+    expect(mockedCreateArchive).toHaveBeenCalledTimes(1);
+    expect(first.attempted + second.attempted).toBe(1);
+    expect(first.skipped + second.skipped).toBe(1);
+    expect(first.archived + second.archived).toBe(1);
+    expect(db.pending.size).toBe(0);
+  });
+
+  it('books one failed attempt, not two, when two overlapping passes both hit a broken store', async () => {
+    mockedCreateArchive.mockRejectedValue(new Error('S3 503 SlowDown'));
+    await archiveDeliveredArtifactsIfAny({ companyId: COMPANY, documentId: DOCUMENT, artifacts: DELIVERED });
+
+    const [first, second] = await Promise.all([
+      runner.runSweep(minutes(2)),
+      new ArchiveRetrySweepRunner().runSweep(minutes(2)),
+    ]);
+
+    expect(first.failed + second.failed).toBe(1);
+    expect(db.pending.get(DOCUMENT)?.attempts).toBe(2);
+  });
+
+  it('retries a row again once the claim of a pass that died has lapsed', async () => {
+    mockedCreateArchive.mockRejectedValue(new Error('S3 503 SlowDown'));
+    await archiveDeliveredArtifactsIfAny({ companyId: COMPANY, documentId: DOCUMENT, artifacts: DELIVERED });
+    const row = db.pending.get(DOCUMENT);
+    if (!row) throw new Error('journal row missing');
+    // A pass claimed the row with the default 15 min lease, then its process died before writing back.
+    row.nextAttemptAt = minutes(2 + 15);
+
+    mockedCreateArchive.mockResolvedValue({ id: 'archive-1' });
+    expect((await runner.runSweep(minutes(10))).attempted).toBe(0);
+    expect(await runner.runSweep(minutes(18))).toMatchObject({ attempted: 1, archived: 1, pending: 0 });
   });
 });
