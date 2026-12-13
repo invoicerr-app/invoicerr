@@ -13,8 +13,11 @@ on:
       - .github/migration-safety/**
       - .github/workflows/migration-safety.yml
 
+# A new commit, or adding or removing `migration-contract`, makes the earlier runs pointless. Any other
+# label gets a group of its own, so automation labelling a new pull request does not leave a cancelled
+# check on its head commit.
 concurrency:
-  group: migration-safety-${{ github.event.pull_request.number }}
+  group: migration-safety-${{ (github.event.action == 'labeled' || github.event.action == 'unlabeled') && github.event.label.name != 'migration-contract' && github.run_id || github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
