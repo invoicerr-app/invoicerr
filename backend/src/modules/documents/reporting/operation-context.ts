@@ -10,6 +10,7 @@ import { guessCountryCode } from '@/utils/country-name-to-iso';
 
 import { resolveCompanyCountryCode, resolveCompanyProfile } from '../country-policy/country-policy';
 import { findOwnedDocument } from '../persistence';
+import { resolveLinkedCreditNote } from '../totals/linked-credit-note';
 import { DeclarationOperation, isFranchiseSeller, LineNature } from './classify';
 
 /** `ItemType` is the articles module's own enum; read as strings here so this file never depends on
@@ -65,7 +66,12 @@ export interface OperationContextInput {
 
 export async function loadDeclarationOperation(input: OperationContextInput): Promise<DeclarationOperation> {
   const document = await findOwnedDocument(input.companyId, input.typeId, input.documentId);
-  const data = (document.data ?? {}) as Record<string, unknown>;
+  const ownData = (document.data ?? {}) as Record<string, unknown>;
+  // A linked credit note names no client and no lines of its own: its buyer and the lines it corrects
+  // come from the corrected invoice, while its issue date stays its own.
+  const linked =
+    input.typeId === 'credit-note' ? await resolveLinkedCreditNote(input.companyId, ownData) : null;
+  const data = linked ? { ...ownData, ...linked.pricingData, issueDate: ownData.issueDate } : ownData;
 
   const clientId = typeof data.client === 'string' && data.client ? data.client : undefined;
   const lineRows = Array.isArray(data.lines) ? (data.lines as Record<string, unknown>[]) : [];

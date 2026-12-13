@@ -126,13 +126,16 @@ client: you can send it by e-mail. Italian law still asks you to send the invoic
 - if you send it by e-mail, Invoicerr also deposits a copy through your connected SDI channel (web
   service or PEC), with the code `XXXXXXX` and your client's VAT number.
 
+A credit note that corrects such an invoice is handled the same way: SDI receives it as a nota di
+credito (`TD04`) for the client of the invoice it corrects.
+
 The invoice's history shows the deposit, then SDI's receipt or rejection when it reaches your PEC
 mailbox. Your client must have a VAT number on file, and an SDI channel must be connected; otherwise
 the invoice shows that the declaration is blocked and why.
 
 :::info[What is not handled yet]
-Invoices to private individuals abroad, credit notes to foreign clients, and purchases from foreign
-suppliers are not sent to SDI by Invoicerr. Declare them yourself, or through your accountant.
+Invoices to private individuals abroad, credit notes that correct no invoice, and purchases from
+foreign suppliers are not sent to SDI by Invoicerr. Declare them yourself, or through your accountant.
 :::
 
 ---

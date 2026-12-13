@@ -9,8 +9,14 @@ import prisma from '@/prisma/prisma.service';
 
 import * as countryPolicy from '../country-policy/country-policy';
 import * as persistence from '../persistence';
+import * as linkedCreditNote from '../totals/linked-credit-note';
 import { LineNature } from './classify';
 import { lineNaturesOf, loadDeclarationOperation } from './operation-context';
+
+vi.mock('../totals/linked-credit-note', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../totals/linked-credit-note')>();
+  return { ...actual, resolveLinkedCreditNote: vi.fn() };
+});
 
 vi.mock('../persistence');
 vi.mock('../country-policy/country-policy');
@@ -23,6 +29,7 @@ vi.mock('@/prisma/prisma.service', () => ({
 }));
 
 const mockedFindOwnedDocument = persistence.findOwnedDocument as Mock;
+const mockedResolveLinked = linkedCreditNote.resolveLinkedCreditNote as Mock;
 const mockedResolveCountry = countryPolicy.resolveCompanyCountryCode as Mock;
 const mockedResolveProfile = countryPolicy.resolveCompanyProfile as Mock;
 const mockedPrisma = prisma as unknown as {
@@ -124,5 +131,43 @@ describe('loadDeclarationOperation', () => {
     expect(operation.buyerCountryCode).toBeUndefined();
     expect(operation.buyerType).toBeUndefined();
     expect(mockedPrisma.client.findFirst).not.toHaveBeenCalled();
+  });
+
+  it('takes a linked credit note buyer and lines from its corrected invoice, keeping its date', async () => {
+    mockedFindOwnedDocument.mockResolvedValue({
+      id: 'note-1',
+      data: { invoice: 'invoice-1', issueDate: '2027-02-10', correctedLines: ['row-1'] },
+    });
+    mockedResolveLinked.mockResolvedValue({
+      pricingData: { client: 'client-1', issueDate: '2027-02-10', lines: [{ articleId: 'article-service' }] },
+    });
+
+    const operation = await loadDeclarationOperation({
+      ...input,
+      typeId: 'credit-note',
+      documentId: 'note-1',
+    });
+
+    expect(mockedResolveLinked).toHaveBeenCalledWith(
+      'company-1',
+      expect.objectContaining({ invoice: 'invoice-1' }),
+    );
+    expect(mockedPrisma.client.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'client-1', companyId: 'company-1' } }),
+    );
+    expect(operation).toMatchObject({
+      buyerType: 'COMPANY',
+      buyerCountryCode: 'BE',
+      documentIssueDate: '2027-02-10',
+      lineNatures: ['service'],
+    });
+  });
+
+  it('never looks for a corrected invoice behind an invoice', async () => {
+    documentWithLines([]);
+
+    await loadDeclarationOperation(input);
+
+    expect(mockedResolveLinked).not.toHaveBeenCalled();
   });
 });

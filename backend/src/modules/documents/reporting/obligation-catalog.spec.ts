@@ -85,7 +85,9 @@ describe('ReportingObligationCatalogV2 on the shipped files', () => {
     expect(ids(v2.obligationsForProvider('transport-copy', 'invoice'))).toEqual([
       'transport-copy:invoice:international',
     ]);
-    expect(v2.providerObligationsFor('IT', 'credit-note')).toEqual([]);
+    expect(ids(v2.providerObligationsFor('IT', 'credit-note'))).toEqual([
+      'transport-copy:invoice:international',
+    ]);
   });
 
   it('a transport-discharged obligation is never a provider obligation', () => {

@@ -55,6 +55,11 @@ describe('the Italian copy obligation', () => {
     ).toBe('in');
   });
 
+  it('covers a credit note correcting a sale to a business established abroad', () => {
+    expect(obligation.scope.documentTypes).toEqual(['invoice', 'credit-note']);
+    expect(classifyObligation(obligation, operation({ buyerCountryCode: 'FR' })).status).toBe('in');
+  });
+
   it('is out before the SdI became the channel for these operations', () => {
     expect(classifyObligation(obligation, operation({ documentIssueDate: '2022-06-30' })).status).toBe('out');
   });
