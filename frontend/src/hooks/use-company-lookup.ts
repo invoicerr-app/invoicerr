@@ -102,6 +102,28 @@ function setIdentifier(form: UseFormReturn<FieldValues>, scheme: string, value: 
   }
 }
 
+interface LookupMessages {
+  invalid: string
+  notFound: string
+  success: string
+  error: string
+  unavailable: string
+}
+
+/** The toast for a lookup that found no company. `partialNote` is set only for a PARTIAL coverage. */
+function toastLookupMiss(
+  result: CompanyLookupResult,
+  messages: LookupMessages,
+  partialNote: string | undefined,
+) {
+  // The backend distinguishes "no such company" from "we could not ask".
+  if (result.error === "INVALID_IDENTIFIER") toast.error(result.message || messages.invalid)
+  else if (result.error === "PROVIDER_ERROR") toast.error(messages.error)
+  else if (result.error) toast.error(result.message || messages.unavailable)
+  else if (partialNote) toast.error(messages.notFound, { description: partialNote })
+  else toast.error(messages.notFound)
+}
+
 export function useCompanyLookup<T extends FieldValues>(
   form: UseFormReturn<T>,
   { countryCode }: UseCompanyLookupOptions,
@@ -112,7 +134,7 @@ export function useCompanyLookup<T extends FieldValues>(
   const note = lookupNote(capability, t)
   // Every form that offers the lookup shows the same toasts, so they live here. Keep the `t("…")`
   // calls literal so the i18n check still sees the keys.
-  const messages = {
+  const messages: LookupMessages = {
     invalid: t("clients.upsert.messages.lookupInvalid"),
     notFound: t("clients.upsert.messages.lookupNotFound"),
     success: t("clients.upsert.messages.lookupSuccess"),
@@ -146,13 +168,7 @@ export function useCompanyLookup<T extends FieldValues>(
 
       const result = (await res.json()) as CompanyLookupResult
       if (!result.found || !result.company) {
-        // The backend distinguishes "no such company" from "we could not ask".
-        if (result.error === "INVALID_IDENTIFIER") toast.error(result.message || messages.invalid)
-        else if (result.error === "PROVIDER_ERROR") toast.error(messages.error)
-        else if (result.error) toast.error(result.message || messages.unavailable)
-        else if (capability?.coverage === "PARTIAL" && note)
-          toast.error(messages.notFound, { description: note })
-        else toast.error(messages.notFound)
+        toastLookupMiss(result, messages, capability?.coverage === "PARTIAL" ? note : undefined)
         return
       }
 
