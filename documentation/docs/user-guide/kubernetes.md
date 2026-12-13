@@ -607,6 +607,13 @@ against a real cluster:
   and PDF complexity before shrinking them. Each pod keeps up to `PDF_RENDER_CONCURRENCY` (4 by
   default) Chromium pages open between renders, so its memory no longer drops back after each
   render.
+- **Worker concurrency.** Each `worker` pod runs one document job (a send, a transmission, a
+  scheduled document, a background sweep) at a time by default. `worker.documentActionConcurrency`
+  (`DOCUMENT_ACTION_CONCURRENCY`) raises that per pod, so `worker.replicaCount` times this value is
+  the fleet's ceiling. It helps when sends mostly wait on the mail server or an e-invoicing platform.
+  Raise `worker.databasePoolMax` with it (at least this value plus two), and check the pod's memory
+  limit before going past 4: PDF renders in flight still stop at `PDF_RENDER_CONCURRENCY`, but every
+  one of them holds a Chromium page.
 - **`documents.persistence` is ReadWriteOnce, and that is a scheduling limit before it is a data
   one.** The `/data` PVC is rendered whenever *either* `archive.storage` or
   `documents.inbound.storage` is still `local` (`invoicerr.documentsVolumeNeeded`,

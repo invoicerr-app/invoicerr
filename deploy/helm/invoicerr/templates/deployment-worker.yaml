@@ -99,6 +99,10 @@ spec:
             # api pod's own value, and from the backend's own single-container default" account.
             - name: DATABASE_POOL_MAX
               value: {{ .Values.worker.databasePoolMax | quote }}
+            # How many document-action jobs this pod runs at once, see
+            # values.yaml#worker.documentActionConcurrency.
+            - name: DOCUMENT_ACTION_CONCURRENCY
+              value: {{ .Values.worker.documentActionConcurrency | default 1 | quote }}
 
             - name: BETTER_AUTH_SECRET
               valueFrom:

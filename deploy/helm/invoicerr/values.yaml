@@ -86,8 +86,8 @@ api:
   # outside this chart's own pods. Sized larger than the worker's own default DELIBERATELY: the api
   # pod fields a BURST of concurrent short HTTP requests (this figure roughly tracks
   # `PDF_RENDER_CONCURRENCY`'s own default of 4, plus one, for the synchronous PDF renders this role
-  # alone performs), while a worker's own BullMQ `Worker` runs at `concurrency: 1` everywhere in this
-  # codebase (no `@Processor()` here overrides it) and is normally running exactly ONE job's own
+  # alone performs), while a worker's own BullMQ `Worker` runs at `concurrency: 1` by default
+  # (`worker.documentActionConcurrency` below) and is normally running exactly ONE job's own
   # queries at a time. Raise or lower this against your OWN instance's real `SHOW max_connections;`
   # and your OWN chosen `replicaCount`s, never against this comment's numbers alone — they assume a
   # 3 api / 15 worker topology, not whatever `replicaCount`s you actually set.
@@ -155,17 +155,25 @@ worker:
   # DATABASE_POOL_MAX (backend/src/prisma/database-pool-config.ts) — this pod's OWN per-process
   # connection pool ceiling. See `api.databasePoolMax` above for the full "why this matters at all"
   # account and the 3+15-replica math it is based on. Smaller than the api tier's own default on
-  # purpose: this codebase's BullMQ `Worker` runs at `concurrency: 1` everywhere (no `@Processor()`
-  # overrides it), so one worker pod is normally running exactly ONE job's own queries at a time — a
-  # small pool comfortably covers whatever a single job's own concurrent async work needs (e.g. a
+  # purpose: this codebase's BullMQ `Worker` runs at `concurrency: 1` by default
+  # (`documentActionConcurrency` below), so one worker pod is normally running exactly ONE job's own
+  # queries at a time, and a small pool comfortably covers whatever a single job's own concurrent async work needs (e.g. a
   # `Promise.all` of a couple of independent reads) without ever queueing on the pool itself, while
   # still leaving room for an incidental repeatable-sweep tick landing on the SAME pod at the same
   # moment as an ordinary action job. At a `replicaCount` of 15 (the topology this default was sized
   # against — the chart's own shipped default `replicaCount` above stays 1), the worker TIER alone
   # opens up to 15 x this value connections — 45 at the default of 3, well within
   # the 60-connection combined budget `api.databasePoolMax`'s own comment sizes against a small
-  # managed instance.
+  # managed instance. Raise it together with `documentActionConcurrency` below: each extra job slot
+  # can hold one connection, so keep this at least that value plus two.
   databasePoolMax: 3
+  # DOCUMENT_ACTION_CONCURRENCY (backend/src/modules/documents/queue/queue.constants.ts): how many
+  # document-action jobs (sends, transmissions, scheduled occurrences, sweeps) ONE worker pod runs at
+  # once. Per pod, not cluster-wide: `replicaCount` x this value is the fleet's ceiling. Default 1, one
+  # job at a time. Raising it helps sends that mostly wait on SMTP or a national platform; PDF renders
+  # inside one pod stay capped by PDF_RENDER_CONCURRENCY (4 by default), and memory grows with the
+  # number of renders in flight, so check `resources.limits.memory` before going past 4.
+  documentActionConcurrency: 1
   # OBSERVED on a real `kind` install, 2026-09-17: the worker was OOMKilled (exit 137) the FIRST time
   # it actually ran a "send" action — this is the process that renders the invoice PDF
   # (playwright-core + the base image's bundled Chromium, see CLAUDE.md "pdf-renderer-needs-chromium")
