@@ -74,6 +74,12 @@ export function readArchiveRetryBatchSize(): number {
   return readIntEnv('ARCHIVE_RETRY_SWEEP_BATCH', 50);
 }
 
+/** How long a claimed row stays out of every other pass's due list. Longer than one archive write
+ *  can take, so a slow but live retry is never claimed twice. */
+export function readArchiveRetryClaimLeaseMs(): number {
+  return readIntEnv('ARCHIVE_RETRY_CLAIM_LEASE_MS', 15 * 60 * 1000);
+}
+
 /** First retry one minute after the failure, doubling each time. */
 function readArchiveRetryBaseDelayMs(): number {
   return readIntEnv('ARCHIVE_RETRY_BASE_DELAY_MS', 60 * 1000);

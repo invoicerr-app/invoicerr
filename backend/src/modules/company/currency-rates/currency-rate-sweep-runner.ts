@@ -8,8 +8,10 @@
  * rather than one query per company. Both lists are merged before processing, so a pair in both is
  * refreshed once.
  *
- * Idempotency: `CurrencyRate` has no unique constraint (a rate is a dated fact), so a rerun on the
- * same reference date skips pairs already stamped today with an automatic source.
+ * Idempotency: a rerun on the same reference date skips pairs already stamped with an automatic
+ * source. Two passes running at once both pass that check, so the insert also relies on a partial
+ * unique index over automatic rows (see `CurrencyRate` in schema.prisma) and `skipDuplicates`: the
+ * second insert of the same rate is a no-op.
  *
  * The open.er-api.com fallback is reached only when the ECB map returns null for a pair, and fetched
  * lazily at most once per pass, so an instance on ECB-covered currencies makes no fallback call.
@@ -284,16 +286,19 @@ export class CurrencyRateSweepRunner {
       });
     }
 
+    let inserted = 0;
     if (rowsToInsert.length > 0) {
-      await prisma.currencyRate.createMany({ data: rowsToInsert });
+      const { count } = await prisma.currencyRate.createMany({ data: rowsToInsert, skipDuplicates: true });
+      inserted = count;
+      skipped += rowsToInsert.length - inserted; // written by an overlapping pass first
     }
 
     this.logger.log(
       `Currency-rate sweep (asOf ${referenceDate}): ${companiesProcessed} compan${companiesProcessed === 1 ? 'y' : 'ies'}, ` +
-        `${rowsToInsert.length} row(s) inserted (${viaFallback} via the open.er-api.com fallback), ` +
+        `${inserted} row(s) inserted (${viaFallback} via the open.er-api.com fallback), ` +
         `${skipped} pair(s) skipped.`,
     );
 
-    return { ok: true, companiesProcessed, inserted: rowsToInsert.length, skipped };
+    return { ok: true, companiesProcessed, inserted, skipped };
   }
 }

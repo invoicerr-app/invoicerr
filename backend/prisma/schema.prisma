@@ -793,6 +793,9 @@ model CurrencyRate {
 
   createdAt DateTime @default(now())
 
+  // Also unique on (companyId, from, to, asOf) for the automatic sources only, by a partial index this
+  // schema cannot express: `CurrencyRate_automatic_pair_asOf_key` (migration
+  // 20261213190000_currency_rate_automatic_unique). The sweep inserts with `skipDuplicates`.
   @@index([companyId, from, to, asOf])
 }
 
