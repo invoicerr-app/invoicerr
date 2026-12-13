@@ -11,15 +11,6 @@ import "@/lib/i18n"
 import "@/lib/zod-messages"
 import { configure } from "@testing-library/dom"
 import i18n from "i18next"
-import { beforeAll } from "vitest"
-
-// Same side-effect import as main.tsx: registers the core document field renderers. It is loaded in
-// beforeAll, after the spec file has been collected, so the vi.mock calls of that spec (for example
-// "@/hooks/queries") also apply to the renderers' own imports. A static import here would load the
-// real modules first, before any mock is registered.
-beforeAll(async () => {
-  await import("@/components/documents/field-renderers")
-})
 
 // Pin the language. The browser language detector would otherwise read jsdom's navigator (and, in
 // CI, whatever the runner reports), so a spec could pass locally and fail elsewhere.

@@ -16,10 +16,8 @@ import { RowSelectionField } from "./row-selection-field"
 
 /**
  * Registers the closed core set of field-kind renderers. Importing this module is what makes the
- * core kinds renderable: main.tsx imports it once, for the side effect, before the app renders, and
- * test/setup.ts does the same for every unit test. DocumentField itself only reads the registry
- * (field-renderers/registry.ts), so array-field.tsx can render a nested DocumentField without an
- * import cycle back to this file.
+ * core kinds renderable — document-form.tsx imports it once, for the side effect, before any
+ * DocumentField is rendered.
  *
  * TO ADD A FIELD KIND (core or plugin): write one component matching FieldRendererProps
  * (field-renderers/registry.ts) and call `registerFieldRenderer("yourKind", YourComponent)` —

@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next"
 
-import { getFieldRenderer } from "@/components/documents/field-renderers/registry"
+import { getFieldRenderer } from "@/components/documents/field-renderers"
 import type { DocumentFieldDescriptor } from "@/components/documents/types"
 
 interface DocumentFieldProps {
