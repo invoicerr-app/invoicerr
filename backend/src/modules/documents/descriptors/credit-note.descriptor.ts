@@ -1,6 +1,14 @@
 import { transitionAction } from './lifecycle';
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
 import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
+import {
+  downloadXmlAction,
+  XML_SYNTAX_CII,
+  XML_SYNTAX_FACTURX,
+  XML_SYNTAX_PEPPOL_BIS,
+  XML_SYNTAX_UBL,
+  XML_SYNTAX_XRECHNUNG,
+} from './shared-actions';
 
 /**
  * The credit note document type — the THIRD type written entirely as data, on the model of
@@ -371,40 +379,30 @@ export function buildCreditNoteDescriptor(): DocumentTypeDescriptor {
         // the corrected invoice's client when there is one, else this note's own `client`, reached
         // the way an invoice to that client is reached.
       }),
-      {
-        id: 'download-xml',
-        label: 'Download normalized XML',
-        // Issue #472 - a credit note is an invoice in law (CGI art. 289, I, 5), so it has to be
-        // producible in the same structured formats: EN 16931 type code 381 with a reference to the
-        // corrected invoice (BG-3), and FatturaPA TD04. Reached the same way as the invoice's own
-        // "download-xml" (a plain GET, never `runAction` - see invoice.descriptor.ts's own comment),
-        // through the same four gates (documents.service.ts#downloadDocumentFormat), plus one that only
-        // this type can trip: a LEGACY credit note sits in "sent" with no number (see this file's own
-        // header, "Numbering") and is refused a file rather than given one with an invented number.
-        // Same three post-draft statuses as "share-link" below, for the same reason.
-        //
-        // `fa3` is deliberately NOT offered: Polish law has no credit-note document, only the faktura
-        // korygująca, which is an INVOICE carrying `correctsInvoiceId` (formats/national/
-        // fa3-provider.ts's own header, "A credit note is refused here"). Every other syntax the
-        // invoice offers is offered here too, with the same "no country gate in this list" rule.
+      // Issue #472 - a credit note is an invoice in law (CGI art. 289, I, 5), so it has to be
+      // producible in the same structured formats: EN 16931 type code 381 with a reference to the
+      // corrected invoice (BG-3), and FatturaPA TD04. Reached the same way as the invoice's own
+      // "download-xml" (a plain GET, never `runAction` - see invoice.descriptor.ts's own comment),
+      // through the same four gates (documents.service.ts#downloadDocumentFormat), plus one that only
+      // this type can trip: a LEGACY credit note sits in "sent" with no number (see this file's own
+      // header, "Numbering") and is refused a file rather than given one with an invented number.
+      // Same three post-draft statuses as "share-link" below, for the same reason.
+      //
+      // `fa3` is deliberately NOT offered: Polish law has no credit-note document, only the faktura
+      // korygująca, which is an INVOICE carrying `correctsInvoiceId` (formats/national/
+      // fa3-provider.ts's own header, "A credit note is refused here"). Every other syntax the
+      // invoice offers is offered here too, with the same "no country gate in this list" rule.
+      downloadXmlAction({
         availableWhen: ['sending', 'sent', 'send_failed'],
-        params: [
-          {
-            key: 'syntax',
-            kind: 'select',
-            label: 'Syntax',
-            required: true,
-            options: [
-              { value: 'cii', label: 'CII (UN/CEFACT Cross Industry Invoice)' },
-              { value: 'ubl', label: 'UBL 2.1' },
-              { value: 'facturx', label: 'Factur-X (PDF/A-3 with embedded CII)' },
-              { value: 'fatturapa', label: 'FatturaPA - Italian SdI national schema' },
-              { value: 'peppol-bis', label: 'Peppol BIS Billing 3.0' },
-              { value: 'xrechnung', label: 'XRechnung 3.0 (KoSIT, Germany)' },
-            ],
-          },
+        syntaxOptions: [
+          XML_SYNTAX_CII,
+          XML_SYNTAX_UBL,
+          XML_SYNTAX_FACTURX,
+          { value: 'fatturapa', label: 'FatturaPA - Italian SdI national schema' },
+          XML_SYNTAX_PEPPOL_BIS,
+          XML_SYNTAX_XRECHNUNG,
         ],
-      },
+      }),
       {
         id: 'share-link',
         label: 'Share link',
