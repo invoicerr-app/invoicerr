@@ -4,7 +4,12 @@
  * `this.attemptsMade + 1 < this.opts.attempts`, so anything that is not a positive integer means
  * "no retry at all" rather than "fewer retries": see that function's own header.
  */
-import { DEFAULT_DOCUMENT_ACTION_QUEUE_ATTEMPTS, readDocumentActionQueueAttempts } from './queue.constants';
+import {
+  DEFAULT_DOCUMENT_ACTION_CONCURRENCY,
+  DEFAULT_DOCUMENT_ACTION_QUEUE_ATTEMPTS,
+  readDocumentActionConcurrency,
+  readDocumentActionQueueAttempts,
+} from './queue.constants';
 
 describe('readDocumentActionQueueAttempts', () => {
   const ORIGINAL = process.env.DOCUMENT_ACTION_QUEUE_ATTEMPTS;
@@ -35,4 +40,34 @@ describe('readDocumentActionQueueAttempts', () => {
       expect(readDocumentActionQueueAttempts()).toBe(3);
     },
   );
+});
+
+describe('readDocumentActionConcurrency', () => {
+  const ORIGINAL = process.env.DOCUMENT_ACTION_CONCURRENCY;
+
+  afterEach(() => {
+    if (ORIGINAL === undefined) delete process.env.DOCUMENT_ACTION_CONCURRENCY;
+    else process.env.DOCUMENT_ACTION_CONCURRENCY = ORIGINAL;
+  });
+
+  it('defaults to one job at a time when unset', () => {
+    delete process.env.DOCUMENT_ACTION_CONCURRENCY;
+    expect(readDocumentActionConcurrency()).toBe(1);
+    expect(DEFAULT_DOCUMENT_ACTION_CONCURRENCY).toBe(1);
+  });
+
+  it.each([
+    ['2', 2],
+    ['4', 4],
+    ['16', 16],
+  ])('reads %p from the environment', (value, expected) => {
+    process.env.DOCUMENT_ACTION_CONCURRENCY = value;
+    expect(readDocumentActionConcurrency()).toBe(expected);
+  });
+
+  // A concurrency of `0` would leave every send queued forever with nothing in the logs to say why.
+  it.each(['four', '', 'NaN', '0', '-1'])('refuses %p and falls back to 1', (value) => {
+    process.env.DOCUMENT_ACTION_CONCURRENCY = value;
+    expect(readDocumentActionConcurrency()).toBe(1);
+  });
 });

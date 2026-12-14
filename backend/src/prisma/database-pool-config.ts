@@ -27,9 +27,9 @@
  * always has. It is the CHART (`deploy/helm/invoicerr/values.yaml`) that sets a smaller, role-specific
  * value for the api and worker Deployments once there is more than one process to budget for — the API
  * serves short requests and can want a burst of concurrent connections; a worker's own BullMQ
- * `Worker` runs at `concurrency: 1` by default everywhere in this codebase (no `@Processor()` here
- * overrides it), so one worker process is normally running exactly ONE job's own queries at a time and
- * needs far less headroom per replica than an API pod fielding several concurrent HTTP requests.
+ * `Worker` runs at `concurrency: 1` by default (`DOCUMENT_ACTION_CONCURRENCY` raises it, and this pool
+ * should then grow with it), so one worker process is normally running exactly ONE job's own queries at
+ * a time and needs far less headroom per replica than an API pod fielding several concurrent HTTP requests.
  */
 import { Logger } from '@nestjs/common';
 import { PoolConfig } from 'pg';
