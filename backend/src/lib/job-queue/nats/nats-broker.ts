@@ -1,0 +1,118 @@
+import { Logger, OnApplicationShutdown } from '@nestjs/common';
+import {
+  AckPolicy,
+  DeliverPolicy,
+  jetstream,
+  jetstreamManager,
+  RetentionPolicy,
+  StorageType,
+} from '@nats-io/jetstream';
+import type { JetStreamClient, JetStreamManager } from '@nats-io/jetstream';
+import { Kvm } from '@nats-io/kv';
+import type { KV } from '@nats-io/kv';
+import { connect, nanos } from '@nats-io/transport-node';
+import type { NatsConnection } from '@nats-io/transport-node';
+
+import type { NatsSettings } from '../queue-backend';
+import { consumerName, jobsBucketName, schedulersBucketName, streamName, subjectName } from './nats-names';
+import { NatsQueue } from './nats-queue';
+import { NatsScheduler } from './nats-scheduler';
+
+/** Ack deadline of a delivered job; the worker extends it every third of it while the job runs. */
+export const NATS_ACK_WAIT_MS = 60_000;
+
+/** Default in-flight cap of a queue's consumer until `setGlobalConcurrency` sets one. */
+export const NATS_DEFAULT_MAX_ACK_PENDING = 1000;
+
+/**
+ * One NATS connection per process, shared by every queue: the streams, the durable consumers, the
+ * job-records bucket and the repeat schedulers. Each queue is a work-queue stream with one durable
+ * pull consumer, so "messages pending on the consumer" is the backlog an autoscaler reads.
+ */
+export class NatsJobBroker implements OnApplicationShutdown {
+  private readonly logger = new Logger('NatsJobBroker');
+  private readonly queues = new Map<string, NatsQueue>();
+  private readonly ensured = new Map<string, Promise<void>>();
+  readonly scheduler: NatsScheduler;
+
+  constructor(
+    readonly connection: NatsConnection,
+    readonly manager: JetStreamManager,
+    readonly client: JetStreamClient,
+    readonly records: KV,
+    readonly schedulers: KV,
+    readonly prefix: string,
+  ) {
+    this.scheduler = new NatsScheduler(this);
+  }
+
+  static async connect(settings: NatsSettings): Promise<NatsJobBroker> {
+    const connection = await connect({ servers: settings.servers, name: 'invoicerr-jobs' });
+    const manager = await jetstreamManager(connection);
+    const client = jetstream(connection);
+    const kvm = new Kvm(connection);
+    const records = await kvm.create(jobsBucketName(settings.prefix), { history: 1 });
+    const schedulers = await kvm.create(schedulersBucketName(settings.prefix), { history: 1 });
+    return new NatsJobBroker(connection, manager, client, records, schedulers, settings.prefix);
+  }
+
+  queue(name: string): NatsQueue {
+    let queue = this.queues.get(name);
+    if (!queue) {
+      queue = new NatsQueue(name, this);
+      this.queues.set(name, queue);
+    }
+    this.scheduler.start();
+    return queue;
+  }
+
+  /** Creates the queue's stream and durable consumer once per process; both survive restarts. */
+  ensureQueue(name: string): Promise<void> {
+    let pending = this.ensured.get(name);
+    if (!pending) {
+      pending = this.createQueueObjects(name).catch((error) => {
+        this.ensured.delete(name);
+        throw error;
+      });
+      this.ensured.set(name, pending);
+    }
+    return pending;
+  }
+
+  private async createQueueObjects(name: string): Promise<void> {
+    const stream = streamName(this.prefix, name);
+    try {
+      await this.manager.streams.info(stream);
+    } catch {
+      await this.manager.streams.add({
+        name: stream,
+        subjects: [subjectName(this.prefix, name)],
+        retention: RetentionPolicy.Workqueue,
+        storage: StorageType.File,
+        duplicate_window: nanos(120_000),
+      });
+    }
+    const durable = consumerName(name);
+    try {
+      await this.manager.consumers.info(stream, durable);
+    } catch {
+      await this.manager.consumers.add(stream, {
+        durable_name: durable,
+        ack_policy: AckPolicy.Explicit,
+        deliver_policy: DeliverPolicy.All,
+        ack_wait: nanos(NATS_ACK_WAIT_MS),
+        max_deliver: -1,
+        max_ack_pending: NATS_DEFAULT_MAX_ACK_PENDING,
+      });
+    }
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    this.scheduler.stop();
+    try {
+      await this.connection.drain();
+    } catch (error) {
+      this.logger.warn(`Closing the NATS connection failed: ${(error as Error).message}`);
+    }
+  }
+}

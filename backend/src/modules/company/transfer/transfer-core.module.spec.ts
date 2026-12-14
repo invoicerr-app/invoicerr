@@ -18,12 +18,12 @@ const transferCoreModuleSource = fs.readFileSync(path.join(__dirname, 'transfer-
 
 describe('TransferCoreModule Bull wiring', () => {
   it('registers its BullMQ shared config under its own TRANSFER_BULL_CONFIG_KEY, never bare/unnamed', () => {
-    expect(transferCoreModuleSource).toMatch(/BullModule\.forRoot\(\s*TRANSFER_BULL_CONFIG_KEY\s*,/);
+    expect(transferCoreModuleSource).toMatch(/JobQueueModule\.forRoot\(\s*TRANSFER_BULL_CONFIG_KEY\s*\)/);
   });
 
   it("registers its queue under that SAME configKey, not BullMQ's unnamed default", () => {
     expect(transferCoreModuleSource).toMatch(
-      /BullModule\.registerQueue\(\{\s*configKey:\s*TRANSFER_BULL_CONFIG_KEY/,
+      /JobQueueModule\.registerQueue\(\{\s*configKey:\s*TRANSFER_BULL_CONFIG_KEY/,
     );
   });
 

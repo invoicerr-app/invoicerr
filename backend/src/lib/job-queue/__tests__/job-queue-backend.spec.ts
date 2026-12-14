@@ -1,0 +1,123 @@
+import { BullModule, OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
+
+import { JobQueueModule } from '../job-queue.module';
+import { decodeSchedulerKey, jobKey, schedulerKey, streamName, subjectName } from '../nats/nats-names';
+import { NatsJobQueueCoreModule, NatsJobQueueModule } from '../nats/nats-queue.module';
+import { backoffDelayMs, currentSlot, nextSlot } from '../nats/nats-timing';
+import { ON_WORKER_EVENT_METADATA, PROCESSOR_METADATA, WORKER_METADATA } from '../nats/nats-worker-explorer';
+import { readJobQueueBackend, readNatsSettings } from '../queue-backend';
+
+describe('readJobQueueBackend', () => {
+  it('defaults to bullmq', () => {
+    expect(readJobQueueBackend({})).toBe('bullmq');
+    expect(readJobQueueBackend({ JOB_QUEUE_BACKEND: '' })).toBe('bullmq');
+  });
+
+  it('accepts nats and bullmq, case-insensitively', () => {
+    expect(readJobQueueBackend({ JOB_QUEUE_BACKEND: 'NATS' })).toBe('nats');
+    expect(readJobQueueBackend({ JOB_QUEUE_BACKEND: ' bullmq ' })).toBe('bullmq');
+  });
+
+  it('falls back to bullmq on an unknown value', () => {
+    expect(readJobQueueBackend({ JOB_QUEUE_BACKEND: 'kafka' })).toBe('bullmq');
+  });
+});
+
+describe('readNatsSettings', () => {
+  it('splits a server list and defaults the prefix', () => {
+    expect(readNatsSettings({ NATS_URL: 'nats://a:4222, nats://b:4222' })).toEqual({
+      servers: ['nats://a:4222', 'nats://b:4222'],
+      prefix: 'invoicerr',
+    });
+  });
+
+  it('refuses a prefix that is not a valid stream token', () => {
+    expect(() => readNatsSettings({ NATS_QUEUE_PREFIX: 'a.b' })).toThrow(/NATS_QUEUE_PREFIX/);
+  });
+});
+
+describe('JobQueueModule', () => {
+  const previous = process.env.JOB_QUEUE_BACKEND;
+  afterEach(() => {
+    if (previous === undefined) delete process.env.JOB_QUEUE_BACKEND;
+    else process.env.JOB_QUEUE_BACKEND = previous;
+  });
+
+  it('returns the BullModule registrations by default', () => {
+    delete process.env.JOB_QUEUE_BACKEND;
+    expect((JobQueueModule.forRoot('key') as { module: unknown }).module).toBe(BullModule);
+    expect(JobQueueModule.registerQueue({ name: 'q' }).module).toBe(BullModule);
+    expect(JobQueueModule.exported()).toBe(BullModule);
+  });
+
+  it('returns the NATS modules under JOB_QUEUE_BACKEND=nats', () => {
+    process.env.JOB_QUEUE_BACKEND = 'nats';
+    expect(JobQueueModule.forRoot('key')).toBe(NatsJobQueueCoreModule);
+    const registered = JobQueueModule.registerQueue({ name: 'q' });
+    expect(registered.module).toBe(NatsJobQueueModule);
+    expect(registered.providers).toEqual([expect.objectContaining({ provide: 'BullQueue_q' })]);
+    expect(JobQueueModule.exported()).toBe(NatsJobQueueModule);
+  });
+});
+
+describe('BullMQ metadata the NATS explorer reads', () => {
+  @Processor('pinned', { concurrency: 3 })
+  class PinnedProcessor extends WorkerHost {
+    async process(): Promise<void> {}
+
+    @OnWorkerEvent('failed')
+    onFailed(): void {}
+  }
+
+  it('matches the keys @Processor() and @OnWorkerEvent() write', () => {
+    expect(Reflect.getMetadata(PROCESSOR_METADATA, PinnedProcessor)).toEqual({ name: 'pinned' });
+    expect(Reflect.getMetadata(WORKER_METADATA, PinnedProcessor)).toEqual({ concurrency: 3 });
+    expect(Reflect.getMetadata(ON_WORKER_EVENT_METADATA, PinnedProcessor.prototype.onFailed)).toEqual({
+      eventName: 'failed',
+    });
+  });
+});
+
+describe('backoffDelayMs', () => {
+  it('follows BullMQ: fixed waits the delay, exponential doubles from the first retry', () => {
+    expect(backoffDelayMs(undefined, 1)).toBe(0);
+    expect(backoffDelayMs(500, 3)).toBe(500);
+    expect(backoffDelayMs({ type: 'fixed', delay: 700 }, 2)).toBe(700);
+    expect(backoffDelayMs({ type: 'exponential', delay: 2000 }, 1)).toBe(2000);
+    expect(backoffDelayMs({ type: 'exponential', delay: 2000 }, 2)).toBe(4000);
+    expect(backoffDelayMs({ type: 'exponential', delay: 2000 }, 3)).toBe(8000);
+  });
+});
+
+describe('repeat slots', () => {
+  it('aligns an "every" repeat on its boundaries', () => {
+    expect(currentSlot({ every: 60_000 }, 125_000)).toBe(120_000);
+    expect(nextSlot({ every: 60_000 }, 120_000)).toBe(180_000);
+  });
+
+  it('finds the last and next firing of a cron pattern in its zone', () => {
+    const now = Date.UTC(2026, 11, 14, 3, 30);
+    expect(currentSlot({ pattern: '0 3 * * *', tz: 'UTC' }, now)).toBe(Date.UTC(2026, 11, 14, 3, 0));
+    expect(nextSlot({ pattern: '0 3 * * *', tz: 'UTC' }, Date.UTC(2026, 11, 14, 3, 0))).toBe(
+      Date.UTC(2026, 11, 15, 3, 0),
+    );
+  });
+
+  it('counts a firing exactly at now as the current slot', () => {
+    const now = Date.UTC(2026, 11, 14, 3, 0);
+    expect(currentSlot({ pattern: '0 3 * * *', tz: 'UTC' }, now)).toBe(now);
+  });
+});
+
+describe('NATS names', () => {
+  it('reduces queue names to stream and subject tokens', () => {
+    expect(streamName('invoicerr', 'document:action')).toBe('invoicerr_jobs_document_action');
+    expect(subjectName('invoicerr', 'webhook.delivery')).toBe('invoicerr.jobs.webhook_delivery');
+  });
+
+  it('round-trips any job id through a KV-safe key', () => {
+    const key = jobKey('q', 'schedule:occurrence/42');
+    expect(key).toMatch(/^q\.[A-Za-z0-9_-]+$/);
+    expect(decodeSchedulerKey(schedulerKey('q', 'sweep:id::60000'))).toBe('sweep:id::60000');
+  });
+});

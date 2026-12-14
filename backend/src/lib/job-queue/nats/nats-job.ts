@@ -1,0 +1,88 @@
+import type { BackoffOption } from './nats-timing';
+
+export type NatsJobState = 'waiting' | 'delayed' | 'active' | 'completed' | 'failed';
+
+export interface NatsJobOptions {
+  jobId?: string;
+  attempts?: number;
+  backoff?: BackoffOption;
+  delay?: number;
+  removeOnComplete?: boolean | number | object;
+  removeOnFail?: boolean | number | object;
+}
+
+/** What the job-records bucket stores for one job: the BullMQ fields the processors read, plus its state. */
+export interface NatsJobRecord {
+  id: string;
+  name: string;
+  data: unknown;
+  opts: NatsJobOptions;
+  state: NatsJobState;
+  attemptsMade: number;
+  timestamp: number;
+  processedOn?: number;
+  finishedOn?: number;
+  failedReason?: string;
+  returnvalue?: unknown;
+}
+
+export interface NatsJobStore {
+  readonly name: string;
+  readRecord(jobId: string): Promise<NatsJobRecord | undefined>;
+  deleteRecord(jobId: string): Promise<void>;
+}
+
+/**
+ * The slice of BullMQ's `Job` the processors, dispatchers and `clearTerminalJob` use, backed by a
+ * record in the job-records bucket. Removing a job that has not run yet cancels it, as in BullMQ:
+ * the worker drops a message whose record is gone.
+ */
+export class NatsJob<Data = unknown> {
+  readonly id: string;
+  readonly name: string;
+  readonly data: Data;
+  readonly opts: NatsJobOptions;
+  readonly timestamp: number;
+  readonly queueName: string;
+  attemptsMade: number;
+  processedOn?: number;
+  finishedOn?: number;
+  failedReason?: string;
+  returnvalue?: unknown;
+
+  constructor(
+    private readonly store: NatsJobStore,
+    record: NatsJobRecord,
+  ) {
+    this.id = record.id;
+    this.name = record.name;
+    this.data = record.data as Data;
+    this.opts = record.opts;
+    this.timestamp = record.timestamp;
+    this.queueName = store.name;
+    this.attemptsMade = record.attemptsMade;
+    this.processedOn = record.processedOn;
+    this.finishedOn = record.finishedOn;
+    this.failedReason = record.failedReason;
+    this.returnvalue = record.returnvalue;
+  }
+
+  async getState(): Promise<NatsJobState | 'unknown'> {
+    const record = await this.store.readRecord(this.id);
+    return record?.state ?? 'unknown';
+  }
+
+  async remove(): Promise<void> {
+    await this.store.deleteRecord(this.id);
+  }
+
+  async updateProgress(_progress: unknown): Promise<void> {}
+
+  async log(_row: string): Promise<number> {
+    return 0;
+  }
+}
+
+export function shouldRemove(option: NatsJobOptions['removeOnComplete']): boolean {
+  return option === true;
+}
