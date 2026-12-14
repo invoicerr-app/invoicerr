@@ -93,8 +93,10 @@ describe('NatsWorker.handle', () => {
     expect(published[0].notBefore).toBeGreaterThanOrEqual(before + 2000);
     expect(calls).toEqual(['ack']);
     const failed = events.find(([event]) => event === 'failed');
-    expect((failed?.[1] as NatsJob).attemptsMade).toBe(1);
-    expect((failed?.[1] as NatsJob).opts.attempts).toBe(3);
+    expect(failed).toBeDefined();
+    const failedJob = (failed as [string, NatsJob])[1];
+    expect(failedJob.attemptsMade).toBe(1);
+    expect(failedJob.opts.attempts).toBe(3);
   });
 
   it('marks the job failed on its last attempt', async () => {

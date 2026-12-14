@@ -4,7 +4,14 @@ import { headers } from '@nats-io/transport-node';
 
 import type { NatsJobBroker } from './nats-broker';
 import { NatsJob, NatsJobOptions, NatsJobRecord, NatsJobStore } from './nats-job';
-import { consumerName, jobKey, schedulerKey, schedulerKeyFilter, streamName, subjectName } from './nats-names';
+import {
+  consumerName,
+  jobKey,
+  schedulerKey,
+  schedulerKeyFilter,
+  streamName,
+  subjectName,
+} from './nats-names';
 import { currentSlot, nextSlot, RepeatSpec } from './nats-timing';
 
 /** What travels on the stream: a pointer to the job record and the attempt it is for. */
@@ -63,7 +70,12 @@ export class NatsQueue implements NatsJobStore {
   }
 
   /** BullMQ semantics: adding an id that already exists returns the existing job and enqueues nothing. */
-  async createJob<Data>(jobName: string, data: Data, opts: NatsJobOptions, jobId: string): Promise<NatsJob<Data>> {
+  async createJob<Data>(
+    jobName: string,
+    data: Data,
+    opts: NatsJobOptions,
+    jobId: string,
+  ): Promise<NatsJob<Data>> {
     const now = Date.now();
     const delay = Math.max(0, opts.delay ?? 0);
     const record: NatsJobRecord = {
@@ -121,7 +133,8 @@ export class NatsQueue implements NatsJobStore {
    */
   async setGlobalConcurrency(concurrency: number): Promise<void> {
     await this.broker.ensureQueue(this.name);
-    await this.broker.manager.consumers.update(streamName(this.broker.prefix, this.name), consumerName(this.name), {
+    const stream = streamName(this.broker.prefix, this.name);
+    await this.broker.manager.consumers.update(stream, consumerName(this.name), {
       max_ack_pending: concurrency,
     });
   }

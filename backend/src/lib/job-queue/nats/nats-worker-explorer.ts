@@ -12,6 +12,10 @@ export const PROCESSOR_METADATA = 'bullmq:processor_metadata';
 export const WORKER_METADATA = 'bullmq:worker_metadata';
 export const ON_WORKER_EVENT_METADATA = 'bullmq:worker_events_metadata';
 
+type ProcessorOptions = { name?: string };
+type WorkerOptions = { concurrency?: number };
+type WorkerEventOptions = { eventName?: string };
+
 interface ProcessorHost {
   process(job: NatsJob): Promise<unknown>;
   _worker?: unknown;
@@ -40,15 +44,11 @@ export class NatsWorkerExplorer implements OnModuleInit, OnModuleDestroy {
       if (wrapper.isAlias || !wrapper.instance) continue;
       const instance = wrapper.instance as ProcessorHost;
       const metatype = instance.constructor;
-      const processorOptions = Reflect.getMetadata(PROCESSOR_METADATA, metatype) as
-        | { name?: string }
-        | undefined;
-      if (!processorOptions) continue;
-      const queueName = processorOptions.name || 'default';
+      const processor: ProcessorOptions | undefined = Reflect.getMetadata(PROCESSOR_METADATA, metatype);
+      if (!processor) continue;
+      const queueName = processor.name || 'default';
       const queue = this.resolveQueue(queueName);
-      const workerOptions = (Reflect.getMetadata(WORKER_METADATA, metatype) ?? {}) as {
-        concurrency?: number;
-      };
+      const workerOptions: WorkerOptions = Reflect.getMetadata(WORKER_METADATA, metatype) ?? {};
       const listeners = this.eventListeners(instance);
       const worker = new NatsWorker(
         this.broker,
@@ -83,9 +83,7 @@ export class NatsWorkerExplorer implements OnModuleInit, OnModuleDestroy {
     for (const method of this.scanner.getAllMethodNames(prototype)) {
       const handler = instance[method];
       if (typeof handler !== 'function') continue;
-      const metadata = Reflect.getMetadata(ON_WORKER_EVENT_METADATA, handler) as
-        | { eventName?: string }
-        | undefined;
+      const metadata: WorkerEventOptions | undefined = Reflect.getMetadata(ON_WORKER_EVENT_METADATA, handler);
       if (!metadata?.eventName) continue;
       const event = metadata.eventName as NatsWorkerEvent;
       const bound = (handler as (...args: unknown[]) => unknown).bind(instance);

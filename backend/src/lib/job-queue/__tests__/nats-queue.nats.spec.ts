@@ -139,10 +139,9 @@ natsDescribe('NATS JetStream job queue', () => {
     const other = await NatsJobBroker.connect({ ...readNatsSettings(), prefix });
     try {
       const queue = broker.queue('repeat');
-      await queue.add('sweep', {}, { jobId: 'sweep-id', repeat: { every: 60_000 }, attempts: 1 });
-      await other
-        .queue('repeat')
-        .add('sweep', {}, { jobId: 'sweep-id', repeat: { every: 60_000 }, attempts: 1 });
+      const repeatOpts = { jobId: 'sweep-id', repeat: { every: 60_000 }, attempts: 1 };
+      await queue.add('sweep', {}, repeatOpts);
+      await other.queue('repeat').add('sweep', {}, repeatOpts);
 
       const [scheduler] = await queue.getJobSchedulers();
       expect(scheduler).toMatchObject({ name: 'sweep', every: 60_000 });
