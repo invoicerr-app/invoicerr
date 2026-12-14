@@ -148,6 +148,18 @@ spec:
             - name: BULLMQ_PREFIX
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.jobQueue.backend }}
+            - name: JOB_QUEUE_BACKEND
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.jobQueue.nats.url }}
+            - name: NATS_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.jobQueue.nats.prefix }}
+            - name: NATS_QUEUE_PREFIX
+              value: {{ . | quote }}
+            {{- end }}
 
             # A queued "send" archived by THIS process must be readable by the api process afterwards
             # (a verify/download call) — same reasoning docker-compose.scale.yml's own shared-volume

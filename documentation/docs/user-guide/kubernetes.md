@@ -343,6 +343,10 @@ Some managed Redis and Valkey services run in cluster mode, even with a single n
 - A cluster has only database `0`: do not put a database index in the Redis address.
 :::
 
+:::info[Jobs on NATS JetStream instead of Redis]
+Set `jobQueue.backend: nats` and `jobQueue.nats.url` (a NATS server with JetStream enabled, not deployed by this chart) to move background jobs to NATS; Redis stays required. Each queue then has a stream `invoicerr_jobs_<queue>` and a durable consumer `<queue>_workers` (queues: `document-action`, `received-invoice-ocr`, `webhook-delivery`, `instance-backup`, `billing-lifecycle`, `company-transfer`). A KEDA `nats-jetstream` scaler on the worker Deployment can read those consumers and scale the workers down to zero: recurring jobs are scheduled by the api pods, so they still fire. See the developer guide's job queue page for the differences from BullMQ.
+:::
+
 ## 5. Create the Secret
 
 ```bash

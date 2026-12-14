@@ -507,6 +507,17 @@ externalDatabase:
 # `external.host` at a managed Redis instance for production HA and no Redis resources render here
 # at all — REDIS_HOST/REDIS_PORT then point at that host/port instead.
 # ===================================================================================================
+# Background job broker (backend/src/lib/job-queue). "bullmq" (empty = default) keeps the jobs on the
+# Redis below. "nats" moves them to NATS JetStream at `nats.url` (JetStream enabled, not deployed by
+# this chart): one stream `<prefix>_jobs_<queue>` and one durable consumer `<queue>_workers` per
+# queue, which is what a KEDA `nats-jetstream` scaler on the worker Deployment reads. Redis stays
+# required either way. Same value on the api and worker Deployments.
+jobQueue:
+  backend: ""
+  nats:
+    url: ""
+    prefix: ""
+
 redis:
   external:
     host: ""

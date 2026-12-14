@@ -1194,6 +1194,42 @@ jobs:
   # is a STEP-level one on purpose: a green `cypress-run` with every step after the guard skipped is an
   # expected outcome (docs-only change) and still a successful JOB, which is the only thing this job
   # reads.
+  nats-integration:
+    runs-on: ubuntu-latest
+    # The NATS JetStream job queue (`JOB_QUEUE_BACKEND=nats`) against a real server: publish, retry
+    # and backoff, delay, id idempotency, global concurrency, repeat slots fired once across two
+    # connections, and the Nest wiring of `@InjectQueue`/`@Processor`. The server runs from a step
+    # because a service container cannot be given the `-js` flag that turns JetStream on.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Start NATS with JetStream
+        run: |
+          docker run -d --name nats -p 4222:4222 nats:2.12@sha256:0764f1952d72e92e35ad8b152da0f9652a49cb1186b6445fdd45131d81ad6d7e -js
+          for i in $(seq 1 30); do
+            if (exec 3<>/dev/tcp/127.0.0.1/4222) 2>/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs nats
+          exit 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Install backend dependencies
+        run: cd backend && npm ci --ignore-scripts
+
+      - name: Run the NATS job queue specs
+        env:
+          NATS_URL: nats://127.0.0.1:4222
+          NATS_INTEGRATION: '1'
+        run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism --testTimeout=30000 --hookTimeout=30000 src/lib/job-queue
+
   tests-green:
     runs-on: ubuntu-latest
     needs:
@@ -1204,6 +1240,7 @@ jobs:
         e2e-typecheck,
         backend-tests,
         queue-integration,
+        nats-integration,
         cypress-run,
         cypress-run-saas,
         cypress-run-demo,
