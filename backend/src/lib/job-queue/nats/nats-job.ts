@@ -76,7 +76,9 @@ export class NatsJob<Data = unknown> {
     await this.store.deleteRecord(this.id);
   }
 
-  async updateProgress(_progress: unknown): Promise<void> {}
+  async updateProgress(_progress: unknown): Promise<void> {
+    // Intentionally a no-op: the NATS store keeps no progress, only the BullMQ-shaped signature.
+  }
 
   async log(_row: string): Promise<number> {
     return 0;
