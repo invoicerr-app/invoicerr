@@ -149,6 +149,37 @@ export async function journalCompanyStorageObjects(tx: StorageErasureTx, company
   return count;
 }
 
+/**
+ * Deletes the bytes of one journal row and marks it erased. Returns false when the deletion threw:
+ * the failure is logged and recorded on the row, which stays pending for a later pass. Never throws.
+ */
+async function eraseJournalRow(
+  row: { id: string; companyId: string; kind: string; target: string },
+  now: Date,
+): Promise<boolean> {
+  try {
+    if (row.kind === 'ARCHIVE') {
+      await deleteArchivedArtifacts(row.target);
+    } else {
+      await deleteInboundFilesForCompany(row.target);
+    }
+    await prisma.pendingStorageErasure.update({ where: { id: row.id }, data: { erasedAt: now } });
+    return true;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error('Could not erase a stored object after its company was deleted \u2014 left in the journal', {
+      category: 'danger',
+      details: { companyId: row.companyId, kind: row.kind, target: row.target, error: message },
+    });
+    // Best-effort: if even recording WHY failed, the row still stands with `erasedAt` null, which is
+    // the fact that actually matters to an operator.
+    await prisma.pendingStorageErasure
+      .update({ where: { id: row.id }, data: { lastError: message } })
+      .catch(() => undefined);
+    return false;
+  }
+}
+
 export interface StorageErasureDrainResult {
   /** Objects actually deleted from storage on this pass. */
   erased: number;
@@ -227,26 +258,10 @@ export async function drainStorageErasureJournal(options?: {
       continue;
     }
 
-    try {
-      if (row.kind === 'ARCHIVE') {
-        await deleteArchivedArtifacts(row.target);
-      } else {
-        await deleteInboundFilesForCompany(row.target);
-      }
-      await prisma.pendingStorageErasure.update({ where: { id: row.id }, data: { erasedAt: now } });
+    if (await eraseJournalRow(row, now)) {
       result.erased += 1;
-    } catch (error) {
+    } else {
       result.failed += 1;
-      const message = error instanceof Error ? error.message : String(error);
-      logger.error('Could not erase a stored object after its company was deleted — left in the journal', {
-        category: 'danger',
-        details: { companyId: row.companyId, kind: row.kind, target: row.target, error: message },
-      });
-      // Best-effort: if even recording WHY failed, the row still stands with `erasedAt` null, which is
-      // the fact that actually matters to an operator.
-      await prisma.pendingStorageErasure
-        .update({ where: { id: row.id }, data: { lastError: message } })
-        .catch(() => undefined);
     }
   }
 

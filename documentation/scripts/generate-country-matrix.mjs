@@ -1829,6 +1829,24 @@ function renderCancelSection(cc, locale) {
   return `**${tag}** — ${detail}\n`;
 }
 
+/** The VAT rate catalog table of a country (or the "no catalog" note); appends each rate's quote to `quotes`. */
+function renderVatCatalogLines(vat, locale, quotes) {
+  const S = STRINGS[locale].country;
+  const CS = STRINGS[locale];
+  if (!vat) return ['', `_${S.taxNoCatalogNote}_`];
+  const out = ['', S.taxCatalogIntro, ''];
+  out.push(`| ${S.taxRateColRate} | ${S.taxRateColLabel} | ${S.taxRateColCategory} | ${S.taxRateColProvenance} |`);
+  out.push('|---|---|---|---|');
+  for (const r of vat.rates) {
+    out.push(
+      `| ${formatPercent(r.rate, locale)} | ${cell(r.label)} | ${CS.categories[r.category] ?? r.category} | ` +
+        `${provenanceCell(r.provenance, locale, r.notes)} |`,
+    );
+    quotes.push(provenanceQuoteEntry(`${formatPercent(r.rate, locale)} (${CS.categories[r.category] ?? r.category})`, r.provenance));
+  }
+  return out;
+}
+
 function renderTaxSection(cc, locale, mark) {
   const S = STRINGS[locale].country;
   const CS = STRINGS[locale];
@@ -1860,24 +1878,7 @@ function renderTaxSection(cc, locale, mark) {
   }
   out.push(`- **${S.taxProvenance}**: ${provenanceBlock(fact.provenance, locale, fact.notes)}`);
   const quotes = [provenanceQuoteEntry(S.taxProvenance, fact.provenance)];
-  const vat = vatRates[cc];
-  if (vat) {
-    out.push('');
-    out.push(S.taxCatalogIntro);
-    out.push('');
-    out.push(`| ${S.taxRateColRate} | ${S.taxRateColLabel} | ${S.taxRateColCategory} | ${S.taxRateColProvenance} |`);
-    out.push('|---|---|---|---|');
-    for (const r of vat.rates) {
-      out.push(
-        `| ${formatPercent(r.rate, locale)} | ${cell(r.label)} | ${CS.categories[r.category] ?? r.category} | ` +
-          `${provenanceCell(r.provenance, locale, r.notes)} |`,
-      );
-      quotes.push(provenanceQuoteEntry(`${formatPercent(r.rate, locale)} (${CS.categories[r.category] ?? r.category})`, r.provenance));
-    }
-  } else {
-    out.push('');
-    out.push(`_${S.taxNoCatalogNote}_`);
-  }
+  out.push(...renderVatCatalogLines(vatRates[cc], locale, quotes));
   out.push(renderQuotesBlock(quotes, locale));
   out.push('');
   return out.join('\n');
