@@ -92,8 +92,8 @@ operations from 2022-07-01, within the invoice issuing deadline (12 days, DPR 63
 comma 4). This is the "esterometro".
 
 It is declared as data, in the `reporting` section of `countries/data/it.json`: one v2 obligation,
-`transport-copy:invoice:international`, scoped to invoices to a business buyer established outside
-the seller country, with three channels:
+`transport-copy:invoice:international`, scoped to invoices, and credit notes correcting them, to a
+business buyer established outside the seller country, with three channels:
 
 - `transport` `sdi` and `transport` `sdi-pec`: an invoice delivered through either one already is
   the transmission, with `CodiceDestinatario` `XXXXXXX` and the buyer's foreign `IdFiscaleIVA`;
@@ -108,13 +108,18 @@ e-mail. SdI receipts arriving in the PEC mailbox are matched to the copy through
 (`findOwnedDocumentByDeclarationRef`) and journaled under the provider, so a rejection (`it:NS`)
 shows on the invoice.
 
+A linked credit note takes its buyer and lines from the invoice it corrects, both when it is
+classified (`reporting/operation-context.ts`) and when its copy is built: the provider passes the
+transport the same `TD04` source the credit note's own delivery uses
+(`formats/credit-note-source.ts`), and refuses by name a transport that cannot carry a credit note.
+
 It blocks, with a named reason and no retry, when no listed transport is connected or when the
 client has no VAT number to put in `IdFiscaleIVA`. No seller condition is declared: the periods of
 comma 3 that used to exempt forfettari are repealed, so a forfettario is covered.
 
 :::info[Not covered yet]
-Sales to foreign private individuals, credit notes (a `TD04` copy), the customs-declaration
-exclusion, the purchase side (comma 3-bis letter b), receipts arriving through the SDICoop web
+Sales to foreign private individuals, a free credit note that corrects no invoice, the
+customs-declaration exclusion, the purchase side (comma 3-bis letter b), receipts arriving through the SDICoop web
 service for a copy, and invoices never sent through Invoicerr. The deposit through a real PEC
 mailbox has not been proven live; the specs cover the flow with test doubles only.
 :::

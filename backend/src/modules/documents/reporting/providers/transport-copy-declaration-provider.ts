@@ -7,11 +7,16 @@
  *
  * A document already delivered through one of those transports is discharged by that delivery, so
  * nothing is deposited twice.
+ *
+ * A credit note owns no client and no amounts: its copy is built from the invoice it corrects, through
+ * the same source its own delivery uses, so the authority receives the TD04 the buyer would have.
  */
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 
 import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import { resolveCompanyCountryCode } from '../../country-policy/country-policy';
+import { buildCreditNoteDescriptor } from '../../descriptors/credit-note.descriptor';
+import { resolveCreditNoteDeliverySource } from '../../formats/credit-note-source';
 import { findOwnedDocument } from '../../persistence';
 import type { TransportRegistry } from '../../transports/transport-registry';
 import { DeclarationProvider, DeclarationResult, DeclaredInvoice } from '../declaration-provider';
@@ -29,13 +34,17 @@ export interface TransportCopyDeclarationProviderDeps {
   transports?: TransportRegistry;
   catalog?: ReportingObligationCatalogV2;
   loadDocument?: typeof findOwnedDocument;
+  resolveCreditNoteSource?: typeof resolveCreditNoteDeliverySource;
 }
+
+const CREDIT_NOTE_TYPE_ID = 'credit-note';
 
 export function buildTransportCopyDeclarationProvider(
   deps: TransportCopyDeclarationProviderDeps,
 ): DeclarationProvider {
   const catalog = deps.catalog ?? defaultReportingObligationCatalogV2;
   const loadDocument = deps.loadDocument ?? findOwnedDocument;
+  const resolveCreditNoteSource = deps.resolveCreditNoteSource ?? resolveCreditNoteDeliverySource;
 
   function copyTransportIds(countryCode: string | undefined, typeId: string): string[] {
     const ids = catalog
@@ -92,10 +101,26 @@ export function buildTransportCopyDeclarationProvider(
         );
       }
 
-      const result = await deps.transports.resolve(transportId).send({
+      const transport = deps.transports.resolve(transportId);
+      const isCreditNote = invoice.typeId === CREDIT_NOTE_TYPE_ID;
+      if (isCreditNote && !transport.deliversCreditNotes) {
+        throw new ChannelNotConnectedError(
+          TRANSPORT_COPY_PROVIDER_ID,
+          `"${transportId}" cannot carry a credit note, so the copy of this credit note cannot reach ` +
+            'the tax authority through it.',
+        );
+      }
+      // Resolved before the send: a refusal here (no number on the corrected invoice, no corrected
+      // line left) leaves nothing deposited, so a retry is safe.
+      const formatSource = isCreditNote
+        ? await resolveCreditNoteSource(companyId, document, buildCreditNoteDescriptor())
+        : undefined;
+
+      const result = await transport.send({
         companyId,
         document,
         label: invoice.typeId,
+        ...(formatSource ? { formatSource } : {}),
       });
       // Never throw past this point: a retried job would deposit the copy a second time.
       const reference = result.reference?.trim() || null;

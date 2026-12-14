@@ -31,7 +31,7 @@ const file: CountryReportingObligationFileV2 = {
       authority: { countryCode: 'ZZ' },
       kind: 'data',
       trigger: 'sent',
-      scope: { documentTypes: ['invoice'], transactions: [{ transactions: 'international' }] },
+      scope: { documentTypes: ['invoice', 'credit-note'], transactions: [{ transactions: 'international' }] },
       legalBasis: { provenance: { kind: 'unverified', resolutionNote: 'test fixture' } },
       channels: [
         { dischargedBy: 'transport', id: 'ws', unit: 'document' },
@@ -43,10 +43,12 @@ const file: CountryReportingObligationFileV2 = {
 };
 const catalog = new ReportingObligationCatalogV2([file]);
 
-function invoice({ vatNumber }: { vatNumber?: string } = { vatNumber: 'DE123456789' }): DeclaredInvoice {
+function invoice(
+  { vatNumber, typeId }: { vatNumber?: string; typeId?: string } = { vatNumber: 'DE123456789' },
+): DeclaredInvoice {
   return {
     documentId: 'doc-1',
-    typeId: 'invoice',
+    typeId: typeId ?? 'invoice',
     number: 'INV-1',
     issueDate: '2027-03-01',
     currency: 'EUR',
@@ -64,10 +66,14 @@ function channels(rows: { providerId: string; isActive: boolean }[]): ChannelCre
 }
 
 function transportsWith(...ids: string[]) {
+  return transportsDeliveringCreditNotes(true, ...ids);
+}
+
+function transportsDeliveringCreditNotes(deliversCreditNotes: boolean, ...ids: string[]) {
   const send = vi.fn().mockResolvedValue({ message: 'Submitted', reference: 'ZZ001_00001.xml' });
   const transports = {
     has: (id: string) => ids.includes(id),
-    resolve: () => ({ send }),
+    resolve: () => ({ send, deliversCreditNotes }),
   } as unknown as TransportRegistry;
   return { transports, send };
 }
@@ -186,5 +192,69 @@ describe('buildTransportCopyDeclarationProvider', () => {
     const result = await provider.declare('company-1', invoice());
 
     expect(result).toMatchObject({ statusCode: TRANSPORT_COPY_DEPOSITED, authorityId: 'ws:doc-1' });
+  });
+
+  it('deposits a credit note copy built from the invoice it corrects', async () => {
+    const { transports, send } = transportsWith('mail');
+    const loaded = document({ id: 'note-1', typeId: 'credit-note' });
+    const formatSource = { descriptor: {}, document: { id: 'note-1', data: { client: 'client-1' } } };
+    const resolveCreditNoteSource = vi.fn().mockResolvedValue(formatSource);
+    const provider = buildTransportCopyDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'mail', isActive: true }]),
+      transports,
+      catalog,
+      loadDocument: vi.fn().mockResolvedValue(loaded),
+      resolveCreditNoteSource,
+    });
+
+    const result = await provider.declare(
+      'company-1',
+      invoice({ vatNumber: 'DE123456789', typeId: 'credit-note' }),
+    );
+
+    expect(resolveCreditNoteSource).toHaveBeenCalledWith('company-1', loaded, expect.anything());
+    expect(send).toHaveBeenCalledWith({
+      companyId: 'company-1',
+      document: loaded,
+      label: 'credit-note',
+      formatSource,
+    });
+    expect(result).toMatchObject({ statusCode: TRANSPORT_COPY_DEPOSITED });
+  });
+
+  it('never resolves a credit note source for an invoice', async () => {
+    const { transports, send } = transportsWith('mail');
+    const resolveCreditNoteSource = vi.fn();
+    const provider = buildTransportCopyDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'mail', isActive: true }]),
+      transports,
+      catalog,
+      loadDocument: vi.fn().mockResolvedValue(document()),
+      resolveCreditNoteSource,
+    });
+
+    await provider.declare('company-1', invoice());
+
+    expect(resolveCreditNoteSource).not.toHaveBeenCalled();
+    expect(send.mock.calls[0][0]).not.toHaveProperty('formatSource');
+  });
+
+  it('refuses a credit note copy through a transport that cannot carry a credit note', async () => {
+    const { transports, send } = transportsDeliveringCreditNotes(false, 'mail');
+    const provider = buildTransportCopyDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'mail', isActive: true }]),
+      transports,
+      catalog,
+      loadDocument: vi.fn().mockResolvedValue(document({ typeId: 'credit-note' })),
+      resolveCreditNoteSource: vi.fn(),
+    });
+
+    const error = await provider
+      .declare('company-1', invoice({ vatNumber: 'DE123456789', typeId: 'credit-note' }))
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ChannelNotConnectedError);
+    expect((error as Error).message).toContain('cannot carry a credit note');
+    expect(send).not.toHaveBeenCalled();
   });
 });
