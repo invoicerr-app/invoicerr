@@ -276,6 +276,9 @@ These are set under the `invoicerr` service's `environment` key.
 | `CHROMIUM_SANDBOX` | Optional, `auto` by default. Whether the Chromium that renders PDFs runs inside its own sandbox, an extra wall between a malicious document and the rest of the container. `auto` uses the sandbox when the kernel and the container runtime allow it, and otherwise renders without it and logs a warning once. `on` refuses to render without it; `off` never uses it. Docker's default seccomp profile blocks the user namespaces the sandbox needs, so `auto` falls back; see [Chromium sandbox](#chromium-sandbox) to turn it on. |
 | `PDF_RENDER_CONCURRENCY` | Optional, `4` by default. How many PDFs one process renders at once; further requests wait their turn. Up to this many Chromium pages stay open between renders so the next one starts faster, which costs memory even when idle. |
 | `DOCUMENT_ACTION_CONCURRENCY` | Optional, `1` by default. How many queued document jobs (sends, transmissions, scheduled documents, background sweeps) one process runs at once. Raising it speeds up sending when most of the time is spent waiting on the mail server or an e-invoicing platform. PDF renders inside that process stay capped by `PDF_RENDER_CONCURRENCY`, and each extra job can hold a database connection, so keep `DATABASE_POOL_MAX` at least this value plus two. With `docker-compose.scale.yml`, it applies per worker container. A value that is not a positive integer falls back to `1` with a warning in the logs. |
+| `PDF_RENDERER_URL` | Optional, unset by default. Address of a [dedicated PDF renderer](#dedicated-pdf-renderer) such as `http://pdf:3002`. When set, this container sends the HTML to that renderer and never starts Chromium itself. |
+| `PDF_RENDERER_TIMEOUT_MS` | Optional, `60000` by default. How long a render may take on the dedicated renderer before the request fails with a 503 (`PDF_RENDERER_UNAVAILABLE`). At least `1000`. |
+| `PDF_RENDERER_TOKEN` | Optional. A shared secret: set the same value on the renderer and on every container that calls it, and the renderer refuses any render without it. |
 | `JOB_QUEUE_BACKEND` | Optional, `bullmq` by default. Which broker carries background jobs: `bullmq` (on the Redis above) or `nats` (NATS JetStream, see `NATS_URL`). Redis stays required in both cases. Set the same value on every container; jobs still waiting in one broker are not moved when you switch. See the developer guide's job queue page for what `nats` changes. |
 | `NATS_URL` | Only with `JOB_QUEUE_BACKEND=nats`. The NATS server, with JetStream enabled (`nats-server -js`), for example `nats://nats:4222`; several servers separated by commas, credentials allowed in the URL. |
 | `NATS_QUEUE_PREFIX` | Optional, `invoicerr` by default. Prefix of the streams and key-value buckets created on the NATS server; give each instance sharing one server its own. |
@@ -310,6 +313,29 @@ services:
 No extra capability (`cap_add`) is needed. `seccomp=unconfined` lifts the system call filter for the
 whole container: a custom profile, Docker's default one plus `clone`, `unshare` and `setns`, is the
 narrower choice. CI renders a PDF both ways on every change to the image (`docker-smoke.yml`).
+
+## Dedicated PDF renderer
+
+By default every Invoicerr container renders its PDFs with its own headless Chromium. Under heavy
+load, a Chromium crash or a memory spike then takes the API down with it. The same image can run as
+a renderer only, with `ROLE=pdf`: a small HTTP server on port `3002` (`PDF_RENDERER_PORT`), with no
+database and no Redis. Give the API and the workers `PDF_RENDERER_URL` and they send it the HTML
+instead of starting Chromium.
+
+`docker-compose.scale.yml` already contains a `pdf` service wired this way:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.scale.yml up -d --scale pdf=2
+```
+
+- `GET /healthz` answers as soon as the process is up, `GET /readyz` only once Chromium is launched.
+- If the renderer is down, slow or crashes on a document, the API answers `503` with the code
+  `PDF_RENDERER_UNAVAILABLE` instead of hanging; the client can retry.
+- Set `PDF_RENDER_CONCURRENCY` on the renderer, where the pages are. On the API it no longer matters.
+- Set `PDF_RENDERER_TOKEN` on all three services if anything else can reach port `3002`.
+
+Chromium is started with `--disable-dev-shm-usage` in every mode, so Docker's 64 MB `/dev/shm` is
+no longer a limit; the compose file still gives the renderer `shm_size: 256m`.
 
 ## HTTP on a LAN or HTTPS behind a reverse proxy
 

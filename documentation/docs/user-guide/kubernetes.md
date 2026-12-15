@@ -611,6 +611,23 @@ against a real cluster:
   and PDF complexity before shrinking them. Each pod keeps up to `PDF_RENDER_CONCURRENCY` (4 by
   default) Chromium pages open between renders, so its memory no longer drops back after each
   render.
+- **Dedicated PDF renderer.** `pdfRenderer.enabled: true` adds a third Deployment (`ROLE=pdf`,
+  Service on port 3002) and gives the `api` and `worker` pods `PDF_RENDERER_URL`: they send it the
+  HTML and never start Chromium, so a Chromium crash or memory spike restarts a renderer pod
+  instead of an `api` pod. The renderer has no database and no Redis. It mounts a memory-backed
+  `/dev/shm` (`pdfRenderer.shmSizeLimit`, 256Mi) on top of `--disable-dev-shm-usage`, and its
+  startup probe waits on `/readyz`, which answers only once Chromium is launched. Size it with
+  `pdfRenderer.concurrency` (2 renders per pod), `pdfRenderer.resources` (1536Mi limit) and
+  `pdfRenderer.replicaCount` or `pdfRenderer.autoscaling`. A render the renderer cannot finish
+  within `pdfRenderer.timeoutMs` (60 s) fails with a 503 `PDF_RENDERER_UNAVAILABLE`. For a token,
+  add `PDF_RENDERER_TOKEN` to the Secret; every pod reads it from there.
+
+  :::info[Scale to zero]
+  The renderer can start on demand (KEDA HTTP add-on or Knative in front of its Service), since it
+  keeps no state. The first render after an idle period then waits for a pod to start and Chromium
+  to launch, which takes tens of seconds. Keep `replicaCount` at 1 or more unless that wait is
+  acceptable, and keep `pdfRenderer.timeoutMs` above it.
+  :::
 - **Worker concurrency.** Each `worker` pod runs one document job (a send, a transmission, a
   scheduled document, a background sweep) at a time by default. `worker.documentActionConcurrency`
   (`DOCUMENT_ACTION_CONCURRENCY`) raises that per pod, so `worker.replicaCount` times this value is

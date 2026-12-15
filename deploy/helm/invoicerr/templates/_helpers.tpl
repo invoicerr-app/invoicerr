@@ -119,6 +119,10 @@ OCR engine base URL — the bundled ocr Deployment's own Service, reachable only
 `ocr.enabled: true`. No external/managed-OCR escape hatch: this is our own image
 (ghcr.io/invoicerr-app/ocr-image), never a third-party endpoint.
 */}}
+{{- define "invoicerr.pdfRendererUrl" -}}
+{{- printf "http://%s:%v" (include "invoicerr.componentFullname" (dict "context" . "component" "pdf")) .Values.pdfRenderer.service.port -}}
+{{- end -}}
+
 {{- define "invoicerr.ocrServiceUrl" -}}
 {{- printf "http://%s:%v" (include "invoicerr.componentFullname" (dict "context" . "component" "ocr")) .Values.ocr.service.port -}}
 {{- end -}}

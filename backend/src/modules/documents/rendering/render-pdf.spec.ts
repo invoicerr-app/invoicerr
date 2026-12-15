@@ -42,6 +42,8 @@ const ENV_KEYS = [
   'PUPPETEER_EXECUTABLE_PATH',
   'PDF_RENDER_CONCURRENCY',
   'CHROMIUM_SANDBOX',
+  'PDF_RENDERER_URL',
+  'PDF_RENDERER_TOKEN',
 ] as const;
 const originalEnv: Partial<Record<(typeof ENV_KEYS)[number], string>> = {};
 
@@ -403,7 +405,7 @@ describe('Chromium sandbox (CHROMIUM_SANDBOX)', () => {
 
     expect(chromium.launch).toHaveBeenCalledTimes(1);
     expect(chromium.launch).toHaveBeenCalledWith(
-      expect.objectContaining({ chromiumSandbox: true, args: [] }),
+      expect.objectContaining({ chromiumSandbox: true, args: ['--disable-dev-shm-usage'] }),
     );
   });
 
@@ -415,7 +417,7 @@ describe('Chromium sandbox (CHROMIUM_SANDBOX)', () => {
 
     expect(chromium.launch).toHaveBeenCalledTimes(1);
     expect(chromium.launch).toHaveBeenCalledWith(
-      expect.objectContaining({ chromiumSandbox: false, args: ['--no-sandbox'] }),
+      expect.objectContaining({ chromiumSandbox: false, args: ['--no-sandbox', '--disable-dev-shm-usage'] }),
     );
   });
 
@@ -428,7 +430,7 @@ describe('Chromium sandbox (CHROMIUM_SANDBOX)', () => {
 
     expect(chromium.launch).toHaveBeenCalledTimes(2);
     expect(chromium.launch).toHaveBeenLastCalledWith(
-      expect.objectContaining({ chromiumSandbox: false, args: ['--no-sandbox'] }),
+      expect.objectContaining({ chromiumSandbox: false, args: ['--no-sandbox', '--disable-dev-shm-usage'] }),
     );
   });
 
@@ -450,7 +452,7 @@ describe('Chromium sandbox (CHROMIUM_SANDBOX)', () => {
     await renderPdf('<html></html>');
 
     expect(chromium.launch).toHaveBeenCalledWith(
-      expect.objectContaining({ chromiumSandbox: false, args: ['--no-sandbox'] }),
+      expect.objectContaining({ chromiumSandbox: false, args: ['--no-sandbox', '--disable-dev-shm-usage'] }),
     );
   });
 
@@ -530,5 +532,37 @@ describe('process signals and shutdown', () => {
     mock.browsers[0].close.mockRejectedValueOnce(new Error('already gone'));
 
     await expect(closePdfRenderer()).resolves.toBeUndefined();
+  });
+});
+
+describe('renderPdf with PDF_RENDERER_URL set', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('sends the HTML to the dedicated renderer and never launches a browser here', async () => {
+    process.env.PDF_RENDERER_URL = 'http://pdf-renderer.test:3002/';
+    process.env.PDF_RENDERER_TOKEN = 'renderer-token';
+    const fetchMock = vi.fn().mockResolvedValue(new Response('%PDF-1.7 remote', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { renderPdf, chromium } = await load();
+
+    const pdf = await renderPdf('<html>remote</html>', { footerText: 'ATCUD:X-1' });
+
+    expect(pdf.toString('latin1')).toBe('%PDF-1.7 remote');
+    expect(chromium.launch).not.toHaveBeenCalled();
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('http://pdf-renderer.test:3002/render');
+    expect(init.headers.authorization).toBe('Bearer renderer-token');
+    expect(JSON.parse(init.body)).toEqual({ html: '<html>remote</html>', footerText: 'ATCUD:X-1' });
+  });
+});
+
+describe('chromiumLaunchArgs', () => {
+  it('always moves shared memory off /dev/shm', async () => {
+    const { chromiumLaunchArgs } = await import('./render-pdf.js');
+
+    expect(chromiumLaunchArgs(true)).toEqual(['--disable-dev-shm-usage']);
+    expect(chromiumLaunchArgs(false)).toEqual(['--no-sandbox', '--disable-dev-shm-usage']);
   });
 });

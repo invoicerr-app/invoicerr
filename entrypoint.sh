@@ -21,7 +21,7 @@ if [ "$(id -u)" != "0" ]; then
   done
   # nginx binds port 80, which needs net.ipv4.ip_unprivileged_port_start <= 80 without root.
   # Docker sets it to 0 by default; the Helm chart sets it in the api pod.
-  if [ "${ROLE:-api}" != "worker" ] && [ -r /proc/sys/net/ipv4/ip_unprivileged_port_start ]; then
+  if [ "${ROLE:-api}" != "worker" ] && [ "${ROLE:-api}" != "pdf" ] && [ -r /proc/sys/net/ipv4/ip_unprivileged_port_start ]; then
     port_start=$(cat /proc/sys/net/ipv4/ip_unprivileged_port_start)
     if [ "$port_start" -gt 80 ]; then
       echo "ERROR: nginx cannot bind port 80 as uid $(id -u): net.ipv4.ip_unprivileged_port_start is $port_start." >&2
@@ -39,6 +39,13 @@ fi
 if [ "${ROLE:-api}" = "worker" ]; then
   echo "Starting document-action worker..."
   exec node worker.js
+fi
+
+# ROLE=pdf runs ONLY the dedicated PDF renderer (dist/src/pdf-renderer.js): an HTTP server on
+# PDF_RENDERER_PORT (default 3002) that turns HTML into a PDF with Chromium. No nginx, no database.
+if [ "${ROLE:-api}" = "pdf" ]; then
+  echo "Starting PDF renderer..."
+  exec node pdf-renderer.js
 fi
 
 echo "[DEBUG] - Listing files in /usr/share/nginx/backend"

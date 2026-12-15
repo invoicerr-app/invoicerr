@@ -274,6 +274,20 @@ spec:
               value: "/data/documents-archive"
             {{- end }}
 
+            {{- if .Values.pdfRenderer.enabled }}
+            # Rendering goes to the dedicated renderer (deployment-pdf.yaml): no Chromium in this pod.
+            - name: PDF_RENDERER_URL
+              value: {{ include "invoicerr.pdfRendererUrl" . | quote }}
+            - name: PDF_RENDERER_TIMEOUT_MS
+              value: {{ .Values.pdfRenderer.timeoutMs | quote }}
+            - name: PDF_RENDERER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "invoicerr.secretName" . }}
+                  key: PDF_RENDERER_TOKEN
+                  optional: true
+            {{- end }}
+
             {{- if .Values.ocr.enabled }}
             - name: OCR_SERVICE_URL
               value: {{ include "invoicerr.ocrServiceUrl" . | quote }}

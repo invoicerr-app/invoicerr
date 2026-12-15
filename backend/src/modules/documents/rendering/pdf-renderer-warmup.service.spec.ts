@@ -46,7 +46,7 @@ vi.mock('node:fs', async () => {
   return { ...actual };
 });
 
-const ENV_KEYS = ['CHROMIUM_EXECUTABLE_PATH', 'PUPPETEER_EXECUTABLE_PATH'] as const;
+const ENV_KEYS = ['CHROMIUM_EXECUTABLE_PATH', 'PUPPETEER_EXECUTABLE_PATH', 'PDF_RENDERER_URL'] as const;
 const originalEnv: Partial<Record<(typeof ENV_KEYS)[number], string>> = {};
 
 beforeAll(() => {
@@ -274,5 +274,17 @@ describe('PdfRendererWarmupService — a warm-up that fails', () => {
     await expect(renderPdf('<html><body>no browser</body></html>')).rejects.toThrow(
       /PDF renderer unavailable: no Chromium executable found/,
     );
+  });
+});
+
+describe('PdfRendererWarmupService, rendering delegated to PDF_RENDERER_URL', () => {
+  it('starts no browser at bootstrap', async () => {
+    process.env.PDF_RENDERER_URL = 'http://pdf-renderer.test:3002';
+    const { service, chromium } = await load();
+
+    service.onApplicationBootstrap();
+    await service.warmUp;
+
+    expect(chromium.launch).not.toHaveBeenCalled();
   });
 });
