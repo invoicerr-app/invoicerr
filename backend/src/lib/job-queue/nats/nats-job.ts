@@ -7,8 +7,15 @@ export interface NatsJobOptions {
   attempts?: number;
   backoff?: BackoffOption;
   delay?: number;
-  removeOnComplete?: boolean | number | object;
-  removeOnFail?: boolean | number | object;
+  removeOnComplete?: boolean | number | KeepJobs;
+  removeOnFail?: boolean | number | KeepJobs;
+}
+
+/** BullMQ's `KeepJobs`: keep finished jobs younger than `age` seconds, and at most `count` of them. */
+export interface KeepJobs {
+  age?: number;
+  count?: number;
+  limit?: number;
 }
 
 /** What the job-records bucket stores for one job: the BullMQ fields the processors read, plus its state. */
@@ -24,6 +31,8 @@ export interface NatsJobRecord {
   finishedOn?: number;
   failedReason?: string;
   returnvalue?: unknown;
+  /** Times the job was found still active when its message came back, like BullMQ's stalled counter. */
+  stalledCount?: number;
 }
 
 export interface NatsJobStore {
@@ -87,4 +96,15 @@ export class NatsJob<Data = unknown> {
 
 export function shouldRemove(option: NatsJobOptions['removeOnComplete']): boolean {
   return option === true;
+}
+
+/**
+ * What the retention pass keeps under a `removeOnComplete` or `removeOnFail` option: `true` keeps
+ * none, a number keeps that many, a `KeepJobs` keeps by age and count, `false` or nothing keeps all.
+ */
+export function keepPolicy(option: NatsJobOptions['removeOnComplete']): KeepJobs | undefined {
+  if (option === true) return { count: 0 };
+  if (typeof option === 'number') return { count: option };
+  if (option && typeof option === 'object') return option;
+  return undefined;
 }

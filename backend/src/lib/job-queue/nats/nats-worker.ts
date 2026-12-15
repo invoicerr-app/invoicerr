@@ -1,8 +1,7 @@
 import { Logger } from '@nestjs/common';
-import type { Consumer, JsMsg } from '@nats-io/jetstream';
+import type { Consumer, ConsumerMessages, JsMsg } from '@nats-io/jetstream';
 
 import type { NatsJobBroker } from './nats-broker';
-import { NATS_ACK_WAIT_MS } from './nats-broker';
 import { NatsJob, NatsJobRecord, shouldRemove } from './nats-job';
 import { consumerName, streamName } from './nats-names';
 import type { NatsJobEnvelope, NatsQueue } from './nats-queue';
@@ -14,6 +13,10 @@ export type NatsWorkerListener = (event: NatsWorkerEvent, ...args: unknown[]) =>
 /** Longest single wait on a delayed message before it is looked at again. */
 const MAX_NAK_DELAY_MS = 60 * 60 * 1000;
 
+/** BullMQ's default `maxStalledCount`: a job found stalled more often than this fails. */
+export const NATS_MAX_STALLED_COUNT = 1;
+export const NATS_STALLED_REASON = 'job stalled more than allowable limit';
+
 /**
  * Runs one processor on one queue, `concurrency` jobs at a time in this process, with BullMQ's
  * lifecycle: a failure with attempts left is re-enqueued after the backoff and fires `failed`; the
@@ -22,7 +25,9 @@ const MAX_NAK_DELAY_MS = 60 * 60 * 1000;
 export class NatsWorker {
   private readonly logger: Logger;
   private closing = false;
-  private readonly loops: Promise<void>[] = [];
+  private running?: Promise<void>;
+  private batch?: ConsumerMessages;
+  private readonly inFlight = new Set<Promise<void>>();
 
   constructor(
     private readonly broker: NatsJobBroker,
@@ -40,34 +45,50 @@ export class NatsWorker {
       streamName(this.broker.prefix, this.queue.name),
       consumerName(this.queue.name),
     );
-    for (let slot = 0; slot < Math.max(1, this.concurrency); slot++) this.loops.push(this.loop(consumer));
+    this.running = this.consume(consumer);
   }
 
   async close(): Promise<void> {
     this.closing = true;
-    await Promise.allSettled(this.loops);
+    if (typeof this.batch?.stop === 'function') this.batch.stop();
+    await this.running;
+    await Promise.allSettled([...this.inFlight]);
   }
 
-  private async loop(consumer: Consumer): Promise<void> {
+  /**
+   * One pull request per round for as many messages as there are free slots. A `fetch` rather than
+   * `consume`: a message buffered in the process but not yet started gets no heartbeat, so its ack
+   * deadline would run out and count as a stall.
+   */
+  private async consume(consumer: Consumer): Promise<void> {
+    const slots = Math.max(1, this.concurrency);
     while (!this.closing) {
-      let message: JsMsg | null;
-      try {
-        message = await consumer.next({ expires: 5_000 });
-      } catch (error) {
-        if (this.closing) return;
-        this.logger.warn(`Fetching a job failed: ${(error as Error).message}`);
-        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      if (this.inFlight.size >= slots) {
+        await Promise.race(this.inFlight);
         continue;
       }
-      if (!message) continue;
       try {
-        await this.handle(message);
+        this.batch = await consumer.fetch({ max_messages: slots - this.inFlight.size, expires: 5_000 });
+        for await (const message of this.batch) this.run(message);
       } catch (error) {
-        // The broker could not record the outcome: leave the attempt to be redelivered, unchanged.
-        this.logger.error(`Recording a job outcome failed: ${(error as Error).message}`);
-        message.nak(1_000);
+        if (this.closing) return;
+        this.logger.warn(`Fetching jobs failed: ${(error as Error).message}`);
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      } finally {
+        this.batch = undefined;
       }
     }
+  }
+
+  private run(message: JsMsg): void {
+    const work = this.handle(message)
+      .catch((error: Error) => {
+        // The broker could not record the outcome: leave the attempt to be redelivered, unchanged.
+        this.logger.error(`Recording a job outcome failed: ${error.message}`);
+        message.nak(1_000);
+      })
+      .finally(() => this.inFlight.delete(work));
+    this.inFlight.add(work);
   }
 
   async handle(message: JsMsg): Promise<void> {
@@ -78,23 +99,38 @@ export class NatsWorker {
       return;
     }
     const record = await this.queue.readRecord(envelope.id);
-    // Removed (cancelled) jobs and stale redeliveries of an attempt already settled are dropped.
+    // Removed (cancelled) jobs, settled jobs and stale redeliveries of an earlier attempt are dropped.
     if (
       !record ||
-      record.attemptsMade !== envelope.attemptsMade ||
       record.state === 'completed' ||
-      record.state === 'failed'
+      record.state === 'failed' ||
+      envelope.attemptsMade < record.attemptsMade
     ) {
       message.ack();
       return;
     }
 
-    const active: NatsJobRecord = { ...record, state: 'active', processedOn: Date.now() };
+    // Still active on the same attempt: the process that ran it died or missed its ack deadline.
+    const stalled = record.state === 'active' && record.attemptsMade === envelope.attemptsMade;
+    const stalledCount = (record.stalledCount ?? 0) + (stalled ? 1 : 0);
+    if (stalledCount > NATS_MAX_STALLED_COUNT) {
+      await this.failStalled(record, stalledCount, message);
+      return;
+    }
+
+    // The envelope wins over the record: a retry is published before its record is written.
+    const active: NatsJobRecord = {
+      ...record,
+      attemptsMade: envelope.attemptsMade,
+      state: 'active',
+      processedOn: Date.now(),
+      ...(stalledCount > 0 ? { stalledCount } : {}),
+    };
     await this.queue.writeRecord(active);
     const job = new NatsJob(this.queue, active);
     this.emit('active', job);
 
-    const heartbeat = setInterval(() => message.working(), Math.floor(NATS_ACK_WAIT_MS / 3));
+    const heartbeat = setInterval(() => message.working(), Math.floor(this.broker.ackWaitMs / 3));
     let result: unknown;
     let failure: Error | undefined;
     try {
@@ -127,31 +163,50 @@ export class NatsWorker {
     job.failedReason = failure.message;
     if (attemptsMade < attempts) {
       const delay = backoffDelayMs(active.opts.backoff, attemptsMade);
-      await this.queue.writeRecord({
-        ...active,
-        state: 'delayed',
-        attemptsMade,
-        failedReason: failure.message,
-      });
-      await this.queue.publish({
+      // Publish first: if it fails, the message is redelivered with the record unchanged. The
+      // record write after the ack may fail too; the retry's envelope already carries attemptsMade.
+      await this.queue.enqueueAttempt({
         id: active.id,
         attemptsMade,
         notBefore: Date.now() + delay,
         incarnation: active.timestamp,
       });
-    } else {
-      const failed: NatsJobRecord = {
-        ...active,
-        state: 'failed',
-        attemptsMade,
-        failedReason: failure.message,
-        finishedOn: Date.now(),
-      };
-      if (shouldRemove(active.opts.removeOnFail)) await this.queue.deleteRecord(active.id);
-      else await this.queue.writeRecord(failed);
-      job.finishedOn = failed.finishedOn;
+      message.ack();
+      await this.queue
+        .writeRecord({ ...active, state: 'delayed', attemptsMade, failedReason: failure.message })
+        .catch((error: Error) =>
+          this.logger.warn(`Recording the retry of job ${active.id} failed: ${error.message}`),
+        );
+      this.emit('failed', job, failure);
+      return;
     }
+
+    const failed: NatsJobRecord = {
+      ...active,
+      state: 'failed',
+      attemptsMade,
+      failedReason: failure.message,
+      finishedOn: Date.now(),
+    };
+    if (shouldRemove(active.opts.removeOnFail)) await this.queue.deleteRecord(active.id);
+    else await this.queue.writeRecord(failed);
+    job.finishedOn = failed.finishedOn;
     message.ack();
     this.emit('failed', job, failure);
+  }
+
+  private async failStalled(record: NatsJobRecord, stalledCount: number, message: JsMsg): Promise<void> {
+    const failure = new Error(NATS_STALLED_REASON);
+    const failed: NatsJobRecord = {
+      ...record,
+      state: 'failed',
+      stalledCount,
+      failedReason: failure.message,
+      finishedOn: Date.now(),
+    };
+    if (shouldRemove(record.opts.removeOnFail)) await this.queue.deleteRecord(record.id);
+    else await this.queue.writeRecord(failed);
+    message.ack();
+    this.emit('failed', new NatsJob(this.queue, failed), failure);
   }
 }

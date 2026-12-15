@@ -1,5 +1,5 @@
 import { getQueueToken } from '@nestjs/bullmq';
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { DiscoveryService, MetadataScanner, ModuleRef } from '@nestjs/core';
 
 import { NatsJob } from './nats-job';
@@ -25,10 +25,11 @@ interface ProcessorHost {
 /**
  * The NATS counterpart of `@nestjs/bullmq`'s explorer: finds every `@Processor()` provider of the
  * process (only worker modules provide them, as with BullMQ) and runs it on its queue with the
- * `concurrency` given to the decorator, wiring its `@OnWorkerEvent()` handlers.
+ * `concurrency` given to the decorator, wiring its `@OnWorkerEvent()` handlers. Consumption starts at
+ * bootstrap, once every `onModuleInit` hook has run, as `@nestjs/bullmq` starts its workers.
  */
 @Injectable()
-export class NatsWorkerExplorer implements OnModuleInit, OnModuleDestroy {
+export class NatsWorkerExplorer implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger('NatsWorkerExplorer');
   private readonly workers: NatsWorker[] = [];
 
@@ -39,7 +40,7 @@ export class NatsWorkerExplorer implements OnModuleInit, OnModuleDestroy {
     private readonly broker: NatsJobBroker,
   ) {}
 
-  async onModuleInit(): Promise<void> {
+  async onApplicationBootstrap(): Promise<void> {
     for (const wrapper of this.discovery.getProviders()) {
       if (wrapper.isAlias || !wrapper.instance) continue;
       const instance = wrapper.instance as ProcessorHost;

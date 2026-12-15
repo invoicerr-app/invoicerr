@@ -160,6 +160,14 @@ spec:
             - name: NATS_QUEUE_PREFIX
               value: {{ . | quote }}
             {{- end }}
+            {{- with .Values.jobQueue.nats.replicas }}
+            - name: NATS_REPLICAS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.jobQueue.nats.ackWaitMs }}
+            - name: NATS_ACK_WAIT_MS
+              value: {{ . | quote }}
+            {{- end }}
 
             # A queued "send" archived by THIS process must be readable by the api process afterwards
             # (a verify/download call) — same reasoning docker-compose.scale.yml's own shared-volume
