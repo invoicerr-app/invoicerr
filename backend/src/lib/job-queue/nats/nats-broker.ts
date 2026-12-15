@@ -14,7 +14,14 @@ import { connect, nanos } from '@nats-io/transport-node';
 import type { NatsConnection } from '@nats-io/transport-node';
 
 import type { NatsSettings } from '../queue-backend';
-import { consumerName, jobsBucketName, schedulersBucketName, streamName, subjectName } from './nats-names';
+import {
+  consumerName,
+  delaysBucketName,
+  jobsBucketName,
+  schedulersBucketName,
+  streamName,
+  subjectName,
+} from './nats-names';
 import { NatsQueue } from './nats-queue';
 import { NatsScheduler } from './nats-scheduler';
 
@@ -23,8 +30,9 @@ export const NATS_DEFAULT_MAX_ACK_PENDING = 1000;
 
 /**
  * One NATS connection per process, shared by every queue: the streams, the durable consumers, the
- * job-records bucket and the repeat schedulers. Each queue is a work-queue stream with one durable
- * pull consumer, so "messages pending on the consumer" is the backlog an autoscaler reads.
+ * job-records bucket, the repeat schedulers and the delayed attempts. Each queue is a work-queue
+ * stream with one durable pull consumer, so "messages pending on the consumer" is the backlog an
+ * autoscaler reads.
  */
 export class NatsJobBroker implements OnApplicationShutdown {
   private readonly logger = new Logger('NatsJobBroker');
@@ -41,6 +49,7 @@ export class NatsJobBroker implements OnApplicationShutdown {
     readonly client: JetStreamClient,
     readonly records: KV,
     readonly schedulers: KV,
+    readonly delays: KV,
     settings: NatsSettings,
   ) {
     this.prefix = settings.prefix;
@@ -55,16 +64,23 @@ export class NatsJobBroker implements OnApplicationShutdown {
     const kvm = new Kvm(connection);
     const records = await kvm.create(jobsBucketName(settings.prefix), { history: 1 });
     const schedulers = await kvm.create(schedulersBucketName(settings.prefix), { history: 1 });
-    return new NatsJobBroker(connection, manager, client, records, schedulers, settings);
+    const delays = await kvm.create(delaysBucketName(settings.prefix), { history: 1 });
+    return new NatsJobBroker(connection, manager, client, records, schedulers, delays, settings);
   }
 
   queue(name: string): NatsQueue {
+    const queue = this.queueFor(name);
+    this.scheduler.start();
+    return queue;
+  }
+
+  /** The queue object alone, for the scheduler's own use: it does not start the scheduler. */
+  queueFor(name: string): NatsQueue {
     let queue = this.queues.get(name);
     if (!queue) {
       queue = new NatsQueue(name, this);
       this.queues.set(name, queue);
     }
-    this.scheduler.start();
     return queue;
   }
 

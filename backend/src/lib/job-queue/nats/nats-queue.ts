@@ -6,12 +6,14 @@ import type { NatsJobBroker } from './nats-broker';
 import { NatsJob, NatsJobOptions, NatsJobRecord, NatsJobStore } from './nats-job';
 import {
   consumerName,
+  delayKey,
   jobKey,
   schedulerKey,
   schedulerKeyFilter,
   streamName,
   subjectName,
 } from './nats-names';
+import { NATS_SCHEDULER_TICK_MS } from './nats-scheduler';
 import { currentSlot, nextSlot, RepeatSpec } from './nats-timing';
 
 /** What travels on the stream: a pointer to the job record and the attempt it is for. */
@@ -20,6 +22,12 @@ export interface NatsJobEnvelope {
   attemptsMade: number;
   notBefore: number;
   incarnation: number;
+}
+
+/** An attempt waiting in the delays bucket until the scheduler publishes it. */
+export interface NatsDelayedAttempt {
+  queue: string;
+  envelope: NatsJobEnvelope;
 }
 
 export interface NatsAddOptions extends NatsJobOptions {
@@ -124,9 +132,19 @@ export class NatsQueue implements NatsJobStore {
     await this.broker.records.delete(jobKey(this.name, jobId));
   }
 
-  /** Puts one attempt of a job on the stream. */
-  async enqueueAttempt(envelope: NatsJobEnvelope): Promise<void> {
-    await this.publish(envelope);
+  /**
+   * Puts one attempt of a job on the stream, or in the delays bucket when it is due later than the
+   * next scheduler tick: a delayed message on the stream would hold a slot of the consumer's
+   * `max_ack_pending`, so a delayed job could block the global concurrency.
+   */
+  async enqueueAttempt(envelope: NatsJobEnvelope, now: number = Date.now()): Promise<void> {
+    if (envelope.notBefore - now <= NATS_SCHEDULER_TICK_MS) {
+      await this.publish(envelope);
+      return;
+    }
+    const key = delayKey(this.name, envelope.id, envelope.incarnation, envelope.attemptsMade);
+    const delayed: NatsDelayedAttempt = { queue: this.name, envelope };
+    await this.broker.delays.put(key, JSON.stringify(delayed));
   }
 
   async publish(envelope: NatsJobEnvelope): Promise<void> {

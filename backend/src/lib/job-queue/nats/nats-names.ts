@@ -27,6 +27,10 @@ export function schedulersBucketName(prefix: string): string {
   return `${prefix}_job_schedulers`;
 }
 
+export function delaysBucketName(prefix: string): string {
+  return `${prefix}_job_delays`;
+}
+
 function encode(value: string): string {
   return Buffer.from(value, 'utf8').toString('base64url');
 }
@@ -49,4 +53,9 @@ export function schedulerKeyFilter(queue: string): string {
 
 export function decodeSchedulerKey(kvKey: string): string {
   return decode(kvKey.slice(kvKey.indexOf('.') + 1));
+}
+
+/** One key per attempt, so a retry never overwrites the pending entry of the attempt before it. */
+export function delayKey(queue: string, jobId: string, incarnation: number, attemptsMade: number): string {
+  return `${safeToken(queue)}.${encode(jobId)}.${incarnation}.${attemptsMade}`;
 }
