@@ -95,7 +95,13 @@ export class NatsQueue implements NatsJobStore {
       if (existing) return existing;
       throw error;
     }
-    await this.enqueueAttempt({ id: jobId, attemptsMade: 0, notBefore: now + delay, incarnation: now });
+    try {
+      await this.enqueueAttempt({ id: jobId, attemptsMade: 0, notBefore: now + delay, incarnation: now });
+    } catch (error) {
+      // A record without a message would never run and would block a retry of the same id.
+      await this.broker.records.delete(key).catch(() => undefined);
+      throw error;
+    }
     return new NatsJob<Data>(this, record);
   }
 
