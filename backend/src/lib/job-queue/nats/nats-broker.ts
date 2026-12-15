@@ -18,9 +18,6 @@ import { consumerName, jobsBucketName, schedulersBucketName, streamName, subject
 import { NatsQueue } from './nats-queue';
 import { NatsScheduler } from './nats-scheduler';
 
-/** Ack deadline of a delivered job; the worker extends it every third of it while the job runs. */
-export const NATS_ACK_WAIT_MS = 60_000;
-
 /** Default in-flight cap of a queue's consumer until `setGlobalConcurrency` sets one. */
 export const NATS_DEFAULT_MAX_ACK_PENDING = 1000;
 
@@ -34,6 +31,9 @@ export class NatsJobBroker implements OnApplicationShutdown {
   private readonly queues = new Map<string, NatsQueue>();
   private readonly ensured = new Map<string, Promise<void>>();
   readonly scheduler: NatsScheduler;
+  readonly prefix: string;
+  /** Ack deadline of a delivered job; the worker extends it every third of it while the job runs. */
+  readonly ackWaitMs: number;
 
   constructor(
     readonly connection: NatsConnection,
@@ -41,8 +41,10 @@ export class NatsJobBroker implements OnApplicationShutdown {
     readonly client: JetStreamClient,
     readonly records: KV,
     readonly schedulers: KV,
-    readonly prefix: string,
+    settings: NatsSettings,
   ) {
+    this.prefix = settings.prefix;
+    this.ackWaitMs = settings.ackWaitMs;
     this.scheduler = new NatsScheduler(this);
   }
 
@@ -53,7 +55,7 @@ export class NatsJobBroker implements OnApplicationShutdown {
     const kvm = new Kvm(connection);
     const records = await kvm.create(jobsBucketName(settings.prefix), { history: 1 });
     const schedulers = await kvm.create(schedulersBucketName(settings.prefix), { history: 1 });
-    return new NatsJobBroker(connection, manager, client, records, schedulers, settings.prefix);
+    return new NatsJobBroker(connection, manager, client, records, schedulers, settings);
   }
 
   queue(name: string): NatsQueue {
@@ -93,17 +95,19 @@ export class NatsJobBroker implements OnApplicationShutdown {
       });
     }
     const durable = consumerName(name);
-    try {
-      await this.manager.consumers.info(stream, durable);
-    } catch {
+    const ackWait = nanos(this.ackWaitMs);
+    const consumer = await this.manager.consumers.info(stream, durable).catch(() => undefined);
+    if (!consumer) {
       await this.manager.consumers.add(stream, {
         durable_name: durable,
         ack_policy: AckPolicy.Explicit,
         deliver_policy: DeliverPolicy.All,
-        ack_wait: nanos(NATS_ACK_WAIT_MS),
+        ack_wait: ackWait,
         max_deliver: -1,
         max_ack_pending: NATS_DEFAULT_MAX_ACK_PENDING,
       });
+    } else if (consumer.config.ack_wait !== ackWait) {
+      await this.manager.consumers.update(stream, durable, { ack_wait: ackWait });
     }
   }
 

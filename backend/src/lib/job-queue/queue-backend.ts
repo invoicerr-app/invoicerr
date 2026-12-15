@@ -22,9 +22,16 @@ export function readJobQueueBackend(env: NodeJS.ProcessEnv = process.env): JobQu
 export interface NatsSettings {
   servers: string[];
   prefix: string;
+  ackWaitMs: number;
 }
 
-/** `NATS_URL` (comma separated for a cluster) and `NATS_QUEUE_PREFIX`, the namespace of every stream and bucket. */
+export const DEFAULT_NATS_ACK_WAIT_MS = 60_000;
+
+/**
+ * `NATS_URL` (comma separated for a cluster), `NATS_QUEUE_PREFIX` (the namespace of every stream and
+ * bucket) and `NATS_ACK_WAIT_MS` (how long a delivered job may go without a heartbeat before NATS
+ * redelivers it).
+ */
 export function readNatsSettings(env: NodeJS.ProcessEnv = process.env): NatsSettings {
   const servers = (env.NATS_URL ?? 'nats://localhost:4222')
     .split(',')
@@ -34,5 +41,19 @@ export function readNatsSettings(env: NodeJS.ProcessEnv = process.env): NatsSett
   if (!/^[A-Za-z0-9_-]+$/.test(rawPrefix)) {
     throw new Error(`NATS_QUEUE_PREFIX="${rawPrefix}" may only contain letters, digits, "_" and "-".`);
   }
-  return { servers, prefix: rawPrefix };
+  return {
+    servers,
+    prefix: rawPrefix,
+    ackWaitMs: readAckWaitMs(env.NATS_ACK_WAIT_MS),
+  };
+}
+
+function readAckWaitMs(raw: string | undefined): number {
+  const value = raw?.trim();
+  if (!value) return DEFAULT_NATS_ACK_WAIT_MS;
+  const ackWaitMs = /^\d+$/.test(value) ? Number(value) : Number.NaN;
+  if (!Number.isSafeInteger(ackWaitMs) || ackWaitMs < 1_000) {
+    throw new Error(`NATS_ACK_WAIT_MS="${raw}" must be a whole number of milliseconds, at least 1000.`);
+  }
+  return ackWaitMs;
 }

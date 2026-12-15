@@ -24,6 +24,8 @@ export interface NatsJobRecord {
   finishedOn?: number;
   failedReason?: string;
   returnvalue?: unknown;
+  /** Times the job was found still active when its message came back, like BullMQ's stalled counter. */
+  stalledCount?: number;
 }
 
 export interface NatsJobStore {
