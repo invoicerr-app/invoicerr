@@ -51,6 +51,78 @@ describe('readNatsSettings', () => {
   });
 });
 
+describe('readNatsSettings credentials', () => {
+  it('leaves a URL without credentials as it is', () => {
+    const settings = readNatsSettings({ NATS_URL: 'nats://nats:4222' });
+    expect(settings.servers).toEqual(['nats://nats:4222']);
+    expect(settings.credentials).toBeUndefined();
+  });
+
+  it('moves user and password out of the URL', () => {
+    const settings = readNatsSettings({ NATS_URL: 'nats://fake-user:fake-pass@nats:4222' });
+    expect(settings.servers).toEqual(['nats://nats:4222']);
+    expect(settings.credentials).toEqual({ user: 'fake-user', pass: 'fake-pass' });
+  });
+
+  it('reads a user without a password as a token', () => {
+    const settings = readNatsSettings({ NATS_URL: 'nats://fake-token@nats:4222' });
+    expect(settings.servers).toEqual(['nats://nats:4222']);
+    expect(settings.credentials).toEqual({ token: 'fake-token' });
+  });
+
+  it('decodes percent-encoded characters', () => {
+    const settings = readNatsSettings({ NATS_URL: 'nats://fake%40user:p%3Ass%40w%2Frd@nats:4222' });
+    expect(settings.servers).toEqual(['nats://nats:4222']);
+    expect(settings.credentials).toEqual({ user: 'fake@user', pass: 'p:ss@w/rd' });
+  });
+
+  it('strips every server of a cluster, with or without a scheme', () => {
+    const settings = readNatsSettings({
+      NATS_URL: 'nats://fake-user:fake-pass@a:4222, b:4222, fake-user:fake-pass@c:4222',
+    });
+    expect(settings.servers).toEqual(['nats://a:4222', 'b:4222', 'c:4222']);
+    expect(settings.credentials).toEqual({ user: 'fake-user', pass: 'fake-pass' });
+  });
+
+  it('refuses servers carrying different credentials, without echoing them', () => {
+    const url = 'nats://u1:fake-pass-1@a:4222,nats://u2:fake-pass-2@b:4222';
+    const read = () => readNatsSettings({ NATS_URL: url });
+    expect(read).toThrow(/NATS_URL/);
+    expect(read).not.toThrow(/fake-pass/);
+  });
+
+  it('refuses an unreadable URL without echoing it', () => {
+    const read = () => readNatsSettings({ NATS_URL: 'nats://fake-user:fake-pass@[nats:4222' });
+    expect(read).toThrow(/NATS_URL/);
+    expect(read).not.toThrow(/fake-pass/);
+  });
+
+  it('prefers NATS_USER and NATS_PASSWORD over the URL', () => {
+    const settings = readNatsSettings({
+      NATS_URL: 'nats://url-user:url-pass@nats:4222',
+      NATS_USER: 'env-user',
+      NATS_PASSWORD: 'env-pass',
+    });
+    expect(settings.servers).toEqual(['nats://nats:4222']);
+    expect(settings.credentials).toEqual({ user: 'env-user', pass: 'env-pass' });
+  });
+
+  it('prefers NATS_TOKEN over the URL', () => {
+    const settings = readNatsSettings({
+      NATS_URL: 'nats://url-user:url-pass@nats:4222',
+      NATS_TOKEN: 'env-token',
+    });
+    expect(settings.servers).toEqual(['nats://nats:4222']);
+    expect(settings.credentials).toEqual({ token: 'env-token' });
+  });
+
+  it('refuses a password without a user, or a user and a token together', () => {
+    expect(() => readNatsSettings({ NATS_PASSWORD: 'fake-pass' })).toThrow(/NATS_USER/);
+    const both = { NATS_USER: 'u', NATS_PASSWORD: 'p', NATS_TOKEN: 't' };
+    expect(() => readNatsSettings(both)).toThrow(/NATS_TOKEN/);
+  });
+});
+
 describe('JobQueueModule', () => {
   const previous = process.env.JOB_QUEUE_BACKEND;
   afterEach(() => {
