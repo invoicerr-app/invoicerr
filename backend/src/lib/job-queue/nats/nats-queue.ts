@@ -95,7 +95,7 @@ export class NatsQueue implements NatsJobStore {
       if (existing) return existing;
       throw error;
     }
-    await this.publish({ id: jobId, attemptsMade: 0, notBefore: now + delay, incarnation: now });
+    await this.enqueueAttempt({ id: jobId, attemptsMade: 0, notBefore: now + delay, incarnation: now });
     return new NatsJob<Data>(this, record);
   }
 
@@ -116,6 +116,11 @@ export class NatsQueue implements NatsJobStore {
 
   async deleteRecord(jobId: string): Promise<void> {
     await this.broker.records.delete(jobKey(this.name, jobId));
+  }
+
+  /** Puts one attempt of a job on the stream. */
+  async enqueueAttempt(envelope: NatsJobEnvelope): Promise<void> {
+    await this.publish(envelope);
   }
 
   async publish(envelope: NatsJobEnvelope): Promise<void> {

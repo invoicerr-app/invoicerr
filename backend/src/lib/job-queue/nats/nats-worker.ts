@@ -78,18 +78,24 @@ export class NatsWorker {
       return;
     }
     const record = await this.queue.readRecord(envelope.id);
-    // Removed (cancelled) jobs and stale redeliveries of an attempt already settled are dropped.
+    // Removed (cancelled) jobs, settled jobs and stale redeliveries of an earlier attempt are dropped.
     if (
       !record ||
-      record.attemptsMade !== envelope.attemptsMade ||
       record.state === 'completed' ||
-      record.state === 'failed'
+      record.state === 'failed' ||
+      envelope.attemptsMade < record.attemptsMade
     ) {
       message.ack();
       return;
     }
 
-    const active: NatsJobRecord = { ...record, state: 'active', processedOn: Date.now() };
+    // The envelope wins over the record: a retry is published before its record is written.
+    const active: NatsJobRecord = {
+      ...record,
+      attemptsMade: envelope.attemptsMade,
+      state: 'active',
+      processedOn: Date.now(),
+    };
     await this.queue.writeRecord(active);
     const job = new NatsJob(this.queue, active);
     this.emit('active', job);
@@ -127,30 +133,34 @@ export class NatsWorker {
     job.failedReason = failure.message;
     if (attemptsMade < attempts) {
       const delay = backoffDelayMs(active.opts.backoff, attemptsMade);
-      await this.queue.writeRecord({
-        ...active,
-        state: 'delayed',
-        attemptsMade,
-        failedReason: failure.message,
-      });
-      await this.queue.publish({
+      // Publish first: if it fails, the message is redelivered with the record unchanged. The
+      // record write after the ack may fail too; the retry's envelope already carries attemptsMade.
+      await this.queue.enqueueAttempt({
         id: active.id,
         attemptsMade,
         notBefore: Date.now() + delay,
         incarnation: active.timestamp,
       });
-    } else {
-      const failed: NatsJobRecord = {
-        ...active,
-        state: 'failed',
-        attemptsMade,
-        failedReason: failure.message,
-        finishedOn: Date.now(),
-      };
-      if (shouldRemove(active.opts.removeOnFail)) await this.queue.deleteRecord(active.id);
-      else await this.queue.writeRecord(failed);
-      job.finishedOn = failed.finishedOn;
+      message.ack();
+      await this.queue
+        .writeRecord({ ...active, state: 'delayed', attemptsMade, failedReason: failure.message })
+        .catch((error: Error) =>
+          this.logger.warn(`Recording the retry of job ${active.id} failed: ${error.message}`),
+        );
+      this.emit('failed', job, failure);
+      return;
     }
+
+    const failed: NatsJobRecord = {
+      ...active,
+      state: 'failed',
+      attemptsMade,
+      failedReason: failure.message,
+      finishedOn: Date.now(),
+    };
+    if (shouldRemove(active.opts.removeOnFail)) await this.queue.deleteRecord(active.id);
+    else await this.queue.writeRecord(failed);
+    job.finishedOn = failed.finishedOn;
     message.ack();
     this.emit('failed', job, failure);
   }
