@@ -34,14 +34,22 @@ export function targetFor(step) {
   return OWN_TARGETS[step] ?? DEFAULT_TARGET;
 }
 
-/** The `thresholds` block of the k6 options: p95 and p99 per named request. */
+// A refused or reset connection fails in a few milliseconds and still counts in the durations, so a
+// backend that went down mid-run would meet every latency target. Above this share of failed
+// requests the latencies measure nothing.
+export const MAX_FAILED_RATIO = 0.01;
+
+/** The `thresholds` block of the k6 options: p95 and p99 per named request, plus failed requests. */
 export function k6Thresholds() {
-  return Object.fromEntries(
-    STEPS.map((step) => {
-      const { p95, p99 } = targetFor(step);
-      return [`http_req_duration{name:${step}}`, [`p(95)<${p95}`, `p(99)<${p99}`]];
-    }),
-  );
+  return {
+    ...Object.fromEntries(
+      STEPS.map((step) => {
+        const { p95, p99 } = targetFor(step);
+        return [`http_req_duration{name:${step}}`, [`p(95)<${p95}`, `p(99)<${p99}`]];
+      }),
+    ),
+    http_req_failed: [`rate<${MAX_FAILED_RATIO}`],
+  };
 }
 
 /**

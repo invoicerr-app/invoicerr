@@ -5,7 +5,8 @@ name: Load profile
 # backend during the load window. Answers "where does a request spend its time under concurrency",
 # not "what does the reference topology answer": a 4 CPU runner is not that topology, so a breached
 # k6 threshold is reported as a warning and never fails this workflow. The job fails only when the
-# measurement itself is broken (the backend does not boot, the seed fails, k6 cannot run, no profile).
+# measurement itself is broken (the backend does not boot, the seed fails, k6 cannot run, no profile,
+# the backend stops answering, or more than 1% of the requests fail).
 # Runs on a pull request labelled `load-profile` or touching e2e/load/ or this file, and by hand.
 # See documentation/docs/developer-guide/load-profile.md.
 on:
@@ -153,8 +154,9 @@ jobs:
         working-directory: backend
         env:
           CPU_PROFILE_OUT: ${{ runner.temp }}/load/backend.cpuprofile
+          CPU_PROFILE_CONTROL: ${{ runner.temp }}/load-control
         run: |
-          mkdir -p "$RUNNER_TEMP/load"
+          mkdir -p "$RUNNER_TEMP/load" "$RUNNER_TEMP/load-control"
           npm run build
           (./node_modules/.bin/dotenv -e .env.test -- \
             node --require "$GITHUB_WORKSPACE/e2e/load/cpu-profile.cjs" --enable-source-maps dist/src/main \
@@ -170,19 +172,24 @@ jobs:
       - name: Seed one user per virtual user
         run: node e2e/load/seed.js http://localhost:4000 "$VUS" "$RUNNER_TEMP/load/users.json"
 
-      # The signal goes to the backend's own node process, never to the dotenv wrapper, which
-      # SIGUSR2 would terminate.
+      # The profiler is driven by files (e2e/load/cpu-profile.cjs), never by a signal: Nest closes the
+      # app on SIGUSR2, which left the backend refusing every request of the load window.
       - name: Run the scenario under the profiler
         run: |
           set -uo pipefail
           out="$RUNNER_TEMP/load"
-          pid=$(pgrep -f '^node --require .*cpu-profile\.cjs') || { echo "::error::backend process not found"; exit 1; }
-          kill -USR2 "$pid"
+          control="$RUNNER_TEMP/load-control"
+          touch "$control/start"
+          for _ in $(seq 20); do
+            grep -q '^cpu-profile: started' "$out/backend.log" && break
+            sleep 0.5
+          done
+          grep -q '^cpu-profile: started' "$out/backend.log" || { echo "::error::the profiler did not start"; exit 1; }
           /tmp/ci-tools/k6 run --no-usage-report \
             -e BASE=http://localhost:4000 -e USERS="$out/users.json" -e VUS="$VUS" -e DURATION="$DURATION" \
             --summary-export "$out/summary.json" e2e/load/scenario.js 2>&1 | tee "$out/k6.txt"
           status=${PIPESTATUS[0]}
-          kill -USR2 "$pid"
+          touch "$control/stop"
           for _ in $(seq 30); do
             [ -s "$out/backend.cpuprofile" ] && break
             sleep 1
@@ -190,6 +197,18 @@ jobs:
           if [ ! -s "$out/backend.cpuprofile" ]; then
             tail -n 40 "$out/backend.log"
             echo "::error::the backend wrote no CPU profile"
+            exit 1
+          fi
+          # A backend that stopped answering makes every request fail in a few milliseconds, which
+          # would read as a fast run: that is a broken measurement, not a result.
+          if ! curl -sf http://localhost:4000/api/health > /dev/null; then
+            tail -n 40 "$out/backend.log"
+            echo "::error::the backend no longer answers /api/health after the load window"
+            exit 1
+          fi
+          failed=$(jq -r '.metrics.http_req_failed.value // "missing"' "$out/summary.json")
+          if [ "$failed" = missing ] || ! awk -v r="$failed" 'BEGIN { exit !(r < 0.01) }'; then
+            echo "::error::failed requests: $failed of all requests (at most 0.01 expected), the latencies measure nothing"
             exit 1
           fi
           # 99: thresholds crossed. Expected on a 4 CPU runner, reported, not a failure.
