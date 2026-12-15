@@ -61,7 +61,11 @@ export class NatsJobBroker implements OnApplicationShutdown {
   }
 
   static async connect(settings: NatsSettings): Promise<NatsJobBroker> {
-    const connection = await connect({ servers: settings.servers, name: 'invoicerr-jobs' });
+    const connection = await connect({
+      servers: settings.servers,
+      ...settings.credentials,
+      name: 'invoicerr-jobs',
+    });
     const manager = await jetstreamManager(connection);
     const client = jetstream(connection);
     const kvm = new Kvm(connection);
