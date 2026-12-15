@@ -40,6 +40,8 @@ export class NatsJobBroker implements OnApplicationShutdown {
   private readonly ensured = new Map<string, Promise<void>>();
   readonly scheduler: NatsScheduler;
   readonly prefix: string;
+  /** Copies of each stream and bucket on a NATS cluster. */
+  readonly replicas: number;
   /** Ack deadline of a delivered job; the worker extends it every third of it while the job runs. */
   readonly ackWaitMs: number;
 
@@ -53,6 +55,7 @@ export class NatsJobBroker implements OnApplicationShutdown {
     settings: NatsSettings,
   ) {
     this.prefix = settings.prefix;
+    this.replicas = settings.replicas;
     this.ackWaitMs = settings.ackWaitMs;
     this.scheduler = new NatsScheduler(this);
   }
@@ -62,9 +65,14 @@ export class NatsJobBroker implements OnApplicationShutdown {
     const manager = await jetstreamManager(connection);
     const client = jetstream(connection);
     const kvm = new Kvm(connection);
-    const records = await kvm.create(jobsBucketName(settings.prefix), { history: 1 });
-    const schedulers = await kvm.create(schedulersBucketName(settings.prefix), { history: 1 });
-    const delays = await kvm.create(delaysBucketName(settings.prefix), { history: 1 });
+    const bucket = { history: 1, replicas: settings.replicas };
+    const records = await kvm.create(jobsBucketName(settings.prefix), bucket);
+    const schedulers = await kvm.create(schedulersBucketName(settings.prefix), bucket);
+    const delays = await kvm.create(delaysBucketName(settings.prefix), bucket);
+    // Opening an existing bucket keeps its stream config: align its replicas by hand.
+    for (const name of [jobsBucketName, schedulersBucketName, delaysBucketName]) {
+      await alignReplicas(manager, `KV_${name(settings.prefix)}`, settings.replicas);
+    }
     return new NatsJobBroker(connection, manager, client, records, schedulers, delays, settings);
   }
 
@@ -99,16 +107,18 @@ export class NatsJobBroker implements OnApplicationShutdown {
 
   private async createQueueObjects(name: string): Promise<void> {
     const stream = streamName(this.prefix, name);
-    try {
-      await this.manager.streams.info(stream);
-    } catch {
+    const existing = await this.manager.streams.info(stream).catch(() => undefined);
+    if (!existing) {
       await this.manager.streams.add({
         name: stream,
         subjects: [subjectName(this.prefix, name)],
         retention: RetentionPolicy.Workqueue,
         storage: StorageType.File,
         duplicate_window: nanos(120_000),
+        num_replicas: this.replicas,
       });
+    } else {
+      await alignReplicas(this.manager, stream, this.replicas);
     }
     const durable = consumerName(name);
     const ackWait = nanos(this.ackWaitMs);
@@ -134,5 +144,17 @@ export class NatsJobBroker implements OnApplicationShutdown {
     } catch (error) {
       this.logger.warn(`Closing the NATS connection failed: ${(error as Error).message}`);
     }
+  }
+}
+
+/** Moves an existing stream to the configured replica count; a refusal leaves it running as it is. */
+async function alignReplicas(manager: JetStreamManager, stream: string, replicas: number): Promise<void> {
+  try {
+    const info = await manager.streams.info(stream);
+    if (info.config.num_replicas === replicas) return;
+    await manager.streams.update(stream, { num_replicas: replicas });
+  } catch (error) {
+    const reason = (error as Error).message;
+    new Logger('NatsJobBroker').warn(`Moving ${stream} to ${replicas} replicas failed: ${reason}`);
   }
 }
