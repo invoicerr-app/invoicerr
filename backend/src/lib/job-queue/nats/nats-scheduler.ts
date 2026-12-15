@@ -1,11 +1,22 @@
 import { Logger } from '@nestjs/common';
 
+import { recordNatsJobRecordsBucket } from '../../../observability/metrics';
 import type { NatsJobBroker } from './nats-broker';
+import { keepPolicy, NatsJobRecord } from './nats-job';
 import type { NatsDelayedAttempt, NatsSchedulerEntry } from './nats-queue';
 import { currentSlot, nextSlot } from './nats-timing';
 
 /** How often a process looks for a due repeat or delayed attempt. */
 export const NATS_SCHEDULER_TICK_MS = 5_000;
+
+/** How often a process applies `removeOnComplete` and `removeOnFail` to the finished jobs. */
+export const NATS_RETENTION_INTERVAL_MS = 60_000;
+
+interface FinishedRecord {
+  key: string;
+  revision: number;
+  record: NatsJobRecord;
+}
 
 /**
  * Fires the repeats stored in the schedulers bucket and publishes the delayed attempts that come
@@ -17,6 +28,7 @@ export class NatsScheduler {
   private readonly logger = new Logger('NatsScheduler');
   private timer?: NodeJS.Timeout;
   private running = false;
+  private lastRetention = 0;
 
   constructor(private readonly broker: NatsJobBroker) {}
 
@@ -46,8 +58,12 @@ export class NatsScheduler {
     }
     try {
       await this.publishDueDelays(now);
+      if (now - this.lastRetention >= NATS_RETENTION_INTERVAL_MS) {
+        this.lastRetention = now;
+        await this.sweepRetention(now);
+      }
     } catch (error) {
-      this.logger.warn(`Publishing delayed jobs failed: ${(error as Error).message}`);
+      this.logger.warn(`Publishing delayed jobs or applying retention failed: ${(error as Error).message}`);
     } finally {
       this.running = false;
     }
@@ -93,5 +109,45 @@ export class NatsScheduler {
       published += 1;
     }
     return published;
+  }
+
+  /**
+   * BullMQ's `KeepJobs` per queue and terminal state: of the finished jobs, keeps those younger than
+   * `age` seconds and the `count` most recent, each under the option it was added with. A delete
+   * carries the revision read, so a record rewritten meanwhile is left alone.
+   */
+  async sweepRetention(now: number = Date.now()): Promise<number> {
+    const keys: string[] = [];
+    for await (const key of await this.broker.records.keys()) keys.push(key);
+    const groups = new Map<string, FinishedRecord[]>();
+    for (const key of keys) {
+      const stored = await this.broker.records.get(key);
+      if (!stored || stored.operation !== 'PUT') continue;
+      const record = stored.json<NatsJobRecord>();
+      if (record.state !== 'completed' && record.state !== 'failed') continue;
+      const group = `${key.slice(0, key.indexOf('.'))}:${record.state}`;
+      const finished = groups.get(group) ?? [];
+      finished.push({ key, revision: stored.revision, record });
+      groups.set(group, finished);
+    }
+
+    let removed = 0;
+    for (const finished of groups.values()) {
+      finished.sort((a, b) => (b.record.finishedOn ?? 0) - (a.record.finishedOn ?? 0));
+      for (const [index, { key, revision, record }] of finished.entries()) {
+        const option = record.state === 'completed' ? record.opts.removeOnComplete : record.opts.removeOnFail;
+        const keep = keepPolicy(option);
+        if (!keep) continue;
+        const tooMany = keep.count !== undefined && index >= keep.count;
+        const tooOld = keep.age !== undefined && now - (record.finishedOn ?? 0) > keep.age * 1_000;
+        if (!tooMany && !tooOld) continue;
+        await this.broker.records.delete(key, { previousSeq: revision }).catch(() => undefined);
+        removed += 1;
+      }
+    }
+
+    const status = await this.broker.records.status();
+    recordNatsJobRecordsBucket(status.size, status.values);
+    return removed;
   }
 }
