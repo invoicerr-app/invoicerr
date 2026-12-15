@@ -28,7 +28,22 @@ describe('readNatsSettings', () => {
     expect(readNatsSettings({ NATS_URL: 'nats://a:4222, nats://b:4222' })).toEqual({
       servers: ['nats://a:4222', 'nats://b:4222'],
       prefix: 'invoicerr',
+      replicas: 1,
+      ackWaitMs: 60_000,
     });
+  });
+
+  it('reads NATS_REPLICAS as 1, 3 or 5', () => {
+    expect(readNatsSettings({ NATS_REPLICAS: '3' }).replicas).toBe(3);
+    expect(readNatsSettings({ NATS_REPLICAS: ' 5 ' }).replicas).toBe(5);
+    expect(() => readNatsSettings({ NATS_REPLICAS: '2' })).toThrow(/NATS_REPLICAS/);
+    expect(() => readNatsSettings({ NATS_REPLICAS: 'three' })).toThrow(/NATS_REPLICAS/);
+  });
+
+  it('reads NATS_ACK_WAIT_MS as a whole number of milliseconds, at least one second', () => {
+    expect(readNatsSettings({ NATS_ACK_WAIT_MS: '300000' }).ackWaitMs).toBe(300_000);
+    expect(() => readNatsSettings({ NATS_ACK_WAIT_MS: '500' })).toThrow(/NATS_ACK_WAIT_MS/);
+    expect(() => readNatsSettings({ NATS_ACK_WAIT_MS: '1.5e3x' })).toThrow(/NATS_ACK_WAIT_MS/);
   });
 
   it('refuses a prefix that is not a valid stream token', () => {
