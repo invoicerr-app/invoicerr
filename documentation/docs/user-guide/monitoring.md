@@ -34,6 +34,10 @@ What you get:
   route is the template (`/api/clients/:id`), never the raw path.
 - `invoicerr_http_server_errors_total`, the 5xx responses by `method` and `route`. Alert on its rate
   to learn about an outage before a customer does.
+- `invoicerr_nats_job_records` and `invoicerr_nats_job_records_bytes`, only with
+  `JOB_QUEUE_BACKEND=nats`: the job records kept on the NATS server and their size, as last read by
+  the retention pass. A steady climb means finished jobs are kept without a `removeOnComplete` or
+  `removeOnFail` limit.
 - The standard Node.js process metrics: CPU, memory, event loop lag, garbage collection, open handles
   and `process_start_time_seconds`, labelled `service="invoicerr-api"` or `service="invoicerr-worker"`.
 

@@ -517,6 +517,10 @@ jobQueue:
   nats:
     url: ""
     prefix: ""
+    # NATS_REPLICAS: copies of each stream and bucket on a NATS cluster, 1, 3 or 5. Empty keeps 1.
+    replicas: ""
+    # NATS_ACK_WAIT_MS: how long a running job may go without a heartbeat. Empty keeps 60000.
+    ackWaitMs: ""
 
 redis:
   external:
