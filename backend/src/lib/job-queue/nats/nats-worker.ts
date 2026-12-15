@@ -18,6 +18,19 @@ export const NATS_MAX_STALLED_COUNT = 1;
 export const NATS_STALLED_REASON = 'job stalled more than allowable limit';
 
 /**
+ * False for a delivery to drop: a removed (cancelled) job, a settled job or a stale redelivery of an
+ * earlier attempt.
+ */
+function isLiveDelivery(
+  record: NatsJobRecord | undefined,
+  envelope: NatsJobEnvelope,
+): record is NatsJobRecord {
+  if (!record) return false;
+  if (record.state === 'completed' || record.state === 'failed') return false;
+  return envelope.attemptsMade >= record.attemptsMade;
+}
+
+/**
  * Runs one processor on one queue, `concurrency` jobs at a time in this process, with BullMQ's
  * lifecycle: a failure with attempts left is re-enqueued after the backoff and fires `failed`; the
  * last failure marks the job failed and fires `failed`; a success fires `completed`.
@@ -99,13 +112,7 @@ export class NatsWorker {
       return;
     }
     const record = await this.queue.readRecord(envelope.id);
-    // Removed (cancelled) jobs, settled jobs and stale redeliveries of an earlier attempt are dropped.
-    if (
-      !record ||
-      record.state === 'completed' ||
-      record.state === 'failed' ||
-      envelope.attemptsMade < record.attemptsMade
-    ) {
+    if (!isLiveDelivery(record, envelope)) {
       message.ack();
       return;
     }
