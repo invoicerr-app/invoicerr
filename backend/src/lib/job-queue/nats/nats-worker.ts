@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { Consumer, JsMsg } from '@nats-io/jetstream';
+import type { Consumer, ConsumerMessages, JsMsg } from '@nats-io/jetstream';
 
 import type { NatsJobBroker } from './nats-broker';
 import { NatsJob, NatsJobRecord, shouldRemove } from './nats-job';
@@ -25,7 +25,9 @@ export const NATS_STALLED_REASON = 'job stalled more than allowable limit';
 export class NatsWorker {
   private readonly logger: Logger;
   private closing = false;
-  private readonly loops: Promise<void>[] = [];
+  private running?: Promise<void>;
+  private batch?: ConsumerMessages;
+  private readonly inFlight = new Set<Promise<void>>();
 
   constructor(
     private readonly broker: NatsJobBroker,
@@ -43,34 +45,50 @@ export class NatsWorker {
       streamName(this.broker.prefix, this.queue.name),
       consumerName(this.queue.name),
     );
-    for (let slot = 0; slot < Math.max(1, this.concurrency); slot++) this.loops.push(this.loop(consumer));
+    this.running = this.consume(consumer);
   }
 
   async close(): Promise<void> {
     this.closing = true;
-    await Promise.allSettled(this.loops);
+    if (typeof this.batch?.stop === 'function') this.batch.stop();
+    await this.running;
+    await Promise.allSettled([...this.inFlight]);
   }
 
-  private async loop(consumer: Consumer): Promise<void> {
+  /**
+   * One pull request per round for as many messages as there are free slots. A `fetch` rather than
+   * `consume`: a message buffered in the process but not yet started gets no heartbeat, so its ack
+   * deadline would run out and count as a stall.
+   */
+  private async consume(consumer: Consumer): Promise<void> {
+    const slots = Math.max(1, this.concurrency);
     while (!this.closing) {
-      let message: JsMsg | null;
-      try {
-        message = await consumer.next({ expires: 5_000 });
-      } catch (error) {
-        if (this.closing) return;
-        this.logger.warn(`Fetching a job failed: ${(error as Error).message}`);
-        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      if (this.inFlight.size >= slots) {
+        await Promise.race(this.inFlight);
         continue;
       }
-      if (!message) continue;
       try {
-        await this.handle(message);
+        this.batch = await consumer.fetch({ max_messages: slots - this.inFlight.size, expires: 5_000 });
+        for await (const message of this.batch) this.run(message);
       } catch (error) {
-        // The broker could not record the outcome: leave the attempt to be redelivered, unchanged.
-        this.logger.error(`Recording a job outcome failed: ${(error as Error).message}`);
-        message.nak(1_000);
+        if (this.closing) return;
+        this.logger.warn(`Fetching jobs failed: ${(error as Error).message}`);
+        await new Promise((resolve) => setTimeout(resolve, 1_000));
+      } finally {
+        this.batch = undefined;
       }
     }
+  }
+
+  private run(message: JsMsg): void {
+    const work = this.handle(message)
+      .catch((error: Error) => {
+        // The broker could not record the outcome: leave the attempt to be redelivered, unchanged.
+        this.logger.error(`Recording a job outcome failed: ${error.message}`);
+        message.nak(1_000);
+      })
+      .finally(() => this.inFlight.delete(work));
+    this.inFlight.add(work);
   }
 
   async handle(message: JsMsg): Promise<void> {

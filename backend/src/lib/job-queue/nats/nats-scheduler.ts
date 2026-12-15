@@ -21,8 +21,8 @@ interface FinishedRecord {
 /**
  * Fires the repeats stored in the schedulers bucket and publishes the delayed attempts that come
  * due. Every process connected to NATS ticks, API included, so repeats keep firing while the worker
- * pool is scaled to zero; a compare-and-set on the entry's revision makes exactly one process
- * enqueue each slot, and the stream's duplicate window drops a delayed attempt published twice.
+ * pool is scaled to zero. A repeat job's id is per slot, so processes racing on a slot create it
+ * once, and the stream's duplicate window drops a delayed attempt published twice.
  */
 export class NatsScheduler {
   private readonly logger = new Logger('NatsScheduler');
@@ -51,7 +51,11 @@ export class NatsScheduler {
       const keys: string[] = [];
       for await (const key of await this.broker.schedulers.keys()) keys.push(key);
       for (const key of keys) {
-        if (await this.fireIfDue(key, now)) fired += 1;
+        try {
+          if (await this.fireIfDue(key, now)) fired += 1;
+        } catch (error) {
+          this.logger.warn(`Firing repeat ${key} failed: ${(error as Error).message}`);
+        }
       }
     } catch (error) {
       this.logger.warn(`Repeat scheduler tick failed: ${(error as Error).message}`);
@@ -76,15 +80,17 @@ export class NatsScheduler {
     const entry = stored.json<NatsSchedulerEntry>();
     const slot = currentSlot(entry, now);
     if (slot <= entry.lastSlot) return false;
+    // The job first: its id is per slot, so a second process creating it gets the existing job,
+    // and a failed creation leaves the slot unclaimed for the next tick.
+    await this.broker.ensureQueue(entry.queue);
+    const queue = this.broker.queueFor(entry.queue);
+    await queue.createJob(entry.name, entry.data, entry.opts, `repeat:${entry.key}:${slot}`);
     const claimed: NatsSchedulerEntry = { ...entry, lastSlot: slot, next: nextSlot(entry, slot) };
     try {
       await this.broker.schedulers.update(kvKey, JSON.stringify(claimed), stored.revision);
     } catch {
       return false;
     }
-    const queue = this.broker.queue(entry.queue);
-    await this.broker.ensureQueue(entry.queue);
-    await queue.createJob(entry.name, entry.data, entry.opts, `repeat:${entry.key}:${slot}`);
     return true;
   }
 
