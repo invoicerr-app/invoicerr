@@ -89,25 +89,9 @@ function splitNatsUrl(raw: string): { servers: string[]; credentials: () => Nats
   const entries = raw.split(',').map((entry) => entry.trim());
   for (const [index, entry] of entries.entries()) {
     if (!entry) continue;
-    if (!entry.includes('@')) {
-      servers.push(entry);
-      continue;
-    }
-    const hasScheme = entry.includes('://');
-    let url: URL;
-    let user: string;
-    let pass: string;
-    try {
-      url = new URL(hasScheme ? entry : `nats://${entry}`);
-      user = decodeURIComponent(url.username);
-      pass = decodeURIComponent(url.password);
-    } catch {
-      throw new Error(`NATS_URL entry ${index + 1} is not a valid URL.`);
-    }
-    if (!url.host) throw new Error(`NATS_URL entry ${index + 1} has no host.`);
-    servers.push(hasScheme ? `${url.protocol}//${url.host}` : url.host);
-    if (pass) found.push({ user, pass });
-    else if (user) found.push({ token: user });
+    const parsed = splitNatsUrlEntry(entry, index);
+    servers.push(parsed.server);
+    if (parsed.credentials) found.push(parsed.credentials);
   }
   const credentials = () => {
     const [first, ...others] = found;
@@ -119,6 +103,27 @@ function splitNatsUrl(raw: string): { servers: string[]; credentials: () => Nats
     return first;
   };
   return { servers, credentials };
+}
+
+/** Splits one non-empty `NATS_URL` entry into its server and its credentials, if it carries any. */
+function splitNatsUrlEntry(entry: string, index: number): { server: string; credentials?: NatsCredentials } {
+  if (!entry.includes('@')) return { server: entry };
+  const hasScheme = entry.includes('://');
+  let url: URL;
+  let user: string;
+  let pass: string;
+  try {
+    url = new URL(hasScheme ? entry : `nats://${entry}`);
+    user = decodeURIComponent(url.username);
+    pass = decodeURIComponent(url.password);
+  } catch {
+    throw new Error(`NATS_URL entry ${index + 1} is not a valid URL.`);
+  }
+  if (!url.host) throw new Error(`NATS_URL entry ${index + 1} has no host.`);
+  const server = hasScheme ? `${url.protocol}//${url.host}` : url.host;
+  if (pass) return { server, credentials: { user, pass } };
+  if (user) return { server, credentials: { token: user } };
+  return { server };
 }
 
 function readNatsCredentials(env: NodeJS.ProcessEnv): NatsCredentials | undefined {
