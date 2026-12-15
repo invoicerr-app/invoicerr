@@ -1,7 +1,7 @@
 # Load test: how much machine Invoicerr needs per active user
 
 Measures CPU, memory, latency and queue backlog of a full Invoicerr install (API, workers, Postgres,
-Redis, OCR) while N people invoice without pause. It exists to size a node from a measurement rather
+Redis, OCR) while N people invoice as fast as the per-client rate limit allows. It exists to size a node from a measurement rather
 than from a pod count, and to tell whether a change — a faster OCR, a lighter PDF path — actually
 moved anything.
 
@@ -47,7 +47,8 @@ Each loop (`scenario.js`), per virtual user:
 Each virtual user has its own seeded user and company. Germany is used because its channel policy
 imposes no transmission channel, so `send` goes through the whole render path and ends in e-mail.
 
-A virtual user works without pauses, so it is worth many real customers: read the `sent/min` column
+A virtual user only waits when a loop is shorter than `PACE` (2 s by default, see below), so it is
+worth many real customers: read the `sent/min` column
 rather than the VU count when comparing against real usage.
 
 ## Latency targets
@@ -137,7 +138,10 @@ directories keep their `kubeconfig` and `secrets.yaml` too. All three are git-ig
 
 - **Rate limits.** Nest's throttler allows 120 requests per minute per client IP and per route. k6
   sends one `X-Forwarded-For` per virtual user, and `trustProxyHops: "2"` makes that address the
-  client IP, so each virtual user gets its own bucket as a distinct person would.
+  client IP, so each virtual user gets its own bucket as a distinct person would. One loop calls the
+  document-action route three times, so a loop under 1.5 s exceeds that bucket and the rest of the
+  run measures the throttler: `PACE` (seconds, default 2) is the shortest a loop may take, a loop cut
+  short by a failed step included. A 429 still counts as a failed request. `PACE=0` removes the floor.
 - **Sign-in.** better-auth's own limiter (3 sign-ins per 10 s) keys on the raw `X-Forwarded-For`
   header, which always holds two entries behind the in-pod nginx, so the cap lands on the whole
   instance rather than on each client. Runs therefore reuse the sessions created at seed time;
