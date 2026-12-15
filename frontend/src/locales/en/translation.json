@@ -3748,8 +3748,7 @@
       "documents": "Documents"
     },
     "groups": {
-      "data": "Data",
-      "account": "Account"
+      "data": "Data"
     },
     "documents": {
       "empty": "No document type is available for this company's country."
