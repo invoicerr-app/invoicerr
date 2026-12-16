@@ -274,13 +274,15 @@ async function collect(id: string | undefined): Promise<void> {
   if (!id) throw new Error("Usage: node translate-run.ts collect <batchId>")
   const record = readJson<BatchRecord[]>(join(STATE, "batches.json"), []).find((batch) => batch.id === id)
   if (!record) throw new Error(`${id} is not in .translate/batches.json`)
-  const status = await api(`/${id}`)
+  // From here on, use the id stored in batches.json rather than the raw command-line argument.
+  const batchId = record.id
+  const status = await api(`/${batchId}`)
   const batch = (await status.json()) as { processing_status: string; request_counts: unknown }
   if (batch.processing_status !== "ended") {
-    console.log(`${id}: ${batch.processing_status}`, batch.request_counts)
+    console.log(`${batchId}: ${batch.processing_status}`, batch.request_counts)
     return
   }
-  const results = await api(`/${id}/results`)
+  const results = await api(`/${batchId}/results`)
   const body = await results.text()
   let input = 0
   let output = 0
