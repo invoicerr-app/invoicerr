@@ -279,7 +279,9 @@ async function collect(id: string | undefined): Promise<void> {
   const status = await api(`/${batchId}`)
   const batch = (await status.json()) as { processing_status: string; request_counts: unknown }
   if (batch.processing_status !== "ended") {
-    console.log(`${batchId}: ${batch.processing_status}`, batch.request_counts)
+    // API response data: strip control characters (CR and LF included) before logging.
+    const summary = `${batchId}: ${batch.processing_status} ${JSON.stringify(batch.request_counts)}`
+    console.log(summary.replaceAll(/\p{Cc}/gu, ""))
     return
   }
   const results = await api(`/${batchId}/results`)
