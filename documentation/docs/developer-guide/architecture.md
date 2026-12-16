@@ -82,6 +82,18 @@ A PDF already archived with a status line printed on it is never touched retroac
 instead of being opened and closed every time; a page whose render failed, or that belongs to a
 browser since relaunched, is closed instead.
 
+That Chromium runs in the API and the worker unless `PDF_RENDERER_URL` is set. Then `renderPdf`
+posts the HTML to the dedicated renderer (`ROLE=pdf`, `src/pdf-renderer.ts`, HTTP surface in
+`rendering/pdf-render-server.ts`) through `rendering/remote-pdf-renderer.ts`, and the warm-up at
+boot is skipped. The renderer is the same image with no Nest application, no database and no
+Redis: it calls the same `renderPdfLocally`. A timeout (`PDF_RENDERER_TIMEOUT_MS`), a refused
+connection, an error answer or a body that is not a PDF all become `PdfRendererUnavailableError`,
+a 503 with code `PDF_RENDERER_UNAVAILABLE`. Every render path (download, share link, portal, ZIP
+export, queued send) goes through `renderPdf`, so none of them needs to know which mode is on.
+
+Chromium is always launched with `--disable-dev-shm-usage`: shared memory goes to `/tmp` instead of
+`/dev/shm`, which is 64 MB in a default container and was a crash source under load.
+
 :::warning[JavaScript is disabled in rendered documents]
 Pages are opened with JavaScript off, so no script, timer or global from one document can survive
 into the next one on the same page. A `<script>` in a document template never runs: everything a

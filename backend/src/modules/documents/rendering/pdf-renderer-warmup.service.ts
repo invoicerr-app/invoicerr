@@ -82,6 +82,11 @@ export class PdfRendererWarmupService implements OnApplicationBootstrap, OnAppli
   }
 
   private async runWarmUp(): Promise<void> {
+    if (process.env.PDF_RENDERER_URL?.trim()) {
+      // Rendering is delegated to the dedicated renderer (`ROLE=pdf`): no browser in this process.
+      this.logger.log('PDF rendering delegated to PDF_RENDERER_URL: no Chromium started here.');
+      return;
+    }
     const startedAt = Date.now();
     try {
       await warmUpPdfRenderer();

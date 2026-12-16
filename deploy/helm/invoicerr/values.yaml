@@ -606,6 +606,67 @@ ocr:
   queueConcurrency: 1
 
 # ===================================================================================================
+# pdfRenderer: dedicated PDF renderer (ROLE=pdf, backend/src/pdf-renderer.ts). Off by default: the
+# api and worker pods then each run their own Chromium. Enabled, they send the HTML to this
+# Deployment instead (PDF_RENDERER_URL) and never start a browser, so a Chromium crash or memory
+# spike restarts a renderer pod, not the api. Same image as the api; no database, no Redis.
+# A token is optional: put PDF_RENDERER_TOKEN in the chart's Secret (or existingSecret) and every
+# pod reads it from there.
+# ===================================================================================================
+pdfRenderer:
+  enabled: false
+  # Scale to zero is possible (KEDA HTTP add-on or Knative in front of the Service), but the first
+  # render after an idle period then waits for a pod to start and Chromium to launch, measured in
+  # tens of seconds; keep at least 1 replica unless that wait is acceptable, and keep `timeoutMs`
+  # above it.
+  replicaCount: 1
+  # Renders in flight per pod (PDF_RENDER_CONCURRENCY). Each holds a Chromium page.
+  concurrency: 2
+  # How long the api/worker wait for one render before answering 503 (PDF_RENDERER_TIMEOUT_MS).
+  timeoutMs: 60000
+  service:
+    port: 3002
+  # Chromium's shared memory. The renderer passes --disable-dev-shm-usage, so this is a second
+  # safety net: a memory-backed /dev/shm larger than the 64Mi default. Counted in the pod's memory.
+  shmSizeLimit: 256Mi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 1536Mi
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+  # The HTTP server answers /healthz at once; /readyz turns 200 once Chromium is launched.
+  startupProbe:
+    httpGet:
+      path: /readyz
+      port: 3002
+    periodSeconds: 2
+    failureThreshold: 60
+  readinessProbe:
+    httpGet:
+      path: /readyz
+      port: 3002
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  livenessProbe:
+    tcpSocket:
+      port: 3002
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 4
+  terminationGracePeriodSeconds: 30
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# ===================================================================================================
 # Ingress. Assumes an ingress-nginx controller and cert-manager are already installed in the cluster.
 # ===================================================================================================
 ingress:

@@ -17,6 +17,7 @@ on:
       - backend/package.json
       - backend/package-lock.json
       - backend/src/modules/documents/rendering/**
+      - backend/src/pdf-renderer.ts
       - deploy/helm/**
       - .github/smoke/**
       - .github/workflows/docker-smoke.yml
@@ -65,6 +66,28 @@ jobs:
           # 20 s of nginx worker_shutdown_timeout (Dockerfile), then 10 s of BACKEND_STOP_TIMEOUT (entrypoint.sh).
           assert grace > sleep + 30, f"api grace period {grace}s does not cover preStop {sleep}s + 30s of stop"
           print(f"api: preStop sleep {sleep}s, terminationGracePeriodSeconds {grace}")
+          PY
+
+      - name: Check the dedicated PDF renderer wiring
+        run: |
+          helm template smoke deploy/helm/invoicerr --set image.tag=smoke --set pdfRenderer.enabled=true > pdf.yaml
+          python3 - <<'PY'
+          import yaml
+          off = [d for d in yaml.safe_load_all(open("rendered.yaml")) if d]
+          assert not any("pdf" in d["metadata"]["name"] for d in off), "renderer rendered while disabled"
+          docs = [d for d in yaml.safe_load_all(open("pdf.yaml")) if d]
+          deps = {d["metadata"]["name"]: d for d in docs if d["kind"] == "Deployment"}
+          pdf = deps["smoke-invoicerr-pdf"]["spec"]["template"]["spec"]
+          env = {e["name"]: e.get("value") for e in pdf["containers"][0]["env"]}
+          assert env["ROLE"] == "pdf", env
+          assert pdf["securityContext"].get("runAsNonRoot") is True, pdf["securityContext"]
+          shm = next(v for v in pdf["volumes"] if v["name"] == "dshm")
+          assert shm["emptyDir"]["medium"] == "Memory", shm
+          for name in ("smoke-invoicerr-api", "smoke-invoicerr-worker"):
+              c = deps[name]["spec"]["template"]["spec"]["containers"][0]
+              url = next(e["value"] for e in c["env"] if e["name"] == "PDF_RENDERER_URL")
+              assert url == "http://smoke-invoicerr-pdf:3002", f"{name}: {url}"
+              print(f"{name}: PDF_RENDERER_URL={url}")
           PY
 
   image:
@@ -151,6 +174,29 @@ jobs:
             | grep -v '\[DEBUG\]' | tee sandbox.txt
           grep -q -- 'CHROMIUM_SANDBOX=on -> %PDF-' sandbox.txt
 
+      - name: Dedicated PDF renderer (ROLE=pdf) renders over HTTP
+        run: |
+          # The token is a throwaway value for this job only.
+          docker run -d --name pdf --network smoke -p 3002:3002 --shm-size=256m \
+            -e ROLE=pdf -e PDF_RENDERER_TOKEN=smoke-renderer-token -e PDF_RENDER_CONCURRENCY=2 "$IMAGE"
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:3002/readyz; then echo; break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' pdf)" != "true" ]; then break; fi
+            sleep 2
+          done
+          curl -fsS http://localhost:3002/readyz
+          test "$(docker exec pdf id -u)" = "10001"
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:3002/render \
+            -H 'content-type: application/json' -d '{"html":"<p>no token</p>"}')
+          test "$code" = "401"
+          curl -fsS -X POST http://localhost:3002/render -o smoke.pdf \
+            -H 'authorization: Bearer smoke-renderer-token' -H 'content-type: application/json' \
+            -d '{"html":"<h1>Invoice</h1><p>dedicated renderer</p>","footerText":"smoke"}'
+          head -c 5 smoke.pdf | grep -q '%PDF-'
+          echo "rendered $(wc -c < smoke.pdf) bytes"
+          docker stop -t 30 pdf
+          test "$(docker inspect -f '{{.State.ExitCode}}' pdf)" = "0"
+
       - name: Graceful stop (SIGTERM drains nginx, then the backend, exit 0)
         run: |
           test "$(docker inspect -f '{{.Config.StopSignal}}' "$IMAGE")" = "SIGTERM"
@@ -167,4 +213,6 @@ jobs:
 
       - name: Container logs
         if: always()
-        run: docker logs app 2>&1 | tail -150
+        run: |
+          docker logs app 2>&1 | tail -150
+          docker logs pdf 2>&1 | tail -80 || true
