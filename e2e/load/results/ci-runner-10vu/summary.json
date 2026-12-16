@@ -1,0 +1,416 @@
+{
+    "metrics": {
+        "http_req_duration{name:list_invoices}": {
+            "p(95)": 24.81128195,
+            "p(99)": 36.879297699999995,
+            "max": 65.092257,
+            "count": 900,
+            "avg": 11.658726857777767,
+            "med": 10.9363225,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_receiving": {
+            "p(99)": 0.3839002100000002,
+            "max": 10.649474,
+            "count": 10800,
+            "avg": 0.07734993009259264,
+            "med": 0.056045,
+            "p(95)": 0.14327799999999996
+        },
+        "http_req_duration{name:quote_create}": {
+            "avg": 29.246750188888868,
+            "med": 29.609023,
+            "p(95)": 53.148722,
+            "p(99)": 62.67430163,
+            "max": 81.926733,
+            "count": 900,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_duration{name:login}": {
+            "count": 0,
+            "avg": 0,
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_sending": {
+            "avg": 0.02205371120370372,
+            "med": 0.014042,
+            "p(95)": 0.03479449999999998,
+            "p(99)": 0.1692852200000002,
+            "max": 2.565402,
+            "count": 10800
+        },
+        "http_req_waiting": {
+            "p(95)": 159.42867324999997,
+            "p(99)": 203.23743221000007,
+            "max": 824.457426,
+            "count": 10800,
+            "avg": 34.018865136203814,
+            "med": 14.2480555
+        },
+        "iteration_duration": {
+            "max": 2261.66837,
+            "count": 900,
+            "avg": 2002.912592782222,
+            "med": 2000.5466900000001,
+            "p(95)": 2001.598073,
+            "p(99)": 2163.31932889
+        },
+        "http_req_duration": {
+            "med": 14.311520999999999,
+            "p(95)": 159.59859964999998,
+            "p(99)": 203.36802200000005,
+            "max": 824.732183,
+            "count": 10800,
+            "avg": 34.11826877749981
+        },
+        "http_req_duration{name:poll_ocr}": {
+            "p(99)": 0,
+            "max": 0,
+            "count": 0,
+            "avg": 0,
+            "med": 0,
+            "p(95)": 0,
+            "thresholds": {
+                "p(99)<1000": false,
+                "p(95)<500": false
+            }
+        },
+        "http_reqs": {
+            "count": 10800,
+            "rate": 59.89261795761487
+        },
+        "data_received": {
+            "count": 129754429,
+            "rate": 719567.8189264318
+        },
+        "http_req_duration{name:invoice_pdf_issued}": {
+            "med": 1.9335675,
+            "p(95)": 3.2008387999999988,
+            "p(99)": 9.66814339,
+            "max": 18.948744,
+            "count": 900,
+            "avg": 2.153513185555559,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_duration{name:quote_convert}": {
+            "p(95)": 52.367797749999994,
+            "p(99)": 62.77814727999999,
+            "max": 91.391971,
+            "count": 900,
+            "avg": 31.997375128888876,
+            "med": 32.395794,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 34.11826877749981,
+            "med": 14.311520999999999,
+            "p(95)": 159.59859964999998,
+            "p(99)": 203.36802200000005,
+            "max": 824.732183,
+            "count": 10800
+        },
+        "http_req_tls_handshaking": {
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "count": 10800,
+            "avg": 0
+        },
+        "http_req_connecting": {
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 1.30012,
+            "count": 10800,
+            "avg": 0.0005439881481481482,
+            "med": 0
+        },
+        "http_req_duration{name:invoice_send}": {
+            "avg": 78.86714314111116,
+            "med": 76.12144900000001,
+            "p(95)": 134.8239515,
+            "p(99)": 172.07467892999998,
+            "max": 274.947881,
+            "count": 900,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "checks": {
+            "passes": 13500,
+            "fails": 0,
+            "value": 1
+        },
+        "http_req_duration{name:session}": {
+            "p(95)": 25.607920999999994,
+            "p(99)": 35.03345532,
+            "max": 53.203407,
+            "count": 900,
+            "avg": 11.094151623333321,
+            "med": 8.954466,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_duration{name:dashboard}": {
+            "count": 900,
+            "avg": 28.284755607777782,
+            "med": 27.292824,
+            "p(95)": 56.05285319999998,
+            "p(99)": 69.84936684999997,
+            "max": 92.906386,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 10800,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "iterations": {
+            "count": 900,
+            "rate": 4.991051496467906
+        },
+        "http_req_duration{name:poll_invoice}": {
+            "p(95)": 4.077474349999999,
+            "p(99)": 7.393933919999995,
+            "max": 14.227383,
+            "count": 900,
+            "avg": 2.3955937511111105,
+            "med": 2.393811,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_duration{name:ocr_upload}": {
+            "avg": 0,
+            "med": 0,
+            "p(95)": 0,
+            "p(99)": 0,
+            "max": 0,
+            "count": 0,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "vus": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "send_to_sent": {
+            "avg": 1003.1755555555555,
+            "med": 1003,
+            "p(95)": 1005,
+            "p(99)": 1008,
+            "max": 1016,
+            "count": 900
+        },
+        "http_req_duration{name:invoice_pdf}": {
+            "p(99)": 584.8888933799999,
+            "max": 824.732183,
+            "count": 900,
+            "avg": 176.5077037822222,
+            "med": 164.0092655,
+            "p(95)": 252.77975814999994,
+            "thresholds": {
+                "p(95)<2000": false,
+                "p(99)<4000": false
+            }
+        },
+        "data_sent": {
+            "count": 5325840,
+            "rate": 29535.04633549848
+        },
+        "vus_max": {
+            "value": 10,
+            "min": 10,
+            "max": 10
+        },
+        "http_req_blocked": {
+            "max": 1.472761,
+            "count": 10800,
+            "avg": 0.005162791296296313,
+            "med": 0.003405,
+            "p(95)": 0.007011,
+            "p(99)": 0.015254100000000024
+        },
+        "http_req_duration{name:list_clients}": {
+            "count": 900,
+            "avg": 16.829022984444435,
+            "med": 16.435485999999997,
+            "p(95)": 34.45511254999999,
+            "p(99)": 49.76374835999998,
+            "max": 68.085212,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_duration{name:company_info}": {
+            "avg": 9.563179200000008,
+            "med": 8.278275,
+            "p(95)": 21.910579749999997,
+            "p(99)": 36.07581502999997,
+            "max": 59.811732,
+            "count": 900,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        },
+        "http_req_duration{name:list_quotes}": {
+            "avg": 10.821309878888895,
+            "med": 10.041753499999999,
+            "p(95)": 24.011877699999996,
+            "p(99)": 35.39808036999999,
+            "max": 53.867315,
+            "count": 900,
+            "thresholds": {
+                "p(95)<500": false,
+                "p(99)<1000": false
+            }
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {
+                "session 200": {
+                    "name": "session 200",
+                    "path": "::session 200",
+                    "id": "f15bde00e4a591a7bd5cae90d54aed4d",
+                    "passes": 900,
+                    "fails": 0
+                },
+                "company_info 200": {
+                    "id": "7a901ae0a56845ee7e86724a3401f444",
+                    "passes": 900,
+                    "fails": 0,
+                    "name": "company_info 200",
+                    "path": "::company_info 200"
+                },
+                "dashboard 200": {
+                    "name": "dashboard 200",
+                    "path": "::dashboard 200",
+                    "id": "834732e3e331ab0c1efa32a058e51217",
+                    "passes": 900,
+                    "fails": 0
+                },
+                "list_quotes 200": {
+                    "name": "list_quotes 200",
+                    "path": "::list_quotes 200",
+                    "id": "6cd24f7d2776f062e3ccaf3531d79621",
+                    "passes": 900,
+                    "fails": 0
+                },
+                "list_invoices 200": {
+                    "name": "list_invoices 200",
+                    "path": "::list_invoices 200",
+                    "id": "9ff137f28bd2a3eaf65f8007b01ef2aa",
+                    "passes": 900,
+                    "fails": 0
+                },
+                "list_clients 200": {
+                    "passes": 900,
+                    "fails": 0,
+                    "name": "list_clients 200",
+                    "path": "::list_clients 200",
+                    "id": "f5b25ea534797638cc3fc8c645a8a18b"
+                },
+                "quote_create 201": {
+                    "path": "::quote_create 201",
+                    "id": "6fed2fa037f6f1aabd934dcd6ae72381",
+                    "passes": 900,
+                    "fails": 0,
+                    "name": "quote_create 201"
+                },
+                "quote_convert 201": {
+                    "name": "quote_convert 201",
+                    "path": "::quote_convert 201",
+                    "id": "3157e1c97d753ec8b01e64330c1de393",
+                    "passes": 900,
+                    "fails": 0
+                },
+                "invoice_pdf 200": {
+                    "id": "18de6aab97a01cb888a5e74bb52bc11c",
+                    "passes": 900,
+                    "fails": 0,
+                    "name": "invoice_pdf 200",
+                    "path": "::invoice_pdf 200"
+                },
+                "pdf is a PDF": {
+                    "fails": 0,
+                    "name": "pdf is a PDF",
+                    "path": "::pdf is a PDF",
+                    "id": "83bf8186aa785c7dd4ac4710ab0080c1",
+                    "passes": 900
+                },
+                "invoice_send 201": {
+                    "name": "invoice_send 201",
+                    "path": "::invoice_send 201",
+                    "id": "e121c64c956050b603fc4845cb16136a",
+                    "passes": 900,
+                    "fails": 0
+                },
+                "poll_invoice 200": {
+                    "passes": 900,
+                    "fails": 0,
+                    "name": "poll_invoice 200",
+                    "path": "::poll_invoice 200",
+                    "id": "885e9f33cb9a296d96c2c79720a0979a"
+                },
+                "invoice sent": {
+                    "name": "invoice sent",
+                    "path": "::invoice sent",
+                    "id": "f90fd6517386386430c8fd5dd79392a8",
+                    "passes": 900,
+                    "fails": 0
+                },
+                "invoice_pdf_issued 200": {
+                    "name": "invoice_pdf_issued 200",
+                    "path": "::invoice_pdf_issued 200",
+                    "id": "8132a70400335a1fcde50baf0f5441b1",
+                    "passes": 900,
+                    "fails": 0
+                },
+                "issued pdf is a PDF": {
+                    "name": "issued pdf is a PDF",
+                    "path": "::issued pdf is a PDF",
+                    "id": "67e77850720aeea4fcd11a4cf37fefe7",
+                    "passes": 900,
+                    "fails": 0
+                }
+            }
+    }
+}

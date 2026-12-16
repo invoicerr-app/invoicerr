@@ -1,4 +1,62 @@
 
+# Latency targets on the current backend, CI runner, December 2026
+
+Every named request of `scenario.js` now has its own p95 and p99 target (`targets.js`). The last
+complete measurement of the current backend is the `Load profile` workflow, run
+[49484539209](https://github.com/invoicerr-app/invoicerr/actions/runs/49484539209) on commit
+`63d2eb9d`: 10 virtual users for 3 minutes on a 4 CPU GitHub runner, backend, Postgres, Redis and
+Mailpit on the same runner, one process for api and workers, no OCR. Raw output in
+`results/ci-runner-10vu`.
+
+> **Not the reference topology.** This is not T0. T0 ran 50 virtual users against three api
+> replicas on a 6 vCPU node shared with OCR. These figures say the backend meets its targets when it
+> is not saturated; they do not say it meets them under the reference load. That run is still to be
+> done, see below.
+
+| Request | p95 | p99 | Target p95 / p99 | Verdict | T0 p95 / p99 |
+|---|---|---|---|---|---|
+| `invoice_send` | 134.8 ms | 172.1 ms | 500 ms / 1 s | pass | 530 ms / 945 ms |
+| `invoice_pdf` (draft, rendered on demand) | 252.8 ms | 584.9 ms | 2 s / 4 s | pass | 3 913 ms / 6 708 ms |
+| `invoice_pdf_issued` (archived copy) | 3.2 ms | 9.7 ms | 500 ms / 1 s | pass | not measured |
+| `quote_create` | 53.1 ms | 62.7 ms | 500 ms / 1 s | pass | |
+| `quote_convert` | 52.4 ms | 62.8 ms | 500 ms / 1 s | pass | |
+| `dashboard` | 56.1 ms | 69.8 ms | 500 ms / 1 s | pass | |
+| `list_clients` | 34.5 ms | 49.8 ms | 500 ms / 1 s | pass | |
+| `list_invoices` | 24.8 ms | 36.9 ms | 500 ms / 1 s | pass | |
+| `list_quotes` | 24.0 ms | 35.4 ms | 500 ms / 1 s | pass | |
+| `session` | 25.6 ms | 35.0 ms | 500 ms / 1 s | pass | |
+| `company_info` | 21.9 ms | 36.1 ms | 500 ms / 1 s | pass | |
+| `poll_invoice` | 4.1 ms | 7.4 ms | 500 ms / 1 s | pass | |
+
+10 800 requests, 0 failed, 900 complete loops. A send reaches `sent` in 1 s (`send_to_sent`, p99 1 s).
+
+## Where the time goes
+
+The CPU profile of the backend over the same window (`backend.cpuprofile` in the run's artifact)
+shows the process idle 67.5 % of the time. The send path, from the action to the archive and the
+email, is under 1 % of the samples in total (`runAsyncSendAction` 0.5 %, `sendDocumentInstanceEmail`
+0.3 %, `performInvoiceSend` 0.1 %). The PDF path on the Node side (`renderPdf`,
+`renderDocumentInstance`) is under 1 % as well: the render itself runs in the Chromium process,
+which this profile does not cover.
+
+- **`invoice_send` does no heavy work in the request.** The render, the archive and the email run
+  in the worker after the request returns. At T0 the same request was 530 ms at p95 with every core
+  busy (5.6 vCPU of 6), so the most likely cause then was waiting for a core behind PDF renders and
+  OCR, not the route's own code. This is a reading of the two runs, not something either run proves.
+- **An issued invoice's PDF is no longer rendered.** Once a send has archived it, the download
+  serves the archived copy (`rendering/archived-pdf-policy.ts`): 3.2 ms at p95 against 253 ms for a
+  draft render. Drafts still render on demand.
+
+## Still to measure
+
+- The reference topology (one 6 vCPU node, three api replicas, OCR on the same node, 50 virtual
+  users for five minutes) on the current image, with `loadtest.js`, so the per-request verdicts
+  above can be compared with T0 under the same load.
+- The share of a draft PDF's time spent waiting for a free render slot versus rendering, under that
+  load: the Node profile cannot see inside Chromium.
+
+---
+
 # Which machines to buy — campaign of 22-23 September 2026
 
 Nine runs, one variable at a time, same image (`sha256:e5f172e9…`, the asynchronous OCR capped at
