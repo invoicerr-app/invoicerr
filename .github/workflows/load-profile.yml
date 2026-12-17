@@ -8,6 +8,7 @@ name: Load profile
 # measurement itself is broken (the backend does not boot, the seed fails, k6 cannot run, no profile,
 # the backend stops answering, or more than 1% of the requests fail).
 # Runs on a pull request labelled `load-profile` or touching e2e/load/ or this file, and by hand.
+# A pull request labelled `load-profile-50` runs 50 virtual users for 5 minutes instead of 10 for 3.
 # See documentation/docs/developer-guide/load-profile.md.
 on:
   pull_request:
@@ -28,10 +29,10 @@ permissions:
   contents: read
 
 # A new commit on a pull request makes the earlier runs of that pull request pointless; other events keep every run.
-# A label other than `load-profile` gets a group of its own: automation labels a pull request seconds after
+# A label other than `load-profile` or `load-profile-50` gets a group of its own: automation labels a pull request seconds after
 # it opens, and in the pull request's group that run would cancel the opened run and then profile nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !(github.event.action == 'labeled' && github.event.label.name != 'load-profile') && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !(github.event.action == 'labeled' && github.event.label.name != 'load-profile' && github.event.label.name != 'load-profile-50') && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -60,8 +61,8 @@ jobs:
             run=true
           elif [ "$ACTION" = labeled ]; then
             # Adding any other label must not run it again.
-            [ "$ADDED_LABEL" = load-profile ] && run=true
-          elif jq -e 'index("load-profile")' <<<"$LABELS" > /dev/null; then
+            case "$ADDED_LABEL" in load-profile | load-profile-50) run=true ;; esac
+          elif jq -e 'index("load-profile") or index("load-profile-50")' <<<"$LABELS" > /dev/null; then
             run=true
           else
             files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
@@ -82,8 +83,8 @@ jobs:
       REDIS_URL: redis://localhost:6379
       K6_VERSION: v1.7.1
       K6_SHA256: cc127a656f734f8ea1e89f8a417777905ae6a93d42f3e763e95313518180655b
-      VUS: ${{ inputs.vus || '10' }}
-      DURATION: ${{ inputs.duration || '3m' }}
+      VUS: ${{ inputs.vus || (contains(github.event.pull_request.labels.*.name, 'load-profile-50') && '50') || '10' }}
+      DURATION: ${{ inputs.duration || (contains(github.event.pull_request.labels.*.name, 'load-profile-50') && '5m') || '3m' }}
     services:
       postgres-test:
         image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a

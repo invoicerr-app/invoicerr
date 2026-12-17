@@ -26,6 +26,7 @@ on a real cluster.
 | --- | --- |
 | Pull request to `dev` or `main` labelled `load-profile` | Profiles the pull request |
 | Pull request touching `e2e/load/` or the workflow itself | Same, without the label |
+| Pull request labelled `load-profile-50` | Same, with 50 virtual users for 5 minutes, the load of the reference campaign (still on a 4 CPU runner, not the reference topology) |
 | **Run workflow** from the Actions tab | Profiles the chosen branch, with the number of virtual users (1 to 99, default 10) and the load window (for example `90s` or `3m`, default `3m`) |
 
 To profile a backend change, add the `load-profile` label to its pull request.
