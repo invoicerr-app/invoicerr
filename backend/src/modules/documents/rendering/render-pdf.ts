@@ -524,18 +524,28 @@ export async function renderPdfLocally(html: string, options: RenderPdfOptions =
     }
     throw new Error(`PDF rendering failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   } finally {
-    // A page that failed mid-render is never handed to another document; the browser stays shared.
-    const pooledAgain = succeeded && browser !== null && pooled !== null && tryReturnToPool(browser, pooled);
-    if (pooled && !pooledAgain) {
-      try {
-        await pooled.page.close();
-      } catch (closeError) {
-        logger.debug('Page close error (non-fatal)', {
-          category: 'documents',
-          details: { message: closeError instanceof Error ? closeError.message : String(closeError) },
-        });
-      }
-    }
+    await settlePage(browser, pooled, succeeded);
     releaseRenderSlot();
+  }
+}
+
+/**
+ * Hands a page back to the pool after a successful render, or closes it. A page that failed
+ * mid-render is never handed to another document; the browser stays shared.
+ */
+async function settlePage(
+  browser: Browser | null,
+  pooled: PooledPage | null,
+  succeeded: boolean,
+): Promise<void> {
+  if (!pooled) return;
+  if (succeeded && browser !== null && tryReturnToPool(browser, pooled)) return;
+  try {
+    await pooled.page.close();
+  } catch (closeError) {
+    logger.debug('Page close error (non-fatal)', {
+      category: 'documents',
+      details: { message: closeError instanceof Error ? closeError.message : String(closeError) },
+    });
   }
 }
