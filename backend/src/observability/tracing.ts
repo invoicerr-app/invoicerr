@@ -2,7 +2,7 @@ import type { IncomingMessage } from 'node:http';
 
 import { isTracingEnabled } from './observability-config';
 
-const UNTRACED_PATHS = ['/api/health', '/api/metrics'];
+const UNTRACED_PATHS = ['/api/health', '/api/health/live', '/api/metrics'];
 
 let started = false;
 

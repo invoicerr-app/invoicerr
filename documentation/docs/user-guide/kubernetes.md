@@ -451,8 +451,12 @@ is used as is, with no tag appended.
 kubectl get pods -l app.kubernetes.io/instance=invoicerr
 ```
 
-The api pod runs Prisma migrations before its readiness probe (`GET /api/health`) can pass — give
-it a little longer than a normal boot on first install. Without a public DNS record yet, check it
+The api pod runs Prisma migrations before it answers at all. Its startup probe (`GET /api/health/live`)
+waits up to 5 minutes for that, then the readiness probe takes over on the same lightweight path,
+which makes no database or Redis call, so a pod busy with user traffic stays in rotation.
+`GET /api/health` checks Postgres and Redis. No probe calls it any more, so in production an alert
+on it is required: it is the only signal for a pod that lost its database or Redis while the others
+still reach theirs. Without a public DNS record yet, check it
 directly:
 
 ```bash

@@ -307,6 +307,10 @@ spec:
             - name: documents-data
               mountPath: /data
           {{- end }}
+          {{- with .Values.worker.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           readinessProbe:
             {{- toYaml .Values.worker.readinessProbe | nindent 12 }}
           livenessProbe:

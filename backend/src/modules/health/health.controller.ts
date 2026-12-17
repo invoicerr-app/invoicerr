@@ -33,4 +33,19 @@ export class HealthController {
     }
     return result.report;
   }
+
+  @Get('live')
+  @Public()
+  @ApiOperation({
+    summary: 'Liveness check',
+    description:
+      'Returns 200 as soon as this process answers HTTP, with no database or Redis call (public). ' +
+      'Meant for Kubernetes startup and readiness probes: it never waits on a connection pool that ' +
+      'user traffic has filled, so a busy pod is not taken out of rotation. Use `GET /api/health` ' +
+      'to check the dependencies.',
+  })
+  @ApiResponse({ status: 200, description: 'Process up' })
+  live() {
+    return { status: 'ok', uptimeSeconds: Math.floor(process.uptime()) };
+  }
 }
