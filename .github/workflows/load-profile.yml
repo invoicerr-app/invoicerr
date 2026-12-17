@@ -61,7 +61,10 @@ jobs:
             run=true
           elif [ "$ACTION" = labeled ]; then
             # Adding any other label must not run it again.
-            case "$ADDED_LABEL" in load-profile | load-profile-50) run=true ;; esac
+            case "$ADDED_LABEL" in
+              load-profile | load-profile-50) run=true ;;
+              *) ;;
+            esac
           elif jq -e 'index("load-profile") or index("load-profile-50")' <<<"$LABELS" > /dev/null; then
             run=true
           else
