@@ -65,21 +65,9 @@ export class OkmsClient {
   private async post(path: string, payload: unknown): Promise<string> {
     let lastError: OkmsError | undefined;
     for (let attempt = 1; attempt <= this.attempts; attempt++) {
-      try {
-        const res = await this.send(path, JSON.stringify(payload));
-        if (res.status >= 200 && res.status < 300) return res.body;
-        const detail = res.body.slice(0, 200);
-        if (res.status < 500 && res.status !== 429) {
-          throw new OkmsError(`OKMS refused ${path} with HTTP ${res.status}: ${detail}`, false);
-        }
-        lastError = new OkmsError(`OKMS answered ${path} with HTTP ${res.status}: ${detail}`, true);
-      } catch (err) {
-        if (err instanceof OkmsError && !err.retryable) throw err;
-        lastError =
-          err instanceof OkmsError
-            ? err
-            : new OkmsError(`OKMS unreachable on ${path}: ${(err as Error).message}`, true);
-      }
+      const outcome = await this.attemptPost(path, payload);
+      if (typeof outcome === 'string') return outcome;
+      lastError = outcome;
       if (attempt < this.attempts) {
         const delay = this.backoffMs * 2 ** (attempt - 1);
         this.options.log?.(
@@ -89,6 +77,24 @@ export class OkmsClient {
       }
     }
     throw new OkmsError(`${lastError!.message} after ${this.attempts} attempts`, true);
+  }
+
+  /** One attempt: the body on success, a retryable error to retry on, or throws when retrying is useless. */
+  private async attemptPost(path: string, payload: unknown): Promise<string | OkmsError> {
+    try {
+      const res = await this.send(path, JSON.stringify(payload));
+      if (res.status >= 200 && res.status < 300) return res.body;
+      const detail = res.body.slice(0, 200);
+      if (res.status < 500 && res.status !== 429) {
+        throw new OkmsError(`OKMS refused ${path} with HTTP ${res.status}: ${detail}`, false);
+      }
+      return new OkmsError(`OKMS answered ${path} with HTTP ${res.status}: ${detail}`, true);
+    } catch (err) {
+      if (err instanceof OkmsError && !err.retryable) throw err;
+      return err instanceof OkmsError
+        ? err
+        : new OkmsError(`OKMS unreachable on ${path}: ${(err as Error).message}`, true);
+    }
   }
 
   private send(path: string, body: string): Promise<OkmsResponse> {
