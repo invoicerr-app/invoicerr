@@ -327,6 +327,10 @@ spec:
               exec:
                 command: ["sleep", "{{ int .Values.api.preStopSleepSeconds }}"]
           {{- end }}
+          {{- with .Values.api.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           readinessProbe:
             {{- toYaml .Values.api.readinessProbe | nindent 12 }}
           livenessProbe:
