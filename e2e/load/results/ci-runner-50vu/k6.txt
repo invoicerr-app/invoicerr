@@ -1,0 +1,144 @@
+
+         /\      Grafana   /‾‾/  
+    /\  /  \     |\  __   /  /   
+   /  \/    \    | |/ /  /   ‾‾\ 
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/ 
+
+     execution: local
+        script: e2e/load/scenario.js
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 50 max VUs, 7m0s max duration (incl. graceful stop):
+              * work: 50 looping VUs for 5m0s (gracefulStop: 2m0s)
+
+work ↓ [ 100% ] 50 VUs  5m0s
+
+work ↓ [ 100% ] 50 VUs  5m0s
+
+work ↓ [ 100% ] 50 VUs  5m0s
+
+work ↓ [ 100% ] 50 VUs  5m0s
+
+  █ THRESHOLDS 
+
+    http_req_duration{name:company_info}
+    ✓ 'p(95)<500' p(95)=24.83ms
+    ✓ 'p(99)<1000' p(99)=136.57ms
+
+    http_req_duration{name:dashboard}
+    ✓ 'p(95)<500' p(95)=60.16ms
+    ✓ 'p(99)<1000' p(99)=206.34ms
+
+    http_req_duration{name:invoice_pdf_issued}
+    ✓ 'p(95)<500' p(95)=21.91ms
+    ✓ 'p(99)<1000' p(99)=30.84ms
+
+    http_req_duration{name:invoice_pdf}
+    ✓ 'p(95)<2000' p(95)=263.07ms
+    ✓ 'p(99)<4000' p(99)=1.61s
+
+    http_req_duration{name:invoice_send}
+    ✓ 'p(95)<500' p(95)=157.16ms
+    ✓ 'p(99)<1000' p(99)=205.09ms
+
+    http_req_duration{name:list_clients}
+    ✓ 'p(95)<500' p(95)=30.83ms
+    ✓ 'p(99)<1000' p(99)=86.8ms
+
+    http_req_duration{name:list_invoices}
+    ✓ 'p(95)<500' p(95)=23.33ms
+    ✓ 'p(99)<1000' p(99)=39.94ms
+
+    http_req_duration{name:list_quotes}
+    ✓ 'p(95)<500' p(95)=22.79ms
+    ✓ 'p(99)<1000' p(99)=47.04ms
+
+    http_req_duration{name:login}
+    ✓ 'p(95)<500' p(95)=0s
+    ✓ 'p(99)<1000' p(99)=0s
+
+    http_req_duration{name:ocr_upload}
+    ✓ 'p(95)<500' p(95)=0s
+    ✓ 'p(99)<1000' p(99)=0s
+
+    http_req_duration{name:poll_invoice}
+    ✓ 'p(95)<500' p(95)=23.56ms
+    ✓ 'p(99)<1000' p(99)=38.98ms
+
+    http_req_duration{name:poll_ocr}
+    ✓ 'p(95)<500' p(95)=0s
+    ✓ 'p(99)<1000' p(99)=0s
+
+    http_req_duration{name:quote_convert}
+    ✓ 'p(95)<500' p(95)=58.49ms
+    ✓ 'p(99)<1000' p(99)=190.36ms
+
+    http_req_duration{name:quote_create}
+    ✓ 'p(95)<500' p(95)=60.36ms
+    ✓ 'p(99)<1000' p(99)=193.36ms
+
+    http_req_duration{name:session}
+    ✓ 'p(95)<500' p(95)=31.64ms
+    ✓ 'p(99)<1000' p(99)=241.89ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 49855   163.969861/s
+    checks_succeeded...: 100.00% 49855 out of 49855
+    checks_failed......: 0.00%   0 out of 49855
+
+    ✓ session 200
+    ✓ company_info 200
+    ✓ dashboard 200
+    ✓ list_quotes 200
+    ✓ list_invoices 200
+    ✓ list_clients 200
+    ✓ quote_create 201
+    ✓ quote_convert 201
+    ✓ invoice_pdf 200
+    ✓ pdf is a PDF
+    ✓ invoice_send 201
+    ✓ poll_invoice 200
+    ✓ invoice sent
+    ✓ invoice_pdf_issued 200
+    ✓ issued pdf is a PDF
+
+    CUSTOM
+    send_to_sent....................: avg=5.48s    med=5.06s    p(95)=6.08s    p(99)=7.03s    max=7.09s    count=2566 
+
+    HTTP
+    http_req_duration...............: avg=27.56ms  med=11.3ms   p(95)=119.86ms p(99)=207.15ms max=2.23s    count=42157
+      { expected_response:true }....: avg=27.56ms  med=11.3ms   p(95)=119.86ms p(99)=207.15ms max=2.23s    count=42157
+      { name:company_info }.........: avg=12.52ms  med=8.43ms   p(95)=24.83ms  p(99)=136.57ms max=227.63ms count=2566 
+      { name:dashboard }............: avg=30.63ms  med=24.58ms  p(95)=60.16ms  p(99)=206.34ms max=237.08ms count=2566 
+      { name:invoice_pdf_issued }...: avg=9.54ms   med=7.95ms   p(95)=21.91ms  p(99)=30.84ms  max=69.61ms  count=2566 
+      { name:invoice_pdf }..........: avg=166.91ms med=130.05ms p(95)=263.07ms p(99)=1.61s    max=2.23s    count=2566 
+      { name:invoice_send }.........: avg=77.17ms  med=68ms     p(95)=157.16ms p(99)=205.09ms max=258.9ms  count=2566 
+      { name:list_clients }.........: avg=13.68ms  med=10.58ms  p(95)=30.83ms  p(99)=86.8ms   max=106.95ms count=2566 
+      { name:list_invoices }........: avg=9.9ms    med=7.97ms   p(95)=23.33ms  p(99)=39.94ms  max=64.29ms  count=2566 
+      { name:list_quotes }..........: avg=9.77ms   med=7.75ms   p(95)=22.79ms  p(99)=47.04ms  max=65.67ms  count=2566 
+      { name:login }................: avg=0s       med=0s       p(95)=0s       p(99)=0s       max=0s       count=0    
+      { name:ocr_upload }...........: avg=0s       med=0s       p(95)=0s       p(99)=0s       max=0s       count=0    
+      { name:poll_invoice }.........: avg=8.76ms   med=6.29ms   p(95)=23.56ms  p(99)=38.98ms  max=72.36ms  count=13931
+      { name:poll_ocr }.............: avg=0s       med=0s       p(95)=0s       p(99)=0s       max=0s       count=0    
+      { name:quote_convert }........: avg=29.17ms  med=22.46ms  p(95)=58.49ms  p(99)=190.36ms max=266.15ms count=2566 
+      { name:quote_create }.........: avg=28.19ms  med=21.42ms  p(95)=60.36ms  p(99)=193.36ms max=253.21ms count=2566 
+      { name:session }..............: avg=17.7ms   med=11.63ms  p(95)=31.64ms  p(99)=241.89ms max=488.22ms count=2566 
+    http_req_failed.................: 0.00%  0 out of 42157
+    http_reqs.......................: 42157  138.651639/s
+
+    EXECUTION
+    iteration_duration..............: avg=5.89s    med=5.6s     p(95)=6.6s     p(99)=7.37s    max=9.71s    count=2566 
+    iterations......................: 2566   8.439408/s
+    vus.............................: 6      min=6          max=50
+    vus_max.........................: 50     min=50         max=50
+
+    NETWORK
+    data_received...................: 364 MB 1.2 MB/s
+    data_sent.......................: 19 MB  61 kB/s
+
+work ✓ [ 100% ] 50 VUs  5m0s
