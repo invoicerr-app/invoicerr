@@ -123,6 +123,23 @@ export class NatsScheduler {
    * carries the revision read, so a record rewritten meanwhile is left alone.
    */
   async sweepRetention(now: number = Date.now()): Promise<number> {
+    let removed = 0;
+    for (const finished of (await this.finishedGroups()).values()) {
+      finished.sort((a, b) => (b.record.finishedOn ?? 0) - (a.record.finishedOn ?? 0));
+      for (const [index, { key, revision, record }] of finished.entries()) {
+        if (!isPastRetention(record, index, now)) continue;
+        await this.broker.records.delete(key, { previousSeq: revision }).catch(() => undefined);
+        removed += 1;
+      }
+    }
+
+    const status = await this.broker.records.status();
+    recordNatsJobRecordsBucket(status.size, status.values);
+    return removed;
+  }
+
+  /** The finished records, grouped per queue and terminal state (`<queue>:<state>`). */
+  private async finishedGroups(): Promise<Map<string, FinishedRecord[]>> {
     const keys: string[] = [];
     for await (const key of await this.broker.records.keys()) keys.push(key);
     const groups = new Map<string, FinishedRecord[]>();
@@ -136,24 +153,19 @@ export class NatsScheduler {
       finished.push({ key, revision: stored.revision, record });
       groups.set(group, finished);
     }
-
-    let removed = 0;
-    for (const finished of groups.values()) {
-      finished.sort((a, b) => (b.record.finishedOn ?? 0) - (a.record.finishedOn ?? 0));
-      for (const [index, { key, revision, record }] of finished.entries()) {
-        const option = record.state === 'completed' ? record.opts.removeOnComplete : record.opts.removeOnFail;
-        const keep = keepPolicy(option);
-        if (!keep) continue;
-        const tooMany = keep.count !== undefined && index >= keep.count;
-        const tooOld = keep.age !== undefined && now - (record.finishedOn ?? 0) > keep.age * 1_000;
-        if (!tooMany && !tooOld) continue;
-        await this.broker.records.delete(key, { previousSeq: revision }).catch(() => undefined);
-        removed += 1;
-      }
-    }
-
-    const status = await this.broker.records.status();
-    recordNatsJobRecordsBucket(status.size, status.values);
-    return removed;
+    return groups;
   }
+}
+
+/**
+ * Whether a finished record, at `index` in its group sorted newest first, falls outside the
+ * `removeOnComplete` or `removeOnFail` option it was added with.
+ */
+function isPastRetention(record: NatsJobRecord, index: number, now: number): boolean {
+  const option = record.state === 'completed' ? record.opts.removeOnComplete : record.opts.removeOnFail;
+  const keep = keepPolicy(option);
+  if (!keep) return false;
+  const tooMany = keep.count !== undefined && index >= keep.count;
+  const tooOld = keep.age !== undefined && now - (record.finishedOn ?? 0) > keep.age * 1_000;
+  return tooMany || tooOld;
 }
