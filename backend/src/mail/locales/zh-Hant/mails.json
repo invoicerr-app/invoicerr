@@ -1,142 +1,142 @@
 {
   "demo": {
-    "greeting": "",
-    "itemCount": "",
-    "englishOnly": ""
+    "greeting": "{{name}}，您好！",
+    "itemCount_other": "{{count}} 個項目",
+    "englishOnly": "This key exists only in the English catalog, to prove the fallback chain."
   },
   "layout": {
-    "greeting": "",
-    "signOffText": "",
-    "signOffHtml": "",
-    "sentFrom": ""
+    "greeting": "您好，",
+    "signOffText": "順祝商祺\nInvoicerr 團隊",
+    "signOffHtml": "順祝商祺<br>Invoicerr 團隊",
+    "sentFrom": "此電郵由 {appUrl} 發出"
   },
   "signatureRequest": {
-    "subject": "",
-    "intro": "",
-    "documentLine": "",
-    "signatureIdLine": "",
-    "reviewLinkIntro": "",
-    "contactText": "",
-    "title": "",
-    "documentLabel": "",
-    "signatureIdLabel": "",
-    "clickBelow": "",
-    "buttonLabel": "",
-    "contactHtml": ""
+    "subject": "請簽署文件 #{signatureNumber}",
+    "intro": "您獲邀簽署以下文件：",
+    "documentLine": "文件：{signatureNumber}",
+    "signatureIdLine": "簽署識別碼：{signatureId}",
+    "reviewLinkIntro": "請開啟以下連結以審閱並簽署文件：",
+    "contactText": "如有任何查詢，請與我們聯絡。",
+    "title": "需要簽署文件",
+    "documentLabel": "文件：",
+    "signatureIdLabel": "簽署識別碼：",
+    "clickBelow": "請點擊下方按鈕以審閱並簽署文件：",
+    "buttonLabel": "簽署文件",
+    "contactHtml": "如有任何查詢，歡迎隨時與我們聯絡。"
   },
   "verificationCode": {
-    "subject": "",
-    "codeIntroText": "",
-    "codeIntroHtml": "",
-    "expiryText": "",
-    "expiryHtml": "",
-    "ignoreNotice": ""
+    "subject": "您的驗證碼",
+    "codeIntroText": "您的驗證碼為：{otpCode}",
+    "codeIntroHtml": "您的驗證碼為：",
+    "expiryText": "此驗證碼將於短時間內失效，請於應用程式內輸入以完成驗證。",
+    "expiryHtml": "此驗證碼將於短時間內失效，請於應用程式內輸入以完成驗證。",
+    "ignoreNotice": "如您並未要求此驗證碼，請無須理會此電郵。"
   },
   "billingWarning": {
-    "manageLine": "",
-    "ctaLabel": "",
+    "manageLine": "管理您的訂閱：{settingsUrl}",
+    "ctaLabel": "管理訂閱",
     "blockedZip": {
-      "subject": "",
-      "heading": "",
-      "introText": "",
-      "introHtml": ""
+      "subject_other": "請即處理：您的 Invoicerr 資料將於 {{count}} 日後封存",
+      "heading": "請即處理",
+      "introText_other": "貴公司的 Invoicerr 訂閱目前並未生效。於 {{count}} 日後，系統會將貴公司的所有單據匯出成壓縮檔（ZIP），而帳戶亦會維持唯讀狀態，直至您重新訂閱為止。",
+      "introHtml_other": "貴公司的 Invoicerr 訂閱目前並未生效。於 <strong>{{count}} 日</strong>後，系統會將貴公司的所有單據匯出成壓縮檔（ZIP），而帳戶亦會維持唯讀狀態，直至您重新訂閱為止。"
     },
     "deletion": {
-      "subject": "",
-      "heading": "",
-      "textBody": "",
-      "htmlBody": ""
+      "subject_other": "最後通知：您的 Invoicerr 公司帳戶將於 {{count}} 日後永久刪除",
+      "heading": "最後通知",
+      "textBody_other": "於 {{count}} 日後，貴公司及其中的所有單據將會從 Invoicerr 永久刪除。此操作無法復原。請於限期前重新訂閱以保留您的資料。",
+      "htmlBody_other": "於 <strong>{{count}} 日</strong>後，貴公司及其中的所有單據將會從 Invoicerr <strong>永久刪除</strong>。此操作無法復原。請於限期前重新訂閱以保留您的資料。"
     }
   },
   "legalChanged": {
-    "subjectSingular": "",
-    "subjectPlural": "",
-    "titlesTwo": "",
-    "titlesMany": "",
-    "heading": "",
-    "introText": "",
-    "introHtml": "",
-    "acceptNotice": "",
-    "acceptButton": ""
+    "subjectSingular": "法律文件更新：{title}",
+    "subjectPlural": "法律文件更新：{titles}",
+    "titlesTwo": "{first}及{second}",
+    "titlesMany": "{first}、{second}及其他 {count} 份文件",
+    "heading_other": "法律文件更新",
+    "introText_other": "我們已更新以下法律文件，您可於此處查閱最新版本：",
+    "introHtml_other": "我們已更新以下法律文件：",
+    "acceptNotice": "下次登入時，系統將會要求您接受有關變更：",
+    "acceptButton": "審閱並接受"
   },
   "ownershipTransfer": {
     "request": {
-      "subject": "",
-      "textIntro": "",
-      "expiryNotice": "",
-      "reviewLinkIntro": "",
-      "ignoreNotice": "",
-      "heading": "",
-      "htmlIntro": "",
-      "buttonLabel": ""
+      "subject": "{fromName} 希望將「{companyName}」的擁有權轉讓予您",
+      "textIntro": "{fromName} 已提出申請，希望將其在 Invoicerr 上的公司「{companyName}」之擁有權轉讓予您的帳戶。接受後，您將成為該公司的「擁有者」，而 {fromName} 則會轉為「管理員」。",
+      "expiryNotice": "此轉讓請求將於 7 日後失效。",
+      "reviewLinkIntro": "請於此處審閱並接受請求：",
+      "ignoreNotice": "如您並未預期收到此通知，只需略過此電郵即可——在您正式接受前，任何設定均不會改變。",
+      "heading": "擁有權轉讓請求",
+      "htmlIntro": "<strong>{fromName}</strong> 已提出申請，希望將其在 Invoicerr 上的公司<strong>「{companyName}」</strong>之擁有權轉讓予您的帳戶。接受後，您將成為該公司的「擁有者」，而 {fromName} 則會轉為「管理員」。",
+      "buttonLabel": "審閱請求"
     },
     "finalized": {
-      "subjectNewOwner": "",
-      "subjectFormerOwner": "",
-      "bodyLineNewOwner": "",
-      "bodyLineFormerOwner": "",
-      "heading": ""
+      "subjectNewOwner": "您現已成為「{companyName}」的擁有者",
+      "subjectFormerOwner": "{companyName}」的擁有權已完成轉讓",
+      "bodyLineNewOwner": "您現已成為 Invoicerr 上「{companyName}」的擁有者。",
+      "bodyLineFormerOwner": "您已不再是「{companyName}」的擁有者——新任擁有者已接受轉讓，您將繼續保留此公司的管理員身份。",
+      "heading": "擁有權轉讓完成"
     },
     "ended": {
-      "subjectExpired": "",
-      "subjectCanceled": "",
-      "bodyExpired": "",
-      "bodyCanceled": "",
-      "heading": ""
+      "subjectExpired": "「{companyName}」的擁有權轉讓請求已過期",
+      "subjectCanceled": "「{companyName}」的擁有權轉讓請求已取消",
+      "bodyExpired": "您將「{companyName}」的擁有權轉讓予 {toEmail} 的請求因未獲回覆而過期，您仍為此公司的擁有者。",
+      "bodyCanceled": "您將「{companyName}」的擁有權轉讓予 {toEmail} 的請求已被取消，您仍為此公司的擁有者。",
+      "heading": "擁有權轉讓已終止"
     }
   },
   "dataExport": {
-    "subject": ""
+    "subject": "您的公司資料匯出檔案"
   },
   "dangerOtp": {
-    "subject": "",
-    "body": ""
+    "subject": "已發送一次性驗證碼（OTP）",
+    "body": "您在 Invoicerr 執行高風險操作的確認碼為：{{code}}，有效期為 {{minutes}} 分鐘。如您並未提出此要求，請無須理會此訊息。"
   },
   "dangerDeleteCompany": {
-    "body": ""
+    "body": "您即將從 Invoicerr 永久刪除「{{companyName}}」。隨函附上該公司所有資料的完整匯出檔案，此為您的最後備份。刪除程序一旦完成，所有資料均無法復原。"
   },
   "instanceResetOtp": {
-    "subject": "",
-    "body": ""
+    "subject": "系統執行個體重設確認碼",
+    "body": "您重設整個 Invoicerr 系統執行個體（包括所有公司、用戶及單據）的確認確認碼為：{{code}}，有效期為 {{minutes}} 分鐘。如您並未提出此要求，請無須理會此訊息，並考慮將您的電郵地址從 INSTANCE_OPERATOR_EMAILS 中移除。"
   },
   "changeEmail": {
-    "subject": "",
-    "textIntro": "",
-    "htmlIntro": "",
-    "ignoreNotice": "",
-    "buttonLabel": ""
+    "subject": "請確認您的電郵地址",
+    "textIntro": "請點擊以下連結，以確認此電郵地址用於您的 Invoicerr 帳戶：",
+    "htmlIntro": "請點擊下方按鈕，以確認此電郵地址用於您的 Invoicerr 帳戶：",
+    "ignoreNotice": "如您並未提出此要求，可放心略過此訊息——在開啟上述連結前，您帳戶的電郵地址不會作出任何更改。",
+    "buttonLabel": "確認電郵地址"
   },
   "mailSettingsTest": {
-    "subject": "",
-    "body": ""
+    "subject": "測試電郵設定",
+    "body": "此電郵是為測試您的電郵設定而發送。如您未曾要求此電郵，請無須理會。"
   },
   "billingZipExport": {
-    "body": ""
+    "body": "貴公司的 Invoicerr 資料將於 {{days}} 日後封存。隨函附上該公司所有單據的完整匯出檔案，此為您的最後備份。封存程序一旦完成，所有資料均無法復原。"
   },
   "reminders": {
     "tier7": {
-      "subject": "",
-      "body": ""
+      "subject": "付款提示 —— 發票 {displayNumber}",
+      "body_other": "您好：\n\n謹此提示，發票 {displayNumber}（尚欠金額：{amountOutstanding}）原定於 {dueDate} 到期，現已逾期 {{count}} 日。\n\n煩請閣下於方便時盡快安排付款。如閣下經已清繳有關款項，請無須理會此電郵。\n\n順祝商祺\n{companyName}"
     },
     "tier14": {
-      "subject": "",
-      "body": ""
+      "subject": "第二次付款提示 —— 發票 {displayNumber} 已經逾期",
+      "body_other": "您好：\n\n發票 {displayNumber}（尚欠金額：{amountOutstanding}）原定於 {dueDate} 到期，至今已逾期 {{count}} 日。此為第二次付款提示，請閣下盡快結清有關款項。\n\n如閣下在付款安排上遇到任何困難，歡迎隨時與我們聯絡，以便共同商討妥善的解決方案。\n\n{companyName}"
     },
     "tier30": {
-      "subject": "",
-      "body": ""
+      "subject": "緊急通知 —— 發票 {displayNumber} 已嚴重逾期",
+      "body_other": "您好：\n\n發票 {displayNumber}（尚欠金額：{amountOutstanding}）原定於 {dueDate} 到期，至今已逾期 {{count}} 日。儘管我們早前已發出多次提示，有關款項至今仍未清繳。\n\n請閣下立即清繳此發票，以免本公司採取進一步追討行動。如對帳單內容有任何爭議，或有我們尚未得悉的特殊情況，請從速與我們聯絡。\n\n{companyName}"
     }
   },
   "portalInvite": {
-    "subject": "",
-    "introText": "",
-    "openPortalIntro": "",
-    "buttonLabel": "",
-    "privacyNotice": "",
-    "signOffText": "",
-    "signOffHtml": ""
+    "subject": "{companyName} —— 客戶平台登入邀請",
+    "introText": "{companyName} 誠邀閣下使用專屬客戶平台。您可隨時於平台查閱發票、報價單及帳戶結餘，並直接回覆尚待確認的報價單。",
+    "openPortalIntro": "請透過以下連結進入客戶平台：",
+    "buttonLabel": "進入客戶平台",
+    "privacyNotice": "請妥善保密此連結，切勿轉發予他人 —— 任何持有此連結的人士均可檢視貴公司的帳戶資料。",
+    "signOffText": "順祝商祺\n{companyName}",
+    "signOffHtml": "順祝商祺<br>{companyName}"
   },
   "documents": {
-    "multipleOptionsTotal": ""
+    "multipleOptionsTotal": "各方案選項及其獨立總額，請參閱隨附單據"
   }
 }
