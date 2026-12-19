@@ -124,7 +124,12 @@ export function assertValidB2gRoutingFact(fact: B2gRoutingRuleFact, context: str
       `${context} (${fact.countryCode}): a B2G routing fact is missing its "formatSyntax".`,
     );
   }
+  assertValidRequiredEntries(fact, context);
+  assertValidB2gProvenance(fact, context);
+}
 
+/** `assertValidB2gRoutingFact`'s identifier and document field lists: every entry fully filled in. */
+function assertValidRequiredEntries(fact: B2gRoutingRuleFact, context: string): void {
   for (const identifier of fact.requiredClientIdentifiers ?? []) {
     if (!identifier.scheme?.trim() || !identifier.label?.trim() || !identifier.why?.trim()) {
       throw new InvalidB2gRoutingProvenanceError(
@@ -153,7 +158,10 @@ export function assertValidB2gRoutingFact(fact: B2gRoutingRuleFact, context: str
       );
     }
   }
+}
 
+/** `assertValidB2gRoutingFact`'s provenance gate: "legal" with its source, or "unverified" with its note. */
+function assertValidB2gProvenance(fact: B2gRoutingRuleFact, context: string): void {
   const provenance = fact.provenance as { kind?: unknown } | null | undefined;
   if (!provenance || (provenance.kind !== 'legal' && provenance.kind !== 'unverified')) {
     throw new InvalidB2gRoutingProvenanceError(
