@@ -102,6 +102,42 @@ function sameTarget(a: ReferenceTarget | undefined, b: ReferenceTarget | undefin
   return a.entity === b.entity && a.id === b.id;
 }
 
+/** One 'reference' field of `validateReferenceFields`: its error, or undefined when nothing is wrong. */
+async function checkReferenceField(
+  companyId: string,
+  referenceRegistry: EntityReferenceRegistry,
+  field: DocumentFieldDescriptor,
+  data: Record<string, unknown>,
+  existingData: Record<string, unknown> | undefined,
+): Promise<ValidationError | undefined> {
+  const value = data[field.key];
+  // required-ness: validate.ts's job.
+  if (value === undefined || value === null || value === '') return undefined;
+
+  const target = referenceTargetOf(value, field);
+  // malformed shape: field-kinds.ts's own synchronous validator already reports this.
+  if (!target) return undefined;
+
+  const previousTarget = existingData ? referenceTargetOf(existingData[field.key], field) : undefined;
+  // grandfathered, see header.
+  if (sameTarget(target, previousTarget)) return undefined;
+
+  let resolved: EntityReferenceOption | null;
+  try {
+    resolved = await referenceRegistry.resolve(target.entity).resolve(companyId, target.id);
+  } catch (error) {
+    // descriptor/wiring issue, not this pass's job.
+    if (error instanceof UnknownEntityReferenceError) return undefined;
+    throw error;
+  }
+
+  if (resolved) return undefined;
+  return {
+    key: field.key,
+    message: `"${field.label}" references a "${target.entity}" that does not exist, or does not belong to this company.`,
+  };
+}
+
 /**
  * Re-proves every top-level 'reference' field's target actually exists FOR THIS COMPANY — called by
  * DocumentsService.runAction alongside (after) validateAgainstDescriptor, the same way
@@ -121,30 +157,8 @@ export async function validateReferenceFields(params: {
 
   for (const field of fields) {
     if (field.kind !== 'reference') continue;
-
-    const value = data[field.key];
-    if (value === undefined || value === null || value === '') continue; // required-ness: validate.ts's job.
-
-    const target = referenceTargetOf(value, field);
-    if (!target) continue; // malformed shape: field-kinds.ts's own synchronous validator already reports this.
-
-    const previousTarget = existingData ? referenceTargetOf(existingData[field.key], field) : undefined;
-    if (sameTarget(target, previousTarget)) continue; // grandfathered — see header.
-
-    let resolved: EntityReferenceOption | null;
-    try {
-      resolved = await referenceRegistry.resolve(target.entity).resolve(companyId, target.id);
-    } catch (error) {
-      if (error instanceof UnknownEntityReferenceError) continue; // descriptor/wiring issue, not this pass's job.
-      throw error;
-    }
-
-    if (!resolved) {
-      errors.push({
-        key: field.key,
-        message: `"${field.label}" references a "${target.entity}" that does not exist, or does not belong to this company.`,
-      });
-    }
+    const error = await checkReferenceField(companyId, referenceRegistry, field, data, existingData);
+    if (error) errors.push(error);
   }
 
   return errors;
