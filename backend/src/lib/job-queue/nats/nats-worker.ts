@@ -148,22 +148,36 @@ export class NatsWorker {
       clearInterval(heartbeat);
     }
 
-    if (!failure) {
-      const completed: NatsJobRecord = {
-        ...active,
-        state: 'completed',
-        finishedOn: Date.now(),
-        returnvalue: result,
-      };
-      if (shouldRemove(active.opts.removeOnComplete)) await this.queue.deleteRecord(active.id);
-      else await this.queue.writeRecord(completed);
-      message.ack();
-      job.returnvalue = result;
-      job.finishedOn = completed.finishedOn;
-      this.emit('completed', job, result);
-      return;
-    }
+    if (failure) await this.recordFailure(active, job, failure, message);
+    else await this.recordCompletion(active, job, result, message);
+  }
 
+  private async recordCompletion(
+    active: NatsJobRecord,
+    job: NatsJob,
+    result: unknown,
+    message: JsMsg,
+  ): Promise<void> {
+    const completed: NatsJobRecord = {
+      ...active,
+      state: 'completed',
+      finishedOn: Date.now(),
+      returnvalue: result,
+    };
+    if (shouldRemove(active.opts.removeOnComplete)) await this.queue.deleteRecord(active.id);
+    else await this.queue.writeRecord(completed);
+    message.ack();
+    job.returnvalue = result;
+    job.finishedOn = completed.finishedOn;
+    this.emit('completed', job, result);
+  }
+
+  private async recordFailure(
+    active: NatsJobRecord,
+    job: NatsJob,
+    failure: Error,
+    message: JsMsg,
+  ): Promise<void> {
     const attemptsMade = active.attemptsMade + 1;
     const attempts = active.opts.attempts ?? 1;
     job.attemptsMade = attemptsMade;

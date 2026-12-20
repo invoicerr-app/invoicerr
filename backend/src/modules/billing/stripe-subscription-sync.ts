@@ -124,6 +124,20 @@ async function companyHasOtherPaidSubscription(
   return other !== null;
 }
 
+/** The columns an applied (not stale, not held back) fact writes, `founderLostAt` aside. */
+function appliedFactData(facts: StripeSubscriptionFacts, firstPaidAt: Date | null) {
+  const paid = facts.status === 'ACTIVE';
+  return {
+    status: facts.status,
+    lastBillingFactAt: facts.factAt,
+    ...(facts.seats !== undefined ? { seats: facts.seats } : {}),
+    ...(facts.interval ? { interval: facts.interval } : {}),
+    ...(paid && facts.currentPeriodEnd ? { currentPeriodEnd: facts.currentPeriodEnd } : {}),
+    ...(paid && firstPaidAt === null ? { firstPaidAt: facts.factAt } : {}),
+    ...(paid ? { blockedAt: null, zipSentAt: null, deletionDueAt: null } : {}),
+  };
+}
+
 export type StripeFactOutcome = 'applied' | 'stale' | 'held_back' | 'no_company';
 
 export async function applyStripeSubscriptionFacts(
@@ -175,19 +189,9 @@ export async function applyStripeSubscriptionFacts(
       return 'held_back';
     }
 
-    const paid = facts.status === 'ACTIVE';
     await tx.companySubscription.update({
       where: { companyId },
-      data: {
-        status: facts.status,
-        lastBillingFactAt: facts.factAt,
-        ...(facts.seats !== undefined ? { seats: facts.seats } : {}),
-        ...(facts.interval ? { interval: facts.interval } : {}),
-        ...(paid && facts.currentPeriodEnd ? { currentPeriodEnd: facts.currentPeriodEnd } : {}),
-        ...(paid && sub.firstPaidAt === null ? { firstPaidAt: facts.factAt } : {}),
-        ...(paid ? { blockedAt: null, zipSentAt: null, deletionDueAt: null } : {}),
-        ...founderLoss,
-      },
+      data: { ...appliedFactData(facts, sub.firstPaidAt), ...founderLoss },
     });
     return 'applied';
   });
