@@ -642,6 +642,11 @@ export interface RenderDocumentHtmlInput {
    */
   paymentMethods?: PaymentMethodPresentation[];
   /**
+   * The payee printed under a "Remit to" heading in the payment section, filled by the caller only
+   * when the seller's country file declares `mentions.remitTo`. Absent prints nothing.
+   */
+  remitTo?: PartyAddress & { name: string };
+  /**
    * Custom fields — the company's OWN custom fields that
    * actually carry a value on THIS instance, resolved by the caller
    * (`render-instance-pdf.ts#companyCustomFieldsFor`) from `company-custom-fields/`. Deliberately its
@@ -1031,6 +1036,12 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
       margin-bottom: 16px;
       break-inside: avoid;
     }
+    .remit-to-section {
+      font-size: 11px;
+    }
+    .remit-to-name {
+      font-weight: bold;
+    }
     .legal-mentions {
       margin-top: 16px;
       padding-top: 8px;
@@ -1267,10 +1278,20 @@ ${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
   html += trailingBlocks.join('');
 
   const paymentMethods = input.paymentMethods ?? [];
-  const hasPaymentBlock = !!input.paymentQr || paymentMethods.length > 0;
+  const hasPaymentBlock = !!input.paymentQr || paymentMethods.length > 0 || !!input.remitTo;
   if (hasPaymentBlock) {
     html += `
     <div class="payment-section">`;
+  }
+
+  if (input.remitTo) {
+    html += `
+    <div class="remit-to-section">
+      <div class="payment-methods-heading">${escapeHtml(strings.remitTo)}</div>
+      <div class="remit-to-name">${escapeHtml(input.remitTo.name)}</div>
+      <div class="remit-to-address">${renderPartyAddress(input.remitTo)}</div>
+    </div>
+`;
   }
 
   if (input.paymentQr) {

@@ -162,8 +162,9 @@ concern), its own loader, and mostly its own DB mirror + boot-reseed service:
 - `vat-rates/` — the seller's own sourced VAT rate catalog (a dropdown's options, not a tax authority).
 - `country-fields/` — per-country add/modify/remove overlays on a document type's fields.
 - `content-requirements/` — country law requiring a specific EN 16931 field to carry a derivable value.
-- `mentions/` — country-mandated free-text legal mentions (BG-1), frozen at issue date. **France only,
-  and that is a researched conclusion, not a gap** — the other four countries' statutes were read and
+- `mentions/`: country-mandated free-text legal mentions (BG-1), frozen at issue date. **France only
+  (the United States has a section that lists none, plus its `remitTo` layout fact), and that is a
+  researched conclusion, not a gap**: the other four countries' statutes were read and
   every mention they require is either a structured field or conditioned on the transaction, which
   this resolver (country + date, nothing else) cannot express. Read `mentions/data/all.ts`'s header
   before assuming there is a hole to fill. Distinct from the per-country wordings the TAX engine

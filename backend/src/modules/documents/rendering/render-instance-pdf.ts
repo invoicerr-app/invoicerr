@@ -604,6 +604,18 @@ export async function renderDocumentInstance(
     legalMentions,
     paymentQr: await sepaPaymentQrFor(descriptor, company, totals, instanceData, instance.displayNumber),
     paymentMethods,
+    remitTo:
+      descriptor.usesLegalMentions && defaultMentionsCatalog.fileFor(seller.countryCode)?.remitTo
+        ? {
+            name: company.name,
+            address: company.address,
+            addressLine2: company.addressLine2,
+            city: company.city,
+            postalCode: company.postalCode,
+            state: company.state,
+            country: company.country,
+          }
+        : undefined,
     customFields,
     branding: {
       accentColor: company.brandingAccentColor,
