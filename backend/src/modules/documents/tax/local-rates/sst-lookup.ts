@@ -51,6 +51,8 @@ function matchRate(
         );
       case 'special':
         return rate.jurisdictionType === ref.type;
+      default:
+        return false;
     }
   });
 }
