@@ -230,6 +230,6 @@ describe('a VAT seller', () => {
       'on-demand',
     );
 
-    expect(mockedRenderPdf.mock.calls[0][0]).not.toContain('remit-to');
+    expect(mockedRenderPdf.mock.calls[0][0]).not.toContain('class="remit-to-section"');
   });
 });

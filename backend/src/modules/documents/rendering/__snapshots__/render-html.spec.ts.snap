@@ -249,6 +249,12 @@ exports[`renderDocumentHtml > branding (chantier B, 2026-09-15) > pins the full 
       margin-bottom: 16px;
       break-inside: avoid;
     }
+    .remit-to-section {
+      font-size: 11px;
+    }
+    .remit-to-name {
+      font-weight: bold;
+    }
     .legal-mentions {
       margin-top: 16px;
       padding-top: 8px;
