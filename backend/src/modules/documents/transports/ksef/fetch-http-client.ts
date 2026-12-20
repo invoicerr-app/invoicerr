@@ -16,6 +16,24 @@ export interface FetchHttpClientOpts {
 const DEFAULT_TIMEOUT = 30_000;
 const DEFAULT_MAX_RETRIES = 3;
 
+/** The `fetch` options of one KSeF request: a JSON body, and its content type, unless it is a GET. */
+function fetchOptions(req: HttpRequest, signal: AbortSignal): RequestInit {
+  const hasBody = req.body !== undefined && req.method !== 'GET';
+  const headers: Record<string, string> = {};
+  if (hasBody) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (req.headers) {
+    Object.assign(headers, req.headers);
+  }
+
+  const fetchOpts: RequestInit = { method: req.method, headers, signal };
+  if (hasBody) {
+    fetchOpts.body = JSON.stringify(req.body);
+  }
+  return fetchOpts;
+}
+
 export class FetchKsefHttpClient implements KsefHttpClient {
   private readonly timeoutMs: number;
   private readonly maxRetries: number;
@@ -33,48 +51,37 @@ export class FetchKsefHttpClient implements KsefHttpClient {
         await sleep(backoffDelayMs(attempt));
       }
 
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), this.timeoutMs);
-
-      try {
-        const headers: Record<string, string> = {};
-        if (req.body !== undefined && req.method !== 'GET') {
-          headers['Content-Type'] = 'application/json';
-        }
-        if (req.headers) {
-          Object.assign(headers, req.headers);
-        }
-
-        const fetchOpts: RequestInit = {
-          method: req.method,
-          headers,
-          signal: controller.signal,
-        };
-        if (req.body !== undefined && req.method !== 'GET') {
-          fetchOpts.body = JSON.stringify(req.body);
-        }
-
-        const res = await fetch(req.path, fetchOpts);
-        clearTimeout(timer);
-
-        const body = await readResponseBody(res);
-
-        // Don't retry client errors (4xx) — only 5xx and network errors
-        if (res.status >= 500 && attempt < this.maxRetries) {
-          lastError = new Error(`KSeF ${res.status}`);
-          continue;
-        }
-
-        return { status: res.status, body };
-      } catch (err: unknown) {
-        clearTimeout(timer);
-        if (attempt < this.maxRetries) {
-          lastError = err;
-          continue;
-        }
-        throw err;
-      }
+      const outcome = await this.attemptRequest(req, attempt < this.maxRetries);
+      if ('response' in outcome) return outcome.response;
+      lastError = outcome.retryError;
     }
     throw lastError;
+  }
+
+  /** One attempt: the response, or the error to retry on when another attempt is left. */
+  private async attemptRequest(
+    req: HttpRequest,
+    canRetry: boolean,
+  ): Promise<{ response: HttpResponse } | { retryError: unknown }> {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+
+    try {
+      const res = await fetch(req.path, fetchOptions(req, controller.signal));
+      clearTimeout(timer);
+
+      const body = await readResponseBody(res);
+
+      // Don't retry client errors (4xx), only 5xx and network errors
+      if (res.status >= 500 && canRetry) {
+        return { retryError: new Error(`KSeF ${res.status}`) };
+      }
+
+      return { response: { status: res.status, body } };
+    } catch (err: unknown) {
+      clearTimeout(timer);
+      if (canRetry) return { retryError: err };
+      throw err;
+    }
   }
 }
