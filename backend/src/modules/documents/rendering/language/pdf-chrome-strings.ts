@@ -72,6 +72,9 @@ export interface PdfChromeStrings {
    *  untranslated, the same "plain data" convention every descriptor label already holds — only this
    *  section's heading is this render layer's OWN chrome. */
   paymentMethodsHeading: string;
+  /** Heading of the block naming the payee and its address, printed when the seller's country file
+   *  declares `mentions.remitTo`. */
+  remitTo: string;
   /** Heading of the "additional fields" section (custom fields) —
    *  see `render-html.ts`'s own `customFields` input. Each definition's own `label` stays untranslated
    *  (plain data, a company's own wording), only this section's heading is this render layer's OWN
@@ -165,6 +168,7 @@ const EN: PdfChromeStrings = {
   issuedWithoutNumber: 'Issued without a number',
   scanToPaySepa: 'Scan to pay (SEPA)',
   paymentMethodsHeading: 'Payment methods',
+  remitTo: 'Remit to',
   customFieldsHeading: 'Additional fields',
   acceptedOptionBadge: 'Accepted',
   commonToAllOptionsHeading: 'Common to all options',
@@ -220,6 +224,7 @@ const FR: PdfChromeStrings = {
   issuedWithoutNumber: 'Émis sans numéro',
   scanToPaySepa: 'Scannez pour payer (SEPA)',
   paymentMethodsHeading: 'Moyens de paiement',
+  remitTo: "Paiement à l'ordre de",
   customFieldsHeading: 'Champs supplémentaires',
   acceptedOptionBadge: 'Accepté',
   commonToAllOptionsHeading: 'Commun à toutes les options',
@@ -275,6 +280,7 @@ const IT: PdfChromeStrings = {
   issuedWithoutNumber: 'Emesso senza numero',
   scanToPaySepa: 'Scansiona per pagare (SEPA)',
   paymentMethodsHeading: 'Metodi di pagamento',
+  remitTo: 'Pagamento a favore di',
   customFieldsHeading: 'Campi aggiuntivi',
   acceptedOptionBadge: 'Accettata',
   commonToAllOptionsHeading: 'Comune a tutte le opzioni',
@@ -330,6 +336,7 @@ const PL: PdfChromeStrings = {
   issuedWithoutNumber: 'Wystawiono bez numeru',
   scanToPaySepa: 'Zeskanuj, aby zapłacić (SEPA)',
   paymentMethodsHeading: 'Metody płatności',
+  remitTo: 'Płatność na rzecz',
   customFieldsHeading: 'Dodatkowe pola',
   acceptedOptionBadge: 'Zaakceptowano',
   commonToAllOptionsHeading: 'Wspólne dla wszystkich opcji',
@@ -385,6 +392,7 @@ const DE: PdfChromeStrings = {
   issuedWithoutNumber: 'Ohne Nummer ausgestellt',
   scanToPaySepa: 'Zum Bezahlen scannen (SEPA)',
   paymentMethodsHeading: 'Zahlungsmethoden',
+  remitTo: 'Zahlung an',
   customFieldsHeading: 'Zusätzliche Felder',
   acceptedOptionBadge: 'Akzeptiert',
   commonToAllOptionsHeading: 'Gemeinsam für alle Optionen',
@@ -440,6 +448,7 @@ const PT: PdfChromeStrings = {
   issuedWithoutNumber: 'Emitido sem número',
   scanToPaySepa: 'Digitalize para pagar (SEPA)',
   paymentMethodsHeading: 'Formas de pagamento',
+  remitTo: 'Pagamento a favor de',
   customFieldsHeading: 'Campos adicionais',
   acceptedOptionBadge: 'Aceite',
   commonToAllOptionsHeading: 'Comum a todas as opções',

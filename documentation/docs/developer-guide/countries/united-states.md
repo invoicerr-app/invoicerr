@@ -27,9 +27,10 @@ invoicing application needs to issue one, and leaves out what no source establis
 | `taxSystem` | `SALES_TAX`. Sales tax is levied by the states, not the federal government, and is not a VAT. `stateRates` holds each state's base rate; see [Sales tax](#sales-tax). |
 | `correctionRoutes` | All eleven canonical routes, each `unverified`: there is no federal rule on how an issued invoice is corrected. A local cancel is therefore refused. |
 | `companyLookup` | The register search used by the onboarding wizard. |
+| `mentions` | No mention: the list is empty on purpose, with the statutes read quoted in its notes. It also declares the `remitTo` block. See [What a US document prints](#what-a-us-document-prints). |
 
-Nothing else is declared: no B2G routing, no channel mandate, no retention rule, no mentions and no
-reporting obligation. Each of those is absent because no source gave it content, not because it was
+Nothing else is declared: no B2G routing, no channel mandate, no retention rule and no reporting
+obligation. Each of those is absent because no source gave it content, not because it was
 forgotten. See [Adding a country](../adding-a-country.md) for what each section would have to prove.
 
 ## Selling to EU consumers
@@ -103,6 +104,45 @@ tax applies. Until local rates exist (issue #1165), the seller types the combine
   state to state. The seller types 0 for a non-taxable item.
 - **Rates must be re-checked every quarter.** States change rates on January 1, April 1, July 1 and
   October 1.
+
+## What a US document prints
+
+No federal statute prescribes the content of an invoice, and no state statute read so far does
+either (26 U.S.C. sections 6001, 6041, 6041A, 6109 and 6501 set recordkeeping and information-return
+duties, not invoice content; the Uniform Commercial Code governs the sale, not the document). Each
+line below is therefore either a value the seller entered or a convention, never an invented legal
+claim. Every one of them comes from `us.json`, none from code.
+
+| Printed | Where it comes from | Source | Documents |
+|---|---|---|---|
+| "Invoice" as the document title, no VAT wording anywhere | The tax kind `SALES_TAX` in `taxSystem` | `taxSystem` provenance: sales tax is levied by the states, not a VAT | Invoice, quote, credit memo |
+| `Sales tax 6.25% on 100.00 USD` in the totals, `Sales tax rate` as the line column | `taxSystem.kind`, the rate from [Sales tax](#sales-tax) | Same table as the rates | Invoice, quote, credit memo |
+| `EIN: 12-3456789` under the seller | `identifiers`, scheme `LEGAL_ID`, optional | [IRS, Employer identification number](https://www.irs.gov/businesses/small-businesses-self-employed/employer-identification-number), checked 2026-11-01 | Every document, when the seller entered it |
+| `Payment terms: Net 30`, or `Due on receipt` | The calendar days between the issue date and the due date | No federal cap on payment terms, so no `paymentTerms` section | Invoice only |
+| A "Remit to" block: the seller's name and address | `mentions.remitTo` | Commercial practice, not a statute (stated as such in the file), checked 2026-12-20 | Invoice only |
+| No legal-mention block | `mentions.invoiceNotes` is empty | The statutes above | Invoice |
+
+:::info[Late-payment fee]
+A late fee exists in the United States only if the contract or the terms of sale stipulate it, and
+state usury and late-charge statutes may cap it (not surveyed yet). No federal text sets one, so
+Invoicerr never prints a late-fee note on the seller's behalf: a seller that charges one writes its
+own term, for example "1.5% per month on balances past due", in the invoice notes.
+:::
+
+A quote prints neither the payment terms nor the remit-to block (the due date is a proposal there),
+and a credit memo asks for no payment. Both still use the sales-tax wording and the EIN.
+`rendering/render-instance-pdf.us-seller.spec.ts` renders the three documents for a Texas seller and
+fails on any EU wording (VAT, TVA, reverse charge, intra-Community, IBAN, SEPA, SIREN, OSS).
+
+### Numbering
+
+No federal statute requires an invoice number, and no state statute read constrains its shape or
+requires a gap-free series (see `policy.numberFormats` in `us.json`, each format with its own
+`unconstrained` note). Invoicerr numbers each type on its own continuous counter:
+`INVOICE-{year}-{number:4}`, `QUOTE-{year}-{number:4}`, `CN-{year}-{number:4}` for credit memos, never
+reset. A company moving from another tool keeps its own prefix by declaring the last number it issued
+(`POST /api/company/number-formats/declare-last-number`), and the series continues
+from there. A new company cannot pick a prefix: number formats are set per country, not per company.
 
 ## The API flow: create, send, fetch the PDF
 

@@ -114,9 +114,28 @@ export interface CountryMentionsFile {
    *  table, or a nuance about why a code is used that no local text actually names. Distinct from a
    *  per-rule `notes`, which explains ONE mention. */
   notes?: string;
+  /** Present when invoices issued in this country print a "Remit to" block: the seller's name and
+   *  address, stating where payment is sent. A layout convention, not a legal mention, so it is never
+   *  part of `invoiceNotes` and never exported as BG-1. */
+  remitTo?: RemitToBlockFact;
+}
+
+export interface RemitToBlockFact {
+  /** What establishes the convention, quoted or described, so a reader can check it. */
+  source: string;
+  sourceCheckedAt: string;
 }
 
 export class InvalidMentionRuleError extends Error {}
+
+export function assertValidRemitToBlock(fact: RemitToBlockFact, context: string): void {
+  if (!fact?.source?.trim()) {
+    throw new InvalidMentionRuleError(`${context}: "remitTo" has no "source".`);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fact.sourceCheckedAt ?? '')) {
+    throw new InvalidMentionRuleError(`${context}: "remitTo" has no ISO "sourceCheckedAt" date.`);
+  }
+}
 
 /**
  * The one gate a mention cannot get past without a real citation -- same role

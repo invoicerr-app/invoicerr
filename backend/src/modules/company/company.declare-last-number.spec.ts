@@ -81,6 +81,26 @@ describe('CompanyService - declare last number issued (issue #340, real Postgres
     expect(row.nextNumber).toBe(100);
   });
 
+  it('United States: a company keeps its own free prefix, and the counter continues at last+1', async () => {
+    const company = await createTestCompany('US', 'United States');
+    companyId = company.id;
+
+    const result = await service.declareLastNumberIssued(companyId, {
+      typeId: 'invoice',
+      lastNumber: 'ACME-1041',
+      lastIssueDate: '2026-11-30',
+      pattern: 'ACME-{number}',
+    });
+
+    expect(result.source).toBe('running-series');
+    expect(result.pattern).toBe('ACME-{number}');
+    expect(result.violations).toBeNull();
+    expect(result.nextNumber).toBe(1042);
+
+    const updated = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    expect((updated.numberFormats as Record<string, unknown>).invoice).toBe('ACME-{number}');
+  });
+
   it('Italy: a pattern that breaks a country constraint (over 20 chars) does NOT become the running series, but the counter still continues at last+1', async () => {
     const company = await createTestCompany('IT', 'Italy');
     companyId = company.id;

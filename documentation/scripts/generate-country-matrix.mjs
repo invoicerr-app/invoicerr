@@ -408,6 +408,10 @@ const STRINGS = {
         'This covers the delivery channel only — a country can separately require e-reporting ' +
         "(declaring the invoice's data to its own tax authority, regardless of delivery channel), " +
         'not yet exposed on this page.',
+      mentionsNoneEstablished: (path) =>
+        "**This country's law imposes no invoice mention.** That is a sourced conclusion, not a gap: " +
+        `the \`mentions\` section of \`${path}\` exists and deliberately lists none, with the statutes ` +
+        'it was read against quoted in its own notes.',
       channelNoneEstablished: (path) =>
         "**This country's law imposes no delivery channel.** That is a sourced conclusion, not a gap: " +
         `the file \`${path}\` exists and deliberately declares no fact, with the statutes it was read ` +
@@ -752,6 +756,10 @@ const STRINGS = {
         'Ceci ne couvre que le canal de remise — un pays peut en plus exiger un e-reporting ' +
         "(déclarer les données de la facture à sa propre administration fiscale, indépendamment " +
         'du canal de remise), pas encore exposé sur cette page.',
+      mentionsNoneEstablished: (path) =>
+        "**La loi de ce pays n'impose aucune mention sur la facture.** C'est une conclusion sourcée, " +
+        `pas une lacune : la section \`mentions\` de \`${path}\` existe et n'en liste délibérément ` +
+        'aucune, les textes contre lesquels elle a été établie étant cités dans ses propres notes.',
       channelNoneEstablished: (path) =>
         "**La loi de ce pays n'impose aucun canal de remise.** C'est une conclusion sourcée, pas une " +
         `lacune : le fichier \`${path}\` existe et ne déclare délibérément aucun fait, les textes ` +
@@ -1947,6 +1955,9 @@ function renderMentionsSection(cc, locale) {
   const S = STRINGS[locale].country;
   const file = mentions[cc];
   if (!file) return `_${STRINGS[locale].common.noFile('mentions')}_\n`;
+  if (file.invoiceNotes.length === 0) {
+    return `${S.mentionsNoneEstablished(`documents/countries/data/${cc.toLowerCase()}.json`)}\n`;
+  }
   const out = [];
   out.push(`| ${S.mentionsColSubject} | ${S.mentionsColText} | ${S.mentionsColLegalRef} | ${S.mentionsColValidFrom} |`);
   out.push('|---|---|---|---|');
