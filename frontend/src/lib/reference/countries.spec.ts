@@ -7,6 +7,7 @@ import { DOCUMENT_LANGUAGE_CODES } from "./countries"
 import { currencies } from "@/lib/constants/currencies"
 import { countryCodes } from "@/lib/constants/countries"
 import {
+  companyDefaultsForCountry,
   currencyForCountry,
   DOCUMENT_LOCALES,
   documentLanguageForCountry,
@@ -106,6 +107,21 @@ describe("currencyForCountry", () => {
       return backend === frontend ? [] : [{ countryCode, backend, frontend }]
     })
     expect(disagreements).toEqual([])
+  })
+})
+
+describe("companyDefaultsForCountry", () => {
+  it("starts a United States company in USD with en-US documents", () => {
+    expect(companyDefaultsForCountry("US")).toEqual({ currency: "USD", documentLocale: "en-US" })
+  })
+
+  it("gives a country with no document locale its currency and a null locale", () => {
+    expect(companyDefaultsForCountry("FR")).toEqual({ currency: "EUR", documentLocale: null })
+  })
+
+  it("sends no currency for an unknown country, so the server default applies", () => {
+    expect(companyDefaultsForCountry(undefined)).toEqual({ documentLocale: null })
+    expect(companyDefaultsForCountry("ZZ")).toEqual({ documentLocale: null })
   })
 })
 

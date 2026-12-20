@@ -411,6 +411,22 @@ describe('country-identifiers/data: the shipped DZ file (issue #567: NIF/NIS for
   });
 });
 
+describe('country-identifiers/data: the shipped US file (EIN format)', () => {
+  it('LEGAL_ID (EIN) accepts XX-XXXXXXX or the same nine digits without the hyphen', () => {
+    const ein = fileFor('US').schemes.find((s) => s.scheme === 'LEGAL_ID')!;
+    expect(ein.label).toBe('EIN');
+    expect(ein.required).toBe(false);
+    const regex = new RegExp(ein.pattern!);
+    expect(regex.test('12-3456789')).toBe(true);
+    expect(regex.test('123456789')).toBe(true);
+    expect(regex.test('12-345678')).toBe(false); // eight digits
+    expect(regex.test('12-345678A')).toBe(false);
+    expect(ein.helpText).toMatch(/XX-XXXXXXX/);
+    expect(ein.helpTextKey).toBe('settings.identifiers.help.US.LEGAL_ID');
+    expect(ein.notes).toMatch(/26 CFR 301\.6109-1\(a\)\(1\)\(i\)/);
+  });
+});
+
 // BE's own country-identifiers data file was removed by the 5-country prune (2026-09-10) along with
 // every other country outside FR/PL/IT/PT/DE — it was never registered in data/all.ts to begin with,
 // so nothing here re-anchors it.

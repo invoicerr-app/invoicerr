@@ -40,8 +40,17 @@ Member State and declare that VAT there. Invoicerr handles that case through a c
 described on [Non-Union One-Stop-Shop](./non-union-oss.md). Without the declaration, a sale to an EU
 consumer keeps the out-of-scope treatment (0%, the customer self-assesses).
 
-The US address, currency and identifier fields of the screens are not part of this page. Sales tax
-on a sale inside the United States is described under [Sales tax](#sales-tax).
+Sales tax on a sale inside the United States is described under [Sales tax](#sales-tax).
+
+## Company and client fields
+
+| Field | Rule for the United States | Where it is declared |
+| --- | --- | --- |
+| Currency | USD, preselected when the company is created or its country is changed to the United States. | `currency` in `frontend/src/lib/reference/countries.json` |
+| Number and date format (`Company.documentLocale`) | `en-US`, preselected the same way: amounts print as `1,234.56 USD` and dates as `12/31/2026`. | `documentLocale` in `frontend/src/lib/reference/countries.json` |
+| State | A picker of the 50 states, DC and the territories. Required in the company settings; the PDF prints the locality as `City, ST ZIP`. | `frontend/src/lib/reference/subdivisions.json` |
+| ZIP code | Five digits or ZIP+4 (`94105`, `94105-1234`), for the company and its clients. Checked by the forms, not by the API. | `postalCode` in `frontend/src/lib/reference/countries.json` |
+| EIN (`LEGAL_ID`) | Optional. Nine digits written `XX-XXXXXXX`, the hyphen optional on input (26 CFR 301.6109-1(a)(1)(i)). The API refuses any other shape for a company or a client. | `identifiers` in `backend/src/modules/documents/countries/data/us.json` |
 
 ## Sales tax
 

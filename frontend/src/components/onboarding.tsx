@@ -12,7 +12,7 @@ import { useDisabledSellerCountries } from "@/hooks/use-country-readiness"
 import { Input } from "@/components/ui/input"
 import StateInput from "@/components/state-input"
 import { isValidPostalCode } from "@/lib/postal-code"
-import { documentLocaleForCountry, postalCodeRuleForCountry } from "@/lib/reference/countries"
+import { companyDefaultsForCountry, postalCodeRuleForCountry } from "@/lib/reference/countries"
 import { cn } from "@/lib/utils"
 import { syncIdentifierRows } from "@/lib/identifier-rows"
 import { typeErrors } from "@/lib/zod-messages"
@@ -261,7 +261,7 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
     try {
       const payload = {
         ...values,
-        documentLocale: documentLocaleForCountry(values.countryCode) ?? null,
+        ...companyDefaultsForCountry(values.countryCode),
         identifiers: (values.identifiers || []).filter((i) => i.value.trim() !== ""),
       }
       const created = await trigger(payload)
