@@ -74,6 +74,19 @@ export function documentLocaleForCountry(countryCode: string | null | undefined)
   return referenceFor(countryCode)?.documentLocale
 }
 
+/** What a company created in this country starts with: its currency and its documents' locale.
+ *  `currency` is omitted when the country is unknown, so the server keeps its own default. */
+export function companyDefaultsForCountry(countryCode: string | null | undefined): {
+  currency?: string
+  documentLocale: string | null
+} {
+  const currency = currencyForCountry(countryCode)
+  return {
+    ...(currency ? { currency } : {}),
+    documentLocale: documentLocaleForCountry(countryCode) ?? null,
+  }
+}
+
 /** The postal code format of this country, when the reference knows it. */
 export function postalCodeRuleForCountry(countryCode: string | null | undefined): PostalCodeRule | undefined {
   return referenceFor(countryCode)?.postalCode

@@ -2595,6 +2595,9 @@
         "PT": {
           "LEGAL_ID": "Your NIF (individuals) or NIPC, Número de Identificação de Pessoa Coletiva (companies). Every person and company in Portugal has one, whether or not they are VAT-registered.",
           "VAT": "In practice, the same as your NIF/NIPC with a PT prefix, for example PT123456789. Used for intra-EU VAT exchanges (VIES)."
+        },
+        "US": {
+          "LEGAL_ID": "Your Employer Identification Number (EIN): 9 digits written XX-XXXXXXX, for example 12-3456789. Optional on an invoice."
         }
       }
     },

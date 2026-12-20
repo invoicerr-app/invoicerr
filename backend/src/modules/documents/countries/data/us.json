@@ -446,12 +446,15 @@
         "appliesTo": "BOTH",
         "label": "EIN",
         "required": false,
+        "pattern": "^\\d{2}-?\\d{7}$",
+        "helpText": "9 digits, written XX-XXXXXXX, for example 12-3456789",
+        "helpTextKey": "settings.identifiers.help.US.LEGAL_ID",
         "provenance": {
           "kind": "legal",
           "sourceText": "You also need an EIN to operate any of these entities: Partnership, Limited liability company (LLC), Corporation, Tax-exempt organization, Estate, Trust PDF (except certain grantor-owned revocable trusts), Retirement plan or individual retirement account (IRA), Real estate mortgage investment conduit, Farmers' cooperative.",
           "sourceCheckedAt": "2026-11-01"
         },
-        "notes": "Read on 2026-11-01 at irs.gov/businesses/small-businesses-self-employed/employer-identification-number (IRS, 'Employer identification number'). The W-9 confirms the same number for an entity: 'For other entities, this is your employer identification number (EIN).' (Form W-9, Rev. March 2024, Part I). `required` stays false because no federal invoice-content rule requires the EIN to be printed on an invoice, and a sole proprietor without employees may use an SSN instead of an EIN (IRS, same page, 'Who needs an EIN')."
+        "notes": "Read on 2026-11-01 at irs.gov/businesses/small-businesses-self-employed/employer-identification-number (IRS, 'Employer identification number'). The W-9 confirms the same number for an entity: 'For other entities, this is your employer identification number (EIN).' (Form W-9, Rev. March 2024, Part I). `required` stays false because no federal invoice-content rule requires the EIN to be printed on an invoice, and a sole proprietor without employees may use an SSN instead of an EIN (IRS, same page, 'Who needs an EIN'). Format: 26 CFR 301.6109-1(a)(1)(i), read on 2026-12-20 through law.cornell.edu: 'Employer identification numbers take the form 00-0000000.' The hyphen is optional on input because the same nine digits are often written without it."
       },
       {
         "scheme": "STATE_TAX_ID",
