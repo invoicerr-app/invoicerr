@@ -26,6 +26,8 @@ export const SERVER_MESSAGES_EN = {
     'This company is covered by the small-business VAT exemption, but no VAT/GST tax system is known for its own country ({{country}}) in this catalog, so this invoice was left at the rate the user chose, since a small-business VAT exemption is not something this catalog can safely apply for a country with an unknown or non-VAT tax system, guessed either way.',
   'documents.messages.tax.salesTaxStateRateApplied':
     "No sales tax rate was typed on some lines, so the base sales tax rate of {{state}} ({{rate}}%) was applied to them. County, city and district taxes are not included: type the combined rate on each line if the customer's address has local sales tax.",
+  'documents.messages.tax.salesTaxLocalRateApplied':
+    "No sales tax rate was typed on some lines, so the combined state and local sales tax rate for the customer's address in {{state}} ({{rate}}%) was applied to them, from the Streamlined Sales Tax rate and boundary files. Type the rate on a line if it is exempt or taxed differently.",
   'documents.messages.tax.salesTaxBuyerStateMissing':
     "No sales tax rate was typed on some lines and this client has no state, so no state rate could be applied and those lines carry no sales tax. Set the client's state, or type the rate on each line.",
   'documents.messages.tax.ossStandardRate':

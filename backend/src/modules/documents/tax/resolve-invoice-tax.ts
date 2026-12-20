@@ -231,6 +231,12 @@ export interface InvoiceTaxPartyInput {
   /** SELLER side only: `Company.nonUnionOssMemberState`, already narrowed by
    *  `parseNonUnionOssMemberState`. `undefined` is "not registered". */
   nonUnionOssMemberState?: string;
+  /** Postal code (`Company.postalCode` / `Client.postalCode`). Read only to look up a local sales tax
+   *  rate, by `load-and-resolve.ts#withLocalSalesTaxRate`. */
+  postalCode?: string | null;
+  /** BUYER side, sales tax only: the combined state and local rate (percent) already looked up for
+   *  this sale. Absent means none was found and the state base rate applies. */
+  localSalesTaxRate?: number;
 }
 
 export interface BuyerVatIdentifierInput {
@@ -275,7 +281,7 @@ export interface ResolveInvoiceCrossBorderTaxResult {
   warnings: ServerMessage[];
 }
 
-function resolveCountryCode(party: InvoiceTaxPartyInput): string | undefined {
+export function resolveCountryCode(party: InvoiceTaxPartyInput): string | undefined {
   const explicit = (party.countryCode ?? '').trim().toUpperCase();
   if (explicit) return explicit;
   return guessCountryCode(party.country ?? undefined);
@@ -568,7 +574,8 @@ function parseSalesTaxRate(stored: unknown, lineNumber: number): number | undefi
  *  1. the buyer has an exemption or resale certificate on file: 0%, category E, the number printed;
  *  2. a rate typed on the line wins (the seller's combined state + local rate, or 0 if non-taxable);
  *  3. otherwise the buyer state's BASE rate, when the seller has nexus there (its own state, or a
- *     state the country data declares). Local rates are not modelled, so this case always warns.
+ *     state the country data declares). The combined local rate looked up for the buyer's address
+ *     replaces that base rate when one was found. Either way the invoice warns, naming the rate.
  * The seller's taxScheme check above runs first, unchanged.
  */
 function applyDomesticSalesTax(
@@ -581,6 +588,7 @@ function applyDomesticSalesTax(
   const sellerState = (input.seller.subdivision ?? '').trim().toUpperCase();
   const buyerState = (input.buyer.subdivision ?? '').trim().toUpperCase();
   const certificate = (input.buyer.taxExemptionCertificate ?? '').trim();
+  const localRate = input.buyer.localSalesTaxRate;
 
   const address = (subdivision: string) =>
     subdivision ? { line1: '', postalCode: '', city: '', subdivision, countryCode: sellerCC } : undefined;
@@ -598,6 +606,7 @@ function applyDomesticSalesTax(
     identifiers: [],
     address: address(buyerState),
     ...(certificate ? { taxExemptionCertificate: certificate } : {}),
+    ...(localRate !== undefined ? { localSalesTaxRate: localRate } : {}),
   };
   const taxRateHints = rows.map((row, index) => parseSalesTaxRate(row.vatRate, index + 1));
   const lines: DocumentLine[] = rows.map((row, index) => ({
@@ -632,8 +641,12 @@ function applyDomesticSalesTax(
       (line, index) => taxRateHints[index] === undefined && line.treatment.components[0]?.category === 'S',
     );
     if (stateRateLine) {
+      const key =
+        localRate !== undefined
+          ? 'documents.messages.tax.salesTaxLocalRateApplied'
+          : 'documents.messages.tax.salesTaxStateRateApplied';
       warnings.push(
-        serverMessage('documents.messages.tax.salesTaxStateRateApplied', {
+        serverMessage(key, {
           state: buyerState,
           rate: stateRateLine.treatment.components[0].rate,
         }),

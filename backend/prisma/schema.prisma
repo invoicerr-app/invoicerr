@@ -3910,3 +3910,36 @@ model PeriodDeclaration {
 
   @@unique([companyId, obligationId, periodKey, version])
 }
+
+// Streamlined Sales Tax boundary rows (ZIP+4 and five-digit ZIP records only), loaded from the state
+// files by `npm run sales-tax:import-sst`. Instance-wide reference data, not tenant data.
+model SstBoundary {
+  id            Int    @id @default(autoincrement())
+  stateFips     String
+  // "4" (ZIP+4, nine-digit range) or "Z" (five-digit ZIP range); inclusive range.
+  recordType    String
+  low           String
+  high          String
+  // CCYYMMDD
+  beginDate     String
+  endDate       String
+  // [{ level, code, type? }]: the jurisdictions whose rates add up for this range.
+  jurisdictions Json
+
+  @@index([stateFips, recordType, low])
+}
+
+// Streamlined Sales Tax rate rows, one per jurisdiction and effective period. Rates are the published
+// decimal fractions, kept as text so a sum never drifts.
+model SstRate {
+  id               Int    @id @default(autoincrement())
+  stateFips        String
+  jurisdictionType String
+  jurisdictionCode String
+  intrastateRate   String
+  interstateRate   String
+  beginDate        String
+  endDate          String
+
+  @@index([stateFips, jurisdictionCode])
+}

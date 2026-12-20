@@ -177,7 +177,11 @@ import {
   validateRowSelections,
 } from './row-selection/resolve-row-selection';
 import { referencedArrayFieldKeys, stampRowIds } from './row-selection/row-selection';
-import { buildCrossBorderTaxInput, resolveInvoiceCrossBorderTaxForCompany } from './tax/load-and-resolve';
+import {
+  buildCrossBorderTaxInput,
+  resolveInvoiceCrossBorderTaxForCompany,
+  withLocalSalesTaxRate,
+} from './tax/load-and-resolve';
 import { isInvoiceTaxBlockError, resolveInvoiceCrossBorderTax } from './tax/resolve-invoice-tax';
 import { CredentialFieldDescriptor, TransportRegistry } from './transports/transport-registry';
 import { defaultOperatorCatalog } from './operators/registry';
@@ -2278,7 +2282,7 @@ export class DocumentsService implements OnModuleInit {
         // mapping (`tax/load-and-resolve.ts`), so the two sites can never disagree about what a stored
         // value means; only the row-reading is duplicated.
         dataForBuild = resolveInvoiceCrossBorderTax(
-          buildCrossBorderTaxInput(company, client, buyerVatRow, taxData),
+          await withLocalSalesTaxRate(buildCrossBorderTaxInput(company, client, buyerVatRow, taxData)),
         ).data;
         if (creditNoteSource) {
           dataForBuild = { ...dataForBuild, issueDate: data.issueDate };

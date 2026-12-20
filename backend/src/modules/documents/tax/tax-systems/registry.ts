@@ -59,6 +59,14 @@ function toTaxSystemSpec(fact: CountryTaxSystemFact, catalog: VatRateCatalog): T
       kind: 'SALES_TAX',
       stateRates: fact.stateRates ?? {},
       nexusSubdivisions: fact.nexusSubdivisions,
+      ...(fact.localRates
+        ? {
+            localRates: {
+              stateFipsCodes: fact.localRates.stateFipsCodes,
+              originSourcedIntrastate: fact.localRates.originSourcedIntrastate ?? [],
+            },
+          }
+        : {}),
     };
   }
   const derived =

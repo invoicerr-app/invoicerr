@@ -492,8 +492,8 @@ function salesTax(
     );
   }
 
-  // No rate typed: the state base rate applies where the seller has nexus. Its own state always counts
-  // (physical presence); other states only through the data's declared list.
+  // No rate typed: the local combined rate, else the state base rate, applies where the seller has
+  // nexus. Its own state always counts (physical presence); other states only through the data's list.
   const sellerState = (supplier.address?.subdivision ?? '').trim().toUpperCase();
   const hasNexus =
     !!state &&
@@ -514,7 +514,8 @@ function salesTax(
       [MENTION.usNoNexus],
     );
   }
-  const rate = sys.stateRates[state] ?? 0;
+  // The combined state and local rate resolved from the sourcing address wins over the state base rate.
+  const rate = buyer.localSalesTaxRate ?? sys.stateRates[state] ?? 0;
   return treatment(
     {
       taxSystem: 'SALES_TAX',
