@@ -76,6 +76,19 @@ describe('resolveInvoiceCrossBorderTax: US domestic sales tax', () => {
     ]);
   });
 
+  it('a combined local rate looked up for the buyer replaces the base rate, and the warning names it', () => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'CA' },
+      buyer: { countryCode: 'US', subdivision: 'CA', localSalesTaxRate: 9.5 },
+      data: usData(''),
+    });
+    expect(lineOf(result.data).vatRate).toBe('9.5');
+    expect(lineOf(result.data).__crossBorderCategory).toBe('S');
+    expect(result.warnings).toEqual([
+      { key: 'documents.messages.tax.salesTaxLocalRateApplied', params: { state: 'CA', rate: 9.5 } },
+    ]);
+  });
+
   it('a rate typed on the line is kept as typed, with no warning', () => {
     const result = resolveInvoiceCrossBorderTax({
       seller: { countryCode: 'US', subdivision: 'CA' },

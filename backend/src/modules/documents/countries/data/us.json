@@ -653,6 +653,51 @@
       "WV": 6,
       "WY": 4
     },
+    "localRates": {
+      "source": "SST_RATE_AND_BOUNDARY_FILES",
+      "stateFipsCodes": {
+        "AR": "05",
+        "GA": "13",
+        "IA": "19",
+        "IN": "18",
+        "KS": "20",
+        "KY": "21",
+        "MI": "26",
+        "MN": "27",
+        "NC": "37",
+        "ND": "38",
+        "NE": "31",
+        "NJ": "34",
+        "NV": "32",
+        "OH": "39",
+        "OK": "40",
+        "RI": "44",
+        "SD": "46",
+        "TN": "47",
+        "UT": "49",
+        "VT": "50",
+        "WA": "53",
+        "WI": "55",
+        "WV": "54",
+        "WY": "56"
+      },
+      "originSourcedIntrastate": [
+        "AZ",
+        "IL",
+        "MO",
+        "MS",
+        "OH",
+        "PA",
+        "TN",
+        "TX",
+        "UT",
+        "VA"
+      ],
+      "provenance": {
+        "kind": "unverified",
+        "resolutionNote": "Checked 2026-12-20. Source: the Streamlined Sales Tax rate and boundary files, posted per state on https://www.streamlinedsalestax.org/quick-links/r-b-files and updated quarterly (\"Files are updated quarterly and are to be posted to this website by the first day of the month prior to the beginning of each calendar quarter\"). Format: Streamlined Sales Tax Technology Guide SST160.3 (August 20, 2019), chapter 5, which also summarises SSUTA section 307: the databases \"must be provided at no cost to the user of the database\". `stateFipsCodes` lists the 23 full member states and the associate member (Tennessee) as named by the Wisconsin Department of Revenue SSTP page (https://www.revenue.wi.gov/Pages/SSTP/Home.aspx), each with its federal FIPS state code; only those states publish files in this format. `originSourcedIntrastate` lists the states where a seller located in the state charges the local rate of its own place of business on an in-state sale, read from secondary sources (Stripe, 'Origin- vs. destination-based sales tax rates'; TaxJar); California is left out because only its state, county and city taxes are origin-based while district taxes follow the buyer. What would settle it: the SSTGB member state list and each listed state's own sourcing statute."
+      }
+    },
     "provenance": {
       "kind": "legal",
       "sourceText": "Because the physical presence rule of Quill is unsound and incorrect, Quill Corp. v. North Dakota, 504 U.S. 298, and National Bellas Hess, Inc. v. Department of Revenue of Ill., 386 U.S. 753, are overruled. (South Dakota v. Wayfair, Inc., 585 U.S. 162 (2018).) / AB 147 amended Revenue and Taxation Code (RTC) section 6203 to require retailers located outside of California (remote sellers, including foreign sellers located outside of the United States) to register with the California Department of Tax and Fee Administration (CDTFA) and collect California use tax if, during the preceding or current calendar year, the total combined sales of tangible personal property for delivery in California by the retailer and all persons related to the retailer exceed $500,000.",

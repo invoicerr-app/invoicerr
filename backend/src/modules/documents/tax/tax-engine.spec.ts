@@ -462,6 +462,55 @@ describe('TaxEngine — United States sales tax (no VAT)', () => {
     expect(t.components[0].name).toBe('Sales Tax (TX)');
   });
 
+  it('US→US, no rate typed, a combined local rate looked up for the buyer replaces the state base rate', () => {
+    const t = determineLineTax(
+      party('US', 'B2B', { state: 'TX' }),
+      { ...party('US', 'B2B', { state: 'TX' }), localSalesTaxRate: 8.25 },
+      line('GOODS'),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(t.components[0].category).toBe('S');
+    expect(t.components[0].rate).toBe(8.25);
+  });
+
+  it('US→US, a typed rate and an exemption certificate both still win over a looked-up local rate', () => {
+    const buyer = { ...party('US', 'B2B', { state: 'TX' }), localSalesTaxRate: 8.25 };
+    const typed = determineLineTax(
+      party('US', 'B2B', { state: 'TX' }),
+      buyer,
+      line('GOODS', { rate: 6.5 }),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(typed.components[0].rate).toBe(6.5);
+    const exempt = determineLineTax(
+      party('US', 'B2B', { state: 'TX' }),
+      { ...buyer, taxExemptionCertificate: 'SR-9' },
+      line('GOODS'),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(exempt.components[0].category).toBe('E');
+    expect(exempt.components[0].rate).toBe(0);
+  });
+
+  it('US→US, no nexus in the buyer state: a looked-up local rate does not create one', () => {
+    const t = determineLineTax(
+      party('US', 'B2B', { state: 'TX' }),
+      { ...party('US', 'B2B', { state: 'CA' }), localSalesTaxRate: 9.5 },
+      line('GOODS'),
+      statesOnly,
+      vat,
+      statesOnly,
+    );
+    expect(t.components[0].category).toBe('O');
+    expect(t.components[0].rate).toBe(0);
+  });
+
   it('US→US, no rate typed, buyer in another state the data declares no nexus for: no tax, use-tax note', () => {
     const t = determineLineTax(
       party('US', 'B2B', { state: 'TX' }),

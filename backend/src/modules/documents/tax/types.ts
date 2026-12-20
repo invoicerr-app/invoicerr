@@ -111,6 +111,9 @@ export interface PartyTaxProfile {
   /** BUYER side, sales tax only: the exemption or resale certificate number the buyer gave the seller.
    *  Present means every line of a domestic sale is exempt; the number is printed as the reason. */
   taxExemptionCertificate?: string;
+  /** BUYER side, sales tax only: the combined state and local rate (percent) resolved from the
+   *  sourcing address by `local-rates/`, when its files cover that address. */
+  localSalesTaxRate?: number;
 }
 
 export interface DocumentLine {
@@ -173,6 +176,12 @@ export interface SalesTaxSystemSpec {
   kind: 'SALES_TAX';
   stateRates: Record<string, number>;
   nexusSubdivisions?: string[];
+  /** Where local (county, city, district) rates are read from; absent means state base rates only. */
+  localRates?: {
+    stateFipsCodes: Record<string, string>;
+    /** Subdivisions whose in-state sales are taxed at the seller's local rate (origin sourcing). */
+    originSourcedIntrastate: string[];
+  };
 }
 
 export interface NoTaxSystemSpec {

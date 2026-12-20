@@ -11,15 +11,21 @@
  */
 import prisma from '@/prisma/prisma.service';
 
+import { localSalesTaxRate } from './local-rates/local-sales-tax-rate';
+import { SstStore } from './local-rates/sst-lookup';
+import { prismaSstStore } from './local-rates/sst-store.prisma';
 import {
   BuyerVatIdentifierInput,
   companyTaxScheme,
+  extractIssueDate,
   parseDistanceSalesRegime,
   parseNonUnionOssMemberState,
-  resolveInvoiceCrossBorderTax,
   ResolveInvoiceCrossBorderTaxInput,
   ResolveInvoiceCrossBorderTaxResult,
+  resolveCountryCode,
+  resolveInvoiceCrossBorderTax,
 } from './resolve-invoice-tax';
+import { defaultTaxSystemRegistry, TaxSystemRegistry } from './tax-systems/registry';
 
 /** The company facts the cross-border resolver reads. */
 export interface CrossBorderTaxCompanyFacts {
@@ -33,6 +39,8 @@ export interface CrossBorderTaxCompanyFacts {
   /** `Company.state`: the seller's own state counts as sales tax nexus. Optional so a caller with no
    *  sales tax concern need not select it. */
   state?: string | null;
+  /** `Company.postalCode`: the place of business an origin-sourced sale is taxed at. */
+  postalCode?: string | null;
 }
 
 /** The client facts the cross-border resolver reads. */
@@ -41,6 +49,8 @@ export interface CrossBorderTaxClientFacts {
   countryCode: string | null;
   /** `Client.state`: the buyer's state picks the sales tax rate. */
   state?: string | null;
+  /** `Client.postalCode`: the address a destination-sourced sale is taxed at. */
+  postalCode?: string | null;
   /** The client's identifiers; only `SALES_TAX_EXEMPTION_SCHEME` is read here (the VAT row is passed
    *  separately as `buyerVatRow`). */
   partyIdentifiers?: { scheme: string; value: string }[];
@@ -89,6 +99,7 @@ export function buildCrossBorderTaxInput(
       // `resolve-invoice-tax.ts`'s own header, "undeclared intra-Community distance-sales regime".
       distanceSalesRegime: parseDistanceSalesRegime(company?.distanceSalesRegime),
       subdivision: company?.state,
+      postalCode: company?.postalCode,
       // `Company.nonUnionOssMemberState` (`schema.prisma`): the seller's own declaration of a non-Union
       // One-Stop-Shop registration, narrowed through the one shared parser so a blank or unknown value
       // means "not registered" here and at `documents.service.ts#downloadDocumentFormat` alike.
@@ -101,6 +112,7 @@ export function buildCrossBorderTaxInput(
       country: client?.country,
       countryCode: client?.countryCode,
       subdivision: client?.state,
+      postalCode: client?.postalCode,
       taxExemptionCertificate: client?.partyIdentifiers?.find(
         (identifier) => identifier.scheme === SALES_TAX_EXEMPTION_SCHEME && identifier.value.trim() !== '',
       )?.value,
@@ -128,6 +140,7 @@ export async function resolveInvoiceCrossBorderTaxForCompany(
         distanceSalesRegime: true,
         nonUnionOssMemberState: true,
         state: true,
+        postalCode: true,
       },
     }),
     clientId
@@ -144,6 +157,7 @@ export async function resolveInvoiceCrossBorderTaxForCompany(
             country: true,
             countryCode: true,
             state: true,
+            postalCode: true,
             partyIdentifiers: {
               where: { scheme: { in: ['VAT', SALES_TAX_EXEMPTION_SCHEME] } },
               select: { scheme: true, value: true, validationStatus: true },
@@ -155,5 +169,27 @@ export async function resolveInvoiceCrossBorderTaxForCompany(
 
   const buyerVatRow = client?.partyIdentifiers?.find((identifier) => identifier.scheme === 'VAT');
 
-  return resolveInvoiceCrossBorderTax(buildCrossBorderTaxInput(company, client, buyerVatRow, data));
+  return resolveInvoiceCrossBorderTax(
+    await withLocalSalesTaxRate(buildCrossBorderTaxInput(company, client, buyerVatRow, data)),
+  );
+}
+
+/**
+ * The resolver's input with the buyer's combined state and local sales tax rate filled in, for a
+ * domestic sale in a country whose data maps local rates. Looked up here, before the pure resolver
+ * runs, because the rates live in the database. Any other sale, or an address the imported files do
+ * not cover, comes back unchanged and keeps the state base rate.
+ */
+export async function withLocalSalesTaxRate(
+  input: ResolveInvoiceCrossBorderTaxInput,
+  store: SstStore = prismaSstStore,
+  registry: TaxSystemRegistry = defaultTaxSystemRegistry,
+): Promise<ResolveInvoiceCrossBorderTaxInput> {
+  const sellerCC = resolveCountryCode(input.seller);
+  if (!sellerCC || resolveCountryCode(input.buyer) !== sellerCC) return input;
+  const taxSystem = registry.resolve(sellerCC)?.taxSystem;
+  if (taxSystem?.kind !== 'SALES_TAX' || !taxSystem.localRates) return input;
+  const issueDate = extractIssueDate(input.data);
+  const rate = await localSalesTaxRate(taxSystem, input.seller, input.buyer, issueDate, store);
+  return rate === undefined ? input : { ...input, buyer: { ...input.buyer, localSalesTaxRate: rate } };
 }

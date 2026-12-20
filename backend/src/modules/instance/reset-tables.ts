@@ -83,4 +83,6 @@ export const INSTANCE_RESET_TABLES: readonly string[] = [
   'BackupRun',
   'InstanceResetOtp',
   'PendingStorageErasure',
+  'SstBoundary',
+  'SstRate',
 ];

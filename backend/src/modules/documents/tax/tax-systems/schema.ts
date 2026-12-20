@@ -49,8 +49,21 @@ export interface CountryTaxSystemFact {
   /** SALES_TAX only (`kind: 'SALES_TAX'`, the United States today). */
   stateRates?: Record<string, number>;
   nexusSubdivisions?: string[];
+  /** SALES_TAX only: where county, city and district rates come from, and which states it covers. */
+  localRates?: LocalSalesTaxRatesFact;
   provenance: TaxSystemProvenance;
   notes?: string;
+}
+
+/** The published files a sales tax country's local rates are read from. `SST_RATE_AND_BOUNDARY_FILES`
+ *  is the Streamlined Sales Tax rate and boundary file format; each covered state is keyed by its
+ *  subdivision code, with the FIPS state code its files use. */
+export interface LocalSalesTaxRatesFact {
+  source: 'SST_RATE_AND_BOUNDARY_FILES';
+  stateFipsCodes: Record<string, string>;
+  /** States where an in-state sale takes the rate of the seller's place of business, not the buyer's. */
+  originSourcedIntrastate?: string[];
+  provenance: TaxSystemProvenance;
 }
 
 export class InvalidTaxSystemProvenanceError extends Error {}
@@ -76,5 +89,13 @@ export function assertValidTaxSystemProvenance(fact: CountryTaxSystemFact, conte
     throw new InvalidTaxSystemProvenanceError(
       TAX_SYSTEM_PROVENANCE_MESSAGES[problem](context, fact.countryCode),
     );
+  }
+  if (fact.localRates) {
+    const localProblem = provenanceProblem(fact.localRates.provenance);
+    if (localProblem) {
+      throw new InvalidTaxSystemProvenanceError(
+        TAX_SYSTEM_PROVENANCE_MESSAGES[localProblem](`${context}.localRates`, fact.countryCode),
+      );
+    }
   }
 }
