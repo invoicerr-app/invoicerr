@@ -909,18 +909,14 @@
             "code": "FT",
             "label": "Fatura",
             "when": {
-              "typeId": [
-                "invoice"
-              ]
+              "typeId": ["invoice"]
             }
           },
           {
             "code": "NC",
             "label": "Nota de crédito",
             "when": {
-              "typeId": [
-                "credit-note"
-              ]
+              "typeId": ["credit-note"]
             }
           }
         ]
