@@ -1,4 +1,5 @@
-import { getFieldCipher } from '@/lib/field-encryption/boot';
+import { ENCRYPTED_COLUMNS, getFieldCipher } from '@/lib/field-encryption/boot';
+import { listStoredCiphertextKeyIds } from '@/lib/field-encryption/ciphertext-probe';
 import { type FieldCipher, isFieldCiphertext } from '@/lib/field-encryption/field-cipher';
 import prisma from '@/prisma/prisma.service';
 
@@ -25,6 +26,22 @@ function nextValue(cipher: FieldCipher, companyId: string, column: string, value
   const location = { model: 'Company', column, id: companyId };
   if (!isFieldCiphertext(value)) return cipher.encrypt(value, location);
   return cipher.needsRotation(value) ? cipher.reEncrypt(value, location) : undefined;
+}
+
+/** Says which data keys the stored values still need, so an old one is not removed too early. */
+async function logKeyUsage(cipher: FieldCipher, log: BackfillLog): Promise<void> {
+  const used = await listStoredCiphertextKeyIds(ENCRYPTED_COLUMNS);
+  const old = cipher.keyIds.filter((id) => id !== cipher.currentKeyId);
+  const stillUsed = old.filter((id) => used.includes(id));
+  const unused = old.filter((id) => !used.includes(id));
+  if (stillUsed.length > 0) {
+    log.warn(`Data key(s) ${stillUsed.join(', ')} still encrypt stored values: keep them in FIELD_KEYS.`);
+  }
+  if (unused.length > 0) {
+    log.log(
+      `No stored value uses data key(s) ${unused.join(', ')}. Remove them from FIELD_KEYS only once every process runs with the new current key and no kept backup was written with them.`,
+    );
+  }
 }
 
 /**
@@ -81,5 +98,6 @@ export async function backfillCompanyBankDetails(
   } else {
     log.log(`${summary}. No plaintext bank detail is left.`);
   }
+  await logKeyUsage(cipher, log);
   return result;
 }

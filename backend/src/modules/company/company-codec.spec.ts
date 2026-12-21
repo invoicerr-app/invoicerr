@@ -38,6 +38,25 @@ describe('company codec with field encryption off', () => {
     expect(decryptCompany('c1', details)).toBe(details);
     expect(decryptCompany('c1', null)).toBeNull();
   });
+
+  it('refuses to write or read a stored ciphertext', async () => {
+    await enable();
+    const { iban } = encryptCompanyBankDetails('c1', { iban: IBAN });
+    resetFieldEncryptionForTests();
+    expect(() => encryptCompanyBankDetails('c1', { iban })).toThrow(/encrypted value/);
+    expect(() => decryptCompany('c1', { iban })).toThrow(FieldDecryptionError);
+  });
+
+  it('reads a stored ciphertext as empty under forced plaintext', async () => {
+    await enable();
+    const { iban } = encryptCompanyBankDetails('c1', { iban: IBAN });
+    await initFieldEncryption({
+      env: { FIELD_ENCRYPTION_FORCE_PLAINTEXT: 'true' },
+      log: { log: () => {}, warn: () => {} },
+    });
+    expect(decryptCompany('c1', { iban, bic: 'BNPAFRPP' })).toEqual({ iban: null, bic: 'BNPAFRPP' });
+    expect(() => encryptCompanyBankDetails('c1', { iban })).toThrow(/encrypted value/);
+  });
 });
 
 describe('company codec with field encryption on', () => {
@@ -48,6 +67,12 @@ describe('company codec with field encryption on', () => {
     expect(isFieldCiphertext(stored.bic)).toBe(true);
     expect(stored.name).toBe('Acme');
     expect(decryptCompany('c1', stored)).toEqual({ iban: IBAN, bic: 'BNPAFRPP', name: 'Acme' });
+  });
+
+  it('refuses to encrypt a value twice', async () => {
+    await enable();
+    const stored = encryptCompanyBankDetails('c1', { iban: IBAN });
+    expect(() => encryptCompanyBankDetails('c1', stored)).toThrow(/encrypted value/);
   });
 
   it('keeps absent, null and empty values', async () => {

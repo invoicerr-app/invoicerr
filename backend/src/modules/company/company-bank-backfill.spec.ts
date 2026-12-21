@@ -92,7 +92,10 @@ describe('company bank details against Postgres', () => {
     expect((await backfillCompanyBankDetails(quiet, [id])).updated).toBe(0);
 
     await enable('k2');
-    expect((await backfillCompanyBankDetails(quiet, [id])).updated).toBe(1);
+    const messages: string[] = [];
+    const record = (message: string) => void messages.push(message);
+    expect((await backfillCompanyBankDetails({ log: record, warn: record }, [id])).updated).toBe(1);
+    expect(messages.join('\n')).toMatch(/data key\(s\) k1/);
     expect((await dumped(id)).iban).toMatch(/^v1\.k2\./);
     expect(await bankTransferConfig(id)).toEqual({ iban: IBAN, bic: BIC });
   });

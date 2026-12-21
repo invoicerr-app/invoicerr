@@ -78,6 +78,7 @@ Kubernetes secrets mounted read-only.
 | Enabled, a variable missing or invalid | Refuses to start and lists every problem at once. |
 | Enabled, OKMS unreachable or refusing the certificate | Refuses to start after the retries, naming the key that failed. |
 | Enabled, OKMS unreachable after boot | No effect: the keys are already in memory. |
+| Enabled, stored values use a key id missing from `FIELD_KEYS` | Refuses to start and names the missing key ids. |
 | Disabled while encrypted values are stored | Refuses to start, unless `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true`. |
 
 Writing plaintext while encryption is configured is the one outcome the application never accepts: a
@@ -102,8 +103,10 @@ When a group of fields is migrated in a later release, the path is the same for 
 
 1. Deploy the new version with encryption still disabled. Nothing changes.
 2. Take a backup and keep the wrapped keys somewhere other than the server.
-3. Enable encryption with `ALLOW_PLAINTEXT_READ=true`. Existing plaintext is still readable, every new
-   write is encrypted.
+3. Stop every API and worker process, then start them all with encryption enabled and
+   `ALLOW_PLAINTEXT_READ=true`. Do not use a rolling update: a process still running without encryption
+   cannot read the values the others encrypt, and fails on them. Existing plaintext is still readable, every
+   new write is encrypted.
 4. The backfill starts by itself, in the API and in the worker, and runs while the application serves. An
    interrupted run resumes at the next restart.
 5. Once the log says `No plaintext bank detail is left`, remove `ALLOW_PLAINTEXT_READ` and restart. If it
@@ -113,10 +116,19 @@ Dumps and backups taken before step 4 still contain clear text. Delete or protec
 
 ## Rotating keys
 
-**Data key.** Generate a new wrapped data key, add it to `FIELD_KEYS` (for example `k3:<wrapped>,k2:...`),
-point `FIELD_KEY_CURRENT` at it and restart. New writes use the new key, existing rows stay readable with
-the old one, and the background re-encryption started at boot moves them to the new key without downtime. Remove the old
-key from `FIELD_KEYS` only once no row uses it any more: removing it earlier makes those rows unreadable.
+**Data key.** Two restarts, so that no running process meets a key it does not have.
+
+1. Generate a new wrapped data key, add it to `FIELD_KEYS` (for example `k3:<wrapped>,k2:...`), keep
+   `FIELD_KEY_CURRENT` as it is, and restart every API and worker process.
+2. Once they all run with the new list, point `FIELD_KEY_CURRENT` at the new key and restart them all
+   again. New writes use the new key, existing rows stay readable with the old one, and the background
+   re-encryption started at boot moves them to the new key while the application serves.
+
+**Removing the old key.** When that second restart has finished, restart once more and read the boot log.
+`No stored value uses data key(s) k2` means no row needs it. `Data key(s) k2 still encrypt stored values`
+means keep it. Keep an old key for as long as you keep backups written with it: a restored backup cannot be
+read without it. The application refuses to start, and names the key, when a stored value uses a key id
+that `FIELD_KEYS` does not list.
 
 **Service key (KEK) in OKMS.** Rotating the service key in OKMS re-wraps nothing by itself. Unwrap each
 data key with the old service key and wrap it again with the new one through the OKMS API, replace the
@@ -155,7 +167,8 @@ encrypted value is left.
 
 Since no command decrypts the database yet, leaving encryption with bank details stored means setting
 `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true` and typing each company's IBAN and BIC again straight away: until
-then the stored ciphertext is shown, and printed on documents, as if it were the bank details.
+then they read as empty, and documents issued meanwhile carry no bank details. Saving the company settings
+in that state overwrites the encrypted value with what the form holds.
 
 ## For developers
 

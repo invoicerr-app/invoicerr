@@ -31,12 +31,16 @@ export interface FieldEncryptionBootDeps {
   /** Counts stored ciphertext in the given columns. Only called when field encryption is off. */
   countCiphertext?: (columns: readonly EncryptedColumn[]) => Promise<number>;
   encryptedColumns?: readonly EncryptedColumn[];
+  /** Data key ids of the stored ciphertext. Only called when field encryption is on. */
+  listStoredKeyIds?: (columns: readonly EncryptedColumn[]) => Promise<string[]>;
   log?: { log(message: string): void; warn(message: string): void };
 }
 
 export interface FieldEncryptionState {
   cipher: FieldCipher | null;
   allowPlaintextRead: boolean;
+  /** Set when encryption is off and `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true`. */
+  forcedPlaintext?: true;
 }
 
 let state: FieldEncryptionState = { cipher: null, allowPlaintextRead: false };
@@ -48,6 +52,10 @@ export function getFieldCipher(): FieldCipher | null {
 
 export function isPlaintextReadAllowed(): boolean {
   return state.cipher === null || state.allowPlaintextRead;
+}
+
+export function isPlaintextForced(): boolean {
+  return state.forcedPlaintext === true;
 }
 
 export function resetFieldEncryptionForTests(): void {
@@ -69,6 +77,7 @@ export async function initFieldEncryption(deps: FieldEncryptionBootDeps = {}): P
     await assertNoStoredCiphertext(config.forcePlaintext, deps, log);
     state.cipher?.destroy();
     state = { cipher: null, allowPlaintextRead: false };
+    if (config.forcePlaintext) state.forcedPlaintext = true;
     return state;
   }
 
@@ -104,6 +113,13 @@ export async function initFieldEncryption(deps: FieldEncryptionBootDeps = {}): P
     for (const key of [...keys.values(), blindIndexKey]) key.fill(0);
   }
 
+  try {
+    await assertStoredKeysLoaded(ids, deps);
+  } catch (err) {
+    cipher.destroy();
+    throw err;
+  }
+
   state.cipher?.destroy();
   state = { cipher, allowPlaintextRead: config.allowPlaintextRead };
   log.log(`Field encryption enabled: ${ids.length} data key(s) loaded, current key "${config.currentKeyId}"`);
@@ -113,6 +129,17 @@ export async function initFieldEncryption(deps: FieldEncryptionBootDeps = {}): P
     );
   }
   return state;
+}
+
+async function assertStoredKeysLoaded(loaded: string[], deps: FieldEncryptionBootDeps): Promise<void> {
+  const columns = deps.encryptedColumns ?? ENCRYPTED_COLUMNS;
+  if (columns.length === 0 || !deps.listStoredKeyIds) return;
+  const missing = (await deps.listStoredKeyIds(columns)).filter((id) => !loaded.includes(id));
+  if (missing.length > 0) {
+    throw new FieldEncryptionBootError(
+      `The database holds values encrypted with data key(s) "${missing.join('", "')}", which FIELD_KEYS does not list. Those values could not be read. Add the key(s) back to FIELD_KEYS. Refusing to start.`,
+    );
+  }
 }
 
 async function assertNoStoredCiphertext(
@@ -138,14 +165,28 @@ async function assertNoStoredCiphertext(
 
 const SQL_IDENTIFIER_RE = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
+function assertSqlIdentifiers(table: string, column: string): void {
+  if (!SQL_IDENTIFIER_RE.test(table) || !SQL_IDENTIFIER_RE.test(column)) {
+    throw new Error(`Invalid encrypted column identifier: ${table}.${column}`);
+  }
+}
+
 /** Builds the ciphertext probe. Identifiers come from `ENCRYPTED_COLUMNS` only, never from input. */
 export function ciphertextCountSql(columns: readonly EncryptedColumn[]): string {
   return columns
     .map(({ table, column }) => {
-      if (!SQL_IDENTIFIER_RE.test(table) || !SQL_IDENTIFIER_RE.test(column)) {
-        throw new Error(`Invalid encrypted column identifier: ${table}.${column}`);
-      }
+      assertSqlIdentifiers(table, column);
       return `SELECT count(*)::int AS count FROM "${table}" WHERE "${column}" LIKE 'v1.%'`;
     })
     .join(' UNION ALL ');
+}
+
+/** Builds the probe of the data key ids in use. Same identifier rule as `ciphertextCountSql`. */
+export function ciphertextKeyIdsSql(columns: readonly EncryptedColumn[]): string {
+  return columns
+    .map(({ table, column }) => {
+      assertSqlIdentifiers(table, column);
+      return `SELECT split_part("${column}", '.', 2) AS key_id FROM "${table}" WHERE "${column}" LIKE 'v1.%'`;
+    })
+    .join(' UNION ');
 }
