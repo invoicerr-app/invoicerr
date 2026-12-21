@@ -373,11 +373,9 @@ script (`.github/lighthouse/login.cjs`) and audits:
 
 - `/dashboard`
 - `/documents/invoice` and `/documents/quote` (the lists)
+- `/documents/invoice/new` (the form for a new invoice)
 - `/documents/invoice/:id` (a draft invoice, which is the invoice editor) and `/documents/quote/:id`
 - `/settings/company`
-
-The "new document" dialog opens from a button and has no URL of its own, so it cannot be audited by a
-page load.
 
 It runs on every pull request into `dev` or `main` that touches `frontend/`, `backend/` or the
 Lighthouse files, and by hand: open the Actions tab, pick **Lighthouse CI** and use **Run workflow**
