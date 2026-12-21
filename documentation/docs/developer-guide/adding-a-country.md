@@ -936,6 +936,19 @@ database is already correct — you do not need to remember `prisma db seed`, th
 still works too. Every OTHER mechanism in the table above has no DB mirror to go stale in the
 first place; it is read straight from the file on every request.
 
+### Bump the catalog revision when you edit a country file
+
+A database records the catalog revision that last wrote these tables. A process carrying a lower
+revision (an older image restarting during a rollout) writes nothing and logs a warning.
+
+After any change under `countries/data/*.json`, edit
+`modules/documents/catalog-release/catalog-revision.ts`: increase `CATALOG_REVISION` by one and set
+`CATALOG_FINGERPRINT` to the value printed by the failing `catalog-release.spec.ts`. If another pull
+request took the same number first, take the next one.
+
+On a development database that already holds a higher revision (after switching to an older branch),
+run `npm run catalogs:release` to apply the files of the branch.
+
 ### The four gates — what happens when you actually try to run an action
 
 Once a country's files are in place, `DocumentsService.runAction` (`documents.service.ts`) is the

@@ -72,6 +72,7 @@ export const INSTANCE_RESET_TABLES: readonly string[] = [
   'DocumentCountryActionRule',
   'CountryIdentifierRequirement',
   'B2gRoutingRule',
+  'CatalogRelease',
   'CompanyChannelConfig',
   'CompanyPaymentMethodConfig',
   'CompanyCustomField',
