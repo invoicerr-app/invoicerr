@@ -39,9 +39,13 @@ To profile a backend change, add the `load-profile` label to its pull request.
    the boot or the seed. It uses files rather than a signal because Nest's `enableShutdownHooks()`
    closes the app on `SIGUSR2`.
 2. Seeds one user per virtual user with `e2e/load/seed.js`.
-3. Starts the profiler, runs `scenario.js` for the load window, stops the profiler.
+3. Starts the profiler, scrapes `/api/metrics` once and discards it, runs `scenario.js` for the load
+   window, scrapes again and keeps the result, then stops the profiler. A scrape resets the event loop
+   lag histogram, so the kept lag percentiles cover the load window only. A failed scrape is a warning.
 4. Writes the job summary: p95 and p99 of every named request against its target
-   (`e2e/load/targets.js`) and the share of failed requests, produced by `e2e/load/ci-summary.js`.
+   (`e2e/load/targets.js`) and the share of failed requests, produced by `e2e/load/ci-summary.js`,
+   followed by the backend metrics of the kept scrape: event loop lag (p50, p99) and Schematron
+   validation durations, or `Schematron validations: 0` when none ran.
 
 The job fails only when the measurement itself is broken: the backend does not boot, the seed
 fails, k6 cannot run, no profile is written, the backend no longer answers `/api/health` after the

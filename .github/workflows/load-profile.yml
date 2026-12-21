@@ -181,7 +181,8 @@ jobs:
       # app on SIGUSR2, which left the backend refusing every request of the load window.
       - name: Run the scenario under the profiler
         run: |
-          set -uo pipefail
+          # The shell starts with -e, and a k6 exit of 99 must not end the step here.
+          set +e -uo pipefail
           out="$RUNNER_TEMP/load"
           control="$RUNNER_TEMP/load-control"
           touch "$control/start"
@@ -190,10 +191,13 @@ jobs:
             sleep 0.5
           done
           grep -q '^cpu-profile: started' "$out/backend.log" || { echo "::error::the profiler did not start"; exit 1; }
+          # Each scrape resets the event loop lag histogram: this one drops the boot and seed samples.
+          curl -sSf -o /dev/null http://localhost:4000/api/metrics || echo "::warning::the metrics scrape before k6 failed"
           /tmp/ci-tools/k6 run --no-usage-report \
             -e BASE=http://localhost:4000 -e USERS="$out/users.json" -e VUS="$VUS" -e DURATION="$DURATION" \
             --summary-export "$out/summary.json" e2e/load/scenario.js 2>&1 | tee "$out/k6.txt"
           status=${PIPESTATUS[0]}
+          curl -sSf http://localhost:4000/api/metrics > "$out/metrics.txt" || echo "::warning::the metrics scrape after k6 failed"
           touch "$control/stop"
           for _ in $(seq 30); do
             [ -s "$out/backend.cpuprofile" ] && break
@@ -204,7 +208,6 @@ jobs:
             echo "::error::the backend wrote no CPU profile"
             exit 1
           fi
-          curl -sSf http://localhost:4000/api/metrics > "$out/metrics.txt"
           # A backend that stopped answering makes every request fail in a few milliseconds, which
           # would read as a fast run: that is a broken measurement, not a result.
           if ! curl -sf http://localhost:4000/api/health > /dev/null; then
@@ -212,7 +215,7 @@ jobs:
             echo "::error::the backend no longer answers /api/health after the load window"
             exit 1
           fi
-          failed=$(jq -r '.metrics.http_req_failed.value // "missing"' "$out/summary.json")
+          failed=$(jq -r '.metrics.http_req_failed.value // "missing"' "$out/summary.json") || failed=missing
           if [ "$failed" = missing ] || ! awk -v r="$failed" 'BEGIN { exit !(r < 0.01) }'; then
             echo "::error::failed requests: $failed of all requests (at most 0.01 expected), the latencies measure nothing"
             exit 1
@@ -241,6 +244,8 @@ jobs:
               echo '```'
               grep -E '^(# HELP )?(invoicerr_schematron|nodejs_eventloop_lag_p(50|99)_seconds)' "$out/metrics.txt" \
                 | grep -v '_bucket{'
+              grep -q '^invoicerr_schematron_validation_duration_seconds_count' "$out/metrics.txt" \
+                || echo "Schematron validations: 0"
               echo '```'
               echo
             fi
