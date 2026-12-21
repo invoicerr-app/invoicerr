@@ -9,7 +9,8 @@
  * `numbering` field) - see the last `it` below.
  */
 import { buildCreditNoteDescriptor } from '../../descriptors/credit-note.descriptor';
-import { SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID } from '../../numbering/atcud';
+import { ATCUD_TYPE_IDS } from '../../numbering/atcud';
+import { saftDocumentTypeFor } from '../../numbering/saft-document-type';
 import { ALL_COUNTRY_POLICY_FILES } from './all';
 
 function fileFor(countryCode: string) {
@@ -84,7 +85,7 @@ describe('country-policy/data - the `numbering` facts (issue #471)', () => {
       .numbering!.filter((f) => f.requirement === 'atcud-required')
       .map((f) => f.typeId)
       .sort();
-    expect(ptTypes).toEqual(Object.keys(SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID).sort());
+    expect(ptTypes).toEqual([...ATCUD_TYPE_IDS].sort());
 
     for (const file of ALL_COUNTRY_POLICY_FILES) {
       if (file.countryCode === 'PT') continue;
