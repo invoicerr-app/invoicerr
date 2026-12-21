@@ -122,6 +122,28 @@ directories keep their `kubeconfig` and `secrets.yaml` too. All three are git-ig
 - billing is off (`WARNING__ENABLE_BILLING_FOR_USERS__WARNING` unset), so Stripe is never called;
 - archives and uploads stay on the node's own disk.
 
+## Mailpit between series
+
+Every `send` leaves one message with its PDF attached in Mailpit. A Mailpit that keeps them all
+grows on the node's disk for the whole campaign, and the node then slows everything else on it,
+`invoice_pdf` included, although that step sends no mail. Two rules, whatever hosts the test:
+
+- **Empty Mailpit before each series**, so every series starts from the same state:
+
+  ```bash
+  curl -fsS -X DELETE http://<mailpit>:8025/api/v1/messages
+  ```
+
+  With no body, this deletes every message. Inside the harness's cluster, reach it with
+  `kubectl -n invoicerr port-forward svc/mailpit 8025:8025` first (the run directory holds its `kubeconfig`).
+- **Cap its mailbox or give it a volume.** Mailpit keeps at most `MP_MAX_MESSAGES` messages (500
+  by default, pruned every minute); `0` means no limit. Never run a series with `0` and no volume,
+  and with a volume, size it for the messages the series will send.
+
+The Mailpit this harness deploys (`lib/k8s.js`) keeps the default cap and no volume. Each run gets a
+fresh cluster, but the stages of one run share the same Mailpit. An install outside this harness
+(its manifests live with that hosting, not in this repository) needs both rules applied there.
+
 ## What a run directory holds
 
 | File | Content |
