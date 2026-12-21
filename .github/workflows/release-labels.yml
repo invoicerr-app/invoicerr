@@ -23,6 +23,8 @@ jobs:
       pull-requests: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - run: .github/scripts/release-label.test.sh
 
@@ -33,7 +35,7 @@ jobs:
           TITLE: ${{ github.event.pull_request.title }}
         run: |
           current=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name')
-          if grep -qxE 'feature|bug|compliance|documentation|dependencies' <<<"$current"; then
+          if grep -qxE 'feature|bug|compliance|documentation|docs|dependencies' <<<"$current"; then
             echo "A release notes label is already set."
             exit 0
           fi

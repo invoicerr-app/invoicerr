@@ -172,8 +172,10 @@ Other Changes.
 | `docs` | `documentation` |
 
 :::info[Setting the label by hand]
-A category label already on the pull request is left alone. Set it yourself for a pull request from
-a fork, which the workflow skips, or when the title does not describe the change.
+A category label already on the pull request is left alone, including one the workflow added itself:
+the first label stays. Change it by hand after a retitle (`feat` to `fix`) or a change of scope (a
+country file pushed after the label was added). Set it yourself for a pull request from a fork, which
+the workflow skips, or when the title does not describe the change.
 :::
 
 A published **pre-release** is announced on Discord by the `announce` job of `docker-publish.yml`,
