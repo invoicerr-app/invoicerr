@@ -20,9 +20,10 @@ import { resolveCreditNoteDeliverySource } from '../../formats/credit-note-sourc
 import { findOwnedDocument } from '../../persistence';
 import type { TransportRegistry } from '../../transports/transport-registry';
 import { DeclarationProvider, DeclarationResult, DeclaredInvoice } from '../declaration-provider';
+import { TRANSPORT_COPY_PROVIDER_ID } from '../delivered-copy';
 import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from '../obligation-catalog';
 
-export const TRANSPORT_COPY_PROVIDER_ID = 'transport-copy';
+export { TRANSPORT_COPY_PROVIDER_ID };
 
 /** Journaled when the copy was handed to the transport; the authority's own receipts follow it. */
 export const TRANSPORT_COPY_DEPOSITED = 'copy:deposited';

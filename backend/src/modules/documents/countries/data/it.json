@@ -7,7 +7,7 @@
         "key": "profession",
         "label": "Health professional",
         "labelKey": "settings.company.profile.attributes.profession.label",
-        "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional.",
+        "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional for domestic invoices to private individuals only: copies of invoices to private individuals abroad wait for the answer.",
         "helpTextKey": "settings.company.profile.attributes.profession.help",
         "values": [
           {

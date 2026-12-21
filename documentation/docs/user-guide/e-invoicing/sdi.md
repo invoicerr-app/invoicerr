@@ -136,8 +136,9 @@ tax identifier field for a private person in some countries (Germany and Poland,
 declaration for such a client stays blocked.
 
 For a private person abroad, answer **Health professional** in your company settings first. Invoicerr
-sends nothing until you do, and sends nothing if you are a health professional, because Italian law
-keeps health service invoices to patients out of SDI.
+deposits no copy until you do (an invoice delivered through your SDI channel is recorded as sent either
+way), and sends nothing if you are a health professional, because Italian law keeps health service
+invoices to patients out of SDI.
 
 :::info[What is not handled yet]
 A health professional's invoices to private individuals abroad, credit notes that correct no

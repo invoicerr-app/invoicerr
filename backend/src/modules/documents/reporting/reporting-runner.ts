@@ -35,6 +35,7 @@ import {
 } from './declaration-provider';
 import { buildDeclaredInvoice, UndeclarableDocumentError } from './build-declared-invoice';
 import { classifyObligation, DeclarationVerdict, needsOperationFacts } from './classify';
+import { isDeliveredCopy } from './delivered-copy';
 import { ObligationChannel, ReportingObligation } from './obligation-v2';
 import { defaultReportingObligationCatalogV2 } from './obligation-catalog';
 import { loadDeclarationOperation } from './operation-context';
@@ -326,7 +327,8 @@ export class ReportingRunner {
     }));
     if (ownObligations.length > 0 && !verdicts.some(({ verdict }) => verdict.status === 'in')) {
       const undetermined = verdicts.find(({ verdict }) => verdict.status === 'undetermined');
-      if (undetermined && undetermined.verdict.status === 'undetermined') {
+      const delivered = undetermined && isDeliveredCopy(undetermined.obligation, document.channelProviderId);
+      if (undetermined && undetermined.verdict.status === 'undetermined' && !delivered) {
         const journaled = await this.journalSynthetic(
           data,
           REPORT_BLOCKED_STATUS_CODE,
@@ -334,7 +336,7 @@ export class ReportingRunner {
         );
         return { journaled };
       }
-      return { journaled: 0 };
+      if (!delivered) return { journaled: 0 };
     }
 
     const flow = coveringChannelOf(verdicts, data.providerId)?.flow;
