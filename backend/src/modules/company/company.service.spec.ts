@@ -330,10 +330,18 @@ describe('CompanyService - the company profile its country asks for', () => {
       });
 
       const attributes = (await service.getCompanyInfo(companyId))?.companyProfileAttributes ?? [];
-      expect(attributes.map((attribute) => attribute.key)).toEqual(['ecSalesListPeriod']);
-      expect(attributes[0].values.map((value) => value.value)).toEqual(['MONTHLY', 'QUARTERLY', 'ANNUAL']);
-      expect(attributes[0].askedWhen).toBeUndefined();
-      expect(attributes[0].derived).toBeUndefined();
+      // `vatRegime` is never asked: it follows from the small-business exemption setting (section 19
+      // UStG), which takes a small business out of the EC sales list.
+      expect(attributes.map((attribute) => attribute.key)).toEqual(['ecSalesListPeriod', 'vatRegime']);
+      const asked = attributes.filter((attribute) => attribute.derived === undefined);
+      expect(asked.map((attribute) => attribute.key)).toEqual(['ecSalesListPeriod']);
+      expect(asked[0].values.map((value) => value.value)).toEqual(['MONTHLY', 'QUARTERLY', 'ANNUAL']);
+      expect(asked[0].askedWhen).toBeUndefined();
+      expect(attributes[1].derived).toEqual({
+        source: 'exemptVat',
+        whenTrue: 'SMALL_BUSINESS',
+        whenFalse: 'REGULAR',
+      });
     });
   });
 

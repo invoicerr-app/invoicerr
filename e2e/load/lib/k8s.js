@@ -29,9 +29,9 @@ export function makeKube(kubeconfig, { ns = 'invoicerr', release = 'lt' } = {}) 
       return (await quiet(['exec', `deploy/${release}-invoicerr-${deployment}`, '--', ...argv])).trim();
     },
 
-    // BullMQ's default `bull:` prefix; `document-action` carries every send.
+    // The backend's BULLMQ_PREFIX (BullMQ's default `bull` when unset); `document-action` carries every send.
     async queueDepth() {
-      const q = 'bull:document-action';
+      const q = `${process.env.BULLMQ_PREFIX?.trim() || 'bull'}:document-action`;
       const r = async (...a) => Number((await this.exec('redis', ['redis-cli', ...a])) || 0);
       const [wait, active, delayed, prioritized, failed] = await Promise.all([
         r('LLEN', `${q}:wait`),

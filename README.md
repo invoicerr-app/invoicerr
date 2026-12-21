@@ -174,7 +174,7 @@ The full per-country picture is generated from those data files on every documen
 ## Quick start
 
 > [!WARNING]
-> Until the first CalVer stable release (`26.11.0`) is published, `:latest` on ghcr.io and the release
+> Until the first CalVer stable release (`26.12.0`) is published, `:latest` on ghcr.io and the release
 > GitHub marks as "Latest" are still `v1.4.5c`. The whole 1.x line has three published security
 > advisories that are not patched there and never will be (see
 > [SECURITY.md](./SECURITY.md#known-unpatched-issues-on-the-current-release-line)), and the compose

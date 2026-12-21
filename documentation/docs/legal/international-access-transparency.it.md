@@ -39,7 +39,7 @@ europeo, come qualunque gestore del Servizio. Né l'uno né l'altro ambiente, n�
 di essi, sono ospitati, replicati (mirror) o sottoposti a backup al di fuori di Francia/UE. Laddove un
 sub-responsabile del trattamento indicato
 nell'[Informativa sulla Privacy](./privacy-policy.md), Sezione 4, e nell'
-[Accordo sul Trattamento dei Dati](./data-processing-agreement.md), allegato IV (Polar per la fatturazione
+[Accordo sul Trattamento dei Dati](./data-processing-agreement.md), allegato IV (Stripe per i pagamenti
 dell'abbonamento, Resend per le e-mail transazionali, Cloudflare e Google LLC per la corrispondenza di
 supporto in entrata) sia un'entità extra-UE o possa trattare dati al di fuori dello SEE, tale
 trattamento è limitato ai dati di account/fatturazione o alla corrispondenza di supporto — mai ai Suoi

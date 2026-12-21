@@ -104,3 +104,43 @@ export function readDocumentActionQueueAttempts(): number {
   }
   return DEFAULT_DOCUMENT_ACTION_QUEUE_ATTEMPTS;
 }
+
+const concurrencyLogger = new Logger('DocumentActionQueueConcurrency');
+
+/** Same "say it once" reasoning as `refusedAttemptsValue` above. */
+let refusedConcurrencyValue: string | undefined;
+
+export const DEFAULT_DOCUMENT_ACTION_CONCURRENCY = 1;
+
+/**
+ * How many jobs ONE process's own `DocumentActionProcessor` runs at once: `DOCUMENT_ACTION_CONCURRENCY`,
+ * default 1, read at class-decoration time by `@Processor()` (processors/document-action.processor.ts).
+ * A per-process figure, never a cluster-wide cap: N worker replicas at concurrency C run up to N x C
+ * jobs, the same multiplication scaled replicas already produce today at C = 1.
+ *
+ * The default keeps every existing instance on one job at a time. Raising it is a throughput knob for
+ * sends that mostly wait on I/O (SMTP, a national platform, storage); it does not raise
+ * `PDF_RENDER_CONCURRENCY`, and each extra slot can hold a database connection, so `DATABASE_POOL_MAX`
+ * should be at least this value plus two on the process that consumes the queue.
+ *
+ * Same parsing rule as `readDocumentActionQueueAttempts` above and `readReceivedInvoiceOcrConcurrency`:
+ * anything that is not a positive integer falls back to the default with one warning, because a
+ * concurrency of `0` would stop the worker from ever taking a job, with nothing in the logs to say why.
+ */
+export function readDocumentActionConcurrency(): number {
+  const raw = process.env.DOCUMENT_ACTION_CONCURRENCY;
+  if (raw === undefined) return DEFAULT_DOCUMENT_ACTION_CONCURRENCY;
+
+  const parsed = parseInt(raw, 10);
+  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+
+  if (refusedConcurrencyValue !== raw) {
+    refusedConcurrencyValue = raw;
+    concurrencyLogger.warn(
+      `DOCUMENT_ACTION_CONCURRENCY="${raw}" is not a positive integer, using ` +
+        `${DEFAULT_DOCUMENT_ACTION_CONCURRENCY} instead. A non-positive concurrency would stop ` +
+        'this worker from ever consuming a document-action job at all.',
+    );
+  }
+  return DEFAULT_DOCUMENT_ACTION_CONCURRENCY;
+}

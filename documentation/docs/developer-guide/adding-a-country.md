@@ -665,6 +665,21 @@ Switzerland) and for one whose language documents cannot be rendered in: a sugge
 a guess, or would fall back to English at render time anyway. The accessor also ignores any value
 outside `DOCUMENT_LANGUAGE_CODES`.
 
+Three more optional fields shape addresses and documents, all read through the same module:
+
+- `documentLocale`: the BCP 47 locale (`en-US`) filled into the company's **Number and date format**
+  when the country is picked (`documentLocaleForCountry`). The backend stores it on
+  `Company.documentLocale` and formats PDF amounts and dates with it; `null` keeps the plain format.
+- `postalCode`: `{ "pattern", "example" }`, an anchored regular expression every postal code of the
+  country must match, and the codes shown in the error (`postalCodeRuleForCountry`). The client form,
+  the company settings and the onboarding enforce it; a country without one keeps the loose check.
+- `frontend/src/lib/reference/subdivisions.json`: the states or provinces of a country, as
+  `{ "code", "name" }` with the code printed in an address (`subdivisionsForCountry`). A country listed
+  there gets a picker instead of a free-text field, and the state becomes required for a company.
+
+On the PDF, an address with a state prints its locality as `City, ST ZIP`; one without keeps
+`ZIP City`.
+
 `frontend/src/lib/reference/countries.spec.ts` keeps the file honest: every country the picker offers
 has a currency the currency picker offers, and for every `countries/data/<cc>.json` the currency
 equals that country's `domesticInvoiceCurrency`, or else its `vatCurrency` national currency. Adding

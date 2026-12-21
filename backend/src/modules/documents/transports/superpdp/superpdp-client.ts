@@ -208,6 +208,65 @@ export interface SuperPdpB2cPayment extends SuperPdpB2cPaymentInput {
   ppf_ereporting_id?: number;
 }
 
+/** A party of an international B2B declaration, per the published `b2bint_contact` schema. */
+export interface SuperPdpB2bIntContact {
+  country: string;
+  tax_registration_id?: string;
+  company_id?: string;
+  company_id_scheme_id?: string;
+}
+
+/** One VAT subtotal of an international B2B declaration (`b2bint_tax_subtotal`). */
+export interface SuperPdpB2bIntTaxSubtotal {
+  taxable_amount: string;
+  tax_amount: string;
+  tax_category: { code?: string; percent?: string; exemption_reason?: string };
+}
+
+/**
+ * The writable part of the published `b2bint_invoice` schema (OpenAPI 1.42.0.beta): the data of one
+ * invoice issued to, or received from, a business established abroad. `id` and `invoice_id` are
+ * read-only and never sent.
+ */
+export interface SuperPdpB2bIntInvoiceInput {
+  direction: 'in' | 'out';
+  number: string;
+  issue_date: string;
+  /** UNTDID 1001 (380 invoice, 381 credit note). */
+  type_code: string;
+  /** UNTDID 2005 code of the VAT point (3 issue date, 35 delivery, 432 payment). */
+  tax_due_date_type_code: string;
+  currency_code?: string;
+  notes: { subject?: string; content?: string }[];
+  /** `id` is the invoicing frame (BT-23), `type_id` the specification identifier. */
+  business_process: { id: string; type_id: string };
+  seller: SuperPdpB2bIntContact;
+  buyer: SuperPdpB2bIntContact;
+  total: { currency_code?: string; tax_exclusive_amount?: string; tax_amount: string };
+  tax_subtotals: SuperPdpB2bIntTaxSubtotal[];
+  references?: { ref_id: string; issue_date?: string }[];
+}
+
+export interface SuperPdpB2bIntInvoice extends SuperPdpB2bIntInvoiceInput {
+  id: number;
+  invoice_id?: number;
+  ppf_ereporting_id?: number;
+}
+
+/** The published `create_b2bint_payment` schema: one payment of an international B2B invoice. */
+export interface SuperPdpB2bIntPaymentInput {
+  invoice_number: string;
+  issue_date: string;
+  payment_date: string;
+  role_code: 'BY' | 'SE';
+  subtotals: { amount: string; currency_code?: string; tax_percent: string }[];
+}
+
+export interface SuperPdpB2bIntPayment extends SuperPdpB2bIntPaymentInput {
+  id: number;
+  ppf_ereporting_id?: number;
+}
+
 export interface SuperPdpDirectoryEntry {
   id: number;
   addressing_identifier: string;
@@ -652,6 +711,30 @@ export class SuperPdpClient {
       body: { data: payments },
       retry: false,
     });
+    return response.data ?? [];
+  }
+
+  async createB2bIntInvoices(invoices: SuperPdpB2bIntInvoiceInput[]): Promise<SuperPdpB2bIntInvoice[]> {
+    const response = await this.request<{ data?: SuperPdpB2bIntInvoice[] }>(
+      'POST',
+      '/v1.beta/b2bint_invoices',
+      {
+        body: { data: invoices },
+        retry: false,
+      },
+    );
+    return response.data ?? [];
+  }
+
+  async createB2bIntPayments(payments: SuperPdpB2bIntPaymentInput[]): Promise<SuperPdpB2bIntPayment[]> {
+    const response = await this.request<{ data?: SuperPdpB2bIntPayment[] }>(
+      'POST',
+      '/v1.beta/b2bint_payments',
+      {
+        body: { data: payments },
+        retry: false,
+      },
+    );
     return response.data ?? [];
   }
 

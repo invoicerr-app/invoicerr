@@ -10,12 +10,17 @@ import { ListSkeleton, PanelSection } from "../../_shared/data-list"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { useCompanyCurrencySymbol, useDeleteTimeEntry, useTimeEntries } from "@/hooks/queries"
+import { useCompanyCurrency, useDeleteTimeEntry, useTimeEntries } from "@/hooks/queries"
+import { formatMajor } from "@/lib/money"
 import type { GenerateInvoiceFromTimeEntriesResult, Project, TimeEntry } from "@/types"
 
 import { entryAmount, entryHours } from "./entry-amount"
 import { GenerateInvoiceDialog } from "./generate-invoice-dialog"
 import { TimeEntryUpsert } from "./time-entry-upsert"
+import { formatDate } from "@/lib/format"
+import { interfaceLocale } from "@/lib/interface-locale"
+
+const HOURS = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
 
 interface TimeEntryListProps {
   project: Project
@@ -24,7 +29,7 @@ interface TimeEntryListProps {
 export function TimeEntryList({ project }: TimeEntryListProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const currencySymbol = useCompanyCurrencySymbol("")
+  const currency = useCompanyCurrency()
 
   const { data: entries = [], isLoading } = useTimeEntries({ projectId: project.id })
   const { mutateAsync: deleteEntry } = useDeleteTimeEntry()
@@ -147,15 +152,14 @@ export function TimeEntryList({ project }: TimeEntryListProps) {
                       )}
                     </TableCell>
                     <TableCell dir="ltr" className="tabular-nums">
-                      {new Date(entry.date).toLocaleDateString()}
+                      {formatDate(entry.date)}
                     </TableCell>
                     <TableCell>{entry.description || "—"}</TableCell>
                     <TableCell dir="ltr" className="amount text-right">
-                      {entryHours(entry).toFixed(2)}
+                      {entryHours(entry).toLocaleString(interfaceLocale(), HOURS)}
                     </TableCell>
                     <TableCell dir="ltr" className="amount text-right">
-                      {entryAmount(entry).toFixed(2)}
-                      {currencySymbol}
+                      {formatMajor(entryAmount(entry), currency ?? "")}
                     </TableCell>
                     <TableCell>
                       {entry.invoiceId ? (

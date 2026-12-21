@@ -136,4 +136,26 @@ describe('CurrencyRateSweepRunner.runSweep - real Postgres, scope (b) derivation
     expect(result.ok).toBe(true);
     expect(after).toBe(before); // not re-inserted - idempotency holds for scope (b) pairs too
   });
+
+  it('writes one automatic row per pair when two passes run at the same time', async () => {
+    fetchEcb.mockResolvedValue({
+      referenceDate: '2026-09-22',
+      rates: new Map([
+        ['USD', 1.0812],
+        ['GBP', 0.8567],
+      ]),
+    });
+
+    const [first, second] = await Promise.all([
+      new CurrencyRateSweepRunner().runSweep(),
+      new CurrencyRateSweepRunner().runSweep(),
+    ]);
+
+    const rows = await prisma.currencyRate.findMany({
+      where: { companyId, asOf: new Date('2026-09-22T00:00:00.000Z') },
+      select: { from: true, to: true },
+    });
+    expect(rows.map((r) => `${r.from}->${r.to}`).sort()).toEqual(['GBP->EUR', 'GBP->USD', 'USD->EUR']);
+    expect(first.ok && second.ok).toBe(true);
+  });
 });

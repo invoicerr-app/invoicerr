@@ -162,8 +162,9 @@ concern), its own loader, and mostly its own DB mirror + boot-reseed service:
 - `vat-rates/` — the seller's own sourced VAT rate catalog (a dropdown's options, not a tax authority).
 - `country-fields/` — per-country add/modify/remove overlays on a document type's fields.
 - `content-requirements/` — country law requiring a specific EN 16931 field to carry a derivable value.
-- `mentions/` — country-mandated free-text legal mentions (BG-1), frozen at issue date. **France only,
-  and that is a researched conclusion, not a gap** — the other four countries' statutes were read and
+- `mentions/`: country-mandated free-text legal mentions (BG-1), frozen at issue date. **France only
+  (the United States has a section that lists none, plus its `remitTo` layout fact), and that is a
+  researched conclusion, not a gap**: the other four countries' statutes were read and
   every mention they require is either a structured field or conditioned on the transaction, which
   this resolver (country + date, nothing else) cannot express. Read `mentions/data/all.ts`'s header
   before assuming there is a hole to fill. Distinct from the per-country wordings the TAX engine
@@ -258,6 +259,9 @@ business rule carries its reason behind a red lock on the label, never as text u
 
 - **Biome is the only linter/formatter.** Backend: single quotes, semicolons always, 110 cols.
   Frontend: double quotes, semicolons as-needed, 110 cols. CI runs `biome ci .` (no writes).
+- **Frontend files stay under 300 lines.** CI (`node frontend/scripts/file-length-check.mjs`) fails on a
+  new file over 300 lines and on any already-oversized file that grows; those files are listed in
+  `frontend/scripts/file-length-baseline.json` and the list only shrinks (`--update` after a split).
 - Tests are colocated `*.spec.ts` next to the code. `*.live.spec.ts` hit real external APIs and
   self-gate via `liveDescribe(FLAG, [ENV_VARS])` (`modules/documents/transports/live-gate.ts`):
   skipped unless the flag is `1` **and** every credential var is set. A gated spec that passes with

@@ -6,6 +6,17 @@ import type { DocumentFieldDescriptor } from "./types"
 // biome-ignore lint/suspicious/noExplicitAny: the form reads each value as whatever its field holds
 type FieldSchema = z.ZodType<any>
 
+/** Applies a field's optional `min` / `max` bounds to a number or array schema. */
+function withBounds<S extends { min(value: number): S; max(value: number): S }>(
+  schema: S,
+  field: DocumentFieldDescriptor,
+): S {
+  let bounded = schema
+  if (field.min !== undefined) bounded = bounded.min(field.min)
+  if (field.max !== undefined) bounded = bounded.max(field.max)
+  return bounded
+}
+
 /**
  * Turns a descriptor's fields into a zod schema, purely for immediate in-form feedback — the
  * backend's validateAgainstDescriptor (documents/descriptors/validate.ts) is the one authority on
@@ -60,27 +71,18 @@ function baseSchemaFor(field: DocumentFieldDescriptor): FieldSchema {
       })
     case "number":
     case "money": {
-      let schema = z.number()
-      if (field.min !== undefined) schema = schema.min(field.min)
-      if (field.max !== undefined) schema = schema.max(field.max)
-      return schema
+      return withBounds(z.number(), field)
     }
     case "boolean":
       return z.boolean()
     case "array": {
-      let schema = z.array(buildZodSchema(field.fields ?? []))
-      if (field.min !== undefined) schema = schema.min(field.min)
-      if (field.max !== undefined) schema = schema.max(field.max)
-      return schema
+      return withBounds(z.array(buildZodSchema(field.fields ?? [])), field)
     }
     case "rowSelection": {
       // Shape only, like 'array' above — whether each selected id still exists on the referenced
       // source is checked live by the renderer (row-selection-field.tsx) and, authoritatively, by
       // the backend on save (validateRowSelections); this client-side schema cannot know that.
-      let schema = z.array(z.string())
-      if (field.min !== undefined) schema = schema.min(field.min)
-      if (field.max !== undefined) schema = schema.max(field.max)
-      return schema
+      return withBounds(z.array(z.string()), field)
     }
     default:
       return z.any()

@@ -297,6 +297,8 @@ describe("Onboarding wizard — company-lookup drives the identifier step", () =
 
 		cy.request(`${onboardingApiUrl}/api/company/info`).then(({ body }) => {
 			expect(body.name).to.eq("Denver No-Register Co");
+			expect(body.currency, "the country's currency is the company's").to.eq("USD");
+			expect(body.documentLocale, "the country's document locale is the company's").to.eq("en-US");
 			expect(
 				body.partyIdentifiers.some(
 					(pi: { scheme: string; value: string }) =>

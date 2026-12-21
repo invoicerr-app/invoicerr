@@ -4,6 +4,14 @@ import { standardDocumentEmailTranslations } from './standard-email-translations
 import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
 import { DOCUMENT_LINE_PREFILL, documentLineFields, CURRENCY_OPTIONS } from './document-lines';
 import { RECORD_PAYMENT_PARAMS } from './payment-fields';
+import {
+  downloadXmlAction,
+  XML_SYNTAX_CII,
+  XML_SYNTAX_FACTURX,
+  XML_SYNTAX_PEPPOL_BIS,
+  XML_SYNTAX_UBL,
+  XML_SYNTAX_XRECHNUNG,
+} from './shared-actions';
 
 /**
  * The invoice document type — the SECOND type written entirely as data, on the model of
@@ -562,52 +570,43 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         availableWhen: ['sent', 'imported'],
         params: RECORD_PAYMENT_PARAMS,
       },
-      {
-        id: 'download-xml',
-        label: 'Download normalized XML',
-        // "Available once numbered" — the same GUARD `documents/formats/`'s own header on
-        // `documents.service.ts#downloadDocumentFormat` explains: EN 16931's BT-1 (Invoice number)
-        // has cardinality 1..1, and a "draft" has none (numbering/, `numbering.onEnterStatus:
-        // 'sending'` above) — so this action is offered from EXACTLY the same three statuses a
-        // number is already guaranteed to exist on: 'sending' (the number is taken the moment this
-        // status is FIRST entered, before delivery itself is even attempted — see this file's own
-        // numbering paragraph), 'sent', and 'send_failed' (a failed SEND does not un-number the
-        // document — see `DocumentInstance.number`'s own schema comment: never cleared once set).
-        // NO `transitions`: like "record-payment"/"export-accounting", downloading a normalized
-        // export has no status effect of its own on this record.
+      // "Available once numbered" - the same GUARD `documents/formats/`'s own header on
+      // `documents.service.ts#downloadDocumentFormat` explains: EN 16931's BT-1 (Invoice number)
+      // has cardinality 1..1, and a "draft" has none (numbering/, `numbering.onEnterStatus:
+      // 'sending'` above) - so this action is offered from EXACTLY the same three statuses a
+      // number is already guaranteed to exist on: 'sending' (the number is taken the moment this
+      // status is FIRST entered, before delivery itself is even attempted - see this file's own
+      // numbering paragraph), 'sent', and 'send_failed' (a failed SEND does not un-number the
+      // document - see `DocumentInstance.number`'s own schema comment: never cleared once set).
+      // NO `transitions`: like "record-payment"/"export-accounting", downloading a normalized
+      // export has no status effect of its own on this record.
+      downloadXmlAction({
         availableWhen: ['sending', 'sent', 'send_failed'],
-        params: [
-          {
-            key: 'syntax',
-            kind: 'select',
-            label: 'Syntax',
-            required: true,
-            options: [
-              { value: 'cii', label: 'CII (UN/CEFACT Cross Industry Invoice)' },
-              { value: 'ubl', label: 'UBL 2.1' },
-              // See formats/facturx-provider.ts's own header for the
-              // reuse this resolves ("Factur-X: reuse of an existing embedder").
-              { value: 'facturx', label: 'Factur-X (PDF/A-3 with embedded CII)' },
-              // `fa3`/`fatturapa` are TRANSPORT-only by default (see
-              // `ksef-transport.ts`/`sdi-transport.ts`'s own headers), added here too only because it
-              // costs nothing: neither builder needs anything this action doesn't already pass every
-              // other syntax (descriptor/document/company/client), so this is two more option entries,
-              // not new plumbing. NOT gated by the calling company's own country — like every other
-              // entry in this list, `download-xml` never asks "does this company's country match this
-              // syntax", the same way a French company can already download a `ubl` export today.
-              { value: 'fa3', label: 'FA(3) — Polish KSeF national schema' },
-              { value: 'fatturapa', label: 'FatturaPA — Italian SdI national schema' },
-              // SIXTH and SEVENTH entries, same "no country
-              // gate, ever" rule as every option above: a French seller can request 'xrechnung' for a
-              // German public buyer just as freely as a US one can already request 'ubl' today (see
-              // this file's own comment on the entries above). What differs is the DATA the chosen
-              // syntax's own delta then demands at build time — never something this select decides.
-              { value: 'peppol-bis', label: 'Peppol BIS Billing 3.0' },
-              { value: 'xrechnung', label: 'XRechnung 3.0 (KoSIT, Germany)' },
-            ],
-          },
+        syntaxOptions: [
+          XML_SYNTAX_CII,
+          XML_SYNTAX_UBL,
+          // See formats/facturx-provider.ts's own header for the
+          // reuse this resolves ("Factur-X: reuse of an existing embedder").
+          XML_SYNTAX_FACTURX,
+          // `fa3`/`fatturapa` are TRANSPORT-only by default (see
+          // `ksef-transport.ts`/`sdi-transport.ts`'s own headers), added here too only because it
+          // costs nothing: neither builder needs anything this action doesn't already pass every
+          // other syntax (descriptor/document/company/client), so this is two more option entries,
+          // not new plumbing. NOT gated by the calling company's own country: like every other
+          // entry in this list, `download-xml` never asks "does this company's country match this
+          // syntax", the same way a French company can already download a `ubl` export today.
+          // The labels keep their original em dash, written as an escape.
+          { value: 'fa3', label: 'FA(3) \u2014 Polish KSeF national schema' },
+          { value: 'fatturapa', label: 'FatturaPA \u2014 Italian SdI national schema' },
+          // SIXTH and SEVENTH entries, same "no country
+          // gate, ever" rule as every option above: a French seller can request 'xrechnung' for a
+          // German public buyer just as freely as a US one can already request 'ubl' today (see
+          // this file's own comment on the entries above). What differs is the DATA the chosen
+          // syntax's own delta then demands at build time, never something this select decides.
+          XML_SYNTAX_PEPPOL_BIS,
+          XML_SYNTAX_XRECHNUNG,
         ],
-      },
+      }),
       {
         id: 'export-accounting',
         label: 'Export to accounting',

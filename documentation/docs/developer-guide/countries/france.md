@@ -68,14 +68,14 @@ stay in force until 2026-12-31, so the citations above remain the ones in force 
 E-reporting is the seller's own declaration of data to the tax administration, separate from
 e-invoicing: it is transmitted through the accredited platform the company chose (CGI art. 290, I
 and III, « transmises [...] par la plateforme agréée choisie par la personne assujettie »).
-`countries/data/fr.json` carries three `reporting` obligations whose provider channel is `"fr-pa"`, the legal channel,
+`countries/data/fr.json` carries five `reporting` obligations whose provider channel is `"fr-pa"`, the legal channel,
 never an operator name:
 
 - **Operation data** (CGI art. 290): domestic B2C sales (`scope.transactions: "b2c"`,
-  `buyerType: ["INDIVIDUAL"]`, `buyerEstablishment: "domestic"`). The international B2B flows the
-  article also lists (10.1 and 10.2) are a follow-up slice and stay out of this obligation, so they are
-  never pushed through the B2C transaction route. Operations exempt under CGI art. 261 to 261 E
-  are outside the obligation (`scope.excludesExemptOperations: true`, on both obligations): an invoice whose
+  `buyerType: ["INDIVIDUAL"]`, `buyerEstablishment: "domestic"`). The international B2B sales the
+  article also lists are a separate obligation (flow 10.1, below), never pushed through the B2C
+  transaction route. Operations exempt under CGI art. 261 to 261 E
+  are outside the obligation (`scope.excludesExemptOperations: true`, on it and on every payment obligation): an invoice whose
   every line is at 0% VAT, from a seller outside the franchise en base, is not declared, and neither
   is its payment. An invoice mixing 0% and taxed lines is journaled `report:blocked`, because a 0%
   line may be an exempt operation or an out-of-scope disbursement and the data cannot tell them
@@ -96,6 +96,24 @@ never an operator name:
   included) per VAT rate. An invoice that did not go through the platform has no id to attach the
   status to: the job is journaled `report:blocked` with that reason, never sent through the B2C
   payment route. The id journaled is the platform's event id.
+- **International B2B operation data** (CGI art. 290, I, 1°, flow 10.1): `transactions: "international"`,
+  `buyerType: ["COMPANY"]`, `buyerEstablishment: "foreign"`, a business buyer established in another EU
+  member state or outside the EU. Exports and intra-EU supplies (art. 262 and 262 ter) are in scope:
+  the art. 261 to 261 E exclusion does not reach them (BOI-TVA-DECLA-20-30-50-10, § 20 and § 50), so
+  this obligation carries no `excludesExemptOperations`. The channel declares `flow: "10.1"`, which
+  `obligation-v2.ts` accepts only on a provider channel; the runner hands the flow to the provider on
+  `DeclaredInvoice.flow`, and an adapter refuses a flow it does not implement. The SuperPDP adapter
+  posts to `/v1.beta/b2bint_invoices`: one VAT subtotal per category, rate and exemption reason. A 0%
+  line is declared under the VAT category the tax engine stored on the invoice when it was sent
+  (`__crossBorderCategory`: K for an intra-EU supply, G for an export, AE for a reverse charge, O out
+  of scope); a 0% line without one is refused, never guessed. Limits: the buyer's country is the only
+  classification input, so a service located outside France supplied to a buyer established in France
+  (1° c) stays on e-invoicing; purchases from foreign suppliers (direction `in`) are not declared.
+- **International B2B payment data** (CGI art. 290 A, flow 10.2): the payment scope above with
+  `buyerEstablishment: "foreign"` and `flow: "10.2"`. Only French VAT due on collection is declared, so
+  an invoice whose every line is at 0% sends nothing. The SuperPDP adapter posts to
+  `/v1.beta/b2bint_payments` with the invoice number and issue date declared in flow 10.1 and the
+  amount received per VAT rate, VAT included.
 
 The start date is data too. `applicability` holds one window per company profile answer: a LARGE or
 MID company and any member of an assujetti unique start on 2026-09-01; an SME or micro-enterprise

@@ -36,6 +36,29 @@ const TEMPLATE_FONTS = [
 
 let templateFontCss: string | null = null;
 
+/** One `@font-face` rule, or `null` when its file cannot be read (logged, never thrown). */
+function fontFaceRule(
+  font: (typeof TEMPLATE_FONTS)[number],
+  weight: number,
+  subset: string,
+  range: string,
+): string | null {
+  const fileName = `${font.dir}-${subset}-${weight}.woff2`;
+  try {
+    const base64 = readFileSync(join(__dirname, '..', 'fonts', font.dir, fileName)).toString('base64');
+    return (
+      `@font-face { font-family: "${font.family}"; font-style: normal; font-weight: ${weight}; ` +
+      `src: url(data:font/woff2;base64,${base64}) format("woff2"); unicode-range: ${range}; }`
+    );
+  } catch (err) {
+    logger.warn('Document template font file unreadable, falling back to the system font', {
+      category: 'documents',
+      details: { fileName, message: err instanceof Error ? err.message : String(err) },
+    });
+    return null;
+  }
+}
+
 /** Read once per process: the files never change at runtime. A missing file drops that one face
  *  and the system fallback in the stack takes over, never a failed render. */
 function templateFontFaceCss(): string {
@@ -47,19 +70,8 @@ function templateFontFaceCss(): string {
         ['latin', LATIN_RANGE],
         ['latin-ext', LATIN_EXT_RANGE],
       ] as const) {
-        const fileName = `${font.dir}-${subset}-${weight}.woff2`;
-        try {
-          const base64 = readFileSync(join(__dirname, '..', 'fonts', font.dir, fileName)).toString('base64');
-          rules.push(
-            `@font-face { font-family: "${font.family}"; font-style: normal; font-weight: ${weight}; ` +
-              `src: url(data:font/woff2;base64,${base64}) format("woff2"); unicode-range: ${range}; }`,
-          );
-        } catch (err) {
-          logger.warn('Document template font file unreadable, falling back to the system font', {
-            category: 'documents',
-            details: { fileName, message: err instanceof Error ? err.message : String(err) },
-          });
-        }
+        const rule = fontFaceRule(font, weight, subset, range);
+        if (rule !== null) rules.push(rule);
       }
     }
   }

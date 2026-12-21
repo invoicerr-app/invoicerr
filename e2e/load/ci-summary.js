@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { STEPS, targetFor, verdict } from './targets.js';
+import { MAX_FAILED_RATIO, STEPS, targetFor, verdict } from './targets.js';
 
 const arg = process.argv[2];
 if (!arg) throw new Error('usage: ci-summary.js <summary.json>');
@@ -30,10 +30,19 @@ const rows = STEPS.map((step) => {
   return `| \`${step}\` | ${ms(measured?.p95)} | ${ms(measured?.p99)} | ${target.p95} / ${target.p99} | ${result ?? 'no sample'} |`;
 });
 
+function failedLine(failed) {
+  if (failed === undefined) return '**Failed requests: no data.** The latencies above are not judged.';
+  const share = `${(failed.value * 100).toFixed(2)}% (${failed.passes} of ${failed.passes + failed.fails})`;
+  if (failed.value < MAX_FAILED_RATIO) return `Failed requests: ${share}.`;
+  return `**Failed requests: ${share}, above ${MAX_FAILED_RATIO * 100}%: the latencies above measure failures, not the backend.**`;
+}
+
 console.log(
   [
     '| Request | p95 (ms) | p99 (ms) | Target p95 / p99 (ms) | Result |',
     '|---|--:|--:|--:|---|',
     ...rows,
+    '',
+    failedLine(metrics.http_req_failed),
   ].join('\n'),
 );

@@ -113,62 +113,74 @@ export async function archiveDeliveredArtifactsIfAny(input: ArchiveDeliveredArti
         });
         return;
       }
-      // THE RETRY'S ONLY CHANCE — see this file's own header. Attempted BEFORE the document's own
-      // column so that, if only one of the two writes survives a failing database, it is the one
-      // holding the bytes: `lastArchiveError` says a gap exists, the journal is what can still
-      // close it.
-      let journaled = false;
-      try {
-        await journalFailedArchive({ companyId, documentId, artifacts, documentDataHash, error: message });
-        journaled = true;
-      } catch (journalError) {
-        logger.error(
-          'Document archiving failed AND its artifacts could not be journaled — nothing will retry',
-          {
-            category: 'documents',
-            details: {
-              companyId,
-              documentId,
-              message,
-              journalError: journalError instanceof Error ? journalError.message : String(journalError),
-            },
-          },
-        );
-      }
-
-      if (journaled) {
-        // WARN, not ERROR, and the gradation is the whole point. At this instant the failure is
-        // indistinguishable from a bucket answering 503 for ten minutes, and it now has a retry
-        // schedule of its own (`archive-retry-sweep.ts`) that will most often close it with nobody
-        // ever looking. Raising an alert here for something the system is about to fix is how people
-        // learn to stop reading alerts; ERROR is reserved for the two cases that genuinely need a
-        // human — no retry is possible at all (just above), or the retries have run and the document
-        // is still unarchived (`archive-retry-sweep-runner.ts`'s own escalation). The row is
-        // persisted either way, and the document carries the error below.
-        logger.warn('Document archiving failed after a successful delivery — artifacts kept for retry', {
-          category: 'documents',
-          details: { companyId, documentId, message },
-        });
-      }
-
-      try {
-        await prisma.documentInstance.update({
-          where: { id: documentId },
-          data: { lastArchiveError: message },
-        });
-      } catch (writeError) {
-        // If EVEN this compensating write fails (database unavailable…), the failure is already logged
-        // above — the delivery itself has already genuinely succeeded and must stay that way: nothing
-        // here may ever propagate up to `async-send.ts`.
-        logger.error('Could not even record the archiving failure on the document itself', {
-          category: 'documents',
-          details: {
-            companyId,
-            documentId,
-            message: writeError instanceof Error ? writeError.message : String(writeError),
-          },
-        });
-      }
+      await recordArchiveFailure({ companyId, documentId, artifacts, documentDataHash }, message);
     }
   });
+}
+
+/**
+ * The failed-archive path of `archiveDeliveredArtifactsIfAny`: journal the artifacts for the retry
+ * sweep, then record the error on the document. Never throws, like its caller.
+ */
+async function recordArchiveFailure(
+  input: Omit<ArchiveDeliveredArtifactsInput, 'artifacts'> & { artifacts: ArchivedArtifactInput[] },
+  message: string,
+): Promise<void> {
+  const { companyId, documentId, artifacts, documentDataHash } = input;
+  // THE RETRY'S ONLY CHANCE: see this file's own header. Attempted BEFORE the document's own
+  // column so that, if only one of the two writes survives a failing database, it is the one
+  // holding the bytes: `lastArchiveError` says a gap exists, the journal is what can still
+  // close it.
+  let journaled = false;
+  try {
+    await journalFailedArchive({ companyId, documentId, artifacts, documentDataHash, error: message });
+    journaled = true;
+  } catch (journalError) {
+    logger.error(
+      'Document archiving failed AND its artifacts could not be journaled \u2014 nothing will retry',
+      {
+        category: 'documents',
+        details: {
+          companyId,
+          documentId,
+          message,
+          journalError: journalError instanceof Error ? journalError.message : String(journalError),
+        },
+      },
+    );
+  }
+
+  if (journaled) {
+    // WARN, not ERROR, and the gradation is the whole point. At this instant the failure is
+    // indistinguishable from a bucket answering 503 for ten minutes, and it now has a retry
+    // schedule of its own (`archive-retry-sweep.ts`) that will most often close it with nobody
+    // ever looking. Raising an alert here for something the system is about to fix is how people
+    // learn to stop reading alerts; ERROR is reserved for the two cases that genuinely need a
+    // human: no retry is possible at all (just above), or the retries have run and the document
+    // is still unarchived (`archive-retry-sweep-runner.ts`'s own escalation). The row is
+    // persisted either way, and the document carries the error below.
+    logger.warn('Document archiving failed after a successful delivery \u2014 artifacts kept for retry', {
+      category: 'documents',
+      details: { companyId, documentId, message },
+    });
+  }
+
+  try {
+    await prisma.documentInstance.update({
+      where: { id: documentId },
+      data: { lastArchiveError: message },
+    });
+  } catch (writeError) {
+    // If EVEN this compensating write fails (database unavailable…), the failure is already logged
+    // above; the delivery itself has already genuinely succeeded and must stay that way: nothing
+    // here may ever propagate up to `async-send.ts`.
+    logger.error('Could not even record the archiving failure on the document itself', {
+      category: 'documents',
+      details: {
+        companyId,
+        documentId,
+        message: writeError instanceof Error ? writeError.message : String(writeError),
+      },
+    });
+  }
 }

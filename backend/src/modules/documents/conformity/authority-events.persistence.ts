@@ -178,6 +178,32 @@ export async function findOwnedDocumentByTransportRef(
   return row;
 }
 
+/**
+ * The document a declaration deposited a copy for, found by the reference the copy's transport
+ * returned (`rawPayload.transportId` + `rawPayload.transportRef` of the declaration event), with the
+ * provider id that journaled it. For receipts about a copy, whose document was never delivered
+ * through that transport and so carries no matching `transportRef`. Tenant-scoped like the lookup
+ * above.
+ */
+export async function findOwnedDocumentByDeclarationRef(
+  companyId: string,
+  transportId: string,
+  transportRef: string,
+): Promise<{ id: string; companyId: string; typeId: string; providerId: string } | null> {
+  const row = await prisma.documentAuthorityEvent.findFirst({
+    where: {
+      companyId,
+      AND: [
+        { rawPayload: { path: ['transportId'], equals: transportId } },
+        { rawPayload: { path: ['transportRef'], equals: transportRef } },
+      ],
+    },
+    orderBy: { observedAt: 'desc' },
+    select: { providerId: true, document: { select: { id: true, companyId: true, typeId: true } } },
+  });
+  return row ? { ...row.document, providerId: row.providerId } : null;
+}
+
 export interface ConformitySweepCandidateRow {
   id: string;
   companyId: string;

@@ -408,6 +408,33 @@ describe("company settings save synchronization", () => {
     await waitFor(() => expect(saveButton()).toBeEnabled())
   })
 
+  it("keeps a declared VAT regime editable and sends it when the company is not exempt", async () => {
+    const { posts } = setup({
+      companyProfileAttributes: [
+        {
+          key: "vatRegime",
+          label: "VAT regime",
+          values: [
+            { value: "FRANCHISE", label: "Exempt" },
+            { value: "REAL_MONTHLY", label: "Normal, monthly" },
+          ],
+          derived: { source: "exemptVat", whenTrue: "FRANCHISE" },
+        },
+      ],
+    })
+    await loaded()
+    fireEvent.keyDown(screen.getByTestId("company-profile-vatRegime-select"), { key: "ArrowDown" })
+    fireEvent.click(await screen.findByTestId("company-profile-vatRegime-option-REAL_MONTHLY"))
+    await waitFor(() =>
+      expect(screen.getByTestId("company-profile-vatRegime-select")).toHaveTextContent("Normal, monthly"),
+    )
+    expect(screen.queryByTestId("company-profile-vatRegime-derived")).not.toBeInTheDocument()
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0].reportingProfile).toEqual({ vatRegime: "REAL_MONTHLY" })
+    await waitFor(() => expect(saveButton()).toBeEnabled())
+  })
+
   it("requests a fresh snapshot when a save finishes before the initial company load", async () => {
     const pending = gate()
     const { controls, posts } = setup({}, { initialGate: pending })

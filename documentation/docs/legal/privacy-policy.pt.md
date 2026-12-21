@@ -49,7 +49,7 @@ automaticamente à medida que utiliza o Serviço (dados de ligação e de segura
 | --- | --- | --- | --- |
 | Dados de conta | nome, email, palavra-passe encriptada (hash), tokens de sessão | permitir-lhe iniciar sessão e utilizar o Serviço | Execução de um contrato (art. 6.º, n.º 1, alínea b)) |
 | Dados da Empresa | nome da empresa, morada, identificadores nacionais que configura (por exemplo, SIREN/NIF) | gerir o espaço de trabalho da sua Empresa, preencher os documentos que emite | Execução de um contrato (art. 6.º, n.º 1, alínea b)) |
-| Dados de subscrição | plano, número de lugares (seats), estado da subscrição, datas do período experimental | gerir a sua subscrição; a Polar processa e armazena o seu meio de pagamento e morada de faturação na qualidade de merchant of record — ver Secção 5 | Execução de um contrato (art. 6.º, n.º 1, alínea b)) |
+| Dados de subscrição | plano, número de lugares (seats), estado da subscrição, datas do período experimental | gerir a sua subscrição; a Stripe, o nosso prestador de serviços de pagamento, processa e armazena o seu meio de pagamento e morada de faturação; ver Secção 5 | Execução de um contrato (art. 6.º, n.º 1, alínea b)) |
 | Dados de ligação e de segurança | endereço IP, registos temporais dos eventos de autenticação, registos (logs) da aplicação, o contador efémero por endereço IP que protege o formulário da lista de espera | detetar abusos, manter o Serviço seguro, diagnosticar incidentes | Interesse legítimo (art. 6.º, n.º 1, alínea f)) |
 | Prova de aceitação | qual o documento legal e a versão que aceitou, quando, bem como o endereço IP e o agente de utilizador do navegador a partir dos quais o aceitou | demonstrar que aceitou o texto em vigor no momento em que o aceitou | Execução de um contrato (art. 6.º, n.º 1, alínea b)) e o nosso interesse legítimo em poder fazer prova dessa aceitação (art. 6.º, n.º 1, alínea f)) |
 | Comunicações de apoio ao cliente | o conteúdo dos emails que envia para contact@invoicerr.app | responder ao seu pedido | Interesse legítimo (art. 6.º, n.º 1, alínea f)), ou execução de um contrato quando o pedido diz respeito à sua subscrição |
@@ -88,9 +88,9 @@ para o eliminar; não tem de apresentar qualquer justificação.
 Partilhamos os dados de conta e de faturação acima indicados com os seguintes subcontratantes, cada um
 vinculado pelos seus próprios termos de tratamento de dados:
 
-- **Polar Software Inc.** — processamento de pagamentos e faturação; atua como **merchant of record**
-  da sua subscrição (Termos de Serviço, Secção 7.1) e é, ela própria, responsável pelo tratamento dos
-  dados de pagamento que recolhe diretamente de si.
+- **Stripe**: processamento de pagamentos da sua subscrição (Termos de Serviço, Secção 7); os dados
+  do meio de pagamento que introduz na página de pagamento (checkout) são recolhidos e armazenados pela
+  Stripe, e não por nós.
 - **Resend** — entrega de emails transacionais enviados pelo Serviço (ligações de início de sessão,
   notificações) e entrega da cópia de cada registo na lista de espera enviada para
   **contact@invoicerr.app** (Secção 3).
@@ -134,7 +134,7 @@ dirigida ao responsável pelo tratamento.
 
 ## 5. Transferências Internacionais
 
-Alguns dos subcontratantes acima (Polar, Resend, Cloudflare, Google LLC) podem tratar dados fora do
+Alguns dos subcontratantes acima (Stripe, Resend, Cloudflare, Google LLC) podem tratar dados fora do
 Espaço Económico Europeu, incluindo nos Estados Unidos. Nesses casos, a transferência baseia-se nas
 garantias adequadas próprias desse prestador ao abrigo do Capítulo V do RGPD (tais como as Cláusulas
 Contratuais-Tipo da Comissão Europeia). Esta secção é uma declaração de caráter geral, e não uma

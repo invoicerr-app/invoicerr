@@ -13,9 +13,15 @@ describe('MentionsCatalog', () => {
 
   it('a country with no file at all gets undefined — no permissive fallback, no invented mandate', () => {
     expect(defaultMentionsCatalog.fileFor('DE')).toBeUndefined();
-    expect(defaultMentionsCatalog.fileFor('US')).toBeUndefined();
+    expect(defaultMentionsCatalog.fileFor('IT')).toBeUndefined();
     expect(defaultMentionsCatalog.fileFor(undefined)).toBeUndefined();
     expect(defaultMentionsCatalog.has('DE')).toBe(false);
+  });
+
+  it('the United States has a file that lists no mention, and declares its remit-to block', () => {
+    const us = defaultMentionsCatalog.fileFor('US');
+    expect(us?.invoiceNotes).toEqual([]);
+    expect(us?.remitTo?.source).toBeTruthy();
   });
 
   it('a bespoke catalog (constructor injection) is independent of the shipped one', () => {

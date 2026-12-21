@@ -4,7 +4,7 @@ import { listAllDocuments } from '../persistence';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import { currencyBucketOf, withConsolidation } from './currency-consolidation';
 import { restrictToPeriod } from './period';
-import { MetricWidget, MetricWidgetLink, Widget } from './widgets';
+import { MetricWidget, MetricWidgetLink } from './widgets';
 
 /** `data.grossAmount` if it is actually a number, 0 otherwise — the same "a still-being-filled
  *  record is a normal state to aggregate over, not an error" rule expense-contributions.ts's own

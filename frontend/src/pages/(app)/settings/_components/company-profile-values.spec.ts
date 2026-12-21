@@ -2,7 +2,11 @@ import { describe, expect, it } from "vitest"
 
 import type { CompanyProfileAttribute } from "@/types"
 
-import { isProfileAttributeAsked, profileValuesForDisplay } from "./company-profile-values"
+import {
+  derivedProfileValue,
+  isProfileAttributeAsked,
+  profileValuesForDisplay,
+} from "./company-profile-values"
 
 const vatRegime: CompanyProfileAttribute = {
   key: "vatRegime",
@@ -72,6 +76,22 @@ describe("company profile values on the settings screen", () => {
 
     expect(profileValuesForDisplay([regimeWithoutFallback], stored, {}, false).vatRegime).toBe("REAL_MONTHLY")
     expect(profileValuesForDisplay([regimeWithoutFallback], stored, {}, true).vatRegime).toBe("FRANCHISE")
+  })
+
+  it("reads a derived attribute from its source alone, never from a declared answer", () => {
+    const regimeWithoutFallback: CompanyProfileAttribute = {
+      ...vatRegime,
+      derived: { source: "exemptVat", whenTrue: "FRANCHISE" },
+    }
+
+    expect(derivedProfileValue(regimeWithoutFallback, false)).toBeUndefined()
+    expect(derivedProfileValue(regimeWithoutFallback, true)).toBe("FRANCHISE")
+    expect(derivedProfileValue(vatRegime, false)).toBe("NORMAL")
+    expect(derivedProfileValue(sizeCategory, true)).toBeUndefined()
+    // The declared answer is carried for display, yet the attribute stays a question.
+    expect(
+      profileValuesForDisplay([regimeWithoutFallback], {}, { vatRegime: "REAL_MONTHLY" }, false).vatRegime,
+    ).toBe("REAL_MONTHLY")
   })
 
   it("does not let a hidden answer satisfy a second-level condition", () => {

@@ -47,7 +47,7 @@ import { assertValidTaxSystemProvenance } from '../../tax/tax-systems/schema';
 import { assertValidVatCurrencyRule } from '../../vat-currency/schema';
 import { assertValidChannelPolicyFact } from '../../transports/channel-policy/schema';
 import { assertValidRetentionRule } from '../../archive/retention/schema';
-import { assertValidMentionRule } from '../../mentions/schema';
+import { assertValidMentionRule, assertValidRemitToBlock } from '../../mentions/schema';
 import { assertValidLocalizedMentions } from '../../tax/localized-mentions';
 import {
   assertValidReportingObligationFileV2,
@@ -269,6 +269,7 @@ function validateMentionsSection(
   for (const entry of mentions.invoiceNotes ?? []) {
     assertValidMentionRule(entry, `${filePath}#mentions`);
   }
+  if (mentions.remitTo !== undefined) assertValidRemitToBlock(mentions.remitTo, `${filePath}#mentions`);
 }
 
 function validateLocalizedMentionsSection(

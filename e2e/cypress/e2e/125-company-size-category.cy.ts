@@ -8,12 +8,22 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  */
 const api = Cypress.env("apiUrl");
 
-/** Picks a value in a company-profile select and waits for Radix's scroll lock to be released:
- *  the body keeps `pointer-events: none` while the dropdown closes, which makes the next click on
- *  the submit button flaky. */
+/** Picks a value in a company-profile select and checks the pick took effect. In CI an option
+ *  click after a mouse-opened trigger once selected nothing and left the menu open; the cause is not
+ *  established. Opening from the keyboard avoids Radix's press-point handling of the opening click,
+ *  and the assertions below fail on the pick itself instead of on the scroll lock. */
 function selectProfileOption(attribute: string, value: string) {
-	cy.get(`[data-cy="company-profile-${attribute}-select"]`, { timeout: 20000 }).scrollIntoView().click();
-	cy.get(`[data-cy="company-profile-${attribute}-option-${value}"]`).click();
+	const trigger = `[data-cy="company-profile-${attribute}-select"]`;
+	cy.get(trigger, { timeout: 20000 }).scrollIntoView().should("not.be.disabled").focus();
+	cy.get(trigger).trigger("keydown", { key: "ArrowDown" });
+	cy.get(`[data-cy="company-profile-${attribute}-option-${value}"]`)
+		.should("be.visible")
+		.invoke("text")
+		.then((label) => {
+			cy.get(`[data-cy="company-profile-${attribute}-option-${value}"]`).click();
+			cy.get('[role="listbox"]').should("not.exist");
+			cy.get(trigger).should("have.attr", "aria-expanded", "false").and("contain.text", label.trim());
+		});
 	cy.get("body").should("not.have.attr", "data-scroll-locked");
 }
 

@@ -76,7 +76,9 @@ export class GleifProvider implements CompanyRegistryProvider {
   }
 
   private async byLei(lei: string): Promise<any | null> {
-    const data = await fetchJson<any>(`${GLEIF_URL}/${lei}`, { timeoutMs: this.timeoutMs });
+    const data = await fetchJson<any>(`${GLEIF_URL}/${encodeURIComponent(lei)}`, {
+      timeoutMs: this.timeoutMs,
+    });
     return data?.data ?? null;
   }
 

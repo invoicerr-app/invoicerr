@@ -1118,7 +1118,7 @@
           }
         ],
         "timingNote": "Each operation is declared as it is issued: the accredited platform stores it and aggregates it to the tax administration on the schedule its own company record declares (CGI ann. II art. 242 nonies O, created by décret n° 2026-677 du 27 juillet 2026): three transmissions per month for the réel normal mensuel regime, one per month for the réel normal trimestriel and réel simplifié regimes, and one per two calendar months under the franchise en base.",
-        "notes": "Slice 1 covers domestic B2C sales (buyer INDIVIDUAL, established in France) only. The international B2B flows art. 290 I 1° also lists (10.1 and 10.2 of the DGFiP external specifications) are deliberately out of this ticket and left to their own adapter work: they must not be pushed through the B2C transaction route. The scope uses the same buyer-type vocabulary as the channel mandate. Limit: CGI art. 290 I 2° is drawn by the place of taxation (goods taxed in France, services located in France), not by the buyer's establishment; this product stores the buyer's country only, so a French consumer is taken as domestic and a foreign consumer stays out of this fact. B2C operations exempt under art. 261 to 261 E (including a seller under the franchise en base) are outside this fact and the classifier answers out, never declares them. The provider id names the legal channel (plateforme agréée), never an operator: operators/data/*.json decides which connected platform can discharge it."
+        "notes": "This fact covers domestic B2C sales (buyer INDIVIDUAL, established in France) only. The international B2B sales art. 290 I 1° also lists are a separate fact (flow 10.1), never pushed through the B2C transaction route. The scope uses the same buyer-type vocabulary as the channel mandate. Limit: CGI art. 290 I 2° is drawn by the place of taxation (goods taxed in France, services located in France), not by the buyer's establishment; this product stores the buyer's country only, so a French consumer is taken as domestic and a foreign consumer stays out of this fact. B2C operations exempt under art. 261 to 261 E (including a seller under the franchise en base) are outside this fact and the classifier answers out, never declares them. The provider id names the legal channel (plateforme agréée), never an operator: operators/data/*.json decides which connected platform can discharge it."
       },
       {
         "id": "fr-pa:invoice:payments",
@@ -1275,6 +1275,162 @@
         ],
         "timingNote": "One payment declaration per month under every réel regime (normal mensuel, normal trimestriel and simplifié), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
         "notes": "Domestic B2B service payments under art. 290 A. The invoice itself went through the accredited platform as an e-invoice (art. 289 bis), so its payment data is not a separate e-reporting record: it is the invoice's own lifecycle status « payment received », code fr:212, which the platform attaches to the deposited invoice and forwards to the administration. The code is the one the platform's published API accepts for that status (SuperPDP OpenAPI 1.42.0.beta, status_code_create, read 2026-12-06). An invoice that was not delivered through the connected platform has no deposited invoice to carry the status: the declaration is blocked with that reason, never sent through the B2C payment route. Payment data is only due when VAT is exigible on collection: the classifier answers out under the option for VAT on debits, and out for a goods-only invoice. A company under the franchise en base sends no status before legal counsel answers whether art. 290 A reaches it. Each status reports the amount received, split by VAT rate from the invoice's own lines, never recomputed."
+      },
+      {
+        "id": "fr-pa:invoice:b2b-international",
+        "authority": {
+          "countryCode": "FR"
+        },
+        "kind": "data",
+        "trigger": "sent",
+        "scope": {
+          "documentTypes": ["invoice"],
+          "transactions": [
+            {
+              "transactions": "international",
+              "buyerType": ["COMPANY"],
+              "buyerEstablishment": "foreign"
+            }
+          ]
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "CGI art. 290, I, 1°, as described by BOI-TVA-DECLA-20-30-50-10-20260930 § 50: the transaction data of operations between an assujetti established in France and another assujetti are transmitted, including « les livraisons de biens exonérées en application du I de l’article 262 du CGI » and « du I de l’article 262 ter du CGI » (a), « les livraisons de biens meubles corporels réputées situées en France conformément à l’article 258 du CGI » (b), « les prestations de services réalisées au profit d’un preneur assujetti, qu’il soit établi en France ou non » « qui ne sont pas situées en France en application de l’article 259 du CGI » (c), and « les prestations de services, qui sont situées en France en application de l’article 259 du CGI » « réalisées au profit d’un preneur assujetti non établi en France » (d). § 50 states that intra-EU supplies « entrent donc dans le champ d’application de la transmission des données de transaction », and § 20 limits the exclusion to operations exempt under art. 261 to 261 E, so exports and intra-EU supplies are declared. CGI art. 290, III: the data are « transmises [...] par la plateforme agréée choisie par la personne assujettie ». Read on 2026-12-06 from bofip.impots.gouv.fr (version in force from 2026-09-30); the BOI quotes the article, whose own text was not re-read for this fact.",
+            "sourceCheckedAt": "2026-12-06"
+          }
+        },
+        "channels": [
+          {
+            "dischargedBy": "provider",
+            "id": "fr-pa",
+            "unit": "document",
+            "flow": "10.1"
+          }
+        ],
+        "applicability": [
+          {
+            "from": "2026-09-01",
+            "when": {
+              "companyProfile": {
+                "sizeCategory": ["LARGE", "MID"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: the e-reporting obligation starts on 1 September 2026 for large companies and intermediate-sized companies (ETI), and on 1 September 2027 for small and medium-sized enterprises and micro-enterprises. The category is assessed on 1 January 2025 under LME art. 51 (loi n° 2008-776 du 4 août 2008).",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2026-09-01",
+            "when": {
+              "companyProfile": {
+                "vatGroupMember": ["MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: a member of an assujetti unique is bound with the large-company tier on 1 September 2026, whatever its own size category.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2027-09-01",
+            "when": {
+              "companyProfile": {
+                "sizeCategory": ["SME", "MICRO"],
+                "vatGroupMember": ["NOT_MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 and 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: small and medium-sized enterprises and micro-enterprises that are not members of an assujetti unique are bound from 1 September 2027.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          }
+        ],
+        "timingNote": "Each operation is declared as it is issued: the accredited platform stores it and aggregates it to the tax administration on the schedule its own company record declares (CGI ann. II art. 242 nonies O, created by décret n° 2026-677 du 27 juillet 2026): three transmissions per month for the réel normal mensuel regime, one per month for the réel normal trimestriel and réel simplifié regimes, and one per two calendar months under the franchise en base.",
+        "notes": "International B2B sales (flow 10.1 of the DGFiP external specifications): an invoice to a business client established outside France is declared invoice by invoice, never through the B2C transaction route. Exports and intra-EU supplies, exempt under art. 262 and 262 ter, stay in scope (the art. 261 to 261 E exclusion does not reach them), so this fact carries no exemption filter. Each 0% line is declared under the VAT category the tax engine resolved when the invoice was issued (intra-EU supply, export, reverse charge, out of scope); a 0% line without one is refused rather than guessed. Limit: art. 290 I 1° is drawn by the operation and the place of taxation, and 1° c also covers services outside France to a buyer established in France; this product classifies by the buyer's country only, so a French business buyer stays on e-invoicing. Purchases from foreign suppliers (direction in) are not issued by this product and are not declared. The route is SuperPDP's b2bint_invoices (OpenAPI 1.42.0.beta, read 2026-12-06)."
+      },
+      {
+        "id": "fr-pa:invoice:payments-b2b-international",
+        "authority": {
+          "countryCode": "FR"
+        },
+        "kind": "data",
+        "trigger": "payment",
+        "scope": {
+          "documentTypes": ["invoice"],
+          "transactions": [
+            {
+              "transactions": "payments",
+              "buyerType": ["COMPANY"],
+              "buyerEstablishment": "foreign",
+              "vatOnCollection": true,
+              "excludesExemptOperations": true
+            }
+          ]
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "CGI art. 290 A, I: payment data of operations covered by art. 289 bis and art. 290 « pour lesquelles la taxe est exigible à l'encaissement », except reverse charge, are transmitted through the same accredited platform. Payment fields and frequency: CGI ann. II art. 242 nonies P, created by décret n° 2026-677 du 27 juillet 2026. Payment XML and deadlines: CGI ann. IV art. 41 septies P, arrêté du 27 juillet 2026. Read on 2026-10-24 from codes.droit.org (consolidated CGI and annexes, official PDFs) and from the DILA open-data JORF and LEGI archives. The start dates come from loi n° 2022-1157 art. 26 III B as applied by LOI n° 2026-103 art. 123 V B.",
+            "sourceCheckedAt": "2026-10-24"
+          }
+        },
+        "channels": [
+          {
+            "dischargedBy": "provider",
+            "id": "fr-pa",
+            "unit": "document",
+            "flow": "10.2"
+          }
+        ],
+        "applicability": [
+          {
+            "from": "2026-09-01",
+            "when": {
+              "companyProfile": {
+                "sizeCategory": ["LARGE", "MID"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: payment data follows the same size-tiered calendar, 1 September 2026 for large and intermediate-sized companies and 1 September 2027 for SMEs and micro-enterprises.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2026-09-01",
+            "when": {
+              "companyProfile": {
+                "vatGroupMember": ["MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: a member of an assujetti unique is bound with the large-company tier on 1 September 2026.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          },
+          {
+            "from": "2027-09-01",
+            "when": {
+              "companyProfile": {
+                "sizeCategory": ["SME", "MICRO"],
+                "vatGroupMember": ["NOT_MEMBER"]
+              }
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Loi n° 2022-1157 du 16 août 2022, art. 26, III, B, applied to CGI art. 290 A by LOI n° 2026-103 du 19 février 2026, art. 123, V, B: SMEs and micro-enterprises that are not members of an assujetti unique are bound from 1 September 2027.",
+              "sourceCheckedAt": "2026-10-24"
+            }
+          }
+        ],
+        "timingNote": "One payment declaration per month under every réel regime (normal mensuel, normal trimestriel and simplifié), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
+        "notes": "Payments of international B2B invoices under art. 290 A (flow 10.2 of the DGFiP external specifications), declared through SuperPDP's b2bint_payments route (OpenAPI 1.42.0.beta, read 2026-12-06) against the invoice number declared in flow 10.1. Payment data is only due when French VAT is exigible on collection and is not reverse charged: the classifier answers out under the option for VAT on debits, out for a goods-only invoice, and out for an invoice whose every line is at 0% (an operation taxed abroad, an export or a reverse-charged service carries no French VAT on collection); an invoice mixing 0% and taxed lines is blocked. A company under the franchise en base sends nothing before legal counsel answers whether art. 290 A reaches it. The amount received is split by VAT rate from the invoice's own lines, never recomputed."
       }
     ]
   },

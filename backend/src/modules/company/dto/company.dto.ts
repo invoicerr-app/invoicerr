@@ -17,6 +17,11 @@ export class EditCompanyDto {
    *  `company.service.ts#editCompanyInfo` before it is ever written: an unrecognized value is refused
    *  there rather than stored and silently ignored at send time. */
   distanceSalesRegime?: string | null;
+  /** The Member State of identification (ISO 3166-1 alpha-2) of this seller's non-Union One-Stop-Shop
+   *  registration, or null/empty when it is not registered; see Company.nonUnionOssMemberState's own
+   *  schema.prisma comment. Validated in `company.service.ts#pickCompanyInput`: a code outside the
+   *  scheme's union is refused rather than stored. */
+  nonUnionOssMemberState?: string | null;
   address?: string;
   addressLine2?: string;
   postalCode?: string;
@@ -29,6 +34,9 @@ export class EditCompanyDto {
   // documents/rendering/language/resolve-recipient-language.ts for the resolution order. Free-text,
   // never validated here — same reasoning as `EditClientsDto.language`.
   language?: string | null;
+  /** BCP 47 locale the PDF writes amounts and dates in (`en-US`); see Company.documentLocale's own
+   *  schema.prisma comment. Null or empty clears it back to the plain rendering. */
+  documentLocale?: string | null;
   phone?: string;
   email?: string;
   /** BT-84 (Payment account identifier) — see Company.iban's own schema.prisma comment. Null/absent

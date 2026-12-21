@@ -449,7 +449,7 @@ export async function seedCountryCompany(
   // ── received-invoice ─────────────────────────────────────────────────────────────────────────
   if (typeIds.has('received-invoice')) {
     const netAmount = floatBetween(rng, 100, 2000, 2);
-    const received = await run('received-invoice', 'receive', {
+    await run('received-invoice', 'receive', {
       data: {
         supplierClient: clients.supplier,
         issueDate: isoDate(daysFrom(now, -15)),
@@ -488,7 +488,6 @@ export async function seedCountryCompany(
       params: {},
     });
     bump('received-invoice');
-    void received;
   }
 
   // ── purchase-order ───────────────────────────────────────────────────────────────────────────

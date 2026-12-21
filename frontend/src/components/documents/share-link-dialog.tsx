@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useCreateShareLink, useRevokeShareLink, useShareLinks } from "@/hooks/queries"
 import { apiUrl } from "@/hooks/use-fetch"
 import { copyToClipboard } from "@/lib/clipboard"
+import { formatDateTime } from "@/lib/format"
 
 interface ShareLinkDialogProps {
   typeId: string
@@ -157,12 +158,12 @@ export function ShareLinkDialog({ typeId, documentId, open, onOpenChange }: Shar
                     <div>
                       <div data-cy="share-link-created-at">
                         {t("documents.shareLink.createdAt", {
-                          date: new Date(link.createdAt).toLocaleString(),
+                          date: formatDateTime(link.createdAt),
                         })}
                       </div>
                       <div className="text-xs text-muted-foreground" data-cy="share-link-expires-at">
                         {t("documents.shareLink.expiresAt", {
-                          date: new Date(link.expiresAt).toLocaleString(),
+                          date: formatDateTime(link.expiresAt),
                         })}
                       </div>
                     </div>

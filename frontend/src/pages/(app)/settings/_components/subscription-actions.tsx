@@ -19,6 +19,7 @@ import {
 import { queryKeys } from "@/lib/query-keys"
 
 import { SettingsSection } from "@/components/settings-section"
+import { formatDate } from "@/lib/format"
 
 /** Statuses in which the company already pays through Stripe, so the portal is the way in. */
 const PAYING_STATUSES = new Set<CompanySubscriptionStatus>(["ACTIVE", "PAST_DUE"])
@@ -158,7 +159,7 @@ export function SubscriptionActions({ companyId, status, priceGrid }: Subscripti
       {subscription?.cancelAtPeriodEnd && subscription.periodEnd && (
         <p className="text-sm text-muted-foreground" data-cy="billing-cancel-scheduled">
           {t("settings.billing.actions.cancelScheduled", {
-            date: new Date(subscription.periodEnd).toLocaleDateString(),
+            date: formatDate(subscription.periodEnd),
           })}
         </p>
       )}

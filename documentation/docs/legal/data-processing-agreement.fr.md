@@ -601,10 +601,9 @@ au moins 30 jours à l'avance.
 
 ### Notes relatives à l'annexe IV
 
-**Ne sont pas des sous-traitants ultérieurs au titre du présent ATD.** Polar Software, Inc. vend
-l'abonnement au Client en tant que revendeur (merchant of record) et traite les données d'achat qu'elle
-collecte en tant que responsable du traitement indépendant (Politique de Confidentialité, Sections 3 et
-4), jamais les données à caractère personnel contenues dans les documents du Client. GitHub, Inc.
+**Ne sont pas des sous-traitants ultérieurs au titre du présent ATD.** Stripe traite le paiement de
+l'abonnement du Client au Service (Politique de Confidentialité, Sections 3 et 4), jamais les données à
+caractère personnel contenues dans les documents du Client. GitHub, Inc.
 héberge le site public de documentation et le dépôt du code source, qui ne reçoivent jamais de données
 du Client (Politique de Confidentialité, Section 10). L'environnement de recette est exploité par le
 Sous-traitant lui-même, sur sa propre infrastructure, en France : aucun tiers ne l'héberge.

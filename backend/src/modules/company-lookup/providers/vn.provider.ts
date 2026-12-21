@@ -33,7 +33,7 @@ export class VietnamTaxCodeProvider implements CompanyRegistryProvider {
 
   async lookup(query: CompanyLookupQuery): Promise<CompanyLookupCompany | null> {
     const taxCode = digits(query.value);
-    const data = await fetchJson<any>(`${VIETQR_URL}/${taxCode}`, {
+    const data = await fetchJson<any>(`${VIETQR_URL}/${encodeURIComponent(taxCode)}`, {
       timeoutMs: this.timeoutMs,
       notFoundStatuses: [404],
     });

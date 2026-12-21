@@ -41,6 +41,7 @@ import { logoDataUriFor } from './branding/logo-storage';
 import { renderDocumentHtml, RenderDocumentHtmlInput } from './render-html';
 import { renderPdf } from './render-pdf';
 import { buildEpcPayload, renderSepaQrDataUri } from './sepa-qr';
+import { paymentTermDays, sellerTaxKind } from './tax-wording';
 import { printsStatusLine, RenderPurpose } from './status-line-policy';
 
 export interface RenderDocumentInstanceDeps {
@@ -240,6 +241,7 @@ async function recipientClientFor(
       addressLine2: true,
       postalCode: true,
       city: true,
+      state: true,
       country: true,
       countryCode: true,
       type: true,
@@ -267,6 +269,7 @@ function recipientPartyFor(
     addressLine2: client.addressLine2,
     postalCode: client.postalCode,
     city: client.city,
+    state: client.state,
     country: client.country,
     identifiers,
   };
@@ -400,10 +403,12 @@ export async function renderDocumentInstance(
       addressLine2: true,
       city: true,
       postalCode: true,
+      state: true,
       country: true,
       countryCode: true,
       iban: true,
       language: true,
+      documentLocale: true,
       exemptVat: true,
       partyIdentifiers: { select: { scheme: true, value: true } },
       companyLaw: true,
@@ -592,9 +597,25 @@ export async function renderDocumentInstance(
         }
       : undefined,
     language,
+    documentLocale: company.documentLocale,
+    taxKind: sellerTaxKind(seller.countryCode),
+    // Printed on the invoice only: on a quote the due date is a proposal, not an agreed term yet.
+    paymentTermDays: descriptor.usesLegalMentions ? paymentTermDays(instanceData) : undefined,
     legalMentions,
     paymentQr: await sepaPaymentQrFor(descriptor, company, totals, instanceData, instance.displayNumber),
     paymentMethods,
+    remitTo:
+      descriptor.usesLegalMentions && defaultMentionsCatalog.fileFor(seller.countryCode)?.remitTo
+        ? {
+            name: company.name,
+            address: company.address,
+            addressLine2: company.addressLine2,
+            city: company.city,
+            postalCode: company.postalCode,
+            state: company.state,
+            country: company.country,
+          }
+        : undefined,
     customFields,
     branding: {
       accentColor: company.brandingAccentColor,

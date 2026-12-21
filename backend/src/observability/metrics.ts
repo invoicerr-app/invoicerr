@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto';
 
 import type { NextFunction, Request, Response } from 'express';
-import { collectDefaultMetrics, Counter, Histogram, Registry } from 'prom-client';
+import { collectDefaultMetrics, Counter, Gauge, Histogram, Registry } from 'prom-client';
 
 import { type MetricsConfig, resolveMetricsConfig } from './observability-config';
 import { routeTemplateOf } from './route-template';
@@ -20,6 +20,26 @@ const httpServerErrors = new Counter({
   name: 'invoicerr_http_server_errors_total',
   help: 'HTTP responses with a 5xx status, by method and route template.',
   labelNames: ['method', 'route'] as const,
+  registers: [metricsRegistry],
+});
+
+const natsJobRecordsBytes = new Gauge({
+  name: 'invoicerr_nats_job_records_bytes',
+  help: 'Size on the NATS server of the job-records bucket, read by the retention pass.',
+  registers: [metricsRegistry],
+});
+
+const natsJobRecords = new Gauge({
+  name: 'invoicerr_nats_job_records',
+  help: 'Job records kept in the NATS job-records bucket, read by the retention pass.',
+  registers: [metricsRegistry],
+});
+
+const schematronValidationDuration = new Histogram({
+  name: 'invoicerr_schematron_validation_duration_seconds',
+  help: 'Synchronous Schematron validation time of one document, by ruleset and result cache outcome.',
+  labelNames: ['ruleset', 'cache'] as const,
+  buckets: [0.001, 0.005, 0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
   registers: [metricsRegistry],
 });
 
@@ -45,6 +65,15 @@ export function recordHttpRequest(method: string, route: string, statusCode: num
   const status = String(statusCode);
   httpRequestDuration.observe({ method, route, status_code: status }, seconds);
   if (statusCode >= 500) httpServerErrors.inc({ method, route });
+}
+
+export function recordNatsJobRecordsBucket(bytes: number, records: number): void {
+  natsJobRecordsBytes.set(bytes);
+  natsJobRecords.set(records);
+}
+
+export function recordSchematronValidation(ruleset: string, cache: 'hit' | 'miss', seconds: number): void {
+  schematronValidationDuration.observe({ ruleset, cache }, seconds);
 }
 
 export function httpMetricsMiddleware() {

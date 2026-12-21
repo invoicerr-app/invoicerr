@@ -22,12 +22,14 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * `backend/src/modules/documents/totals/linked-credit-note.spec.ts`.
  */
 import { FRENCH_BUYER_IDENTIFIERS } from "../fixtures/identifiers";
+import { uiMoney } from "../support/money";
 
 const api = Cypress.env("apiUrl");
 
 /** 2 x 300.00 at 10% off, 20% VAT: net 540.00, VAT 108.00, gross 648.00. */
 const CREDITED_GROSS_MINOR = 64800;
 const CREDITED_GROSS = "648.00 EUR";
+const CREDITED_GROSS_ON_SCREEN = uiMoney(648);
 
 function createClient() {
 	return cy
@@ -190,18 +192,18 @@ describe("Issue #507 - a linked credit note is worth the invoice lines it correc
 					cy.visit("/documents/credit-note");
 					cy.get(`[data-cy="document-row-amount-${noteId}"]`, { timeout: 15000 })
 						.should("be.visible")
-						.and("contain.text", CREDITED_GROSS);
+						.and("contain.text", CREDITED_GROSS_ON_SCREEN);
 					cy.get(`[data-cy="document-list-row-${noteId}"]`).screenshot("507-list-row");
 
 					// The detail page: header amount and totals card.
 					cy.visit(`/documents/credit-note/${noteId}`);
 					cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Sent");
-					cy.get('[data-cy="document-detail-amount"]').should("contain.text", CREDITED_GROSS);
+					cy.get('[data-cy="document-detail-amount"]').should("contain.text", CREDITED_GROSS_ON_SCREEN);
 					cy.get('[data-cy="document-totals-card"] [data-cy="document-totals-gross"]').should(
 						"contain.text",
-						CREDITED_GROSS,
+						CREDITED_GROSS_ON_SCREEN,
 					);
-					cy.get('[data-cy="document-totals-net"]').should("contain.text", "540.00 EUR");
+					cy.get('[data-cy="document-totals-net"]').should("contain.text", uiMoney(540));
 					cy.screenshot("507-detail", { capture: "viewport" });
 				});
 			});
@@ -232,7 +234,10 @@ describe("Issue #507 - a linked credit note is worth the invoice lines it correc
 				.its("body.grossMinor")
 				.should("eq", 6000);
 			cy.visit("/documents/credit-note");
-			cy.get(`[data-cy="document-row-amount-${noteId}"]`, { timeout: 15000 }).should("contain.text", "60.00 EUR");
+			cy.get(`[data-cy="document-row-amount-${noteId}"]`, { timeout: 15000 }).should(
+				"contain.text",
+				uiMoney(60),
+			);
 		});
 	});
 });

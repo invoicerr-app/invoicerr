@@ -2,10 +2,30 @@ import { existsSync } from 'node:fs';
 
 import { Browser, chromium, Page } from 'playwright-core';
 
-import { logger } from '@/logger/logger.service';
+import { logger as defaultLogger } from '@/logger/logger.service';
 import { readIntEnv } from '@/utils/read-int-env';
 
+import { renderPdfRemotely, resolvePdfRendererClientConfig } from './remote-pdf-renderer';
 import { escapeHtml } from './render-html';
+
+type RendererLogOptions = { category: 'documents'; details?: Record<string, unknown> };
+
+/** The slice of the application logger this module writes to. */
+export interface PdfRendererLogger {
+  debug(message: string, options: RendererLogOptions): unknown;
+  warn(message: string, options: RendererLogOptions): unknown;
+  error(message: string, options: RendererLogOptions): unknown;
+}
+
+let logger: PdfRendererLogger = defaultLogger;
+
+/**
+ * The dedicated renderer process (`pdf-renderer.ts`, `ROLE=pdf`) has no database, so it swaps the
+ * application logger, which persists every line to Postgres, for a console one.
+ */
+export function setPdfRendererLogger(next: PdfRendererLogger): void {
+  logger = next;
+}
 
 /**
  * HTML->PDF rendering, on `playwright-core` (NOT the full `playwright` package — that one downloads
@@ -303,12 +323,21 @@ function isRoot(): boolean {
  * up until it is SIGKILLed. The browser is closed by `closePdfRenderer()` instead, from a Nest
  * shutdown hook (`PdfRendererWarmupService.onApplicationShutdown`).
  */
+/**
+ * `--disable-dev-shm-usage` makes Chromium put its shared memory in /tmp instead of /dev/shm.
+ * Docker gives a container 64 MB of /dev/shm, and Kubernetes the same unless a memory volume is
+ * mounted there; a few concurrent renders exhaust it and the renderer dies with "Target crashed".
+ */
+export function chromiumLaunchArgs(sandbox: boolean): string[] {
+  return sandbox ? ['--disable-dev-shm-usage'] : ['--no-sandbox', '--disable-dev-shm-usage'];
+}
+
 async function launchChromium(executablePath: string, sandbox: boolean): Promise<Browser> {
   return chromium.launch({
     executablePath,
     headless: true,
     chromiumSandbox: sandbox,
-    args: sandbox ? [] : ['--no-sandbox'],
+    args: chromiumLaunchArgs(sandbox),
     handleSIGTERM: false,
     handleSIGINT: false,
     handleSIGHUP: false,
@@ -422,10 +451,18 @@ export interface RenderPdfOptions {
 }
 
 /**
- * Renders HTML to PDF buffer using a shared headless Chromium (via Playwright). Throws if the PDF
- * engine fails.
+ * Renders HTML to a PDF buffer. With `PDF_RENDERER_URL` set, the render is sent to the dedicated
+ * renderer process (`ROLE=pdf`) and this process never starts a browser; otherwise it runs here, on
+ * the shared headless Chromium above. Throws if the PDF engine fails.
  */
 export async function renderPdf(html: string, options: RenderPdfOptions = {}): Promise<Buffer> {
+  const remote = resolvePdfRendererClientConfig();
+  if (remote) return renderPdfRemotely(remote, html, options);
+  return renderPdfLocally(html, options);
+}
+
+/** Renders on this process's own shared Chromium, whatever `PDF_RENDERER_URL` says. */
+export async function renderPdfLocally(html: string, options: RenderPdfOptions = {}): Promise<Buffer> {
   await acquireRenderSlot();
 
   let browser: Browser | null = null;
@@ -487,18 +524,28 @@ export async function renderPdf(html: string, options: RenderPdfOptions = {}): P
     }
     throw new Error(`PDF rendering failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
   } finally {
-    // A page that failed mid-render is never handed to another document; the browser stays shared.
-    const pooledAgain = succeeded && browser !== null && pooled !== null && tryReturnToPool(browser, pooled);
-    if (pooled && !pooledAgain) {
-      try {
-        await pooled.page.close();
-      } catch (closeError) {
-        logger.debug('Page close error (non-fatal)', {
-          category: 'documents',
-          details: { message: closeError instanceof Error ? closeError.message : String(closeError) },
-        });
-      }
-    }
+    await settlePage(browser, pooled, succeeded);
     releaseRenderSlot();
+  }
+}
+
+/**
+ * Hands a page back to the pool after a successful render, or closes it. A page that failed
+ * mid-render is never handed to another document; the browser stays shared.
+ */
+async function settlePage(
+  browser: Browser | null,
+  pooled: PooledPage | null,
+  succeeded: boolean,
+): Promise<void> {
+  if (!pooled) return;
+  if (succeeded && browser !== null && tryReturnToPool(browser, pooled)) return;
+  try {
+    await pooled.page.close();
+  } catch (closeError) {
+    logger.debug('Page close error (non-fatal)', {
+      category: 'documents',
+      details: { message: closeError instanceof Error ? closeError.message : String(closeError) },
+    });
   }
 }

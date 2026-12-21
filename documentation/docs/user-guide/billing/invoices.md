@@ -256,6 +256,22 @@ Código das Sociedades Comerciais, Kodeks spółek handlowych, Algerian invoicin
 that country's page under "Company-law mentions".
 :::
 
+## Payment terms on the PDF
+
+The invoice PDF prints its payment terms under the date, counted in calendar days from the invoice
+date to the due date: **Net 30** for a due date 30 days later, **Due on receipt** when both dates are
+the same day. An end-of-month term prints the actual number of days it gives, for example **Net 46**
+for an invoice dated 15 October and due on 30 November. No line is printed when the due date is
+missing or earlier than the invoice date. Quotes never print one: their due date is a validity, not an
+agreed term. The line is printed in the language of the document.
+
+## Name of the tax on the PDF
+
+The PDF names the tax the way your company's country levies it. A country with a sales tax instead
+of a VAT (its country file declares a `SALES_TAX` tax system) prints **Sales tax 8.25% on ...** in the
+totals and **Sales tax rate** as the line column, on every document type; every VAT country keeps
+**VAT**. The wording follows the language of the document.
+
 ## VAT in your own country's currency
 
 If your company is established in France, Poland or Italy and you invoice a client in a foreign currency, the law requires the VAT amount (and, in Italy, the taxable amount too) to also be stated in your own country's currency. When this applies, the invoice's PDF and detail page print that converted figure next to the invoice's own currency, together with the exchange rate and its date.

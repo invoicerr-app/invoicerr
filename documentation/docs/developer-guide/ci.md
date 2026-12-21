@@ -116,7 +116,10 @@ the existing ones:
   with `cancel-in-progress` true only for `pull_request` events. Runs for `push`, `merge_group`,
   `schedule` and `workflow_dispatch` get a group of their own and are never cancelled, so the merge
   queue and `dev` are not affected. A workflow added later with a `pull_request` trigger copies the
-  same block.
+  same block. A workflow that also listens to `labeled` or `unlabeled` sends any label it does not act
+  on to a group of its own (`docker-pr.yml`, `api-latency.yml`, `load-profile.yml`,
+  `migration-safety.yml`): automation labels a pull request seconds after it opens, and in the pull
+  request's group that run would cancel the opened run.
 - **CI Postgres runs with trust auth.** Service containers set `POSTGRES_HOST_AUTH_METHOD: trust`
   and connection strings carry no password. The database is reachable only from the runner and is
   thrown away with the job.

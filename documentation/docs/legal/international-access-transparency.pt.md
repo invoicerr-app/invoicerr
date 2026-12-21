@@ -38,7 +38,7 @@ qualquer operador do Serviço. Nem um nem outro ambiente, nem os Seus Dados em q
 alojados, replicados (mirror) ou objeto de cópia de segurança fora de França/da UE. Sempre que um
 subcontratante identificado na
 [Política de Privacidade](./privacy-policy.md), Secção 4, e no
-[Acordo de Tratamento de Dados](./data-processing-agreement.md), anexo IV (Polar para a faturação da
+[Acordo de Tratamento de Dados](./data-processing-agreement.md), anexo IV (Stripe para os pagamentos da
 subscrição, Resend para o correio eletrónico transacional, Cloudflare e Google LLC para a correspondência
 de suporte recebida) seja uma entidade não pertencente à UE ou possa tratar dados fora do EEE, esse
 tratamento limita-se aos dados de conta/faturação ou à correspondência de suporte — nunca aos Seus Dados

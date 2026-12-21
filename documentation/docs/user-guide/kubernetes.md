@@ -331,6 +331,18 @@ once that is set.
 Besides the document queues, every `api` replica reads a few small keys from Redis on each signed-in request to know whether its in-memory copy of the session is still current (`app.sessionCacheTtlMs`, 10 seconds by default, `"0"` to turn it off). A managed Redis must keep its default `noeviction` memory policy, which BullMQ already requires: a policy that evicts keys could drop the record of a sign-out or a removed membership before every replica has seen it.
 :::
 
+:::info[Redis or Valkey in cluster mode]
+Some managed Redis and Valkey services run in cluster mode, even with a single node, and cannot turn it off. With BullMQ's default key prefix the backend then stops at boot with `CROSSSLOT Keys in request don't hash to the same slot`. Set `redis.bullmqPrefix: "{bull-invoicerr}"`: Redis Cluster hashes only the part of a key between the first pair of braces, so every key of a queue lands on the same slot, and the name keeps Invoicerr's keys apart from any other application on the same Redis.
+
+- Leave it empty (BullMQ's default `bull`) on an instance that works today. Jobs still waiting under the old prefix are not moved, so change it only once the queues are empty; the recurring sweeps register themselves again at boot.
+- Only a **single-node** cluster is supported. A cluster with several nodes answers with `MOVED` redirects that need a cluster-aware client, which Invoicerr does not use.
+- A cluster has only database `0`: do not put a database index in the Redis address.
+:::
+
+:::info[Jobs on NATS JetStream instead of Redis]
+Set `jobQueue.backend: nats` and `jobQueue.nats.url` (a NATS server with JetStream enabled, not deployed by this chart) to move background jobs to NATS; Redis stays required. Each queue then has a stream `invoicerr_jobs_<queue>` and a durable consumer `<queue>_workers` (queues: `document-action`, `received-invoice-ocr`, `webhook-delivery`, `instance-backup`, `billing-lifecycle`, `company-transfer`). A KEDA `nats-jetstream` scaler on the worker Deployment can read those consumers and scale the workers down to zero: recurring jobs are scheduled by the api pods, so they still fire. See the developer guide's job queue page for the differences from BullMQ.
+:::
+
 ## 5. Create the Secret
 
 ```bash
@@ -435,8 +447,12 @@ is used as is, with no tag appended.
 kubectl get pods -l app.kubernetes.io/instance=invoicerr
 ```
 
-The api pod runs Prisma migrations before its readiness probe (`GET /api/health`) can pass — give
-it a little longer than a normal boot on first install. Without a public DNS record yet, check it
+The api pod runs Prisma migrations before it answers at all. Its startup probe (`GET /api/health/live`)
+waits up to 5 minutes for that, then the readiness probe takes over on the same lightweight path,
+which makes no database or Redis call, so a pod busy with user traffic stays in rotation.
+`GET /api/health` checks Postgres and Redis. No probe calls it any more, so in production an alert
+on it is required: it is the only signal for a pod that lost its database or Redis while the others
+still reach theirs. Without a public DNS record yet, check it
 directly:
 
 ```bash
@@ -595,6 +611,45 @@ against a real cluster:
   and PDF complexity before shrinking them. Each pod keeps up to `PDF_RENDER_CONCURRENCY` (4 by
   default) Chromium pages open between renders, so its memory no longer drops back after each
   render.
+- **Dedicated PDF renderer.** `pdfRenderer.enabled: true` adds a third Deployment (`ROLE=pdf`,
+  Service on port 3002) and gives the `api` and `worker` pods `PDF_RENDERER_URL`: they send it the
+  HTML and never start Chromium, so a Chromium crash or memory spike restarts a renderer pod
+  instead of an `api` pod. The renderer has no database and no Redis. It mounts a memory-backed
+  `/dev/shm` (`pdfRenderer.shmSizeLimit`, 256Mi) on top of `--disable-dev-shm-usage`, and its
+  startup probe waits on `/readyz`, which answers only once Chromium is launched. Size it with
+  `pdfRenderer.concurrency` (2 renders per pod), `pdfRenderer.resources` (1536Mi limit) and
+  `pdfRenderer.replicaCount` or `pdfRenderer.autoscaling`. A render the renderer cannot finish
+  within `pdfRenderer.timeoutMs` (60 s) fails with a 503 `PDF_RENDERER_UNAVAILABLE`. For a token,
+  add `PDF_RENDERER_TOKEN` to the Secret; every pod reads it from there.
+
+  :::info[Scale to zero]
+  The renderer can start on demand (KEDA HTTP add-on or Knative in front of its Service), since it
+  keeps no state. The first render after an idle period then waits for a pod to start and Chromium
+  to launch, which takes tens of seconds. Keep `replicaCount` at 1 or more unless that wait is
+  acceptable, and keep `pdfRenderer.timeoutMs` above it.
+  :::
+- **CPU per api pod: more small replicas, not a few large ones.** An `api` pod runs one Node.js
+  event loop, so it uses about 1.5 cores under load whatever it is given: in a 100 virtual user load
+  test, pods given 3 vCPU each left half of it idle. Size `api` pods at 1 to 1.5 vCPU
+  (`api.resources.requests.cpu: 1`, and `limits.cpu: 1500m` if you set CPU limits) and raise
+  `api.replicaCount` for more throughput. Two things grow with the replica count:
+  - **Postgres connections.** Each replica opens up to `api.databasePoolMax` connections (5 by
+    default), and so does each worker replica with `worker.databasePoolMax`. Keep
+    `api.replicaCount × api.databasePoolMax + worker.replicaCount × worker.databasePoolMax`, plus
+    the boot-time migration process and the extra pods of a rolling update, under your server's
+    `max_connections`.
+  - **Chromium.** Without `pdfRenderer.enabled: true`, every `api` and `worker` pod launches its
+    own Chromium for PDF renders, with the memory that takes (see "Memory" above). Turn the
+    dedicated renderer on before scaling `api` out to many small pods, so Chromium runs only in
+    the renderer pods. Whether your hosting can run those renderer pods is a choice for that
+    hosting, outside this chart.
+- **Worker concurrency.** Each `worker` pod runs one document job (a send, a transmission, a
+  scheduled document, a background sweep) at a time by default. `worker.documentActionConcurrency`
+  (`DOCUMENT_ACTION_CONCURRENCY`) raises that per pod, so `worker.replicaCount` times this value is
+  the fleet's ceiling. It helps when sends mostly wait on the mail server or an e-invoicing platform.
+  Raise `worker.databasePoolMax` with it (at least this value plus two), and check the pod's memory
+  limit before going past 4: PDF renders in flight still stop at `PDF_RENDER_CONCURRENCY`, but every
+  one of them holds a Chromium page.
 - **`documents.persistence` is ReadWriteOnce, and that is a scheduling limit before it is a data
   one.** The `/data` PVC is rendered whenever *either* `archive.storage` or
   `documents.inbound.storage` is still `local` (`invoicerr.documentsVolumeNeeded`,

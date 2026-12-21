@@ -51,6 +51,21 @@ describe("Personal account page (/account)", () => {
 		cy.get('[data-cy="account-profile-card"]').should("be.visible");
 	});
 
+	it("(1b) the sidebar has no Account group; Preferences and Security are reached through the avatar menu and the account tabs", () => {
+		cy.visit("/dashboard");
+		cy.get('[data-cy="sidebar-user-menu-trigger"]', { timeout: 15000 }).should("be.visible");
+		cy.get('[data-cy="sidebar-account-link"]').should("not.exist");
+		cy.get('[data-cy="sidebar-account-preferences-link"]').should("not.exist");
+		cy.get('[data-cy="sidebar-account-security-link"]').should("not.exist");
+
+		cy.get('[data-cy="sidebar-user-menu-trigger"]').click();
+		cy.get('[data-cy="sidebar-account-menu-item"]').should("be.visible").click();
+		cy.get('[data-cy="account-nav-preferences"]', { timeout: 10000 }).click();
+		cy.location("pathname").should("eq", "/account/preferences");
+		cy.get('[data-cy="account-nav-security"]').click();
+		cy.location("pathname").should("eq", "/account/security");
+	});
+
 	it("(2) the profile and email fields are pre-filled from the session", () => {
 		cy.visit("/account");
 		cy.get('[data-cy="account-profile-firstname-input"]', { timeout: 15000 }).should("have.value", "John");

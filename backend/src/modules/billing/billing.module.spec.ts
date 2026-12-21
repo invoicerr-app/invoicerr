@@ -33,12 +33,12 @@ const billingCoreModuleSource = fs.readFileSync(path.join(__dirname, 'billing-co
 
 describe('BillingCoreModule Bull wiring', () => {
   it('registers its BullMQ shared config under its own BILLING_BULL_CONFIG_KEY, never bare/unnamed', () => {
-    expect(billingCoreModuleSource).toMatch(/BullModule\.forRoot\(\s*BILLING_BULL_CONFIG_KEY\s*,/);
+    expect(billingCoreModuleSource).toMatch(/JobQueueModule\.forRoot\(\s*BILLING_BULL_CONFIG_KEY\s*\)/);
   });
 
   it("registers its queue under that SAME configKey, not BullMQ's unnamed default", () => {
     expect(billingCoreModuleSource).toMatch(
-      /BullModule\.registerQueue\(\{\s*configKey:\s*BILLING_BULL_CONFIG_KEY/,
+      /JobQueueModule\.registerQueue\(\{\s*configKey:\s*BILLING_BULL_CONFIG_KEY/,
     );
   });
 

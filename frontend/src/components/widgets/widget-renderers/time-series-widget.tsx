@@ -7,6 +7,7 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import type { TimeSeriesWidget } from "@/components/widgets/types"
 import { WidgetValue } from "@/components/widgets/widget-value"
 import type { WidgetRendererProps } from "./registry"
+import { interfaceLocale } from "@/lib/interface-locale"
 
 const CHART_CONFIG: ChartConfig = {
   value: { label: "Value", color: "var(--chart-1)" },
@@ -30,7 +31,7 @@ export function TimeSeriesWidgetRenderer({ widget }: WidgetRendererProps) {
         </CardTitle>
         <WidgetValue>
           <p className="amount mt-1 text-[34px] leading-tight text-foreground">
-            {total.toLocaleString()}
+            {total.toLocaleString(interfaceLocale())}
             {series.unit ? (
               <span className="ms-1 text-sm font-normal text-muted-foreground">{series.unit}</span>
             ) : null}

@@ -266,58 +266,72 @@ function billingSettingsUrl(appUrl: string): string {
   return `${appUrl}/settings/billing`;
 }
 
-/** Warns that the company's data will be EXPORTED AND ZIPPED (the end of the read-only BLOCKED window)
- *  in `daysRemaining` day(s) unless the subscription is regularized first. */
-export function buildBlockedZipWarningEmail(params: BillingWarningEmailParams): {
-  subject: string;
-  text: string;
-  html: string;
-} {
+type BillingWarningEmail = { subject: string; text: string; html: string };
+
+/** What differs between the two billing warnings: their own translation keys and call-to-action
+ *  button. Everything else (greeting, "manage" line, footer, layout) is shared. */
+interface BillingWarningCopy {
+  subjectKey: string;
+  headingKey: string;
+  textBodyKey: string;
+  htmlBodyKey: string;
+  buttonHtml: (settingsUrl: string, label: string) => string;
+}
+
+function buildBillingWarningEmail(
+  params: BillingWarningEmailParams,
+  copy: BillingWarningCopy,
+): BillingWarningEmail {
   const { appUrl, daysRemaining, language = DEFAULT_RENDER_LANGUAGE } = params;
   const t = mailT(language);
   const settingsUrl = billingSettingsUrl(appUrl);
   const count = daysRemaining;
   return {
-    subject: t('billingWarning.blockedZip.subject', { count }),
+    subject: t(copy.subjectKey, { count }),
     text:
       `${t('layout.greeting')}\n\n` +
-      `${t('billingWarning.blockedZip.introText', { count })}\n\n` +
+      `${t(copy.textBodyKey, { count })}\n\n` +
       `${t('billingWarning.manageLine').replace('{settingsUrl}', settingsUrl)}\n\n` +
       layoutFooterText(t, appUrl),
     html:
-      `<h2>${t('billingWarning.blockedZip.heading')}</h2>` +
-      `<p>${t('layout.greeting')}</p><p>${t('billingWarning.blockedZip.introHtml', { count })}</p>` +
-      `<p>${ctaButtonHtml(settingsUrl, t('billingWarning.ctaLabel'))}</p>` +
+      `<h2>${t(copy.headingKey)}</h2>` +
+      `<p>${t('layout.greeting')}</p><p>${t(copy.htmlBodyKey, { count })}</p>` +
+      `<p>${copy.buttonHtml(settingsUrl, t('billingWarning.ctaLabel'))}</p>` +
       layoutFooterHtml(t, appUrl),
   };
+}
+
+/** Warns that the company's data will be EXPORTED AND ZIPPED (the end of the read-only BLOCKED window)
+ *  in `daysRemaining` day(s) unless the subscription is regularized first. */
+export function buildBlockedZipWarningEmail(params: BillingWarningEmailParams): BillingWarningEmail {
+  return buildBillingWarningEmail(params, {
+    subjectKey: 'billingWarning.blockedZip.subject',
+    headingKey: 'billingWarning.blockedZip.heading',
+    textBodyKey: 'billingWarning.blockedZip.introText',
+    htmlBodyKey: 'billingWarning.blockedZip.introHtml',
+    buttonHtml: ctaButtonHtml,
+  });
+}
+
+/** The deletion warning's own red button: same shape as `ctaButtonHtml`, danger colour. */
+function dangerButtonHtml(href: string, label: string): string {
+  return (
+    `<a href="${href}" style="background: #dc3545; color: white; padding: 12px 24px; ` +
+    `text-decoration: none; border-radius: 6px; display: inline-block;">${label}</a>`
+  );
 }
 
 /** Warns that the company (and every document in it) will be PERMANENTLY DELETED in `daysRemaining`
  *  day(s) unless the subscription is regularized first — the last of the two warnings ahead of
  *  `deletion.ts`'s own cascading delete. */
-export function buildDeletionWarningEmail(params: BillingWarningEmailParams): {
-  subject: string;
-  text: string;
-  html: string;
-} {
-  const { appUrl, daysRemaining, language = DEFAULT_RENDER_LANGUAGE } = params;
-  const t = mailT(language);
-  const settingsUrl = billingSettingsUrl(appUrl);
-  const count = daysRemaining;
-  return {
-    subject: t('billingWarning.deletion.subject', { count }),
-    text:
-      `${t('layout.greeting')}\n\n` +
-      `${t('billingWarning.deletion.textBody', { count })}\n\n` +
-      `${t('billingWarning.manageLine').replace('{settingsUrl}', settingsUrl)}\n\n` +
-      layoutFooterText(t, appUrl),
-    html:
-      `<h2>${t('billingWarning.deletion.heading')}</h2>` +
-      `<p>${t('layout.greeting')}</p><p>${t('billingWarning.deletion.htmlBody', { count })}</p>` +
-      `<p><a href="${settingsUrl}" style="background: #dc3545; color: white; padding: 12px 24px; ` +
-      `text-decoration: none; border-radius: 6px; display: inline-block;">${t('billingWarning.ctaLabel')}</a></p>` +
-      layoutFooterHtml(t, appUrl),
-  };
+export function buildDeletionWarningEmail(params: BillingWarningEmailParams): BillingWarningEmail {
+  return buildBillingWarningEmail(params, {
+    subjectKey: 'billingWarning.deletion.subject',
+    headingKey: 'billingWarning.deletion.heading',
+    textBodyKey: 'billingWarning.deletion.textBody',
+    htmlBodyKey: 'billingWarning.deletion.htmlBody',
+    buttonHtml: dangerButtonHtml,
+  });
 }
 
 /**

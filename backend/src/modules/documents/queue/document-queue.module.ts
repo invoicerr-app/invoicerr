@@ -11,27 +11,27 @@
  * `DocumentQueueRedisRequiredGuard`'s own header): there is no code path that boots the documents
  * module without also trying to reach Redis.
  */
-import { BullModule } from '@nestjs/bullmq';
 import { Global, Module } from '@nestjs/common';
+
+import { JobQueueModule } from '@/lib/job-queue/job-queue.module';
 
 import { Q_RECEIVED_INVOICE_OCR } from '../received-invoices/ocr/ocr-queue.constants';
 import { DocumentEventsPublisher } from './document-events-publisher';
 import { DocumentQueueDispatcher } from './document-queue.dispatcher';
 import { Q_DOCUMENT_ACTION } from './queue.constants';
 import { ReceivedInvoiceOcrDispatcher } from './received-invoice-ocr.dispatcher';
-import { redisConnection } from '@/lib/redis-connection';
 import { DocumentQueueRedisRequiredGuard } from './redis-required.guard';
 
 @Global()
 @Module({
   imports: [
-    BullModule.forRoot({ connection: redisConnection() }),
-    BullModule.registerQueue({ name: Q_DOCUMENT_ACTION }),
+    JobQueueModule.forRoot(),
+    JobQueueModule.registerQueue({ name: Q_DOCUMENT_ACTION }),
     // A DEDICATED queue for received-invoice OCR (`ocr-queue.constants.ts`) — its own concurrency cap
     // (`RECEIVED_INVOICE_OCR_CONCURRENCY`) so a burst of CPU-heavy Tesseract jobs can never throttle
     // Q_DOCUMENT_ACTION's own worker slot(s), and vice versa. Registered here (never a second
     // `BullModule.forRoot`) so both queues share the ONE Redis connection this module already opens.
-    BullModule.registerQueue({ name: Q_RECEIVED_INVOICE_OCR }),
+    JobQueueModule.registerQueue({ name: Q_RECEIVED_INVOICE_OCR }),
   ],
   // `DocumentEventsPublisher` (T1/R8 — the worker→API status bridge, see its own header) lives here,
   // not in `DocumentsCoreModule`: EVERY process that boots the documents system (API or a scaled
@@ -49,6 +49,11 @@ import { DocumentQueueRedisRequiredGuard } from './redis-required.guard';
     DocumentEventsPublisher,
     ReceivedInvoiceOcrDispatcher,
   ],
-  exports: [BullModule, DocumentQueueDispatcher, DocumentEventsPublisher, ReceivedInvoiceOcrDispatcher],
+  exports: [
+    JobQueueModule.exported(),
+    DocumentQueueDispatcher,
+    DocumentEventsPublisher,
+    ReceivedInvoiceOcrDispatcher,
+  ],
 })
 export class DocumentQueueModule {}

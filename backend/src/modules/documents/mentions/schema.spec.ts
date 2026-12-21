@@ -1,4 +1,10 @@
-import { assertValidMentionRule, InvalidMentionRuleError, InvoiceNoteRule, Temporal } from './schema';
+import {
+  assertValidMentionRule,
+  assertValidRemitToBlock,
+  InvalidMentionRuleError,
+  InvoiceNoteRule,
+  Temporal,
+} from './schema';
 
 const base: Omit<InvoiceNoteRule, 'legalRef'> = {
   subjectCode: 'PMT',
@@ -60,5 +66,22 @@ describe('assertValidMentionRule', () => {
         'test',
       ),
     ).not.toThrow();
+  });
+});
+
+describe('assertValidRemitToBlock', () => {
+  const check = (source: string, sourceCheckedAt: string) => () =>
+    assertValidRemitToBlock({ source, sourceCheckedAt }, 'ctx');
+
+  it('accepts a sourced, dated fact', () => {
+    expect(check('Commercial practice.', '2026-12-20')).not.toThrow();
+  });
+
+  it('refuses a fact with no source', () => {
+    expect(check(' ', '2026-12-20')).toThrow(InvalidMentionRuleError);
+  });
+
+  it('refuses a fact with no ISO check date', () => {
+    expect(check('Commercial practice.', 'Dec 2026')).toThrow(InvalidMentionRuleError);
   });
 });

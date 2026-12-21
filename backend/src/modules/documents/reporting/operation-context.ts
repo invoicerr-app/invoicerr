@@ -10,6 +10,7 @@ import { guessCountryCode } from '@/utils/country-name-to-iso';
 
 import { resolveCompanyCountryCode, resolveCompanyProfile } from '../country-policy/country-policy';
 import { findOwnedDocument } from '../persistence';
+import { resolveLinkedCreditNote } from '../totals/linked-credit-note';
 import { DeclarationOperation, isFranchiseSeller, LineNature } from './classify';
 
 /** `ItemType` is the articles module's own enum; read as strings here so this file never depends on
@@ -27,6 +28,34 @@ function issueDateOf(data: Record<string, unknown>): string {
   return '';
 }
 
+/**
+ * The nature of every line, in order, or `undefined` when there is no line or when any line cannot be
+ * resolved. A line with no article, or an article this company no longer owns, leaves the invoice's
+ * nature unknown. Never default it to goods: a payment declaration on a service invoice would then be
+ * silently skipped.
+ */
+export function lineNaturesOf(
+  lineRows: Record<string, unknown>[],
+  articleNature: ReadonlyMap<string, LineNature>,
+): LineNature[] | undefined {
+  if (lineRows.length === 0) return undefined;
+  const natures: LineNature[] = [];
+  for (const line of lineRows) {
+    const articleId = typeof line?.articleId === 'string' ? line.articleId : undefined;
+    const nature = articleId ? articleNature.get(articleId) : undefined;
+    if (!nature) return undefined;
+    natures.push(nature);
+  }
+  return natures;
+}
+
+function buyerCountryCodeOf(
+  client: { country: string | null; countryCode: string | null } | null,
+): string | undefined {
+  if (!client) return undefined;
+  return client.countryCode || guessCountryCode(client.country ?? undefined) || undefined;
+}
+
 export interface OperationContextInput {
   companyId: string;
   typeId: string;
@@ -37,7 +66,12 @@ export interface OperationContextInput {
 
 export async function loadDeclarationOperation(input: OperationContextInput): Promise<DeclarationOperation> {
   const document = await findOwnedDocument(input.companyId, input.typeId, input.documentId);
-  const data = (document.data ?? {}) as Record<string, unknown>;
+  const ownData = (document.data ?? {}) as Record<string, unknown>;
+  // A linked credit note names no client and no lines of its own: its buyer and the lines it corrects
+  // come from the corrected invoice, while its issue date stays its own.
+  const linked =
+    input.typeId === 'credit-note' ? await resolveLinkedCreditNote(input.companyId, ownData) : null;
+  const data = linked ? { ...ownData, ...linked.pricingData, issueDate: ownData.issueDate } : ownData;
 
   const clientId = typeof data.client === 'string' && data.client ? data.client : undefined;
   const lineRows = Array.isArray(data.lines) ? (data.lines as Record<string, unknown>[]) : [];
@@ -73,24 +107,8 @@ export async function loadDeclarationOperation(input: OperationContextInput): Pr
     if (nature) articleNature.set(article.id, nature);
   }
 
-  // A line with no article, or an article this company no longer owns, leaves the invoice's nature
-  // unknown. Never default it to goods: a payment declaration on a service invoice would then be
-  // silently skipped.
-  let lineNatures: LineNature[] | undefined = [];
-  for (const line of lineRows) {
-    const articleId = typeof line?.articleId === 'string' ? line.articleId : undefined;
-    const nature = articleId ? articleNature.get(articleId) : undefined;
-    if (!nature) {
-      lineNatures = undefined;
-      break;
-    }
-    lineNatures.push(nature);
-  }
-  if (lineRows.length === 0) lineNatures = undefined;
-
-  const buyerCountryCode = client
-    ? client.countryCode || guessCountryCode(client.country ?? undefined) || undefined
-    : undefined;
+  const lineNatures = lineNaturesOf(lineRows, articleNature);
+  const buyerCountryCode = buyerCountryCodeOf(client);
 
   return {
     kind: input.kind ?? 'invoice',

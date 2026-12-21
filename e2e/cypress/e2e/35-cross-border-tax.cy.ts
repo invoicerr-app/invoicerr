@@ -1,3 +1,4 @@
+import { uiMoney } from "../support/money";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 /**
@@ -66,14 +67,17 @@ function setDistanceSalesRegime(regime: "ORIGIN" | "DESTINATION") {
 /**
  * The Tax & identifiers step's own VAT field, for a buyer's country: required-and-filled (a real
  * B2B VAT number, driving reverse charge), offered-but-left-empty (B2C, the exact shape that makes
- * `resolveBuyerRole` treat the buyer as a consumer), or not offered at all (no
+ * `resolveBuyerRole` treat the buyer as a consumer), not offered at all (no
  * `country-identifiers/data/*.json` file for that country - see `tax-unions/` reference table's own
- * design note on why that is a SEPARATE fact from this one).
+ * design note on why that is a SEPARATE fact from this one), or a country file that declares other
+ * identifiers but no VAT scheme (`no-vat-scheme`: the United States, sales tax and no VAT).
  */
 type VatFieldExpectation =
 	| { kind: "required"; value: string }
 	| { kind: "offered-empty" }
-	| { kind: "not-offered" };
+	| { kind: "not-offered" }
+	/** The country ships an identifiers catalog, but it declares no VAT scheme (us.json). */
+	| { kind: "no-vat-scheme"; offeredScheme: string };
 
 /**
  * The client-creation flow THROUGH THE SCREEN shared by every cross-border case below (not the
@@ -117,6 +121,14 @@ function createClientThroughScreen(opts: {
 		cy.get('[data-cy="client-identifiers-unknown-country"]', { timeout: 10000 }).should(
 			"be.visible",
 		);
+		cy.get('[data-cy="client-identifier-VAT"]').should("not.exist");
+	} else if (opts.vat.kind === "no-vat-scheme") {
+		// A country file exists, so its own identifiers are offered and the placeholder is not, but
+		// it declares no VAT scheme, so no VAT field is offered either.
+		cy.get(`[data-cy="client-identifier-${opts.vat.offeredScheme}"]`, { timeout: 10000 }).should(
+			"exist",
+		);
+		cy.get('[data-cy="client-identifiers-unknown-country"]').should("not.exist");
 		cy.get('[data-cy="client-identifier-VAT"]').should("not.exist");
 	} else {
 		cy.get('[data-cy="client-identifiers-unknown-country"]').should("not.exist");
@@ -311,8 +323,8 @@ describe("The cross-border case, through the screen", () => {
 					// this is the assertion that would have failed on the defect.
 					cy.openDocument(invoiceId);
 					cy.get('[data-cy="document-totals-gross"]', { timeout: 10000 })
-						.should("contain", "1000.00")
-						.and("not.contain", "1200.00");
+						.should("contain", uiMoney(1000))
+						.and("not.contain", uiMoney(1200));
 					// Back to the list: the PDF button below is the ROW's own.
 					cy.visit("/documents/invoice");
 
@@ -554,18 +566,18 @@ describe("The cross-border case, through the screen", () => {
 	it("a United States client - FR->US invoice via email, export goods, 0%, category G, art. 146 mention", () => {
 		setInvoiceTransport("email");
 
-		// The US has no country file under countries/data/ at all - no identifier scheme is known
-		// for it, which is a SEPARATE fact from this PR's own reference table (see "EU/GCC
-		// membership and Peppol EAS live in a reference table, not a country file" in
-		// adding-a-country.md): a country can be absent from both, absent from one, or present in
-		// both, independently. No VAT field is offered - never one left blank on purpose.
+		// The US country file (countries/data/us.json) offers an optional EIN and, since issue #1158, an
+		// optional sales tax exemption scheme, but no VAT scheme, which is a SEPARATE fact from this PR's
+		// own reference table (see "EU/GCC membership and Peppol EAS live in a reference table, not a
+		// country file" in adding-a-country.md): a country can be absent from both, absent from one, or
+		// present in both, independently. No VAT field is offered - never one left blank on purpose.
 		createClientThroughScreen({
 			name: "American Exports Inc",
 			countryLabel: "United States",
 			address: "350 Fifth Avenue",
 			postalCode: "10118",
 			city: "New York",
-			vat: { kind: "not-offered" },
+			vat: { kind: "no-vat-scheme", offeredScheme: "LEGAL_ID" },
 			email: "ap@american-exports.example",
 		});
 

@@ -8,7 +8,9 @@
  * - `PATCH /v1.beta/companies` (`CompanyUpdateVatRegime`), the VAT regime the platform's own
  *   declaration schedule depends on;
  * - `POST /v1.beta/invoice_events`, a lifecycle status of an invoice deposited on the platform, which
- *   carries the payment of a domestic B2B invoice when the obligation names one.
+ *   carries the payment of a domestic B2B invoice when the obligation names one;
+ * - `POST /v1.beta/b2bint_invoices` and `POST /v1.beta/b2bint_payments`, the invoice and payment data of
+ *   an operation with a business established abroad (flows 10.1 and 10.2 of the external specifications).
  *
  * No live round-trip was run from this environment: no SuperPDP sandbox credential is available here.
  * The live spec (`fr-pa-declaration-provider.live.spec.ts`) is gated by `liveDescribe`, so CI never
@@ -24,6 +26,9 @@ import { DeclaredInvoice, DeclaredPayment, DeclarationResult } from '../declarat
 import { EReportingAdapter } from '../ereporting-adapter';
 import {
   SuperPdpClient,
+  SuperPdpB2bIntInvoiceInput,
+  SuperPdpB2bIntPaymentInput,
+  SuperPdpB2bIntTaxSubtotal,
   SuperPdpB2cTransactionInput,
   SuperPdpStatusCreate,
 } from '../../transports/superpdp/superpdp-client';
@@ -188,6 +193,134 @@ function paymentStatusData(payment: DeclaredPayment) {
   }));
 }
 
+/** The flows this adapter routes to the international B2B routes, by the obligation's own flow. */
+const INTERNATIONAL_INVOICE_FLOW = '10.1';
+const INTERNATIONAL_PAYMENT_FLOW = '10.2';
+
+/** UNTDID 1001 type codes the international invoice route accepts, by document type. */
+const TYPE_CODE_BY_DOCUMENT_TYPE: Record<string, string> = { invoice: '380', 'credit-note': '381' };
+
+/** The specification identifier of an e-reporting record (BT-24 of the external specifications). */
+const EREPORTING_SPECIFICATION_ID = 'urn.cpro.gouv.fr:1p0:ereporting';
+
+/** UNTDID 2005: VAT due at the issue date, or on payment. */
+const TAX_POINT_ISSUE_DATE = '3';
+const TAX_POINT_PAYMENT = '432';
+
+function refuseUnknownFlow(flow: string): never {
+  throw new Error(`The e-reporting flow "${flow}" is not implemented by this adapter: nothing sent.`);
+}
+
+function businessProcessOf(invoice: DeclaredInvoice): string {
+  const category = categoryCodeOf(invoice);
+  if (category === 'TPS1') return 'S1';
+  if (category === 'TLB1') return 'B1';
+  return 'M1';
+}
+
+/** A 0% line carries no category of its own: only the tax engine's resolved one (intra-EU supply,
+ *  export, reverse charge, out of scope) says which it is, so a 0% line without one is refused. */
+function taxSubtotalsOf(invoice: DeclaredInvoice): SuperPdpB2bIntTaxSubtotal[] {
+  const groups = new Map<string, SuperPdpB2bIntTaxSubtotal & { taxable: number; tax: number }>();
+  for (const line of invoice.lines) {
+    if (line.vatRatePercent === null) {
+      throw new Error(
+        `Cannot declare invoice ${invoice.number}: a line has no resolvable VAT rate, and the ` +
+          'accredited platform requires one per VAT subtotal.',
+      );
+    }
+    const code = line.vatCategory ?? (line.vatRatePercent > 0 ? 'S' : undefined);
+    if (!code) {
+      throw new Error(
+        `Cannot declare invoice ${invoice.number}: a line at 0% VAT carries no resolved VAT category, so ` +
+          'it cannot be told apart between an intra-EU supply, an export and an out-of-scope operation.',
+      );
+    }
+    const key = `${code}|${line.vatRatePercent}|${line.exemptionReason ?? ''}`;
+    const group = groups.get(key) ?? {
+      taxable_amount: '',
+      tax_amount: '',
+      tax_category: {
+        code,
+        percent: percent(line.vatRatePercent),
+        ...(line.exemptionReason ? { exemption_reason: line.exemptionReason } : {}),
+      },
+      taxable: 0,
+      tax: 0,
+    };
+    group.taxable += line.netAmount;
+    group.tax += line.vatAmount;
+    groups.set(key, group);
+  }
+  return [...groups.values()].map(({ taxable, tax, tax_category }) => ({
+    taxable_amount: money(taxable),
+    tax_amount: money(tax),
+    tax_category,
+  }));
+}
+
+function internationalInvoicePayload(invoice: DeclaredInvoice): SuperPdpB2bIntInvoiceInput {
+  const typeCode = TYPE_CODE_BY_DOCUMENT_TYPE[invoice.typeId];
+  if (!typeCode) {
+    throw new Error(`The document type "${invoice.typeId}" has no invoice type code on this route.`);
+  }
+  const buyerCountry = invoice.buyer.countryCode;
+  const sellerCountry = invoice.seller.countryCode;
+  if (!buyerCountry || !sellerCountry) {
+    throw new Error(
+      `Cannot declare invoice ${invoice.number}: the international B2B route requires the country of ` +
+        'both parties, and one could not be resolved.',
+    );
+  }
+  const servicesOnCollection = categoryCodeOf(invoice) === 'TPS1' && invoice.vatOnCollection === true;
+  return {
+    direction: 'out',
+    number: invoice.number,
+    issue_date: invoice.issueDate,
+    type_code: typeCode,
+    tax_due_date_type_code: servicesOnCollection ? TAX_POINT_PAYMENT : TAX_POINT_ISSUE_DATE,
+    currency_code: invoice.currency,
+    notes: [],
+    business_process: { id: businessProcessOf(invoice), type_id: EREPORTING_SPECIFICATION_ID },
+    seller: {
+      country: sellerCountry,
+      ...(invoice.seller.vatNumber ? { tax_registration_id: invoice.seller.vatNumber } : {}),
+    },
+    buyer: {
+      country: buyerCountry,
+      ...(invoice.buyer.vatNumber ? { tax_registration_id: invoice.buyer.vatNumber } : {}),
+    },
+    total: {
+      currency_code: invoice.currency,
+      tax_exclusive_amount: money(invoice.netTotal),
+      tax_amount: money(invoice.vatTotal),
+    },
+    tax_subtotals: taxSubtotalsOf(invoice),
+    ...(invoice.correctedInvoice
+      ? {
+          references: [
+            { ref_id: invoice.correctedInvoice.number, issue_date: invoice.correctedInvoice.issueDate },
+          ],
+        }
+      : {}),
+  };
+}
+
+function internationalPaymentPayload(payment: DeclaredPayment): SuperPdpB2bIntPaymentInput {
+  return {
+    invoice_number: payment.invoice.number,
+    issue_date: payment.invoice.issueDate,
+    payment_date: payment.paidAt,
+    role_code: 'SE',
+    subtotals: payment.subtotals.map((subtotal) => ({
+      // The amount received at that rate, VAT included, as for the B2C payment route.
+      amount: money(subtotal.taxableAmount + subtotal.vatAmount),
+      currency_code: payment.currency,
+      tax_percent: percent(subtotal.vatRatePercent),
+    })),
+  };
+}
+
 /**
  * The platform's own id is journaled as the declaration's `authorityId` because the mechanism needs
  * ONE non-empty reference, but it is NOT a tax-administration reference: the platform aggregates and
@@ -196,7 +329,7 @@ function paymentStatusData(payment: DeclaredPayment) {
 function submitted(
   reference: string,
   rawPayload: unknown,
-  label: 'transaction' | 'payment' | 'payment status',
+  label: 'transaction' | 'payment' | 'payment status' | 'international invoice' | 'international payment',
 ): DeclarationResult {
   return {
     statusCode: 'SUBMITTED',
@@ -234,6 +367,19 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
     transportId: PDP_PROVIDER_ID,
 
     async declareTransaction(companyId, invoice) {
+      if (invoice.flow) {
+        if (invoice.flow !== INTERNATIONAL_INVOICE_FLOW) refuseUnknownFlow(invoice.flow);
+        const payload = internationalInvoicePayload(invoice);
+        const client = await clientFor(companyId);
+        const record = (await client.createB2bIntInvoices([payload]))[0];
+        if (!record || typeof record.id !== 'number') {
+          throw new Error(
+            'The accredited platform accepted the international B2B invoice without returning a record ' +
+              'id  -  refusing to journal a reference nobody can look up.',
+          );
+        }
+        return submitted(String(record.id), record, 'international invoice');
+      }
       const client = await clientFor(companyId);
       const created = await client.createB2cTransactions([transactionPayload(invoice)]);
       const record = created[0];
@@ -247,6 +393,20 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
     },
 
     async declarePayment(companyId, payment) {
+      const flow = payment.invoice.flow;
+      if (flow) {
+        if (flow !== INTERNATIONAL_PAYMENT_FLOW) refuseUnknownFlow(flow);
+        const payload = internationalPaymentPayload(payment);
+        const client = await clientFor(companyId);
+        const record = (await client.createB2bIntPayments([payload]))[0];
+        if (!record || typeof record.id !== 'number') {
+          throw new Error(
+            'The accredited platform accepted the international B2B payment without returning a record ' +
+              'id  -  refusing to journal a reference nobody can look up.',
+          );
+        }
+        return submitted(String(record.id), record, 'international payment');
+      }
       if (payment.lifecycleStatus) {
         const code = paymentStatusCode(payment.lifecycleStatus);
         const invoiceId = depositedInvoiceId(payment);

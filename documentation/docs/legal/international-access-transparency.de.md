@@ -41,7 +41,7 @@ Daten auf einer von ihnen werden außerhalb Frankreichs/der EU gehostet, gespieg
 Soweit ein in der
 [Datenschutzerklärung](./privacy-policy.md), Abschnitt 4, und im
 [Auftragsverarbeitungsvertrag (AVV)](./data-processing-agreement.md), Anhang IV, genannter
-Unterauftragsverarbeiter (Polar für die Abonnementabrechnung, Resend für transaktionale E-Mails,
+Unterauftragsverarbeiter (Stripe für die Abonnementzahlungen, Resend für transaktionale E-Mails,
 Cloudflare und Google LLC für eingehende Support-Korrespondenz) ein Unternehmen außerhalb der EU ist
 oder Daten außerhalb des EWR verarbeiten kann, beschränkt sich diese Verarbeitung auf
 Konto-/Abrechnungsdaten oder Support-Korrespondenz — niemals auf Ihre Daten oder die über den Dienst

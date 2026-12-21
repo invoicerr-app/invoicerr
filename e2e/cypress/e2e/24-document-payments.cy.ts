@@ -1,3 +1,4 @@
+import { uiMoney } from "../support/money";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 /**
@@ -157,8 +158,8 @@ describe("An invoice's payments — a record, not a document type", () => {
 			"contain.text",
 			"Partially paid",
 		);
-		cy.get('[data-cy="document-settlement-paid"]').should("contain.text", "60.00 EUR");
-		cy.get('[data-cy="document-settlement-outstanding"]').should("contain.text", "60.00 EUR");
+		cy.get('[data-cy="document-settlement-paid"]').should("contain.text", uiMoney(60));
+		cy.get('[data-cy="document-settlement-outstanding"]').should("contain.text", uiMoney(60));
 
 		// The exact balance, computed by hand here (60 € paid out of 120 € due), not copied from the backend code.
 		cy.request({ url: `${api}/api/documents/${invoiceId}/settlement?typeId=invoice` })
@@ -198,7 +199,7 @@ describe("An invoice's payments — a record, not a document type", () => {
 		// of a document settled by CREDIT instead, so the terminal badge state is named "Settled" now,
 		// regardless of how the balance actually got to zero.
 		cy.get('[data-cy="document-settlement-badge"]', { timeout: 15000 }).should("contain.text", "Settled");
-		cy.get('[data-cy="document-settlement-outstanding"]').should("contain.text", "0.00 EUR");
+		cy.get('[data-cy="document-settlement-outstanding"]').should("contain.text", uiMoney(0));
 
 		cy.request({ url: `${api}/api/documents/${invoiceId}/settlement?typeId=invoice` })
 			.its("body.settlement")
@@ -337,7 +338,7 @@ describe("An invoice's payments — a record, not a document type", () => {
 					"contain.text",
 					"Partially paid",
 				);
-				cy.get('[data-cy="document-settlement-outstanding"]').should("contain.text", "80.00 EUR");
+				cy.get('[data-cy="document-settlement-outstanding"]').should("contain.text", uiMoney(80));
 
 				// ...and exact via the API — the EXACT amount, never a range (toBeCloseTo).
 				cy.request({ url: `${api}/api/documents/${id}/settlement?typeId=invoice` })

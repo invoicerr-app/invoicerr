@@ -16,7 +16,7 @@ as `v2.0.0-alpha.7` are refused on purpose by both workflows below. The channel 
 
 The tag is the only version that ships. `release.yml` creates the GitHub release from it and
 `docker-publish.yml` builds the image. The `package.json` files of `backend/`, `frontend/` and
-`documentation/` carry the next CalVer release (`26.11.0`) for display, and the chart's `appVersion`
+`documentation/` carry the next CalVer release (`26.12.0`) for display, and the chart's `appVersion`
 in `deploy/helm/invoicerr/Chart.yaml` is metadata: no release step rewrites either, and the demo and
 the beta pin `image.tag` themselves.
 

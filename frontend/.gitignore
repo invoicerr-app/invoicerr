@@ -24,3 +24,6 @@ dist-ssr
 *.sln
 *.sw?
 /coverage
+
+# Machine translation job state (translate-run.ts): contexts, batch results, upload files
+.translate/

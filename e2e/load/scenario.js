@@ -1,6 +1,13 @@
-// k6 scenario: one virtual user = one person invoicing without pause.
+// k6 scenario: one virtual user = one person invoicing as fast as the per-client rate limit allows.
 //
 //   k6 run -e BASE=http://<host> -e USERS=users.json -e VUS=10 -e DURATION=5m scenario.js
+//
+// PACE (seconds, default 2) is the shortest a loop may take. Nest's throttler allows 120 requests
+// per minute per client and per route, and one loop hits the document-action route three times
+// (save-draft, convert, send): a loop shorter than 1.5 s puts a VU over that limit, every later
+// request answers 429, and a loop cut short by a 429 restarts at once, so the run ends up measuring
+// the throttler. 2 s leaves a margin. A 429 still counts as a failed request; PACE=0 removes the
+// floor.
 //
 // Each VU takes its own seeded user (seed.mjs) and its session, then loops: dashboard, the three
 // lists, a 5-line quote converted to an invoice, the invoice's PDF rendered while still a draft
@@ -39,6 +46,8 @@ const throttled = new Counter('throttled_429');
 // Upload → extraction available, across the background OCR queue (cluster-wide cap).
 const ocrToExtracted = new Trend('ocr_to_extracted', true);
 const ocrNotExtracted = new Counter('ocr_not_extracted');
+
+const PACE_MS = 1000 * Number(__ENV.PACE === undefined ? 2 : __ENV.PACE);
 
 let cookie = null;
 
@@ -100,6 +109,17 @@ const today = () => new Date().toISOString().slice(0, 10);
 const inDays = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
 
 export default function () {
+  const started = Date.now();
+  try {
+    invoiceOnce();
+  } finally {
+    // Also after a loop cut short by a failed step, so a failing VU does not spin.
+    const rest = PACE_MS - (Date.now() - started);
+    if (rest > 0) sleep(rest / 1000);
+  }
+}
+
+function invoiceOnce() {
   const user = users[(exec.vu.idInTest - 1) % users.length];
   // Seeded sessions by default. Signing in is capped at 3 per 10 s for the whole instance (see
   // seed.mjs), so 50 VUs signing in at once would spend the stage's first minutes queuing on that

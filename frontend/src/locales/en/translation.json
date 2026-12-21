@@ -350,7 +350,8 @@
           "required": "Address is required"
         },
         "postalCode": {
-          "format": "Postal code format is invalid"
+          "format": "Postal code format is invalid",
+          "countryFormat": "Enter a valid postal code, such as {{example}}"
         },
         "city": {
           "required": "City is required"
@@ -2334,7 +2335,8 @@
           "label": "Postal Code",
           "placeholder": "Enter postal code",
           "errors": {
-            "format": "Postal code format is invalid"
+            "format": "Postal code format is invalid",
+            "countryFormat": "Enter a valid postal code, such as {{example}}"
           }
         },
         "city": {
@@ -2345,9 +2347,12 @@
           }
         },
         "state": {
-          "label": "State/Province (Optional)",
+          "label": "State/Province",
           "placeholder": "Enter state or province",
-          "description": "State or province (e.g., CA, TX, Ontario)"
+          "description": "State or province (e.g., CA, TX, Ontario)",
+          "errors": {
+            "required": "State is required for this country"
+          }
         },
         "country": {
           "label": "Country",
@@ -2523,6 +2528,10 @@
           "description": "What your country's company law requires on your documents, such as your legal form, share capital and trade register. Printed under your company name. The fields depend on the legal form you choose.",
           "legalFormPlaceholder": "Choose your legal form",
           "amountPlaceholder": "Amount"
+        },
+        "documentLocale": {
+          "label": "Number and date format",
+          "description": "Locale the PDF writes amounts and dates in, for example 1,234.56 and 12/31/2026 for en-US. Choose the plain format to keep 1234.56 and 2026-12-31."
         }
       },
       "onboarding": {
@@ -2586,6 +2595,9 @@
         "PT": {
           "LEGAL_ID": "Your NIF (individuals) or NIPC, Número de Identificação de Pessoa Coletiva (companies). Every person and company in Portugal has one, whether or not they are VAT-registered.",
           "VAT": "In practice, the same as your NIF/NIPC with a PT prefix, for example PT123456789. Used for intra-EU VAT exchanges (VIES)."
+        },
+        "US": {
+          "LEGAL_ID": "Your Employer Identification Number (EIN): 9 digits written XX-XXXXXXX, for example 12-3456789. Optional on an invoice."
         }
       }
     },
@@ -2905,7 +2917,7 @@
       },
       "declarations": {
         "description": "Not a delivery channel: a separate duty to declare invoice data to a tax authority.",
-      "help": "Your invoice still leaves by whatever transport you chose. The declaration is filed separately, at the point each country requires.",
+        "help": "Your invoice still leaves by whatever transport you chose. The declaration is filed separately, at the point each country requires.",
         "pt-at": {
           "explanation": "Every invoice and credit note you issue must be communicated to the Portuguese Tax Authority (AT) by electronic transmission, separately from sending it to your client. (Decreto-Lei n.º 198/2012, art. 3)",
           "label": "Portuguese Tax Authority (AT)"
@@ -2913,6 +2925,10 @@
         "fr-pa": {
           "explanation": "Your sales to private individuals, and the payments you receive when VAT is due on payment, must be reported to the tax administration through your accredited platform (e-reporting). When this applies to you depends on your company size, set in your company settings. (CGI art. 290 and 290 A)",
           "label": "French accredited platform (PA)"
+        },
+        "sdi": {
+          "explanation": "Each invoice to a business established outside Italy must also reach the SdI (the \"esterometro\"). Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
+          "label": "Italian exchange system (SdI)"
         },
         "pdp": {
           "explanation": "For an invoice to another business established in France, the accredited platform that delivers it also passes its data to the tax administration: you have nothing more to declare. (CGI art. 289 E)",
@@ -3735,8 +3751,7 @@
       "documents": "Documents"
     },
     "groups": {
-      "data": "Data",
-      "account": "Account"
+      "data": "Data"
     },
     "documents": {
       "empty": "No document type is available for this company's country."
@@ -4017,6 +4032,9 @@
         "bodyMissing": "Missing: {{list}}",
         "none": "none"
       }
+    },
+    "document-locale-select": {
+      "plain": "Plain (1234.56 · 2026-12-31)"
     }
   },
   "offline": {
@@ -6061,7 +6079,11 @@
         "buyerVatNotChecked": "Buyer VAT number \"{{vatNumber}}\" has no stored verification verdict yet, so this buyer is treated as B2C until it is verified, never a silent B2B.",
         "supplyTypeMissing": "Line {{line}} has no declared supply type (goods/services), so it is treated as SERVICES for cross-border VAT purposes; declare it explicitly if this line is actually a delivery of goods.",
         "rateNotInCatalog": "Line {{line}}'s chosen VAT rate (\"{{rate}}\") is not one of {{country}}'s known VAT rates, so this cross-border B2C line is taxed in {{country}}, at {{country}}'s own standard rate instead, since there is no known rate on this invoice to honour.",
+        "salesTaxStateRateApplied": "No sales tax rate was typed on some lines, so the base sales tax rate of {{state}} ({{rate}}%) was applied to them. County, city and district taxes are not included: type the combined rate on each line if the customer's address has local sales tax.",
+        "salesTaxLocalRateApplied": "No sales tax rate was typed on some lines, so the combined state and local sales tax rate for the customer's address in {{state}} ({{rate}}%) was applied to them, from the Streamlined Sales Tax rate and boundary files. Type the rate on a line if it is exempt or taxed differently.",
+        "salesTaxBuyerStateMissing": "No sales tax rate was typed on some lines and this client has no state, so no state rate could be applied and those lines carry no sales tax. Set the client's state, or type the rate on each line.",
         "ossStandardRate": "This invoice is an intra-Community distance sale taxed in {{country}} (EU One-Stop-Shop, Directive 2006/112/EC art. 33(a)), so {{country}}'s STANDARD VAT rate ({{rate}}%) was applied. {{country}}'s own reduced rates are not modelled here and an invoice line carries nothing that says which products they cover. Check the destination rate yourself if what you are selling is reduced-rated there, or this invoice over-charges the customer.",
+        "nonUnionOssStandardRate": "This invoice has services to a consumer in {{country}}, taxed there under the non-Union One-Stop-Shop scheme (Directive 2006/112/EC art. 58 and 359), with no VAT rate on the line, so {{country}}'s STANDARD VAT rate ({{rate}}%) was applied. Set the rate on the line if the service is reduced-rated in {{country}}, or this invoice over-charges the customer.",
         "exemptCountryUnsupported": "This company is covered by the small-business VAT exemption, but no VAT/GST tax system is known for its own country ({{country}}) in this catalog, so this invoice was left at the rate the user chose, since a small-business VAT exemption is not something this catalog can safely apply for a country with an unknown or non-VAT tax system, guessed either way."
       },
       "totals": {

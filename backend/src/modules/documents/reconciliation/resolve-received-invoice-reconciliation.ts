@@ -15,7 +15,6 @@ import {
   computeThreeWayMatch,
   GoodsReceiptLineInput,
   LineMatchVerdict,
-  PurchaseOrderLineInput,
   ReceivedInvoiceLineInput,
   ThreeWayMatchLine,
 } from './three-way-match';
@@ -56,20 +55,6 @@ function extractRows(data: unknown): Record<string, unknown>[] {
   return lines.filter((row): row is Record<string, unknown> => !!row && typeof row === 'object');
 }
 
-/** `purchase-order.descriptor.ts`'s own `lines` shape: `description`/`quantity`/`unitPrice`. Rows with
- *  no usable description are skipped — an unmatchable blank row has nothing for the engine to key on,
- *  the same "skip, never crash" posture `types.ts`'s own `listItem` resolution already documents for a
- *  descriptor/data mismatch. */
-function extractPurchaseOrderLines(data: unknown): PurchaseOrderLineInput[] {
-  return extractRows(data)
-    .map((row) => ({
-      description: toText(row.description).trim(),
-      quantity: toFiniteNumber(row.quantity),
-      unitPrice: toFiniteNumber(row.unitPrice),
-    }))
-    .filter((line) => line.description.length > 0);
-}
-
 /** `goods-receipt.descriptor.ts`'s own `lines` shape: `description`/`quantityReceived`. */
 function extractGoodsReceiptLines(data: unknown): GoodsReceiptLineInput[] {
   return extractRows(data)
@@ -80,9 +65,14 @@ function extractGoodsReceiptLines(data: unknown): GoodsReceiptLineInput[] {
     .filter((line) => line.description.length > 0);
 }
 
-/** `received-invoice.descriptor.ts`'s own `lines` shape: `description`/`quantity`/`unitPrice` (excl.
- *  VAT) — the exact three fields the engine needs; `vatRate` plays no part in a 3-way match. */
-function extractReceivedInvoiceLines(data: unknown): ReceivedInvoiceLineInput[] {
+/** The `lines` shape shared by `purchase-order.descriptor.ts` and `received-invoice.descriptor.ts`:
+ *  `description`/`quantity`/`unitPrice` (excl. VAT on a received invoice), the exact three fields the
+ *  engine needs; `vatRate` plays no part in a 3-way match. Rows with no usable description are
+ *  skipped: an unmatchable blank row has nothing for the engine to key on, the same "skip, never
+ *  crash" posture `types.ts`'s own `listItem` resolution already documents for a descriptor/data
+ *  mismatch. `PurchaseOrderLineInput` and `ReceivedInvoiceLineInput` have the same shape, so one
+ *  extractor serves both. */
+function extractPricedLines(data: unknown): ReceivedInvoiceLineInput[] {
   return extractRows(data)
     .map((row) => ({
       description: toText(row.description).trim(),
@@ -145,9 +135,9 @@ export async function resolveReceivedInvoiceReconciliation(
   ]);
 
   const engineResult = computeThreeWayMatch({
-    purchaseOrderLines: extractPurchaseOrderLines(purchaseOrder.data),
+    purchaseOrderLines: extractPricedLines(purchaseOrder.data),
     receiptLineSets: matchingReceipts.map((receipt) => extractGoodsReceiptLines(receipt.data)),
-    invoiceLines: extractReceivedInvoiceLines(invoiceData),
+    invoiceLines: extractPricedLines(invoiceData),
     tolerancePercent: settings.tolerancePercent,
   });
 

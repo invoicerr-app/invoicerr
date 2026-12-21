@@ -223,6 +223,22 @@ describe('CadesSigningProvider', () => {
     expect(log.entries.some((e) => e.level === 'info' && e.scope === 'signing/cades')).toBe(true);
   });
 
+  it('warns and passes through unsigned when signing throws', async () => {
+    const brokenMaterial: SigningCredentialsMaterial = {
+      ...bundle.material,
+      certPem: 'not-a-pem-certificate',
+    };
+    const log = new RecordingSigningLogger();
+    const provider = new CadesSigningProvider(fixedCredentials(brokenMaterial));
+    const signed = await provider.sign(xmlArtifact, 'test-cert', log);
+
+    expect(signed.signature).toBeUndefined();
+    expect(Buffer.from(signed.bytes)).toEqual(Buffer.from(xmlArtifact.bytes));
+    const warning = log.entries.find((e) => e.level === 'warn' && e.scope === 'signing/cades');
+    expect(warning?.message).toContain('CAdES signing failed for "test-cert": ');
+    expect(warning?.message).toContain('\u2014 artifact passed through unsigned');
+  });
+
   it('output bytes are a valid PKCS#7 DER envelope', async () => {
     const log = new RecordingSigningLogger();
     const provider = new CadesSigningProvider(fixedCredentials(bundle.material));

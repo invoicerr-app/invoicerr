@@ -86,8 +86,8 @@ api:
   # outside this chart's own pods. Sized larger than the worker's own default DELIBERATELY: the api
   # pod fields a BURST of concurrent short HTTP requests (this figure roughly tracks
   # `PDF_RENDER_CONCURRENCY`'s own default of 4, plus one, for the synchronous PDF renders this role
-  # alone performs), while a worker's own BullMQ `Worker` runs at `concurrency: 1` everywhere in this
-  # codebase (no `@Processor()` here overrides it) and is normally running exactly ONE job's own
+  # alone performs), while a worker's own BullMQ `Worker` runs at `concurrency: 1` by default
+  # (`worker.documentActionConcurrency` below) and is normally running exactly ONE job's own
   # queries at a time. Raise or lower this against your OWN instance's real `SHOW max_connections;`
   # and your OWN chosen `replicaCount`s, never against this comment's numbers alone — they assume a
   # 3 api / 15 worker topology, not whatever `replicaCount`s you actually set.
@@ -100,6 +100,10 @@ api:
   # Chromium page alone commonly needs 300-500Mi, on top of the Node/Nest process's own ~150-250Mi.
   # 512Mi was too tight for either case. 768Mi is not a tuned number — it is what fixed the OOMKill
   # observed here — profile your own real invoice/PDF sizes before shipping something smaller.
+  # CPU: one api pod runs one Node event loop and uses about 1.5 cores under load, however many it
+  # is given. Scale out with `replicaCount` and pods of 1 to 1.5 vCPU (for example requests.cpu 1,
+  # limits.cpu 1500m) rather than giving fewer pods 3 vCPU. Every extra replica adds up to
+  # `databasePoolMax` Postgres connections, and starts its own Chromium unless `pdfRenderer` is on.
   resources:
     requests:
       cpu: 250m
@@ -110,24 +114,33 @@ api:
       # Billing exports are zipped under /tmp, and local document storage without a PVC lands on
       # this filesystem too: past this limit the kubelet evicts the pod.
       ephemeral-storage: 4Gi
-  # `/api/health` (HealthController, @Public()) does a real `SELECT 1` against Postgres: 200 when
-  # the database answers, 503 otherwise. That makes it a GOOD readiness probe (a pod that can't reach
-  # its database should stop receiving traffic) but a BAD liveness probe used alone — a transient DB
-  # blip would then kill/restart an otherwise-healthy pod, turning a brief database hiccup into a
-  # pod-restart storm on top of it. Liveness therefore checks nginx itself (plain TCP on :80,
-  # independent of the database) instead, with a generous failureThreshold as a second safety net.
+  # Three probes, none of them on the loaded path:
+  # - startupProbe: the first boot runs Prisma migrations and the catalog sync before Nest listens,
+  #   and nginx only starts after that (entrypoint.sh). Boots past 80 s were measured under load, so
+  #   it gets up to 5 minutes (60 x 5 s). Liveness and readiness only start once it passes, which is
+  #   why neither carries an initialDelaySeconds any more.
+  # - readinessProbe: `/api/health/live` answers from the process with no database or Redis call.
+  #   `/api/health` used to be the readiness probe, but its `SELECT 1` waits on the same connection
+  #   pool as user requests: under load it timed out, Kubernetes took the busy pod out of rotation,
+  #   and its traffic landed on the other pods. `/api/health` stays the endpoint for monitoring.
+  # - livenessProbe: plain TCP on nginx, unchanged, so a database blip never restarts a pod.
+  startupProbe:
+    httpGet:
+      path: /api/health/live
+      port: 80
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 60
   readinessProbe:
     httpGet:
-      path: /api/health
+      path: /api/health/live
       port: 80
-    initialDelaySeconds: 15
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
   livenessProbe:
     tcpSocket:
       port: 80
-    initialDelaySeconds: 30
     periodSeconds: 15
     timeoutSeconds: 5
     failureThreshold: 6
@@ -155,17 +168,25 @@ worker:
   # DATABASE_POOL_MAX (backend/src/prisma/database-pool-config.ts) — this pod's OWN per-process
   # connection pool ceiling. See `api.databasePoolMax` above for the full "why this matters at all"
   # account and the 3+15-replica math it is based on. Smaller than the api tier's own default on
-  # purpose: this codebase's BullMQ `Worker` runs at `concurrency: 1` everywhere (no `@Processor()`
-  # overrides it), so one worker pod is normally running exactly ONE job's own queries at a time — a
-  # small pool comfortably covers whatever a single job's own concurrent async work needs (e.g. a
+  # purpose: this codebase's BullMQ `Worker` runs at `concurrency: 1` by default
+  # (`documentActionConcurrency` below), so one worker pod is normally running exactly ONE job's own
+  # queries at a time, and a small pool comfortably covers whatever a single job's own concurrent async work needs (e.g. a
   # `Promise.all` of a couple of independent reads) without ever queueing on the pool itself, while
   # still leaving room for an incidental repeatable-sweep tick landing on the SAME pod at the same
   # moment as an ordinary action job. At a `replicaCount` of 15 (the topology this default was sized
   # against — the chart's own shipped default `replicaCount` above stays 1), the worker TIER alone
   # opens up to 15 x this value connections — 45 at the default of 3, well within
   # the 60-connection combined budget `api.databasePoolMax`'s own comment sizes against a small
-  # managed instance.
+  # managed instance. Raise it together with `documentActionConcurrency` below: each extra job slot
+  # can hold one connection, so keep this at least that value plus two.
   databasePoolMax: 3
+  # DOCUMENT_ACTION_CONCURRENCY (backend/src/modules/documents/queue/queue.constants.ts): how many
+  # document-action jobs (sends, transmissions, scheduled occurrences, sweeps) ONE worker pod runs at
+  # once. Per pod, not cluster-wide: `replicaCount` x this value is the fleet's ceiling. Default 1, one
+  # job at a time. Raising it helps sends that mostly wait on SMTP or a national platform; PDF renders
+  # inside one pod stay capped by PDF_RENDER_CONCURRENCY (4 by default), and memory grows with the
+  # number of renders in flight, so check `resources.limits.memory` before going past 4.
+  documentActionConcurrency: 1
   # OBSERVED on a real `kind` install, 2026-09-17: the worker was OOMKilled (exit 137) the FIRST time
   # it actually ran a "send" action — this is the process that renders the invoice PDF
   # (playwright-core + the base image's bundled Chromium, see CLAUDE.md "pdf-renderer-needs-chromium")
@@ -187,11 +208,19 @@ worker:
   # answering `{"status":"ok","logPersistence":{...}}` on ANY path (`status` becomes "degraded" once
   # Log writes keep failing, still with a 200) — plain TCP or an HTTP GET both work equally well; GET
   # is used here so a failing response body would also show up in `kubectl describe pod`.
+  # The health server only listens once the Nest context is up, so the startup probe gives the boot
+  # up to 5 minutes (60 x 5 s) before liveness can restart the pod; same reason as api.startupProbe.
+  startupProbe:
+    httpGet:
+      path: /
+      port: 3001
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 60
   readinessProbe:
     httpGet:
       path: /
       port: 3001
-    initialDelaySeconds: 10
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
@@ -199,7 +228,6 @@ worker:
     httpGet:
       path: /
       port: 3001
-    initialDelaySeconds: 20
     periodSeconds: 15
     timeoutSeconds: 5
     failureThreshold: 6
@@ -499,10 +527,31 @@ externalDatabase:
 # `external.host` at a managed Redis instance for production HA and no Redis resources render here
 # at all — REDIS_HOST/REDIS_PORT then point at that host/port instead.
 # ===================================================================================================
+# Background job broker (backend/src/lib/job-queue). "bullmq" (empty = default) keeps the jobs on the
+# Redis below. "nats" moves them to NATS JetStream at `nats.url` (JetStream enabled, not deployed by
+# this chart): one stream `<prefix>_jobs_<queue>` and one durable consumer `<queue>_workers` per
+# queue, which is what a KEDA `nats-jetstream` scaler on the worker Deployment reads. Redis stays
+# required either way. Same value on the api and worker Deployments.
+jobQueue:
+  backend: ""
+  nats:
+    url: ""
+    prefix: ""
+    # NATS_REPLICAS: copies of each stream and bucket on a NATS cluster, 1, 3 or 5. Empty keeps 1.
+    replicas: ""
+    # NATS_ACK_WAIT_MS: how long a running job may go without a heartbeat. Empty keeps 60000.
+    ackWaitMs: ""
+
 redis:
   external:
     host: ""
     port: 6379
+  # BULLMQ_PREFIX on the api and worker Deployments. Empty keeps BullMQ's default "bull". Set
+  # "{bull-invoicerr}" when redis.external.host is a Redis or Valkey in cluster mode: the braces are a
+  # hash tag that keeps every key of a queue on one slot (otherwise boot fails with CROSSSLOT). Change
+  # it only with empty queues, since jobs waiting under the old prefix are not moved. Single-node
+  # clusters only: a multi-node cluster needs a cluster-aware client, which the backend does not use.
+  bullmqPrefix: ""
   image:
     repository: bitnami/redis
     # bitnami/redis publishes only `latest` on Docker Hub, so the default pins that image by digest.
@@ -575,6 +624,67 @@ ocr:
   # Tesseract job at a time is already what `resources` above budgets for; raise it only alongside a
   # proportional increase to `resources.limits.cpu`.
   queueConcurrency: 1
+
+# ===================================================================================================
+# pdfRenderer: dedicated PDF renderer (ROLE=pdf, backend/src/pdf-renderer.ts). Off by default: the
+# api and worker pods then each run their own Chromium. Enabled, they send the HTML to this
+# Deployment instead (PDF_RENDERER_URL) and never start a browser, so a Chromium crash or memory
+# spike restarts a renderer pod, not the api. Same image as the api; no database, no Redis.
+# A token is optional: put PDF_RENDERER_TOKEN in the chart's Secret (or existingSecret) and every
+# pod reads it from there.
+# ===================================================================================================
+pdfRenderer:
+  enabled: false
+  # Scale to zero is possible (KEDA HTTP add-on or Knative in front of the Service), but the first
+  # render after an idle period then waits for a pod to start and Chromium to launch, measured in
+  # tens of seconds; keep at least 1 replica unless that wait is acceptable, and keep `timeoutMs`
+  # above it.
+  replicaCount: 1
+  # Renders in flight per pod (PDF_RENDER_CONCURRENCY). Each holds a Chromium page.
+  concurrency: 2
+  # How long the api/worker wait for one render before answering 503 (PDF_RENDERER_TIMEOUT_MS).
+  timeoutMs: 60000
+  service:
+    port: 3002
+  # Chromium's shared memory. The renderer passes --disable-dev-shm-usage, so this is a second
+  # safety net: a memory-backed /dev/shm larger than the 64Mi default. Counted in the pod's memory.
+  shmSizeLimit: 256Mi
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 1536Mi
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70
+  # The HTTP server answers /healthz at once; /readyz turns 200 once Chromium is launched.
+  startupProbe:
+    httpGet:
+      path: /readyz
+      port: 3002
+    periodSeconds: 2
+    failureThreshold: 60
+  readinessProbe:
+    httpGet:
+      path: /readyz
+      port: 3002
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  livenessProbe:
+    tcpSocket:
+      port: 3002
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 4
+  terminationGracePeriodSeconds: 30
+  podAnnotations: {}
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
 
 # ===================================================================================================
 # Ingress. Assumes an ingress-nginx controller and cert-manager are already installed in the cluster.

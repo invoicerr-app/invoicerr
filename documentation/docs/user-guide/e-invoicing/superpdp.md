@@ -153,7 +153,12 @@ split by VAT rate. An invoice to a French business client is not declared here: 
 as part of e-invoicing. Recording a payment on such an invoice, when it is a service invoice with VAT
 due on collection, sends the « encaissée » status (fr:212) for that invoice to SuperPDP, with the
 amount received per VAT rate. If the invoice was not sent through SuperPDP, the declaration shows as
-blocked: the platform has no invoice to attach the status to. A goods-only invoice, a company that opted for VAT on debits, and a company
+blocked: the platform has no invoice to attach the status to.
+Sending an invoice to a business client established outside France (in another EU country or
+outside the EU) declares its data to SuperPDP as an international B2B invoice, exports and intra-EU
+supplies included. Each 0% line is declared under the VAT treatment worked out when the invoice was
+sent; a 0% line without one shows as failed with the reason rather than being guessed. Recording a
+payment on such an invoice declares the payment when French VAT on it is due on collection. A goods-only invoice, a company that opted for VAT on debits, and a company
 under the franchise en base do not produce a payment declaration.
 
 **What the Declarations screen shows.** Each attempt appears in **Declarations**, with the platform's

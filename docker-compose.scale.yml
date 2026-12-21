@@ -10,6 +10,10 @@
 #   docker compose -f docker-compose.yml -f docker-compose.scale.yml up --scale worker=3
 #
 # Or with Swarm/`deploy.replicas`, run `docker stack deploy` instead of `up`.
+#
+# The `pdf` service is the dedicated PDF renderer (ROLE=pdf): the API and the workers send it the
+# HTML and never start a Chromium themselves, so a Chromium crash or memory spike restarts a `pdf`
+# container, not the API. Scale it on its own: `--scale pdf=2`.
 
 services:
   invoicerr:
@@ -20,6 +24,11 @@ services:
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in a .env file next to docker-compose.yml, see .env.example}
       # Same value as the worker below — see that service's own comment for why it must match.
       - CREDENTIALS_ENCRYPTION_KEY=${CREDENTIALS_ENCRYPTION_KEY:-}
+      - PDF_RENDERER_URL=http://pdf:3002
+      - PDF_RENDERER_TOKEN=${PDF_RENDERER_TOKEN:-}
+    depends_on:
+      pdf:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "nc", "-z", "localhost", "80"]
       interval: 5s
@@ -51,6 +60,8 @@ services:
       - REDIS_HOST=redis
       - REDIS_PORT=6379
       - REDIS_PASSWORD=${REDIS_PASSWORD:-}
+      - PDF_RENDERER_URL=http://pdf:3002
+      - PDF_RENDERER_TOKEN=${PDF_RENDERER_TOKEN:-}
     depends_on:
       invoicerr:
         condition: service_healthy
@@ -65,3 +76,26 @@ services:
     restart: unless-stopped
     deploy:
       replicas: 3
+
+  pdf:
+    image: ghcr.io/invoicerr-app/invoicerr:latest
+    environment:
+      - ROLE=pdf
+      # Renders in flight per container; each one holds a Chromium page.
+      - PDF_RENDER_CONCURRENCY=2
+      # Optional. Same value as on `invoicerr` and `worker`, read from the same .env entry.
+      - PDF_RENDERER_TOKEN=${PDF_RENDERER_TOKEN:-}
+    # Chromium runs with --disable-dev-shm-usage; a larger /dev/shm than Docker's 64 MB is a second net.
+    shm_size: 256m
+    healthcheck:
+      # 200 only once Chromium is launched; node is the one HTTP client the image is sure to have.
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3002/readyz').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 24
+      start_period: 15s
+    restart: unless-stopped

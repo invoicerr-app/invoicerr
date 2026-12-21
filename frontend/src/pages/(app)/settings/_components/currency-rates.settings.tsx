@@ -15,6 +15,7 @@ import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import type { CurrencyRate, CurrencyRatePairGap } from "@/types"
 
 import { SettingsList, SettingsListRow, SettingsSection } from "@/components/settings-section"
+import { formatDate } from "@/lib/format"
 
 /** Must match the backend's `EXCHANGERATE_API_SOURCE` (currency-rate-sweep.ts) exactly — the two
  *  are never shared across a language boundary in this repo (backend/frontend are independent npm
@@ -139,7 +140,7 @@ export default function CurrencyRatesSettings() {
                   <span className="tabular-nums text-foreground" data-cy={`currency-rate-row-${r.id}-rate`}>
                     {r.rate}
                   </span>
-                  <span className="tabular-nums">{new Date(r.asOf).toLocaleDateString()}</span>
+                  <span className="tabular-nums">{formatDate(r.asOf)}</span>
                   <Badge variant="outline">{r.source}</Badge>
                 </span>
               }

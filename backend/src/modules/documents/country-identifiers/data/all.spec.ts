@@ -16,9 +16,9 @@ describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files',
   // for DE, FR and PT only at first — PL and IT had no country-identifiers file yet. IT and PL were
   // added afterwards (see it.json/pl.json's own file-level `notes` for the research). US, GB and BE
   // (below) were removed by the prune along with every other country outside FR/PL/IT/PT/DE.
-  it('loads exactly the six countries this mechanism ships', () => {
+  it('loads exactly the seven countries this mechanism ships', () => {
     const codes = ALL_COUNTRY_IDENTIFIER_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('every fact in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit here)', () => {
@@ -105,6 +105,10 @@ describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files',
       'NIS',
       'NIF',
       'AI',
+      'STATE_TAX_ID',
+      'OSS_ID',
+      // Issue #1158: a client's sales tax exemption or resale certificate (us.json).
+      'SALES_TAX_EXEMPTION',
     ]);
     for (const file of ALL_COUNTRY_IDENTIFIER_FILES) {
       for (const fact of file.schemes) {
@@ -404,6 +408,22 @@ describe('country-identifiers/data: the shipped DZ file (issue #567: NIF/NIS for
     const ai = dz.schemes.find((s) => s.scheme === 'AI')!;
     expect(rc.pattern).toBeUndefined();
     expect(ai.pattern).toBeUndefined();
+  });
+});
+
+describe('country-identifiers/data: the shipped US file (EIN format)', () => {
+  it('LEGAL_ID (EIN) accepts XX-XXXXXXX or the same nine digits without the hyphen', () => {
+    const ein = fileFor('US').schemes.find((s) => s.scheme === 'LEGAL_ID')!;
+    expect(ein.label).toBe('EIN');
+    expect(ein.required).toBe(false);
+    const regex = new RegExp(ein.pattern!);
+    expect(regex.test('12-3456789')).toBe(true);
+    expect(regex.test('123456789')).toBe(true);
+    expect(regex.test('12-345678')).toBe(false); // eight digits
+    expect(regex.test('12-345678A')).toBe(false);
+    expect(ein.helpText).toMatch(/XX-XXXXXXX/);
+    expect(ein.helpTextKey).toBe('settings.identifiers.help.US.LEGAL_ID');
+    expect(ein.notes).toMatch(/26 CFR 301\.6109-1\(a\)\(1\)\(i\)/);
   });
 });
 

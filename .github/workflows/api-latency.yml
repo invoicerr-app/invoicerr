@@ -19,8 +19,10 @@ permissions:
   contents: read
 
 # A new commit on a pull request makes the earlier runs of that pull request pointless; other events keep every run.
+# A label other than `perf` gets a group of its own: automation labels a pull request seconds after it
+# opens, and in the pull request's group that run would cancel the opened run and then measure nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !(github.event.action == 'labeled' && github.event.label.name != 'perf') && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -100,7 +102,7 @@ jobs:
           --health-interval 2s
           --health-retries 10
       mailpit:
-        image: axllent/mailpit@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
+        image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
         ports:
           - "8025:8025"
           - "1025:1025"

@@ -1,14 +1,25 @@
 import { formatServerMessage } from '../messages/server-message';
 import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/types';
 import { numberingDisplayState } from '../numbering/display-state';
-import { decimalsFor, formatMinor } from '@/utils/financial';
+import { formatAmount, formatMinor } from '@/utils/financial';
+import { formatDocumentDate } from '@/utils/document-locale';
 import type { PaymentMethodPresentation } from '../payment-methods/types';
 import type { DocumentTotals } from '../totals/compute-totals';
 import type { CompanyLawLine } from '../company-law/company-law';
+import type { TaxSystemKind } from '../tax/types';
 import { fontFaceCssFor, fontStackFor } from './branding/font-catalog';
 import { templateStyleBlock } from './branding/templates';
-import { lineColumnHeader, pdfChromeStrings, PdfChromeStrings } from './language/pdf-chrome-strings';
+import {
+  lineColumnHeader,
+  pdfChromeStrings,
+  PdfChromeStrings,
+  withTaxWording,
+} from './language/pdf-chrome-strings';
 import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from './language/supported-languages';
+
+/** The chrome vocabulary plus the document locale every amount and date on the page is written in
+ *  (`RenderDocumentHtmlInput.documentLocale`). */
+type RenderStrings = PdfChromeStrings & { documentLocale?: string | null };
 
 /** The EXACT pre-branding values (chantier B, 2026-09-15) — what every render used unconditionally
  *  before `RenderDocumentHtmlInput.branding` existed, and what a company with no branding set still
@@ -23,12 +34,13 @@ const DEFAULT_BODY_FONT_STACK =
  * Escapes HTML special characters — applied to ALL values from data to prevent injection.
  */
 export function escapeHtml(value: string): string {
+  // '&' first, so the entities the next replacements produce are never escaped twice.
   return String(value)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;');
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
 }
 
 /** The SAME emptiness test `hideWhenEmpty`'s top-level check (further below) and
@@ -42,14 +54,14 @@ function isEmptyFieldValue(value: unknown): boolean {
 
 /**
  * Render a single field's value as HTML, by kind. Returns the HTML representation of the value,
- * or a visible error marker for unknown kinds.
+ * or a visible error marker for unknown kinds. Exported for render-field-value.spec.ts only.
  */
-function renderFieldValue(
+export function renderFieldValue(
   field: DocumentFieldDescriptor,
   value: unknown,
   referenceLabels: Record<string, string>,
   data: Record<string, unknown>,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
   // An 'array' table's closing row (the totals), kept on the same page as the table's last line.
   tail = '',
 ): string {
@@ -59,135 +71,171 @@ function renderFieldValue(
   }
 
   switch (field.kind) {
-    case 'text': {
-      const stringValue = String(value);
-      const suggested = field.suggestedValues?.find((entry) => entry.value === stringValue);
-      if (suggested) {
-        return escapeHtml(strings.suggestedValueLabels[suggested.value] ?? suggested.label);
-      }
-      return escapeHtml(stringValue);
-    }
-
-    case 'longText': {
-      const stringValue = String(value);
-      return `<pre style="white-space: pre-wrap; word-wrap: break-word;">${escapeHtml(stringValue)}</pre>`;
-    }
-
-    case 'number': {
+    case 'text':
+      return renderTextValue(field, value, strings);
+    case 'longText':
+      // A longText value is a string; the cast only states it, String() still runs on the value as before.
+      return `<pre style="white-space: pre-wrap; word-wrap: break-word;">${escapeHtml(String(value as string))}</pre>`;
+    case 'number':
       return escapeHtml(String(value));
-    }
-
-    case 'money': {
-      const currency = field.currencyField ? String(data[field.currencyField] ?? '') : field.currency;
-      const amount = typeof value === 'number' ? value : Number(value);
-      if (Number.isNaN(amount)) {
-        return escapeHtml(String(value));
-      }
-      const decimals = decimalsFor(currency ?? '');
-      const formatted = amount.toFixed(decimals);
-      return `${escapeHtml(formatted)} ${escapeHtml(currency ?? '')}`;
-    }
-
-    case 'date': {
-      // Escaped UNCONDITIONALLY, like every other kind here — never "only when the string fails to
-      // parse as a date". A value that parses is not thereby a YYYY-MM-DD string with a safe
-      // character set: the 'date' kind's own validator (descriptors/field-kinds.ts) accepts whatever
-      // `Date.parse` accepts, and V8's legacy parser accepts a trailing parenthesized comment (the
-      // one `Date.prototype.toString()` emits) holding arbitrary text. Trusting a parsed date let
-      // that text through as raw markup, into a page this module hands to a Chromium launched with
-      // `--no-sandbox` (see render-pdf.ts#launchBrowser) and reachable anonymously through a public
-      // share link — so what renders here decides whether submitted data can run as script inside
-      // the backend's own network. Escape first; there is no formatting to preserve, this returns
-      // the stored string either way.
-      return escapeHtml(String(value));
-    }
-
-    case 'boolean': {
+    case 'money':
+      return renderMoneyValue(field, value, data, strings);
+    case 'date':
+      return renderDateValue(value, strings);
+    case 'boolean':
       return value ? strings.yes : strings.no;
-    }
-
-    case 'select': {
-      const option = field.options?.find((o) => o.value === String(value));
-      return escapeHtml(option?.label ?? String(value));
-    }
-
-    case 'reference': {
-      // field.key -> referenceLabels lookup
-      const label = referenceLabels[field.key];
-      if (label) {
-        return escapeHtml(label);
-      }
-      return escapeHtml(String(value));
-    }
-
-    case 'array': {
-      const rows = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
-      if (rows.length === 0) {
-        return `—${tail}`;
-      }
-      // 'hiddenReference' subfields (e.g. a line's `articleId`) are excluded
-      // BEFORE the header/body loops below even run — not via `hideWhenEmpty`'s "skip a per-row cell
-      // that happens to be empty" check (this loop never applies that hint to subfields at all, and a
-      // populated `articleId` is exactly the case that must still never print), so there is neither a
-      // header column nor a per-row cell for one, ever, regardless of value. See types.ts's own
-      // `entity` doc comment ("ALSO the target hint for 'hiddenReference'") for the full rationale.
-      //
-      // A SECOND, narrower filter follows: a subfield that opts into `hideWhenEmpty` (e.g. the
-      // invoice/quote line's own `date` — invoice.descriptor.ts) gets NO COLUMN AT ALL — not merely
-      // an empty cell — when EVERY row in THIS document leaves it unset. This is what keeps a
-      // document saved before such a field existed rendering byte-for-byte as it always did: an old
-      // `lines` array has no row with the key at all, so the column never appears, exactly as if the
-      // field had never been declared. The moment ANY row in the document sets a value, the column
-      // appears for every row — a row that still lacks it prints the ordinary em-dash placeholder,
-      // never a broken or ragged table. A subfield that does NOT opt in keeps the universal
-      // always-a-column behavior unchanged, same as every top-level field's own `hideWhenEmpty`.
-      const subFields = (field.fields ?? [])
-        .filter((subField) => subField.kind !== 'hiddenReference')
-        .filter(
-          (subField) => !subField.hideWhenEmpty || rows.some((row) => !isEmptyFieldValue(row[subField.key])),
-        );
-      let html = '<table style="border-collapse: collapse; width: 100%; margin-top: 8px;">';
-      // Header
-      html += '<thead><tr style="border-bottom: 1px solid #ccc;">';
-      for (const subField of subFields) {
-        html += `<th style="text-align: left; font-weight: bold;">${escapeHtml(lineColumnHeader(subField, strings))}</th>`;
-      }
-      html += '</tr></thead>';
-      // Body
-      html += '<tbody>';
-      for (const row of rows) {
-        html += '<tr style="border-bottom: 1px solid #eee;">';
-        for (const subField of subFields) {
-          const cellValue = renderFieldValue(subField, row[subField.key], referenceLabels, row, strings);
-          html += `<td>${cellValue}</td>`;
-        }
-        html += '</tr>';
-      }
-      if (tail) {
-        html += `<tr class="table-tail"><td colspan="${subFields.length}">${tail}</td></tr>`;
-      }
-      html += '</tbody></table>';
-      return html;
-    }
-
-    case 'rowSelection': {
-      const ids = Array.isArray(value) ? (value as string[]) : [];
-      if (ids.length === 0) {
-        return '—';
-      }
-      let html = '<ul style="margin: 8px 0 8px 20px;">';
-      for (const id of ids) {
-        html += `<li>${escapeHtml(id)}</li>`;
-      }
-      html += '</ul>';
-      return html;
-    }
-
-    default: {
-      // Unknown kind — visible marker that never hides
+    case 'select':
+      return renderSelectValue(field, value);
+    case 'reference':
+      return renderReferenceValue(field, value, referenceLabels);
+    case 'array':
+      return renderArrayValue(field, value, referenceLabels, strings, tail);
+    case 'rowSelection':
+      return renderRowSelectionValue(value);
+    default:
+      // Unknown kind: visible marker that never hides
       return `[unrendered field kind &quot;${escapeHtml(field.kind)}&quot; for &quot;${escapeHtml(field.key)}&quot;]`;
-    }
   }
+}
+
+/** The placeholder printed for a missing value (an em dash), same as `renderFieldValue`'s own. */
+const EMPTY_FIELD_VALUE = '\u2014';
+
+function renderTextValue(field: DocumentFieldDescriptor, value: unknown, strings: RenderStrings): string {
+  const stringValue = String(value);
+  const suggested = field.suggestedValues?.find((entry) => entry.value === stringValue);
+  if (suggested) {
+    return escapeHtml(strings.suggestedValueLabels[suggested.value] ?? suggested.label);
+  }
+  return escapeHtml(stringValue);
+}
+
+function renderMoneyValue(
+  field: DocumentFieldDescriptor,
+  value: unknown,
+  data: Record<string, unknown>,
+  strings: RenderStrings,
+): string {
+  const currency = field.currencyField ? String(data[field.currencyField] ?? '') : field.currency;
+  const amount = typeof value === 'number' ? value : Number(value);
+  if (Number.isNaN(amount)) {
+    return escapeHtml(String(value));
+  }
+  const formatted = formatAmount(amount, currency ?? '', strings.documentLocale);
+  return `${escapeHtml(formatted)} ${escapeHtml(currency ?? '')}`;
+}
+
+/** The stored text of a 'date' value, before any formatting: strings and numbers as they are, a
+ *  Date as ISO 8601, anything else as JSON. */
+function dateTextOf(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return String(value);
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  return JSON.stringify(value) ?? '';
+}
+
+// Escaped UNCONDITIONALLY, like every other kind here - never "only when the string fails to
+// parse as a date". A value that parses is not thereby a YYYY-MM-DD string with a safe
+// character set: the 'date' kind's own validator (descriptors/field-kinds.ts) accepts whatever
+// `Date.parse` accepts, and V8's legacy parser accepts a trailing parenthesized comment (the
+// one `Date.prototype.toString()` emits) holding arbitrary text. Trusting a parsed date let
+// that text through as raw markup, into a page this module hands to a Chromium launched with
+// `--no-sandbox` (see render-pdf.ts#launchBrowser) and reachable anonymously through a public
+// share link - so what renders here decides whether submitted data can run as script inside
+// the backend's own network. Escape first; there is no formatting to preserve, this returns
+// the stored string either way, written in the document locale when there is one.
+function renderDateValue(value: unknown, strings: RenderStrings): string {
+  return escapeHtml(formatDocumentDate(dateTextOf(value), strings.documentLocale));
+}
+
+function renderSelectValue(field: DocumentFieldDescriptor, value: unknown): string {
+  const option = field.options?.find((o) => o.value === String(value));
+  return escapeHtml(option?.label ?? String(value));
+}
+
+function renderReferenceValue(
+  field: DocumentFieldDescriptor,
+  value: unknown,
+  referenceLabels: Record<string, string>,
+): string {
+  // field.key -> referenceLabels lookup
+  const label = referenceLabels[field.key];
+  if (label) {
+    return escapeHtml(label);
+  }
+  return escapeHtml(String(value));
+}
+
+// 'hiddenReference' subfields (e.g. a line's `articleId`) are excluded
+// BEFORE the header/body loops below even run - not via `hideWhenEmpty`'s "skip a per-row cell
+// that happens to be empty" check (this loop never applies that hint to subfields at all, and a
+// populated `articleId` is exactly the case that must still never print), so there is neither a
+// header column nor a per-row cell for one, ever, regardless of value. See types.ts's own
+// `entity` doc comment ("ALSO the target hint for 'hiddenReference'") for the full rationale.
+//
+// A SECOND, narrower filter follows: a subfield that opts into `hideWhenEmpty` (e.g. the
+// invoice/quote line's own `date` - invoice.descriptor.ts) gets NO COLUMN AT ALL - not merely
+// an empty cell - when EVERY row in THIS document leaves it unset. This is what keeps a
+// document saved before such a field existed rendering byte-for-byte as it always did: an old
+// `lines` array has no row with the key at all, so the column never appears, exactly as if the
+// field had never been declared. The moment ANY row in the document sets a value, the column
+// appears for every row - a row that still lacks it prints the ordinary em-dash placeholder,
+// never a broken or ragged table. A subfield that does NOT opt in keeps the universal
+// always-a-column behavior unchanged, same as every top-level field's own `hideWhenEmpty`.
+function renderArrayValue(
+  field: DocumentFieldDescriptor,
+  value: unknown,
+  referenceLabels: Record<string, string>,
+  strings: RenderStrings,
+  tail: string,
+): string {
+  const rows = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+  if (rows.length === 0) {
+    return `${EMPTY_FIELD_VALUE}${tail}`;
+  }
+  const subFields = (field.fields ?? [])
+    .filter((subField) => subField.kind !== 'hiddenReference')
+    .filter(
+      (subField) => !subField.hideWhenEmpty || rows.some((row) => !isEmptyFieldValue(row[subField.key])),
+    );
+  let html = '<table style="border-collapse: collapse; width: 100%; margin-top: 8px;">';
+  // Header
+  html += '<thead><tr style="border-bottom: 1px solid #ccc;">';
+  for (const subField of subFields) {
+    html += `<th style="text-align: left; font-weight: bold;">${escapeHtml(lineColumnHeader(subField, strings))}</th>`;
+  }
+  html += '</tr></thead>';
+  // Body
+  html += '<tbody>';
+  for (const row of rows) {
+    html += '<tr style="border-bottom: 1px solid #eee;">';
+    for (const subField of subFields) {
+      const cellValue = renderFieldValue(subField, row[subField.key], referenceLabels, row, strings);
+      html += `<td>${cellValue}</td>`;
+    }
+    html += '</tr>';
+  }
+  if (tail) {
+    html += `<tr class="table-tail"><td colspan="${subFields.length}">${tail}</td></tr>`;
+  }
+  html += '</tbody></table>';
+  return html;
+}
+
+function renderRowSelectionValue(value: unknown): string {
+  const ids = Array.isArray(value) ? (value as string[]) : [];
+  if (ids.length === 0) {
+    return EMPTY_FIELD_VALUE;
+  }
+  let html = '<ul style="margin: 8px 0 8px 20px;">';
+  for (const id of ids) {
+    html += `<li>${escapeHtml(id)}</li>`;
+  }
+  html += '</ul>';
+  return html;
 }
 
 /**
@@ -201,7 +249,7 @@ function renderFieldValue(
  */
 function renderTotalsRows(
   totals: DocumentTotals,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
   // Issue #373 follow-up ("no meaningless common total") - true only for a REAL option's own block,
   // and only when a common group exists alongside it (`renderOptionGroupsField`'s own call site):
   // swaps the gross row's label for `strings.totalIncludingCommonLines` so a reader can tell this
@@ -215,7 +263,7 @@ function renderTotalsRows(
 
   let html = '';
   if (showVat) {
-    const netDisplay = formatMinor(totals.netMinor, currency);
+    const netDisplay = formatMinor(totals.netMinor, currency, strings.documentLocale);
     html += `
       <div class="totals-row">
         <span>${escapeHtml(strings.net)}</span>
@@ -223,8 +271,8 @@ function renderTotalsRows(
       </div>
 `;
     for (const entry of totals.vatBreakdown) {
-      const baseDisplay = formatMinor(entry.baseMinor, currency);
-      const vatDisplay = formatMinor(entry.vatMinor, currency);
+      const baseDisplay = formatMinor(entry.baseMinor, currency, strings.documentLocale);
+      const vatDisplay = formatMinor(entry.vatMinor, currency, strings.documentLocale);
       html += `
       <div class="totals-row">
         <span>${escapeHtml(strings.vatOn(entry.ratePercent.toString(), baseDisplay))}</span>
@@ -234,7 +282,7 @@ function renderTotalsRows(
     }
   }
 
-  const grossDisplay = formatMinor(totals.grossMinor, currency);
+  const grossDisplay = formatMinor(totals.grossMinor, currency, strings.documentLocale);
   const grossLabel = totalLabelIncludesCommon ? strings.totalIncludingCommonLines : strings.total;
   html += `
       <div class="totals-row summary">
@@ -267,13 +315,13 @@ function renderTotalsRows(
  */
 function renderVatNationalCurrencyRows(
   vatNationalCurrency: NonNullable<RenderDocumentHtmlInput['vatNationalCurrency']>,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
 ): string {
   const { currency, vatMinor, taxableMinor, rate, rateAsOf } = vatNationalCurrency;
   let html = '';
 
   if (taxableMinor !== null) {
-    const taxableDisplay = formatMinor(taxableMinor, currency);
+    const taxableDisplay = formatMinor(taxableMinor, currency, strings.documentLocale);
     html += `
       <div class="totals-row totals-converted">
         <span>${escapeHtml(strings.taxableInNationalCurrency(currency))}</span>
@@ -282,7 +330,7 @@ function renderVatNationalCurrencyRows(
 `;
   }
 
-  const vatDisplay = formatMinor(vatMinor, currency);
+  const vatDisplay = formatMinor(vatMinor, currency, strings.documentLocale);
   html += `
       <div class="totals-row totals-converted">
         <span>${escapeHtml(strings.vatInNationalCurrency(currency))}</span>
@@ -311,7 +359,7 @@ function renderOptionGroupsField(
   optionGroups: NonNullable<RenderDocumentHtmlInput['optionGroups']>,
   referenceLabels: Record<string, string>,
   documentData: Record<string, unknown>,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
   // The company's own accent color (`renderDocumentHtml`'s own `accentColor` local) - applied INLINE
   // here rather than through a static CSS rule referencing it: a static rule would put the literal
   // color into the <style> block of EVERY document, options or not, which is exactly the "PDF
@@ -386,6 +434,8 @@ export interface PartyAddress {
   addressLine2?: string | null;
   city?: string | null;
   postalCode?: string | null;
+  /** State, province or region, printed on the locality line when present. */
+  state?: string | null;
   country?: string | null;
 }
 
@@ -398,7 +448,7 @@ export interface PartyIdentifierLine {
 
 function renderPartyIdentifiers(
   identifiers: readonly PartyIdentifierLine[] | undefined,
-  strings: PdfChromeStrings,
+  strings: RenderStrings,
 ): string {
   if (!identifiers?.length) return '';
   const lines = identifiers
@@ -414,7 +464,7 @@ function renderPartyIdentifiers(
   return `\n        <div class="party-identifiers">${lines}</div>`;
 }
 
-function renderCompanyLaw(lines: readonly CompanyLawLine[] | undefined, strings: PdfChromeStrings): string {
+function renderCompanyLaw(lines: readonly CompanyLawLine[] | undefined, strings: RenderStrings): string {
   if (!lines?.length) return '';
   const rendered = lines
     .map((line) => {
@@ -432,7 +482,11 @@ function renderCompanyLaw(lines: readonly CompanyLawLine[] | undefined, strings:
 }
 
 function renderPartyAddress(party: PartyAddress): string {
-  const locality = [party.postalCode, party.city].filter(Boolean).join(' ');
+  // With a state, the locality reads "City, ST 12345" (the order the countries that print a
+  // subdivision in the address use); without one, "12345 City" as before.
+  const locality = party.state
+    ? [[party.city, party.state].filter(Boolean).join(', '), party.postalCode].filter(Boolean).join(' ')
+    : [party.postalCode, party.city].filter(Boolean).join(' ');
   return [party.address, party.addressLine2, locality, party.country]
     .filter(Boolean)
     .map((line) => `<div>${escapeHtml(String(line))}</div>`)
@@ -588,6 +642,11 @@ export interface RenderDocumentHtmlInput {
    */
   paymentMethods?: PaymentMethodPresentation[];
   /**
+   * The payee printed under a "Remit to" heading in the payment section, filled by the caller only
+   * when the seller's country file declares `mentions.remitTo`. Absent prints nothing.
+   */
+  remitTo?: PartyAddress & { name: string };
+  /**
    * Custom fields — the company's OWN custom fields that
    * actually carry a value on THIS instance, resolved by the caller
    * (`render-instance-pdf.ts#companyCustomFieldsFor`) from `company-custom-fields/`. Deliberately its
@@ -622,6 +681,24 @@ export interface RenderDocumentHtmlInput {
    */
   language?: RenderLanguage;
   /**
+   * BCP 47 locale (`Company.documentLocale`, e.g. "en-US") every amount and date on the page is
+   * written in: `1,234.56 USD`, `12/10/2026`. Absent or null keeps the plain rendering
+   * (`1234.56 USD`, `2026-12-10`) byte for byte.
+   */
+  documentLocale?: string | null;
+  /**
+   * The kind of tax the seller's country levies (`taxSystem.kind` in its country file), resolved by
+   * the caller. `SALES_TAX` names the tax "Sales tax" instead of "VAT" in the totals and the line-table
+   * header (`withTaxWording`). Absent keeps the VAT wording.
+   */
+  taxKind?: TaxSystemKind;
+  /**
+   * Calendar days from the issue date to the due date, resolved by the caller
+   * (`tax-wording.ts#paymentTermDays`). Printed in the header as "Payment terms: Net 30", or "Due on
+   * receipt" for zero. Absent prints no such line.
+   */
+  paymentTermDays?: number;
+  /**
    * Chantier B (2026-09-15 product decision) — the company's OWN document
    * branding, resolved by the caller (`render-instance-pdf.ts`) from `Company.brandingAccentColor`/
    * `brandingFont`/`brandingLogoId`/`brandingTemplate`. The PDF itself stays a FIXED document — no
@@ -653,15 +730,35 @@ export interface RenderDocumentHtmlInput {
   };
 }
 
+/** "Due on receipt" for a zero-day term, "Net {days}" otherwise. */
+function paymentTermLabel(days: number, strings: PdfChromeStrings): string {
+  if (days === 0) return strings.dueOnReceipt;
+  return strings.netDays(String(days));
+}
+
 /**
  * Pure function: renders a document as self-contained HTML with inline styles.
  * Never relies on external CSS or fonts — everything is inline.
  */
 export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const { descriptor, instance, company, referenceLabels } = input;
-  const strings = pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE);
+  const strings: RenderStrings = {
+    ...withTaxWording(pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE), input.taxKind),
+    documentLocale: input.documentLocale ?? null,
+  };
+  let paymentTermsHtml = '';
+  if (input.paymentTermDays !== undefined) {
+    const term = escapeHtml(paymentTermLabel(input.paymentTermDays, strings));
+    paymentTermsHtml = `\n          <div class="payment-terms"><strong>${escapeHtml(strings.paymentTerms)}:</strong> ${term}</div>`;
+  }
 
-  const createdDate = new Date(instance.createdAt).toISOString().split('T')[0];
+  const createdDate = formatDocumentDate(
+    new Date(instance.createdAt).toISOString().split('T')[0],
+    strings.documentLocale,
+  );
+  const correctedIssueDate = input.correctedInvoice?.issueDate
+    ? formatDocumentDate(input.correctedInvoice.issueDate, strings.documentLocale)
+    : '-';
 
   // Chantier B — see `RenderDocumentHtmlInput.branding`'s own header for the byte-for-byte guarantee
   // every one of these three defaults exists to uphold when `input.branding` (or a given field on it)
@@ -683,6 +780,13 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const recipientLabel = recipient
     ? (descriptor.fields.find((field) => field.key === recipient.fieldKey)?.label ?? '')
     : '';
+
+  // Shares `numberingDisplayState` with the frontend so the PDF and the screen never disagree on an
+  // unnumbered document.
+  const unnumberedLabel =
+    numberingDisplayState(descriptor, instance) === 'awaiting'
+      ? strings.draftNoNumberYet
+      : strings.issuedWithoutNumber;
 
   let html = `
 <!DOCTYPE html>
@@ -932,6 +1036,12 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
       margin-bottom: 16px;
       break-inside: avoid;
     }
+    .remit-to-section {
+      font-size: 11px;
+    }
+    .remit-to-name {
+      font-weight: bold;
+    }
     .legal-mentions {
       margin-top: 16px;
       padding-top: 8px;
@@ -1025,14 +1135,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
         <div class="document-title">${escapeHtml(descriptor.label)}</div>
         ${
           descriptor.numbering
-            ? `<div class="document-number">${escapeHtml(
-                instance.displayNumber ??
-                  // Shares `numberingDisplayState` with the frontend so the PDF and the screen never
-                  // disagree on an unnumbered document.
-                  (numberingDisplayState(descriptor, instance) === 'awaiting'
-                    ? strings.draftNoNumberYet
-                    : strings.issuedWithoutNumber),
-              )}</div>`
+            ? `<div class="document-number">${escapeHtml(instance.displayNumber ?? unnumberedLabel)}</div>`
             : ''
         }
         ${instance.atcud ? `<div class="document-atcud">${escapeHtml(instance.atcud)}</div>` : ''}
@@ -1042,11 +1145,11 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
               ? ''
               : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(instance.status)}</div>`
           }
-          <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${
+          <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${paymentTermsHtml}${
             input.correctedInvoice
               ? `\n          <div class="corrected-invoice">${strings.correctsInvoice(
                   escapeHtml(input.correctedInvoice.displayNumber ?? strings.issuedWithoutNumber),
-                  escapeHtml(input.correctedInvoice.issueDate ?? '-'),
+                  escapeHtml(correctedIssueDate),
                 )}</div>`
               : ''
           }
@@ -1071,13 +1174,16 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
     </div>
 `;
 
+  const vatNationalCurrencyHtml = input.vatNationalCurrency
+    ? renderVatNationalCurrencyRows(input.vatNationalCurrency, strings)
+    : '';
   // Never alongside `optionGroups`: a quote with 2+ options prints one totals block per option only.
   const totalsHtml =
     input.totals && !input.optionGroups
       ? `
     <div class="totals-section">
       <div class="totals-label">${escapeHtml(strings.totals)}</div>
-${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVatNationalCurrencyRows(input.vatNationalCurrency, strings) : ''}
+${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
     </div>
 `
       : '';
@@ -1092,7 +1198,7 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
     if (field.kind === 'hiddenReference') {
       continue;
     }
-    if (recipient && field.key === recipient.fieldKey) {
+    if (field.key === recipient?.fieldKey) {
       continue;
     }
 
@@ -1104,7 +1210,7 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
     }
 
     // A quote with 2+ options prints one labelled table per option, never one flat table mixing them.
-    if (input.optionGroups && field.key === input.optionGroups.arrayFieldKey && field.kind === 'array') {
+    if (field.key === input.optionGroups?.arrayFieldKey && field.kind === 'array') {
       const groupsHtml = renderOptionGroupsField(
         field,
         value,
@@ -1172,10 +1278,20 @@ ${renderTotalsRows(input.totals, strings)}${input.vatNationalCurrency ? renderVa
   html += trailingBlocks.join('');
 
   const paymentMethods = input.paymentMethods ?? [];
-  const hasPaymentBlock = !!input.paymentQr || paymentMethods.length > 0;
+  const hasPaymentBlock = !!input.paymentQr || paymentMethods.length > 0 || !!input.remitTo;
   if (hasPaymentBlock) {
     html += `
     <div class="payment-section">`;
+  }
+
+  if (input.remitTo) {
+    html += `
+    <div class="remit-to-section">
+      <div class="payment-methods-heading">${escapeHtml(strings.remitTo)}</div>
+      <div class="remit-to-name">${escapeHtml(input.remitTo.name)}</div>
+      <div class="remit-to-address">${renderPartyAddress(input.remitTo)}</div>
+    </div>
+`;
   }
 
   if (input.paymentQr) {

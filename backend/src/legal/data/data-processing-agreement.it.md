@@ -584,10 +584,9 @@ sostituzione prevista con almeno 30 giorni di anticipo.
 
 ### Note all'allegato IV
 
-**Non sono sub-responsabili del trattamento ai sensi del presente Accordo.** Polar Software, Inc. vende
-l'abbonamento al Cliente come rivenditore (merchant of record) e tratta i dati di acquisto che raccoglie
-come titolare autonomo del trattamento (Informativa sulla Privacy, Sezioni 3 e 4), mai i dati personali
-contenuti nei documenti del Cliente. GitHub, Inc. ospita il sito pubblico di documentazione e il
+**Non sono sub-responsabili del trattamento ai sensi del presente Accordo.** Stripe tratta il pagamento
+dell'abbonamento del Cliente al Servizio (Informativa sulla Privacy, Sezioni 3 e 4), mai i dati
+personali contenuti nei documenti del Cliente. GitHub, Inc. ospita il sito pubblico di documentazione e il
 repository del codice sorgente, che non ricevono mai dati del Cliente (Informativa sulla Privacy,
 Sezione 10). L'ambiente di collaudo è gestito dal Responsabile del trattamento in proprio, sulla propria
 infrastruttura, in Francia: nessun terzo lo ospita.

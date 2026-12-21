@@ -59,17 +59,27 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ github.ref_name }}
         run: |
-          # --verify-tag: the tag already exists (this workflow was triggered by it), so a typo can
-          # never create a release on a branch HEAD. --generate-notes keeps the changelog automatic.
+          # The release may already exist when this job runs: publishing a draft release created by hand
+          # (with its notes written in advance) is what creates the tag and fires this workflow, so
+          # `gh release create` would fail with "Release.tag_name already exists" on every such release.
+          # In that case the existing release is kept as written (notes, assets) and only its
+          # pre-release / "Latest" flags are enforced.
           # "Latest" is set explicitly rather than left to GitHub's date-and-version heuristic: a stable
           # tag must take it from the previous stable release, a pre-release must never hold it.
-          args=(--verify-tag --generate-notes --title "$TAG")
           if [[ "$TAG" == *-beta.* || "$TAG" == *-rc.* ]]; then
-            args+=(--prerelease --latest=false)
+            flags=(--prerelease --latest=false)
           else
-            args+=(--latest)
+            flags=(--prerelease=false --latest)
           fi
-          gh release create "$TAG" "${args[@]}"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release '${TAG}' already exists: keeping its notes and enforcing its flags."
+            gh release edit "$TAG" --draft=false "${flags[@]}"
+          else
+            # --verify-tag: the tag already exists (this workflow was triggered by it), so a typo can
+            # never create a release on a branch HEAD. --generate-notes keeps the changelog automatic.
+            gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" "${flags[@]}"
+          fi
 
       - name: Check that a stable release is the one marked Latest
         if: ${{ !contains(github.ref_name, '-') }}

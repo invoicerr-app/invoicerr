@@ -32,6 +32,8 @@ export interface DeclarationOperation {
   /** `Client.type` in this codebase's own vocabulary, undefined when the document has no client. */
   buyerType?: PartyType;
   buyerCountryCode?: string;
+  /** Whether the buyer country is in the seller country's tax union; `undefined` when either is unknown. */
+  buyerInSellerTaxUnion?: boolean;
   /** ISO date-only (`yyyy-mm-dd`) of the document; an obligation's window is judged on it. */
   documentIssueDate: string;
   /** The seller's resolved company profile, derived values included. */
@@ -188,6 +190,12 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
   ) {
     return { status: 'out', reason: `The buyer is not established in the ${entry.buyerTaxUnion}.` };
   }
+  if (entry.sameTaxUnion !== undefined && operation.buyerInSellerTaxUnion === undefined) {
+    return {
+      status: 'undetermined',
+      reason: 'The buyer or seller country cannot be resolved, so the tax union of the operation is unknown.',
+    };
+  }
 
   if (entry.buyerType && !entry.buyerType.includes(operation.buyerType)) {
     return {
@@ -197,6 +205,10 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
   }
   if (entry.buyerEstablishment !== undefined && entry.buyerEstablishment !== establishment) {
     return { status: 'out', reason: 'The buyer establishment does not match this obligation.' };
+  }
+
+  if (entry.sameTaxUnion !== undefined && entry.sameTaxUnion !== operation.buyerInSellerTaxUnion) {
+    return { status: 'out', reason: 'The buyer is not in the tax union this obligation covers.' };
   }
 
   switch (entry.transactions) {

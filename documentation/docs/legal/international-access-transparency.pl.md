@@ -38,8 +38,8 @@ oczywiście nadal podlega prawu francuskiemu i unijnemu, tak jak każdy podmiot 
 jedno, ani drugie środowisko, ani Twoje Dane w żadnym z nich, nie są hostowane, replikowane (mirror) ani
 archiwizowane (backup) poza Francją/UE. W zakresie, w jakim dalszy podmiot przetwarzający wskazany w
 [Polityce Prywatności](./privacy-policy.md), sekcja 4, oraz w
-[Umowie Powierzenia Przetwarzania Danych](./data-processing-agreement.md), załącznik IV (Polar w zakresie
-rozliczeń subskrypcji, Resend w zakresie transakcyjnej poczty e-mail, Cloudflare i Google LLC w zakresie
+[Umowie Powierzenia Przetwarzania Danych](./data-processing-agreement.md), załącznik IV (Stripe w zakresie
+płatności za subskrypcję, Resend w zakresie transakcyjnej poczty e-mail, Cloudflare i Google LLC w zakresie
 przychodzącej korespondencji wsparcia) jest podmiotem spoza UE lub może przetwarzać dane poza EOG,
 przetwarzanie to jest ograniczone do danych konta/rozliczeniowych lub korespondencji wsparcia — nigdy do
 Twoich Danych ani dokumentów tworzonych przez Ciebie za pośrednictwem Usługi — i opiera się na własnych

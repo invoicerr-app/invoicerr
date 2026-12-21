@@ -14,6 +14,7 @@ import { useWidgetReloading, WidgetValue } from "@/components/widgets/widget-val
 import { AmountBasisCaption } from "./amount-basis"
 import type { MetricWidget } from "@/components/widgets/types"
 import type { WidgetRendererProps } from "./registry"
+import { interfaceLocale } from "@/lib/interface-locale"
 
 // On a phone each figure is one row, label left and figure right, instead of a cramped pair of columns.
 const TILE =
@@ -156,7 +157,7 @@ export function MetricWidgetRenderer({ widget }: WidgetRendererProps) {
           <p className="amount text-2xl leading-tight text-foreground sm:text-[34px]">
             <LtrValue>
               {metric.approx ? "≈ " : ""}
-              {metric.value.toLocaleString()}
+              {metric.value.toLocaleString(interfaceLocale())}
               {metric.unit ? (
                 <span className="ms-1 font-sans text-sm font-normal text-muted-foreground">
                   {metric.unit}

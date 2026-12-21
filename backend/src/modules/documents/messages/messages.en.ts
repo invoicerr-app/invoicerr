@@ -24,8 +24,16 @@ export const SERVER_MESSAGES_EN = {
     "Line {{line}}'s chosen VAT rate (\"{{rate}}\") is not one of {{country}}'s known VAT rates, so this cross-border B2C line is taxed in {{country}}, at {{country}}'s own standard rate instead, since there is no known rate on this invoice to honour.",
   'documents.messages.tax.exemptCountryUnsupported':
     'This company is covered by the small-business VAT exemption, but no VAT/GST tax system is known for its own country ({{country}}) in this catalog, so this invoice was left at the rate the user chose, since a small-business VAT exemption is not something this catalog can safely apply for a country with an unknown or non-VAT tax system, guessed either way.',
+  'documents.messages.tax.salesTaxStateRateApplied':
+    "No sales tax rate was typed on some lines, so the base sales tax rate of {{state}} ({{rate}}%) was applied to them. County, city and district taxes are not included: type the combined rate on each line if the customer's address has local sales tax.",
+  'documents.messages.tax.salesTaxLocalRateApplied':
+    "No sales tax rate was typed on some lines, so the combined state and local sales tax rate for the customer's address in {{state}} ({{rate}}%) was applied to them, from the Streamlined Sales Tax rate and boundary files. Type the rate on a line if it is exempt or taxed differently.",
+  'documents.messages.tax.salesTaxBuyerStateMissing':
+    "No sales tax rate was typed on some lines and this client has no state, so no state rate could be applied and those lines carry no sales tax. Set the client's state, or type the rate on each line.",
   'documents.messages.tax.ossStandardRate':
     "This invoice is an intra-Community distance sale taxed in {{country}} (EU One-Stop-Shop, Directive 2006/112/EC art. 33(a)), so {{country}}'s STANDARD VAT rate ({{rate}}%) was applied. {{country}}'s own reduced rates are not modelled here and an invoice line carries nothing that says which products they cover. Check the destination rate yourself if what you are selling is reduced-rated there, or this invoice over-charges the customer.",
+  'documents.messages.tax.nonUnionOssStandardRate':
+    "This invoice has services to a consumer in {{country}}, taxed there under the non-Union One-Stop-Shop scheme (Directive 2006/112/EC art. 58 and 359), with no VAT rate on the line, so {{country}}'s STANDARD VAT rate ({{rate}}%) was applied. Set the rate on the line if the service is reduced-rated in {{country}}, or this invoice over-charges the customer.",
 
   'documents.messages.totals.currencyMissing': 'Document currency not found, using the default (2 decimals).',
   'documents.messages.totals.nonNumericQuantity':

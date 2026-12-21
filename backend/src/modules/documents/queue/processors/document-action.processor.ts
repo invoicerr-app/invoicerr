@@ -99,9 +99,9 @@ import {
 import { DocumentEventsPublisher } from '../document-events-publisher';
 import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from '../document-webhooks';
 import { markSendFailed } from '../mark-send-failed';
-import { DocumentActionJobData, Q_DOCUMENT_ACTION } from '../queue.constants';
+import { DocumentActionJobData, Q_DOCUMENT_ACTION, readDocumentActionConcurrency } from '../queue.constants';
 
-@Processor(Q_DOCUMENT_ACTION)
+@Processor(Q_DOCUMENT_ACTION, { concurrency: readDocumentActionConcurrency() })
 export class DocumentActionProcessor extends WorkerHost {
   private readonly logger = new Logger(DocumentActionProcessor.name);
 

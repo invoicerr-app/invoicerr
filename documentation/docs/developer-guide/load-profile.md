@@ -26,6 +26,7 @@ on a real cluster.
 | --- | --- |
 | Pull request to `dev` or `main` labelled `load-profile` | Profiles the pull request |
 | Pull request touching `e2e/load/` or the workflow itself | Same, without the label |
+| Pull request labelled `load-profile-50` | Same, with 50 virtual users for 5 minutes, the load of the reference campaign (still on a 4 CPU runner, not the reference topology) |
 | **Run workflow** from the Actions tab | Profiles the chosen branch, with the number of virtual users (1 to 99, default 10) and the load window (for example `90s` or `3m`, default `3m`) |
 
 To profile a backend change, add the `load-profile` label to its pull request.
@@ -33,15 +34,21 @@ To profile a backend change, add the `load-profile` label to its pull request.
 ## What it does
 
 1. Builds and starts the backend with `e2e/load/cpu-profile.cjs` preloaded. The preload starts the
-   Node profiler on a first `SIGUSR2` and writes the profile on a second one, so the profile covers
-   the load window only, not the boot or the seed.
+   Node profiler when a `start` file appears in its control directory (`CPU_PROFILE_CONTROL`) and
+   writes the profile when a `stop` file appears, so the profile covers the load window only, not
+   the boot or the seed. It uses files rather than a signal because Nest's `enableShutdownHooks()`
+   closes the app on `SIGUSR2`.
 2. Seeds one user per virtual user with `e2e/load/seed.js`.
 3. Starts the profiler, runs `scenario.js` for the load window, stops the profiler.
 4. Writes the job summary: p95 and p99 of every named request against its target
-   (`e2e/load/targets.js`), produced by `e2e/load/ci-summary.js`.
+   (`e2e/load/targets.js`) and the share of failed requests, produced by `e2e/load/ci-summary.js`.
 
 The job fails only when the measurement itself is broken: the backend does not boot, the seed
-fails, k6 cannot run, or no profile is written.
+fails, k6 cannot run, no profile is written, the backend no longer answers `/api/health` after the
+load window, or more than 1% of the requests failed. A refused connection fails in a few
+milliseconds and still counts in the request durations, so a run with failed requests can look fast
+while measuring nothing. The same limit is a k6 threshold (`http_req_failed`, in
+`e2e/load/targets.js`), so a campaign run on a cluster fails on it too.
 
 ## Reading the result
 

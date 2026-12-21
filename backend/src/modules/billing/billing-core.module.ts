@@ -21,19 +21,19 @@
  * Does NOT register the repeatable itself, and does NOT provide `BillingLifecycleProcessor` — that is
  * the CONSUMING half's own job (`billing-queue-worker.module.ts`), exactly mirroring
  * `documents-core.module.ts` (providers only) versus `document-queue-worker.module.ts` (the
- * `@Processor()` and the `onApplicationBootstrap` repeatable registration). `exports: [BullModule]` is
+ * `@Processor()` and the `onApplicationBootstrap` repeatable registration). `exports: [JobQueueModule.exported()]` is
  * what lets that OTHER module's own `@InjectQueue(Q_BILLING_LIFECYCLE)`/`@Processor()` resolve a
  * connection registered under `BILLING_BULL_CONFIG_KEY` without redefining it — see
  * `queue/billing-queue.constants.ts`'s own header for why an unnamed `forRoot()` here would be a bug.
  */
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+
+import { JobQueueModule } from '@/lib/job-queue/job-queue.module';
 
 import { ClientsModule } from '../clients/clients.module';
 import { DocumentsCoreModule } from '../documents/documents-core.module';
 import { MailService } from '@/mail/mail.service';
 
-import { redisConnection } from '@/lib/redis-connection';
 import { BillingExportService } from './export-zip.service';
 import { BillingLifecycleSweepRunner } from './billing-lifecycle-sweep-runner';
 import { SubscriptionInvoiceIssuer } from './subscription-invoice-issuer';
@@ -44,10 +44,10 @@ import { BILLING_BULL_CONFIG_KEY, Q_BILLING_LIFECYCLE } from './queue/billing-qu
     DocumentsCoreModule,
     // `ClientsService` for the subscription invoices' clients (`subscription-invoice-issuer.ts`).
     ClientsModule,
-    BullModule.forRoot(BILLING_BULL_CONFIG_KEY, { connection: redisConnection() }),
-    BullModule.registerQueue({ configKey: BILLING_BULL_CONFIG_KEY, name: Q_BILLING_LIFECYCLE }),
+    JobQueueModule.forRoot(BILLING_BULL_CONFIG_KEY),
+    JobQueueModule.registerQueue({ configKey: BILLING_BULL_CONFIG_KEY, name: Q_BILLING_LIFECYCLE }),
   ],
   providers: [MailService, BillingExportService, BillingLifecycleSweepRunner, SubscriptionInvoiceIssuer],
-  exports: [BullModule, BillingLifecycleSweepRunner, SubscriptionInvoiceIssuer],
+  exports: [JobQueueModule.exported(), BillingLifecycleSweepRunner, SubscriptionInvoiceIssuer],
 })
 export class BillingCoreModule {}

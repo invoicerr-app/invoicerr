@@ -1,8 +1,8 @@
 ---
 title: Data Processing Agreement
 sidebar_position: 3
-version: 2026-11-20
-effectiveDate: 2026-11-20
+version: 2026-12-21
+effectiveDate: 2026-12-21
 ---
 
 :::warning[Draft]
@@ -545,9 +545,9 @@ Customer is informed of any intended addition or replacement by email, at least 
 
 ### Notes to Annex IV
 
-**Not sub-processors under this DPA.** Polar Software, Inc. sells the subscription to the Customer as
-merchant of record and processes the purchase data it collects as an independent controller (Privacy
-Policy, Sections 3 and 4), never the personal data contained in the Customer's documents. GitHub, Inc.
+**Not sub-processors under this DPA.** Stripe processes the payment for the Customer's subscription to
+the Service (Privacy Policy, Sections 3 and 4), never the personal data contained in the Customer's
+documents. GitHub, Inc.
 hosts the public documentation website and the source code repository, which never receive Customer data
 (Privacy Policy, Section 10). The acceptance environment is operated by the Processor himself, on his
 own infrastructure, in France: no third party hosts it.
@@ -686,7 +686,9 @@ this document; they create no separate or additional rights.
   notice, and Annexes I to IV completed from the facts this document and the Privacy Policy already
   stated. The former audit frequency limit (once per twelve months) is gone: Clause 7.6 now governs
   audits. The governing-law cross-reference now points to Terms of Service, Section 20.3.
-- **2026-11-20**: Owner decision: the production sub-processor changes from Scaleway SAS to **OVH SAS**
+- **2026-12-11**: The former merchant of record is no longer used. The Notes to Annex IV name Stripe, which processes the payment
+  for the subscription, among the providers that are not sub-processors under this DPA.
+- **2026-12-21**: Owner decision of 2026-11-20: the production sub-processor changes from Scaleway SAS to **OVH SAS**
   (OVHcloud), 2 rue Kellermann, 59100 Roubaix, France, contact dpo@ovh.com. Annex IV and its notes, and
   the description of the production environment, now name OVH SAS. Customers are informed of this
   replacement under Clause 7.7(a).

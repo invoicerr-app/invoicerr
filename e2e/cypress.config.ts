@@ -428,6 +428,11 @@ function startFakeAt(): Promise<FakeAtConfig> {
   });
 }
 
+/** The backend's BULLMQ_PREFIX, so a job enqueued here lands in the queue the backend reads. */
+function bullmqPrefix(): string {
+  return process.env.BULLMQ_PREFIX?.trim() || "bull";
+}
+
 /**
  * Enqueues ONE REAL `document-pdp-reception-sweep` job on the SAME BullMQ queue
  * (`document-action`) the backend's own repeatable uses (`document-queue.dispatcher.ts`'s
@@ -444,7 +449,7 @@ function startFakeAt(): Promise<FakeAtConfig> {
  */
 async function triggerSuperPdpReceptionSweep(): Promise<null> {
   const connection = { url: process.env.REDIS_URL || "redis://localhost:6399" };
-  const queue = new Queue("document-action", { connection });
+  const queue = new Queue("document-action", { connection, prefix: bullmqPrefix() });
   try {
     await queue.add(
       "document-pdp-reception-sweep",
@@ -478,7 +483,7 @@ async function triggerSuperPdpReceptionSweep(): Promise<null> {
  */
 async function triggerCurrencyRateSweep(): Promise<null> {
   const connection = { url: process.env.REDIS_URL || "redis://localhost:6399" };
-  const queue = new Queue("document-action", { connection });
+  const queue = new Queue("document-action", { connection, prefix: bullmqPrefix() });
   try {
     await queue.add(
       "currency-rate-sweep",

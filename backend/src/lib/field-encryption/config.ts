@@ -70,6 +70,27 @@ export function parseFieldKeys(raw: string, problems: string[]): Map<string, str
   return keys;
 }
 
+/** Records a problem when `path` is set but names a missing file. An empty path is reported elsewhere. */
+function checkFileExists(
+  name: string,
+  path: string,
+  fileExists: (path: string) => boolean,
+  problems: string[],
+): void {
+  if (path && !fileExists(path)) problems.push(`${name} points to a missing file: ${path}`);
+}
+
+/** `OKMS_TIMEOUT_MS`, or the default when unset. Records a problem unless it is a positive integer. */
+function parseOkmsTimeout(raw: string | undefined, problems: string[]): number {
+  const rawTimeout = raw?.trim();
+  if (!rawTimeout) return DEFAULT_OKMS_TIMEOUT_MS;
+  const timeoutMs = Number(rawTimeout);
+  if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+    problems.push(`OKMS_TIMEOUT_MS must be a positive integer in milliseconds, got "${rawTimeout}"`);
+  }
+  return timeoutMs;
+}
+
 /**
  * Reads the field encryption contract from the environment. Pure: never touches the KMS, only checks
  * that the certificate files exist. Throws `FieldEncryptionConfigError` listing every problem at once.
@@ -101,19 +122,11 @@ export function parseFieldEncryptionConfig(
   if (endpoint && !/^https:\/\//i.test(endpoint)) problems.push('OKMS_ENDPOINT must start with https://');
   const serviceKeyId = required('OKMS_SERVICE_KEY_ID');
   const certPath = required('OKMS_CERT_PATH');
-  if (certPath && !fileExists(certPath))
-    problems.push(`OKMS_CERT_PATH points to a missing file: ${certPath}`);
+  checkFileExists('OKMS_CERT_PATH', certPath, fileExists, problems);
   const keyPath = required('OKMS_KEY_PATH');
-  if (keyPath && !fileExists(keyPath)) problems.push(`OKMS_KEY_PATH points to a missing file: ${keyPath}`);
+  checkFileExists('OKMS_KEY_PATH', keyPath, fileExists, problems);
 
-  let timeoutMs = DEFAULT_OKMS_TIMEOUT_MS;
-  const rawTimeout = env.OKMS_TIMEOUT_MS?.trim();
-  if (rawTimeout) {
-    timeoutMs = Number(rawTimeout);
-    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
-      problems.push(`OKMS_TIMEOUT_MS must be a positive integer in milliseconds, got "${rawTimeout}"`);
-    }
-  }
+  const timeoutMs = parseOkmsTimeout(env.OKMS_TIMEOUT_MS, problems);
 
   const rawKeys = required('FIELD_KEYS');
   const wrappedFieldKeys = rawKeys ? parseFieldKeys(rawKeys, problems) : new Map<string, string>();

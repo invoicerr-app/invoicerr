@@ -1,3 +1,4 @@
+import { uiMoney } from "../support/money";
 export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 /**
@@ -291,7 +292,7 @@ describe("Settlement — a SENT credit note reduces what an invoice owes, a DRAF
 		);
 		cy.get('[data-cy="document-settlement-outstanding"]').should(
 			"contain.text",
-			"0.00 EUR",
+			uiMoney(0),
 		);
 
 		// Block 1: the payment — a single one, the €48.00 one.
@@ -303,7 +304,7 @@ describe("Settlement — a SENT credit note reduces what an invoice owes, a DRAF
 		});
 		cy.get('[data-cy="document-settlement-payments-list"]').should(
 			"contain.text",
-			"48.00 EUR",
+			uiMoney(48),
 		);
 
 		// Block 2: the credit note — SEPARATE from the payments list above, never mixed in, with
@@ -316,7 +317,7 @@ describe("Settlement — a SENT credit note reduces what an invoice owes, a DRAF
 		});
 		cy.get(`[data-cy="document-settlement-credit-${creditNoteId}"]`).should(
 			"contain.text",
-			"72.00 EUR",
+			uiMoney(72),
 		);
 		// The identifier shown is the credit note's own number (issue #471: a sent credit note is
 		// numbered in its own series), read back from the API rather than hard-coded.
@@ -335,11 +336,11 @@ describe("Settlement — a SENT credit note reduces what an invoice owes, a DRAF
 		// Block 3: the balance itself — paid and credited stay two distinct lines.
 		cy.get('[data-cy="document-settlement-paid"]').should(
 			"contain.text",
-			"48.00 EUR",
+			uiMoney(48),
 		);
 		cy.get('[data-cy="document-settlement-credited"]').should(
 			"contain.text",
-			"72.00 EUR",
+			uiMoney(72),
 		);
 	});
 });

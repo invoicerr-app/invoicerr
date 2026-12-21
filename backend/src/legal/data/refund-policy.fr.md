@@ -8,12 +8,10 @@ Brouillon — non encore validé par un avocat.
 :::
 
 La présente Politique de Remboursement et de Résiliation concerne l'**offre hébergée** d'Invoicerr.
-**Les remboursements relèvent de Polar.** L'abonnement vous est vendu par **Polar Software, Inc.** («
-Polar »), qui agit en qualité de revendeur (*merchant of record*) (Conditions Générales d'Utilisation,
-Sections 1.5 et 7.1) : le paiement, tout remboursement et toute rétrofacturation (*chargeback*) sont
-donc régis par les [Buyer Terms and Conditions](https://polar.sh/legal/checkout-buyer-terms) de Polar,
-et non par la présente Politique. Ce qui suit ne porte que sur ce qui nous revient : comment la
-résiliation met fin à votre utilisation du Service, et ce que deviennent vos données. Elle complète les
+L'abonnement vous est vendu par nous, et les paiements sont traités par notre prestataire de services
+de paiement, **Stripe** (Conditions Générales d'Utilisation, Sections 1.5 et 7). La présente Politique
+indique comment demander un remboursement, comment la résiliation met fin à votre utilisation du
+Service, et ce que deviennent vos données. Elle complète les
 [Conditions Générales d'Utilisation](./terms-of-service.md), en particulier leurs Sections 8, 9, 12 et
 13 ; en cas de lecture divergente, les Conditions Générales d'Utilisation prévalent.
 
@@ -27,35 +25,31 @@ n'implique aucun paiement à quiconque ; aucune question de remboursement ne se 
 
 ## 2. Remboursements
 
-Polar vend l'abonnement et décide des remboursements, selon ses Buyer Terms and Conditions (en
-particulier leurs sections « Refund Policy » et « Subscriptions »). Pour demander un remboursement,
-contactez Polar à **support@polar.sh**, ou écrivez-nous à **contact@invoicerr.app** et nous
-transmettrons votre demande. Nous ne versons jamais de remboursement nous-mêmes : lorsque nous en
-acceptons un, il est payé par Polar.
+Pour demander un remboursement, écrivez-nous à **contact@invoicerr.app**. Nous statuons sur chaque
+demande. Lorsque nous acceptons un remboursement, il est reversé via Stripe sur le moyen de paiement que
+vous avez utilisé.
 
 ## 3. Renouvellement automatique
 
 **Votre abonnement se renouvelle automatiquement**, chaque mois ou chaque année selon le cycle choisi,
 au tarif par Siège alors en vigueur, jusqu'à ce que vous le résiliiez (Conditions Générales
-d'Utilisation, Sections 6 et 12.1). Polar présente le prix, la fréquence de renouvellement et la
-procédure de résiliation avant le paiement, et envoie des rappels de renouvellement lorsque la loi
-l'exige.
+d'Utilisation, Sections 6 et 12.1). La page de paiement présente le prix, la fréquence de
+renouvellement et la procédure de résiliation avant le paiement.
 
 ## 4. Résilier
 
-Vous pouvez résilier à tout moment, depuis le portail client de Polar (Paramètres > Abonnement > Gérer
-l'abonnement) ou en écrivant à **contact@invoicerr.app**. La résiliation prend effet à la **fin de la
+Vous pouvez résilier à tout moment, depuis le portail de facturation (Paramètres > Abonnement > Ouvrir
+le portail de facturation) ou en écrivant à **contact@invoicerr.app**. La résiliation prend effet à la **fin de la
 période déjà payée**, fin du mois ou de l'année en cours, et vous conservez un accès complet aux
-fonctionnalités payantes jusqu'à cette date (Conditions Générales d'Utilisation, Section 12.2). De notre
-côté, aucun prorata n'est appliqué pour la partie non utilisée de cette période ; cela ne limite aucun
-remboursement que Polar accorde selon ses propres conditions.
+fonctionnalités payantes jusqu'à cette date (Conditions Générales d'Utilisation, Section 12.2). Aucun prorata
+n'est appliqué pour la partie non utilisée de cette période.
 
 ## 5. Changement du nombre de Sièges en cours de cycle
 
 Le prix de l'abonnement est calculé **par Siège** (Conditions Générales d'Utilisation, Section 6). Votre
-nombre de Sièges suit la composition réelle de votre Société, et un changement est répercuté sur ce que
-Polar facture pour votre **prochain** cycle de facturation, sauf si la facturation de Polar l'applique
-plus tôt (Conditions Générales d'Utilisation, Section 7.3).
+nombre de Sièges suit la composition réelle de votre Société, et un changement est répercuté sur ce qui
+est facturé pour votre **prochain** cycle de facturation, sauf si la facturation du prestataire de
+services de paiement l'applique plus tôt (Conditions Générales d'Utilisation, Section 7.3).
 
 ## 6. L'essai gratuit
 
@@ -95,22 +89,19 @@ frais de changement.
 
 ## 9. Échecs de paiement et rétrofacturations
 
-Les échecs de paiement, les litiges et les rétrofacturations sont gérés par Polar. Si un renouvellement
-ou un paiement de Siège échoue, mettez à jour votre moyen de paiement depuis le portail client de Polar
-; si l'échec n'est pas résolu, votre Société peut passer au statut **Paiement échoué**, puis dans la
+Si un renouvellement ou un paiement de Siège échoue, mettez à jour votre moyen de paiement depuis le
+portail de facturation (Paramètres > Abonnement) ; si l'échec n'est pas résolu, votre Société peut passer au statut **Paiement échoué**, puis dans la
 suspension en lecture seule décrite à la Section 7 ci-dessus.
 
 ## 10. Ce que la présente Politique ne limite pas
 
-Rien dans la présente Politique ne limite un droit que vous tenez d'une règle de droit impérative, un
-droit que vous détenez envers Polar selon ses propres conditions, ni notre propre responsabilité en cas
-de manquement à nos obligations au titre des Conditions Générales d'Utilisation.
+Rien dans la présente Politique ne limite un droit que vous tenez d'une règle de droit impérative, ni
+notre propre responsabilité en cas de manquement à nos obligations au titre des Conditions Générales d'Utilisation.
 
 ## 11. Questions
 
-Les questions relatives à la présente Politique ou à une résiliation peuvent être adressées à
-**contact@invoicerr.app**. Les questions relatives à un prélèvement ou à un remboursement peuvent aussi
-être adressées directement à Polar à **support@polar.sh**.
+Les questions relatives à la présente Politique, à une résiliation, à un prélèvement ou à un
+remboursement peuvent être adressées à **contact@invoicerr.app**.
 
 ## 12. Langue faisant foi
 

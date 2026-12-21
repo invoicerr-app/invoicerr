@@ -654,9 +654,13 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
                   className="min-w-0 truncate font-sans text-[15px] leading-snug font-semibold text-foreground"
                   data-cy={`document-list-title-${instance.id}`}
                 >
+                  {/* `block truncate` on the link itself, not only on the heading: an inline link
+                      keeps the width of its full text, so a long title clipped by the heading left
+                      the link's box (and its centre) outside the visible column, over the row grid.
+                      The clickable box now matches what is shown. */}
                   <Link
                     to={`/documents/${descriptor.id}/${instance.id}`}
-                    className="focus-ring rounded-sm outline-none hover:underline"
+                    className="focus-ring block truncate rounded-sm outline-none hover:underline"
                     title={t("documents.list.tooltips.open")}
                     onClick={(event) => event.stopPropagation()}
                     data-cy={`document-open-link-${instance.id}`}

@@ -26,6 +26,7 @@ import { useGet, usePost } from "@/hooks/use-fetch"
 import { SettingsPage, SettingsSection } from "@/components/settings-section"
 import InstanceResetSection from "./instance-reset.section"
 import TransferCompanySection from "./transfer-company.section"
+import { formatDate } from "@/lib/format"
 
 /** A fixed keyword typed exactly, uppercase — the same "type to confirm" convention every host of a
  *  truly irreversible action uses, kept English/untranslated because it is a literal string the user
@@ -169,9 +170,7 @@ export default function DangerZoneSettings() {
 
   const canConfirm = isOtpComplete(otp) && confirmText === confirmKeyword
   const resetBlocked = preflight?.blocked ?? false
-  const retentionDate = preflight?.retentionUntil
-    ? new Date(preflight.retentionUntil).toLocaleDateString()
-    : null
+  const retentionDate = preflight?.retentionUntil ? formatDate(preflight.retentionUntil) : null
 
   return (
     <SettingsPage title={t("settings.dangerZone.title")} description={t("settings.dangerZone.description")}>

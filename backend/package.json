@@ -1,6 +1,6 @@
 {
   "name": "invoicerr-backend",
-  "version": "26.11.0",
+  "version": "26.12.0",
   "description": "",
   "author": "",
   "license": "AGPL-3.0-only",
@@ -30,6 +30,7 @@
     "demo:reset": "tsx scripts/demo-reset.ts",
     "billing:grant-founder": "tsx scripts/grant-founder.ts",
     "billing:claim-preorder": "tsx scripts/claim-preorder.ts",
+    "sales-tax:import-sst": "tsx scripts/import-sst-rate-files.ts",
     "openapi:dump": "nest build && node dist/src/openapi-dump.js",
     "backup:encrypt": "tsx src/modules/backup/backup-crypto-cli.ts encrypt",
     "backup:decrypt": "tsx src/modules/backup/backup-crypto-cli.ts decrypt"
@@ -42,6 +43,9 @@
     "@digitalia/fatturapa": "^1.3.1",
     "@e-invoice-eu/core": "^3.4.3",
     "@modelcontextprotocol/sdk": "^1.32.2",
+    "@nats-io/jetstream": "^3.5.0",
+    "@nats-io/kv": "^3.5.0",
+    "@nats-io/transport-node": "^3.5.0",
     "@nest-lab/throttler-storage-redis": "^1.2.0",
     "@nestjs/bullmq": "^12.0.2",
     "@nestjs/common": "^12.5.0",
@@ -74,6 +78,7 @@
     "body-parser": "^2.4.0",
     "bullmq": "^5.81.5",
     "cookie-parser": "^1.4.7",
+    "cron-parser": "^4.9.0",
     "dotenv": "^17.4.2",
     "fontoxpath": "^3.34.0",
     "i18next": "^26.0.0",
@@ -135,6 +140,7 @@
     "deepmerge-ts": "^8.0.2",
     "multer": "$multer",
     "cross-spawn": "^7.1.1",
+    "semver": "^7.8.6",
     "@nestjs/cli": {
       "minimatch": "^11.0.8"
     },

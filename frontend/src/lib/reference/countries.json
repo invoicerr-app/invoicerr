@@ -575,7 +575,12 @@
   },
   "US": {
     "currency": "USD",
-    "documentLanguage": "en"
+    "documentLanguage": "en",
+    "documentLocale": "en-US",
+    "postalCode": {
+      "pattern": "^\\d{5}(-\\d{4})?$",
+      "example": "94105, 94105-1234"
+    }
   },
   "UY": {
     "currency": "UYU"

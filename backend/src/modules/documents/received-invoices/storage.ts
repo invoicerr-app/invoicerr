@@ -136,7 +136,8 @@ function readInboundFileLocal(companyId: string, sha256: string, mime: string): 
     assertValidContentHash(sha256);
     const root = companyDir(companyId);
     const target = resolve(root, `${sha256}.${extFor(mime)}`);
-    assertContained(root, target);
+    // Inline guard (same check as `assertContained`) so static analysis sees it right before the read.
+    if (!target.startsWith(root + sep)) return null;
     return readFileSync(target);
   } catch {
     return null;

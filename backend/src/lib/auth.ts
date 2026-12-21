@@ -2,8 +2,6 @@ import 'dotenv/config';
 
 import { GenericOAuthConfig, customSession, genericOAuth, twoFactor } from 'better-auth/plugins';
 
-import { PrismaClient } from '../../prisma/generated/prisma/client.js';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { APIError, betterAuth } from 'better-auth';
 import { createAuthMiddleware } from 'better-auth/api';
 import { DEMO_MODE_BLOCKED_CODE, demoModeBlockedMessage } from '../modules/demo/demo-blocked';
@@ -48,6 +46,7 @@ import { servedOverHttps } from './app-url-scheme';
 import { deleteOrphanedUserAfterSeatRefusal, isNoFreeSeatRefusal } from './seat-refusal-cleanup';
 import { createPendingSignupStore, createRedisClientForPendingSignups } from './pending-signup-store';
 import { redactLogText } from '../logger/redaction';
+import { betterAuthLoggerOptions } from './better-auth-logger';
 import { CLIENT_IP_HEADER } from './client-ip-header';
 import { effectiveAuthSecret } from './auth-secret';
 import { allowedBrowserOrigins } from './dev-origins';
@@ -57,15 +56,13 @@ import { TWO_FACTOR_OPTIONS } from './two-factor-options';
 import { MIN_PASSWORD_LENGTH } from './password-policy';
 import { appOrigin } from '@/utils/app-origin';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
+import prisma from '@/prisma/prisma.service';
 
-const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL! });
-
-const prisma = new PrismaClient({ adapter });
-
-// Same reasoning as `prisma` just above: `lib/auth.ts` runs outside Nest DI entirely, so every
-// infrastructure client it needs is its own plain instance rather than an injected one. This is the
-// INSTANCE mail path (`sendMail`), never `sendForCompany`'s per-company cascade — a user account
-// belongs to no company (see `account-lifecycle.ts`'s own header on `buildChangeEmailMail`).
+// The `prisma` import is the process-wide client: a second `PrismaClient` here would open its own pool
+// with pg's defaults (10 connections, no connect timeout) outside `DATABASE_POOL_MAX`.
+// The mail service, by contrast, is its own plain instance: `lib/auth.ts` runs outside Nest DI. This
+// is the INSTANCE mail path (`sendMail`), never `sendForCompany`'s per-company cascade — a user
+// account belongs to no company (see `account-lifecycle.ts`'s own header on `buildChangeEmailMail`).
 const mailService = new MailService();
 
 /**
@@ -393,6 +390,7 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: 'postgresql',
   }),
+  logger: betterAuthLoggerOptions,
   // `sameSite: 'lax'` is the only CSRF defence of the Nest routes outside `/api/auth`: there is no
   // application-level CSRF token. `Secure` follows APP_URL's scheme (`app-url-scheme.ts`).
   advanced: {

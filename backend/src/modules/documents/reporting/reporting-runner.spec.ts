@@ -853,6 +853,30 @@ describe('ReportingRunner.runReport: French exempt operations', () => {
   });
 });
 
+// Shared setup of the French payment suites: a EUR document with one taxed line, its company, client
+// and recorded payment, and journal writes that succeed.
+function mockFrenchPaymentContext(
+  documentOverrides: Record<string, unknown>,
+  taxedLine: (typeof FIXTURE_DOCUMENT.data.lines)[number],
+): void {
+  vi.clearAllMocks();
+  mockedFindOwnedDocument.mockResolvedValue({
+    ...FIXTURE_DOCUMENT,
+    ...documentOverrides,
+    data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine] },
+  });
+  mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(FIXTURE_COMPANY);
+  mockedPrisma.client.findFirstOrThrow.mockResolvedValue(FIXTURE_CLIENT);
+  mockedPrisma.documentPayment.findFirst.mockResolvedValue({
+    id: 'payment-1',
+    documentAmountMinor: 12000,
+    paidAt: new Date('2026-09-10T00:00:00Z'),
+    currency: 'EUR',
+  });
+  mockedCreateAuthorityEvents.mockResolvedValue(1);
+  mockedJournalSynthetic.mockResolvedValue(1);
+}
+
 // CGI art. 290 A: the payment of a domestic B2B e-invoice is its lifecycle status on the platform
 // that carried it, never a B2C payment record.
 describe('ReportingRunner.runReport: French domestic B2B payment status', () => {
@@ -872,23 +896,7 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
   });
 
   beforeEach(() => {
-    vi.clearAllMocks();
-    mockedFindOwnedDocument.mockResolvedValue({
-      ...FIXTURE_DOCUMENT,
-      transportRef: '4242',
-      channelProviderId: 'pdp',
-      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine] },
-    });
-    mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(FIXTURE_COMPANY);
-    mockedPrisma.client.findFirstOrThrow.mockResolvedValue(FIXTURE_CLIENT);
-    mockedPrisma.documentPayment.findFirst.mockResolvedValue({
-      id: 'payment-1',
-      documentAmountMinor: 12000,
-      paidAt: new Date('2026-09-10T00:00:00Z'),
-      currency: 'EUR',
-    });
-    mockedCreateAuthorityEvents.mockResolvedValue(1);
-    mockedJournalSynthetic.mockResolvedValue(1);
+    mockFrenchPaymentContext({ transportRef: '4242', channelProviderId: 'pdp' }, taxedLine);
   });
 
   it('hands the provider the status and the deposit of a domestic business invoice', async () => {
@@ -947,5 +955,83 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
 
     expect(await runner.runReport(FR_PAYMENT_JOB)).toEqual({ journaled: 0 });
     expect(declarePayment).not.toHaveBeenCalled();
+  });
+});
+
+// The international B2B facts name their platform flow in the country data; the runner hands it to the
+// provider with the VAT-on-collection answer, so the adapter routes by data, never by country.
+describe('ReportingRunner.runReport: French international B2B flows', () => {
+  const FR_JOB: ReportJobData = { ...JOB_DATA, providerId: 'fr-pa' };
+  const FR_PAYMENT_JOB: ReportJobData = { ...FR_JOB, paymentId: 'payment-1' };
+  const taxedLine = { ...FIXTURE_DOCUMENT.data.lines[0], vatRate: 20 };
+  const operation = (kind: 'invoice' | 'payment', buyerCountryCode: string) => ({
+    kind,
+    sellerCountryCode: 'FR',
+    buyerType: 'COMPANY' as const,
+    buyerCountryCode,
+    documentIssueDate: '2026-09-02',
+    companyProfile: { sizeCategory: 'LARGE', vatRegime: 'REAL_MONTHLY' },
+    vatOnCollection: true,
+    lineNatures: ['service' as const],
+    ...(kind === 'payment' ? { payment: { amountMinor: 12000, paidAt: '2026-09-10' } } : {}),
+  });
+
+  beforeEach(() => {
+    mockFrenchPaymentContext({}, taxedLine);
+  });
+
+  it('hands the provider the transaction flow for a sale to a business buyer abroad', async () => {
+    for (const country of ['DE', 'US']) {
+      mockedLoadOperation.mockResolvedValue(operation('invoice', country));
+      const declare = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+      const runner = buildRunner({ providerId: 'fr-pa', declare });
+
+      expect(await runner.runReport(FR_JOB)).toEqual({ journaled: 1 });
+      expect(declare.mock.calls[0][1].flow).toBe('10.1');
+      expect(declare.mock.calls[0][1].vatOnCollection).toBe(true);
+    }
+  });
+
+  it('hands the provider the payment flow, never a status, for a foreign business buyer', async () => {
+    mockedLoadOperation.mockResolvedValue(operation('payment', 'DE'));
+    const declarePayment = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
+
+    expect(await runner.runReport(FR_PAYMENT_JOB)).toEqual({ journaled: 1 });
+    const declared = declarePayment.mock.calls[0][1];
+    expect(declared.invoice.flow).toBe('10.2');
+    expect(declared.lifecycleStatus).toBeUndefined();
+  });
+
+  it('carries the VAT category the tax engine stored on a 0% line to the provider', async () => {
+    const intraEuLine = {
+      ...taxedLine,
+      vatRate: 0,
+      __crossBorderCategory: 'K',
+      __crossBorderExemptionReason: 'Intra-community supply',
+    };
+    mockedFindOwnedDocument.mockResolvedValue({
+      ...FIXTURE_DOCUMENT,
+      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [intraEuLine] },
+    });
+    mockedLoadOperation.mockResolvedValue(operation('invoice', 'DE'));
+    const declare = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'fr-pa', declare });
+
+    expect(await runner.runReport(FR_JOB)).toEqual({ journaled: 1 });
+    expect(declare.mock.calls[0][1].lines[0]).toMatchObject({
+      vatRatePercent: 0,
+      vatCategory: 'K',
+      exemptionReason: 'Intra-community supply',
+    });
+  });
+
+  it('sends a domestic business sale nowhere: the platform already carries its e-invoice', async () => {
+    mockedLoadOperation.mockResolvedValue(operation('invoice', 'FR'));
+    const declare = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'fr-pa', declare });
+
+    expect(await runner.runReport(FR_JOB)).toEqual({ journaled: 0 });
+    expect(declare).not.toHaveBeenCalled();
   });
 });

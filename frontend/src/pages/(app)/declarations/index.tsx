@@ -14,6 +14,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useDeclarations } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
+import { formatDateTime } from "@/lib/format"
 
 import PeriodsTab from "./_components/periods-tab"
 
@@ -165,9 +166,7 @@ export default function DeclarationsPage() {
                           {statusLabel(declaration.statusCode)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="tabular-nums">
-                        {new Date(declaration.observedAt).toLocaleString()}
-                      </TableCell>
+                      <TableCell className="tabular-nums">{formatDateTime(declaration.observedAt)}</TableCell>
                       <TableCell
                         className="max-w-[280px] truncate text-destructive"
                         data-cy="declaration-error"

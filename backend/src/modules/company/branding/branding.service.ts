@@ -114,16 +114,7 @@ export class BrandingService {
     // untouched; only an explicit `null` clears it). Built up rather than a bare object literal so
     // TypeScript's own `exactOptionalPropertyTypes`-adjacent concern never arises: a key that is
     // never assigned is a key Prisma never sees, not a key present with value `undefined`.
-    const data: {
-      brandingAccentColor?: string | null;
-      brandingFont?: string | null;
-      brandingPreset?: string | null;
-      brandingTemplate?: string | null;
-    } = {};
-    if (accentColor !== undefined) data.brandingAccentColor = accentColor;
-    if (font !== undefined) data.brandingFont = font;
-    if (dto.preset !== undefined) data.brandingPreset = dto.preset;
-    if (dto.template !== undefined) data.brandingTemplate = dto.template;
+    const data = brandingUpdateData(dto, accentColor, font);
 
     const updated = await prisma.company.update({
       where: { id: companyId },
@@ -237,4 +228,25 @@ export class BrandingService {
       templates: DOCUMENT_TEMPLATES,
     };
   }
+}
+
+type BrandingUpdateData = {
+  brandingAccentColor?: string | null;
+  brandingFont?: string | null;
+  brandingPreset?: string | null;
+  brandingTemplate?: string | null;
+};
+
+/** The branding columns `setBranding` writes: only the values this call carries (see its comment). */
+function brandingUpdateData(
+  dto: SetBrandingDto,
+  accentColor: SetBrandingDto['accentColor'],
+  font: SetBrandingDto['font'],
+): BrandingUpdateData {
+  const data: BrandingUpdateData = {};
+  if (accentColor !== undefined) data.brandingAccentColor = accentColor;
+  if (font !== undefined) data.brandingFont = font;
+  if (dto.preset !== undefined) data.brandingPreset = dto.preset;
+  if (dto.template !== undefined) data.brandingTemplate = dto.template;
+  return data;
 }

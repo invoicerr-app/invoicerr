@@ -1,7 +1,7 @@
 # Load test: how much machine Invoicerr needs per active user
 
 Measures CPU, memory, latency and queue backlog of a full Invoicerr install (API, workers, Postgres,
-Redis, OCR) while N people invoice without pause. It exists to size a node from a measurement rather
+Redis, OCR) while N people invoice as fast as the per-client rate limit allows. It exists to size a node from a measurement rather
 than from a pod count, and to tell whether a change — a faster OCR, a lighter PDF path — actually
 moved anything.
 
@@ -46,7 +46,8 @@ Each loop (`scenario.js`), per virtual user:
 Each virtual user has its own seeded user and company. Germany is used because its channel policy
 imposes no transmission channel, so `send` goes through the whole render path and ends in e-mail.
 
-A virtual user works without pauses, so it is worth many real customers: read the `sent/min` column
+A virtual user only waits when a loop is shorter than `PACE` (2 s by default, see below), so it is
+worth many real customers: read the `sent/min` column
 rather than the VU count when comparing against real usage.
 
 ## Latency targets
@@ -118,6 +119,28 @@ are git-ignored.
 - billing is off (`WARNING__ENABLE_BILLING_FOR_USERS__WARNING` unset), so Stripe is never called;
 - archives and uploads stay on the node's own disk (unless `--object-storage` is passed).
 
+## Mailpit between series
+
+Every `send` leaves one message with its PDF attached in Mailpit. A Mailpit that keeps them all
+grows on the node's disk for the whole campaign, and the node then slows everything else on it,
+`invoice_pdf` included, although that step sends no mail. Two rules, whatever hosts the test:
+
+- **Empty Mailpit before each series**, so every series starts from the same state:
+
+  ```bash
+  curl -fsS -X DELETE http://<mailpit>:8025/api/v1/messages
+  ```
+
+  With no body, this deletes every message. Inside the harness's cluster, reach it with
+  `kubectl -n invoicerr port-forward svc/mailpit 8025:8025` first (the run directory holds its `kubeconfig`).
+- **Cap its mailbox or give it a volume.** Mailpit keeps at most `MP_MAX_MESSAGES` messages (500
+  by default, pruned every minute); `0` means no limit. Never run a series with `0` and no volume,
+  and with a volume, size it for the messages the series will send.
+
+The Mailpit this harness deploys (`lib/k8s.js`) keeps the default cap and no volume. Each run gets a
+fresh cluster, but the stages of one run share the same Mailpit. An install outside this harness
+(its manifests live with that hosting, not in this repository) needs both rules applied there.
+
 ## What a run directory holds
 
 | File | Content |
@@ -132,7 +155,10 @@ are git-ignored.
 
 - **Rate limits.** Nest's throttler allows 120 requests per minute per client IP and per route. k6
   sends one `X-Forwarded-For` per virtual user, and `trustProxyHops: "2"` makes that address the
-  client IP, so each virtual user gets its own bucket as a distinct person would.
+  client IP, so each virtual user gets its own bucket as a distinct person would. One loop calls the
+  document-action route three times, so a loop under 1.5 s exceeds that bucket and the rest of the
+  run measures the throttler: `PACE` (seconds, default 2) is the shortest a loop may take, a loop cut
+  short by a failed step included. A 429 still counts as a failed request. `PACE=0` removes the floor.
 - **Sign-in.** better-auth's own limiter (3 sign-ins per 10 s) keys on the raw `X-Forwarded-For`
   header, which always holds two entries behind the in-pod nginx, so the cap lands on the whole
   instance rather than on each client. Runs therefore reuse the sessions created at seed time;

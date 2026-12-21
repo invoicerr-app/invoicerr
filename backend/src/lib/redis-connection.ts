@@ -88,3 +88,48 @@ export function describeRedisTarget(): string {
   if ('url' in env) return redactUrlCredentials(env.url);
   return `${env.host}:${env.port}`;
 }
+
+/** BullMQ's own default, kept so an existing instance finds its queued and repeatable jobs again. */
+export const DEFAULT_BULLMQ_PREFIX = 'bull';
+
+/**
+ * The hash tag Redis Cluster hashes for `key`, or `null` when the whole key is hashed: the content
+ * between the FIRST `{` and the first `}` after it, if non-empty (Redis Cluster spec, "Hash tags").
+ */
+export function clusterHashTag(key: string): string | null {
+  const open = key.indexOf('{');
+  if (open === -1) return null;
+  const close = key.indexOf('}', open + 1);
+  if (close === -1 || close === open + 1) return null;
+  return key.slice(open + 1, close);
+}
+
+/**
+ * The key prefix of every BullMQ queue, worker and queue-events listener (`BULLMQ_PREFIX`).
+ *
+ * BullMQ's Lua scripts touch several keys of one queue in a single EVAL, which Redis Cluster (and a
+ * managed Valkey/Redis that runs in cluster mode even with one node) refuses with CROSSSLOT unless
+ * they share a hash slot. A prefix wrapped in braces, such as `{bull-invoicerr}`, makes every key
+ * hash on that tag alone. A brace that does not form a valid tag is refused at boot rather than left
+ * to fail later on the first EVAL.
+ */
+export function bullmqPrefix(): string {
+  const raw = process.env.BULLMQ_PREFIX?.trim();
+  if (!raw) return DEFAULT_BULLMQ_PREFIX;
+  if ((raw.includes('{') || raw.includes('}')) && clusterHashTag(raw) === null) {
+    throw new Error(
+      `BULLMQ_PREFIX="${raw}" has braces but no valid Redis Cluster hash tag; use a non-empty ` +
+        'name between one pair of braces, for example "{bull-invoicerr}".',
+    );
+  }
+  return raw;
+}
+
+/**
+ * Connection and prefix for every BullMQ registration (`BullModule.forRoot` and any queue given its
+ * own connection). `@nestjs/bullmq` hands the queue's `prefix` on to the `Worker` and `QueueEvents`
+ * it builds for that queue, so this is the only place the prefix has to be set.
+ */
+export function bullmqQueueOptions(): { connection: ConnectionOptions; prefix: string } {
+  return { connection: redisConnection(), prefix: bullmqPrefix() };
+}

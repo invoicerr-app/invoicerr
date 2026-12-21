@@ -183,6 +183,16 @@ function vatIdentifier(party: SemanticPartyInput): string | undefined {
   return found?.value?.trim() || undefined;
 }
 
+function toGoblAddress(party: SemanticPartyInput, countryCode: string | undefined): Record<string, unknown> {
+  const address: Record<string, unknown> = {};
+  if (party.address) address.street = party.address;
+  if (party.addressLine2) address.street_extra = party.addressLine2;
+  if (party.city) address.locality = party.city;
+  if (party.postalCode) address.code = party.postalCode;
+  if (countryCode) address.country = countryCode;
+  return address;
+}
+
 /**
  * Maps one party. `tax_id` carries the country even when no VAT identifier is on file, because the
  * country is what selects the GOBL tax REGIME and therefore every rule the platform will apply. A
@@ -201,13 +211,7 @@ function toGoblParty(party: SemanticPartyInput): Record<string, unknown> {
   }
 
   if (party.address || party.city || party.postalCode || countryCode) {
-    const address: Record<string, unknown> = {};
-    if (party.address) address.street = party.address;
-    if (party.addressLine2) address.street_extra = party.addressLine2;
-    if (party.city) address.locality = party.city;
-    if (party.postalCode) address.code = party.postalCode;
-    if (countryCode) address.country = countryCode;
-    out.addresses = [address];
+    out.addresses = [toGoblAddress(party, countryCode)];
   }
 
   if (party.email) out.emails = [{ addr: party.email }];

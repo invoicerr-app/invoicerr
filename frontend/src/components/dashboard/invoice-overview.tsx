@@ -9,7 +9,9 @@ import { LtrValue } from "@/components/ui/ltr-value"
 import { Skeleton } from "@/components/ui/skeleton"
 import { buildMetricLinkHref } from "@/components/widgets/metric-link"
 import { useInvoiceOverview, type InvoiceOverview } from "@/hooks/queries"
+import { formatMajor } from "@/lib/money"
 import { cn } from "@/lib/utils"
+import { interfaceLocale } from "@/lib/interface-locale"
 
 const PANEL = "rounded-xl border bg-card shadow-sheet"
 
@@ -17,8 +19,7 @@ function useFormat() {
   const { i18n } = useTranslation()
   const locale = i18n.language
   return {
-    money: (value: number, currency: string) =>
-      `${value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`,
+    money: (value: number, currency: string) => formatMajor(value, currency, locale),
     monthName: (key: string, style: "long" | "short" = "long") =>
       new Date(`${key}-01T00:00:00Z`).toLocaleDateString(locale, { month: style, timeZone: "UTC" }),
     weekday: (iso: string) =>
@@ -76,7 +77,7 @@ function InvoicedCard({ overview }: { overview: InvoiceOverview }) {
               tickLine={false}
               axisLine={false}
               width={56}
-              tickFormatter={(value) => value.toLocaleString()}
+              tickFormatter={(value) => value.toLocaleString(interfaceLocale())}
             />
             <ChartTooltip content={<ChartTooltipContent hideIndicator />} />
             <Area

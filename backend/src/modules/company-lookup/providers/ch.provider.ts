@@ -35,7 +35,7 @@ export class SwitzerlandZefixProvider implements CompanyRegistryProvider {
     const uid = `CHE${digits(query.value)}`;
     const { ZEFIX_USER, ZEFIX_PASSWORD } = readCredentials(this.credentialEnvVars);
     const auth = Buffer.from(`${ZEFIX_USER}:${ZEFIX_PASSWORD}`).toString('base64');
-    const data = await fetchJson<any>(`${ZEFIX_URL}/${uid}`, {
+    const data = await fetchJson<any>(`${ZEFIX_URL}/${encodeURIComponent(uid)}`, {
       timeoutMs: this.timeoutMs,
       headers: { Authorization: `Basic ${auth}` },
     });

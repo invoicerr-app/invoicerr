@@ -7,13 +7,10 @@ language: it
 Bozza — non ancora verificata da un legale.
 :::
 
-La presente Politica di Rimborso e Disdetta riguarda l'**offerta ospitata** di Invoicerr. **I rimborsi
-spettano a Polar.** L'abbonamento Le è venduto da **Polar Software, Inc.** ("Polar"), che agisce come
-rivenditore (*merchant of record*) (Termini di Servizio, Sezioni 1.5 e 7.1): il pagamento, ogni rimborso
-e ogni storno (*chargeback*) sono quindi disciplinati dai [Buyer Terms and
-Conditions](https://polar.sh/legal/checkout-buyer-terms) di Polar, e non dalla presente Politica. Quanto
-segue riguarda solo ciò che spetta a noi: come la disdetta pone fine al Suo uso del Servizio e che cosa
-accade ai Suoi dati. Integra i [Termini di Servizio](./terms-of-service.md), in particolare le Sezioni
+La presente Politica di Rimborso e Disdetta riguarda l'**offerta ospitata** di Invoicerr. L'abbonamento
+Le è venduto da noi, e i pagamenti sono elaborati dal nostro prestatore di servizi di pagamento,
+**Stripe** (Termini di Servizio, Sezioni 1.5 e 7). La presente Politica indica come chiedere un
+rimborso, come la disdetta pone fine al Suo uso del Servizio e che cosa accade ai Suoi dati. Integra i [Termini di Servizio](./terms-of-service.md), in particolare le Sezioni
 8, 9, 12 e 13; ove i due testi possano essere letti in modo diverso, prevalgono i Termini di Servizio.
 
 ## 1. Ambito di applicazione
@@ -26,34 +23,31 @@ comporta alcun pagamento a nessuno, quindi non si pone alcuna questione di rimbo
 
 ## 2. Rimborsi
 
-Polar vende l'abbonamento e decide sui rimborsi, secondo i propri Buyer Terms and Conditions (in
-particolare le sezioni "Refund Policy" e "Subscriptions"). Per chiedere un rimborso, contatti Polar
-all'indirizzo **support@polar.sh**, oppure scriva a noi all'indirizzo **contact@invoicerr.app** e
-inoltreremo la Sua richiesta. Non paghiamo mai un rimborso direttamente: quando ne accettiamo uno, è
-pagato tramite Polar.
+Per chiedere un rimborso, scriva a noi all'indirizzo **contact@invoicerr.app**. Decidiamo noi su
+ciascuna richiesta. Quando accettiamo un rimborso, questo è restituito tramite Stripe sul metodo di
+pagamento da Lei utilizzato.
 
 ## 3. Rinnovo automatico
 
 **Il Suo abbonamento si rinnova automaticamente**, ogni mese o ogni anno secondo il ciclo scelto, alla
-tariffa per posto allora in vigore, finché non lo disdice (Termini di Servizio, Sezioni 6 e 12.1). Polar
-presenta il prezzo, la frequenza di rinnovo e la procedura di disdetta prima del pagamento, e invia
-promemoria di rinnovo ove la legge lo richieda.
+tariffa per posto allora in vigore, finché non lo disdice (Termini di Servizio, Sezioni 6 e 12.1). La
+pagina di pagamento presenta il prezzo, la frequenza di rinnovo e la procedura di disdetta prima del
+pagamento.
 
 ## 4. Disdire
 
-Può disdire in qualsiasi momento, dal portale clienti di Polar (Impostazioni > Abbonamento > Gestisci
-abbonamento) o scrivendo a **contact@invoicerr.app**. La disdetta ha effetto alla **fine del periodo già
+Può disdire in qualsiasi momento, dal portale di fatturazione (Impostazioni > Abbonamento > Apri portale
+di fatturazione) o scrivendo a **contact@invoicerr.app**. La disdetta ha effetto alla **fine del periodo già
 pagato**, fine del mese o dell'anno in corso, e Lei conserva pieno accesso alle funzionalità a pagamento
-fino a quella data (Termini di Servizio, Sezione 12.2). Da parte nostra, non si applica alcun pro rata
-per la parte non utilizzata di tale periodo; ciò non limita alcun rimborso che Polar conceda secondo le
-proprie condizioni.
+fino a quella data (Termini di Servizio, Sezione 12.2). Non si applica alcun pro rata per la parte non
+utilizzata di tale periodo.
 
 ## 5. Modifiche dei posti durante il ciclo
 
 Il prezzo dell'abbonamento è calcolato **per posto** (Termini di Servizio, Sezione 6). Il numero di
-posti segue la composizione effettiva della Sua Azienda, e una modifica si riflette su quanto Polar
-addebita per il Suo **prossimo** ciclo di fatturazione, salvo che la fatturazione di Polar la applichi
-prima (Termini di Servizio, Sezione 7.3).
+posti segue la composizione effettiva della Sua Azienda, e una modifica si riflette su quanto
+addebitato per il Suo **prossimo** ciclo di fatturazione, salvo che la fatturazione del prestatore di
+servizi di pagamento la applichi prima (Termini di Servizio, Sezione 7.3).
 
 ## 6. La prova gratuita
 
@@ -91,22 +85,20 @@ transitorio e il fatto che non addebitiamo alcuna commissione di passaggio.
 
 ## 9. Pagamenti non riusciti e storni
 
-I pagamenti non riusciti, le contestazioni e gli storni sono gestiti da Polar. Se un rinnovo o un
-addebito per un posto non va a buon fine, aggiorni il metodo di pagamento dal portale clienti di Polar;
+Se un rinnovo o un addebito per un posto non va a buon fine, aggiorni il metodo di pagamento dal
+portale di fatturazione (Impostazioni > Abbonamento);
 se il problema non è risolto, la Sua Azienda può passare allo stato **Pagamento non riuscito** e poi
 alla sospensione in sola lettura descritta alla Sezione 7 qui sopra.
 
 ## 10. Che cosa la presente Politica non limita
 
-Nulla nella presente Politica limita un diritto che Le spetta in virtù di una norma imperativa, un
-diritto che Le spetta nei confronti di Polar secondo le sue condizioni, o la nostra responsabilità per
-l'inadempimento dei nostri obblighi ai sensi dei Termini di Servizio.
+Nulla nella presente Politica limita un diritto che Le spetta in virtù di una norma imperativa, o la
+nostra responsabilità per l'inadempimento dei nostri obblighi ai sensi dei Termini di Servizio.
 
 ## 11. Domande
 
-Le domande sulla presente Politica o su una disdetta possono essere inviate a **contact@invoicerr.app**.
-Le domande su un addebito o un rimborso possono essere inviate anche direttamente a Polar all'indirizzo
-**support@polar.sh**.
+Le domande sulla presente Politica, su una disdetta, su un addebito o su un rimborso possono essere
+inviate a **contact@invoicerr.app**.
 
 ## 12. Lingua Facente Fede
 

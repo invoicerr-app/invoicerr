@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils"
 
 import { SectionCard } from "./section-card"
 import type { DocumentArchive } from "./types"
+import { formatDate, formatDateTime } from "@/lib/format"
 
 /**
  * Legal archiving ⚖ — shown on the document detail page, next to the
@@ -66,7 +67,7 @@ function DocumentArchiveRow({ typeId, documentId, archive }: DocumentArchiveRowP
           {abbreviateHash(archive.contentHash)}
         </span>
         <span className="text-muted-foreground" data-cy="document-archive-date">
-          {new Date(archive.archivedAt).toLocaleString()}
+          {formatDateTime(archive.archivedAt)}
         </span>
       </div>
 
@@ -74,7 +75,7 @@ function DocumentArchiveRow({ typeId, documentId, archive }: DocumentArchiveRowP
         title={
           archive.retentionUntil
             ? t("documents.archive.retainUntil", {
-                date: new Date(archive.retentionUntil).toLocaleDateString(),
+                date: formatDate(archive.retentionUntil),
               })
             : t("documents.archive.noRetention")
         }

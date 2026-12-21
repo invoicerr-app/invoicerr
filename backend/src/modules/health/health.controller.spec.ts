@@ -50,4 +50,9 @@ describe('HealthController', () => {
 
     expect(skip).toBe(true);
   });
+
+  it('answers liveness without touching the dependency checks', () => {
+    expect(controller.live()).toEqual({ status: 'ok', uptimeSeconds: expect.any(Number) });
+    expect(check).not.toHaveBeenCalled();
+  });
 });

@@ -160,6 +160,30 @@ spec:
                   name: {{ include "invoicerr.secretName" . }}
                   key: REDIS_PASSWORD
                   optional: true
+            {{- with .Values.redis.bullmqPrefix }}
+            - name: BULLMQ_PREFIX
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.jobQueue.backend }}
+            - name: JOB_QUEUE_BACKEND
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.jobQueue.nats.url }}
+            - name: NATS_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.jobQueue.nats.prefix }}
+            - name: NATS_QUEUE_PREFIX
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.jobQueue.nats.replicas }}
+            - name: NATS_REPLICAS
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.jobQueue.nats.ackWaitMs }}
+            - name: NATS_ACK_WAIT_MS
+              value: {{ . | quote }}
+            {{- end }}
 
             # Legal archive storage — see values.yaml's own `archive` header for why `s3` is this
             # chart's default. Read by backend/src/modules/documents/archive/storage.ts.
@@ -264,6 +288,20 @@ spec:
               value: "/data/documents-archive"
             {{- end }}
 
+            {{- if .Values.pdfRenderer.enabled }}
+            # Rendering goes to the dedicated renderer (deployment-pdf.yaml): no Chromium in this pod.
+            - name: PDF_RENDERER_URL
+              value: {{ include "invoicerr.pdfRendererUrl" . | quote }}
+            - name: PDF_RENDERER_TIMEOUT_MS
+              value: {{ .Values.pdfRenderer.timeoutMs | quote }}
+            - name: PDF_RENDERER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "invoicerr.secretName" . }}
+                  key: PDF_RENDERER_TOKEN
+                  optional: true
+            {{- end }}
+
             {{- if .Values.ocr.enabled }}
             - name: OCR_SERVICE_URL
               value: {{ include "invoicerr.ocrServiceUrl" . | quote }}
@@ -288,6 +326,10 @@ spec:
             preStop:
               exec:
                 command: ["sleep", "{{ int .Values.api.preStopSleepSeconds }}"]
+          {{- end }}
+          {{- with .Values.api.startupProbe }}
+          startupProbe:
+            {{- toYaml . | nindent 12 }}
           {{- end }}
           readinessProbe:
             {{- toYaml .Values.api.readinessProbe | nindent 12 }}

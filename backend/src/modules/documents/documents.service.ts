@@ -177,7 +177,11 @@ import {
   validateRowSelections,
 } from './row-selection/resolve-row-selection';
 import { referencedArrayFieldKeys, stampRowIds } from './row-selection/row-selection';
-import { buildCrossBorderTaxInput, resolveInvoiceCrossBorderTaxForCompany } from './tax/load-and-resolve';
+import {
+  buildCrossBorderTaxInput,
+  resolveInvoiceCrossBorderTaxForCompany,
+  withLocalSalesTaxRate,
+} from './tax/load-and-resolve';
 import { isInvoiceTaxBlockError, resolveInvoiceCrossBorderTax } from './tax/resolve-invoice-tax';
 import { CredentialFieldDescriptor, TransportRegistry } from './transports/transport-registry';
 import { defaultOperatorCatalog } from './operators/registry';
@@ -1133,20 +1137,9 @@ export class DocumentsService implements OnModuleInit {
     // match. Uses the SAME `filterUnsettledInvoices`/`isOverdueInvoice` the "pending"/"overdue"
     // dashboard tiles call (invoice-contributions.ts), so a tile's own `link` and this filter can never
     // disagree on which invoices they mean.
-    let settlementIds: string[] | undefined;
-    if (query.settlement) {
-      const invoiceDescriptor = this.mergedDescriptor('invoice');
-      const invoices = await listAllDocuments(companyId, { typeId: 'invoice' });
-      const unsettled = await filterUnsettledInvoices(companyId, invoiceDescriptor, invoices);
-      if (query.settlement === 'unsettled') {
-        settlementIds = unsettled.map((invoice) => invoice.id);
-      } else {
-        const todayIso = new Date().toISOString().slice(0, 10);
-        settlementIds = unsettled
-          .filter((invoice) => isOverdueInvoice(invoice, todayIso))
-          .map((invoice) => invoice.id);
-      }
-    }
+    const settlementIds = query.settlement
+      ? await this.resolveSettlementIds(companyId, query.settlement)
+      : undefined;
 
     const page = await listDocumentsPage(companyId, {
       typeId,
@@ -1166,6 +1159,23 @@ export class DocumentsService implements OnModuleInit {
       ids: settlementIds,
     });
     return { ...page, items: await this.withDerivedTotals(companyId, page.items) };
+  }
+
+  /** Ids of the company's invoices matching `settlement`: every unsettled invoice for "unsettled",
+   *  only the overdue ones otherwise. `listDocuments` hands them to persistence.ts as its `ids`
+   *  restriction. */
+  private async resolveSettlementIds(
+    companyId: string,
+    settlement: NonNullable<ParsedListDocumentsQuery['settlement']>,
+  ): Promise<string[]> {
+    const invoiceDescriptor = this.mergedDescriptor('invoice');
+    const invoices = await listAllDocuments(companyId, { typeId: 'invoice' });
+    const unsettled = await filterUnsettledInvoices(companyId, invoiceDescriptor, invoices);
+    if (settlement === 'unsettled') {
+      return unsettled.map((invoice) => invoice.id);
+    }
+    const todayIso = new Date().toISOString().slice(0, 10);
+    return unsettled.filter((invoice) => isOverdueInvoice(invoice, todayIso)).map((invoice) => invoice.id);
   }
 
   /** Client ids whose own `name` contains `q` (case-insensitive), company-scoped — `listDocuments`'s
@@ -2272,7 +2282,7 @@ export class DocumentsService implements OnModuleInit {
         // mapping (`tax/load-and-resolve.ts`), so the two sites can never disagree about what a stored
         // value means; only the row-reading is duplicated.
         dataForBuild = resolveInvoiceCrossBorderTax(
-          buildCrossBorderTaxInput(company, client, buyerVatRow, taxData),
+          await withLocalSalesTaxRate(buildCrossBorderTaxInput(company, client, buyerVatRow, taxData)),
         ).data;
         if (creditNoteSource) {
           dataForBuild = { ...dataForBuild, issueDate: data.issueDate };

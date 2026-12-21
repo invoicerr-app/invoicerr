@@ -1,7 +1,8 @@
-import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
 
-import { redisConnection } from '@/lib/redis-connection';
+import { JobQueueModule } from '@/lib/job-queue/job-queue.module';
+
+import { bullmqQueueOptions } from '@/lib/redis-connection';
 
 import { Q_BACKUP } from './backup-queue.constants';
 
@@ -10,7 +11,7 @@ import { Q_BACKUP } from './backup-queue.constants';
  * not depend on the documents queue module being imported first.
  */
 @Module({
-  imports: [BullModule.registerQueue({ name: Q_BACKUP, connection: redisConnection() })],
-  exports: [BullModule],
+  imports: [JobQueueModule.registerQueue({ name: Q_BACKUP, ...bullmqQueueOptions() })],
+  exports: [JobQueueModule.exported()],
 })
 export class BackupQueueModule {}

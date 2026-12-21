@@ -21,12 +21,7 @@ import {
   ScheduleOccurrenceJobData,
   selectDueSchedules,
 } from './schedule-sweep';
-import {
-  advanceSchedule,
-  DocumentScheduleRecord,
-  listDueSchedules,
-  recordOccurrenceOutcome,
-} from './schedule.persistence';
+import { advanceSchedule, listDueSchedules, recordOccurrenceOutcome } from './schedule.persistence';
 
 export interface RunSweepResult {
   /** How many schedules `listDueSchedules` found due — including any this pass's own occurrence

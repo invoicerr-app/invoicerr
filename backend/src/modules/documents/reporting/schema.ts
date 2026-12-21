@@ -60,6 +60,11 @@ export interface ReportingScopeEntry {
   /** The tax union the buyer's country must belong to, from the shared tax-union table. */
   buyerTaxUnion?: 'EU' | 'GCC';
   /**
+   * `true` means the buyer must be established in the same tax union as the seller (the union table in
+   * `tax/tax-unions/`), `false` that it must not be. Absent means no restriction on this axis.
+   */
+  sameTaxUnion?: boolean;
+  /**
    * Payment scope only: `true` means the declaration covers operations whose VAT is due on
    * collection, so it must not fire when the company opted for VAT on debits. Absent means the
    * legal text draws no condition on this axis.
@@ -106,6 +111,30 @@ export function assertValidProvenance(
   }
 }
 
+/** The optional `scope.buyerType` list of one `scope` entry: non-empty, known party types only. */
+function assertValidScopeBuyerType(
+  buyerType: ReportingScopeEntry['buyerType'],
+  context: string,
+  label: string,
+): void {
+  if (buyerType === undefined) {
+    return;
+  }
+  if (!Array.isArray(buyerType) || buyerType.length === 0) {
+    throw new InvalidReportingObligationProvenanceError(
+      `${context}: ${label} declares an empty "scope.buyerType" - omit it to ` +
+        'leave the buyer type unrestricted.',
+    );
+  }
+  const unknownType = buyerType.find((type) => !VALID_PARTY_TYPES.includes(type));
+  if (unknownType) {
+    throw new InvalidReportingObligationProvenanceError(
+      `${context}: ${label} declares an unknown "scope.buyerType" party type ` +
+        `"${unknownType}" (must be one of ${VALID_PARTY_TYPES.join(', ')}).`,
+    );
+  }
+}
+
 /**
  * One `scope` entry's own rules, applied by the v2 obligation validator (`obligation-v2.ts`).
  * `label` names the carrier in the message, e.g. `obligation "pt-at:invoice"`.
@@ -121,21 +150,7 @@ export function assertValidReportingScopeEntry(
         `"${entry?.transactions}" (must be one of ${VALID_TRANSACTION_SCOPES.join(', ')}).`,
     );
   }
-  if (entry.buyerType !== undefined) {
-    if (!Array.isArray(entry.buyerType) || entry.buyerType.length === 0) {
-      throw new InvalidReportingObligationProvenanceError(
-        `${context}: ${label} declares an empty "scope.buyerType" - omit it to ` +
-          'leave the buyer type unrestricted.',
-      );
-    }
-    const unknownType = entry.buyerType.find((type) => !VALID_PARTY_TYPES.includes(type));
-    if (unknownType) {
-      throw new InvalidReportingObligationProvenanceError(
-        `${context}: ${label} declares an unknown "scope.buyerType" party type ` +
-          `"${unknownType}" (must be one of ${VALID_PARTY_TYPES.join(', ')}).`,
-      );
-    }
-  }
+  assertValidScopeBuyerType(entry.buyerType, context, label);
   if (
     entry.buyerEstablishment !== undefined &&
     entry.buyerEstablishment !== 'domestic' &&
@@ -149,6 +164,11 @@ export function assertValidReportingScopeEntry(
   if (entry.buyerTaxUnion !== undefined && entry.buyerTaxUnion !== 'EU' && entry.buyerTaxUnion !== 'GCC') {
     throw new InvalidReportingObligationProvenanceError(
       `${context}: ${label} has an unknown "scope.buyerTaxUnion" "${String(entry.buyerTaxUnion)}" (must be "EU" or "GCC").`,
+    );
+  }
+  if (entry.sameTaxUnion !== undefined && typeof entry.sameTaxUnion !== 'boolean') {
+    throw new InvalidReportingObligationProvenanceError(
+      `${context}: ${label} declares a non-boolean "scope.sameTaxUnion".`,
     );
   }
   if (entry.vatOnCollection !== undefined && typeof entry.vatOnCollection !== 'boolean') {

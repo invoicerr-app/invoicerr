@@ -30,8 +30,22 @@ export function formatMinorFixed(minor: number, currency: string): string {
   return fromMinor(minor, currency).toFixed(decimalsFor(currency));
 }
 
+/** A major-unit amount fixed to the currency's own decimal count, grouped and punctuated the way
+ *  `locale` writes numbers (`1234.5` USD in "en-US" -> `"1,234.50"`). Without a locale, the plain
+ *  `toFixed` form (`"1234.50"`). */
+export function formatAmount(amount: number, currency: string, locale?: string | null): string {
+  const decimals = decimalsFor(currency);
+  if (!locale) return amount.toFixed(decimals);
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  }).format(amount);
+}
+
 /** `formatMinorFixed` followed by the currency code as given (`"12.34 EUR"`), the same shape as the
- *  frontend's own `formatMinor` (`totals-calculator.ts`). */
-export function formatMinor(minor: number, currency: string): string {
-  return `${formatMinorFixed(minor, currency)} ${currency}`;
+ *  frontend's own `formatMinor` (`totals-calculator.ts`). With a `locale`, the number is written the
+ *  way that locale writes it (`"1,234.56 USD"` in "en-US"). */
+export function formatMinor(minor: number, currency: string, locale?: string | null): string {
+  if (!locale) return `${formatMinorFixed(minor, currency)} ${currency}`;
+  return `${formatAmount(fromMinor(minor, currency), currency, locale)} ${currency}`;
 }

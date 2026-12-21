@@ -1,0 +1,124 @@
+{{/*
+pdf Deployment, ROLE=pdf, rendered ONLY when pdfRenderer.enabled=true: the dedicated PDF renderer
+(backend/src/pdf-renderer.ts). The only pods that start a Chromium: the api and worker Deployments
+then get PDF_RENDERER_URL and send it the HTML they built. Same image as the api, no database, no
+Redis, no secret except the optional PDF_RENDERER_TOKEN, so it starts without waiting for anything.
+*/}}
+{{- if .Values.pdfRenderer.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "invoicerr.componentFullname" (dict "context" . "component" "pdf") }}
+  labels:
+    {{- include "invoicerr.componentLabels" (dict "context" . "component" "pdf") | nindent 4 }}
+spec:
+  {{- if not .Values.pdfRenderer.autoscaling.enabled }}
+  replicas: {{ .Values.pdfRenderer.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "invoicerr.componentSelectorLabels" (dict "context" . "component" "pdf") | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "invoicerr.componentSelectorLabels" (dict "context" . "component" "pdf") | nindent 8 }}
+      {{- with .Values.pdfRenderer.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      serviceAccountName: {{ include "invoicerr.serviceAccountName" . }}
+      {{- with .Values.podSecurityContext }}
+      securityContext:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: {{ .Values.serviceAccount.automount }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      # The process stops taking renders on SIGTERM and lets the in-flight ones finish (20 s at most).
+      terminationGracePeriodSeconds: {{ .Values.pdfRenderer.terminationGracePeriodSeconds }}
+      containers:
+        - name: invoicerr-pdf
+          image: {{ include "invoicerr.appImage" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          {{- with .Values.containerSecurityContext }}
+          securityContext:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.pdfRenderer.service.port }}
+          env:
+            - name: ROLE
+              value: "pdf"
+            - name: PDF_RENDERER_PORT
+              value: {{ .Values.pdfRenderer.service.port | quote }}
+            - name: PDF_RENDER_CONCURRENCY
+              value: {{ .Values.pdfRenderer.concurrency | quote }}
+            - name: PDF_RENDERER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "invoicerr.secretName" . }}
+                  key: PDF_RENDERER_TOKEN
+                  optional: true
+            {{- /* extraEnv carries CHROMIUM_SANDBOX and the like; extraEnvFrom is left out on
+                 purpose, it usually holds database and API secrets this pod has no use for. */}}
+            {{- with .Values.app.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          startupProbe:
+            {{- toYaml .Values.pdfRenderer.startupProbe | nindent 12 }}
+          readinessProbe:
+            {{- toYaml .Values.pdfRenderer.readinessProbe | nindent 12 }}
+          livenessProbe:
+            {{- toYaml .Values.pdfRenderer.livenessProbe | nindent 12 }}
+          resources:
+            {{- toYaml .Values.pdfRenderer.resources | nindent 12 }}
+          volumeMounts:
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        # Memory-backed /dev/shm larger than the container runtime's 64Mi default. Chromium is also
+        # started with --disable-dev-shm-usage (render-pdf.ts), so this is the second safety net.
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: {{ .Values.pdfRenderer.shmSizeLimit }}
+      {{- with .Values.pdfRenderer.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.pdfRenderer.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.pdfRenderer.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- if .Values.pdfRenderer.autoscaling.enabled }}
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "invoicerr.componentFullname" (dict "context" . "component" "pdf") }}
+  labels:
+    {{- include "invoicerr.componentLabels" (dict "context" . "component" "pdf") | nindent 4 }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "invoicerr.componentFullname" (dict "context" . "component" "pdf") }}
+  minReplicas: {{ .Values.pdfRenderer.autoscaling.minReplicas }}
+  maxReplicas: {{ .Values.pdfRenderer.autoscaling.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.pdfRenderer.autoscaling.targetCPUUtilizationPercentage }}
+{{- end }}
+{{- end }}

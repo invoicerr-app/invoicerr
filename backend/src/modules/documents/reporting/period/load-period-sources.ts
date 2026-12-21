@@ -19,6 +19,7 @@ import { buildInvoiceDescriptor } from '../../descriptors/invoice.descriptor';
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { findOwnedDocumentsByIds, listAllDocuments } from '../../persistence';
 import { ISSUED_INVOICE_STATUSES } from '../../settlement/unsettled-invoices';
+import { defaultTaxUnionRegistry } from '../../tax/tax-unions/registry';
 import { linkedCreditNotePricingData } from '../../totals/linked-credit-note';
 import { computeDocumentTotals } from '../../totals/compute-totals';
 import { classifyObligation, DeclarationOperation, isFranchiseSeller, LineNature } from '../classify';
@@ -224,13 +225,19 @@ function toAggregationDocument(
   const clientId = stringField(pricing.data, 'client');
   const client = clientId ? context.clientById.get(clientId) : undefined;
   const buyerCountryCode = buyerCountryCodeOf(client);
-  const { profile } = context;
+  const { profile, sellerCountryCode } = context;
+  const sellerUnion = sellerCountryCode ? defaultTaxUnionRegistry.taxUnionOf(sellerCountryCode) : null;
+  const buyerInSellerTaxUnion =
+    sellerCountryCode && buyerCountryCode
+      ? sellerUnion !== null && sellerUnion === defaultTaxUnionRegistry.taxUnionOf(buyerCountryCode)
+      : undefined;
 
   const operation: DeclarationOperation = {
     kind: 'invoice',
     sellerCountryCode: context.sellerCountryCode,
     buyerType: (client?.type as DeclarationOperation['buyerType']) ?? undefined,
     buyerCountryCode,
+    buyerInSellerTaxUnion,
     documentIssueDate: issueDate,
     companyProfile: profile,
     vatOnCollection: !isFranchiseSeller(profile) && profile.vatDebitsOption !== 'EXERCISED',
