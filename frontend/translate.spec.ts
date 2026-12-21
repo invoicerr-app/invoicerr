@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   buildContexts,
@@ -227,5 +229,20 @@ describe("upload helpers", () => {
     expect(weblateLanguage("pt-BR")).toBe("pt_BR")
     expect(weblateLanguage("zh-Hans")).toBe("zh_Hans")
     expect(weblateLanguage("de")).toBe("de")
+  })
+})
+
+describe("committed glossaries", () => {
+  const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"))
+  const terms: string[] = readJson("translate-glossary.json").map((entry: { term: string }) => entry.term)
+  const files = readdirSync("translate-glossaries")
+  // Terms without an established Kabyle translation are left to a speaker.
+  const PARTIAL = ["kab.json"]
+
+  it.each(files)("%s translates known terms only, with no empty value", (file) => {
+    const glossary: Record<string, string> = readJson(join("translate-glossaries", file))
+    expect(Object.keys(glossary).filter((term) => !terms.includes(term))).toEqual([])
+    expect(Object.values(glossary).filter((translation) => !translation.trim())).toEqual([])
+    if (!PARTIAL.includes(file)) expect(Object.keys(glossary)).toEqual(terms)
   })
 })

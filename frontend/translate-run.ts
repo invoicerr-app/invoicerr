@@ -99,8 +99,11 @@ function glossary(): GlossaryTerm[] {
   return readJson<GlossaryTerm[]>(join(ROOT, "translate-glossary.json"))
 }
 
+/** The committed glossary wins; a drafted one only fills the terms it lacks. */
 function localGlossary(locale: string): Record<string, string> {
-  return readJson<Record<string, string>>(join(STATE, locale, "glossary.json"), {})
+  const drafted = readJson<Record<string, string>>(join(STATE, locale, "glossary.json"), {})
+  const committed = readJson<Record<string, string>>(join(ROOT, "translate-glossaries", `${locale}.json`), {})
+  return { ...drafted, ...committed }
 }
 
 function chunks<T>(items: T[], size: number): T[][] {
