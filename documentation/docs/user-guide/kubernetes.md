@@ -72,14 +72,24 @@ of the box.
 :::warning[Two replicas or more need `s3` for both stores]
 Before setting `api.replicaCount` or `worker.replicaCount` above 1, set both `archive.storage` and
 `documents.inbound.storage` to `s3`. With a `local` store on a `ReadWriteOnce` volume (the default
-`documents.persistence.accessMode`), `helm install`, `helm upgrade` and `helm template` fail: a pod
-scheduled on a second node could never attach the volume. This also applies to an existing release
-that runs several replicas on a single node: switch both stores to `s3` before upgrading it. Local
-files are not moved to the bucket automatically.
+`documents.persistence.accessMode`) or a `ReadWriteOncePod` one, `helm install`, `helm upgrade` and
+`helm template` fail: the extra pods could be unable to attach the volume.
 
-If the cluster has a single node, or every api and worker pod is otherwise guaranteed to run on the
-same one, you can keep `local` and set `documents.persistence.singleNode=true` instead. The chart does
-not check this: a pod scheduled on another node stays stuck.
+**Upgrading a release that already runs several replicas on a single node:** set
+`documents.persistence.singleNode=true` and keep your storage settings. Your files stay where they
+are. The same setting suits any `ReadWriteOnce` install where every api and worker pod is guaranteed
+to run on one node. The chart does not check this: a pod scheduled on another node stays stuck. It
+has no effect with `ReadWriteOncePod`.
+
+Moving an existing release to `s3` is the alternative, with care:
+
+- Received invoices, attachments and logos: copy the files to the inbound bucket before switching,
+  each under the key `<companyId>/<sha256>.<ext>`, which is its path in the local directory. Nothing
+  copies them for you.
+- Archives already written with `archive.storage=local` are recorded with a `file://` address and are
+  always read from the volume. Copying them to the bucket does not change that. Setting both stores to
+  `s3` removes the volume claim from the release, which can delete the data: if you have local
+  archives, do not do it.
 :::
 
 ## 1. Create the cluster — Scaleway Kapsule

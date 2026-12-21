@@ -63,6 +63,10 @@ jobs:
             must_fail $s3 --set archive.storage=local --set $role.replicaCount=2
             must_pass $s3 --set $role.replicaCount=2
             must_pass $disk --set $role.replicaCount=2 --set documents.persistence.singleNode=true
+            oncepod="--set documents.persistence.accessMode=ReadWriteOncePod"
+            must_fail $disk $oncepod --set $role.replicaCount=2
+            must_fail $disk $oncepod --set $role.replicaCount=2 --set documents.persistence.singleNode=true
+            must_pass $s3 $oncepod --set $role.replicaCount=2
           done
 
       - name: Check the api and worker security contexts and the api grace period
