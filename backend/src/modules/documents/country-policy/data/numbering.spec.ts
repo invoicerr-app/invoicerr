@@ -86,6 +86,8 @@ describe('country-policy/data - the `numbering` facts (issue #471)', () => {
       .map((f) => f.typeId)
       .sort();
     expect(ptTypes).toEqual([...ATCUD_TYPE_IDS].sort());
+    // Every one of them has its SAF-T (PT) code in the country file.
+    expect(ATCUD_TYPE_IDS.map((typeId) => saftDocumentTypeFor(typeId, 'PT'))).toEqual(['FT', 'NC']);
 
     for (const file of ALL_COUNTRY_POLICY_FILES) {
       if (file.countryCode === 'PT') continue;
