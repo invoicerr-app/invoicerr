@@ -91,9 +91,16 @@ Italian seller to transmit the data of that operation through SdI, in the Fattur
 operations from 2022-07-01, within the invoice issuing deadline (12 days, DPR 633/1972 art. 21
 comma 4). This is the "esterometro".
 
-It is declared as data, in the `reporting` section of `countries/data/it.json`: one v2 obligation,
-`transport-copy:invoice:international`, scoped to invoices, and credit notes correcting them, to a
-business buyer established outside the seller country, with three channels:
+It is declared as data, in the `reporting` section of `countries/data/it.json`, as two v2 obligations
+scoped to invoices, and credit notes correcting them, to a buyer established outside the seller
+country:
+
+| Obligation | Buyer | Seller condition |
+| --- | --- | --- |
+| `transport-copy:invoice:international` | A business | None |
+| `transport-copy:invoice:international-individual` | A private person | `profession: ["OTHER"]` |
+
+Both have the same three channels:
 
 - `transport` `sdi` and `transport` `sdi-pec`: an invoice delivered through either one already is
   the transmission, with `CodiceDestinatario` `XXXXXXX` and the buyer's foreign `IdFiscaleIVA`;
@@ -114,12 +121,22 @@ transport the same `TD04` source the credit note's own delivery uses
 (`formats/credit-note-source.ts`), and refuses by name a transport that cannot carry a credit note.
 
 It blocks, with a named reason and no retry, when no listed transport is connected or when the
-client has no VAT number to put in `IdFiscaleIVA`. No seller condition is declared: the periods of
-comma 3 that used to exempt forfettari are repealed, so a forfettario is covered.
+client has neither a VAT number nor a tax identifier to put in `IdFiscaleIVA`. The periods of comma 3
+that used to exempt forfettari are repealed, so a forfettario is covered.
+
+A private person is identified by the tax identifier of its own country (see
+[FatturaPA codes](#fatturapa-codes)). Where the client form offers no such field for the buyer's
+country, Germany and Poland among the shipped ones, the declaration stays blocked.
+
+The seller condition on private buyers exists because a health professional must not send health
+service invoices for natural persons through SdI (see [Health professionals](#health-professionals)).
+Whether that ban reaches this data transmission for a patient abroad is not settled, so nothing is
+sent for a company that declared itself a health professional. A company that has not answered gets a
+blocked declaration that names the missing answer.
 
 :::info[Not covered yet]
-Sales to foreign private individuals, a free credit note that corrects no invoice, the
-customs-declaration exclusion, the purchase side (comma 3-bis letter b), receipts arriving through the SDICoop web
+A health professional's sales to private individuals abroad, a free credit note that corrects no
+invoice, the customs-declaration exclusion, the purchase side (comma 3-bis letter b), receipts arriving through the SDICoop web
 service for a copy, and invoices never sent through Invoicerr. The deposit through a real PEC
 mailbox has not been proven live; the specs cover the flow with test doubles only.
 :::

@@ -976,7 +976,76 @@
             "platformId": "sdi"
           }
         ],
-        "notes": "The \"esterometro\": an Italian seller transmits, through the SdI and in the FatturaPA format, the data of every sale to a buyer not established in Italy. This obligation covers the slice this product can classify today: an invoice, or a credit note correcting one, to a business buyer established outside the seller country. A credit note's copy is the TD04 built from the invoice it corrects, the same file its own delivery would carry. HOW IT IS DISCHARGED: when the invoice itself is delivered through the `sdi` or `sdi-pec` transport (CodiceDestinatario XXXXXXX), that delivery is the transmission. Otherwise the buyer still receives the invoice by e-mail, and the `transport-copy` declaration provider deposits a copy of the same FatturaPA through whichever of those two transports the company connected; the SdI receipts for that copy (RC, NS, MC) are journaled against the declaration from the PEC mailbox. WHO IS BOUND: « I soggetti passivi di cui al comma 3 », with no exemption by regime: the periods of comma 3 that used to exempt the regime forfettario and the regime di vantaggio now read « PERIODO SOPPRESSO DAL D.L. 30 APRILE 2022, N. 36 » on the same Normattiva page, so a forfettario is covered and no seller condition is declared. NOT VERIFIED: the staged start for forfettari (revenue above 25,000 euro from 2022-07-01, every forfettario from 2024-01-01) is commonly attributed to D.L. 36/2022 art. 18, which was not read; an invoice issued before 2024 by a small forfettario may therefore be shown as owed when it was not. NOT COVERED YET: sales to foreign private individuals (comma 3-bis covers them too, but the identifier the FatturaPA must carry for them was not settled), a free credit note that corrects no invoice in this product, the bolletta doganale exclusion (an export with a customs declaration is out of comma 3-bis and is not detected here), and the purchase side (letter b, TD17/TD18/TD19 codes from the Agenzia's own technical specifications, not read). END DATE: `validUntil` 2027-01-01 is the end of this wording shown by Normattiva; the Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 10) takes over from that date and its successor article was not read (see the channelPolicy note). Re-check before then."
+        "notes": "The \"esterometro\": an Italian seller transmits, through the SdI and in the FatturaPA format, the data of every sale to a buyer not established in Italy. This obligation covers an invoice, or a credit note correcting one, to a business buyer established outside the seller country; private buyers are `transport-copy:invoice:international-individual`. A credit note's copy is the TD04 built from the invoice it corrects, the same file its own delivery would carry. HOW IT IS DISCHARGED: when the invoice itself is delivered through the `sdi` or `sdi-pec` transport (CodiceDestinatario XXXXXXX), that delivery is the transmission. Otherwise the buyer still receives the invoice by e-mail, and the `transport-copy` declaration provider deposits a copy of the same FatturaPA through whichever of those two transports the company connected; the SdI receipts for that copy (RC, NS, MC) are journaled against the declaration from the PEC mailbox. WHO IS BOUND: « I soggetti passivi di cui al comma 3 », with no exemption by regime: the periods of comma 3 that used to exempt the regime forfettario and the regime di vantaggio now read « PERIODO SOPPRESSO DAL D.L. 30 APRILE 2022, N. 36 » on the same Normattiva page, so a forfettario is covered and no seller condition is declared. NOT VERIFIED: the staged start for forfettari (revenue above 25,000 euro from 2022-07-01, every forfettario from 2024-01-01) is commonly attributed to D.L. 36/2022 art. 18, which was not read; an invoice issued before 2024 by a small forfettario may therefore be shown as owed when it was not. NOT COVERED YET: a free credit note that corrects no invoice in this product, the bolletta doganale exclusion (an export with a customs declaration is out of comma 3-bis and is not detected here), and the purchase side (letter b, TD17/TD18/TD19 codes from the Agenzia's own technical specifications, not read). END DATE: `validUntil` 2027-01-01 is the end of this wording shown by Normattiva; the Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 10) takes over from that date and its successor article was not read (see the channelPolicy note). Re-check before then."
+      },
+      {
+        "id": "transport-copy:invoice:international-individual",
+        "authority": {
+          "countryCode": "IT",
+          "name": "Agenzia delle Entrate"
+        },
+        "kind": "data",
+        "trigger": "sent",
+        "scope": {
+          "documentTypes": ["invoice", "credit-note"],
+          "transactions": [
+            {
+              "transactions": "b2c",
+              "buyerEstablishment": "foreign"
+            }
+          ]
+        },
+        "applicability": [
+          {
+            "from": "2022-07-01",
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "D.Lgs. 127/2015, art. 1, comma 3-bis: « Con riferimento alle operazioni effettuate a partire dal 1° luglio 2022, i dati di cui al primo periodo sono trasmessi telematicamente utilizzando il Sistema di interscambio secondo il formato di cui al comma 2. » (Normattiva consolidated text, page headed « vigente al 06/12/2026 »)",
+              "sourceCheckedAt": "2026-12-06"
+            }
+          }
+        ],
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "D.Lgs. 5 agosto 2015, n. 127, art. 1, comma 3-bis: « I soggetti passivi di cui al comma 3 trasmettono telematicamente all'Agenzia delle entrate i dati relativi alle operazioni di cessione di beni e di prestazione di servizi effettuate e ricevute verso e da soggetti non stabiliti nel territorio dello Stato, salvo quelle per le quali è stata emessa una bolletta doganale, quelle per le quali siano state emesse o ricevute fatture elettroniche secondo le modalità indicate nel comma 3, [...] Con riferimento alle operazioni effettuate a partire dal 1° luglio 2022, i dati di cui al primo periodo sono trasmessi telematicamente utilizzando il Sistema di interscambio secondo il formato di cui al comma 2. Con riferimento alle medesime operazioni: a) la trasmissione telematica dei dati relativi alle operazioni svolte nei confronti di soggetti non stabiliti nel territorio dello Stato è effettuata entro i termini di emissione delle fatture o dei documenti che ne certificano i corrispettivi; [...] » Consolidated text read directly on Normattiva (https://www.normattiva.it/uri-res/N2Ls?urn:nir:stato:decreto.legislativo:2015-08-05;127~art1!vig=, page headed « vigente al 06/12/2026 », « Testo in vigore dal: 12-8-2026 al: 31-12-2026 »).",
+            "sourceCheckedAt": "2026-12-06"
+          },
+          "validFrom": "2022-07-01",
+          "validUntil": "2027-01-01"
+        },
+        "timing": {
+          "deadline": {
+            "daysAfterTrigger": 12
+          }
+        },
+        "timingNote": "Comma 3-bis letter a) ties the transmission to the invoice issuing deadline. DPR 633/1972 art. 21 comma 4, read on Normattiva on 2026-12-06 (page headed « vigente al 06/12/2026 »): « La fattura è emessa entro dodici giorni dall'effettuazione dell'operazione determinata ai sensi dell'articolo 6. » The 12 days run from the operation, which this catalog cannot see; counting them from the send is an approximation that holds when the invoice is sent on the day it is issued. Deferred invoicing (same article, letter a) is not modelled.",
+        "channels": [
+          {
+            "dischargedBy": "transport",
+            "id": "sdi",
+            "unit": "document",
+            "platformId": "sdi"
+          },
+          {
+            "dischargedBy": "transport",
+            "id": "sdi-pec",
+            "unit": "document",
+            "platformId": "sdi"
+          },
+          {
+            "dischargedBy": "provider",
+            "id": "transport-copy",
+            "unit": "document",
+            "platformId": "sdi"
+          }
+        ],
+        "notes": "The same esterometro transmission as `transport-copy:invoice:international`, for a buyer who is a private person not established in Italy: comma 3-bis names « soggetti non stabiliti nel territorio dello Stato » and does not limit them to businesses. It is a separate obligation only because of its seller condition. The file identifies such a buyer in IdFiscaleIVA by the VAT number or, failing that, the tax identifier of its own country; with neither, the declaration is blocked and no placeholder is written. SELLER CONDITION: D.L. 119/2018 art. 10-bis and D.L. 135/2018 art. 9-bis forbid health-service invoices to natural persons through the SdI (see the channelPolicy facts). Whether that prohibition reaches this data transmission for a buyer abroad was not settled, so nothing is sent for a company that declared itself a health professional, and a company that has not answered the question gets a blocked declaration that asks for it.",
+        "sellerConditions": {
+          "companyProfile": {
+            "profession": ["OTHER"]
+          }
+        }
       }
     ]
   },

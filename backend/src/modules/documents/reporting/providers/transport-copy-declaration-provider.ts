@@ -93,11 +93,12 @@ export function buildTransportCopyDeclarationProvider(
             `Connect one of: ${transportIds.join(', ') || '(none listed)'} in company settings (Channels).`,
         );
       }
-      if (!invoice.buyer.vatNumber?.trim()) {
+      if (!invoice.buyer.vatNumber?.trim() && !invoice.buyer.legalId?.trim()) {
         throw new ChannelNotConnectedError(
           TRANSPORT_COPY_PROVIDER_ID,
-          `The client has no VAT number, which the copy sent through "${transportId}" must carry to ` +
-            'identify a foreign buyer. Add it to the client, then retry the declaration.',
+          `The client has neither a VAT number nor a tax identifier, one of which the copy sent through ` +
+            `"${transportId}" must carry to identify a foreign buyer. Add it to the client, then retry ` +
+            'the declaration.',
         );
       }
 
