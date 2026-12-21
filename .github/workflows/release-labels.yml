@@ -1,0 +1,47 @@
+name: Release labels
+
+# Gives a pull request the label .github/release.yml sorts it by, from its title and changed files.
+# A label already set by hand wins. Fork pull requests get a read-only token, so they are skipped.
+on:
+  pull_request:
+    types: [opened, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Release notes label
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - run: .github/scripts/release-label.test.sh
+
+      - name: Add the label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --jq '.[].name')
+          if grep -qxE 'feature|bug|compliance|documentation|dependencies' <<<"$current"; then
+            echo "A release notes label is already set."
+            exit 0
+          fi
+          files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename')
+          label=$(.github/scripts/release-label.sh "$TITLE" <<<"$files")
+          if [[ -z "$label" ]]; then
+            echo "No release notes category for this title."
+            exit 0
+          fi
+          gh api --silent "repos/$GITHUB_REPOSITORY/issues/$PR/labels" -f "labels[]=$label"
+          echo "Added '$label'."
