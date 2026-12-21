@@ -76,6 +76,10 @@ Before setting `api.replicaCount` or `worker.replicaCount` above 1, set both `ar
 scheduled on a second node could never attach the volume. This also applies to an existing release
 that runs several replicas on a single node: switch both stores to `s3` before upgrading it. Local
 files are not moved to the bucket automatically.
+
+If the cluster has a single node, or every api and worker pod is otherwise guaranteed to run on the
+same one, you can keep `local` and set `documents.persistence.singleNode=true` instead. The chart does
+not check this: a pod scheduled on another node stays stuck.
 :::
 
 ## 1. Create the cluster — Scaleway Kapsule

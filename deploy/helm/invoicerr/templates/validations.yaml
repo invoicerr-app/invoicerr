@@ -3,6 +3,6 @@ Renders no object: fails the whole render on a combination of values that cannot
 A "local" store lives on the documents volume, and a ReadWriteOnce volume attaches to one node only,
 so an extra api or worker replica scheduled elsewhere never starts.
 */}}
-{{- if and (or (gt (int .Values.api.replicaCount) 1) (gt (int .Values.worker.replicaCount) 1)) (or (eq .Values.archive.storage "local") (eq .Values.documents.inbound.storage "local")) (eq .Values.documents.persistence.accessMode "ReadWriteOnce") }}
-{{- fail "api.replicaCount or worker.replicaCount above 1 cannot be used with local storage on a ReadWriteOnce volume: set archive.storage=s3 and documents.inbound.storage=s3." }}
+{{- if and (or (gt (int .Values.api.replicaCount) 1) (gt (int .Values.worker.replicaCount) 1)) (or (eq .Values.archive.storage "local") (eq .Values.documents.inbound.storage "local")) (eq .Values.documents.persistence.accessMode "ReadWriteOnce") (not .Values.documents.persistence.singleNode) }}
+{{- fail "api.replicaCount or worker.replicaCount above 1 cannot be used with local storage on a ReadWriteOnce volume: set archive.storage=s3 and documents.inbound.storage=s3, or documents.persistence.singleNode=true if every api and worker pod runs on one node." }}
 {{- end }}

@@ -476,6 +476,8 @@ documents:
   persistence:
     enabled: true
     accessMode: ReadWriteOnce
+    # Allows several replicas to share the volume. Only for a cluster where they all run on one node.
+    singleNode: false
     size: 5Gi
     storageClassName: ""
 

@@ -21,6 +21,7 @@ on:
       - backend/src/pdf-renderer.ts
       - deploy/helm/**
       - .github/smoke/**
+      - e2e/load/values-loadtest.yaml
       - .github/workflows/docker-smoke.yml
   workflow_dispatch:
 
@@ -54,11 +55,14 @@ jobs:
             grep -q "documents.inbound.storage=s3" guard.err || { echo "unexpected error: $*"; cat guard.err; exit 1; }
           }
           must_pass $disk
+          must_pass -f e2e/load/values-loadtest.yaml
+          must_fail -f e2e/load/values-loadtest.yaml --set documents.persistence.singleNode=false
           for role in api worker; do
             must_fail $disk --set $role.replicaCount=2
             must_fail $s3 --set documents.inbound.storage=local --set $role.replicaCount=2
             must_fail $s3 --set archive.storage=local --set $role.replicaCount=2
             must_pass $s3 --set $role.replicaCount=2
+            must_pass $disk --set $role.replicaCount=2 --set documents.persistence.singleNode=true
           done
 
       - name: Check the api and worker security contexts and the api grace period
