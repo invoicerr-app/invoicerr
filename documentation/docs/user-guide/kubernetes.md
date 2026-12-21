@@ -69,6 +69,15 @@ describes for its two-container case. `s3` is the only mode that is safe at `rep
 of the box.
 :::
 
+:::warning[Two replicas or more need `s3` for both stores]
+Before setting `api.replicaCount` or `worker.replicaCount` above 1, set both `archive.storage` and
+`documents.inbound.storage` to `s3`. With a `local` store on a `ReadWriteOnce` volume (the default
+`documents.persistence.accessMode`), `helm install`, `helm upgrade` and `helm template` fail: a pod
+scheduled on a second node could never attach the volume. This also applies to an existing release
+that runs several replicas on a single node: switch both stores to `s3` before upgrading it. Local
+files are not moved to the bucket automatically.
+:::
+
 ## 1. Create the cluster — Scaleway Kapsule
 
 Scaleway's Kubernetes control plane is free; you only pay for the worker nodes. From the

@@ -7,7 +7,8 @@ name: Docker smoke test (non-root)
 #   - PDF rendering works with the default settings (CHROMIUM_SANDBOX=auto) and with the Chromium
 #     sandbox forced on, under the seccomp setting docs/ and the Helm chart document for it;
 #   - a stop is graceful: SIGTERM, nginx drained before the backend, exit code 0 within the grace period.
-# It also renders the Helm chart and checks the api and worker pods keep their security contexts.
+# It also renders the Helm chart, checks the guard on replica counts with local storage, and checks the
+# api and worker pods keep their security contexts.
 on:
   pull_request:
     paths:
@@ -41,6 +42,24 @@ jobs:
         run: |
           helm lint deploy/helm/invoicerr
           helm template smoke deploy/helm/invoicerr --set image.tag=smoke > rendered.yaml
+
+      - name: Check the replica count guard on local storage
+        run: |
+          render() { helm template smoke deploy/helm/invoicerr --set image.tag=smoke "$@" > /dev/null 2> guard.err; }
+          s3="--set archive.storage=s3 --set documents.inbound.storage=s3"
+          disk="--set archive.storage=local --set documents.inbound.storage=local"
+          must_pass() { render "$@" || { echo "expected to render: $*"; cat guard.err; exit 1; }; }
+          must_fail() {
+            if render "$@"; then echo "expected to be refused: $*"; exit 1; fi
+            grep -q "documents.inbound.storage=s3" guard.err || { echo "unexpected error: $*"; cat guard.err; exit 1; }
+          }
+          must_pass $disk
+          for role in api worker; do
+            must_fail $disk --set $role.replicaCount=2
+            must_fail $s3 --set documents.inbound.storage=local --set $role.replicaCount=2
+            must_fail $s3 --set archive.storage=local --set $role.replicaCount=2
+            must_pass $s3 --set $role.replicaCount=2
+          done
 
       - name: Check the api and worker security contexts and the api grace period
         run: |
