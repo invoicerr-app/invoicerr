@@ -22,7 +22,9 @@ export type CompanyBankDetails = Partial<Record<CompanyBankColumn, string | null
 export function encryptCompanyBankDetails<T extends CompanyBankDetails>(companyId: string, details: T): T {
   for (const column of COMPANY_BANK_COLUMNS) {
     if (isFieldCiphertext(details[column])) {
-      throw new BadRequestException(`Company ${column} holds an encrypted value. Enter the bank detail again.`);
+      throw new BadRequestException(
+        `Company ${column} holds an encrypted value. Enter the bank detail again.`,
+      );
     }
   }
   const cipher = getFieldCipher();

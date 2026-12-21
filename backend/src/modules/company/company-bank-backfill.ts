@@ -22,7 +22,12 @@ export interface CompanyBankBackfillResult {
 }
 
 /** The new value of one column, or undefined when the stored one is already up to date. */
-function nextValue(cipher: FieldCipher, companyId: string, column: string, value: string): string | undefined {
+function nextValue(
+  cipher: FieldCipher,
+  companyId: string,
+  column: string,
+  value: string,
+): string | undefined {
   const location = { model: 'Company', column, id: companyId };
   if (!isFieldCiphertext(value)) return cipher.encrypt(value, location);
   return cipher.needsRotation(value) ? cipher.reEncrypt(value, location) : undefined;
