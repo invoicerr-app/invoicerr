@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe('initFieldEncryption, off', () => {
-  it('makes no KMS call and no database call with nothing set', async () => {
+  it('makes no KMS call and only checks for stored ciphertext with nothing set', async () => {
     const kms = fakeKms();
     const countCiphertext = vi.fn(async () => 0);
     const state = await initFieldEncryption({
@@ -52,7 +52,10 @@ describe('initFieldEncryption, off', () => {
     expect(getFieldCipher()).toBeNull();
     expect(isPlaintextReadAllowed()).toBe(true);
     expect(kms.createKms).not.toHaveBeenCalled();
-    expect(countCiphertext).not.toHaveBeenCalled();
+    expect(countCiphertext).toHaveBeenCalledWith([
+      { table: 'Company', column: 'iban' },
+      { table: 'Company', column: 'bic' },
+    ]);
     expect(quiet.warn).not.toHaveBeenCalled();
   });
 

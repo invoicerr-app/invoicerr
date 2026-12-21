@@ -8,7 +8,10 @@ export interface EncryptedColumn {
 }
 
 /** SQL table and column names that hold field ciphertext. Grows as each scope is migrated. */
-export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [];
+export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
+  { table: 'Company', column: 'iban' },
+  { table: 'Company', column: 'bic' },
+];
 
 export class FieldEncryptionBootError extends Error {
   constructor(message: string) {

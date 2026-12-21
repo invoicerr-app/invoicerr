@@ -15,6 +15,7 @@ import { OutboundUrlValidationError, ResolvedOutboundUrl, pinnedDispatcher } fro
 import { decryptJson, encryptJson, isEncryptionAvailable } from '@/utils/secret-crypto';
 import { isEncryptedWebhookSecret } from './webhook-secret-format';
 import { assertDemoSendingAllowed } from '@/modules/demo/demo-blocked';
+import { decryptCompany } from '@/modules/company/company-codec';
 
 /** HTTP body for creating a webhook (route contract: only `url` is required). */
 export interface WebhookCreateInput {
@@ -134,7 +135,10 @@ export class WebhooksService {
   async create(companyId: string, body: WebhookCreateInput) {
     await this.validateWebhookUrl(body.url);
 
-    const company = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    const company = decryptCompany(
+      companyId,
+      await prisma.company.findUniqueOrThrow({ where: { id: companyId } }),
+    );
 
     const plainSecret = body.secret ?? '';
     const storedSecret = plainSecret ? this.encryptSecretForStorage(plainSecret) : plainSecret;
@@ -159,7 +163,10 @@ export class WebhooksService {
 
     if (body.url) await this.validateWebhookUrl(body.url);
 
-    const company = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    const company = decryptCompany(
+      companyId,
+      await prisma.company.findUniqueOrThrow({ where: { id: companyId } }),
+    );
 
     // Only encrypt a newly set secret: re-encrypting the stored blob would make it undecryptable.
     const storedSecret =
@@ -187,7 +194,10 @@ export class WebhooksService {
     const existing = await prisma.webhook.findFirst({ where: { id, companyId } });
     if (!existing) throw new HttpException('Webhook not found', HttpStatus.NOT_FOUND);
 
-    const company = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+    const company = decryptCompany(
+      companyId,
+      await prisma.company.findUniqueOrThrow({ where: { id: companyId } }),
+    );
 
     await prisma.webhook.delete({ where: { id } });
 
