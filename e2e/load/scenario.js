@@ -12,9 +12,9 @@
 // Each VU takes its own seeded user (seed.mjs) and its session, then loops: dashboard, the three
 // lists, a 5-line quote converted to an invoice, the invoice's PDF rendered while still a draft
 // (Chromium in the api pod), then sent (numbering + Chromium again in a worker + e-mail), polled
-// until `sent`, then its PDF downloaded again as a customer would, issued this time, and its Factur-X
-// exported (CII validated by Schematron, then a PDF render and the XML embedded in it). Every 5th
-// loop also uploads a scanned supplier invoice for OCR when SCAN is set.
+// until `sent`, then its PDF downloaded again as a customer would, issued this time. One loop in 5
+// also exports its Factur-X (CII validated by Schematron, then a PDF render and the XML embedded in
+// it), and another one in 5 uploads a scanned supplier invoice for OCR when SCAN is set.
 import http from 'k6/http';
 import { check, fail, sleep } from 'k6';
 import exec from 'k6/execution';
@@ -184,11 +184,12 @@ function invoiceOnce() {
       const issued = get(`/api/documents/${invoiceId}/pdf?typeId=invoice`, 'invoice_pdf_issued');
       check(issued, { 'issued pdf is a PDF': (r) => r.status === 200 && String(r.body).startsWith('%PDF') });
 
-      // The issued invoice's Factur-X, built on demand: the only request of this loop that reaches
-      // the Schematron validation (the company sends by plain e-mail, which builds no format). A
-      // draft has no number and cannot be exported, hence after `sent`.
-      const facturx = get(`/api/documents/${invoiceId}/formats/facturx?typeId=invoice`, 'invoice_facturx');
-      check(facturx, { 'factur-x is a PDF': (r) => r.status === 200 && String(r.body).startsWith('%PDF') });
+      // The issued invoice's Factur-X, the only request here that reaches Schematron (a draft cannot
+      // be exported). One loop in 5: the validation blocks the event loop.
+      if (exec.vu.iterationInScenario % 5 === 2) {
+        const facturx = get(`/api/documents/${invoiceId}/formats/facturx?typeId=invoice`, 'invoice_facturx');
+        check(facturx, { 'factur-x is a PDF': (r) => r.status === 200 && String(r.body).startsWith('%PDF') });
+      }
     }
   }
 

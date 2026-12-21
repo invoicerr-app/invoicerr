@@ -75,6 +75,7 @@ The scenario downloads the invoice PDF twice: as a draft (`invoice_pdf`, rendere
 after the send reaches `sent` (`invoice_pdf_issued`, the file stored at send time). Each has its own
 target.
 
-It then exports the issued invoice as Factur-X (`invoice_facturx`). The seeded companies send by
+One loop in 5 then exports the issued invoice as Factur-X (`invoice_facturx`). The seeded companies send by
 plain e-mail, which builds no structured format, so this is the request that runs the Schematron
-validation and fills its histogram in the job summary.
+validation and fills its histogram in the job summary. Results from before this step was added are
+not directly comparable.

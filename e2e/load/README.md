@@ -42,8 +42,11 @@ Each loop (`scenario.js`), per virtual user:
 3. a 5-line quote, converted to an invoice;
 4. the draft invoice's PDF (synchronous Chromium render in the api pod), then `send` — numbering,
    Chromium render in a worker, archive, e-mail — polled until `sent`, then the issued PDF downloaded
-   and the Factur-X exported (Schematron validation and a Chromium render in the api pod);
+   and, one loop in 5, the Factur-X exported (Schematron validation and a Chromium render in the api
+   pod);
 5. every 5th loop: a scanned supplier invoice uploaded for OCR (skipped with `--no-scan`).
+
+Results from before the Factur-X export was added are not directly comparable.
 
 Each virtual user has its own seeded user and company. Germany is used because its channel policy
 imposes no transmission channel, so `send` goes through the whole render path and ends in e-mail.
