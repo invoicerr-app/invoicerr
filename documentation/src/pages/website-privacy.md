@@ -14,8 +14,10 @@ The controller is the one named in Section 1 of that Privacy Policy. Contact:
 
 ## Audience measurement
 
-To know which pages are read, we use [Umami](https://umami.is), an open-source tool that we host
-ourselves in France, at `stats.invoicerr.app`. It is switched on separately for each website.
+Audience measurement is switched on separately for each website. Where it is switched on, we use
+[Umami](https://umami.is), an open-source tool that we host ourselves in France, at
+`stats.invoicerr.app`, to know which pages are read. A website where it is off loads no tracker. The
+rest of this section applies only where it is on.
 
 - It sets **no cookie** and writes nothing to your browser's storage.
 - For each page view it records the page address and title (without query string or fragment), the
