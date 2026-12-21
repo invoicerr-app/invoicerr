@@ -3,6 +3,7 @@ import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import {GlobExcludeDefault} from '@docusaurus/utils';
 import complianceContentPlugin from './plugins/compliance-content-plugin';
+import {umamiScripts} from './scripts/umami.mjs';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
 
@@ -15,6 +16,8 @@ const config: Config = {
   // renders SVG favicons and evaluates `<style>` inside one. The `headTags` below add the same PNG
   // fallback pair the app's own index.html carries, for the narrower set of browsers that can't.
   favicon: 'img/favicon.svg',
+
+  scripts: umamiScripts(process.env.UMAMI_WEBSITE_ID),
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   future: {
@@ -282,6 +285,10 @@ const config: Config = {
         {
           title: 'More',
           items: [
+            {
+              label: 'Website privacy',
+              to: '/website-privacy',
+            },
             {
               label: 'GitHub',
               href: 'https://github.com/invoicerr-app/invoicerr',

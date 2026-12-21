@@ -210,6 +210,12 @@ touches `documentation/`. `docs-deploy.yml` builds and publishes the site after 
 A release body is not part of any pull request, so a new kind of breakage in release notes still
 shows up first on the next deploy or the next documentation pull request.
 
+### Audience measurement on the documentation site
+
+`docs-deploy.yml` passes the repository variable `DOCS_UMAMI_WEBSITE_ID` to the build as
+`UMAMI_WEBSITE_ID`. When it is set, the site loads the self-hosted Umami tracker from
+`stats.invoicerr.app`; when it is unset, no script is added. The application is never measured.
+
 ## DCO check
 
 `dco.yml` runs on every pull request targeting `dev` or `main`. It reads the pull request's commits
