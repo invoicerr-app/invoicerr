@@ -100,6 +100,10 @@ api:
   # Chromium page alone commonly needs 300-500Mi, on top of the Node/Nest process's own ~150-250Mi.
   # 512Mi was too tight for either case. 768Mi is not a tuned number — it is what fixed the OOMKill
   # observed here — profile your own real invoice/PDF sizes before shipping something smaller.
+  # CPU: one api pod runs one Node event loop and uses about 1.5 cores under load, however many it
+  # is given. Scale out with `replicaCount` and pods of 1 to 1.5 vCPU (for example requests.cpu 1,
+  # limits.cpu 1500m) rather than giving fewer pods 3 vCPU. Every extra replica adds up to
+  # `databasePoolMax` Postgres connections, and starts its own Chromium unless `pdfRenderer` is on.
   resources:
     requests:
       cpu: 250m

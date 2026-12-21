@@ -632,6 +632,21 @@ against a real cluster:
   to launch, which takes tens of seconds. Keep `replicaCount` at 1 or more unless that wait is
   acceptable, and keep `pdfRenderer.timeoutMs` above it.
   :::
+- **CPU per api pod: more small replicas, not a few large ones.** An `api` pod runs one Node.js
+  event loop, so it uses about 1.5 cores under load whatever it is given: in a 100 virtual user load
+  test, pods given 3 vCPU each left half of it idle. Size `api` pods at 1 to 1.5 vCPU
+  (`api.resources.requests.cpu: 1`, and `limits.cpu: 1500m` if you set CPU limits) and raise
+  `api.replicaCount` for more throughput. Two things grow with the replica count:
+  - **Postgres connections.** Each replica opens up to `api.databasePoolMax` connections (5 by
+    default), and so does each worker replica with `worker.databasePoolMax`. Keep
+    `api.replicaCount × api.databasePoolMax + worker.replicaCount × worker.databasePoolMax`, plus
+    the boot-time migration process and the extra pods of a rolling update, under your server's
+    `max_connections`.
+  - **Chromium.** Without `pdfRenderer.enabled: true`, every `api` and `worker` pod launches its
+    own Chromium for PDF renders, with the memory that takes (see "Memory" above). Turn the
+    dedicated renderer on before scaling `api` out to many small pods, so Chromium runs only in
+    the renderer pods. Whether your hosting can run those renderer pods is a choice for that
+    hosting, outside this chart.
 - **Worker concurrency.** Each `worker` pod runs one document job (a send, a transmission, a
   scheduled document, a background sweep) at a time by default. `worker.documentActionConcurrency`
   (`DOCUMENT_ACTION_CONCURRENCY`) raises that per pod, so `worker.replicaCount` times this value is
