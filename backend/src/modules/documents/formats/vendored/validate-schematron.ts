@@ -20,11 +20,15 @@
  *
  * Schematron runs via node-schematron (executes the .sch directly, no compilation step).
  */
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { trace } from '@opentelemetry/api';
 import { DOMParser } from '@xmldom/xmldom';
 import { evaluateXPath, evaluateXPathToNodes } from 'fontoxpath';
 import type { Schema as SchematronSchema } from 'node-schematron';
+
+import { recordSchematronValidation } from '../../../../observability/metrics';
 
 const { Schema } = require('node-schematron');
 
@@ -629,6 +633,53 @@ function findBareAmpersand(xml: string): number | null {
  * parse error, so a caller receives the same invalid-result shape as a schema violation.
  */
 export function validateSchematron(xml: string, schRelPath: string): SchematronResult {
+  const ruleset = path.basename(schRelPath, '.sch');
+  return trace.getTracer('invoicerr').startActiveSpan('schematron.validate', (span) => {
+    try {
+      const start = process.hrtime.bigint();
+      const key = resultCacheKey(xml, schRelPath);
+      let result = RESULT_CACHE.get(key);
+      const cache = result ? 'hit' : 'miss';
+      if (result) {
+        // Re-inserting moves the entry to the most recently used end of the Map.
+        RESULT_CACHE.delete(key);
+      } else {
+        result = evaluateSchematron(xml, schRelPath);
+      }
+      RESULT_CACHE.set(key, result);
+      if (RESULT_CACHE.size > RESULT_CACHE_MAX_ENTRIES) {
+        RESULT_CACHE.delete(RESULT_CACHE.keys().next().value as string);
+      }
+      recordSchematronValidation(ruleset, cache, Number(process.hrtime.bigint() - start) / 1e9);
+      span.setAttribute('schematron.ruleset', ruleset);
+      span.setAttribute('schematron.cache', cache);
+      span.setAttribute('schematron.valid', result.valid);
+      // A copy, so a caller mutating its result never alters what the next caller receives.
+      return structuredClone(result);
+    } finally {
+      span.end();
+    }
+  });
+}
+
+/**
+ * Results by SHA-256 of the ruleset path and the document. The evaluation is a pure function of
+ * both, and blocks the event loop for every rule of the ruleset, so the same document built again
+ * (a re-download, a retried send) skips it. Bounded, least recently used entry evicted first.
+ */
+const RESULT_CACHE_MAX_ENTRIES = 256;
+const RESULT_CACHE = new Map<string, SchematronResult>();
+
+function resultCacheKey(xml: string, schRelPath: string): string {
+  return createHash('sha256').update(schRelPath).update('\0').update(xml).digest('hex');
+}
+
+/** Test seam: empties the result cache. */
+export function clearSchematronResultCache(): void {
+  RESULT_CACHE.clear();
+}
+
+function evaluateSchematron(xml: string, schRelPath: string): SchematronResult {
   const schema = loadSchema(schRelPath);
   const severity = loadSeverityMap(schRelPath);
   const parseErrors: string[] = [];
