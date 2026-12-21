@@ -1,7 +1,7 @@
 {
   "invoice": "Rechnung",
   "quote": "Angebot",
-  "credit note": "Gutschrift",
+  "credit note": "Rechnungskorrektur",
   "receipt": "Quittung",
   "client": "Kunde",
   "draft": "Entwurf",
