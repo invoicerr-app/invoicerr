@@ -68,6 +68,25 @@ jobs:
           print(f"api: preStop sleep {sleep}s, terminationGracePeriodSeconds {grace}")
           PY
 
+      - name: Check the multi-replica storage guard
+        run: |
+          chart=deploy/helm/invoicerr
+          s3="--set archive.storage=s3 --set documents.inbound.storage=s3"
+          helm template smoke "$chart" --set image.tag=smoke > /dev/null
+          echo "replicaCount 1 with local storage renders"
+          helm template smoke "$chart" --set image.tag=smoke --set api.replicaCount=2 $s3 > /dev/null
+          helm template smoke "$chart" --set image.tag=smoke --set worker.replicaCount=2 $s3 > /dev/null
+          echo "replicaCount 2 with s3 for both stores renders"
+          for args in "--set api.replicaCount=2" "--set worker.replicaCount=2" \
+                      "--set api.replicaCount=2 --set archive.storage=local --set documents.inbound.storage=s3"; do
+            if helm template smoke "$chart" --set image.tag=smoke $args > /dev/null 2> guard.err; then
+              echo "expected a failure for: $args"; exit 1
+            fi
+            grep -q "need archive.storage=s3 and documents.inbound.storage=s3" guard.err \
+              || { echo "unexpected error for: $args"; cat guard.err; exit 1; }
+            echo "refused as expected: $args"
+          done
+
       - name: Check the dedicated PDF renderer wiring
         run: |
           helm template smoke deploy/helm/invoicerr --set image.tag=smoke --set pdfRenderer.enabled=true > pdf.yaml

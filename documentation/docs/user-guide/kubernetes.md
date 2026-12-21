@@ -256,6 +256,14 @@ in `ContainerCreating` with a `FailedAttachVolume` multi-attach event against it
 applies to the Scaleway path too, which leaves `documents.inbound.storage` at its default `local` —
 the PVC is rendered there as well.
 
+:::warning[Two replicas or more need `s3` for both stores]
+Setting `api.replicaCount` or `worker.replicaCount` above 1 requires `archive.storage: s3` **and**
+`documents.inbound.storage: s3`. While either store is `local` and
+`documents.persistence.accessMode` is `ReadWriteOnce`, `helm install` and `helm upgrade` refuse to
+render the chart and name the store to move. The only other way through is a `ReadWriteMany`
+volume (`documents.persistence.accessMode: ReadWriteMany` on a storage class that supports it).
+:::
+
 **MinIO in the cluster** is the shortest way out, and is what this section was written against:
 
 ```bash

@@ -1,0 +1,9 @@
+{{- /*
+Fails the render when more than one api or worker replica would share the ReadWriteOnce `/data`
+volume: a pod scheduled on a second node never starts (FailedAttachVolume).
+*/ -}}
+{{- $replicas := max (int .Values.api.replicaCount) (int .Values.worker.replicaCount) -}}
+{{- $volume := .Values.documents.persistence -}}
+{{- if and (gt $replicas 1) $volume.enabled (eq $volume.accessMode "ReadWriteOnce") (eq (include "invoicerr.documentsVolumeNeeded" .) "true") -}}
+{{- fail (printf "api.replicaCount and worker.replicaCount above 1 need archive.storage=s3 and documents.inbound.storage=s3 (got archive.storage=%s, documents.inbound.storage=%s): the ReadWriteOnce documents volume cannot be attached on more than one node. Set both stores to s3, or set documents.persistence.accessMode to ReadWriteMany on a storage class that supports it." .Values.archive.storage .Values.documents.inbound.storage) -}}
+{{- end -}}
