@@ -26,12 +26,12 @@ const baselinePath = join(root, "scripts", "file-length-baseline.json");
 const update = process.argv.includes("--update");
 
 const isSource = (p) =>
-  /\.(ts|tsx|js|css)$/.test(p) && !/\.d\.ts$/.test(p) && !/\.(spec|test)\.[^/]+$/.test(p);
+  /\.(ts|tsx|js|css)$/.test(p) && !p.endsWith(".d.ts") && !/\.(spec|test)\.[^/]+$/.test(p);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
-    const rel = relative(root, full).split("\\").join("/");
+    const rel = relative(root, full).replaceAll("\\", "/");
     if (rel === "src/locales") continue;
     if (statSync(full).isDirectory()) walk(full, out);
     else if (isSource(rel)) out.push(rel);
@@ -45,8 +45,11 @@ const countLines = (rel) => {
   return text.endsWith("\n") ? text.split("\n").length - 1 : text.split("\n").length;
 };
 
+// Plain code-unit order, identical to the default sort, so the baseline order does not change.
+const byCodeUnit = (a, b) => Number(a > b) - Number(a < b);
+
 const current = {};
-for (const rel of walk(join(root, "src")).sort()) current[rel] = countLines(rel);
+for (const rel of walk(join(root, "src")).sort(byCodeUnit)) current[rel] = countLines(rel);
 
 const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
 
