@@ -73,4 +73,30 @@ describe("Settings pages carry no script the production CSP would refuse (#870)"
 			}
 		});
 	});
+
+	// The dev server sends no CSP, so `eval` succeeds here: record the calls instead. `new Function("")`
+	// is the probe zod runs to find out whether it may compile schemas.
+	it("never probes eval while a settings form is built", () => {
+		const probes: string[] = [];
+		cy.visit("/settings/company", {
+			onBeforeLoad(win) {
+				const host = win as unknown as { Function: FunctionConstructor };
+				const record = (args: unknown[]) => {
+					if (args.length === 1 && args[0] === "") probes.push(new Error().stack ?? "");
+				};
+				host.Function = new Proxy(host.Function, {
+					apply(target, thisArg, args) {
+						record(args);
+						return Reflect.apply(target, thisArg, args);
+					},
+					construct(target, args, newTarget) {
+						record(args);
+						return Reflect.construct(target, args, newTarget);
+					},
+				});
+			},
+		});
+		cy.get("main form", { timeout: 20000 }).should("exist");
+		cy.then(() => expect(probes, "eval probes, refused by script-src 'self'").to.deep.equal([]));
+	});
 });
