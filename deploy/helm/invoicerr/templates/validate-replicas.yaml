@@ -1,0 +1,12 @@
+{{/*
+Refuse to render more than one api or worker replica while a store still writes to a ReadWriteOnce
+volume. A RWO claim attaches to one node only: the pod scheduled onto a second node stays in
+ContainerCreating (FailedAttachVolume) and nothing tells the operator why. The fix is object storage
+for BOTH stores, which is the only combination that scales out safely (see values.yaml's `documents`
+header and the Kubernetes page). Renders nothing on success.
+*/}}
+{{- if and (or (gt (int .Values.api.replicaCount) 1) (gt (int .Values.worker.replicaCount) 1))
+           (eq .Values.documents.persistence.accessMode "ReadWriteOnce")
+           (or (eq .Values.archive.storage "local") (eq .Values.documents.inbound.storage "local")) }}
+{{- fail "invoicerr: api.replicaCount or worker.replicaCount is above 1, but archive.storage or documents.inbound.storage is local on a ReadWriteOnce volume (documents.persistence.accessMode). A second node cannot attach that volume. Set both archive.storage and documents.inbound.storage to s3, then configure their buckets (see the Kubernetes page)." }}
+{{- end }}

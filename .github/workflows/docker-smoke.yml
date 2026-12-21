@@ -42,6 +42,24 @@ jobs:
           helm lint deploy/helm/invoicerr
           helm template smoke deploy/helm/invoicerr --set image.tag=smoke > rendered.yaml
 
+      - name: Check the replica guard renders or refuses as expected
+        run: |
+          chart=deploy/helm/invoicerr
+          # one replica on local storage still renders
+          helm template guard-single "$chart" --set image.tag=smoke > /dev/null
+          # two replicas with both stores on s3 render
+          helm template guard-s3 "$chart" --set image.tag=smoke \
+            --set api.replicaCount=2 --set worker.replicaCount=2 \
+            --set documents.inbound.storage=s3 > /dev/null
+          # two replicas with a local store on ReadWriteOnce must be refused, for api and for worker
+          for set in "api.replicaCount=2" "worker.replicaCount=2"; do
+            if helm template guard-local "$chart" --set image.tag=smoke --set "$set" > /dev/null 2> guard-err.txt; then
+              echo "::error::replica guard did not refuse $set with local storage on ReadWriteOnce"
+              exit 1
+            fi
+            grep -q "archive.storage or documents.inbound.storage is local" guard-err.txt
+          done
+
       - name: Check the api and worker security contexts and the api grace period
         run: |
           python3 - <<'PY'

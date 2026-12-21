@@ -667,3 +667,7 @@ against a real cluster:
   EFS/Filestore-equivalent, Longhorn…), or move **both** stores to `s3` so the PVC and its mounts
   stop being rendered — the "Steps 2 and 3 on a bare cluster" section above works through the
   second option.
+- **Two or more replicas need `s3` for both stores.** Setting `api.replicaCount` or
+  `worker.replicaCount` above 1 while either store is `local` on a ReadWriteOnce claim makes
+  `helm install` and `helm upgrade` fail with a message that names `s3`. Set `archive.storage` and
+  `documents.inbound.storage` to `s3`, with a bucket for each, before you scale out.
