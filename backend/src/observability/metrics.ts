@@ -35,6 +35,14 @@ const natsJobRecords = new Gauge({
   registers: [metricsRegistry],
 });
 
+const schematronValidationDuration = new Histogram({
+  name: 'invoicerr_schematron_validation_duration_seconds',
+  help: 'Synchronous Schematron validation time of one document, by ruleset and result cache outcome.',
+  labelNames: ['ruleset', 'cache'] as const,
+  buckets: [0.001, 0.005, 0.01, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10],
+  registers: [metricsRegistry],
+});
+
 let defaultMetricsStarted = false;
 
 /** Process and runtime metrics (CPU, memory, event loop lag, GC, start time) for one process. */
@@ -62,6 +70,10 @@ export function recordHttpRequest(method: string, route: string, statusCode: num
 export function recordNatsJobRecordsBucket(bytes: number, records: number): void {
   natsJobRecordsBytes.set(bytes);
   natsJobRecords.set(records);
+}
+
+export function recordSchematronValidation(ruleset: string, cache: 'hit' | 'miss', seconds: number): void {
+  schematronValidationDuration.observe({ ruleset, cache }, seconds);
 }
 
 export function httpMetricsMiddleware() {
