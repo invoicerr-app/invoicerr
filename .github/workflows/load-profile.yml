@@ -159,6 +159,7 @@ jobs:
         env:
           CPU_PROFILE_OUT: ${{ runner.temp }}/load/backend.cpuprofile
           CPU_PROFILE_CONTROL: ${{ runner.temp }}/load-control
+          METRICS_ENABLED: "true"
         run: |
           mkdir -p "$RUNNER_TEMP/load" "$RUNNER_TEMP/load-control"
           npm run build
@@ -203,6 +204,7 @@ jobs:
             echo "::error::the backend wrote no CPU profile"
             exit 1
           fi
+          curl -sSf http://localhost:4000/api/metrics > "$out/metrics.txt"
           # A backend that stopped answering makes every request fail in a few milliseconds, which
           # would read as a fast run: that is a broken measurement, not a result.
           if ! curl -sf http://localhost:4000/api/health > /dev/null; then
@@ -233,6 +235,15 @@ jobs:
             echo
             if [ -s "$out/summary.json" ]; then node e2e/load/ci-summary.js "$out/summary.json"; fi
             echo
+            if [ -s "$out/metrics.txt" ]; then
+              echo "### Backend metrics at the end of the run"
+              echo
+              echo '```'
+              grep -E '^(# HELP )?(invoicerr_schematron|nodejs_eventloop_lag_p(50|99)_seconds)' "$out/metrics.txt" \
+                | grep -v '_bucket{'
+              echo '```'
+              echo
+            fi
             echo "Not comparable with the reference topology. The CPU profile of the backend over the load"
             echo "window is \`backend.cpuprofile\` in the \`load-profile\` artifact: open it in Chrome DevTools"
             echo "(Performance, Load profile) or speedscope."

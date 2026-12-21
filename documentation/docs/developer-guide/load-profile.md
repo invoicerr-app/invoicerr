@@ -59,6 +59,7 @@ The `load-profile` artifact holds:
 | `backend.cpuprofile` | CPU profile of the backend over the load window |
 | `k6.txt` | The k6 output, with its end-of-test summary |
 | `summary.json` | The k6 summary export |
+| `metrics.txt` | The backend's `/api/metrics` scrape at the end of the load window |
 | `backend.log` | The backend's log for the whole run |
 
 Open `backend.cpuprofile` in Chrome DevTools (Performance panel, **Load profile**) or in
