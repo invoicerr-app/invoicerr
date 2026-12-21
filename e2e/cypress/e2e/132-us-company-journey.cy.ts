@@ -4,8 +4,8 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * The whole journey of a company established in the United States: onboarding, a client with a state
  * and a ZIP code, an invoice with sales tax, its PDF and email, then a credit note.
  *
- * Seller in Austin, TX and buyer in Dallas, TX: a domestic sale the seller has nexus for. The first
- * line types no rate (the Texas base rate, 6.25%, applies), the second types 8.25%, the third 0%.
+ * Seller in Austin, TX and buyer in Dallas, TX: a domestic sale the seller has nexus for. The lines
+ * type 6.25% (the Texas base rate), 8.25% and 0%. A line with no rate has a test of its own.
  * Net 1,300.00 + tax 62.50 + 16.50 + 0.00 = 1,379.00.
  *
  * Checks on a rendered page or screen are collected and reported together, so one run names every
@@ -60,6 +60,14 @@ function pdfText(typeId: string, id: string): Cypress.Chainable<string> {
 			const base64 = Cypress.Buffer.from(res.body as string, "binary").toString("base64");
 			return (cy.task("extractPdfText", base64) as Cypress.Chainable<string>).then(flat);
 		});
+}
+
+/** The state list scrolls inside its popover, so an option below the fold is not "visible" until scrolled to. */
+function pickTexas(trigger: string) {
+	cy.get(`[data-cy="${trigger}"]`).click();
+	// Keyboard selection: a scripted click can be taken for the release of the press that opened the list.
+	cy.get(`[data-cy="${trigger}-TX"]`).scrollIntoView().should("be.visible").trigger("keydown", { key: "Enter" });
+	cy.get(`[data-cy="${trigger}"]`).should("have.attr", "aria-expanded", "false").and("contain.text", "Texas");
 }
 
 /** The company the onboarding test creates; the seeded one is switched instead if that test failed. */
@@ -143,7 +151,7 @@ function invoiceData(client: string) {
 		dueDate: "2026-12-31",
 		currency: "USD",
 		lines: [
-			{ ...line, description: "Consulting", quantity: 2, unitPrice: 500 },
+			{ ...line, description: "Consulting", quantity: 2, unitPrice: 500, vatRate: "6.25" },
 			{ ...line, description: "Implementation", unitPrice: 200, vatRate: "8.25" },
 			{ ...line, description: "Training material", unitPrice: 100, vatRate: "0" },
 		],
@@ -177,7 +185,7 @@ describe("A United States company, from onboarding to credit note", () => {
 		cy.get('[data-cy="onboarding-company-address-input"]').type("100 Congress Ave");
 		cy.get('[data-cy="onboarding-company-postalcode-input"]').type("78701");
 		cy.get('[data-cy="onboarding-company-city-input"]').type("Austin");
-		cy.openSelect('[data-cy="onboarding-company-state-input"]', '[data-cy="onboarding-company-state-input-TX"]');
+		pickTexas("onboarding-company-state-input");
 		cy.get('[data-cy="onboarding-submit-btn"]').click();
 		cy.get('[data-cy="onboarding-finish-btn"]', { timeout: 20000 }).click();
 		cy.get('[data-cy="onboarding-dialog"]', { timeout: 20000 }).should("not.exist");
@@ -205,7 +213,7 @@ describe("A United States company, from onboarding to credit note", () => {
 		cy.get('[name="address"]').type("500 Commerce St");
 		cy.get('[name="postalCode"]').type("75201");
 		cy.get('[name="city"]').type("Dallas");
-		cy.openSelect('[data-cy="client-state-input"]', '[data-cy="client-state-input-TX"]');
+		pickTexas("client-state-input");
 		cy.get('[name="contacts.0.email"]').type(BUYER_EMAIL);
 		cy.get('[data-cy="client-submit"]').click();
 		cy.get('[data-cy="client-dialog"]').should("not.exist");
@@ -254,6 +262,18 @@ describe("A United States company, from onboarding to credit note", () => {
 			.then((text: string) => {
 				expectAll("Invoice editor", [lacks(flat(text), VAT_WORDING, 'never says "VAT"')]);
 			});
+	});
+
+	it("a line with no rate gets the Texas base rate", () => {
+		ensureUsCompany();
+		ensureClient(BUYER_NAME, BUYER_EMAIL).then((client) => {
+			const line = { description: "Consulting", quantity: 1, unit: "unit", unitPrice: 100, supplyType: "SERVICES" };
+			saveDraft("invoice", { ...invoiceData(client), lines: [line] }).then((draft) => {
+				send("invoice", draft.id, draft.data).then((doc) => {
+					expect(String((doc.data.lines as { vatRate: string }[])[0].vatRate)).to.eq("6.25");
+				});
+			});
+		});
 	});
 
 	it("an invoice is sent with sales tax per line and the right total", () => {
