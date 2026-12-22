@@ -185,6 +185,19 @@ afterEach(() => {
 })
 
 describe("company settings save synchronization", () => {
+  // Issue #1393: the backend never stored `dateFormat`, the number and date format (`documentLocale`)
+  // is what writes dates on documents.
+  it("offers no date format setting and sends none on save", async () => {
+    const { posts } = setup()
+    await loaded()
+    expect(screen.queryByTestId("company-dateformat-select")).not.toBeInTheDocument()
+    changeName("Renamed company")
+    fireEvent.click(saveButton())
+    await waitFor(() => expect(posts).toHaveLength(1))
+    expect(posts[0]).not.toHaveProperty("dateFormat")
+    await waitFor(() => expect(saveButton()).toBeEnabled())
+  })
+
   it("keeps a reverted edit through the late refetch and sends it on the next save", async () => {
     const { controls, posts } = setup()
     await loaded()
@@ -452,8 +465,6 @@ describe("company settings save synchronization", () => {
     fireEvent.click(await screen.findByRole("option", { name: "France" }))
     fireEvent.keyDown(screen.getByTestId("company-pdfformat-select"), { key: "ArrowDown" })
     fireEvent.click(await screen.findByTestId("company-pdfformat-option-pdf"))
-    fireEvent.keyDown(screen.getByTestId("company-dateformat-select"), { key: "ArrowDown" })
-    fireEvent.click(await screen.findByTestId("company-dateformat-option-dd.MM.yyyy"))
     fireEvent.click(saveButton())
     await waitFor(() => expect(posts).toHaveLength(1))
     await waitFor(() => expect(controls.refetches).toBe(1))

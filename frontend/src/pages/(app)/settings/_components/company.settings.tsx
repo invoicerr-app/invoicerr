@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
-import { format } from "date-fns"
 import { Loader2, Search } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { type DefaultValues, type FieldValues, type UseFormReturn, useForm } from "react-hook-form"
@@ -106,16 +105,6 @@ const USE_DEFAULT_REVENUE_BASIS = "__default_basis__"
 const USE_DEFAULT_REVENUE_PERIOD = "__default_period__"
 const UNDECLARED_PROFILE_VALUE = "__undeclared__"
 
-const ALLOWED_DATE_FORMATS = [
-  "dd/MM/yyyy",
-  "MM/dd/yyyy",
-  "yyyy/MM/dd",
-  "dd.MM.yyyy",
-  "dd-MM-yyyy",
-  "yyyy-MM-dd",
-  "EEEE, dd MMM yyyy",
-]
-
 // One list drives both the schema check and the select options. The i18n keys stay literal so the
 // i18n check still sees them.
 const INVOICE_PDF_FORMATS = [
@@ -197,13 +186,6 @@ export default function CompanySettings() {
     invoicePDFFormat: z.string().refine((val) => {
       return INVOICE_PDF_FORMATS.some((format) => format.value === val.toLowerCase())
     }, t("settings.company.form.invoicePDFFormat.errors.format")),
-    dateFormat: z
-      .string()
-      .min(1, t("settings.company.form.dateFormat.errors.required"))
-      .max(50, t("settings.company.form.dateFormat.errors.maxLength"))
-      .refine((val) => {
-        return ALLOWED_DATE_FORMATS.includes(val)
-      }, t("settings.company.form.dateFormat.errors.format")),
     exemptVat: z.boolean().optional(),
     // Where this company's intra-Community distance sales to consumers are taxed. "" means "not
     // declared", which is a valid state to be in and to return to — it is not a default the product
@@ -645,10 +627,6 @@ export default function CompanySettings() {
     } finally {
       setIsLoading(false)
     }
-  }
-
-  const getDateFormatOption = (dateFormat: string) => {
-    return `${format(new Date(), dateFormat)} - (${dateFormat})`
   }
 
   return (
@@ -1267,37 +1245,6 @@ export default function CompanySettings() {
                           data-cy={`company-invoice-transport-option-${transport.id}`}
                         >
                           {transport.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="dateFormat"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel description={t("settings.company.form.dateFormat.description")} required>
-                    {t("settings.company.form.dateFormat.label")}
-                  </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="w-full" data-cy="company-dateformat-select">
-                        <SelectValue placeholder={t("settings.company.form.dateFormat.placeholder")} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent data-cy="company-dateformat-options">
-                      {ALLOWED_DATE_FORMATS.map((format) => (
-                        <SelectItem
-                          key={format}
-                          value={format}
-                          data-cy={`company-dateformat-option-${format.replace(/\//g, "-")}`}
-                        >
-                          {getDateFormatOption(format)}
                         </SelectItem>
                       ))}
                     </SelectContent>

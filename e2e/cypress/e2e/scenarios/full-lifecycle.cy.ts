@@ -612,8 +612,6 @@ describe(`Full lifecycle — ${scenarioId}`, () => {
 		selectEuro("company-currency-select");
 		cy.get('[data-cy="company-pdfformat-select"]').click();
 		cy.get('[data-cy="company-pdfformat-option-pdf"]').click();
-		cy.get('[data-cy="company-dateformat-select"]').click();
-		cy.get('[data-cy="company-dateformat-option-dd-MM-yyyy"]').first().click();
 		cy.intercept("POST", `${api}/api/company/info`).as("saveCompanySettings");
 		cy.get('[data-cy="company-submit-btn"]').click();
 		cy.wait("@saveCompanySettings").its("response.statusCode").should("be.oneOf", [200, 201]);
