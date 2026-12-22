@@ -1,10 +1,12 @@
-// Cookieless audience measurement (self-hosted Umami). Without a website ID no script is added.
-export function umamiScripts(websiteId) {
+// Cookieless audience measurement (self-hosted Umami). Without both the tracker URL and a
+// website ID no script is added.
+export function umamiScripts(url, websiteId) {
+  const src = url?.trim();
   const id = websiteId?.trim();
-  if (!id) return [];
+  if (!src || !id) return [];
   return [
     {
-      src: 'https://stats.invoicerr.app/script.js',
+      src,
       defer: true,
       'data-website-id': id,
       'data-domains': 'docs.invoicerr.app',

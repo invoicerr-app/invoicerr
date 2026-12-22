@@ -17,7 +17,7 @@ const config: Config = {
   // fallback pair the app's own index.html carries, for the narrower set of browsers that can't.
   favicon: 'img/favicon.svg',
 
-  scripts: umamiScripts(process.env.UMAMI_WEBSITE_ID),
+  scripts: umamiScripts(process.env.UMAMI_URL, process.env.UMAMI_WEBSITE_ID),
 
   // Future flags, see https://docusaurus.io/docs/api/docusaurus-config#future
   future: {

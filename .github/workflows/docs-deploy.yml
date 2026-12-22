@@ -131,7 +131,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           API_LATENCY_RECORDS: ${{ runner.temp }}/api-latency/records
-          # Unset: the site is built without audience measurement.
+          # Either one unset: the site is built without audience measurement.
+          UMAMI_URL: ${{ vars.DOCS_UMAMI_URL }}
           UMAMI_WEBSITE_ID: ${{ vars.DOCS_UMAMI_WEBSITE_ID }}
         run: |
           cd documentation

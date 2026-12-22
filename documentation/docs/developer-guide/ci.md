@@ -212,12 +212,13 @@ shows up first on the next deploy or the next documentation pull request.
 
 ### Audience measurement on the documentation site
 
-`docs-deploy.yml` passes the repository variable `DOCS_UMAMI_WEBSITE_ID` to the build as
-`UMAMI_WEBSITE_ID`. When it is set, the site loads the self-hosted Umami tracker from
-`stats.invoicerr.app`; when it is unset, no script is added. The application is never measured.
+`docs-deploy.yml` passes two repository variables to the build: `DOCS_UMAMI_URL` as `UMAMI_URL`
+(the full address of the self-hosted Umami tracker script) and `DOCS_UMAMI_WEBSITE_ID` as
+`UMAMI_WEBSITE_ID`. When both are set, the site loads the tracker; when either is unset, no script
+is added. The application is never measured.
 
 :::warning[Update the legal documents first]
-Do not set `DOCS_UMAMI_WEBSITE_ID` before Section 10 of the Privacy Policy, Section 8 of the Cookies
+Do not set `DOCS_UMAMI_URL` or `DOCS_UMAMI_WEBSITE_ID` before Section 10 of the Privacy Policy, Section 8 of the Cookies
 and Acceptable Use Policy, and the translations of both have been updated. They currently state that
 the websites load no analytics.
 :::
