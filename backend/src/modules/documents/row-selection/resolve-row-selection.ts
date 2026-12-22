@@ -33,6 +33,7 @@ import {
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
 import { ValidationError } from '../descriptors/validate';
 import { findOwnedDocument } from '../persistence';
+import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
 import { ROW_ID_KEY, ROW_SELECTION_KIND, rowIdOf } from './row-selection';
 
 interface ResolvedRowSelectionSource {
@@ -222,8 +223,8 @@ export async function validateRowSelections(params: {
 
 export interface SelectableRow {
   id: string;
-  /** The row's own field values, exactly as stored — ROW_ID_KEY stripped, since the frontend renders
-   *  this against the source type's OWN row sub-fields and has no use for the internal identity key. */
+  /** The row's own field values as stored, ROW_ID_KEY stripped, except that a VAT rate catalog id is
+   *  given as its percentage: the picker prints these values to the user as they are. */
   data: Record<string, unknown>;
 }
 
@@ -231,6 +232,19 @@ export interface SelectableRowsResult {
   sourceTypeId: string;
   sourceArrayField: string;
   rows: SelectableRow[];
+}
+
+function withReadableVatRates(
+  row: Record<string, unknown>,
+  arrayField: DocumentFieldDescriptor,
+): Record<string, unknown> {
+  const readable = { ...row };
+  for (const sub of arrayField.fields ?? []) {
+    if (sub.kind !== 'select') continue;
+    const rate = findVatRateById(defaultVatRateCatalog, String(readable[sub.key]));
+    if (rate) readable[sub.key] = `${rate.rate}%`;
+  }
+  return readable;
 }
 
 /**
@@ -289,7 +303,7 @@ export async function listSourceRows(params: {
     // decision 1, on why that would be a ghost the moment the page is reloaded.
     if (!id) continue;
     const { [ROW_ID_KEY]: _rowId, ...rest } = row as Record<string, unknown>;
-    rows.push({ id, data: rest });
+    rows.push({ id, data: withReadableVatRates(rest, sourceArrayFieldDescriptor) });
   }
 
   return { sourceTypeId, sourceArrayField, rows };

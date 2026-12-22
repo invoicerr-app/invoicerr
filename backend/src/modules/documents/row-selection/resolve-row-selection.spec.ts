@@ -355,6 +355,33 @@ describe('listSourceRows — what a picker may currently offer', () => {
     });
   });
 
+  it('gives a VAT rate catalog id as its percentage, never the internal id', async () => {
+    const withVat: DocumentTypeDescriptor = {
+      ...invoiceType,
+      fields: [
+        {
+          key: 'lines',
+          kind: 'array',
+          label: 'Lines',
+          fields: [...lineFields, { key: 'vatRate', kind: 'select', label: 'VAT', options: [] }],
+        },
+      ],
+    };
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(
+      invoiceDocument('invoice-1', [{ ...line('r1', 'Widget'), vatRate: 'de-standard' }]),
+    );
+
+    const result = await listSourceRows({
+      companyId: 'company-1',
+      descriptor: creditNoteType,
+      field: correctedLinesField,
+      typeRegistry: buildRegistry(withVat, creditNoteType),
+      sourceId: 'invoice-1',
+    });
+
+    expect(result.rows[0].data.vatRate).toBe('19%');
+  });
+
   it('excludes a row nobody has stamped an id onto yet — never a fabricated stand-in id', async () => {
     (persistence.findOwnedDocument as Mock).mockResolvedValue(
       invoiceDocument('invoice-1', [{ description: 'Legacy, unsaved-since-this-kind-existed' }]),
