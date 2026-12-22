@@ -14,6 +14,8 @@ const ARCHIVED = {
   client: { id: "client-1", name: "Acme" },
 }
 
+const ACTIVE = { ...ARCHIVED, id: "project-2", name: "New website", isArchived: false }
+
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -48,7 +50,9 @@ describe("time tracking page", () => {
       vi.fn(async (input: RequestInfo | URL) => {
         const url = new URL(input.toString(), "http://localhost")
         if (url.pathname === "/api/projects") {
-          return jsonResponse(url.searchParams.get("includeArchived") === "true" ? [ARCHIVED] : [])
+          return jsonResponse(
+            url.searchParams.get("includeArchived") === "true" ? [ACTIVE, ARCHIVED] : [ACTIVE],
+          )
         }
         return jsonResponse({})
       }),
@@ -61,9 +65,12 @@ describe("time tracking page", () => {
       </QueryClientProvider>,
     )
 
+    expect(await screen.findByText("New website")).toBeInTheDocument()
+    expect(screen.queryByText("Old website")).not.toBeInTheDocument()
+
     fireEvent.click(screen.getByRole("switch", { name: "Show archived projects" }))
 
     expect(await screen.findByText("Old website")).toBeInTheDocument()
-    expect(screen.getByTestId("project-archive-toggle")).toBeInTheDocument()
+    expect(screen.getAllByTestId("project-archive-toggle")).toHaveLength(2)
   })
 })
