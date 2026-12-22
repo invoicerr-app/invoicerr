@@ -11,6 +11,8 @@ import prisma from '@/prisma/prisma.service';
 
 import { COMPANY_BANK_COLUMNS, type CompanyBankDetails } from './company-codec';
 
+type StoredBankDetails = { id: string; iban: string | null; bic: string | null };
+
 /** Says which data keys the stored values still need, so an old one is not removed too early. */
 async function logKeyUsage(cipher: FieldCipher, log: BackfillLog): Promise<void> {
   const used = await listStoredCiphertextKeyIds(ENCRYPTED_COLUMNS);
@@ -47,7 +49,7 @@ export async function backfillCompanyBankDetails(
       take,
     });
 
-  const result = await runBackfill(
+  const result = await runBackfill<StoredBankDetails>(
     {
       model: 'Company',
       subject: 'company bank details',

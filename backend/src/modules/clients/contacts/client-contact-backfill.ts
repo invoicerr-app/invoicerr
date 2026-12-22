@@ -11,6 +11,7 @@ import { CONTACT_COLUMNS, contactEmailIndex, type ContactValues } from './client
 
 type ContactRow = Record<ContactColumn, string | null> & { emailIdx: string | null };
 type ContactColumn = (typeof CONTACT_COLUMNS)[number];
+type StoredContact = ContactRow & { id: string; updatedAt: Date; client: { companyId: string } };
 
 /** The columns of one row that are not up to date. */
 function changes(cipher: FieldCipher, companyId: string, id: string, row: ContactRow) {
@@ -59,7 +60,7 @@ export function backfillClientContacts(
       take,
     });
 
-  return runBackfill(
+  return runBackfill<StoredContact>(
     {
       model: 'ClientContact',
       subject: 'client contacts',
