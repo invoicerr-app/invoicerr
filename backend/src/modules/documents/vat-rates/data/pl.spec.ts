@@ -83,7 +83,7 @@ describe('PL — vat-rates/data/pl.json', () => {
     const exempt = pl.rates.find((r) => r.id === 'pl-exempt-113')!;
     expect(exempt.category).toBe('EXEMPT');
     if (exempt.provenance.kind === 'legal') {
-      expect(exempt.provenance.sourceText).toMatch(/200 000 zł/);
+      expect(exempt.provenance.sourceText).toMatch(/240 000 zł/);
     }
     expect(exempt.notes).toMatch(/240 000 zł/);
     expect(exempt.notes).toMatch(/2026-01-01/);

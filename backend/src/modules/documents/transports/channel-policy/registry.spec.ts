@@ -36,11 +36,12 @@ describe('channel policy files — loaded, not hard-coded', () => {
     ]);
   });
 
-  it('PL suggests (never mandates) the "ksef" provider — a fact read from data/pl.json, now sourced to the real statute (art. 106ga ust. 1) even though it stays "suggested"', () => {
+  it('PL MANDATES the "ksef" provider from 2027-01-01 - a fact read from data/pl.json, sourced to art. 106ga ust. 1', () => {
     expect(defaultChannelPolicyCatalog.factsFor('PL')).toEqual([
       expect.objectContaining({
         providerId: 'ksef',
-        requirement: 'suggested',
+        requirement: 'mandated',
+        mandatedFrom: '2027-01-01',
         provenance: expect.objectContaining({ kind: 'legal' }),
       }),
     ]);
@@ -64,11 +65,7 @@ describe('channel policy files — loaded, not hard-coded', () => {
 
   // BE (suggested "peppol", REAL legal citation) and RO (mandated "anaf", the same unconditional
   // shape as FR's own mandate) were removed by the 5-country prune (2026-09-10)
-  // along with their data/xx.json. FR and IT are now both "mandated" + "legal" (pinned above); PL
-  // is "suggested" + "legal" (also pinned above, since primary text now grounds the KSeF entry too
-  // — see that file's own `notes` for why "suggested" was kept anyway: `mandatedFrom` can only ever
-  // be a single date, and the real statute's own transitional articles (145l/145m) make a single
-  // date wrong for most taxpayers).
+  // along with their data/xx.json. FR, IT and PL are all "mandated" + "legal" (pinned above).
 
   it('lower-cased or absent country codes never crash — no fact, not a throw', () => {
     expect(defaultChannelPolicyCatalog.factsFor('fr')).toEqual(defaultChannelPolicyCatalog.factsFor('FR'));
