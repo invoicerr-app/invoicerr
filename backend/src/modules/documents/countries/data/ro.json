@@ -438,7 +438,16 @@
             "resolutionNote": "The text read asks for a number that identifies the document uniquely within one or more series and says nothing about a yearly restart. A continuous counter cannot break that."
           }
         }
-      ]
+      ],
+      "runningSeries": {
+        "summary": "A series this company already started is kept as it is: Romanian law asks for one or more series that identify each invoice uniquely, and switching a running series to another format is never required by it.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Factura cuprinde în mod obligatoriu următoarele informații: a) numărul de ordine, în baza uneia sau a mai multor serii, care identifică factura în mod unic;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "onViolation": "No Romanian constraint read limits the characters or the length of the number, so a running series can only fall back when its own pattern cannot be rendered at all. The country format then applies from the next number; the counter is not reset and no number is reused."
+      }
     }
   },
   "identifiers": {
