@@ -101,9 +101,7 @@
           "kind": "unverified",
           "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
         },
-        "statuses": [
-          "draft"
-        ]
+        "statuses": ["draft"]
       },
       {
         "typeId": "invoice",
@@ -114,9 +112,7 @@
           "sourceText": "Tout document qui modifie la facture initiale visée à l'alinéa 1er et à l'alinéa 2 et y fait référence de façon spécifique et non équivoque est assimilé à une facture électronique structurée et est émis dans le même format que la facture initiale.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "notes": "Code de la TVA art. 53, § 2bis, alinéa 3: an issued invoice is modified by a document that refers to it, so an issued invoice is no longer editable as a draft."
       },
       {
@@ -128,7 +124,7 @@
           "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, as inserted by the law of 6 February 2024 and amended by the law of 10 February 2026. Read in the Moniteur belge text on 2026-11-01. The article makes a structured electronic invoice the mandatory form for a Belgian-established taxable person supplying another VAT-identified taxable person in Belgium. This rule allows the action; the channel mandate in `channelPolicy` is what forces it through Peppol. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 23 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
+        "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, as inserted by the law of 6 February 2024 and amended by the law of 10 February 2026. Read in the Moniteur belge text on 2026-11-01. The article makes a structured electronic invoice the mandatory form for a Belgian-established taxable person supplying another VAT-identified taxable person in Belgium. This rule allows the action. The Peppol obligation is recorded in the `channelPolicy` notes and not declared as a mandate: no Peppol transport exists here. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 23 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
       },
       {
         "typeId": "invoice",
@@ -139,7 +135,7 @@
           "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Same article. A Belgian invoice is lawfully issued in its structured electronic form, so validating without transmitting would number and lock a document that has not been issued. `policy.invoiceValidation` therefore makes Validate perform the real send when a channel mandate binds the operation. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 23 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
+        "notes": "Same article. No channel mandate is declared (see the `channelPolicy` notes), so Validate numbers and locks the invoice without transmitting it. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 23 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
       },
       {
         "typeId": "invoice",
@@ -195,9 +191,7 @@
           "kind": "unverified",
           "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
         },
-        "statuses": [
-          "draft"
-        ]
+        "statuses": ["draft"]
       },
       {
         "typeId": "credit-note",
@@ -245,9 +239,7 @@
           "kind": "unverified",
           "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
         },
-        "statuses": [
-          "draft"
-        ]
+        "statuses": ["draft"]
       },
       {
         "typeId": "expense",
@@ -275,9 +267,7 @@
           "kind": "unverified",
           "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
         },
-        "statuses": [
-          "received"
-        ]
+        "statuses": ["received"]
       },
       {
         "typeId": "received-invoice",
@@ -350,9 +340,7 @@
           "kind": "unverified",
           "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
         },
-        "statuses": [
-          "draft"
-        ]
+        "statuses": ["draft"]
       },
       {
         "typeId": "goods-receipt",
@@ -382,16 +370,6 @@
         }
       }
     ],
-    "invoiceValidation": {
-      "transmitsThroughMandatedChannel": true,
-      "channelLabel": "Peppol",
-      "provenance": {
-        "kind": "legal",
-        "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
-        "sourceCheckedAt": "2026-12-22"
-      },
-      "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, read on 2026-11-01: the invoice must be issued in structured electronic form to the Belgian counterparty, and AR n° 1 art. 13ter names the Peppol network as the transmission channel. Validate therefore has to transmit once a channel mandate binds the operation; otherwise it would lock an invoice that has not been issued. This is the same reasoning France and Italy use for their own Validate action. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 23 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
-    },
     "numberFormats": {
       "constraints": [],
       "formats": [
@@ -522,12 +500,8 @@
         "party": "BUYER",
         "scheme": "LEGAL_ID",
         "when": {
-          "buyerType": [
-            "COMPANY"
-          ],
-          "buyerEstablishment": [
-            "DOMESTIC"
-          ]
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["DOMESTIC"]
         },
         "provenance": {
           "kind": "legal",
@@ -700,14 +674,8 @@
   "taxSystem": {
     "countryCode": "BE",
     "kind": "VAT",
-    "reducedRates": [
-      12,
-      6
-    ],
-    "schemes": [
-      "STANDARD",
-      "FRANCHISE_BASE"
-    ],
+    "reducedRates": [12, 6],
+    "schemes": ["STANDARD", "FRANCHISE_BASE"],
     "provenance": {
       "kind": "legal",
       "sourceText": "L'obligation s'applique donc également si vous utilisez le régime de la franchise de taxe pour les petites entreprises (si le chiffre d'affaires annuel de votre entreprise ne dépasse pas 25.000 euros) et le régime particulier agricole (au moins pour la réception de factures B2B).",
@@ -717,26 +685,8 @@
   },
   "channelPolicy": {
     "countryCode": "BE",
-    "facts": [
-      {
-        "providerId": "peppol",
-        "requirement": "mandated",
-        "mandatedFrom": "2026-01-01",
-        "scope": {
-          "parties": "domestic",
-          "buyerType": [
-            "COMPANY"
-          ]
-        },
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "L'assujetti tenu d'émettre une facture électronique structurée conformément à l'article 53, § 2bis, alinéa 1er, du Code, émet cette facture : 1° en conformité avec la norme européenne sur la facturation électronique et la liste des syntaxes en vertu de la directive 2014/55/UE telles que concrétisées dans le format Peppol BIS dans la version UBL ; 2° via le réseau de transmission Peppol.",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "Royal Decree of 8 July 2025, art. 13ter, read on 2026-11-01, in force 1 January 2026. The default is Peppol BIS in its UBL version over the Peppol network; by agreement between the parties another EN 16931 syntax and another digital means are allowed (art. 13ter, alinéa 2). The scope is narrowed to a domestic COMPANY because Code de la TVA art. 53, § 2bis, binds a Belgian-established seller invoicing a counterparty that must communicate its Belgian VAT number: a private client and a foreign client are outside it. The mandate reaches invoices issued, drawn up or sent from 1 January 2026, whatever the date of the underlying transaction (SPF BOSA e-facture FAQ, question 14). It does not excuse a supplier when the recipient cannot technically receive: that is the fallback of art. 53, § 2bis, last alinéa, added by the law of 10 February 2026."
-      }
-    ],
-    "notes": "Belgium (BE). One mandated channel: Peppol, from 1 January 2026. The general tolerance period for the first three months of 2026 ended on 1 April 2026; a specific tolerance for self-billing ran to 30 June 2026 (SPF BOSA, e-facture news of 7 April 2026). BOSA has been Belgium's Peppol Authority since 1 January 2016 and the SPF Finances takes that role over from 2027 (BOSA, «Peppol», read 2026-11-01)."
+    "facts": [],
+    "notes": "Royal Decree of 8 July 2025, art. 13ter (read 2026-11-01), makes a structured invoice over the Peppol network, in Peppol BIS UBL by default, mandatory from 1 January 2026 for a domestic supply between VAT-registered businesses (Code de la TVA art. 53, § 2bis); the parties may agree on another EN 16931 syntax and digital means. No Peppol transport exists in this product, and a mandated fact would refuse every domestic business invoice on Validate and Send with no way to comply, so none is declared."
   },
   "retention": {
     "countryCode": "BE",
@@ -764,9 +714,7 @@
   },
   "companyLookup": {
     "countryCode": "BE",
-    "providers": [
-      "eu-vies"
-    ],
+    "providers": ["eu-vies"],
     "noteKey": "companyLookup.notes.BE"
   },
   "paymentTerms": {

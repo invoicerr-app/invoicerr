@@ -1,23 +1,24 @@
 ---
 title: "Belgium e-invoicing in Invoicerr"
-description: "Invoicerr ships Belgium country data: identifiers, VAT, the Peppol mandate, B2G routing, retention and a default payment term. The Peppol transport is not implemented."
+description: "Invoicerr ships Belgium country data: identifiers, VAT, B2G routing, retention and a default payment term. The Peppol transport is not implemented and no channel obligation is declared."
 sidebar_label: "Belgium (supported)"
 keywords: [Belgium e-invoicing, Peppol Belgium, BCE KBO, BOSA, SPF Finances]
 ---
 
 # Belgium e-invoicing in Invoicerr
 
-:::warning[No Peppol transport: domestic business invoices cannot leave from Invoicerr]
+:::warning[Invoicerr does not transmit over Peppol]
 Belgian law requires a structured invoice over the Peppol network between VAT-registered businesses
-since 1 January 2026, and the country file declares that mandate. Invoicerr has no `peppol`
-transport, so **Validate and Send refuse such an invoice**, naming the missing channel. Invoices to
-private or foreign clients are outside the mandate.
+since 1 January 2026. Invoicerr has no `peppol` transport, so the country file declares **no channel
+obligation**: Validate and Send work for a domestic business invoice, and you remain responsible for
+getting it to the buyer over Peppol. Sending to a Belgian public buyer is refused, naming the missing
+channel.
 :::
 
 ## What is sourced
 
-- **B2B mandate**: Peppol, for a domestic invoice to a business, from 1 January 2026. Code de la TVA
-  art. 53, § 2bis, and Royal Decree n° 1, art. 13ter.
+- **B2B obligation** (recorded in the file's notes, not enforced): Peppol, for a domestic invoice to
+  a business, from 1 January 2026. Code de la TVA art. 53, § 2bis, and Royal Decree n° 1, art. 13ter.
 - **B2G**: Peppol BIS to a Belgian public buyer, as published by SPF BOSA.
 - **Identifiers**: the enterprise number (BCE/KBO, 10 digits, Peppol scheme `0208`) is required for a
   business; the VAT number is optional.

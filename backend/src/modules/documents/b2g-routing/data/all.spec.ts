@@ -72,9 +72,9 @@ describe('b2g-routing/data/all.ts', () => {
   // four kept countries shares that shape (see this file's own header), so no rule in the kept set
   // has `formatSyntax === 'peppol-bis'` any more; this is asserted directly rather than deleted
   // outright, so a future rule silently reintroducing an untested peppol-bis shape would be caught.
-  it('no kept country uses the generic "peppol-bis" format any more — DE/FR/IT/PL each have their own channel/format', () => {
+  it('only BE uses the generic "peppol-bis" format: DE/FR/IT/PL each have their own channel/format', () => {
     const peppolBisRules = ALL_B2G_ROUTING_FILES.filter((f) => f.formatSyntax === 'peppol-bis');
-    expect(peppolBisRules).toEqual([]);
+    expect(peppolBisRules.map((f) => f.countryCode)).toEqual(['BE']);
   });
 
   it('PL routes to the ALREADY IMPLEMENTED "ksef" channel with its OWN national "fa3" format (never a generic Peppol BIS substitute for PEF), and requires the NIP', () => {
