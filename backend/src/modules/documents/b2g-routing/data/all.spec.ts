@@ -21,9 +21,9 @@ describe('b2g-routing/data/all.ts', () => {
     expect(ALL_B2G_ROUTING_FILES.length).toBeGreaterThan(0);
   });
 
-  it('ships exactly the five kept countries (DE/FR/IT/PL/PT)', () => {
+  it('ships exactly the six countries with a B2G rule (DE/FR/IT/NL/PL/PT)', () => {
     const countries = ALL_B2G_ROUTING_FILES.map((f) => f.countryCode).sort();
-    expect(countries).toEqual(['DE', 'FR', 'IT', 'PL', 'PT']);
+    expect(countries).toEqual(['DE', 'FR', 'IT', 'NL', 'PL', 'PT']);
   });
 
   it('every shipped rule carries LEGAL provenance with a real citation', () => {
@@ -57,9 +57,6 @@ describe('b2g-routing/data/all.ts', () => {
     expect(buyerRef?.required).toBe(true);
   });
 
-  // NL (NLCIUS) and ES (its own "face"/facturae/DIR3 triad) were removed by the 5-country prune
-  // (2026-09-10) along with their data/xx.json — neither case has a re-anchor among DE/FR/IT/PL.
-
   it('IT routes to the ALREADY IMPLEMENTED "sdi" channel with "fatturapa" and requires the IPA code', () => {
     const it = ALL_B2G_ROUTING_FILES.find((f) => f.countryCode === 'IT')!;
     expect(it.transportId).toBe('sdi');
@@ -67,14 +64,9 @@ describe('b2g-routing/data/all.ts', () => {
     expect(it.requiredClientIdentifiers?.some((i) => i.scheme === 'IT_PA_CODE')).toBe(true);
   });
 
-  // The 2026-09-02 B2G audit's nine "generic Peppol BIS, no national CIUS" countries
-  // (BE/CY/EE/GR/LT/LU/LV/MT/SE) were all removed by the 5-country prune (2026-09-10) — none of the
-  // four kept countries shares that shape (see this file's own header), so no rule in the kept set
-  // has `formatSyntax === 'peppol-bis'` any more; this is asserted directly rather than deleted
-  // outright, so a future rule silently reintroducing an untested peppol-bis shape would be caught.
-  it('no kept country uses the generic "peppol-bis" format any more — DE/FR/IT/PL each have their own channel/format', () => {
+  it('only NL uses the generic "peppol-bis" format', () => {
     const peppolBisRules = ALL_B2G_ROUTING_FILES.filter((f) => f.formatSyntax === 'peppol-bis');
-    expect(peppolBisRules).toEqual([]);
+    expect(peppolBisRules.map((f) => f.countryCode)).toEqual(['NL']);
   });
 
   it('PL routes to the ALREADY IMPLEMENTED "ksef" channel with its OWN national "fa3" format (never a generic Peppol BIS substitute for PEF), and requires the NIP', () => {

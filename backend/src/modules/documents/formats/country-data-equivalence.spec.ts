@@ -40,8 +40,8 @@ const DOCUMENT_DATA = {
 
 const DOCUMENT = { id: 'doc-1', data: DOCUMENT_DATA, displayNumber: 'INV-2026-0001', status: 'sent' };
 
-/** Every shipped country, plus one with no data file and two the builders cannot resolve. */
-const COUNTRIES = [...defaultComposedCountryCatalog.countries(), 'NL', 'Atlantis', ''];
+/** Every shipped country, plus two the builders cannot resolve. */
+const COUNTRIES = [...defaultComposedCountryCatalog.countries(), 'Atlantis', ''];
 
 const PROVIDERS: DocumentFormatProvider[] = [
   ublFormatProvider,
