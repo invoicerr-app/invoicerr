@@ -149,13 +149,6 @@ export function assertValidRemitToBlock(fact: RemitToBlockFact, context: string)
   }
 }
 
-/**
- * The one gate a mention cannot get past without a real citation -- same role
- * `transports/channel-policy/schema.ts#assertValidChannelPolicyFact` plays for a channel mandate.
- * Called from `data/all.ts` at load time (see that file's header for why this is enough here, unlike
- * `country-policy/`'s own two-gate discipline: this format is never mirrored into a database the
- * `country-policy/` one is, so there is no second write path that could skip the file loader).
- */
 function assertValidProfileCondition(condition: ProfileCondition, context: string): void {
   const entries = Object.entries(condition ?? {});
   if (!entries.length || entries.some(([, values]) => !Array.isArray(values) || !values.length)) {
@@ -165,6 +158,13 @@ function assertValidProfileCondition(condition: ProfileCondition, context: strin
   }
 }
 
+/**
+ * The one gate a mention cannot get past without a real citation -- same role
+ * `transports/channel-policy/schema.ts#assertValidChannelPolicyFact` plays for a channel mandate.
+ * Called from `data/all.ts` at load time (see that file's header for why this is enough here, unlike
+ * `country-policy/`'s own two-gate discipline: this format is never mirrored into a database the
+ * `country-policy/` one is, so there is no second write path that could skip the file loader).
+ */
 export function assertValidMentionRule(entry: Temporal<InvoiceNoteRule>, context: string): void {
   const rule = entry.value as InvoiceNoteRule | null | undefined;
   const label = rule?.subjectCode ?? '(no subjectCode)';

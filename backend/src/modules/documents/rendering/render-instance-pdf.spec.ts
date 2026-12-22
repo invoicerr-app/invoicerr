@@ -91,6 +91,16 @@ describe('legalMentionsFor', () => {
     expect(mentions.find((m) => m.subjectCode === 'PMD')?.text).toContain('12,40 %');
   });
 
+  it('a company that declares VAT group membership gets that mention too', () => {
+    const mentions = legalMentionsFor(
+      invoiceDescriptor,
+      'France',
+      { issueDate: '2026-09-02' },
+      { reportingProfile: { vatGroupMember: 'MEMBER' } },
+    );
+    expect(mentions.map((m) => m.text)).toContain("Membre d'un assujetti unique");
+  });
+
   it('a document type that does not declare usesLegalMentions gets none, whatever its data says', () => {
     expect(legalMentionsFor(plainDescriptor, 'France', { issueDate: '2026-08-30' })).toEqual([]);
   });
