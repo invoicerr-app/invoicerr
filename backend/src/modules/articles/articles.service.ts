@@ -76,10 +76,7 @@ function assertArticleValuesValid(dto: EditArticleDto, currency: string): void {
   if (name !== undefined && (typeof name !== 'string' || name.trim() === '')) {
     throw new BadRequestException('Name is required.');
   }
-  if (
-    unitPrice != null &&
-    (typeof unitPrice !== 'number' || !fitsIntColumn(toMinor(unitPrice, currency)))
-  ) {
+  if (unitPrice != null && (typeof unitPrice !== 'number' || !fitsIntColumn(toMinor(unitPrice, currency)))) {
     throw new BadRequestException('Unit price must be a number within the supported range.');
   }
   if (vatRate != null && !(typeof vatRate === 'number' && vatRate >= 0 && vatRate <= 100)) {
