@@ -680,6 +680,8 @@ exports[`format output per seller and buyer country > seller PT: every format is
 }
 `;
 
+exports[`format output per seller and buyer country > seller RO: every format is byte-identical to the pinned output 1`] = `{}`;
+
 exports[`format output per seller and buyer country > seller US: every format is byte-identical to the pinned output 1`] = `
 {
   "Atlantis cii": "throws 8c78e784db9d1906",
