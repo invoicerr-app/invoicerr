@@ -94,8 +94,13 @@ and invoiced, without a NIF; one entered is printed on the invoice.
 
 Set **Domestic reverse charge** on a line when a Portuguese buyer owes the VAT (CIVA art. 2.º n.º 1
 alíneas i), j), l), m), n)). On send the line goes out at 0% with "IVA - autoliquidação", and the AT
-declaration carries M30 to M35. A private individual is refused, and M35 is refused on an invoice
-issued before 2 July 2026. The other legal conditions on the seller and buyer are not checked.
+declaration carries M30 to M35. M35 is refused on an invoice issued before 2 July 2026.
+
+A client recorded as an individual is accepted only with a VAT number on the client record: that is
+how the product tells a sole trader (a taxable person) from a private individual. Without one, the
+invoice is refused. The number is not verified for this, and the buyer's declaration that the services
+are for their taxable activity (Ofício Circulado 25132/2026, §12) is not recorded. The other legal
+conditions on the seller and buyer are not checked.
 
 2027 changes to the construction and fuel reverse charge (Lei n.º 65/2026) are not applied yet.
 

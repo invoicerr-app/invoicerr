@@ -811,11 +811,11 @@ describe('resolveInvoiceCrossBorderTax: domestic reverse charge (issue #1311)', 
   const plain = { description: 'y', quantity: 1, unitPrice: 100, vatRate: '23' };
   const resolve = (
     lines: Record<string, unknown>[],
-    extra: { issueDate?: string; exempt?: boolean; isIndividual?: boolean } = {},
+    extra: { issueDate?: string; exempt?: boolean; isPrivateIndividual?: boolean } = {},
   ) =>
     resolveInvoiceCrossBorderTax({
       seller: { countryCode: 'PT', ...(extra.exempt ? { taxScheme: 'FRANCHISE_BASE' as const } : {}) },
-      buyer: { countryCode: 'PT', isIndividual: extra.isIndividual },
+      buyer: { countryCode: 'PT', isPrivateIndividual: extra.isPrivateIndividual },
       data: dataWithLines(lines, { issueDate: extra.issueDate ?? '2026-09-01' }),
     });
   const rowsOf = (data: Record<string, unknown>) => data.lines as Record<string, unknown>[];
@@ -837,7 +837,7 @@ describe('resolveInvoiceCrossBorderTax: domestic reverse charge (issue #1311)', 
   });
 
   it('refuses a private individual', () => {
-    expect(() => resolve([flagged(WASTE)], { isIndividual: true })).toThrow(DomesticReverseChargeBuyerError);
+    expect(() => resolve([flagged(WASTE)], { isPrivateIndividual: true })).toThrow(DomesticReverseChargeBuyerError);
   });
 
   it('refuses the verba 2.42 works before 2 July 2026, and accepts them from that day', () => {

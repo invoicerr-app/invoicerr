@@ -221,8 +221,8 @@ export interface InvoiceTaxPartyInput {
    *  why it is threaded there too even though it is currently inert on that branch.
    */
   taxScheme?: TaxScheme;
-  /** BUYER side only: the client is a private individual (`Client.type`). */
-  isIndividual?: boolean;
+  /** BUYER side only: the client is an individual with no VAT number on file. */
+  isPrivateIndividual?: boolean;
   /** SELLER side only — `Company.distanceSalesRegime`, the seller's own declaration of where its
    *  intra-Community distance sales to consumers are taxed (`types.ts#DistanceSalesRegime` quotes
    *  Directive 2006/112/EC arts. 32, 33(a) and 59c in full). `undefined` is "never declared", which is
@@ -587,10 +587,11 @@ function applyDomesticReverseCharge(
   if (!sellerProfile || (sellerProfile.taxSystem.kind !== 'VAT' && sellerProfile.taxSystem.kind !== 'GST')) {
     return undefined;
   }
-  if (input.buyer.isIndividual) {
+  if (input.buyer.isPrivateIndividual) {
     throw new DomesticReverseChargeBuyerError(
-      `Line ${flagged[0].index + 1} is under the domestic reverse charge, but the client is a private ` +
-        'individual, who cannot self-assess VAT. Clear the reverse charge on the line or change the client.',
+      `Line ${flagged[0].index + 1} is under the domestic reverse charge, but the client is an individual ` +
+        'with no VAT number. If the client is a taxable person, add their VAT number to the client record; ' +
+        'otherwise clear the reverse charge on the line.',
     );
   }
   const issueDate = extractIssueDate(input.data);

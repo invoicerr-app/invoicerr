@@ -47,7 +47,7 @@ export interface CrossBorderTaxCompanyFacts {
 export interface CrossBorderTaxClientFacts {
   country: string | null;
   countryCode: string | null;
-  /** `Client.type`: a private individual cannot be under a domestic reverse charge. */
+  /** `Client.type`: with no VAT number, an individual is taken to be a private one. */
   type?: string | null;
   /** `Client.state`: the buyer's state picks the sales tax rate. */
   state?: string | null;
@@ -111,7 +111,8 @@ export function buildCrossBorderTaxInput(
     // earlier — `client` is a required field) resolves to an unresolved buyer country, which is
     // EXACTLY the named hard block `resolve-invoice-tax.ts` requires — never a second, silent code path.
     buyer: {
-      ...(client?.type === 'INDIVIDUAL' ? { isIndividual: true } : {}),
+      // An individual with a VAT number on file is a taxable person (a sole trader), not a private one.
+      ...(client?.type === 'INDIVIDUAL' && !buyerVatRow?.value.trim() ? { isPrivateIndividual: true } : {}),
       country: client?.country,
       countryCode: client?.countryCode,
       subdivision: client?.state,

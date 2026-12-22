@@ -10,7 +10,7 @@ below describes a *next* wave's work, not this one's.
 **Status (2026-12-22, issue #1311).** The wiring described below now exists: the line field
 (Portugal only so far), `DocumentLine.domesticReverseCharge`, the `domesticVat` branch and the domestic
 branch of `resolve-invoice-tax.ts`. The text below is the design as written before it. Buyer-side legal
-conditions are still not modeled; only a private individual is refused.
+conditions are still not modeled; only an individual with no VAT number is refused.
 
 ## The gap, restated from the current code (not the brief's own snapshot of it)
 
