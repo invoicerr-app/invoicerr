@@ -57,7 +57,7 @@ describe('activeChannelMandateFor — the real, shipped FR/PDP mandate', () => {
     },
   );
 
-  it('a country with no channel-policy file at all never has an active mandate', () => {
+  it('a country with no channel-policy section at all never has an active mandate', () => {
     expect(activeChannelMandateFor('GB', '2030-01-01')).toBeUndefined();
   });
 
@@ -65,8 +65,8 @@ describe('activeChannelMandateFor — the real, shipped FR/PDP mandate', () => {
     'DE and PT each ship a channel-policy file (`facts: []`) but neither establishes a mandate: German ' +
       'law (UStG) regulates FORMAT, not channel, and Portuguese law (Decreto-Lei n.º 28/2019 art. 12.º) ' +
       "leaves electronic transmission itself optional/consensual — see each file's own `notes`. Distinct " +
-      'from the GB case above (no file at all): these two DO have files, they just carry no fact to ' +
-      'mandate.',
+      'from the GB case above (no channel-policy facts at all): these two DO have the section, it just carries ' +
+      'no fact to mandate.',
     () => {
       expect(activeChannelMandateFor('DE', '2030-01-01')).toBeUndefined();
       expect(activeChannelMandateFor('PT', '2030-01-01')).toBeUndefined();

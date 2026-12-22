@@ -24,9 +24,9 @@ describe('TaxSystemRegistry', () => {
     expect(registry.resolve('IT')?.taxSystem).toMatchObject({ kind: 'VAT', standardRate: 22 });
   });
 
-  it('an uncatalogued country (the United Kingdom, GB — left the EU, no tax-system file shipped) has no known profile at all — the fact the OSS gate relies on', () => {
-    expect(registry.has('GB')).toBe(false);
-    expect(registry.resolve('GB')).toBeUndefined();
+  it('an uncatalogued country (Norway, NO: no tax-system file shipped) has no known profile at all, the fact the OSS gate relies on', () => {
+    expect(registry.has('NO')).toBe(false);
+    expect(registry.resolve('NO')).toBeUndefined();
   });
 
   // OSS follow-up (2026-09-01): DE used to be the OSS gate's own textbook example of
