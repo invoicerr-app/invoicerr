@@ -721,6 +721,6 @@
         "notes": "Required at any amount. Source: SOR/91-45 s. 3(a)(iv), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/regulations/SOR-91-45.xml."
       }
     ],
-    "notes": "Input tax credit information a registrant needs at any amount (SOR/91-45 s. 3(a), repeated at higher amounts). The information added from 100 and from 500 dollars is not declared, because a fact here cannot carry an amount condition. mandatedFrom is the start of the GST."
+    "notes": "Input tax credit information a registrant needs at any amount (SOR/91-45 s. 3(a), repeated at higher amounts). The information added from 100 and from 500 dollars is not declared, because a fact here cannot carry an amount condition. mandatedFrom is the start of the GST, not the date of the current wording of s. 3: \"It was introduced on 1 January 1991\" (Library of Parliament, PRB 00-03E, https://publications.gc.ca/Collection-R/LoPBdP/BP/prb0003-e.htm, checked 2026-12-22). These three facts have no effect today: the only reader of this section looks up BT-23."
   }
 }
