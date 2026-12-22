@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useNavigate } from "react-router"
 import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
@@ -137,7 +137,13 @@ export function useDocumentActionRunner({
   const runAction = useRunDocumentAction()
   const resolveDefaults = useResolveActionParamsDefaults()
 
+  // A ref, not `runAction.isPending`: the second click of a double click arrives before the render
+  // that would disable the button.
+  const running = useRef(false)
+
   const executeAction = async (actionId: string, params: Record<string, unknown>) => {
+    if (running.current) return
+    running.current = true
     try {
       const result = await runAction.mutateAsync({
         typeId,
@@ -236,6 +242,8 @@ export function useDocumentActionRunner({
       // nobody registered an implementation for it yet — say exactly that, never fail silently.
       const message = apiErrorMessage(error, t("documents.form.messages.actionError"))
       toast.error(message)
+    } finally {
+      running.current = false
     }
   }
 
