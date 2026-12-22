@@ -195,6 +195,17 @@ describe('TimeEntriesService', () => {
     });
   });
 
+  describe('archived project', () => {
+    it('create() 409s and writes nothing', async () => {
+      mockedPrisma.project.findFirst.mockResolvedValue(project({ isArchived: true }));
+
+      await expect(
+        service.create('company-1', { projectId: 'project-1', date: '2026-06-01', durationMinutes: 60 }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockedPrisma.timeEntry.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('update/remove refuse an already-billed entry', () => {
     it('update() 409s once invoiceId is set', async () => {
       mockedPrisma.timeEntry.findFirst.mockResolvedValue(entry({ invoiceId: 'invoice-1' }));

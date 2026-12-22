@@ -22,11 +22,15 @@ export default function TimeTrackingPage() {
   const { data: projects = [], isLoading } = useProjects()
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
-  // Keeps the selected project's own data fresh after an edit (rate change, archive) without a
-  // second fetch — "read the live row back out of the list query" rather than a snapshot taken when
-  // the row was picked.
+  // Keeps the selected project's own data fresh after an edit (rate change) without a second fetch:
+  // "read the live row back out of the list query" rather than a snapshot taken when the row was
+  // picked. The list leaves archived projects out, so a selected project that is gone from it has
+  // been archived: its panel stays, to bill the hours already logged, but takes no new time.
   const liveSelectedProject = selectedProject
-    ? (projects.find((project) => project.id === selectedProject.id) ?? selectedProject)
+    ? (projects.find((project) => project.id === selectedProject.id) ?? {
+        ...selectedProject,
+        isArchived: true,
+      })
     : null
 
   return (
