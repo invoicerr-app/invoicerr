@@ -117,22 +117,23 @@ export class ClientsService {
       return clients.map(withDerivedContactFields);
     }
 
+    const match = { contains: query, mode: 'insensitive' as const };
     const results = await prisma.client.findMany({
       where: {
         companyId,
         isActive: true,
         ...supplierFilter,
         OR: [
-          { name: { contains: query } },
+          { name: match },
           // Contacts live on their own relation; `some` matches any of them, not only the primary.
-          { contacts: { some: { firstName: { contains: query } } } },
-          { contacts: { some: { lastName: { contains: query } } } },
-          { contacts: { some: { email: { contains: query } } } },
-          { contacts: { some: { phone: { contains: query } } } },
-          { address: { contains: query } },
-          { postalCode: { contains: query } },
-          { city: { contains: query } },
-          { country: { contains: query } },
+          { contacts: { some: { firstName: match } } },
+          { contacts: { some: { lastName: match } } },
+          { contacts: { some: { email: match } } },
+          { contacts: { some: { phone: match } } },
+          { address: match },
+          { postalCode: match },
+          { city: match },
+          { country: match },
         ],
       },
       take: 10,
