@@ -524,7 +524,7 @@ export async function renderDocumentInstance(
   // a printed `{token}`, once as an unexplained crash).
   let legalMentions: ResolvedInvoiceNote[];
   try {
-    legalMentions = legalMentionsFor(descriptor, company.country, instanceData);
+    legalMentions = legalMentionsFor(descriptor, company.countryCode || company.country, instanceData);
   } catch (error) {
     if (error instanceof UnresolvedInvoiceNotePlaceholderError) {
       throw new BadRequestException(error.message);

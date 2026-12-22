@@ -65,7 +65,6 @@ import * as path from 'node:path';
 import { BadRequestException } from '@nestjs/common';
 
 import { getIdentifier } from '@/utils/entity-identifiers';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { fromMinor } from '@/utils/financial';
 
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
@@ -82,6 +81,7 @@ import { validateXsd } from '../vendored/validate-xsd';
 import { FaVatKorContext, resolveFaVatKorContext } from './fa3-kor';
 import { extractNationalLines, NationalLine } from './national-lines';
 import { nationalFormatCountry } from './format-country';
+import { resolvePartyCountryCode } from '../semantic/build-semantic-invoice';
 import { documentCurrencyOrSellerNational } from './seller-currency';
 
 const fa3FormatId = 'fa3';
@@ -91,7 +91,7 @@ const FA3_XSD = 'pl/schemat_FA3.xsd';
 /** Same "not applicable" address builder fa-vat.ts used: an unresolvable country falls back to the
  *  format's own country. */
 function buildAddress(party: DocumentFormatParty, formatCountry: string) {
-  const cc = guessCountryCode(party.country) ?? formatCountry;
+  const cc = resolvePartyCountryCode(party) ?? formatCountry;
   const street = party.address || '';
   const cityLine = [party.postalCode, party.city].filter(Boolean).join(' ') || '';
   const addr: Record<string, string> = { KodKraju: cc, AdresL1: street || cityLine || '-' };
@@ -223,7 +223,7 @@ async function build(
   const sellerNip = (getIdentifier(company, 'VAT') || '').replace(/^[A-Z]{2}/, '');
   const buyerIdentification = fa3BuyerIdentification(
     getIdentifier(client, 'VAT') || undefined,
-    guessCountryCode(client.country),
+    resolvePartyCountryCode(client),
     formatCountry,
   );
 

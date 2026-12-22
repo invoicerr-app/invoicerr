@@ -351,6 +351,17 @@ describe('fa3-provider - buyer identification (Podmiot2)', () => {
     expect(podmiot2).not.toMatch(/<NIP>/);
   });
 
+  it('takes the address country from the stored code when the name is in another language', async () => {
+    const { result, podmiot2 } = await buildFor({
+      country: 'Deutschland',
+      countryCode: 'DE',
+      partyIdentifiers: [{ scheme: 'VAT', value: 'DE123456789' }],
+    });
+
+    expect(result.validation.errors).toEqual([]);
+    expect(extractTag(podmiot2, 'KodKraju')).toBe('DE');
+  });
+
   it('a buyer with no VAT number keeps BrakID', async () => {
     const { result, podmiot2 } = await buildFor({ partyIdentifiers: [] });
 
