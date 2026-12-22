@@ -180,7 +180,7 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
     });
 
     it('a country with no correction-routes file at all (e.g. the Netherlands) never sees cancel either, 403, named', async () => {
-      (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('NL');
+      (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FI');
       mockDocument({ status: 'sent' });
 
       const service = buildService();
