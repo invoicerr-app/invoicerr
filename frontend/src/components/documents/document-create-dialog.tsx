@@ -178,20 +178,16 @@ function DocumentLivePreview({ descriptor }: { descriptor: DocumentTypeDescripto
   const notesField = descriptor.fields.find((field) => field.key === "notes" && field.kind === "longText")
   const notes = notesField ? (values[notesField.key] as string | undefined) : undefined
 
+  // A document type with no line items (an expense) has nothing to total: no "add a line" hint.
+  const noTotalsHint =
+    lineFields.length > 0 ? (
+      <p className="text-sm text-muted-foreground">{t("documents.form.stepped.recap.noTotals")}</p>
+    ) : undefined
+  const previewTotals = totals ? <DocumentTotals descriptor={descriptor} /> : noTotalsHint
+
   return (
     <div className="space-y-5">
-      <DocumentPaper
-        descriptor={descriptor}
-        data={values}
-        // A document type with no line items (an expense) has nothing to total: no "add a line" hint.
-        totals={
-          totals ? (
-            <DocumentTotals descriptor={descriptor} />
-          ) : lineFields.length > 0 ? (
-            <p className="text-sm text-muted-foreground">{t("documents.form.stepped.recap.noTotals")}</p>
-          ) : undefined
-        }
-      />
+      <DocumentPaper descriptor={descriptor} data={values} totals={previewTotals} />
       <dl className="space-y-2 text-sm" data-cy="document-create-recap">
         {clientField && (
           <div className="flex items-center justify-between gap-4">
