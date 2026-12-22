@@ -34,6 +34,7 @@ import { PaymentMethodPresentation } from '../payment-methods/types';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import { computeDocumentTotals, DocumentTotals } from '../totals/compute-totals';
 import { findLinkedCreditNote, LinkedCreditNote, linkedCreditNoteTotals } from '../totals/linked-credit-note';
+import { countryNameIn } from './language/country-name';
 import { RenderLanguage } from './language/supported-languages';
 import { resolveRecipientLanguage } from './language/resolve-recipient-language';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
@@ -258,6 +259,7 @@ function recipientPartyFor(
   referenceLabels: Record<string, string>,
   client: Awaited<ReturnType<typeof recipientClientFor>>,
   identifiers: PrintedIdentifier[],
+  language: RenderLanguage,
 ): RenderDocumentHtmlInput['recipient'] {
   const clientField = findClientReferenceField(descriptor);
   const name = clientField ? referenceLabels[clientField.key] : undefined;
@@ -271,7 +273,7 @@ function recipientPartyFor(
     postalCode: client.postalCode,
     city: client.city,
     state: client.state,
-    country: client.country,
+    country: countryNameIn(language, client),
     identifiers,
   };
 }
@@ -549,6 +551,7 @@ export async function renderDocumentInstance(
     identifiers: seller.identifiers,
   }).lines.filter((line) => includeMissingRequired || line.parts.every((part) => 'text' in part));
 
+  const sellerCountryName = countryNameIn(language, company);
   const html = renderDocumentHtml({
     descriptor,
     instance: {
@@ -560,8 +563,14 @@ export async function renderDocumentInstance(
       atcud: instance.atcud,
     },
     printStatus,
-    company: { ...company, identifiers: partyIdentifiers.seller, companyLaw },
-    recipient: recipientPartyFor(descriptor, referenceLabels, recipientClient, partyIdentifiers.buyer),
+    company: { ...company, country: sellerCountryName, identifiers: partyIdentifiers.seller, companyLaw },
+    recipient: recipientPartyFor(
+      descriptor,
+      referenceLabels,
+      recipientClient,
+      partyIdentifiers.buyer,
+      language,
+    ),
     referenceLabels,
     ...(linkedCreditNote ? linkedCreditNoteRenderInput(descriptor, linkedCreditNote) : {}),
     totals,
@@ -615,7 +624,7 @@ export async function renderDocumentInstance(
             city: company.city,
             postalCode: company.postalCode,
             state: company.state,
-            country: company.country,
+            country: sellerCountryName,
           }
         : undefined,
     customFields,
