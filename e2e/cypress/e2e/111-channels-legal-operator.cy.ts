@@ -246,9 +246,11 @@ describe("Channels settings - legal channel, then operator (issue #527)", () => 
 		setCompanyCountry("Poland", "PL", [{ scheme: "VAT", value: "PL5260001246" }]);
 		cy.visit("/settings/channels");
 
+		// The banner announces the mandate before its date and states it from that date on.
+		const lead = new Date() < new Date("2027-01-01") ? "From" : "Since";
 		cy.get('[data-cy="channels-banner"]', { timeout: 15000 })
 			.should("contain.text", "Poland")
-			.and("contain.text", "From January 1, 2027")
+			.and("contain.text", `${lead} January 1, 2027`)
 			.and("contain.text", "must go through");
 		cy.get('[data-cy="channel-nav-ksef"]').click();
 		cy.get('[data-cy="channel-nav-ksef-badge"]')

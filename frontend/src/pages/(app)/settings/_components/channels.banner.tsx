@@ -10,11 +10,11 @@ export function ChannelBanner({
   banner,
   t,
   language,
-}: {
+}: Readonly<{
   banner?: ChannelPolicyBanner
   t: TFunction
   language: string
-}) {
+}>) {
   if (!banner) return null
   const country = countryName(language, banner.countryCode)
   const channel = legalChannelLabel(t, banner.legalChannelId ?? "")
