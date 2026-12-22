@@ -23,6 +23,7 @@ const LEGACY_OVERRIDES: Partial<
   franchise: {
     FR: { code: 'FR_293B', text: 'TVA non applicable, art. 293 B du CGI' },
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
+    DE: { code: 'DE_KLEINUNTERNEHMER', text: 'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG' },
   },
   reverseCharge: {
     PT: { code: 'PT_IVA_AUTOLIQUIDACAO', text: 'IVA - autoliquidação' },

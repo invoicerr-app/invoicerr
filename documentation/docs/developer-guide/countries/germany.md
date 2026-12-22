@@ -103,3 +103,22 @@ https://www.steuerschroeder.de/Zusammenfassende-Meldung.html) are not confirmed 
 ELSTER document, and § 18a UStG states no rounding method to whole euros: half-up is a choice. Import
 a test file in Mein ELSTER before relying on it.
 :::
+
+## Small businesses (§ 19 UStG)
+
+A company with the `exemptVat` setting is a small business.
+
+- Its domestic invoices print "Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG". UStDV § 34a
+  Satz 1 Nr. 5 prescribes the content of that mention, not its wording.
+- Goods sold to a business in another member state stay under its own exemption, with the same
+  mention, never as an intra-Community supply (Directive 2006/112/EC art. 139(1)). No VAT ID is
+  required of either party (UStG § 19 Abs. 1 Satz 2).
+- A service to such a business still requires both VAT IDs: no official source read settles that
+  § 19 Abs. 1 Satz 2 reaches a service taxed in the buyer's member state.
+
+## E-invoice issuance from 2027
+
+UStG § 27 Abs. 38 lets an invoice other than an e-invoice be issued until 31 December 2026, and until
+31 December 2027 by a seller whose prior-year turnover was at most 800 000 EUR. This is not carried as
+data: `channelPolicy.facts` describes a mandated transmission channel, and German law imposes a format
+with no channel. It is recorded in the notes of `channelPolicy`.

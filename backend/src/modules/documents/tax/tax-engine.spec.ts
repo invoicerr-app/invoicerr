@@ -115,13 +115,29 @@ describe('TaxEngine — domestic VAT (France)', () => {
     expect(t.mentions.map((m) => m.text)).toContain('IVA - regime de isenção');
   });
 
-  it('DE→DE small-business exemption: exempt, 0%, the GENERIC mention — no sourced German wording yet', () => {
+  it('DE→DE small-business exemption: exempt, 0%, the § 19 UStG mention', () => {
     const supplier = party('DE', 'B2B', { scheme: 'FRANCHISE_BASE' });
     const t = determineLineTax(supplier, party('DE', 'B2C'), line('SERVICES'), prof('DE')!, vat, prof('DE'));
     expect(t.components[0].category).toBe('E');
     expect(t.components[0].rate).toBe(0);
-    expect(t.mentions.map((m) => m.code)).toContain('FRANCHISE');
-    expect(t.mentions.map((m) => m.text)).toContain('VAT exempt — small business scheme');
+    expect(t.mentions.map((m) => m.code)).toContain('DE_KLEINUNTERNEHMER');
+    expect(t.mentions.map((m) => m.text)).toContain(
+      'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG',
+    );
+  });
+
+  it('DE→FR goods from a small business: its own exemption, never an intra-Community supply', () => {
+    const supplier = party('DE', 'B2B', { scheme: 'FRANCHISE_BASE' });
+    const t = determineLineTax(supplier, party('FR', 'B2B'), line('GOODS'), prof('DE')!, vat, prof('FR'));
+    expect(t.components[0].category).toBe('E');
+    expect(t.reportingFlags).toEqual([]);
+    expect(t.mentions.map((m) => m.code)).toEqual(['DE_KLEINUNTERNEHMER']);
+  });
+
+  it('DE→FR services from a small business stay under reverse charge', () => {
+    const supplier = party('DE', 'B2B', { scheme: 'FRANCHISE_BASE' });
+    const t = determineLineTax(supplier, party('FR', 'B2B'), line('SERVICES'), prof('DE')!, vat, prof('FR'));
+    expect(t.components[0].category).toBe('AE');
   });
 
   it(
