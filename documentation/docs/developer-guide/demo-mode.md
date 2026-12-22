@@ -5,37 +5,51 @@ sidebar_position: 13
 # Demo mode
 
 `DEMO_MODE` turns an Invoicerr instance into a public demo: a fixed account, a realistic dataset
-rebuilt on a schedule, and every outbound send refused outright. It exists for exactly one purpose,
+rebuilt on a schedule, and nothing leaving the instance: sending a document is simulated, every other
+outbound action is refused. It exists for exactly one purpose,
 letting a stranger try the product on the internet, and must never be set on a real, self-hosted
 install.
 
 :::danger[Never on a real instance]
 Turning `DEMO_MODE` on makes the demo account's e-mail and password unchangeable, refuses new
-sign-ups outright, and blocks every e-mail, e-invoicing transport, webhook, tax-authority declaration
-and payment checkout session this instance could otherwise send. None of that is what a real
+sign-ups outright, only pretends to send documents, and blocks every other e-mail, webhook,
+tax-authority declaration and payment checkout session this instance could otherwise send. None of that is what a real
 self-hosted operator wants. This flag is for the one instance at `demo.invoicerr.app` and nothing
 else.
 :::
 
 ## What it does
 
-### Every outbound send is refused
+### Sending a document is simulated
 
-Set `DEMO_MODE=true` and the following are refused at the lowest layer each one shares with every
+With `DEMO_MODE=true`, **Send** on a document ends as `sent`, numbered like any other, but no
+transport delivers it and no document e-mail is rendered or mailed. The banner and the **Send** button
+say that nothing is really sent. This covers every e-invoicing transport (email, PDP, Iopole, KSeF,
+SdI, SdI-PEC, A-Cube, Chorus Pro, Invopop, Billit, and any third-party transport registered later),
+wrapped in `TransportRegistry.register`
+(`backend/src/modules/documents/transports/transport-registry.ts`), and the direct document e-mail
+(`backend/src/modules/documents/actions/send-document-email.ts`).
+
+The checks that run before a send still apply. The demo companies send by `email`, so a send that a
+country requires to go through another channel is still refused: for example a domestic French
+business invoice dated 2026-09-01 or later, or a domestic Italian business invoice.
+
+### Every other outbound send is refused
+
+The following are refused at the lowest layer each one shares with every
 other caller: a transport or provider added later is covered automatically, because the refusal
 lives in the shared chokepoint, not in each caller.
 
 | What | Refused in |
 | --- | --- |
-| Every e-mail (document sends, reminders, signature requests, OTP codes, client-portal invites, data exports...) | `MailService.sendMail`/`sendForCompany` (`backend/src/mail/mail.service.ts`) |
-| Every e-invoicing transport (email, PDP, Iopole, KSeF, SdI, SdI-PEC, A-Cube, Chorus Pro, Invopop, Billit, and any third-party transport registered later) | `TransportRegistry.register` (`backend/src/modules/documents/transports/transport-registry.ts`) |
+| Every other e-mail (reminders, signature requests, OTP codes, client-portal invites, data exports...) | `MailService.sendMail`/`sendForCompany` (`backend/src/mail/mail.service.ts`) |
 | Every outbound webhook | `WebhooksService.sendOne` (`backend/src/modules/webhooks/webhooks.service.ts`) |
 | Every tax-authority declaration (Portugal's AT, and any provider registered later) | `DeclarationProviderRegistry.register` (`backend/src/modules/documents/reporting/declaration-provider.ts`) |
 | Every card/online payment checkout session (Stripe, Mollie, PayPal, and any provider registered later) | `PaymentProviderRegistry.register` (`backend/src/modules/documents/payments/payment-provider-registry.ts`) |
 
 A refused action never looks like it worked: it returns a clear `403` naming what is disabled
-(`DEMO_MODE_BLOCKED`), never a silent success. A send that would reach nobody at all never gets as
-far as a chokepoint: a credit note that corrects no invoice has no client, so its **Send** is refused
+(`DEMO_MODE_BLOCKED`). A send that would reach nobody at all never gets as
+far as the simulation: a credit note that corrects no invoice has no client, so its **Send** is refused
 before it is numbered, on every install, demo or not.
 
 Billing is forced off outright, independently of `WARNING__ENABLE_BILLING_FOR_USERS__WARNING`: no
@@ -67,7 +81,8 @@ button as a convenience.
 ### The banner
 
 Every authenticated page shows a sticky top banner: *"Demo: data resets every 4 hours. Nothing you
-enter is kept or sent."* The number of hours is `DEMO_RESET_INTERVAL_HOURS` (see
+enter is kept or sent. Sending documents is only simulated: nothing really goes out. E-invoicing
+declarations and card and online payments are disabled."* The number of hours is `DEMO_RESET_INTERVAL_HOURS` (see
 [Configuration](#configuration)), never part of the translated text.
 
 ### Automatic sign-in

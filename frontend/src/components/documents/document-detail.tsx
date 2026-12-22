@@ -699,6 +699,7 @@ function DocumentDetailActions({
     !!acceptManuallyAction &&
     !acceptManuallyAction.policyBlockedReason &&
     isActionAvailable(acceptManuallyAction, instance.status)
+
   let primarySlot: ReactNode = null
   if (isProcessing) {
     primarySlot = (
@@ -746,11 +747,10 @@ function DocumentDetailActions({
           {secondary.map((action) => {
             const hint = transitionHint(t, descriptor, action, state.currentStatus)
             const demoNote = demoSimulatedNote(t, isDemoSimulatedAction(action.id, demoMode))
-            const blocked = !!action.policyBlockedReason
             return (
               <DropdownMenuItem
                 key={action.id}
-                disabled={blocked}
+                disabled={!!action.policyBlockedReason}
                 onSelect={() => state.runner.handleAction(action)}
                 data-cy={`document-action-${action.id}`}
               >
@@ -764,7 +764,7 @@ function DocumentDetailActions({
                       {hint}
                     </span>
                   )}
-                  {blocked && (
+                  {action.policyBlockedReason && (
                     <span
                       className="max-w-xs text-xs text-muted-foreground"
                       data-cy={`document-blocked-reason-${action.id}`}

@@ -1,19 +1,18 @@
 /**
  * The refusal every outbound-send chokepoint in this codebase throws once `DEMO_MODE` is on:
  * `mail/mail.service.ts#sendMail`/`sendForCompany`, `modules/webhooks/webhooks.service.ts#send`,
- * `modules/documents/transports/transport-registry.ts#TransportRegistry.register` (wraps every
- * transport's own `send`), `modules/documents/reporting/declaration-provider.ts
+ * `modules/documents/reporting/declaration-provider.ts
  * #DeclarationProviderRegistry.register` (wraps every provider's own `declare`),
  * `modules/documents/payments/payment-provider-registry.ts#PaymentProviderRegistry.register` (wraps
  * every provider's own `createCheckoutSession`).
  *
- * Registering the wrap AT `register()` for the three registries above (never only at their own
+ * Registering the wrap AT `register()` for the two registries above (never only at their own
  * call site inside `documents.service.ts`/`reporting-runner.ts`/`payment-sessions.service.ts`) is the
- * point: a transport/provider registered LATER, by a third party who never reads this file, is blocked
+ * point: a provider registered LATER, by a third party who never reads this file, is blocked
  * automatically too, because it is wrapped the moment it is added to the registry, not because
  * whoever calls it remembered to check `isDemoModeEnabled()` first. `demo-mode-senders.spec.ts`
  * enumerates every registry this codebase actually builds in production
- * (`documents-core.module.ts`) and asserts every one of its entries throws this error in demo mode;
+ * (`documents-core.module.ts`) and asserts in demo mode that every provider throws this error and every transport only simulates;
  * see that spec's own header for why that is the test the issue asked for, not a spec that merely
  * re-asserts this file's own wrapping helpers work.
  *

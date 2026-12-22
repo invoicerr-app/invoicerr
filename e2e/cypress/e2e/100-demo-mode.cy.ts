@@ -452,7 +452,7 @@ describe("Demo mode (issue #533)", () => {
 								);
 								sendDocument("invoice", invoiceId);
 								cy.waitForDocumentStatus(`${api}/api/documents/${invoiceId}?typeId=invoice`, [
-									"send_failed",
+									"sent",
 								]);
 								cy.reload();
 								cy.get(`[data-cy="document-list-row-${invoiceId}"]`, {
@@ -460,7 +460,7 @@ describe("Demo mode (issue #533)", () => {
 								})
 									.find('[data-cy="document-status-badge"]', { timeout: 20000 })
 									.should("contain.text", "Sent");
-				cy.get(`[data-cy="document-row-last-error-${invoiceId}"]`).should("not.exist");
+								cy.get(`[data-cy="document-row-last-error-${invoiceId}"]`).should("not.exist");
 
 								// Never re-numbered by the send.
 								cy.request({
