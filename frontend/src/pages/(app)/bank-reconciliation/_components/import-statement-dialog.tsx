@@ -716,6 +716,14 @@ function ImportStep({
             {result.errors.length}
           </span>
         </div>
+        {result.alreadyImported > 0 && (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">
+              {t("bankReconciliation.import.result.alreadyImported")}
+            </span>
+            <Badge variant="warning">{result.alreadyImported}</Badge>
+          </div>
+        )}
         {result.errors.length > 0 && (
           <ul className="max-h-40 space-y-1 overflow-y-auto rounded-md bg-warning p-3 text-xs text-warning-foreground">
             {result.errors.map((message) => (

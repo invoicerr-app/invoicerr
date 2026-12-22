@@ -5,6 +5,7 @@ import { fromMinor } from '@/utils/financial';
 import { BankStatementFormat, CompanyRole } from '../../../../prisma/generated/prisma/client';
 import { DocumentsService } from '../documents.service';
 import { findOwnedDocument, findOwnedDocumentsByIds } from '../persistence';
+import { withoutAlreadyImported } from './already-imported';
 import { resolveOutstandingInvoices } from './candidate-invoices';
 import { CSV_DATE_FORMATS, CSV_DECIMAL_SEPARATORS, CsvColumnMapping } from './csv-mapping';
 import { MatchCandidateInvoice, MatchSuggestion, suggestMatches } from './matching';
@@ -20,6 +21,7 @@ import {
   findOwnedLine,
   findOwnedStatement,
   listBankStatements,
+  listImportedLines,
   listStatementLines,
   releaseLineClaim,
 } from './persistence';
@@ -61,6 +63,8 @@ export interface ImportBankStatementResult {
    *  own `CsvParseResult.errors` header: the import still SUCCEEDS for every other row, this is
    *  surfaced so the human knows some lines from the source file are missing and why. */
   errors: string[];
+  /** Lines left out because an earlier statement already holds them. */
+  alreadyImported: number;
 }
 
 export interface StatementLineWithSuggestions {
@@ -128,8 +132,18 @@ export class BankReconciliationService {
       throw new BadRequestException('The file carries no transaction lines.');
     }
 
-    const statement = await createBankStatement(companyId, fileName, format, currency, parsed.lines);
-    return { statement, errors: parsed.errors };
+    const imported = await listImportedLines(
+      companyId,
+      currency,
+      parsed.lines.map((line) => line.date),
+    );
+    const lines = withoutAlreadyImported(parsed.lines, imported, format);
+    if (lines.length === 0 && parsed.lines.length > 0) {
+      throw new ConflictException('Every line of this file was already imported: nothing was added.');
+    }
+
+    const statement = await createBankStatement(companyId, fileName, format, currency, lines);
+    return { statement, errors: parsed.errors, alreadyImported: parsed.lines.length - lines.length };
   }
 
   listStatements(companyId: string): Promise<BankStatementSummary[]> {
