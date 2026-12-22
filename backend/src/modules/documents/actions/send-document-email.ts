@@ -63,8 +63,8 @@ export interface SendDocumentEmailResult {
    *  and the invoice's "email" transport return this straight through, so
    *  `actions/async-send.ts`'s phase-2 delivery can archive the SAME bytes the recipient's mailbox
    *  actually received — never a freshly re-rendered copy that could silently drift from what was
-   *  really sent. */
-  artifacts: [{ role: 'pdf'; mime: 'application/pdf'; bytes: Uint8Array }];
+   *  really sent. Empty when a demo instance only simulates the send. */
+  artifacts: [] | [{ role: 'pdf'; mime: 'application/pdf'; bytes: Uint8Array }];
 }
 
 /**
