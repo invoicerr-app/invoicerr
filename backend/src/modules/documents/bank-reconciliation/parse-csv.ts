@@ -147,12 +147,13 @@ function parseCsvAmount(raw: string, decimalSeparator: CsvDecimalSeparator, curr
     .replace(/[\s'\u2019\p{Sc}]/gu, '');
 
   const signs: number[] = [];
-  const take = (pattern: RegExp, sign: number) => {
+  // `keep` is what stays of the match: only the parentheses pattern has a group to keep.
+  const take = (pattern: RegExp, sign: number, keep = '') => {
     if (!pattern.test(text)) return;
     signs.push(sign);
-    text = text.replace(pattern, '$1');
+    text = text.replace(pattern, keep);
   };
-  take(/^\((.*)\)$/, -1);
+  take(/^\((.*)\)$/, -1, '$1');
   take(/^DR|DR$/i, -1);
   take(/^CR|CR$/i, 1);
   take(/^-|-$/, -1);

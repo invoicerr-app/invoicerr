@@ -213,8 +213,12 @@ describe('parseBankStatementCsv: debit notations', () => {
     },
   );
 
-  it('reads a CR credit as positive', () => {
-    expect(parse('45,90 CR').lines[0].amountMinor).toBe(4590);
+  it.each(['-45,90', 'DR 45,90', '45,90DR', '-45,90 DR'])('reads %s as a debit', (amount) => {
+    expect(parse(amount).lines[0].amountMinor).toBe(-4590);
+  });
+
+  it.each(['45,90 CR', 'CR45,90', '+45,90', '45,90+'])('reads %s as a credit', (amount) => {
+    expect(parse(amount).lines[0].amountMinor).toBe(4590);
   });
 
   it.each(['45,90 S', '-45,90 CR', '45,90 USD'])('refuses %s with a row error', (amount) => {
