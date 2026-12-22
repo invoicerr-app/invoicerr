@@ -35,6 +35,7 @@ import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service
 import { dispatchWebhookSafely } from '../webhooks/dispatch-webhook-safely';
 import { WebhookEvent } from '../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
+import { revokeAllPortalTokens } from '@/modules/client-portal/portal-token.persistence';
 import prisma from '@/prisma/prisma.service';
 import { vatIsoOf } from '@/utils/country-name-to-iso';
 import { VatValidationPort } from '../documents/tax/vat-validation';
@@ -427,6 +428,8 @@ export class ClientsService {
       where: { id },
       data: { isActive: false },
     });
+    // Editing the client reactivates it, which must not bring old invites back to life.
+    await revokeAllPortalTokens(companyId, id);
 
     logger.info('Client deleted', { category: 'client', details: { clientId: id } });
 
