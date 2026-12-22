@@ -200,7 +200,7 @@ function DocumentRow({ row }: { row: ClientStatementDocumentRow }) {
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold tabular-nums">
-            {row.displayNumber ?? row.id.slice(0, 8)}
+            {row.displayNumber ?? row.id.slice(-8)}
           </span>
           <StatementRowBadge row={row} />
         </div>
@@ -302,7 +302,7 @@ function QuoteRow({ quote }: { quote: PortalQuoteRow }) {
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm font-semibold tabular-nums">
-            {quote.displayNumber ?? quote.id.slice(0, 8)}
+            {quote.displayNumber ?? quote.id.slice(-8)}
           </span>
           {/* The GENERIC status badge (document-status-badge.tsx) — its own tone vocabulary already
               covers "sent"/"signed"/"refused" correctly (info/success/destructive), the same
