@@ -25,6 +25,7 @@ import { CompanyRole } from '../../../../prisma/generated/prisma/client';
 import { defaultCountryPolicyCatalog } from '@/modules/documents/country-policy/registry';
 import { resolveVatCurrencyRule } from '@/modules/documents/vat-currency/registry';
 import { demoCompanyLaw } from '@/modules/documents/company-law/company-law';
+import { defaultVatRateCatalog, findVatRateById } from '@/modules/documents/vat-rates/registry';
 
 import {
   CountryMeta,
@@ -65,6 +66,12 @@ function baseLine(rng: Rng, meta: CountryMeta, article: { name: string; unitPric
     unitPrice: article.unitPrice,
     vatRate: standardVatRateId(meta.countryCode),
   };
+}
+
+function standardVatPercent(countryCode: SupportedCountryCode): number {
+  const rate = findVatRateById(defaultVatRateCatalog, standardVatRateId(countryCode));
+  if (!rate) throw new Error(`${countryCode} has no standard VAT rate on file`);
+  return rate.rate;
 }
 
 /** The currency of every domestic document below: the country's own domestic invoice currency when it
@@ -448,6 +455,9 @@ export async function seedCountryCompany(
 
   // ── received-invoice ─────────────────────────────────────────────────────────────────────────
   if (typeIds.has('received-invoice')) {
+    // A received line has no VAT catalog of its own: its rate is the number the supplier printed.
+    const supplierRate = standardVatPercent(meta.countryCode);
+    const vatOn = (net: number) => Math.round(net * supplierRate) / 100;
     const netAmount = floatBetween(rng, 100, 2000, 2);
     await run('received-invoice', 'receive', {
       data: {
@@ -456,14 +466,14 @@ export async function seedCountryCompany(
         dueDate: isoDate(daysFrom(now, 15)),
         currency: domesticCurrency,
         netAmount,
-        vatAmount: Math.round(netAmount * 0.2 * 100) / 100,
-        grossAmount: Math.round(netAmount * 1.2 * 100) / 100,
+        vatAmount: vatOn(netAmount),
+        grossAmount: Math.round((netAmount + vatOn(netAmount)) * 100) / 100,
         lines: [
           {
             description: 'Supplier services',
             quantity: 1,
             unitPrice: netAmount,
-            vatRate: standardVatRateId(meta.countryCode),
+            vatRate: String(supplierRate),
           },
         ],
       },
@@ -477,8 +487,8 @@ export async function seedCountryCompany(
         issueDate: isoDate(daysFrom(now, -5)),
         currency: domesticCurrency,
         netAmount: netAmount2,
-        vatAmount: Math.round(netAmount2 * 0.2 * 100) / 100,
-        grossAmount: Math.round(netAmount2 * 1.2 * 100) / 100,
+        vatAmount: vatOn(netAmount2),
+        grossAmount: Math.round((netAmount2 + vatOn(netAmount2)) * 100) / 100,
       },
     });
     const doc2 = (received2 as { document: { id: string; data: unknown } }).document;

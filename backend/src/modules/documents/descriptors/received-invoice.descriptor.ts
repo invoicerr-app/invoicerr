@@ -223,6 +223,7 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
     // Dashboard only — see contributions/received-invoice-contributions.ts's own header for why
     // there is no 'statistics' entry yet.
     contributions: ['dashboard'],
+    statedTotalField: 'grossAmount',
     // See types.ts's own comment on `listItem`. `supplier` is the natural heading for "who is this
     // from" — `supplierNumber` joins it (both required: false, so the fallback "<label> #<id>" title
     // still applies honestly on a freshly-recorded plain-PDF record with neither filled in yet).

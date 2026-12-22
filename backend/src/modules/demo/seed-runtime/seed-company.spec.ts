@@ -168,6 +168,24 @@ describe('seedCountryCompany: invoice balances', () => {
   });
 });
 
+describe('seedCountryCompany: received invoices', () => {
+  it.each([
+    ['DE', '19'],
+    ['FR', '20'],
+  ] as const)('a %s supplier line carries the numeric standard rate %s', async (countryCode, rate) => {
+    const fake = await seedWithFake(countryCode);
+
+    const [withLine] = [...fake.docs.values()].filter(
+      (doc) => doc.typeId === 'received-invoice' && doc.data.lines,
+    );
+    const [line] = withLine.data.lines as Lines;
+    expect(line.vatRate).toBe(rate);
+    expect(toMinor(withLine.data.grossAmount as number, 'EUR')).toBe(
+      computeDocumentTotals(buildInvoiceDescriptor(), withLine.data).grossMinor,
+    );
+  });
+});
+
 describe('seedCountryCompany: company-law details', () => {
   it.each(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT'] as const)(
     'a %s demo company can issue an invoice: nothing its company law requires is missing',

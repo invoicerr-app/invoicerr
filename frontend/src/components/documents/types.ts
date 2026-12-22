@@ -245,6 +245,8 @@ export interface DocumentTypeDescriptor {
   fields: DocumentFieldDescriptor[]
   actions: DocumentActionDescriptor[]
   listItem?: DocumentListItemHint
+  /** Mirrors the backend's `DocumentTypeDescriptor.statedTotalField`. */
+  statedTotalField?: string
   /** The type's lifecycle — see the backend's `DocumentTypeDescriptor.statuses`/`initialStatus`.
    *  Absent for a type that never declared one (the backend's own opt-out). */
   statuses?: DocumentStatusDescriptor[]

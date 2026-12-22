@@ -67,6 +67,7 @@ import {
   useDocumentOptionTotals,
   useDocumentTotals,
 } from "@/components/documents/document-totals"
+import { statedTotalAmount } from "@/components/documents/list-amount"
 import { decimalsFor } from "@/lib/money"
 import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { hasUnsavedChanges } from "@/components/documents/form-dirty"
@@ -567,7 +568,11 @@ function HeadlineAmount({
   const optionTotals = useDocumentOptionTotals(descriptor)
   const liveTotals = useDocumentTotals(descriptor)
   const totals = derivedTotals ? fromDerivedTotals(derivedTotals, t) : liveTotals
-  const headline = optionTotals ? acceptedOptionTotals(optionTotals, acceptedOption) : totals
+  const stated = statedTotalAmount(descriptor, useWatch())
+  const computed = optionTotals ? acceptedOptionTotals(optionTotals, acceptedOption) : totals
+  const headline = stated
+    ? { grossMinor: stated.minor, currency: stated.currency }
+    : computed && { grossMinor: computed.grossMinor, currency: computed.currency }
   if (!headline) return null
   return (
     <span className="amount text-lg text-foreground" data-cy="document-detail-amount">
