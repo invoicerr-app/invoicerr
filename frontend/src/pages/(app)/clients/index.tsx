@@ -227,8 +227,6 @@ export default function Clients() {
   // Another search or filter starts again at its first page.
   useEffect(() => setPage(1), [search, activeFilter, roleFilter])
 
-  const hasActiveFilter = !!searchTerm || !!activeFilter || !!roleFilter
-
   const clearFilters = () => {
     setSearchTerm("")
     setActiveFilter(undefined)
@@ -257,7 +255,9 @@ export default function Clients() {
     body = <ListSkeleton dataCy="clients-skeleton" />
   } else if (shownClients.length === 0) {
     // `secondary` on the empty-state CTA: the header's "Add client" stays the page's one filled button.
-    body = hasActiveFilter ? (
+    // Chosen from the company's total, not from the search box: the rows lag behind what is typed.
+    const hasClients = !!counts && counts.all > 0
+    body = hasClients ? (
       <EmptyState
         icon={SearchX}
         title={t("clients.emptyState.noResults")}
