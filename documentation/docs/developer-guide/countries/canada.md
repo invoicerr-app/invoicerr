@@ -26,7 +26,7 @@ no transmission channel.
 | `correctionRoutes` | Credit note and debit note are allowed (Excise Tax Act s. 232(3)); the nine other routes are `unverified`. |
 | `vatCurrency` | CAD. No conversion requirement was found (`unverified`). |
 | `retention` | Six years from the end of the year (Excise Tax Act s. 286(3)). |
-| `contentRequirements` | The input tax credit information of SOR/91-45 s. 3. |
+| `contentRequirements` | The input tax credit information needed at any amount (SOR/91-45 s. 3(a)): supplier name, invoice date and total. |
 
 ## What is not modelled
 
@@ -37,5 +37,5 @@ seller who has to charge them cannot show both taxes on an Invoicerr invoice tod
 :::
 
 - The rate is chosen by the seller on each line: the place of supply is not computed.
-- The amount thresholds of SOR/91-45 (100 and 500 dollars) are recorded but not enforced.
+- SOR/91-45 s. 3 asks for more from 100 dollars (the supplier's registration number, the tax amount or a tax-included statement, the status of each supply) and from 500 dollars (the buyer's name, the terms of payment, a description of each supply). These are not declared or enforced.
 - There is no company register lookup, and no statutory payment term or fixed invoice wording.

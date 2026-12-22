@@ -120,9 +120,10 @@
         "allowed": true,
         "provenance": {
           "kind": "legal",
-          "sourceText": "Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply. (Excise Tax Act, R.S.C. 1985, c. E-15, s. 165(1)) On what the invoice shows: a registrant making a taxable supply (not zero-rated) \"shall indicate to the recipient, either in prescribed manner or in the invoice or receipt issued to, or in an agreement in writing entered into with, the recipient\" the consideration and the tax payable in a manner that clearly indicates the amount of the tax, or that the amount paid or payable includes the tax. (Excise Tax Act, s. 223(1))",
+          "sourceText": "If a registrant makes a taxable supply, other than a zero-rated supply, the registrant shall indicate to the recipient, either in prescribed manner or in the invoice or receipt issued to, or in an agreement in writing entered into with, the recipient in respect of the supply, (a) the consideration paid or payable by the recipient for the supply and the tax payable in respect of the supply in a manner that clearly indicates the amount of the tax; or (b) that the amount paid or payable by the recipient for the supply includes the tax payable in respect of the supply.",
           "sourceCheckedAt": "2026-12-22"
-        }
+        },
+        "notes": "Source: Excise Tax Act s. 223(1), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml. The 5% tax itself is imposed by s. 165(1)."
       },
       {
         "typeId": "invoice",
@@ -148,9 +149,10 @@
         "allowed": true,
         "provenance": {
           "kind": "legal",
-          "sourceText": "Tax under this Division in respect of a taxable supply is payable by the recipient on the earlier of the day the consideration for the supply is paid and the day the consideration for the supply becomes due. (Excise Tax Act, s. 168(1))",
+          "sourceText": "Tax under this Division in respect of a taxable supply is payable by the recipient on the earlier of the day the consideration for the supply is paid and the day the consideration for the supply becomes due.",
           "sourceCheckedAt": "2026-12-22"
-        }
+        },
+        "notes": "Source: Excise Tax Act s. 168(1), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
       },
       {
         "typeId": "invoice",
@@ -204,9 +206,10 @@
         "allowed": true,
         "provenance": {
           "kind": "legal",
-          "sourceText": "\"the particular person shall, within a reasonable time, issue to the other person a credit note, containing prescribed information, for the amount of the adjustment, refund or credit, unless the other person issues a debit note, containing prescribed information, for the amount;\" (Excise Tax Act, s. 232(3)(a))",
+          "sourceText": "the particular person shall, within a reasonable time, issue to the other person a credit note, containing prescribed information, for the amount of the adjustment, refund or credit, unless the other person issues a debit note, containing prescribed information, for the amount;",
           "sourceCheckedAt": "2026-12-22"
-        }
+        },
+        "notes": "Source: Excise Tax Act s. 232(3)(a), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
       },
       {
         "typeId": "credit-note",
@@ -384,7 +387,7 @@
           "typeId": "invoice",
           "pattern": "INVOICE-{year}-{number:4}",
           "constrainedBy": [],
-          "unconstrained": "No Canadian text reviewed constrains the number of a invoice. The pattern is the shared product default.",
+          "unconstrained": "No Canadian text reviewed constrains the number of an invoice. The pattern is the shared product default.",
           "rationale": "Keeps the product's shared default.",
           "reset": "never",
           "resetProvenance": {
@@ -453,10 +456,10 @@
         "helpTextKey": "settings.identifiers.help.CA.LEGAL_ID",
         "provenance": {
           "kind": "legal",
-          "sourceText": "CRA, Business number and CRA program accounts: \"When you register your business, you get a unique 9-digit business number (BN) that identifies your business.\"",
+          "sourceText": "When you register your business, you get a unique 9-digit business number (BN) that identifies your business.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Optional in the form: a business that never registered may have no BN."
+        "notes": "Optional in the form: a business that never registered may have no BN. Source: CRA, Business number and CRA program accounts, https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/business-registration/business-number-program-account.html."
       },
       {
         "scheme": "VAT",
@@ -468,10 +471,10 @@
         "helpTextKey": "settings.identifiers.help.CA.VAT",
         "provenance": {
           "kind": "legal",
-          "sourceText": "CRA, Confirming a GST/HST account number: \"Enter only the first nine digits of the GST/HST account number.\" \"Do not include letters.\"",
+          "sourceText": "Enter only the first nine digits of the GST/HST account number. Do not include letters.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "The full account form (BN, two letters, four digits) was not found verbatim on a CRA page, so the pattern also accepts the bare BN. The number is prescribed information at 100 dollars or more (SOR/91-45 s. 3(b)(i)), which the form cannot express; requiring it would block small suppliers who are not registered. Quebec QST and provincial PST numbers are not modelled."
+        "notes": "The full account form (BN, two letters, four digits) was not found verbatim on a CRA page, so the pattern also accepts the bare BN. The number is prescribed information at 100 dollars or more (SOR/91-45 s. 3(b)(i)), which the form cannot express; requiring it would block small suppliers who are not registered. Quebec QST and provincial PST numbers are not modelled. Source: CRA, Confirming a GST/HST account number, https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/confirming-a-gst-hst-account-number.html."
       }
     ]
   },
@@ -483,20 +486,20 @@
         "status": "allowed",
         "provenance": {
           "kind": "legal",
-          "sourceText": "\"the particular person shall, within a reasonable time, issue to the other person a credit note, containing prescribed information, for the amount of the adjustment, refund or credit, unless the other person issues a debit note, containing prescribed information, for the amount;\" (Excise Tax Act, s. 232(3)(a))",
+          "sourceText": "the particular person shall, within a reasonable time, issue to the other person a credit note, containing prescribed information, for the amount of the adjustment, refund or credit, unless the other person issues a debit note, containing prescribed information, for the amount;",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "The prescribed contents of the note are in the Credit Note and Debit Note Information (GST/HST) Regulations, SOR/91-44, s. 3. The product does not check them."
+        "notes": "The prescribed contents of the note are in the Credit Note and Debit Note Information (GST/HST) Regulations, SOR/91-44, s. 3 (https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/regulations/SOR-91-44.xml). The product does not check them. Source: Excise Tax Act s. 232(3)(a), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
       },
       {
         "routeId": "DEBIT_NOTE",
         "status": "allowed",
         "provenance": {
           "kind": "legal",
-          "sourceText": "\"the particular person shall, within a reasonable time, issue to the other person a credit note, containing prescribed information, for the amount of the adjustment, refund or credit, unless the other person issues a debit note, containing prescribed information, for the amount;\" (Excise Tax Act, s. 232(3)(a))",
+          "sourceText": "the particular person shall, within a reasonable time, issue to the other person a credit note, containing prescribed information, for the amount of the adjustment, refund or credit, unless the other person issues a debit note, containing prescribed information, for the amount;",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "The statute names a debit note issued by the recipient in place of the supplier's credit note. The prescribed contents of the note are in the Credit Note and Debit Note Information (GST/HST) Regulations, SOR/91-44, s. 3. The product does not check them."
+        "notes": "The statute names a debit note issued by the recipient in place of the supplier's credit note. The prescribed contents of the note are in the Credit Note and Debit Note Information (GST/HST) Regulations, SOR/91-44, s. 3 (https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/regulations/SOR-91-44.xml). The product does not check them. Source: Excise Tax Act s. 232(3)(a), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
       },
       {
         "routeId": "CORRECTIVE_INVOICE",
@@ -591,10 +594,10 @@
         "category": "STANDARD",
         "provenance": {
           "kind": "legal",
-          "sourceText": "Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply. (Excise Tax Act, R.S.C. 1985, c. E-15, s. 165(1))",
+          "sourceText": "Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Supply made in a non-participating province or territory. In British Columbia, Saskatchewan, Manitoba and Quebec a provincial tax also applies; see the file notes."
+        "notes": "Supply made in a non-participating province or territory. In British Columbia, Saskatchewan, Manitoba and Quebec a provincial tax also applies; see the file notes. Source: Excise Tax Act s. 165(1), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
       },
       {
         "id": "ca-hst-13",
@@ -603,9 +606,10 @@
         "category": "STANDARD",
         "provenance": {
           "kind": "legal",
-          "sourceText": "CRA, GST/HST rates and place-of-supply rules: \"13% HST rate if the supply is made in the participating province of Ontario\"",
+          "sourceText": "13% HST rate if the supply is made in the participating province of Ontario",
           "sourceCheckedAt": "2026-12-22"
-        }
+        },
+        "notes": "Source: CRA, GST/HST place-of-supply rules, https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-place-supply.html."
       },
       {
         "id": "ca-hst-14",
@@ -614,10 +618,10 @@
         "category": "STANDARD",
         "provenance": {
           "kind": "legal",
-          "sourceText": "CRA, GST/HST rates and place-of-supply rules: \"14% HST rate if the supply is made in the participating province of Nova Scotia on or after April 1, 2025\"",
+          "sourceText": "14% HST rate if the supply is made in the participating province of Nova Scotia on or after April 1, 2025",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Supplies made before 2025-04-01 are not covered by this rate."
+        "notes": "Supplies made before 2025-04-01 are not covered by this rate. Source: CRA, GST/HST place-of-supply rules, https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-place-supply.html."
       },
       {
         "id": "ca-hst-15",
@@ -626,10 +630,10 @@
         "category": "STANDARD",
         "provenance": {
           "kind": "legal",
-          "sourceText": "CRA, GST/HST rates and place-of-supply rules: \"15% HST rate if the supply is made in any other [participating province]\"",
+          "sourceText": "15% HST rate if the supply is made in any other participating province",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "The GST/HST calculator table lists 15% for these three provinces (page modified 2025-04-01)."
+        "notes": "The GST/HST calculator table lists 15% for these three provinces (page modified 2025-04-01, https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-which-rate/calculator.html). Source: CRA, GST/HST place-of-supply rules, https://www.canada.ca/en/revenue-agency/services/tax/businesses/topics/gst-hst-businesses/charge-collect-place-supply.html."
       },
       {
         "id": "ca-zero",
@@ -638,9 +642,10 @@
         "category": "ZERO",
         "provenance": {
           "kind": "legal",
-          "sourceText": "\"The tax rate in respect of a taxable supply that is a zero-rated supply is 0%.\" (Excise Tax Act, s. 165(3))",
+          "sourceText": "The tax rate in respect of a taxable supply that is a zero-rated supply is 0%.",
           "sourceCheckedAt": "2026-12-22"
-        }
+        },
+        "notes": "Source: Excise Tax Act s. 165(3), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
       }
     ],
     "notes": "Federal GST and HST only. Quebec QST, British Columbia and Saskatchewan PST and Manitoba RST are separate taxes charged on top of the 5% GST; a line carries one rate, so they are left out rather than offered alone, which would drop the GST. Territorial regimes are the 5% GST."
@@ -652,10 +657,10 @@
     "schemes": ["STANDARD"],
     "provenance": {
       "kind": "legal",
-      "sourceText": "Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply. (Excise Tax Act, R.S.C. 1985, c. E-15, s. 165(1))",
+      "sourceText": "Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply.",
       "sourceCheckedAt": "2026-12-22"
     },
-    "notes": "GST is a value-added tax; HST adds a provincial part in a participating province (Excise Tax Act s. 165(2)). Provincial taxes charged separately are not modelled. No small-supplier scheme is declared."
+    "notes": "GST is a value-added tax; HST adds a provincial part in a participating province (Excise Tax Act s. 165(2)). Provincial taxes charged separately are not modelled. No small-supplier scheme is declared. Source: Excise Tax Act s. 165(1), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
   },
   "vatCurrency": {
     "countryCode": "CA",
@@ -690,92 +695,32 @@
         "mandatedFrom": "1991-01-01",
         "provenance": {
           "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(a)(i): \"the name of the supplier or the intermediary in respect of the supply, or the name under which the supplier or the intermediary does business\"",
+          "sourceText": "the name of the supplier or the intermediary in respect of the supply, or the name under which the supplier or the intermediary does business",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Any amount."
+        "notes": "Required at any amount. Source: SOR/91-45 s. 3(a)(i), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/regulations/SOR-91-45.xml."
       },
       {
         "field": "BT-2",
         "mandatedFrom": "1991-01-01",
         "provenance": {
           "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(a)(ii): \"where an invoice is issued in respect of the supply or the supplies, the date of the invoice\"",
+          "sourceText": "where an invoice is issued in respect of the supply or the supplies, the date of the invoice",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Any amount."
+        "notes": "Required at any amount. Source: SOR/91-45 s. 3(a)(ii), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/regulations/SOR-91-45.xml."
       },
       {
         "field": "BT-112",
         "mandatedFrom": "1991-01-01",
         "provenance": {
           "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(a)(iv): \"the total amount paid or payable for all of the supplies\"",
+          "sourceText": "the total amount paid or payable for all of the supplies",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Any amount."
-      },
-      {
-        "field": "BT-110",
-        "mandatedFrom": "1991-01-01",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(b)(iii): \"the amount of tax paid or payable in respect of each supply or in respect of all of the supplies\"",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "100 dollars or more. A statement that tax is included, with the total tax rate, is the alternative (s. 3(b)(iv))."
-      },
-      {
-        "field": "BT-151",
-        "mandatedFrom": "1991-01-01",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(b)(v): \"where the status of two or more supplies is different, an indication of the status of each taxable supply that is not a zero-rated supply\"",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "100 dollars or more."
-      },
-      {
-        "field": "BT-31",
-        "mandatedFrom": "1991-01-01",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(b)(i): \"the registration number assigned under section 241 of the Act to the supplier or the intermediary\"",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "100 dollars or more."
-      },
-      {
-        "field": "BT-44",
-        "mandatedFrom": "1991-01-01",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(c)(ii): \"the recipient’s name, the name under which the recipient does business or the name of the recipient’s duly authorized agent or representative\"",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "500 dollars or more."
-      },
-      {
-        "field": "BT-20",
-        "mandatedFrom": "1991-01-01",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(c)(iii): \"the terms of payment\"",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "500 dollars or more."
-      },
-      {
-        "field": "BT-153",
-        "mandatedFrom": "1991-01-01",
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "Input Tax Credit Information (GST/HST) Regulations, SOR/91-45, s. 3(c)(iv): \"a description of each supply sufficient to identify it\"",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "500 dollars or more."
+        "notes": "Required at any amount. Source: SOR/91-45 s. 3(a)(iv), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/regulations/SOR-91-45.xml."
       }
     ],
-    "notes": "Information a registrant needs to claim an input tax credit. The amount thresholds are recorded in each note and are not enforced by the product. mandatedFrom is the start of the GST."
+    "notes": "Input tax credit information a registrant needs at any amount (SOR/91-45 s. 3(a), repeated at higher amounts). The information added from 100 and from 500 dollars is not declared, because a fact here cannot carry an amount condition. mandatedFrom is the start of the GST."
   }
 }
