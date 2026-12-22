@@ -728,6 +728,21 @@ describe('"received-invoice" - the same supplier invoice in another file (#1381)
     expect(persistence.upsertDocument).toHaveBeenCalled();
   });
 
+  it('saves the supplier number without its surrounding spaces, so a later twin is found', async () => {
+    (persistence.listAllDocuments as Mock).mockResolvedValue([]);
+
+    await receive({ ...invoice, supplierNumber: ' INV-2026-0001 ' });
+
+    expect(persistence.upsertDocument).toHaveBeenCalledWith(
+      'company-1',
+      'received-invoice',
+      undefined,
+      'received',
+      expect.objectContaining({ supplierNumber: 'INV-2026-0001' }),
+      ['received'],
+    );
+  });
+
   it('refuses to approve a twin of an already approved invoice', async () => {
     (persistence.findOwnedDocument as Mock).mockResolvedValue(fakeRecord({ data: invoice }));
 

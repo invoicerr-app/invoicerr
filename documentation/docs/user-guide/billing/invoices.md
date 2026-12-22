@@ -157,6 +157,24 @@ A rejection does not cancel what your client owes you, so a rejected invoice sti
 
 The mark disappears on its own once the platform accepts the invoice, or accepts the credit note or corrective document issued for it.
 
+## The same supplier invoice twice
+
+Saving a received invoice is refused when the same supplier invoice is already on record, for example
+when you upload the UBL file and then the Factur-X of one invoice. Two records match when they have:
+
+- the same supplier invoice number,
+- the same supplier: the linked supplier when both records have one, the printed name otherwise,
+- an issue date in the same year, when both records have a date.
+
+Rejected records never block.
+
+An invoice deposited by your accredited platform (PDP) is never refused on arrival, because it was
+legally delivered. It is checked when you approve it, and approval is refused if the same invoice is
+already approved.
+
+When you are refused, open the record named in the message. Keep one of the two, and reject or delete
+the other.
+
 ## Statuses
 
 | Status | Meaning |

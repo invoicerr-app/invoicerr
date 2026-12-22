@@ -14,6 +14,12 @@ import { SuperPdpReceptionStatusPusher } from '../transports/superpdp/superpdp-r
 import { ActionRegistry } from './action-registry';
 import { registerDeleteAction, registerRecordPaymentParamsDefaults } from './generic-actions';
 
+/** The duplicate lookup compares the stored number exactly, so it is saved without stray spaces. */
+function withTrimmedSupplierNumber(data: Record<string, unknown>): Record<string, unknown> {
+  const { supplierNumber } = data;
+  return typeof supplierNumber === 'string' ? { ...data, supplierNumber: supplierNumber.trim() } : data;
+}
+
 /**
  * Registers the "received-invoice" type's action IMPLEMENTATIONS. Four bespoke
  * handlers plus one reused generic one, none of them touching a transport, a queue, or an email —
@@ -82,7 +88,7 @@ export function registerReceivedInvoiceActions(
    * field is empty — a received invoice with no linked supplier touches no Client at all.
    */
   registry.register('received-invoice', 'receive', async ({ companyId, documentId, data: submitted }) => {
-    const data = await withSupplierXmlLines(companyId, submitted);
+    const data = withTrimmedSupplierNumber(await withSupplierXmlLines(companyId, submitted));
     // A PDP deposit is never refused here: it was legally delivered and must reach the inbox. A twin
     // of it is caught at "approve" instead.
     if (!readPdpInboundId(data)) {
