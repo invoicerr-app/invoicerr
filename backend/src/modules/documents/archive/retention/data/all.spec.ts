@@ -10,11 +10,23 @@ describe('archive/retention/data — the shipped catalog', () => {
   // `all.ts` moved to auto-discovery (previously a hand-maintained `COUNTRY_FILES` array) and DE/PL/PT
   // were added: France's own two SIMULTANEOUS rules stay as they were, Germany (UStG § 14b + AO § 147),
   // Poland (ustawa o VAT art. 112 -> Ordynacja podatkowa art. 70 § 1) and Portugal (CIVA art. 52.º) were
-  // newly sourced. Italy was investigated and deliberately left OUT — see the retention work's own
-  // report for exactly why (normattiva.it would not come down as raw text). Update this list
-  // deliberately, alongside the delivered work, never loosen it to "contains" or "at least".
-  it("loads exactly DE, DZ, FR, PL and PT today: see this test's own comment for what was investigated and left out", () => {
-    expect(ALL_RETENTION_FILES.map((f) => f.countryCode)).toEqual(['DE', 'DZ', 'FR', 'PL', 'PT']);
+  // newly sourced. Italy joined with issue #1310 (Civil Code art. 2220 as a floor, DPR 600/1973
+  // art. 22). Update this list deliberately, alongside the delivered work, never loosen it to
+  // "contains" or "at least".
+  it('loads exactly DE, DZ, FR, IT, PL and PT today', () => {
+    expect(ALL_RETENTION_FILES.map((f) => f.countryCode)).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+  });
+
+  it('IT declares the Civil Code 10 years, from the safe fiscal-year-close approximation', () => {
+    const italy = ALL_RETENTION_FILES.find((f) => f.countryCode === 'IT');
+    expect(italy?.rules).toEqual([
+      expect.objectContaining({
+        label: 'commerciale',
+        years: 10,
+        origin: 'fiscalYearEndUnknownSafe',
+        legalRef: 'Codice civile art. 2220; D.P.R. 600/1973 art. 22',
+      }),
+    ]);
   });
 
   it('every rule in every shipped file has already passed assertValidRetentionRule at load time', () => {

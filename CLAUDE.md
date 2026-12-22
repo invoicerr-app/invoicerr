@@ -170,9 +170,9 @@ concern), its own loader, and mostly its own DB mirror + boot-reseed service:
   before assuming there is a hole to fill. Distinct from the per-country wordings the TAX engine
   emits, which live in each country's `localizedMentions` section.
 - `archive/retention/` — how long an archived document must be kept, and **what that duration is
-  counted from** (`origin`, mandatory per rule, never defaulted). DE/FR/PL/PT today; Italy is
-  deliberately absent because DPR 600/1973 art. 22 makes the obligation run until tax assessments
-  close, which has no computable terminus this schema can express.
+  counted from** (`origin`, mandatory per rule, never defaulted). DE/DZ/FR/IT/PL/PT today. Italy
+  declares the 10 years of Civil Code art. 2220 as a floor: DPR 600/1973 art. 22 makes the duty run
+  until tax assessments close, which has no computable terminus this schema can express.
 - `reporting/` - declarative post-send declaration obligations, read from the `reporting` section
   (an `obligations` list, `reporting/obligation-v2.ts`) of `countries/data/pt.json` and `fr.json`,
   and two implemented `DeclarationProvider`s: `pt-at`, and `fr-pa` (France's accredited platform,
@@ -205,7 +205,7 @@ three disconnected places — do not describe a phases/clearance/reporting graph
 - `correction-routes/` — which correction path a country allows;
 - `conformity/pollers/` — post-send authority status polling, wired per **transport** (pdp, ksef,
   chorus-pro), not per country;
-- `archive/retention/` — retention duration and its counting origin, DE/FR/PL/PT.
+- `archive/retention/`: retention duration and its counting origin, DE/DZ/FR/IT/PL/PT.
 
 `documents.service.ts` is the generic orchestrator every document type shares: `runAction` resolves
 the type's descriptor, runs the action's handler, then enforces the lifecycle above. There is no
