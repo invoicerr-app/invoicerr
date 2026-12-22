@@ -1,7 +1,7 @@
 "use client"
 
 import * as DialogPrimitive from "@radix-ui/react-dialog"
-import type * as React from "react"
+import * as React from "react"
 
 import { XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -36,6 +36,32 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
 }
 
 /**
+ * Radix only hands focus back to a `DialogTrigger`. A dialog opened from state (`open={...}`) has
+ * none, so closing it left keyboard users on `<body>`: this remembers what had focus when the content
+ * mounted and returns there. The element is read during render, before any `autoFocus` field runs.
+ */
+function ReturnFocusContent({
+  onCloseAutoFocus,
+  ...props
+}: React.ComponentProps<typeof DialogPrimitive.Content>) {
+  const [opener] = React.useState(() => document.activeElement)
+
+  return (
+    <DialogPrimitive.Content
+      {...props}
+      onCloseAutoFocus={(event) => {
+        onCloseAutoFocus?.(event)
+        if (event.defaultPrevented) return
+        if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
+          event.preventDefault()
+          opener.focus()
+        }
+      }}
+    />
+  )
+}
+
+/**
  * Did the caller set any max-width of their own, at any breakpoint?
  *
  * Deliberately a presence test rather than a merge: knowing that a caller HAS an opinion is enough
@@ -58,7 +84,7 @@ function DialogContent({
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
-      <DialogPrimitive.Content
+      <ReturnFocusContent
         data-slot="dialog-content"
         data-cy={dataCy}
         className={cn(
@@ -89,7 +115,7 @@ function DialogContent({
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
-      </DialogPrimitive.Content>
+      </ReturnFocusContent>
     </DialogPortal>
   )
 }
