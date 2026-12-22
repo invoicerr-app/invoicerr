@@ -60,8 +60,8 @@ Once you have your credentials, configure the KSeF channel in Invoicerr:
 
 1. Go to **Settings → E-invoicing**. The screen shows legal channels on the left and, for the
    selected one, the operators that implement it on the right. For a Polish company, **KSeF** is
-   the country's own legal channel; it carries a "Recommended for your country" badge, not yet a
-   "Mandatory" one (see the note below on why).
+   the country's own legal channel; it carries a "Mandatory from 2027-01-01" badge, already before
+   that date (see the note below for which invoices are refused).
 2. Select **KSeF** on the left, then find **KSeF (Krajowy System e-Faktur)**, the direct operator
    and Poland's own platform, in the operator list on the right and click **Connect**:
 
@@ -73,15 +73,18 @@ Once you have your credentials, configure the KSeF channel in Invoicerr:
    - **Environment** — `TEST` or `PRODUCTION` (the same selector every channel offers)
 4. Click **Connect** at the bottom of the side sheet.
 
-:::info[Why "Recommended", not "Mandatory"]
-KSeF is already the law (art. 106ga of the Polish VAT act): large taxpayers (over 200,000,000 PLN in
-2024 sales) have been bound since 1 February 2026, and every other business since 1 April 2026. But
-the law also keeps a standing exception until 31 December 2026: a taxpayer may still issue an
-ordinary invoice for a given month as long as that month's KSeF-eligible sales stay at or under
-10,000 PLN. Invoicerr's own mandate check compares a single date against an invoice's issue date; it
-cannot also weigh a rolling monthly sales total, so marking KSeF "Mandatory" today would block some
-invoices that are still genuinely lawful. The badge stays "Recommended" until the exception itself
-expires, which is a deliberate, sourced choice, not a gap in Poland's own data file.
+:::info[Mandatory from 1 January 2027]
+Invoices dated 1 January 2027 or later from a Polish company to a business must go through KSeF
+(art. 106ga of the VAT act); Invoicerr refuses to send them through another channel. Earlier dates are
+not blocked, because the transitional reliefs of art. 145l and 145m end on 31 December 2026. Invoices
+to a private person are not concerned. Invoicerr cannot detect the other exclusions of art. 106ga
+ust. 2 (special procedures, supplies exempted by regulation).
+:::
+
+:::note[What the FA(3) file does not declare]
+Split payment, cash accounting and self-billing are not recorded by Invoicerr, so their FA(3) flags
+and mentions are never set. An exempt line is only accepted for the art. 113 small-business exemption.
+KSeF keeps the invoices it receives for 10 years (art. 112aa).
 :::
 
 Invoicerr will use these credentials to authenticate with the KSeF API and transmit invoices on your behalf.
