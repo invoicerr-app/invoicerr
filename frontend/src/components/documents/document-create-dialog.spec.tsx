@@ -121,3 +121,23 @@ describe("<DocumentCreateDialog> — every declared action blocked by country po
     expect(screen.getByTestId("document-create-dialog")).toBeInTheDocument()
   })
 })
+
+describe("<DocumentCreateDialog> - a type with no line items", () => {
+  it("does not ask for a line to see totals, since there is nothing to total", async () => {
+    // An expense-shaped type: plain fields, no "lines" field. The preview must not nag for a line.
+    const descriptor: DocumentTypeDescriptor = {
+      id: "expense",
+      label: "Expense",
+      statuses: [{ id: "draft", label: "Draft" }],
+      initialStatus: "draft",
+      fields: [],
+      actions: [{ id: "save-draft", label: "Save draft", availableWhen: "always" }],
+    }
+    installFetchMock({ "GET /api/documents/types/expense": () => descriptor })
+
+    renderCreateDialog(descriptor)
+    await screen.findByTestId("document-create-dialog")
+
+    expect(screen.queryByText("Add at least one line to see totals.")).not.toBeInTheDocument()
+  })
+})
