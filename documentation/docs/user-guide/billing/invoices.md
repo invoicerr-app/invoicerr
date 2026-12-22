@@ -174,6 +174,9 @@ something is still owed. An invoice can be paid in several instalments: each pay
 invoice's settlement panel, and the settlement mark reads **Partially paid** (a half-filled circle) until
 the balance reaches zero.
 
+The same payment sent twice within a few seconds (for instance by a double-clicked **Confirm**) is recorded
+once: the second request is refused.
+
 An invoice with nothing paid yet whose due date has passed reads **Late**, with a triangle, in the list
 and on its page.
 
