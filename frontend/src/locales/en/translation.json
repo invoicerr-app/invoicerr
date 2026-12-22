@@ -3763,6 +3763,7 @@
       "manage": "Manage company"
     },
     "menu": "Menu",
+    "skipToContent": "Skip to content",
     "theme": {
       "toggleTheme": "Toggle theme",
       "light": "Light",

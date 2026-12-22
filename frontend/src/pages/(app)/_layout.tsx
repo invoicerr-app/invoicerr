@@ -27,6 +27,28 @@ import { cn } from "@/lib/utils"
 
 const ALLOWED_PATHS = ["/signature/[^/]+"]
 
+const MAIN_CONTENT_ID = "main-content"
+
+/** First stop of the Tab order: visible only when focused, it jumps over the navigation. */
+const SkipToContentLink = () => {
+  const { t } = useTranslation()
+
+  return (
+    <a
+      href={`#${MAIN_CONTENT_ID}`}
+      data-cy="skip-to-content"
+      className="sr-only focus-ring focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-popover focus:px-4 focus:py-2 focus:shadow-pop"
+      // Focus the target without writing a hash into the router's URL.
+      onClick={(event) => {
+        event.preventDefault()
+        document.getElementById(MAIN_CONTENT_ID)?.focus()
+      }}
+    >
+      {t("sidebar.skipToContent")}
+    </a>
+  )
+}
+
 const PageHeaderTitle = () => {
   const { title, icon } = usePageHeaderContext()
 
@@ -117,6 +139,7 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
   return (
     <OnboardingDialogProvider>
       <SidebarProvider>
+        <SkipToContentLink />
         <PageHeaderProvider>
           <section className="flex flex-col min-h-screen h-screen max-h-screen w-full max-w-screen overflow-y-auto overflow-x-hidden">
             <main className="flex flex-1 h-full w-full max-w-screen overflow-y-auto overflow-x-hidden">
@@ -131,6 +154,8 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
                   <PageHeaderTitle />
                 </header>
                 <section
+                  id={MAIN_CONTENT_ID}
+                  tabIndex={-1}
                   className={cn(
                     "h-full overflow-y-auto overflow-x-hidden md:pb-0",
                     !isNewDocumentPath(pathname) && "pb-20",

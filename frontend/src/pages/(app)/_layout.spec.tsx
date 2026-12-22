@@ -505,3 +505,36 @@ describe("(app)/_layout — the authenticated shell survives a session refetch",
     expect(screen.getByTestId("shell-content")).toBeInTheDocument()
   })
 })
+
+describe("(app)/_layout - skip to content", () => {
+  beforeEach(() => {
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn().mockImplementation(() => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    )
+    mockedUseSession.mockReturnValue({ data: SESSION, isPending: false } as never)
+    mockedUseLegalStatus.mockReturnValue(legalStatusResult())
+    mockedUseSeats.mockReturnValue(seatsResult({ data: { seats: 3, members: [], waiting: [] } }))
+    mockedUseLegalDocuments.mockReturnValue(legalDocumentsResult())
+  })
+
+  afterEach(() => {
+    vi.clearAllMocks()
+    vi.unstubAllGlobals()
+  })
+
+  it("is the first focusable element of the shell and moves focus to the page content", () => {
+    const { container } = renderLayout()
+
+    const link = screen.getByRole("link", { name: "Skip to content" })
+    expect(container.querySelector("a[href], button, input, [tabindex]")).toBe(link)
+
+    fireEvent.click(link)
+    expect(document.activeElement).toBe(container.querySelector("#main-content"))
+    expect(document.activeElement).toContainElement(screen.getByTestId("dashboard-content"))
+  })
+})
