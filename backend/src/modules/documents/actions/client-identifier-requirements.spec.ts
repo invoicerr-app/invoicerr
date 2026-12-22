@@ -32,7 +32,7 @@ type Asked = Record<PartyType, string[]>;
 const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
   BE: {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
-    issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
+    issuance: { COMPANY: [], INDIVIDUAL: [] },
   },
   DE: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DZ: {

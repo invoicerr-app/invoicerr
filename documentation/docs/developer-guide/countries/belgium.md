@@ -19,15 +19,16 @@ marked as a government body is refused by name.
 
 - **B2B obligation** (recorded in the file's notes, not enforced): Peppol, for a domestic invoice to
   a business, from 1 January 2026. Code de la TVA art. 53, § 2bis, and Royal Decree n° 1, art. 13ter.
-- **Identifiers**: the enterprise number (BCE/KBO, 10 digits, Peppol scheme `0208`) is required for a
-  business; the VAT number is optional.
-- **VAT**: 21% standard, 12% and 6% reduced, quoted from the European Commission's rate table rather
-  than from the Belgian text.
+- **Identifiers**: the seller's enterprise number (BCE/KBO, 10 digits, Peppol scheme `0208`) must be
+  on the invoice (Code de droit économique, art. III.25). The company and client forms ask a business
+  for it; Validate does not require the buyer's. The VAT number is optional.
 - **Retention**: 7 years from the end of the year the invoice was issued.
 - **Payment term**: 30 days when none is agreed (law of 2 August 2002, art. 4).
 
 ## What is unverified or missing
 
+- The VAT rates: 21% standard, 12% and 6% reduced come from the European Commission's rate table, and
+  the Belgian text (Royal Decree n° 20) was not read.
 - The 0% rate, most document-action rules and every correction route except the credit note.
 - Mandatory invoice mentions, content requirements and reporting: no section.
 - The 60-day cap on an agreed payment term is not modelled.

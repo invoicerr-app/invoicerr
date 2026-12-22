@@ -179,7 +179,7 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
       }
     });
 
-    it('a country with no correction-routes file at all (e.g. the Netherlands) never sees cancel either, 403, named', async () => {
+    it('a country with no correction-routes file at all (e.g. Finland) never sees cancel either, 403, named', async () => {
       (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FI');
       mockDocument({ status: 'sent' });
 
@@ -189,7 +189,7 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
         data: validInvoiceData,
       });
       await expect(action).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(action).rejects.toThrow(/NL/);
+      await expect(action).rejects.toThrow(/FI/);
     });
 
     it('IT: refused with 409 (not 403) from "sent" — the route is founded, just narrowed to "send_failed" (post-scarto only)', async () => {

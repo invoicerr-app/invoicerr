@@ -58,7 +58,7 @@ describe('resolveCancelPolicyForCountry — the per-country map', () => {
   it('a country with no correction-routes file at all is refused, named, never a silent default', () => {
     const decision = resolveCancelPolicyForCountry('FI');
     expect(decision.allowed).toBe(false);
-    expect(decision.reason).toMatch(/NL/);
+    expect(decision.reason).toMatch(/FI/);
   });
 
   it('an unresolved (empty/undefined/null) country code is refused, named', () => {

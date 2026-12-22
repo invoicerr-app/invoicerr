@@ -124,7 +124,7 @@
           "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, as inserted by the law of 6 February 2024 and amended by the law of 10 February 2026. Read in the Moniteur belge text on 2026-12-22. The article makes a structured electronic invoice the mandatory form for a Belgian-established taxable person supplying another VAT-identified taxable person in Belgium. This rule allows the action. The Peppol obligation is recorded in the `channelPolicy` notes and not declared as a mandate: no Peppol transport exists here. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 23 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
+        "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, as inserted by the law of 6 February 2024 and amended by the law of 10 February 2026. Read in the Moniteur belge text on 2026-12-22. The article makes a structured electronic invoice the mandatory form for a Belgian-established taxable person supplying another VAT-identified taxable person in Belgium. This rule allows the action. The Peppol obligation is recorded in the `channelPolicy` notes and not declared as a mandate: no Peppol transport exists here. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 20 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
       },
       {
         "typeId": "invoice",
@@ -135,7 +135,7 @@
           "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Same article. No channel mandate is declared (see the `channelPolicy` notes), so Validate numbers and locks the invoice without transmitting it. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 23 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
+        "notes": "Same article. No channel mandate is declared (see the `channelPolicy` notes), so Validate numbers and locks the invoice without transmitting it. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 20 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
       },
       {
         "typeId": "invoice",
@@ -460,10 +460,10 @@
         "electronicAddressScheme": "0208",
         "provenance": {
           "kind": "legal",
-          "sourceText": "En Belgique, il est convenu d'enregistrer une entreprise au moins avec le numéro d'entreprise (de la Banque-Carrefour des Entreprises, scheme-ID 0208). Les « Service Providers » sont contractuellement tenus de le faire. Cela est repris dans Peppol Authority Specific Requirements.",
+          "sourceText": "Tous les actes, factures, annonces, communications, lettres, ordres et autres pièces émanant des entreprises soumises à inscription doivent toujours mentionner le numéro d'entreprise.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "SPF BOSA, e-facture, FAQ « Questions générales sur Peppol », question 4 « Qu'est-ce qu'un ID Peppol ? », read 2026-12-22 at https://efacture.belgium.be/fr/FAQ/questions-generales-sur-peppol. The same answer gives the lookup form `0208:[n° BCE]` and the example `0208:0308357159`, which fixes the 10-digit shape starting with 0. ISO 6523 ICD 0208 is the Belgian enterprise number in the official Peppol EAS codelist (peppol BIS Billing 3.0, May 2026 release, read 2026-12-22). The number is the same ten digits as the VAT number without the BE prefix; this file therefore declares one scheme rather than two fields for one number."
+        "notes": "Code de droit économique art. III.25, alinéa 1er, read on 2026-12-22 in the consolidated Justel text (https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel): invoices issued by an enterprise subject to registration must always state its enterprise number. That founds the number for the issuing company. No text read for this file requires a Belgian business buyer's enterprise number on the invoice, so no buyer rule is declared; the client form still asks a company for it because every registered Belgian enterprise has one, which is a product choice. Format: SPF BOSA e-facture, FAQ on Peppol, question 4, read 2026-12-22 at https://efacture.belgium.be/fr/FAQ/questions-generales-sur-peppol, gives the lookup form `0208:[n° BCE]` and the example `0208:0308357159`, which fixes the 10-digit shape starting with 0. ISO 6523 ICD 0208 is the Belgian enterprise number in the official Peppol EAS codelist (peppol BIS Billing 3.0, May 2026 release, read 2026-12-22). The number is the same ten digits as the VAT number without the BE prefix; this file therefore declares one scheme rather than two fields for one number."
       },
       {
         "scheme": "VAT",
@@ -478,7 +478,7 @@
           "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, read on 2026-12-22: the operation is identified by the seller's and the buyer's Belgian VAT identification numbers. The scheme is not required on the party form because the enterprise number above already identifies a Belgian company and carries the same ten digits; the VAT field the product offers for every country remains available. The Peppol network accepts the VAT number (EAS 9925) as an additional, voluntary participant identifier, per the same SPF BOSA FAQ answer. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 23 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
+        "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, read on 2026-12-22: the operation is identified by the seller's and the buyer's Belgian VAT identification numbers. The scheme is not required on the party form because the enterprise number above already identifies a Belgian company and carries the same ten digits; the VAT field the product offers for every country remains available. The Peppol network accepts the VAT number (EAS 9925) as an additional, voluntary participant identifier, per the same SPF BOSA FAQ answer. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 20 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
       }
     ],
     "invoiceRequirements": [
@@ -487,24 +487,10 @@
         "scheme": "LEGAL_ID",
         "provenance": {
           "kind": "legal",
-          "sourceText": "En Belgique, il est convenu d'enregistrer une entreprise au moins avec le numéro d'entreprise (de la Banque-Carrefour des Entreprises, scheme-ID 0208).",
+          "sourceText": "Tous les actes, factures, annonces, communications, lettres, ordres et autres pièces émanant des entreprises soumises à inscription doivent toujours mentionner le numéro d'entreprise.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "SPF BOSA e-facture FAQ, question 4, read 2026-12-22. A supplier to a Belgian public body is addressed by its enterprise number (BOSA: « La première colonne contient le n° d'entreprise du fournisseur »), and the Peppol Authority requires every Belgian participant to be registered at least under 0208."
-      },
-      {
-        "party": "BUYER",
-        "scheme": "LEGAL_ID",
-        "when": {
-          "buyerType": ["COMPANY"],
-          "buyerEstablishment": ["DOMESTIC"]
-        },
-        "provenance": {
-          "kind": "legal",
-          "sourceText": "En Belgique, il est convenu d'enregistrer une entreprise au moins avec le numéro d'entreprise (de la Banque-Carrefour des Entreprises, scheme-ID 0208).",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "SPF BOSA e-facture FAQ, question 4, read 2026-12-22. A domestic Belgian business recipient must at least be registered on Peppol under its enterprise number; a foreign client has no Belgian enterprise number, so the rule is limited to a domestic COMPANY."
+        "notes": "Code de droit économique art. III.25, alinéa 1er, read on 2026-12-22 in the consolidated Justel text (https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel): invoices issued by an enterprise subject to registration must always state its enterprise number. The same article also asks for the registered office and a payment account, which this rule does not check."
       }
     ],
     "notes": "Belgium (BE). One identifier carried by every Belgian company: the BCE/KBO enterprise number, also the Belgian Peppol participant identifier under scheme 0208. The VAT number is declared as a second, optional scheme because it is the same ten digits with a BE prefix and the product already offers a VAT field everywhere."
@@ -624,11 +610,9 @@
         "label": "Taux normal",
         "category": "STANDARD",
         "provenance": {
-          "kind": "legal",
-          "sourceText": "BE | Belgium | 21 | 6 / 12 | - | 12",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "European Commission, «VAT rates applied in EU countries», Your Europe, https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22. The quoted text is not a sentence: it is the Belgian row of that table (country, standard rate, reduced rates, super-reduced rate, parking rate), reassembled with separators. The Commission's table is quoted because the Belgian texts themselves could not be opened: the SPF Finances rate page answers with an anti-automation challenge and the consolidated Code de la TVA renders on Justel only through JavaScript. The Belgian legal basis named by the Commission's own country material is Code de la TVA art. 20 and the tables of Royal Decree n° 20 of 20 July 1970."
+          "kind": "unverified",
+          "resolutionNote": "The Belgian rate text (Royal Decree n° 20 of 20 July 1970) was not read: the Justel pages opened on 2026-12-22 show its metadata only. The figure comes from the Belgian row of the European Commission's table «VAT rates applied in EU countries» (https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22: standard 21, reduced 6 and 12, parking 12), which is not Belgian law. What would settle it: article 1 of the decree read directly."
+        }
       },
       {
         "id": "be-reduced-12",
@@ -636,11 +620,9 @@
         "label": "Taux réduit 12 %",
         "category": "REDUCED",
         "provenance": {
-          "kind": "legal",
-          "sourceText": "BE | Belgium | 21 | 6 / 12 | - | 12",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "European Commission, «VAT rates applied in EU countries», Your Europe, https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22. The quoted text is not a sentence: it is the Belgian row of that table (country, standard rate, reduced rates, super-reduced rate, parking rate), reassembled with separators. The Commission's table is quoted because the Belgian texts themselves could not be opened: the SPF Finances rate page answers with an anti-automation challenge and the consolidated Code de la TVA renders on Justel only through JavaScript. The Belgian legal basis named by the Commission's own country material is Code de la TVA art. 20 and the tables of Royal Decree n° 20 of 20 July 1970."
+          "kind": "unverified",
+          "resolutionNote": "The Belgian rate text (Royal Decree n° 20 of 20 July 1970) was not read: the Justel pages opened on 2026-12-22 show its metadata only. The figure comes from the Belgian row of the European Commission's table «VAT rates applied in EU countries» (https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22: standard 21, reduced 6 and 12, parking 12), which is not Belgian law. What would settle it: article 1 of the decree read directly."
+        }
       },
       {
         "id": "be-reduced-6",
@@ -648,11 +630,9 @@
         "label": "Taux réduit 6 %",
         "category": "REDUCED",
         "provenance": {
-          "kind": "legal",
-          "sourceText": "BE | Belgium | 21 | 6 / 12 | - | 12",
-          "sourceCheckedAt": "2026-12-22"
-        },
-        "notes": "European Commission, «VAT rates applied in EU countries», Your Europe, https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22. The quoted text is not a sentence: it is the Belgian row of that table (country, standard rate, reduced rates, super-reduced rate, parking rate), reassembled with separators. The Commission's table is quoted because the Belgian texts themselves could not be opened: the SPF Finances rate page answers with an anti-automation challenge and the consolidated Code de la TVA renders on Justel only through JavaScript. The Belgian legal basis named by the Commission's own country material is Code de la TVA art. 20 and the tables of Royal Decree n° 20 of 20 July 1970."
+          "kind": "unverified",
+          "resolutionNote": "The Belgian rate text (Royal Decree n° 20 of 20 July 1970) was not read: the Justel pages opened on 2026-12-22 show its metadata only. The figure comes from the Belgian row of the European Commission's table «VAT rates applied in EU countries» (https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22: standard 21, reduced 6 and 12, parking 12), which is not Belgian law. What would settle it: article 1 of the decree read directly."
+        }
       },
       {
         "id": "be-zero",
@@ -661,7 +641,7 @@
         "category": "ZERO",
         "provenance": {
           "kind": "unverified",
-          "resolutionNote": "The Commission table quoted for the other rates lists no Belgian zero rate, and the Belgian texts were not opened. Read Royal Decree n° 20 of 20 July 1970."
+          "resolutionNote": "The Commission table read for the other rates lists no Belgian zero rate, and the Belgian texts were not opened. Read Royal Decree n° 20 of 20 July 1970."
         }
       }
     ],
@@ -677,7 +657,7 @@
       "sourceText": "L'obligation s'applique donc également si vous utilisez le régime de la franchise de taxe pour les petites entreprises (si le chiffre d'affaires annuel de votre entreprise ne dépasse pas 25.000 euros) et le régime particulier agricole (au moins pour la réception de factures B2B).",
       "sourceCheckedAt": "2026-12-22"
     },
-    "notes": "SPF BOSA, e-facture, « Pour qui la facturation électronique deviendra-t-elle obligatoire ? », read 2026-12-22. The sentence sources the existence of the small-business franchise regime (Code de la TVA art. 56bis) and its 25,000 EUR turnover threshold. The standard and reduced rates are deliberately not repeated: they are derived from this file's own `vatRates` section, the non-duplication rule `tax/tax-systems/schema.ts` documents. The art. 56 flat-rate agricultural regime is not declared as a scheme: it is a distinct regime whose invoicing obligations end by 1 January 2028 at the latest."
+    "notes": "SPF BOSA, e-facture, « Pour qui la facturation électronique deviendra-t-elle obligatoire ? », read 2026-12-22. The sentence sources the existence of the small-business franchise regime (Code de la TVA art. 56bis) and its 25,000 EUR turnover threshold. The standard and reduced rates are deliberately not repeated: they are derived from this file's own `vatRates` section, the non-duplication rule `tax/tax-systems/schema.ts` documents. The art. 56 flat-rate agricultural regime is not declared as a scheme: it is a distinct regime whose invoicing obligations end by 1 January 2028 at the latest. No `standardRate` is declared here: the 21 per cent comes from `vatRates`, where it is unverified because the Belgian rate text was not read."
   },
   "channelPolicy": {
     "countryCode": "BE",
