@@ -1,3 +1,4 @@
+import { useCountryReadiness } from "./use-country-readiness"
 import { useCountryScopedQuery } from "./use-country-scoped-query"
 
 export interface IdentifierRequirement {
@@ -64,13 +65,28 @@ export function identifierHelpText(
  * still be able to complete onboarding and save settings), exactly like every VAT scheme this catalog
  * itself already declares (see fr.json/de.json/pt.json's own `required: false` VAT entries — none of
  * them make it mandatory either, for the same reason).
+ *
+ * A sales tax country has no VAT number to offer. A value already stored there is still listed with
+ * the other identifiers on file.
  */
 export function withVatIdentifier(
   requirements: IdentifierRequirement[] | undefined,
   label: string,
   helpText: string,
+  taxSystemKind?: string,
 ): IdentifierRequirement[] | undefined {
-  if (!requirements) return requirements
+  if (!requirements || taxSystemKind === "SALES_TAX") return requirements
   if (requirements.some((r) => r.scheme === "VAT")) return requirements
   return [...requirements, { scheme: "VAT", label, appliesTo: "COMPANY", required: false, helpText }]
+}
+
+/** `withVatIdentifier` for a company form, which knows its country before any company exists. */
+export function useVatIdentifier(
+  countryCode: string | undefined,
+  requirements: IdentifierRequirement[] | undefined,
+  label: string,
+  helpText: string,
+): IdentifierRequirement[] | undefined {
+  const taxSystemKind = useCountryReadiness(countryCode || undefined).data?.taxSystemKind
+  return withVatIdentifier(requirements, label, helpText, taxSystemKind)
 }

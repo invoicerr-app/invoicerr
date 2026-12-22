@@ -21,7 +21,7 @@ function issueLink() {
 }
 
 function renderFor(
-  readiness: { countryCode: string; present: string[]; missing: string[] },
+  readiness: { countryCode: string; present: string[]; missing: string[]; taxSystemKind?: string },
   countryName?: string,
 ) {
   useCountryReadiness.mockReturnValue({ data: { ...readiness, complete: false } })
@@ -45,6 +45,12 @@ describe("CountryReadinessAlert issue link", () => {
       "Country: Portugal (PT)\nAlready supported: document rules\nMissing: VAT rates, tax system",
     )
     expect(url.searchParams.has("body")).toBe(false)
+  })
+
+  it("names the rates of a sales tax country as sales tax rates", () => {
+    renderFor({ countryCode: "US", present: [], missing: ["vat-rates"], taxSystemKind: "SALES_TAX" })
+
+    expect(issueLink().searchParams.get("rule")).toContain("Missing: sales tax rates")
   })
 
   it("selects the country in the form when the country already has a data file", () => {

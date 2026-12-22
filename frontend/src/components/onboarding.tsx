@@ -28,7 +28,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import {
   identifierHelpText,
   useRequiredIdentifiers,
-  withVatIdentifier,
+  useVatIdentifier,
 } from "@/hooks/use-required-identifiers"
 import { type LookupScheme, useCompanyLookup } from "@/hooks/use-company-lookup"
 
@@ -141,10 +141,9 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
 
   const countryCodeValue = form.watch("countryCode")
   const { data: requiredIdentifiersResult } = useRequiredIdentifiers(countryCodeValue || undefined, "COMPANY")
-  // Always offer a VAT field — see withVatIdentifier's own header for why this is a format
-  // requirement, not a country one, and is never duplicated for a country whose catalog (FR/DE/PT
-  // today) already declares its own VAT scheme.
-  const requiredIdentifiers = withVatIdentifier(
+  // A VAT field, except in a sales tax country: see withVatIdentifier's own header.
+  const requiredIdentifiers = useVatIdentifier(
+    countryCodeValue,
     requiredIdentifiersResult?.requirements,
     t("settings.company.form.vat.label", "VAT Number"),
     t("settings.company.form.vat.description", "Your company's VAT identification number"),
