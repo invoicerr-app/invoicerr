@@ -642,9 +642,10 @@ describe('renderDocumentInstance - the status line follows the render purpose (i
     const html = await htmlFor('sending', 'delivery');
     expect(html).not.toContain('>Status:<');
     expect(html).not.toContain('sending');
-    // The rest of the header is untouched: the number and the date still print.
+    // The number still prints, and the issue date prints once, among the fields.
     expect(html).toContain('Q-2026-0001');
-    expect(html).toContain('>Date:<');
+    expect(html).toContain('2026-06-30');
+    expect(html).not.toContain('>Date:<');
   });
 
   it('an on-demand render of a draft still prints "Status: draft", the working copy\'s warning', async () => {
