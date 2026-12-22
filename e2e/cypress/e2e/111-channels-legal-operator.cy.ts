@@ -248,7 +248,7 @@ describe("Channels settings - legal channel, then operator (issue #527)", () => 
 
 		cy.get('[data-cy="channels-banner"]', { timeout: 15000 })
 			.should("contain.text", "Poland")
-			.and("contain.text", "January 1, 2027")
+			.and("contain.text", "From January 1, 2027")
 			.and("contain.text", "must go through");
 		cy.get('[data-cy="channel-nav-ksef"]').click();
 		cy.get('[data-cy="channel-nav-ksef-badge"]')

@@ -399,11 +399,17 @@ function ChannelBanner({
         </AlertTitle>
         <AlertDescription>
           <p>
-            {t(
-              "settings.channels.banner.mandatedBody",
-              "Since {{date}}, your invoices from {{country}} must go through {{channel}}.",
-              { date, country, channel },
-            )}
+            {banner.effectiveNow === false
+              ? t(
+                  "settings.channels.banner.mandatedFutureBody",
+                  "From {{date}}, your invoices from {{country}} must go through {{channel}}.",
+                  { date, country, channel },
+                )
+              : t(
+                  "settings.channels.banner.mandatedBody",
+                  "Since {{date}}, your invoices from {{country}} must go through {{channel}}.",
+                  { date, country, channel },
+                )}
           </p>
           <ChannelBannerSource provenance={banner.provenance} t={t} />
         </AlertDescription>
