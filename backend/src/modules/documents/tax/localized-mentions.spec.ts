@@ -15,8 +15,7 @@ const GENERIC: Record<LocalizableSituation, { code: string; text: string }> = {
   franchise: { code: 'FRANCHISE', text: 'VAT exempt \u2014 small business scheme' },
 };
 
-// The per-(situation, country) overrides exactly as `tax-engine.ts` held them before they moved into
-// each country's data file.
+// The per-(situation, country) overrides the country files declare, pinned here.
 const LEGACY_OVERRIDES: Partial<
   Record<LocalizableSituation, Record<string, { code: string; text: string }>>
 > = {
@@ -29,6 +28,10 @@ const LEGACY_OVERRIDES: Partial<
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
+    AE: {
+      code: 'AE_REVERSE_CHARGE',
+      text: 'Reverse charge: the recipient is required to account for the tax (Article 48 of the UAE VAT Decree-Law).',
+    },
   },
   exportGoods: {
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_EXPORT', text: 'operazione non imponibile' },
@@ -42,7 +45,7 @@ function legacyResolve(situation: LocalizableSituation, countryCode: string) {
   return LEGACY_OVERRIDES[situation]?.[countryCode.toUpperCase()] ?? GENERIC[situation];
 }
 
-const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'ES', 'BE', 'XX', ''];
+const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'AE', 'ES', 'BE', 'XX', ''];
 
 describe('localizedMention: country data resolves exactly what the former in-code table did', () => {
   for (const situation of LOCALIZABLE_SITUATIONS) {
