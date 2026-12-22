@@ -201,7 +201,7 @@
         "allowed": true,
         "provenance": {
           "kind": "unverified",
-          "resolutionNote": "No text read for this file regulates saving a credit note draft. Art. 27 al. 3 MWSTG presupposes that credit notes (Gutschriften) exist and attaches tax consequences to them, but it does not govern their drafting. What would settle it: a provision on the content of a credit note before it is issued, which was not found."
+          "resolutionNote": "No text read for this file regulates saving a credit note draft. Art. 27 al. 4 MWSTG describes the correcting document that is sent to the recipient, but it does not govern its drafting. What would settle it: a provision on the content of a credit note before it is issued, which was not found."
         }
       },
       {
@@ -210,10 +210,10 @@
         "allowed": true,
         "provenance": {
           "kind": "legal",
-          "sourceText": "Die Rechtsfolgen von Absatz 2 treten auch bei Gutschriften ein, soweit der Gutschriftsempfänger oder die Gutschriftsempfängerin einer unberechtigt ausgewiesenen Steuer oder einem zu hohen Steuerbetrag nicht schriftlich widerspricht.",
-          "sourceCheckedAt": "2026-11-01"
+          "sourceText": "Die nachträgliche Korrektur einer Rechnung kann innerhalb des handelsrechtlich Zulässigen durch ein empfangsbedürftiges Dokument erfolgen, das auf die ursprüngliche Rechnung verweist und diese widerruft.",
+          "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Art. 27 al. 3 MWSTG, read in full on Fedlex on 2026-11-01 (https://www.fedlex.admin.ch/eli/cc/2009/615/de). The Act presupposes credit notes and attaches the consequences of an unjustified or excessive VAT statement to them unless the recipient objects in writing. This grounds the existence and the sending of the document; it does not make a credit note the only correction route (see correctionRoutes in this file)."
+        "notes": "Art. 27 al. 4 MWSTG, read on Fedlex on 2026-12-22 (https://fedlex.data.admin.ch/eli/cc/2009/615). A seller's credit note that refers to the original invoice and revokes it is a correcting document in the sense of this paragraph. The Act does not use a name for that document and says nothing about a partial credit that leaves the invoice standing. Art. 27 al. 3 is not the basis: it concerns the Gutschrift that the recipient can object to, which ESTV practice (MWST-Branchen-Info 01, section 10.1) describes as a document drawn up by the buyer (self-billing). This rule does not make a credit note the only correction route (see correctionRoutes in this file)."
       },
       {
         "typeId": "credit-note",
@@ -221,7 +221,7 @@
         "allowed": true,
         "provenance": {
           "kind": "unverified",
-          "resolutionNote": "No Swiss syntax is prescribed for credit notes either: art. 27 al. 3 MWSTG presupposes the document without naming a format, and the Confederation's e-invoice guidance read on 2026-11-01 does not name EN 16931. What would settle it: an ordinance or ESTV publication naming a mandatory syntax for credit notes, which was not found."
+          "resolutionNote": "No Swiss syntax is prescribed for credit notes either: art. 27 al. 4 MWSTG requires a document without naming a format, and the Confederation's e-invoice guidance read on 2026-11-01 does not name EN 16931. What would settle it: an ordinance or ESTV publication naming a mandatory syntax for credit notes, which was not found."
         }
       },
       {
@@ -403,7 +403,7 @@
           "typeId": "credit-note",
           "pattern": "CREDIT-NOTE-{year}-{number:4}",
           "constrainedBy": [],
-          "unconstrained": "Art. 27 al. 3 MWSTG, read on 2026-11-01, presupposes credit notes but prescribes no number, length or character set for them. No Swiss text read for this file constrains the shape of a credit-note number.",
+          "unconstrained": "Art. 27 al. 4 MWSTG, read on 2026-11-01, requires a correcting document but prescribes no number, length or character set for them. No Swiss text read for this file constrains the shape of a credit-note number.",
           "rationale": "The product default, kept so a company already running a credit-note series keeps the same shape.",
           "reset": "never",
           "resetProvenance": {
@@ -502,10 +502,10 @@
         "status": "allowed",
         "provenance": {
           "kind": "legal",
-          "sourceText": "Die Rechtsfolgen von Absatz 2 treten auch bei Gutschriften ein, soweit der Gutschriftsempfänger oder die Gutschriftsempfängerin einer unberechtigt ausgewiesenen Steuer oder einem zu hohen Steuerbetrag nicht schriftlich widerspricht.",
-          "sourceCheckedAt": "2026-11-01"
+          "sourceText": "Die nachträgliche Korrektur einer Rechnung kann innerhalb des handelsrechtlich Zulässigen durch ein empfangsbedürftiges Dokument erfolgen, das auf die ursprüngliche Rechnung verweist und diese widerruft.",
+          "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Art. 27 al. 3 MWSTG (https://www.fedlex.admin.ch/eli/cc/2009/615/de), read on 2026-11-01. The Act expressly contemplates credit notes (Gutschriften) and attaches the consequences of an unjustified tax statement to them unless the recipient objects in writing. It does not prescribe the layout of the credit note."
+        "notes": "Art. 27 al. 4 MWSTG (https://fedlex.data.admin.ch/eli/cc/2009/615), read on 2026-12-22. A credit note that refers to the original invoice and revokes it is the correcting document of this paragraph. A partial credit is not addressed, nor is the layout. Art. 27 al. 3 is not the basis: it concerns the Gutschrift that the recipient can object to, which ESTV practice (MWST-Branchen-Info 01, section 10.1) describes as a document drawn up by the buyer (self-billing)."
       },
       {
         "routeId": "CORRECTIVE_INVOICE",
@@ -532,7 +532,7 @@
         "status": "unverified",
         "provenance": {
           "kind": "unverified",
-          "resolutionNote": "No provision of the MWSTG read on 2026-11-01 defines a debit note (Debitorenbuchung / Lastschrift) as a correction route. Art. 27 al. 4 allows a document that revokes the original, and art. 27 al. 3 speaks of credit notes only. What would settle it: an ESTV practice statement or a commercial-law provision naming an upward correction document, neither of which was found."
+          "resolutionNote": "No provision of the MWSTG read on 2026-11-01 defines a debit note (Debitorenbuchung / Lastschrift) as a correction route. Art. 27 al. 4 only provides for a document that revokes the original. What would settle it: an ESTV practice statement or a commercial-law provision naming an upward correction document, neither of which was found."
         }
       },
       {
@@ -580,7 +580,7 @@
         "status": "unverified",
         "provenance": {
           "kind": "unverified",
-          "resolutionNote": "No text read on 2026-11-01 states that a correction may be made without any document. The Act names a document route (art. 27 al. 4) and a credit note (art. 27 al. 3); it does not say a document is never needed. What would settle it: a provision or ESTV practice expressly dispensing with a document for a defined case."
+          "resolutionNote": "No text read on 2026-11-01 states that a correction may be made without any document. The Act names a document route (art. 27 al. 4); it does not say a document is never needed. What would settle it: a provision or ESTV practice expressly dispensing with a document for a defined case."
         }
       },
       {
@@ -588,11 +588,11 @@
         "status": "unverified",
         "provenance": {
           "kind": "unverified",
-          "resolutionNote": "Art. 27 al. 3 MWSTG gives the recipient of a credit note a written objection that prevents certain tax consequences, but that is a reaction to a credit note, not a correction route of its own. What would settle it: a provision making the recipient's objection itself the correcting act, which was not found."
+          "resolutionNote": "Art. 27 al. 3 MWSTG gives the recipient of a self-billed Gutschrift a written objection that prevents certain tax consequences, but that is a reaction to that document, not a correction route of its own. What would settle it: a provision making the recipient's objection itself the correcting act, which was not found."
         }
       }
     ],
-    "notes": "Swiss VAT law names two correction instruments, not a closed catalogue: a credit note (art. 27 al. 3) and a document that refers to and revokes the original invoice (art. 27 al. 4). The other nine routes are declared unverified rather than guessed. Read on Fedlex on 2026-11-01: https://www.fedlex.admin.ch/eli/cc/2009/615/de."
+    "notes": "Art. 27 al. 4 MWSTG provides for a document that refers to and revokes the original invoice, which a credit note, a corrective invoice or a cancel-and-replace can be; it is not a closed catalogue. The other routes are declared unverified rather than guessed. Read on Fedlex on 2026-11-01: https://www.fedlex.admin.ch/eli/cc/2009/615/de."
   },
   "vatRates": {
     "countryCode": "CH",
@@ -639,15 +639,13 @@
   "taxSystem": {
     "countryCode": "CH",
     "kind": "VAT",
-    "standardRate": 8.1,
-    "reducedRates": [2.6],
     "schemes": ["STANDARD"],
     "provenance": {
       "kind": "legal",
       "sourceText": "Die Steuer beträgt 8,1 Prozent (Normalsatz); vorbehalten bleiben die Absätze 2 und 3.",
       "sourceCheckedAt": "2026-11-01"
     },
-    "notes": "Art. 25 MWSTG, read on Fedlex on 2026-11-01. Switzerland is not an EU member state and is not in the EU VAT area; the Swiss VAT is a national tax. The 3.8 per cent special rate for accommodation (art. 25 al. 4) is declared in the vatRates section but is not listed in `reducedRates`, which mirrors the general reduced rate of art. 25 al. 2. No domestic zero rate is declared: the Act knows exemptions (art. 21) and zero-rated exports, not a general zero rate."
+    "notes": "Art. 25 MWSTG, read on Fedlex on 2026-11-01. Switzerland is not an EU member state and is not in the EU VAT area; the Swiss VAT is a national tax. The standard and reduced rates are not copied here: they are derived from the vatRates section, which holds 2.6 per cent (art. 25 al. 2) and 3.8 per cent (art. 25 al. 4). No domestic zero rate is declared: the Act knows exemptions (art. 21) and zero-rated exports, not a general zero rate."
   },
   "vatCurrency": {
     "countryCode": "CH",
@@ -697,7 +695,7 @@
         "legalRef": "MWSTG art. 45 al. 1 lit. e and art. 45 al. 2",
         "provenance": {
           "kind": "legal",
-          "sourceText": "die Übertragung von Emissionsrechten, Zertifikaten und Bescheinigungen für Emissionsverminderungen, Herkunftsnachweisen für Elektrizität und ähnlichen Rechten, Bescheinigungen und Zertifikaten durch Unternehmen mit Sitz, Wohnsitz oder Betriebsstätte im Ausland oder Inland, die nicht nach Artikel 21 Absatz 2 Ziffer 19 Buchstabe e von der Inlandsteuer ausgenommen ist. Steuerpflichtig für Leistungen nach Absatz 1 ist deren Empfänger oder Empfängerin, sofern er oder sie: a. nach Artikel 10 steuerpflichtig ist; oder b. im Kalenderjahr solche Leistungen für mehr als 10 000 Franken bezieht.",
+          "sourceText": "die Übertragung von Emissionsrechten, Zertifikaten und Bescheinigungen für Emissionsverminderungen, Herkunftsnachweisen für Elektrizität und ähnlichen Rechten, Bescheinigungen und Zertifikaten durch Unternehmen mit Sitz, Wohnsitz oder Betriebsstätte im Ausland oder Inland, die nicht nach Artikel 21 Absatz 2 Ziffer 19 Buchstabe e von der Inlandsteuer ausgenommen ist. […] Steuerpflichtig für Leistungen nach Absatz 1 ist deren Empfänger oder Empfängerin, sofern er oder sie: a. nach Artikel 10 steuerpflichtig ist; oder b. im Kalenderjahr solche Leistungen für mehr als 10 000 Franken bezieht.",
           "sourceCheckedAt": "2026-11-01"
         },
         "notes": "Art. 45 al. 1 lit. e and al. 2 MWSTG, read on Fedlex on 2026-11-01 (https://www.fedlex.admin.ch/eli/cc/2009/615/de). The acquisition tax (Bezugsteuer) falls on the recipient when the supplier, whether established in Switzerland or abroad, is not exempt under art. 21 al. 2 no. 19 lit. e. It is therefore a domestic reverse charge for this category. The threshold in al. 2 lit. b is CHF 10 000 per calendar year. No other domestic reverse-charge category was sourced for Switzerland: the construction sector does not have one in the MWSTG read here, unlike France or Germany."

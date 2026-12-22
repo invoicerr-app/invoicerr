@@ -26,8 +26,8 @@ transmission channel or syntax. A Swiss seller has to add the payment part with 
 | `policy` | Every document action is allowed, with number formats. Only sending an invoice and a credit note rest on the VAT Act; the other rules are `unverified`. |
 | `identifiers` | The UID (`CHE-123.456.789`) and the VAT number (the UID followed by MWST, TVA or IVA). The VAT number is required on the invoice of a registered seller. |
 | `vatRates` | 8.1% standard, 2.6% reduced, 3.8% for accommodation. |
-| `taxSystem` | `VAT`, standard rate 8.1%. |
-| `correctionRoutes` | Credit note and corrective invoice rest on art. 27 MWSTG. Cancelling an issued invoice locally is refused. |
+| `taxSystem` | `VAT`; the rates are those of `vatRates`. |
+| `correctionRoutes` | Credit note and corrective invoice rest on art. 27 al. 4 MWSTG: a document that refers to the original invoice and revokes it. Partial credits are not addressed. Cancelling an issued invoice locally is refused. |
 | `vatCurrency` | CHF, no conversion requirement declared (`unverified`). |
 | `channelPolicy` | No mandate. |
 | `retention` | Ten years, under both the VAT Act and the Code of Obligations. |
