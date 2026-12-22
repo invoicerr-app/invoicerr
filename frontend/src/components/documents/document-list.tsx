@@ -584,7 +584,7 @@ interface DocumentListRowProps {
  * onClick is invisible to both), and the one a middle-click opens in a new tab.
  */
 /** The initials of whatever the row is titled after (usually the client), tinted per name. */
-function DocumentRowAvatar({ descriptor, instance }: DocumentCardTitleProps) {
+function DocumentRowAvatar({ descriptor, instance }: Pick<DocumentListRowProps, "descriptor" | "instance">) {
   const field = useMemo(
     () => resolveListFields(descriptor, descriptor.listItem?.titleFields)[0],
     [descriptor],

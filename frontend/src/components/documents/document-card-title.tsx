@@ -17,7 +17,7 @@ interface DocumentCardTitleProps {
  * "<type label> #<short id>" only when the descriptor names nothing, or the named field(s) are all
  * unset on THIS instance - a mismatch case (see listItem's own doc comment), not the routine path.
  */
-export function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
+export function DocumentCardTitle({ descriptor, instance }: Readonly<DocumentCardTitleProps>) {
   const { t } = useTranslation()
   const titleFields = useMemo(
     () => resolveListFields(descriptor, descriptor.listItem?.titleFields),
