@@ -1,72 +1,47 @@
 ---
-title: "QR-bill — Switzerland e-invoicing"
-description: "Switzerland's QR-bill payment standard and the eBill network, and what adding Switzerland would involve. Invoicerr does not support Switzerland today."
-sidebar_label: "Switzerland"
-keywords: [QR-bill, Switzerland e-invoicing, eBill, Swiss QR code, ZUGFeRD Switzerland]
+title: "Switzerland in Invoicerr"
+description: "Invoicerr ships Switzerland country data: policy, identifiers, VAT rates, correction routes, retention and company lookup. No Swiss QR-bill, eBill or transmission channel yet."
+sidebar_label: "Switzerland (supported)"
+keywords: [Switzerland invoicing, Swiss VAT, MWST number, UID, QR-bill, eBill]
 ---
 
-# QR-bill — Switzerland e-invoicing
+# Switzerland in Invoicerr
 
-:::warning[Invoicerr does not support Switzerland]
-No Switzerland data file exists anywhere in this repository — no country policy, no identifiers, no
-tax system, no transmission channel. **Nothing on this page is implemented.** It is here so that
-someone who wants Switzerland support knows what adding it would involve. The countries Invoicerr
-does cover are listed in the [country directory](./index.md).
+:::tip[Invoicerr supports Switzerland]
+Switzerland has a data file, `backend/src/modules/documents/countries/data/ch.json`, so the
+application runs for a company established there. Support is per mechanism, not a single yes or no:
+the [Switzerland in the country compliance matrix](../country-support/ch.md) is regenerated from
+that file on every docs build and is the only page that can say which mechanism is covered.
 :::
 
-Switzerland is outside the EU VAT regime and runs its own invoicing standards. Every Swiss invoice,
-paper or digital, must carry the **Swiss QR-bill** payment section, a standard maintained by **SIX
-Interbank Clearing**; the old ESR/BVR payment slips are retired. For fully digital invoicing,
-**eBill** is the dominant network, run by SIX together with banking partners such as PostFinance.
+:::warning[No QR-bill payment part]
+Invoicerr does not print the Swiss QR-bill payment part, and has no eBill or other Swiss
+transmission channel or syntax. A Swiss seller has to add the payment part with another tool.
+:::
 
-## What supporting Switzerland would involve
+## What the data file declares
 
-| | |
+| Section | What it says |
 |---|---|
-| **System** | Swiss QR-bill, the mandatory payment-slip standard, alongside the eBill digital invoicing network |
-| **Authority** | SIX Interbank Clearing (standard steward) and the Federal Tax Administration (FTA) |
-| **Format** | A national payment-slip standard (the Swiss QR-bill, with ZUGFeRD as an optional hybrid PDF format). No provider in `backend/src/modules/documents/formats/` builds either today. |
-| **Transmission** | The eBill network, run by SIX and its banking partners. No transport in `backend/src/modules/documents/transports/` talks to it today. |
+| `policy` | Every document action is allowed, with number formats. Only sending an invoice and a credit note rest on the VAT Act; the other rules are `unverified`. |
+| `identifiers` | The UID (`CHE-123.456.789`) and the VAT number (the UID followed by MWST, TVA or IVA). The VAT number is required on the invoice of a registered seller. |
+| `vatRates` | 8.1% standard, 2.6% reduced, 3.8% for accommodation. |
+| `taxSystem` | `VAT`, standard rate 8.1%. |
+| `correctionRoutes` | Credit note and corrective invoice rest on art. 27 MWSTG. Cancelling an issued invoice locally is refused. |
+| `vatCurrency` | CHF, no conversion requirement declared (`unverified`). |
+| `channelPolicy` | No mandate. |
+| `retention` | Ten years, under both the VAT Act and the Code of Obligations. |
+| `domesticReverseCharge` | Transfer of emission rights and energy certificates. |
+| `companyLookup` | Zefix. The instance needs `ZEFIX_USER` and `ZEFIX_PASSWORD`. |
 
-:::note[Inherited, unverified]
-Carried over from an earlier research pass in this repository's own history, and never checked
-against a primary source. Leads, not facts — confirm every line before writing it into a data file.
+Each rule names its source, or the question that would settle it, in the data file.
 
-- QR-bill (the Swiss QR Code) is the only accepted payment-slip standard on Swiss invoices.
-- eBill is the leading network for recurring digital billing, such as telecom and utility invoices.
-- No clearance model — invoices are not submitted to a tax authority for pre-approval.
-:::
+## What it does not do
 
-## Which catalogues a contributor would add
+- **Federal suppliers.** The federal administration requires electronic invoices. Invoicerr only
+  sends a PDF by email and implements no service provider route or Swiss syntax.
+- **Not verified.** The accommodation rate after 2031, the conversion rules for foreign currency
+  invoices, the evidentiary value of the product's signature on quotes, and whether practice
+  requires an invoice number.
 
-Adding a country is data, not code. [Adding a country](../adding-a-country.md) is the procedure and
-the contract each section has to satisfy; this is only the shopping list of sections Switzerland would need in
-`countries/data/ch.json`.
-
-- `policy` - which document actions Switzerland allows. Start here: without this
-  section every action is refused with a 403, naming the country.
-- `identifiers` - which national identifier a party must carry.
-- `taxSystem` and `vatRates` - the tax kind, and the rate ladder
-  offered on an invoice line.
-- `correctionRoutes` - all eleven canonical correction routes, `unverified` where
-  unresearched, never omitted.
-- `b2gRouting` - the channel and format a Swiss public buyer requires.
-- `channelPolicy` - whether a channel is legally required of a seller
-  established in Switzerland, and from what date.
-- `retention` - how long an archived document is kept, and what the duration is
-  counted from.
-
-Add `mentions`, `contentRequirements`, `countryFields`, `reporting` and
-`domesticReverseCharge` sections only where the law actually gives them content.
-
-Data alone will not finish the job here: the eBill network is a transmission channel this repository
-does not implement, and the Swiss QR-bill format has no format provider either. Both are code, not a
-JSON file — see [When a country needs more than a file](../adding-a-country.md).
-
-## Want Switzerland supported?
-
-Check the [open compliance
-issues](https://github.com/invoicerr-app/invoicerr/issues?q=is%3Aissue+label%3Acompliance) first. If
-there is no issue for Switzerland, [open
-one](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml) and name which of the files above
-you need — a request that names one mechanism is far more actionable than "please add Switzerland".
+See [Adding a country](../adding-a-country.md) for what each section has to prove.
