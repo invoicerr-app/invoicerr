@@ -1,9 +1,7 @@
-import type { TFunction } from "i18next"
-import { useCallback } from "react"
 import { useTranslation } from "react-i18next"
 
 import { LtrValue } from "@/components/ui/ltr-value"
-import { useCompany } from "@/hooks/queries"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 import { interfaceLocale } from "@/lib/interface-locale"
 import { decimalsFor, formatMinor, fromMinor } from "@/lib/money"
 
@@ -12,31 +10,12 @@ interface TaxBreakdownRowsProps {
   currency: string
 }
 
-/** `t` for the live totals calculator: its missing-rate warning names the tax of the company's country. */
-export function useTotalsTranslate(): TFunction {
-  const { t } = useTranslation()
-  const { data: company } = useCompany()
-  const isSalesTax = company?.taxSystemKind === "SALES_TAX"
-
-  return useCallback(
-    ((key: string, options?: Record<string, unknown>) =>
-      t(
-        isSalesTax && key === "documents.totals.warnings.noUsableVatRate"
-          ? "documents.totals.warnings.noUsableSalesTaxRate"
-          : key,
-        options,
-      )) as TFunction,
-    [t, isSalesTax],
-  )
-}
-
 /** One line per tax rate, naming the tax the way the company's country does. */
 export function TaxBreakdownRows({ entries, currency }: Readonly<TaxBreakdownRowsProps>) {
   const { t } = useTranslation()
-  const { data: company } = useCompany()
+  const isSalesTax = useIsSalesTax()
   const decimals = decimalsFor(currency)
-  const labelKey =
-    company?.taxSystemKind === "SALES_TAX" ? "documents.totals.salesTax" : "documents.totals.vat"
+  const labelKey = isSalesTax ? "documents.totals.salesTax" : "documents.totals.vat"
 
   return entries.map((entry) => (
     <div

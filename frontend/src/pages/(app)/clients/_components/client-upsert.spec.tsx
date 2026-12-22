@@ -360,6 +360,7 @@ describe("<ClientUpsert>", () => {
       "GET /api/custom-fields/resolved": () => [],
       "GET /api/documents/required-identifiers": () => ({ requirements: [] }),
       "GET /api/clients/duplicates": () => [],
+      "GET /api/company/info": () => ({ countryCode: "FR", taxSystemKind: "VAT" }),
       "PATCH /api/clients/client-1": (_url, init) => {
         patch(JSON.parse(init?.body as string))
         return CLIENT
@@ -369,7 +370,7 @@ describe("<ClientUpsert>", () => {
     renderDialog(CLIENT)
     await screen.findByTestId("client-dialog-step-body-fiscal")
 
-    const vatSwitch = screen.getByTestId("client-vat-registered-switch")
+    const vatSwitch = await screen.findByTestId("client-vat-registered-switch")
     expect(vatSwitch).toHaveAttribute("aria-checked", "true")
 
     fireEvent.click(vatSwitch)
@@ -380,11 +381,14 @@ describe("<ClientUpsert>", () => {
   })
 
   it("keeps a stored VAT-registered value after a reload", async () => {
-    installFetchMock(CREATE_HANDLERS)
+    installFetchMock({
+      ...CREATE_HANDLERS,
+      "GET /api/company/info": () => ({ countryCode: "FR", taxSystemKind: "VAT" }),
+    })
     renderDialog({ ...CLIENT, vatRegistered: false })
     await screen.findByTestId("client-dialog-step-body-fiscal")
 
-    expect(screen.getByTestId("client-vat-registered-switch")).toHaveAttribute("aria-checked", "false")
+    expect(await screen.findByTestId("client-vat-registered-switch")).toHaveAttribute("aria-checked", "false")
   })
 
   it("asks no VAT-registered question in a sales tax country", async () => {

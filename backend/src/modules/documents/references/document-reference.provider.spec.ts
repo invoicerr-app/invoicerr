@@ -58,6 +58,19 @@ describe.each([
       expect(clientsService.getClientById).toHaveBeenCalledWith('company-1', 'client-1');
     });
 
+    it('reads the company once for a whole page of documents', async () => {
+      seedDocuments([
+        document('d1', { issueDate: '2026-01-15' }),
+        document('d2', { issueDate: '2026-01-16' }),
+      ]);
+      const clientsService = { getClientById: vi.fn() };
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
+      await provider.search('company-1', '');
+
+      expect(prisma.company.findUnique).toHaveBeenCalledTimes(1);
+    });
+
     it("writes the issue date in the company's document locale", async () => {
       seedDocuments([document('d1', { client: 'client-1', issueDate: '2026-01-15' })]);
       (prisma.company.findUnique as Mock).mockResolvedValue({ documentLocale: 'en-US' });

@@ -11,7 +11,8 @@ export function VatRegisteredField({ form }: Readonly<{ form: UseFormReturn<Fiel
   const { t } = useTranslation()
   const { data: company } = useCompany()
 
-  if (![undefined, "VAT", "GST"].includes(company?.taxSystemKind)) return null
+  // Nothing until the company is loaded, so the switch never shows up and then goes away.
+  if (!company || ![undefined, "VAT", "GST"].includes(company.taxSystemKind)) return null
 
   return (
     <FormField

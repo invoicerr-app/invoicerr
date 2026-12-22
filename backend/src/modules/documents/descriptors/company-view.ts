@@ -56,15 +56,13 @@ function applyVatRateCatalogOptions(
   }
 }
 
-/** Line-field wording and requiredness of a sales tax country: the rate is named as a sales tax and
- *  may be left blank, the tax engine then applying the buyer's state rate. */
+/** Wording of a sales tax country, for every document type: no field may still say VAT. */
 const SALES_TAX_LINE_FIELDS: Record<string, Partial<DocumentFieldDescriptor>> = {
   vatRate: {
     label: 'Sales tax rate',
     labelKey: 'documents.fields.salesTax.rate.label',
-    helpText: "Leave blank to apply the buyer's state rate.",
-    helpTextKey: 'documents.fields.salesTax.rate.helpText',
-    required: false,
+    helpText: 'The sales tax rate that applies to this line.',
+    helpTextKey: 'documents.fields.salesTax.rate.defaultHelpText',
   },
   discountPercent: {
     helpText: 'Percentage discount applied to this line, before tax.',
@@ -72,10 +70,51 @@ const SALES_TAX_LINE_FIELDS: Record<string, Partial<DocumentFieldDescriptor>> = 
   },
 };
 
-function applySalesTaxLineFields(fields: DocumentFieldDescriptor[]): void {
+/** Only an invoice resolves a blank rate (to the buyer's state rate, when it is issued), so only there
+ *  may the rate be left out. */
+const SALES_TAX_INVOICE_RATE: Partial<DocumentFieldDescriptor> = {
+  helpText: "Leave blank to apply the buyer's state rate.",
+  helpTextKey: 'documents.fields.salesTax.rate.helpText',
+  required: false,
+};
+
+/** On a received invoice the company is the buyer: the figures are the supplier's. */
+const SALES_TAX_RECEIVED_FIELDS: Record<string, Partial<DocumentFieldDescriptor>> = {
+  netAmount: {
+    label: 'Net amount (excl. sales tax)',
+    labelKey: 'documents.fields.salesTax.received.netAmount',
+  },
+  vatAmount: { label: 'Sales tax amount', labelKey: 'documents.fields.salesTax.received.taxAmount' },
+  grossAmount: {
+    label: 'Gross amount (incl. sales tax)',
+    labelKey: 'documents.fields.salesTax.received.grossAmount',
+  },
+};
+
+const SALES_TAX_RECEIVED_LINE_FIELDS: Record<string, Partial<DocumentFieldDescriptor>> = {
+  unitPrice: {
+    label: 'Unit price (excl. sales tax)',
+    labelKey: 'documents.fields.salesTax.received.unitPrice.label',
+    helpText: "The line's own unit price excluding sales tax, as printed on the supplier's document.",
+    helpTextKey: 'documents.fields.salesTax.received.unitPrice.helpText',
+  },
+  vatRate: {
+    helpText: 'The sales tax rate the supplier applied to this line, any value.',
+    helpTextKey: 'documents.fields.salesTax.received.rateHelpText',
+  },
+};
+
+function applySalesTaxFields(typeId: string, fields: DocumentFieldDescriptor[]): void {
+  const received = typeId === 'received-invoice';
   for (const field of fields) {
+    if (received) Object.assign(field, SALES_TAX_RECEIVED_FIELDS[field.key]);
     if (field.kind !== 'array' || !field.fields) continue;
-    for (const lineField of field.fields) Object.assign(lineField, SALES_TAX_LINE_FIELDS[lineField.key]);
+    for (const lineField of field.fields) {
+      Object.assign(lineField, SALES_TAX_LINE_FIELDS[lineField.key]);
+      if (received) Object.assign(lineField, SALES_TAX_RECEIVED_LINE_FIELDS[lineField.key]);
+      const mayBeBlank = typeId === 'invoice' && lineField.key === 'vatRate';
+      if (mayBeBlank) Object.assign(lineField, SALES_TAX_INVOICE_RATE);
+    }
   }
 }
 
@@ -100,6 +139,6 @@ export function applyCompanyFieldView(params: CompanyFieldViewParams): DocumentF
   const operations = countryCode ? params.fieldOverlayCatalog.operationsFor(countryCode, params.typeId) : [];
   const fields = applyFieldOverlay(params.fields, operations);
   applyVatRateCatalogOptions(fields, countryCode, params.vatRateCatalog);
-  if (sellerTaxKind(countryCode) === 'SALES_TAX') applySalesTaxLineFields(fields);
+  if (sellerTaxKind(countryCode) === 'SALES_TAX') applySalesTaxFields(params.typeId, fields);
   return fields;
 }

@@ -149,6 +149,11 @@ const unitLabels = (labels: UnitLabelList): Record<SuggestedUnitCode, string> =>
     string
   >;
 
+/** " (CA)" after the tax name of a sales tax line, or nothing when no jurisdiction is known. */
+function jurisdictionSuffix(jurisdiction?: string): string {
+  return jurisdiction ? ` (${jurisdiction})` : '';
+}
+
 const EN: PdfChromeStrings = {
   status: 'Status',
   date: 'Date',
@@ -156,7 +161,7 @@ const EN: PdfChromeStrings = {
   net: 'Net',
   vatOn: (ratePercent, base) => `VAT ${ratePercent}% on ${base}`,
   salesTaxOn: (ratePercent, base, jurisdiction) =>
-    `Sales tax${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% on ${base}`,
+    `Sales tax${jurisdictionSuffix(jurisdiction)} ${ratePercent}% on ${base}`,
   salesTaxRate: 'Sales tax rate',
   paymentTerms: 'Payment terms',
   netDays: (days) => `Net ${days}`,
@@ -198,7 +203,7 @@ const FR: PdfChromeStrings = {
   net: 'Net',
   vatOn: (ratePercent, base) => `TVA ${ratePercent}% sur ${base}`,
   salesTaxOn: (ratePercent, base, jurisdiction) =>
-    `Taxe de vente${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% sur ${base}`,
+    `Taxe de vente${jurisdictionSuffix(jurisdiction)} ${ratePercent}% sur ${base}`,
   salesTaxRate: 'Taux de taxe de vente',
   paymentTerms: 'Conditions de paiement',
   netDays: (days) => `Net ${days} jours`,
@@ -255,7 +260,7 @@ const IT: PdfChromeStrings = {
   net: 'Netto',
   vatOn: (ratePercent, base) => `IVA ${ratePercent}% su ${base}`,
   salesTaxOn: (ratePercent, base, jurisdiction) =>
-    `Imposta sulle vendite${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% su ${base}`,
+    `Imposta sulle vendite${jurisdictionSuffix(jurisdiction)} ${ratePercent}% su ${base}`,
   salesTaxRate: 'Aliquota imposta sulle vendite',
   paymentTerms: 'Termini di pagamento',
   netDays: (days) => `${days} giorni netti`,
@@ -312,7 +317,7 @@ const PL: PdfChromeStrings = {
   net: 'Netto',
   vatOn: (ratePercent, base) => `VAT ${ratePercent}% od ${base}`,
   salesTaxOn: (ratePercent, base, jurisdiction) =>
-    `Podatek od sprzedaży${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% od ${base}`,
+    `Podatek od sprzedaży${jurisdictionSuffix(jurisdiction)} ${ratePercent}% od ${base}`,
   salesTaxRate: 'Stawka podatku od sprzedaży',
   paymentTerms: 'Termin płatności',
   netDays: (days) => `${days} dni netto`,
@@ -369,7 +374,7 @@ const DE: PdfChromeStrings = {
   net: 'Netto',
   vatOn: (ratePercent, base) => `USt. ${ratePercent}% auf ${base}`,
   salesTaxOn: (ratePercent, base, jurisdiction) =>
-    `Verkaufssteuer${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% auf ${base}`,
+    `Verkaufssteuer${jurisdictionSuffix(jurisdiction)} ${ratePercent}% auf ${base}`,
   salesTaxRate: 'Verkaufssteuersatz',
   paymentTerms: 'Zahlungsbedingungen',
   netDays: (days) => `${days} Tage netto`,
@@ -426,7 +431,7 @@ const PT: PdfChromeStrings = {
   net: 'Líquido',
   vatOn: (ratePercent, base) => `IVA ${ratePercent}% sobre ${base}`,
   salesTaxOn: (ratePercent, base, jurisdiction) =>
-    `Imposto sobre vendas${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% sobre ${base}`,
+    `Imposto sobre vendas${jurisdictionSuffix(jurisdiction)} ${ratePercent}% sobre ${base}`,
   salesTaxRate: 'Taxa do imposto sobre vendas',
   paymentTerms: 'Condições de pagamento',
   netDays: (days) => `${days} dias líquidos`,

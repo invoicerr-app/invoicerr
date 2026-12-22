@@ -10,6 +10,7 @@ import { findLineArrayFields } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { useCompany } from "@/hooks/queries"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 
 interface DocumentPaperProps {
   descriptor: DocumentTypeDescriptor
@@ -35,6 +36,7 @@ export function DocumentPaper({
 }: DocumentPaperProps) {
   const { t } = useTranslation()
   const { data: company } = useCompany()
+  const isSalesTax = useIsSalesTax()
 
   const titleFields = resolveListFields(descriptor, descriptor.listItem?.titleFields)
   const secondaryFields = resolveListFields(descriptor, descriptor.listItem?.secondaryFields).filter(
@@ -157,9 +159,7 @@ export function DocumentPaper({
               <div key={entry.ratePercent} className="flex justify-between gap-4 text-muted-foreground">
                 <dt>
                   {t(
-                    company?.taxSystemKind === "SALES_TAX"
-                      ? "documents.paper.salesTaxAt"
-                      : "documents.paper.vatAt",
+                    isSalesTax ? "documents.paper.salesTaxAt" : "documents.paper.vatAt",
                     { rate: entry.ratePercent },
                   )}
                 </dt>

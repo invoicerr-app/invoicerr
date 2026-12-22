@@ -178,8 +178,8 @@ describe('applyCompanyFieldView', () => {
 });
 
 describe('applyCompanyFieldView: sales tax wording', () => {
-  const vatRateOf = (countryCode: string) =>
-    applyCompanyFieldView({ typeId: 'invoice', fields: FIELDS, countryCode, ...build() })
+  const vatRateOf = (countryCode: string, typeId = 'invoice') =>
+    applyCompanyFieldView({ typeId, fields: FIELDS, countryCode, ...build() })
       .find((f) => f.key === 'lines')
       ?.fields?.find((f) => f.key === 'vatRate');
 
@@ -189,6 +189,38 @@ describe('applyCompanyFieldView: sales tax wording', () => {
       labelKey: 'documents.fields.salesTax.rate.label',
       required: false,
     });
+  });
+
+  it.each(['quote', 'credit-note', 'received-invoice'])(
+    'keeps the rate required and promises no state rate on a %s',
+    (typeId) => {
+      const rate = vatRateOf('US', typeId);
+
+      expect(rate).toMatchObject({ label: 'Sales tax rate', required: true });
+      expect(rate?.helpText).not.toMatch(/Leave blank|VAT/);
+    },
+  );
+
+  it("words a received invoice's own amounts as sales tax", () => {
+    const amounts: DocumentFieldDescriptor[] = ['netAmount', 'vatAmount', 'grossAmount'].map((key) => ({
+      key,
+      kind: 'money',
+      label: 'VAT',
+      required: false,
+    }));
+
+    const result = applyCompanyFieldView({
+      typeId: 'received-invoice',
+      fields: amounts,
+      countryCode: 'US',
+      ...build(),
+    });
+
+    expect(result.map((f) => f.label)).toEqual([
+      'Net amount (excl. sales tax)',
+      'Sales tax amount',
+      'Gross amount (incl. sales tax)',
+    ]);
   });
 
   it('keeps a required VAT rate in a VAT country', () => {
