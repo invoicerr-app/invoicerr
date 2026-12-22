@@ -924,6 +924,29 @@ describe('renderDocumentHtml', () => {
       expect(html).not.toContain('12/10/2026');
     });
 
+    it('prints only the issue date of a document that carries one, not its creation date', () => {
+      const html = renderDocumentHtml({
+        descriptor,
+        instance: { ...instance, data: { ...instance.data, issueDate: '2027-01-15' } },
+        company: baseCompany,
+        referenceLabels: {},
+      });
+
+      expect(html).toContain('2027-01-15');
+      expect(html).not.toContain('2026-12-10');
+    });
+
+    it('prints the creation date when the document carries no issue date', () => {
+      const html = renderDocumentHtml({
+        descriptor,
+        instance: { ...instance, data: { currency: 'USD' } },
+        company: baseCompany,
+        referenceLabels: {},
+      });
+
+      expect(html).toContain('<strong>Date:</strong> 2026-12-10');
+    });
+
     it('prints a state on the locality line as "City, ST ZIP"', () => {
       const html = renderDocumentHtml({
         descriptor,
