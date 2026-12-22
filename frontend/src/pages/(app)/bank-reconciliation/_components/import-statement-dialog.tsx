@@ -27,6 +27,7 @@ import type {
   ImportBankStatementResult,
 } from "@/types/bank-reconciliation"
 import { formatDate } from "@/lib/format"
+import { ImportResultView } from "./import-result-view"
 
 /** Client-side mirror of the backend's own `detectCsvDelimiter`/header split/row split
  *  (`parse-csv.ts`) — used ONLY to drive this dialog's own screens (the mapping form's dropdowns, the
@@ -700,40 +701,7 @@ function ImportStep({
   const { t } = useTranslation()
   const duplicateCount = preview.lines.filter((line) => line.isDuplicate).length
 
-  if (result) {
-    return (
-      <div className="space-y-4" data-cy="bank-reconciliation-import-result">
-        <p className="text-sm font-medium">{t("bankReconciliation.import.result.title")}</p>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">{t("bankReconciliation.import.result.imported")}</span>
-          <span className="tabular-nums font-medium" data-cy="bank-reconciliation-import-result-imported">
-            {result.statement.lineCount}
-          </span>
-        </div>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">{t("bankReconciliation.import.result.ignored")}</span>
-          <span className="tabular-nums font-medium" data-cy="bank-reconciliation-import-result-ignored">
-            {result.errors.length}
-          </span>
-        </div>
-        {result.alreadyImported > 0 && (
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">
-              {t("bankReconciliation.import.result.alreadyImported")}
-            </span>
-            <Badge variant="warning">{result.alreadyImported}</Badge>
-          </div>
-        )}
-        {result.errors.length > 0 && (
-          <ul className="max-h-40 space-y-1 overflow-y-auto rounded-md bg-warning p-3 text-xs text-warning-foreground">
-            {result.errors.map((message) => (
-              <li key={message}>{message}</li>
-            ))}
-          </ul>
-        )}
-      </div>
-    )
-  }
+  if (result) return <ImportResultView result={result} />
 
   return (
     <div className="space-y-4" data-cy="bank-reconciliation-import-recap">
