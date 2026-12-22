@@ -17,7 +17,7 @@ import type { GenerateInvoiceFromTimeEntriesResult, Project, TimeEntry } from "@
 import { entryAmount, entryHours } from "./entry-amount"
 import { GenerateInvoiceDialog } from "./generate-invoice-dialog"
 import { TimeEntryUpsert } from "./time-entry-upsert"
-import { formatDate } from "@/lib/format"
+import { formatCalendarDate } from "@/lib/format"
 import { interfaceLocale } from "@/lib/interface-locale"
 
 const HOURS = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
@@ -152,7 +152,7 @@ export function TimeEntryList({ project }: TimeEntryListProps) {
                       )}
                     </TableCell>
                     <TableCell dir="ltr" className="tabular-nums">
-                      {formatDate(entry.date)}
+                      {formatCalendarDate(entry.date)}
                     </TableCell>
                     <TableCell>{entry.description || "—"}</TableCell>
                     <TableCell dir="ltr" className="amount text-right">

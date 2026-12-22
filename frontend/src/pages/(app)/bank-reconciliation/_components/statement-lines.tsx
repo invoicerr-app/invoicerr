@@ -13,7 +13,7 @@ import { formatMinor } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { ApiError, apiErrorMessage } from "@/hooks/use-api-query"
 import { useBankStatementLines, useReconcileBankStatementLine } from "@/hooks/queries"
-import { formatDate } from "@/lib/format"
+import { formatCalendarDate } from "@/lib/format"
 
 interface StatementLinesProps {
   statementId: string
@@ -86,7 +86,7 @@ export function StatementLines({ statementId }: StatementLinesProps) {
               {lines.map(({ line, suggestions, reconciledInvoiceLabel }) => (
                 <TableRow key={line.id} data-cy={`bank-reconciliation-line-${line.id}`}>
                   <TableCell dir="ltr" className="tabular-nums">
-                    {formatDate(line.date)}
+                    {formatCalendarDate(line.date)}
                   </TableCell>
                   <TableCell className="max-w-xs truncate" title={line.label}>
                     {line.label}
