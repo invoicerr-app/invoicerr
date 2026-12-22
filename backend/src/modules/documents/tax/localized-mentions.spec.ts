@@ -4,6 +4,8 @@ import { ALL_COMPOSED_COUNTRY_FILES } from '../countries/data/all';
 
 const GENERIC: Record<LocalizableSituation, { code: string; text: string }> = {
   reverseCharge: {
+    // Never in the in-code table: declared by gb.json from the start.
+    GB: { code: 'VATEX-EU-AE', text: 'Reverse charge' },
     code: 'REVERSE_CHARGE',
     text: 'Autoliquidation / Reverse charge \u2014 Art. 196 Directive 2006/112/EC',
   },
@@ -42,7 +44,7 @@ function legacyResolve(situation: LocalizableSituation, countryCode: string) {
   return LEGACY_OVERRIDES[situation]?.[countryCode.toUpperCase()] ?? GENERIC[situation];
 }
 
-const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'ES', 'BE', 'XX', ''];
+const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'GB', 'ES', 'BE', 'XX', ''];
 
 describe('localizedMention: country data resolves exactly what the former in-code table did', () => {
   for (const situation of LOCALIZABLE_SITUATIONS) {

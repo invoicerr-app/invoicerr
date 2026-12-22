@@ -9,9 +9,8 @@ keywords: [United Kingdom invoicing, UK VAT invoice, HMRC, credit note, domestic
 
 :::tip[Invoicerr supports the United Kingdom]
 The United Kingdom has a data file, `backend/src/modules/documents/countries/data/gb.json`, so the
-application runs for a company established there. Support is per mechanism, not a single yes or no:
-the [United Kingdom in the country compliance matrix](../country-support/gb.md) is regenerated from
-that file on every docs build and is the only page that can say which mechanism is covered.
+application runs for a company established there. Support is per mechanism, not a single yes or no.
+The country compliance matrix has no dedicated United Kingdom page yet.
 :::
 
 The file covers England, Scotland and Wales. The separate VAT arrangements of Northern Ireland for

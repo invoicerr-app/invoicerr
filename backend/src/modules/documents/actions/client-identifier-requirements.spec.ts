@@ -39,6 +39,7 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
   },
+  GB: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   // The codice fiscale is a personal tax code, owed on the invoice of an Italian private buyer.
   IT: {
     form: { COMPANY: ['VAT'], INDIVIDUAL: ['LEGAL_ID'] },
@@ -61,6 +62,7 @@ const COUNTRY_NAMES: Record<string, string> = {
   DE: 'Germany',
   DZ: 'Algeria',
   FR: 'France',
+  GB: 'United Kingdom',
   IT: 'Italy',
   PL: 'Poland',
   PT: 'Portugal',

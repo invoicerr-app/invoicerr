@@ -9,6 +9,7 @@
  * `numbering` field) - see the last `it` below.
  */
 import { buildCreditNoteDescriptor } from '../../descriptors/credit-note.descriptor';
+import { buildInvoiceDescriptor } from '../../descriptors/invoice.descriptor';
 import { SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID } from '../../numbering/atcud';
 import { ALL_COUNTRY_POLICY_FILES } from './all';
 
@@ -120,6 +121,7 @@ describe('country-policy/data - the `numbering` facts (issue #471)', () => {
     const creditNoteDescriptor = buildCreditNoteDescriptor();
     const descriptorsByTypeId: Record<string, { numbering?: unknown }> = {
       'credit-note': creditNoteDescriptor,
+      invoice: buildInvoiceDescriptor(),
     };
 
     for (const file of ALL_COUNTRY_POLICY_FILES) {

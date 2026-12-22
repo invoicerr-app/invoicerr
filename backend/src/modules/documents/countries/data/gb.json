@@ -100,7 +100,8 @@
           "kind": "unverified",
           "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of an unsent quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the retention of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
         },
-        "notes": "The six-year retention rule (VAT Notice 700/21, paragraph 2.4) covers business records for VAT; a quotation that never became an invoice is not identified in the texts read as a VAT record."
+        "notes": "The six-year retention rule (VAT Notice 700/21, paragraph 2.4) covers business records for VAT; a quotation that never became an invoice is not identified in the texts read as a VAT record.",
+        "statuses": ["draft"]
       },
       {
         "typeId": "quote",
@@ -120,7 +121,8 @@
           "kind": "unverified",
           "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the drafting of an invoice before it is issued. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the state of a document before issue. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
         },
-        "notes": "A VAT invoice is a document that has been issued (VAT Regulations 1995, regulation 13). A draft that has not been issued is outside the numbering and content rules read here."
+        "notes": "A VAT invoice is a document that has been issued (VAT Regulations 1995, regulation 13). A draft that has not been issued is outside the numbering and content rules read here.",
+        "statuses": ["draft"]
       },
       {
         "typeId": "invoice",
@@ -161,7 +163,8 @@
           "kind": "unverified",
           "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the removal of a document record. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
         },
-        "notes": "Once a VAT invoice has been issued, the retention duty in VAT Notice 700/21, paragraph 2.4 applies to the business records. Deleting an issued invoice from the product would not discharge that duty, but no text read forbids deleting a draft."
+        "notes": "Once a VAT invoice has been issued, the retention duty in VAT Notice 700/21, paragraph 2.4 applies to the business records. Deleting an issued invoice from the product would not discharge that duty, but no text read forbids deleting a draft.",
+        "statuses": ["draft"]
       },
       {
         "typeId": "invoice",
@@ -232,7 +235,8 @@
           "kind": "unverified",
           "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of a credit note. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the removal of a correction document. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
         },
-        "notes": "No text read forbids deleting an unissued credit note; an issued one is a business record under VAT Notice 700/21."
+        "notes": "No text read forbids deleting an unissued credit note; an issued one is a business record under VAT Notice 700/21.",
+        "statuses": ["draft"]
       },
       {
         "typeId": "credit-note",
@@ -282,7 +286,8 @@
           "kind": "unverified",
           "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the receipt of a purchase invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the intake of a document received. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
         },
-        "notes": "Receiving an invoice is not regulated; what matters is holding a valid VAT invoice to support input tax (VAT Notice 700/21, paragraph 3.2)."
+        "notes": "Receiving an invoice is not regulated; what matters is holding a valid VAT invoice to support input tax (VAT Notice 700/21, paragraph 3.2).",
+        "statuses": ["received"]
       },
       {
         "typeId": "received-invoice",
@@ -362,7 +367,8 @@
           "kind": "unverified",
           "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not an internal record. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
         },
-        "notes": "No VAT text read governs an internal purchase-order record."
+        "notes": "No VAT text read governs an internal purchase-order record.",
+        "statuses": ["draft"]
       },
       {
         "typeId": "goods-receipt",
@@ -475,6 +481,30 @@
           "resetProvenance": {
             "kind": "unverified",
             "resolutionNote": "No UK text read permits a yearly restart of a credit-note series. One continuous counter is the safe default; what would settle it is an HMRC text expressly allowing a year-bounded series."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A purchase order is the buyer's own document; no UK text constrains its number.",
+          "rationale": "Keeps the product's shared default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UK text governs purchase-order numbering; continuous counter is the safe default."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A goods receipt is an internal record never sent to a tax authority; no UK text read constrains its number.",
+          "rationale": "Keeps the product's shared default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UK text governs goods-receipt numbering; continuous counter is the safe default."
           }
         }
       ],

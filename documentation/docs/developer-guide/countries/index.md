@@ -42,7 +42,7 @@ is the only page that can say which mechanism has a file today and which does no
 | [Portugal](./portugal.md) | [Portugal in the compliance matrix](../country-support/pt.md) |
 | [Algeria](./algeria.md) | [Algeria in the compliance matrix](../country-support/dz.md) |
 | [United States](./united-states.md) | [United States in the compliance matrix](../country-support/us.md) |
-| [United Kingdom](./united-kingdom.md) | [United Kingdom in the compliance matrix](../country-support/gb.md) |
+| [United Kingdom](./united-kingdom.md) | - |
 
 A seller established outside the EU that supplies services to EU consumers is covered by a company
 declaration rather than a country file: see [Non-Union One-Stop-Shop](./non-union-oss.md).
