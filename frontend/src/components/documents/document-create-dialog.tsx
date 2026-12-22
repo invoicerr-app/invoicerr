@@ -29,7 +29,7 @@ import { type FormPageSection, FormPageDialog } from "@/components/ui/form-page-
 import { cn } from "@/lib/utils"
 import { useClient, useCompany, useDemoMode, useReferenceResolve } from "@/hooks/queries"
 import { useDomesticInvoiceCurrencyRule } from "@/hooks/use-domestic-invoice-currency"
-import { isDemoBlockedAction } from "@/lib/demo-actions"
+import { isDemoSimulatedAction } from "@/lib/demo-actions"
 
 interface DocumentCreateDialogProps {
   descriptor: DocumentTypeDescriptor
@@ -311,7 +311,7 @@ export function DocumentCreateDialog({
   // The first runnable action is the ONE filled button (the type's own "Save draft"/"Save");
   // anything else a never-saved record can already run is offered at the start of the footer.
   const primaryAction = state.availableActions.find((action) => !action.policyBlockedReason)
-  const primaryDemoBlocked = !!primaryAction && isDemoBlockedAction(primaryAction.id, demoMode)
+  const simulatedAction = state.availableActions.find((action) => isDemoSimulatedAction(action.id, demoMode))
   const secondaryActions = state.availableActions.filter((action) => action.id !== primaryAction?.id)
   const pendingAction = state.runner.pendingAction
 
@@ -364,36 +364,29 @@ export function DocumentCreateDialog({
         footerSummary={<DocumentFooterTotal descriptor={effectiveDescriptor} />}
         footerStart={
           <>
+            {secondaryActions.map((action) => (
+              <Button
+                key={action.id}
+                type="button"
+                variant="ghost"
+                loading={state.runner.isRunning && state.runner.pendingAction === undefined}
+                disabled={!!action.policyBlockedReason}
+                tooltip={action.policyBlockedReason ? t("documents.form.actionBlockedTitle") : undefined}
+                onClick={() => state.runner.handleAction(action)}
+                dataCy={`document-action-${action.id}`}
+              >
+                {action.label}
+              </Button>
+            ))}
             {secondaryActions.map((action) => {
-              const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-              return (
-                <Button
-                  key={action.id}
-                  type="button"
-                  variant="ghost"
-                  loading={state.runner.isRunning && state.runner.pendingAction === undefined}
-                  disabled={!!action.policyBlockedReason || demoBlocked}
-                  tooltip={action.policyBlockedReason ? t("documents.form.actionBlockedTitle") : undefined}
-                  onClick={() => state.runner.handleAction(action)}
-                  dataCy={`document-action-${action.id}`}
-                >
-                  {action.label}
-                </Button>
-              )
+              // One boolean: the prose guard reads a bare `policyBlockedReason` in JSX as
+              // permanently rendered prose, and naming the test keeps the field out of it.
+              const blocked = !!action.policyBlockedReason
+              return blocked && <BlockedActionReason key={action.id} action={action} />
             })}
-            {secondaryActions.map((action) => {
-              const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-              // One boolean for both gates: the prose guard reads a bare `policyBlockedReason` in
-              // JSX as permanently rendered prose, and naming the test keeps the field out of it.
-              const blocked = !!action.policyBlockedReason || demoBlocked
-              return (
-                blocked && <BlockedActionReason key={action.id} action={action} demoBlocked={demoBlocked} />
-              )
-            })}
-            {primaryDemoBlocked && primaryAction && (
-              // The footer's one filled button has no room for a caption of its own, so its demo
-              // refusal sits here, beside the secondary actions and still visible before submitting.
-              <BlockedActionReason action={primaryAction} demoBlocked />
+            {simulatedAction && (
+              // Beside the secondary actions, so it is visible before submitting.
+              <BlockedActionReason action={simulatedAction} demoSimulated />
             )}
           </>
         }

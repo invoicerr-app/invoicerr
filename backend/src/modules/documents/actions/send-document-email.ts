@@ -1,3 +1,5 @@
+import { DEMO_SIMULATED_SEND_MESSAGE } from '@/modules/demo/demo-blocked';
+import { isDemoModeEnabled } from '@/modules/demo/demo-flag';
 import { logger } from '@/logger/logger.service';
 import { MailService } from '@/mail/mail.service';
 import { backendPublicUrl } from '@/utils/backend-public-url';
@@ -143,6 +145,9 @@ export async function sendDocumentInstanceEmail(
       }
     }
   }
+
+  // Demo instance (#1278): numbered like any issued document, then nothing is rendered or mailed.
+  if (isDemoModeEnabled()) return { message: DEMO_SIMULATED_SEND_MESSAGE, artifacts: [] };
 
   // Reused, not duplicated: the exact HTML->PDF pipeline "GET /documents/:id/pdf" uses, and the
   // SAME totals/referenceLabels/companyName the email template below is built from — one render,

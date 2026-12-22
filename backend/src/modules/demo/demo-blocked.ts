@@ -17,6 +17,10 @@
  * see that spec's own header for why that is the test the issue asked for, not a spec that merely
  * re-asserts this file's own wrapping helpers work.
  *
+ * Document sends are the exception (#1278): a transport's `send` and the direct document email
+ * (`actions/send-document-email.ts`) answer `DEMO_SIMULATED_SEND_MESSAGE` without calling anything
+ * outbound.
+ *
  * A plain `ForbiddenException` (403): safe to throw from an HTTP request (Nest's own exception filter
  * renders it correctly) and equally safe to throw from a BullMQ processor or a bare script. It is
  * still just a `Error` subclass there, logged/failed exactly like any other job error, which several
@@ -36,6 +40,11 @@ export const DEMO_MODE_BLOCKED_CODE = 'DEMO_MODE_BLOCKED';
 export function demoModeBlockedMessage(what: string): string {
   return `${what} is disabled in this demo. Nothing you enter here is kept or sent.`;
 }
+
+/** What a document "send" answers in demo mode: the one outbound action that is simulated as a
+ *  success instead of refused (#1278), so that the rest of the journey (payments, credit notes) can
+ *  be tried. Nothing leaves the instance. */
+export const DEMO_SIMULATED_SEND_MESSAGE = 'Demo: sending is simulated. Nothing was really sent.';
 
 export class DemoModeBlockedError extends ForbiddenException {
   constructor(what: string) {

@@ -100,7 +100,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Form } from "@/components/ui/form"
-import { demoDisabledTooltip, isDemoBlockedAction } from "@/lib/demo-actions"
+import { demoSimulatedNote, isDemoSimulatedAction } from "@/lib/demo-actions"
 
 interface DocumentDetailProps {
   descriptor: DocumentTypeDescriptor
@@ -699,7 +699,6 @@ function DocumentDetailActions({
     !!acceptManuallyAction &&
     !acceptManuallyAction.policyBlockedReason &&
     isActionAvailable(acceptManuallyAction, instance.status)
-
   let primarySlot: ReactNode = null
   if (isProcessing) {
     primarySlot = (
@@ -746,8 +745,8 @@ function DocumentDetailActions({
         <DropdownMenuContent align="end" className="min-w-56" data-cy="document-actions-menu-content">
           {secondary.map((action) => {
             const hint = transitionHint(t, descriptor, action, state.currentStatus)
-            const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-            const blocked = !!action.policyBlockedReason || demoBlocked
+            const demoNote = demoSimulatedNote(t, isDemoSimulatedAction(action.id, demoMode))
+            const blocked = !!action.policyBlockedReason
             return (
               <DropdownMenuItem
                 key={action.id}
@@ -770,9 +769,10 @@ function DocumentDetailActions({
                       className="max-w-xs text-xs text-muted-foreground"
                       data-cy={`document-blocked-reason-${action.id}`}
                     >
-                      {demoDisabledTooltip(t, demoBlocked) ?? t("documents.form.actionBlockedTitle")}
+                      {t("documents.form.actionBlockedTitle")}
                     </span>
                   )}
+                  {demoNote && <span className="text-xs text-muted-foreground">{demoNote}</span>}
                 </div>
               </DropdownMenuItem>
             )
