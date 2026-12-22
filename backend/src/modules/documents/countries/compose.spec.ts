@@ -153,12 +153,26 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'companyLaw',
         'codeLists',
       ],
+      RO: [
+        'policy',
+        'identifiers',
+        'correctionRoutes',
+        'vatRates',
+        'taxSystem',
+        'vatCurrency',
+        'channelPolicy',
+        'retention',
+        'localizedMentions',
+        'domesticReverseCharge',
+        'companyLookup',
+        'companyLaw',
+      ],
       US: ['policy', 'identifiers', 'correctionRoutes', 'taxSystem', 'mentions', 'companyLookup'],
     });
   });
 
-  it('every one of the seven shipped countries has at least a policy section (the minimum to be "supported" at all)', () => {
-    for (const code of ['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']) {
+  it('every one of the eight shipped countries has at least a policy section (the minimum to be "supported" at all)', () => {
+    for (const code of ['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'RO', 'US']) {
       expect(composedFor(code).policy).toBeDefined();
     }
   });

@@ -1,71 +1,49 @@
 ---
-title: "RO e-Factura — Romania e-invoicing"
-description: "Romania's RO e-Factura clearance system, and what adding Romania to Invoicerr would involve. Invoicerr does not support Romania today."
-sidebar_label: "Romania"
-keywords: [RO e-Factura, Romania e-invoicing, SPV, ANAF, Romania invoice XML]
+title: "Romania invoicing in Invoicerr"
+description: "Invoicerr ships Romania country data: policy, identifiers, VAT, corrections, retention and company registry. RO e-Factura transmission is not implemented."
+sidebar_label: "Romania (supported)"
+keywords: [Romania invoicing, CUI, TVA, RON, RO e-Factura, ANAF]
 ---
 
-# RO e-Factura — Romania e-invoicing
+# Romania invoicing in Invoicerr
 
-:::warning[Invoicerr does not support Romania]
-No Romania data file exists anywhere in this repository — no country policy, no identifiers, no tax
-system, no transmission channel. **Nothing on this page is implemented.** It is here so that someone
-who wants Romania support knows what adding it would involve. The countries Invoicerr does cover are
-listed in the [country directory](./index.md).
+:::tip[Invoicerr supports Romania]
+Romania has a data file in the per-country catalogue, so the application runs for a company
+established there. Support is per mechanism: see the
+[compliance matrix](../country-support/ro.md).
 :::
 
-Romania's e-invoicing runs through **RO e-Factura**, submitted via the **SPV** (Spațiul Privat
-Virtual) portal and cleared by ANAF (Agenția Națională de Administrare Fiscală). An invoice is only
-legally valid once ANAF returns its own signature over it.
-
-## What supporting Romania would involve
-
-| | |
-|---|---|
-| **System** | RO e-Factura, submitted through the SPV portal |
-| **Authority** | ANAF — Agenția Națională de Administrare Fiscală |
-| **Format** | A national XML schema (RO_CIUS, a UBL 2.1 customization with ANAF-specific validation). No provider in `backend/src/modules/documents/formats/` builds it today. |
-| **Transmission** | SPV. No transport in `backend/src/modules/documents/transports/` talks to it today. |
-
-:::note[Inherited, unverified]
-Carried over from an earlier research pass in this repository's own history, and never checked
-against a primary source. Leads, not facts — confirm every line before writing it into a data file.
-
-- Mandatory for B2G, B2B and B2C reporting today.
-- Model described as clearance: ANAF validates and signs the invoice before it is legally usable.
-- Access to SPV is cited as requiring a qualified digital certificate.
+:::warning[Invoicerr does not send to RO e-Factura]
+Romanian law requires invoices between taxable persons established in Romania to go through the
+national RO e-Factura system. Invoicerr has no ANAF transport and no CIUS-RO format, so it
+**cannot meet that obligation**. You have to file those invoices with ANAF through another tool.
+Sending a PDF by email from Invoicerr does not replace it.
 :::
 
-## Which catalogues a contributor would add
+## What is covered
 
-Adding a country is data, not code. [Adding a country](../adding-a-country.md) is the procedure and
-the contract each section has to satisfy; this is only the shopping list of sections Romania would need in
-`countries/data/ro.json`.
+- **VAT**: 21% standard rate and 11% reduced rate, with invoicing in a foreign currency allowed as long
+  as the VAT amount is also expressed in RON.
+- **Numbering**: invoices carry a number from one or more series that identifies them uniquely.
+- **Identifiers**: the CUI is required for a company, the VAT number is optional. Neither is checked
+  against a format.
+- **Corrections**: a credit note is the route backed by the law. Debit note, corrective invoice and
+  cancel and replace are allowed. The other routes are unverified.
+- **Retention**: five years, counted conservatively so that the archive is never purged too early.
+- **Invoice wording**: the reverse charge mention, and the categories of the domestic reverse charge,
+  several of which expire at the end of 2026.
+- **Company data**: lookup through the ANAF register and VIES, and the legal forms, trade register
+  number and share capital mentions of a Romanian company.
 
-- `policy` - which document actions Romania allows. Start here: without this
-  section every action is refused with a 403, naming the country.
-- `identifiers` - which national identifier a party must carry.
-- `taxSystem` and `vatRates` - the tax kind, and the rate ladder
-  offered on an invoice line.
-- `correctionRoutes` - all eleven canonical correction routes, `unverified` where
-  unresearched, never omitted.
-- `b2gRouting` - the channel and format a Romanian public buyer requires.
-- `channelPolicy` - whether a channel is legally required of a seller
-  established in Romania, and from what date.
-- `retention` - how long an archived document is kept, and what the duration is
-  counted from.
+The exact source of each rule, and whether it is `legal` or `unverified`, is in
+[`ro.json`](https://github.com/invoicerr-app/invoicerr/blob/dev/backend/src/modules/documents/countries/data/ro.json).
 
-Add `mentions`, `contentRequirements`, `countryFields`, `reporting` and
-`domesticReverseCharge` sections only where the law actually gives them content.
+## What is not covered
 
-Data alone will not finish the job here: SPV is a transmission channel this repository does not
-implement, and RO_CIUS has no format provider. Both are code, not a JSON file — see [When a country
-needs more than a file](../adding-a-country.md).
+- RO e-Factura transmission and reception through the SPV portal.
+- The CIUS-RO format and the county subdivision it requires on party addresses.
+- Payment terms limits, the cash accounting VAT mention, margin scheme and self-billing wording.
+- Exchange rates from the National Bank of Romania. The European Central Bank rate is used.
 
-## Want Romania supported?
-
-Check the [open compliance
-issues](https://github.com/invoicerr-app/invoicerr/issues?q=is%3Aissue+label%3Acompliance) first. If
-there is no issue for Romania, [open
-one](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml) and name which of the files above
-you need — a request that names one mechanism is far more actionable than "please add Romania".
+Supporting RO e-Factura needs code, not only data: see
+[When a country needs more than a file](../adding-a-country.md).

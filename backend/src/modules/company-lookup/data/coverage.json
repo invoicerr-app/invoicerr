@@ -33,7 +33,6 @@
     "NO": { "providers": ["no-brreg"] },
     "NZ": { "providers": ["nz-nzbn"] },
     "PE": { "providers": ["pe-sunat"] },
-    "RO": { "providers": ["ro-anaf", "eu-vies"] },
     "SE": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.SE" },
     "SG": { "noteKey": "companyLookup.notes.SG" },
     "SI": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.SI" },

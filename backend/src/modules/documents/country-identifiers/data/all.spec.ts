@@ -18,7 +18,7 @@ describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files',
   // (below) were removed by the prune along with every other country outside FR/PL/IT/PT/DE.
   it('loads exactly the seven countries this mechanism ships', () => {
     const codes = ALL_COUNTRY_IDENTIFIER_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'RO', 'US']);
   });
 
   it('every fact in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit here)', () => {
