@@ -70,7 +70,7 @@ jobs:
         run: cd backend && ./node_modules/.bin/biome ci .
 
       - name: Lint frontend (biome ci)
-        run: cd frontend && ./node_modules/.bin/biome ci .
+        run: cd frontend && ./node_modules/.bin/biome ci . || { ./node_modules/.bin/biome ci --diagnostic-level=error --max-diagnostics=500 .; exit 1; }
 
       # The frontend unit tests (vitest + testing-library) ride along in this job rather than
       # claiming a runner of their own: they take seconds, and this is already the "static checks on
