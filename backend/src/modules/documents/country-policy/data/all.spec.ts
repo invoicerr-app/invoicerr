@@ -340,7 +340,7 @@ describe('country-policy/data — DE/IT/PL added by the 2026-09-03 sourcing pass
     const frKeys = fileFor('FR')
       .rules.map((r) => `${r.typeId}::${r.actionId}`)
       .sort();
-    for (const code of ['DE', 'IT', 'PL', 'PT', 'DZ', 'US']) {
+    for (const code of ['DE', 'IT', 'PL', 'PT', 'DZ', 'US', 'GB']) {
       const keys = fileFor(code)
         .rules.map((r) => `${r.typeId}::${r.actionId}`)
         .sort();

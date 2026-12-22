@@ -133,7 +133,7 @@
           "sourceText": "if you're VAT-registered, you must issue a VAT invoice whenever you supply standard rate or reduced rate goods or services to another VAT-registered person. Normally you must issue a VAT invoice within 30 days of the date you make the supply.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "VAT Notice 700/21 (Record keeping), paragraph 3.1, HMRC, last updated 18 March 2024, read on https://www.gov.uk/government/publications/vat-notice-70021-keeping-vat-records/vat-notice-70021-keeping-vat-records on 2026-12-22. The statutory basis is the Value Added Tax Act 1994, Schedule 11, and the Value Added Tax Regulations 1995, regulations 13 and 14, which the same notice cites. The 30 days is HMRC's stated normal limit, not a term of the Act quoted here."
+        "notes": "VAT Notice 700/21 (Record keeping), paragraph 3.1, HMRC, last updated 18 March 2024, read on https://www.gov.uk/government/publications/vat-notice-70021-keeping-vat-records/vat-notice-70021-keeping-vat-records on 2026-12-22. The statutory basis is the Value Added Tax Act 1994, Schedule 11, and the Value Added Tax Regulations 1995, regulations 13 and 14, which the same notice cites. Regulation 13(5) of those Regulations sets the same limit: within 30 days of the time the supply is treated as taking place, or such longer period as the Commissioners may allow (read on https://www.legislation.gov.uk/uksi/1995/2518/regulation/13 on 2026-12-22)."
       },
       {
         "typeId": "invoice",
@@ -734,7 +734,7 @@
         "years": 6,
         "origin": "fiscalYearEndUnknownSafe",
         "legalRef": "VAT Notice 700/21, paragraph 2.4 (Value Added Tax Act 1994, Schedule 11)",
-        "notes": "HMRC, Record keeping (VAT Notice 700/21), paragraph 2.4: “Generally, you must keep all your business records for VAT purposes for at least 6 years.” Read on 2026-12-22 on https://www.gov.uk/government/publications/vat-notice-70021-keeping-vat-records/vat-notice-70021-keeping-vat-records, last updated 18 March 2024. The notice states no starting point. As a precaution the six years are counted from one year after the issue date, which keeps the archive longer than a count from the issue date would. What would settle the exact anchor is the statutory instrument cited by the notice, which was not identified in the text read."
+        "notes": "HMRC, Record keeping (VAT Notice 700/21), paragraph 2.4: “Generally, you must keep all your business records for VAT purposes for at least 6 years.” Read on 2026-12-22 on https://www.gov.uk/government/publications/vat-notice-70021-keeping-vat-records/vat-notice-70021-keeping-vat-records, last updated 18 March 2024. The Value Added Tax Act 1994, Schedule 11, paragraph 6(3) caps the period the Commissioners may require at 6 years (read on https://www.legislation.gov.uk/ukpga/1994/23/schedule/11/paragraph/6 on 2026-12-22). The notice states no starting point. As a precaution the six years are counted from one year after the issue date, which keeps the archive longer than a count from the issue date would. What would settle the exact anchor is the statutory instrument cited by the notice, which was not identified in the text read."
       },
       {
         "label": "Company accounting records",
