@@ -4,7 +4,7 @@
   "src/components/documents/custom/import-document-csv-button.tsx": 381,
   "src/components/documents/custom/invoice-correction-routes-button.tsx": 485,
   "src/components/documents/custom/received-invoice-upload-button.tsx": 316,
-  "src/components/documents/document-create-dialog.tsx": 450,
+  "src/components/documents/document-create-dialog.tsx": 447,
   "src/components/documents/document-detail.tsx": 949,
   "src/components/documents/document-list.tsx": 1325,
   "src/components/documents/document-settlement.tsx": 340,
