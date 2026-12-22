@@ -22,7 +22,6 @@
  */
 import { ProfileCondition } from '../company-profile/schema';
 
-
 /** Every rule list here is temporal. `validTo` is EXCLUSIVE; absence means "open-ended" -- the exact
  *  convention `transports/channel-policy/schema.ts`'s own `mandatedFrom` half-open window follows,
  *  restated here as a proper `[validFrom, validTo)` pair because a mention (unlike a mandate) can

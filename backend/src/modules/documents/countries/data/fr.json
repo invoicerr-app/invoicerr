@@ -834,7 +834,7 @@
           "sourceText": "BOI-TVA-GEO-10-10 § 260 : taux de 13 % pour les produits pétroliers livrés en Corse.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Summary of the administrative doctrine, not a verbatim quote. CGI art. 297 text itself NOT read: it is absent from the CGI consolidation on codes.droit.org (edition 2026-12-17) and Legifrance refused the request. Rate and operations read on BOFiP BOI-TVA-GEO-10-10, version of 2024-08-07 (archived, a later version of 2024-11-20 was not read), https://bofip.impots.gouv.fr/bofip/903-PGP.html/identifiant%3DBOI-TVA-GEO-10-10-20240807. Repeal date of art. 297 (ordonnance 2025-1247) is reported as 2026-09-01 by some sources and 2027-01-01 by others: unresolved. No territory filter exists: the rate is offered to every French company."
+        "notes": "Summary of the administrative doctrine, not a verbatim quote. Checked on 2026-12-22 during the review of PR #1366: CGI art. 297 read on Legifrance, https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069577/LEGISCTA000006162568/, and BOFiP BOI-TVA-GEO-10-10, version of 2024-11-20, https://bofip.impots.gouv.fr/bofip/903-PGP.html/identifiant%3DBOI-TVA-GEO-10-10-20241120. Art. 297 is repealed on 2027-01-01 (ordonnance 2025-1247 art. 49, as amended by ordonnance 2026-671 art. 17, https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000054587047); the CIBS articles that take over were not read, and these references need updating for 2027. No territory filter exists: the rate is offered to every French company."
       },
       {
         "id": "fr-corsica-particular",
@@ -846,7 +846,7 @@
           "sourceText": "BOI-TVA-GEO-10-10 § 30 et 40 : taux de 0,90 % pour les premières représentations de certains spectacles et les ventes d'animaux de boucherie et de charcuterie à des non-redevables.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Summary of the administrative doctrine, not a verbatim quote. Corsica's 2.1 % and 10 % are the existing fr-particular and fr-intermediate entries. CGI art. 297 text itself NOT read: it is absent from the CGI consolidation on codes.droit.org (edition 2026-12-17) and Legifrance refused the request. Rate and operations read on BOFiP BOI-TVA-GEO-10-10, version of 2024-08-07 (archived, a later version of 2024-11-20 was not read), https://bofip.impots.gouv.fr/bofip/903-PGP.html/identifiant%3DBOI-TVA-GEO-10-10-20240807. Repeal date of art. 297 (ordonnance 2025-1247) is reported as 2026-09-01 by some sources and 2027-01-01 by others: unresolved. No territory filter exists: the rate is offered to every French company."
+        "notes": "Summary of the administrative doctrine, not a verbatim quote. Corsica's 2.1 % and 10 % are the existing fr-particular and fr-intermediate entries. Checked on 2026-12-22 during the review of PR #1366: CGI art. 297 read on Legifrance, https://www.legifrance.gouv.fr/codes/section_lc/LEGITEXT000006069577/LEGISCTA000006162568/, and BOFiP BOI-TVA-GEO-10-10, version of 2024-11-20, https://bofip.impots.gouv.fr/bofip/903-PGP.html/identifiant%3DBOI-TVA-GEO-10-10-20241120. Art. 297 is repealed on 2027-01-01 (ordonnance 2025-1247 art. 49, as amended by ordonnance 2026-671 art. 17, https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000054587047); the CIBS articles that take over were not read, and these references need updating for 2027. No territory filter exists: the rate is offered to every French company."
       },
       {
         "id": "fr-exempt-293b",
@@ -1017,7 +1017,7 @@
           "sellerMustDeclare": {
             "vatGroupMember": ["MEMBER"]
           },
-          "notes": "Read on 2026-12-22, https://codes.droit.org/PDF/Code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts%2C%20annexe%20II.pdf. 5° bis asks for the name, address and VAT number of the member, i.e. the seller, already printed on the invoice. validFrom is the start of the VAT group regime (CGI art. 256 C), not checked against the decree that added 5° bis."
+          "notes": "Read on 2026-12-22, https://codes.droit.org/PDF/Code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts%2C%20annexe%20II.pdf. 5° bis asks for the name, address and VAT number of the member, i.e. the seller, already printed on the invoice. 5° bis comes from decret n° 2022-1033 art. 3, from 2023-01-01 at the earliest; checked on 2026-12-22 during the review of PR #1366, https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046086694/2023-01-02."
         }
       },
       {
@@ -1036,7 +1036,7 @@
               "vatGroupMember": ["NOT_MEMBER"]
             }
           },
-          "notes": "Read on 2026-12-22, https://codes.droit.org/PDF/Code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts%2C%20annexe%20II.pdf. Calendar of décret n° 2022-1299 art. 3, I as quoted by issue #1312; the decree itself was not re-read."
+          "notes": "Read on 2026-12-22, https://codes.droit.org/PDF/Code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts%2C%20annexe%20II.pdf. Wording inserted by décret n° 2022-1299 art. 1 and calendar of its art. 3 as rewritten by décret 2024-266, checked on 2026-12-22 during the review of PR #1366, https://www.legifrance.gouv.fr/jorf/article_jo/JORFARTI000046383396 and https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000049330329."
         }
       }
     ],

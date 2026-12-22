@@ -8,5 +8,7 @@ export function mentionSellerProfile(
   company: { reportingProfile?: unknown; exemptVat?: boolean },
 ): CompanyProfileValues {
   const attributes = defaultCompanyProfileCatalog.attributesFor(countryCode);
-  return companyProfileValues(company.reportingProfile, attributes, { exemptVat: company.exemptVat === true });
+  return companyProfileValues(company.reportingProfile, attributes, {
+    exemptVat: company.exemptVat === true,
+  });
 }
