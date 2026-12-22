@@ -28,7 +28,7 @@
   "src/index.css": 625,
   "src/lib/constants/currencies.tsx": 2425,
   "src/lib/descriptor-i18n.ts": 375,
-  "src/pages/(app)/_layout.tsx": 357,
+  "src/pages/(app)/_layout.tsx": 352,
   "src/pages/(app)/articles/_components/article-upsert.tsx": 445,
   "src/pages/(app)/bank-reconciliation/_components/import-statement-dialog.tsx": 1012,
   "src/pages/(app)/clients/_components/client-import-dialog.tsx": 428,

@@ -10,12 +10,13 @@ import { ErrorTrackingConsentController } from "@/components/error-tracking-cons
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LegalLinks, useLegalLinks } from "@/components/legal-links"
-import { isNewDocumentPath, MobileTabBar } from "@/components/mobile-tab-bar"
+import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { OnboardingDialogHost, OnboardingDialogProvider } from "@/components/onboarding"
 import { PageHeaderProvider, usePageHeaderContext } from "@/components/page-header-provider"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
 import { Sidebar } from "@/components/sidebar"
 import { NotEnoughSeatsScreen } from "@/components/not-enough-seats-screen"
+import { MainContent, SkipToContentLink } from "@/components/skip-to-content"
 import { useDocumentEventsSse } from "@/hooks/use-document-events-sse"
 import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
 import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
@@ -23,31 +24,8 @@ import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
 import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
 import { useSessionUser } from "@/hooks/use-session-user"
-import { cn } from "@/lib/utils"
 
 const ALLOWED_PATHS = ["/signature/[^/]+"]
-
-const MAIN_CONTENT_ID = "main-content"
-
-/** First stop of the Tab order: visible only when focused, it jumps over the navigation. */
-const SkipToContentLink = () => {
-  const { t } = useTranslation()
-
-  return (
-    <a
-      href={`#${MAIN_CONTENT_ID}`}
-      data-cy="skip-to-content"
-      className="sr-only focus-ring focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-popover focus:px-4 focus:py-2 focus:shadow-pop"
-      // Focus the target without writing a hash into the router's URL.
-      onClick={(event) => {
-        event.preventDefault()
-        document.getElementById(MAIN_CONTENT_ID)?.focus()
-      }}
-    >
-      {t("sidebar.skipToContent")}
-    </a>
-  )
-}
 
 const PageHeaderTitle = () => {
   const { title, icon } = usePageHeaderContext()
@@ -130,7 +108,6 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
 
   // Signed-in only: on a public page it would pull the whole app for an anonymous visitor.
   useRoutePrefetch()
-  const { pathname } = useLocation()
 
   // Decides whether the footer strip below even exists — see that element's own comment for why a
   // `<footer>` wrapper can't just contain `<LegalLinks/>` and rely on it rendering `null`.
@@ -153,16 +130,9 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
                   <SidebarTrigger className="-ms-1.5 hidden text-muted-foreground md:inline-flex" />
                   <PageHeaderTitle />
                 </header>
-                <section
-                  id={MAIN_CONTENT_ID}
-                  tabIndex={-1}
-                  className={cn(
-                    "h-full overflow-y-auto overflow-x-hidden md:pb-0",
-                    !isNewDocumentPath(pathname) && "pb-20",
-                  )}
-                >
+                <MainContent>
                   <Outlet />
-                </section>
+                </MainContent>
                 {/* Signed-in users had no route back to the terms they accepted (or any other legal
                     document) once past the sign-in/sign-up screens — those are the only other place
                     `<LegalLinks/>` renders. A thin, permanent line here (a flex sibling of `header`
