@@ -59,7 +59,7 @@ export interface CashedRevenuePeriod {
   /** `"2026-08"` (monthly) or `"2026-Q3"` (quarterly) - stable, sortable, and what the `period` query
    *  param below round-trips. */
   key: string;
-  /** Human-facing - "August 2026" / "Q3 2026". */
+  /** English, "August 2026" / "Q3 2026". The screen and the CSV build theirs from `key`. */
   label: string;
   /** UTC calendar bounds, inclusive, `YYYY-MM-DD` - the exact period this bucket's figures cover. */
   dateFrom: string;
