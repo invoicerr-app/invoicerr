@@ -813,6 +813,42 @@
         "notes": "CGI art. 281 quater, 281 octies AND 298 septies — the DIVERGENCE flagged on 2026-08-31 between three candidate article numbers is now RESOLVED, not ignored: all three were read directly on 2026-09-01 on codes.droit.org (a Légifrance mirror), https://codes.droit.org/PDF/Code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts.pdf, and each sets the same 2.10% rate for a DIFFERENT category, without contradicting one another: art. 281 quater covers admission to live performances (theatre, circus); art. 281 octies covers reimbursable medicines/preparations made to prescription; art. 298 septies covers press publications (2.1% in mainland France, 1.05% in the overseas départements cited). The hypothesis put forward on 2026-08-31 ('the three might each target a different category at the same rate, without being contradictory') is confirmed by the text. Légifrance itself continued to refuse every automated request."
       },
       {
+        "id": "fr-overseas-standard",
+        "rate": 8.5,
+        "label": "Taux normal (Guadeloupe, Martinique, La Réunion)",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Dans les départements de la Guadeloupe, de la Martinique et de la Réunion, la taxe sur la valeur ajoutée est perçue : 1° a) Au taux réduit de 2,10 % pour les opérations visées aux articles 278-0 bis à 279-0 bis A et à l'article 298 octies ; b) Au taux normal de 8,50 % dans les autres cas.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "CGI art. 296, read on 2026-12-22, https://codes.droit.org/PDF/Code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts.pdf. The 2.1 % rate of 1° a) is the existing fr-particular entry. Art. 294, 1: VAT is provisionally not applicable in Guyane and Mayotte, so no rate is listed for them. No territory filter exists: the rate is offered to every French company."
+      },
+      {
+        "id": "fr-corsica-reduced",
+        "rate": 13,
+        "label": "Taux réduit (Corse, produits pétroliers)",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "BOI-TVA-GEO-10-10 § 260 : taux de 13 % pour les produits pétroliers livrés en Corse.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Summary of the administrative doctrine, not a verbatim quote. CGI art. 297 text itself NOT read: it is absent from the CGI consolidation on codes.droit.org (edition 2026-12-17) and Legifrance refused the request. Rate and operations read on BOFiP BOI-TVA-GEO-10-10, version of 2024-08-07 (archived, a later version of 2024-11-20 was not read), https://bofip.impots.gouv.fr/bofip/903-PGP.html/identifiant%3DBOI-TVA-GEO-10-10-20240807. Repeal date of art. 297 (ordonnance 2025-1247) is reported as 2026-09-01 by some sources and 2027-01-01 by others: unresolved. No territory filter exists: the rate is offered to every French company."
+      },
+      {
+        "id": "fr-corsica-particular",
+        "rate": 0.9,
+        "label": "Taux particulier (Corse)",
+        "category": "SUPER_REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "BOI-TVA-GEO-10-10 § 30 et 40 : taux de 0,90 % pour les premières représentations de certains spectacles et les ventes d'animaux de boucherie et de charcuterie à des non-redevables.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Summary of the administrative doctrine, not a verbatim quote. Corsica's 2.1 % and 10 % are the existing fr-particular and fr-intermediate entries. CGI art. 297 text itself NOT read: it is absent from the CGI consolidation on codes.droit.org (edition 2026-12-17) and Legifrance refused the request. Rate and operations read on BOFiP BOI-TVA-GEO-10-10, version of 2024-08-07 (archived, a later version of 2024-11-20 was not read), https://bofip.impots.gouv.fr/bofip/903-PGP.html/identifiant%3DBOI-TVA-GEO-10-10-20240807. Repeal date of art. 297 (ordonnance 2025-1247) is reported as 2026-09-01 by some sources and 2027-01-01 by others: unresolved. No territory filter exists: the rate is offered to every French company."
+      },
+      {
         "id": "fr-exempt-293b",
         "rate": 0,
         "label": "Non applicable — franchise en base (art. 293 B du CGI)",
@@ -971,6 +1007,37 @@
           "statutory": true,
           "notes": "Only AAB is backed by a DGFiP rule found (G1.52). No specific wording is imposed by law for the two mentions above (PMT/PMD): only the CONTENT is (an amount, a rate). The « néant » of the discount is the wording prescribed by administrative doctrine (entreprendre.service-public.gouv.fr, sheet F31808), not by a statute."
         }
+      },
+      {
+        "validFrom": "2023-01-01",
+        "value": {
+          "text": "Membre d'un assujetti unique",
+          "legalRef": "CGI ann. II art. 242 nonies A I 5° bis",
+          "statutory": true,
+          "sellerMustDeclare": {
+            "vatGroupMember": ["MEMBER"]
+          },
+          "notes": "Read on 2026-12-22, https://codes.droit.org/PDF/Code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts%2C%20annexe%20II.pdf. 5° bis asks for the name, address and VAT number of the member, i.e. the seller, already printed on the invoice. validFrom is the start of the VAT group regime (CGI art. 256 C), not checked against the decree that added 5° bis."
+        }
+      },
+      {
+        "validFrom": "2026-09-01",
+        "value": {
+          "text": "Option pour le paiement de la taxe d'après les débits",
+          "legalRef": "CGI ann. II art. 242 nonies A I 11° bis ; décret n° 2022-1299 art. 3",
+          "statutory": true,
+          "sellerMustDeclare": {
+            "vatDebitsOption": ["EXERCISED"]
+          },
+          "deferredFor": {
+            "until": "2027-09-01",
+            "seller": {
+              "sizeCategory": ["SME", "MICRO"],
+              "vatGroupMember": ["NOT_MEMBER"]
+            }
+          },
+          "notes": "Read on 2026-12-22, https://codes.droit.org/PDF/Code%20g%C3%A9n%C3%A9ral%20des%20imp%C3%B4ts%2C%20annexe%20II.pdf. Calendar of décret n° 2022-1299 art. 3, I as quoted by issue #1312; the decree itself was not re-read."
+        }
       }
     ],
     "noteValues": {
@@ -995,7 +1062,7 @@
         }
       ]
     },
-    "notes": "The three mentions from article L441-9 I al. 5 of the Code de commerce, in a single sentence: « Elle précise les conditions d'escompte applicables en cas de paiement à une date antérieure […], le taux des pénalités exigibles le jour suivant la date de règlement inscrite sur la facture ainsi que le montant de l'indemnité forfaitaire pour frais de recouvrement due au créancier en cas de retard de paiement. » All three are statutory: true -- the law supplies the value, the user has nothing to enter; a stipulated rate different from the supplementary one would itself be a commercial choice, hence absent here. Sources checked on 2026-08-29 (carried over from the pre-refactor git tag, compliance/profiles/data/fr.ts): C. com. art. L441-9, L441-10 II, D441-5 (via codes.droit.org, consolidation as of 21/08/2026 -- legifrance returns 403 to automated requests); entreprendre.service-public.gouv.fr F31808 and F23211; ECB, key interest rates. NUANCE WORTH KNOWING (carried over from the tag): superpdp rejects invoices by invoking a rule « BR-FR-05 » that cannot be found in the DGFiP's external specifications v3.2 (French rules there are numbered G1.xx/G2.xx/G6.xx/P1.xx), and BG-1 is 0..n there, hence optional -- carrying them in BG-1 nonetheless remains compliant (all three codes are in the UNTDID 4451 list accepted by BR-CL-08) and this is what satisfies both the legal obligation and the platform's own check. The supplementary rate (lateFeeRate) is the ECB refinancing rate plus 10 points, read on 1 January for the first half-year and on 1 July for the second (L441-10 II) -- FROZEN AT ISSUANCE: a July invoice keeps the July rate forever, never recomputed as of the reading date. Legal floor: a stipulated rate may not be lower than 3 times the statutory interest rate (8,25 % in the second half of 2026 per service-public); the supplementary rate is well above it, so applying it satisfies the floor with no calculation needed. TO BE MAINTAINED TWICE A YEAR -- when the ECB moves, ADD a dated entry to noteValues.lateFeeRate rather than MODIFYING the last one: every invoice is still judged on the rate actually in force on its own issue date."
+    "notes": "The three mentions from article L441-9 I al. 5 of the Code de commerce, in a single sentence: « Elle précise les conditions d'escompte applicables en cas de paiement à une date antérieure […], le taux des pénalités exigibles le jour suivant la date de règlement inscrite sur la facture ainsi que le montant de l'indemnité forfaitaire pour frais de recouvrement due au créancier en cas de retard de paiement. » All three are statutory: true -- the law supplies the value, the user has nothing to enter; a stipulated rate different from the supplementary one would itself be a commercial choice, hence absent here. Sources checked on 2026-08-29 (carried over from the pre-refactor git tag, compliance/profiles/data/fr.ts): C. com. art. L441-9, L441-10 II, D441-5 (via codes.droit.org, consolidation as of 21/08/2026 -- legifrance returns 403 to automated requests); entreprendre.service-public.gouv.fr F31808 and F23211; ECB, key interest rates. NUANCE WORTH KNOWING (carried over from the tag): superpdp rejects invoices by invoking a rule « BR-FR-05 » that cannot be found in the DGFiP's external specifications v3.2 (French rules there are numbered G1.xx/G2.xx/G6.xx/P1.xx), and BG-1 is 0..n there, hence optional -- carrying them in BG-1 nonetheless remains compliant (all three codes are in the UNTDID 4451 list accepted by BR-CL-08) and this is what satisfies both the legal obligation and the platform's own check. The supplementary rate (lateFeeRate) is the ECB refinancing rate plus 10 points, read on 1 January for the first half-year and on 1 July for the second (L441-10 II) -- FROZEN AT ISSUANCE: a July invoice keeps the July rate forever, never recomputed as of the reading date. Legal floor: a stipulated rate may not be lower than 3 times the statutory interest rate (8,25 % in the second half of 2026 per service-public); the supplementary rate is well above it, so applying it satisfies the floor with no calculation needed. TO BE MAINTAINED TWICE A YEAR -- when the ECB moves, ADD a dated entry to noteValues.lateFeeRate rather than MODIFYING the last one: every invoice is still judged on the rate actually in force on its own issue date. Changes ahead (issue #1312, not re-verified): 2027-01-01 VAT moves from the CGI to the CIBS (ordonnance n° 2025-1247, transition in art. 46); a new half-year late-payment rate applies from 2027-01-01 once the ECB rate is official; 2027-09-01 adds line data (CGI ann. IV art. 41 septies D, II). BT-23 is added automatically before a seller's own mandate date on purpose: without it the e-invoice carries the Peppol default and a French platform rejects it (BR-FR-08)."
   },
   "localizedMentions": {
     "countryCode": "FR",

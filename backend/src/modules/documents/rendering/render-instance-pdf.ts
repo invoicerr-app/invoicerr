@@ -24,6 +24,7 @@ import {
   UnresolvedInvoiceNotePlaceholderError,
 } from '../mentions/invoice-notes';
 import { defaultMentionsCatalog } from '../mentions/registry';
+import { mentionSellerProfile } from '../mentions/seller-profile';
 import {
   computeCommonLineTotals,
   computeQuoteOptionTotals,
@@ -89,6 +90,7 @@ export function legalMentionsFor(
   descriptor: DocumentTypeDescriptor,
   companyCountry: string | null | undefined,
   data: Record<string, unknown>,
+  seller: { reportingProfile?: unknown; exemptVat?: boolean } = {},
 ): ResolvedInvoiceNote[] {
   if (!descriptor.usesLegalMentions) return [];
 
@@ -99,7 +101,11 @@ export function legalMentionsFor(
     if (Number.isNaN(issueDate.getTime())) return [];
 
     const countryCode = guessCountryCode(companyCountry ?? undefined);
-    return resolveInvoiceNotes(defaultMentionsCatalog.fileFor(countryCode), issueDate);
+    return resolveInvoiceNotes(
+      defaultMentionsCatalog.fileFor(countryCode),
+      issueDate,
+      mentionSellerProfile(countryCode, seller),
+    );
   })();
 
   const crossBorder: ResolvedInvoiceNote[] = extractCrossBorderMentions(data).map((m) => ({
@@ -413,6 +419,7 @@ export async function renderDocumentInstance(
       exemptVat: true,
       partyIdentifiers: { select: { scheme: true, value: true } },
       companyLaw: true,
+      reportingProfile: true,
       brandingAccentColor: true,
       brandingFont: true,
       brandingLogoId: true,
@@ -524,7 +531,7 @@ export async function renderDocumentInstance(
   // a printed `{token}`, once as an unexplained crash).
   let legalMentions: ResolvedInvoiceNote[];
   try {
-    legalMentions = legalMentionsFor(descriptor, company.country, instanceData);
+    legalMentions = legalMentionsFor(descriptor, company.country, instanceData, company);
   } catch (error) {
     if (error instanceof UnresolvedInvoiceNotePlaceholderError) {
       throw new BadRequestException(error.message);
