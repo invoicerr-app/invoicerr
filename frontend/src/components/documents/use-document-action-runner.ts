@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { useNavigate } from "react-router"
 import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
@@ -11,8 +11,9 @@ import {
   type InvoiceIdentifiersMissingParams,
   invoiceIdentifiersMissingNotice,
 } from "@/components/documents/invoice-identifiers-missing"
+import { useSingleFlight } from "@/components/documents/use-single-flight"
 import { useResolveActionParamsDefaults, useRunDocumentAction } from "@/hooks/queries"
-import { ApiError, apiErrorCode, apiErrorMessage } from "@/hooks/use-api-query"
+import { apiErrorCode, apiErrorMessage, apiErrorParams } from "@/hooks/use-api-query"
 import {
   CLIENT_INCOMPLETE_CODE,
   DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE,
@@ -53,11 +54,6 @@ function deleteRefusalMessage(t: TFunction, error: unknown): string | undefined 
       : "",
     number: params.displayNumber ?? t("documents.form.deleteRefused.unnumbered"),
   })
-}
-
-function apiErrorParams<T>(error: unknown): T | undefined {
-  if (!(error instanceof ApiError)) return undefined
-  return (error.body as { params?: T } | undefined)?.params
 }
 
 interface UseDocumentActionRunnerOptions {
@@ -137,13 +133,7 @@ export function useDocumentActionRunner({
   const runAction = useRunDocumentAction()
   const resolveDefaults = useResolveActionParamsDefaults()
 
-  // A ref, not `runAction.isPending`: the second click of a double click arrives before the render
-  // that would disable the button.
-  const running = useRef(false)
-
-  const executeAction = async (actionId: string, params: Record<string, unknown>) => {
-    if (running.current) return
-    running.current = true
+  const executeAction = useSingleFlight(async (actionId: string, params: Record<string, unknown>) => {
     try {
       const result = await runAction.mutateAsync({
         typeId,
@@ -242,10 +232,8 @@ export function useDocumentActionRunner({
       // nobody registered an implementation for it yet — say exactly that, never fail silently.
       const message = apiErrorMessage(error, t("documents.form.messages.actionError"))
       toast.error(message)
-    } finally {
-      running.current = false
     }
-  }
+  })
 
   // Everything `handleAction` used to do once past the lock check (below) — split out so the lock
   // confirmation's own "Confirm" button can resume exactly here, without re-running `validate()` a

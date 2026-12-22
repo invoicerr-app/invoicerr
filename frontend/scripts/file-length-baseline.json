@@ -12,7 +12,7 @@
   "src/components/documents/field-renderers/array-field.tsx": 370,
   "src/components/documents/field-renderers/primitive-fields.tsx": 469,
   "src/components/documents/types.ts": 706,
-  "src/components/documents/use-document-action-runner.ts": 321,
+  "src/components/documents/use-document-action-runner.ts": 317,
   "src/components/documents/use-document-form.ts": 390,
   "src/components/onboarding.tsx": 756,
   "src/components/settings-section.tsx": 540,
