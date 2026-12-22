@@ -200,11 +200,7 @@ export function buildEuInvoiceForDocument(
   descriptor: DocumentTypeDescriptor,
   document: Pick<
     DocumentInstanceResult,
-    | 'data'
-    | 'displayNumber'
-    | 'vatNationalCurrency'
-    | 'vatNationalCurrencyVatMinor'
-    | 'linePriceRoundedFirst'
+    'data' | 'displayNumber' | 'vatNationalCurrency' | 'vatNationalCurrencyVatMinor' | 'linePriceRoundedFirst'
   >,
   company: DocumentFormatParty,
   client: DocumentFormatParty,
