@@ -8,6 +8,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
 
+import { withCatalogRelease } from '../catalog-release/catalog-release';
 import { detectAndReseedCountryIdentifierRequirementsDrift } from './boot-reseed';
 
 @Injectable()
@@ -16,7 +17,11 @@ export class CountryIdentifierRequirementsBootReseedService implements OnModuleI
 
   async onModuleInit(): Promise<void> {
     try {
-      const summary = await detectAndReseedCountryIdentifierRequirementsDrift(prisma);
+      const release = await withCatalogRelease(prisma, (tx) =>
+        detectAndReseedCountryIdentifierRequirementsDrift(tx),
+      );
+      if (!release.applied) return;
+      const summary = release.result;
 
       if (!summary.reseeded) {
         this.logger.log(
