@@ -16,10 +16,7 @@ interface CaptionProps {
 
 /** "incl. VAT" / "excl. VAT" under a widget title or column header, in the reader's language, naming
  *  the tax as the company's country does. */
-export function AmountBasisCaption({
-  basis,
-  ...props
-}: Readonly<CaptionProps & { basis?: AmountBasis }>) {
+export function AmountBasisCaption({ basis, ...props }: Readonly<CaptionProps & { basis?: AmountBasis }>) {
   // A separate component, so a widget without a basis never asks for the company.
   return basis ? <Caption basis={basis} {...props} /> : null
 }
