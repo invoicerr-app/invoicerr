@@ -13,7 +13,7 @@ import { ParsedStatementLine } from './parse-csv';
  * `<TRNAMT>`/`<MEMO>`/`<NAME>`/`<FITID>` name themselves, so there is nothing here for a human to map.
  * This is "OFX, if it comes cheaply" made real: a small tag extractor over the one repeating
  * `<STMTTRN>` block every real statement export actually contains, never a spec-complete OFX parser
- * (no `<BANKMSGSRSV1>` traversal, no account/currency-block validation).
+ * (no `<BANKMSGSRSV1>` traversal, no account-block validation).
  *
  * Handles BOTH OFX dialects with one extractor: OFX 1.x (SGML — a leaf tag has no closing tag, its
  * value runs to the next `<` or line break) and OFX 2.x (real, closed XML tags). `extractOfxTag` tries
@@ -27,6 +27,42 @@ function extractOfxTag(block: string, tag: string): string | null {
   if (closed) return closed[1].trim();
   const open = new RegExp(`<${tag}>([^<\r\n]*)`, 'i').exec(block);
   return open ? open[1].trim() : null;
+}
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+};
+
+/** One pass, so `&amp;lt;` reads as the text `&lt;`. An unknown entity is left as written. */
+function decodeOfxText(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
+    if (name[0] !== '#') return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
+    const hex = name[1].toLowerCase() === 'x';
+    const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+  });
+}
+
+/** OFX allows a comma or a period as the decimal mark, and no thousands separator. */
+function parseOfxAmount(raw: string): number | null {
+  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(raw)) return null;
+  return Number(raw.replace(',', '.'));
+}
+
+/** The amounts of a file are in its `CURDEF`: importing them as another currency would be wrong. */
+function assertStatementCurrency(text: string, currency: string): void {
+  for (const [, declared] of text.matchAll(/<CURDEF>\s*([a-z]{3})/gi)) {
+    if (declared.toUpperCase() !== currency.toUpperCase()) {
+      throw new Error(
+        `This statement is in ${declared.toUpperCase()}, not ${currency}: import it in its own currency.`,
+      );
+    }
+  }
 }
 
 /** OFX's own `DTPOSTED` — always `YYYYMMDD`, optionally followed by a time and/or timezone
@@ -82,6 +118,7 @@ function extractStmttrnBlocks(text: string): string[] {
 }
 
 export function parseBankStatementOfx(text: string, currency: string): OfxParseResult {
+  assertStatementCurrency(text, currency);
   const blocks = extractStmttrnBlocks(text);
   const lines: ParsedStatementLine[] = [];
   const errors: string[] = [];
@@ -101,10 +138,8 @@ export function parseBankStatementOfx(text: string, currency: string): OfxParseR
       return;
     }
 
-    // OFX's own spec mandates a plain period as the decimal mark and no thousands separator — no
-    // locale ambiguity to resolve here, unlike a CSV's own human-supplied `decimalSeparator`.
-    const amountMajor = Number(trnamt);
-    if (!Number.isFinite(amountMajor)) {
+    const amountMajor = parseOfxAmount(trnamt);
+    if (amountMajor === null) {
       errors.push(`Transaction ${position}: "${trnamt}" is not a valid TRNAMT amount`);
       return;
     }
@@ -127,8 +162,8 @@ export function parseBankStatementOfx(text: string, currency: string): OfxParseR
       amountMinor,
       // MEMO over NAME when both are present — MEMO is the free-text note a payer actually typed
       // (the one place an invoice number is likely to appear), NAME is closer to a fixed payee label.
-      label: memo || name || '',
-      reference: fitid || null,
+      label: decodeOfxText(memo || name || ''),
+      reference: fitid ? decodeOfxText(fitid) : null,
       raw: {
         DTPOSTED: dtposted,
         TRNAMT: trnamt,

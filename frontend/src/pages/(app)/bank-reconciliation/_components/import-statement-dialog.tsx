@@ -17,6 +17,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { type SteppedDialogStep, SteppedDialog } from "@/components/ui/stepped-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { detectDelimiter } from "@/lib/csv-parse"
+import { decodeOfxText, parseOfxAmount } from "@/lib/statement-ofx"
 import { fileToBase64 } from "@/lib/file-to-base64"
 import { cn } from "@/lib/utils"
 import { apiErrorMessage } from "@/hooks/use-api-query"
@@ -230,14 +231,15 @@ function buildOfxPreview(text: string, currency: string): PreviewResult {
     const dtposted = extractOfxTag(block, "DTPOSTED")
     const trnamt = extractOfxTag(block, "TRNAMT")
     const date = dtposted ? parsePreviewOfxDate(dtposted) : null
-    const amountMajor = trnamt ? Number(trnamt) : NaN
-    if (!date || !trnamt || !Number.isFinite(amountMajor)) {
+    const amountMajor = trnamt ? parseOfxAmount(trnamt) : null
+    if (!date || amountMajor === null) {
       errorCount++
       return
     }
     const amountMinor = toMinor(amountMajor, currency)
-    const label = extractOfxTag(block, "MEMO") || extractOfxTag(block, "NAME") || ""
-    const reference = extractOfxTag(block, "FITID")
+    const label = decodeOfxText(extractOfxTag(block, "MEMO") || extractOfxTag(block, "NAME") || "")
+    const fitid = extractOfxTag(block, "FITID")
+    const reference = fitid ? decodeOfxText(fitid) : null
     const signature = signatureOf(date, amountMinor, label, reference)
     const isDuplicate = seen.has(signature)
     seen.add(signature)

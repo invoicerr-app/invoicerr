@@ -122,3 +122,18 @@ describe('parseBankStatementOfx — honest degrade', () => {
     expect(elapsedLarge / Math.max(elapsedSmall, 1)).toBeLessThan(factor * 3);
   });
 });
+
+describe('parseBankStatementOfx: comma decimals, entities and currency', () => {
+  const file = (body: string) =>
+    `<OFX><CURDEF>EUR<STMTTRN><DTPOSTED>20260815<TRNAMT>-45,90<NAME>${body}</STMTTRN></OFX>`;
+
+  it('reads a comma decimal and decodes entities in the label', () => {
+    const result = parseBankStatementOfx(file('Dupont &amp; Fils &#233;'), 'EUR');
+    expect(result.errors).toEqual([]);
+    expect(result.lines[0]).toMatchObject({ amountMinor: -4590, label: 'Dupont & Fils é' });
+  });
+
+  it('refuses a file declared in another currency', () => {
+    expect(() => parseBankStatementOfx(file('x'), 'USD')).toThrow(/in EUR, not USD/);
+  });
+});
