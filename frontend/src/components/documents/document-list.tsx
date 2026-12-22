@@ -1030,8 +1030,7 @@ export function DocumentList({
   // moved server-side — the one thing worth naming explicitly given that move.
   const amounts = useMemo(() => {
     const byId = new Map<string, RowAmount | null>()
-    for (const instance of items)
-      byId.set(instance.id, resolveInstanceAmount(descriptor, instance))
+    for (const instance of items) byId.set(instance.id, resolveInstanceAmount(descriptor, instance))
     return byId
   }, [descriptor, items])
 
