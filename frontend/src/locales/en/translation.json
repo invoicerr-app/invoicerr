@@ -2574,6 +2574,10 @@
     },
     "identifiers": {
       "help": {
+        "CA": {
+          "LEGAL_ID": "Your CRA business number (BN): 9 digits, for example 123456789.",
+          "VAT": "Your GST/HST number: the 9-digit business number, optionally followed by the program account, for example 123456789 RT 0001. Required on invoices of 100 dollars or more if you are registered."
+        },
         "DE": {
           "VAT": "Your German EU VAT number: DE followed by 9 digits, for example DE123456789. Needed to qualify as a business (B2B) for cross-border VAT treatment.",
           "LEGAL_ID": "Your commercial register number: the registering court (Amtsgericht) plus the register number, for example HRB 12345 München."

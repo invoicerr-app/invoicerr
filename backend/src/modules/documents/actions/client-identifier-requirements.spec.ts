@@ -30,6 +30,7 @@ type Asked = Record<PartyType, string[]>;
 
 /** What each country's law asks of a domestic client with no identifier on file, by client type. */
 const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
+  CA: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DE: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DZ: {
     form: { COMPANY: ['RC', 'NIS', 'NIF', 'AI'], INDIVIDUAL: [] },
@@ -58,6 +59,7 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
 };
 
 const COUNTRY_NAMES: Record<string, string> = {
+  CA: 'Canada',
   DE: 'Germany',
   DZ: 'Algeria',
   FR: 'France',

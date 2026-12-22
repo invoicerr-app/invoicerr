@@ -1,8 +1,8 @@
 import { ALL_CONTENT_REQUIREMENT_FILES } from './all';
 
 describe('content-requirements/data — the shipped catalog', () => {
-  it('loads exactly France today — the only country a real PDP poll ever cited BT-23 for', () => {
-    expect(ALL_CONTENT_REQUIREMENT_FILES.map((f) => f.countryCode)).toEqual(['FR']);
+  it('loads exactly Canada and France', () => {
+    expect(ALL_CONTENT_REQUIREMENT_FILES.map((f) => f.countryCode)).toEqual(['CA', 'FR']);
   });
 
   it('the France file carries BT-23, with a real legal citation and a consultation date', () => {
