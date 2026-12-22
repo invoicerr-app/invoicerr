@@ -39,9 +39,9 @@ describe('goods-receipt.descriptor — passes validateLifecycle and has the decl
     expect(lines?.fields?.map((f) => f.key).sort()).toEqual(['description', 'quantityReceived'].sort());
   });
 
-  it('declares exactly two statuses, starting at "draft"', () => {
+  it('declares exactly three statuses, starting at "draft"', () => {
     const descriptor = buildGoodsReceiptDescriptor();
-    expect(descriptor.statuses?.map((s) => s.id)).toEqual(['draft', 'recorded']);
+    expect(descriptor.statuses?.map((s) => s.id)).toEqual(['draft', 'recorded', 'cancelled']);
     expect(descriptor.initialStatus).toBe('draft');
   });
 
@@ -49,14 +49,16 @@ describe('goods-receipt.descriptor — passes validateLifecycle and has the decl
     expect(buildGoodsReceiptDescriptor().numbering).toEqual({ onEnterStatus: 'recorded' });
   });
 
-  it('declares exactly three actions: save-draft, record, delete', () => {
+  it('declares exactly four actions: save-draft, record, cancel-receipt, delete', () => {
     const descriptor = buildGoodsReceiptDescriptor();
-    expect(descriptor.actions.map((a) => a.id).sort()).toEqual(['save-draft', 'record', 'delete'].sort());
+    expect(descriptor.actions.map((a) => a.id).sort()).toEqual(
+      ['save-draft', 'record', 'cancel-receipt', 'delete'].sort(),
+    );
   });
 
   it('"save-draft" cannot take a recorded receipt back to draft', () => {
     const save = buildGoodsReceiptDescriptor().actions.find((a) => a.id === 'save-draft');
-    expect(save?.lockedStatuses).toEqual(['recorded']);
+    expect(save?.lockedStatuses).toEqual(['recorded', 'cancelled']);
     expect(save && isActionAvailable(save, 'recorded')).toBe(false);
     expect(save && isActionAvailable(save, 'draft')).toBe(true);
   });
@@ -66,6 +68,12 @@ describe('goods-receipt.descriptor — passes validateLifecycle and has the decl
     const record = descriptor.actions.find((a) => a.id === 'record');
     expect(record?.availableWhen).toEqual(['draft']);
     expect(record?.transitions).toEqual([{ from: ['draft'], to: 'recorded' }]);
+  });
+
+  it('"cancel-receipt" is only available from "recorded", and flips to "cancelled"', () => {
+    const cancel = buildGoodsReceiptDescriptor().actions.find((a) => a.id === 'cancel-receipt');
+    expect(cancel?.availableWhen).toEqual(['recorded']);
+    expect(cancel?.transitions).toEqual([{ from: ['recorded'], to: 'cancelled' }]);
   });
 
   it('"delete" is only available from "draft" — a recorded receipt is part of the reconciliation trail', () => {

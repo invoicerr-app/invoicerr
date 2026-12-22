@@ -1,4 +1,7 @@
+import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
+
 import { updateDocumentStatus } from '../persistence';
+import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { ActionRegistry } from './action-registry';
 import { registerDeleteAction, registerSaveDraftAction } from './generic-actions';
@@ -39,6 +42,29 @@ export function registerGoodsReceiptActions(
       changed: true,
       message: 'Recorded.',
     };
+  });
+
+  // Status-only write: the number and data stay, and the three-way match counts "recorded" only.
+  registry.register('goods-receipt', 'cancel-receipt', async ({ companyId, documentId }) => {
+    if (!documentId) {
+      throw new Error('Cannot cancel a goods receipt that has not been saved yet.');
+    }
+
+    const document = await updateDocumentStatus(companyId, 'goods-receipt', documentId, 'cancelled', {
+      fromStatuses: ['recorded'],
+    });
+    await dispatchDocumentWebhookSafely(
+      webhooks,
+      WebhookEvent.DOCUMENT_CANCELLED,
+      companyId,
+      'goods-receipt',
+      document,
+      {
+        failureMessage:
+          'Failed to dispatch a DOCUMENT_CANCELLED webhook - the goods receipt was still cancelled',
+      },
+    );
+    return { document, changed: true, message: 'Cancelled.' };
   });
 
   // See the descriptor's own header on why this is restricted to "draft" only.
