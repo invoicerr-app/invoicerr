@@ -652,7 +652,7 @@
         "years": 5,
         "origin": "taxDeadlineYearEndUnknownSafe",
         "legalRef": "Legea contabilității nr. 82/1991, art. 25, as amended by Legea nr. 36/2023",
-        "notes": "\"Registrele de contabilitate obligatorii si documentele justificative care stau la baza inregistrarilor in contabilitatea financiara se pastreaza in arhiva persoanelor prevazute la art. 1 timp de 5 ani calculati de la data de 1 iulie a anului urmator celui incheierii exercitiului financiar in care au fost intocmite, inclusiv pentru statele de salarii.\" Read on 2026-12-22 as reproduced by infotva.manager.ro (material informativ on Legea nr. 36/2023), not in Monitorul Oficial. The period starts on 1 July of the following year; the origin used here runs to 31 December, never ending earlier for a calendar financial year."
+        "notes": "\"Registrele de contabilitate obligatorii şi documentele justificative care stau la baza înregistrărilor în contabilitatea financiară se păstrează în arhiva persoanelor prevăzute la art. 1 timp de 5 ani calculaţi de la data de 1 iulie a anului următor celui încheierii exerciţiului financiar în care au fost întocmite, inclusiv pentru statele de salarii.\" Art. 25 as replaced by Legea nr. 36/2023 (Monitorul Oficial nr. 36 of 12 January 2023), read on 2026-12-22 in the copy published by ANAF: https://static.anaf.ro/static/10/Anaf/legislatie/L_36_2023.pdf. Later amendments were not checked against an official consolidated text. The period starts on 1 July of the following year; the origin used here runs to 31 December, never ending earlier for a calendar financial year."
       }
     ]
   },
@@ -878,11 +878,10 @@
           "pt": "{legalForm}, número no registo comercial {tradeRegisterNumber}, código único de registo {identifier:LEGAL_ID}"
         },
         "provenance": {
-          "kind": "legal",
-          "sourceText": "În orice factură, ofertă, comandă, tarif, prospect şi alte documente întrebuinţate în comerţ, emanând de la o societate, trebuie să se menţioneze denumirea, forma juridică, sediul social, numărul din registrul comerţului şi codul unic de înregistrare.",
-          "sourceCheckedAt": "2026-12-22"
+          "kind": "unverified",
+          "resolutionNote": "Check Legea nr. 31/1990 art. 74 in force against an official source (legislatie.just.ro or Monitorul Oficial). The wording used here was read only at legeaz.net/legea-31-1990/art-74, a non-official copy showing amendments up to Legea nr. 441/2006: \"În orice factură, ofertă, comandă, tarif, prospect şi alte documente întrebuinţate în comerţ, emanând de la o societate, trebuie să se menţioneze denumirea, forma juridică, sediul social, numărul din registrul comerţului şi codul unic de înregistrare.\""
         },
-        "notes": "Legea nr. 31/1990 art. 74. Read on 2026-12-22 at legeaz.net/legea-31-1990/art-74, a non-official consolidated copy showing amendments up to Legea nr. 441/2006."
+        "notes": "Legea nr. 31/1990 art. 74."
       },
       {
         "id": "ro-srl-share-capital",
@@ -898,11 +897,10 @@
           "pt": "Capital social: {shareCapital}"
         },
         "provenance": {
-          "kind": "legal",
-          "sourceText": "dacă acestea provin de la o societate cu răspundere limitată, se va menţiona şi capitalul social, iar dacă ele provin de la o societate pe acţiuni sau în comandită pe acţiuni, se vor menţiona atât capitalul social subscris, cât şi cel vărsat.",
-          "sourceCheckedAt": "2026-12-22"
+          "kind": "unverified",
+          "resolutionNote": "Check Legea nr. 31/1990 art. 74 in force against an official source (legislatie.just.ro or Monitorul Oficial). The wording used here was read only at legeaz.net/legea-31-1990/art-74, a non-official copy showing amendments up to Legea nr. 441/2006: \"dacă acestea provin de la o societate cu răspundere limitată, se va menţiona şi capitalul social, iar dacă ele provin de la o societate pe acţiuni sau în comandită pe acţiuni, se vor menţiona atât capitalul social subscris, cât şi cel vărsat.\""
         },
-        "notes": "Legea nr. 31/1990 art. 74. Read on 2026-12-22 at legeaz.net/legea-31-1990/art-74, a non-official consolidated copy showing amendments up to Legea nr. 441/2006."
+        "notes": "Legea nr. 31/1990 art. 74."
       },
       {
         "id": "ro-sa-share-capital",
@@ -918,11 +916,10 @@
           "pt": "Capital social subscrito: {shareCapital}, realizado: {paidUpShareCapital}"
         },
         "provenance": {
-          "kind": "legal",
-          "sourceText": "dacă acestea provin de la o societate cu răspundere limitată, se va menţiona şi capitalul social, iar dacă ele provin de la o societate pe acţiuni sau în comandită pe acţiuni, se vor menţiona atât capitalul social subscris, cât şi cel vărsat.",
-          "sourceCheckedAt": "2026-12-22"
+          "kind": "unverified",
+          "resolutionNote": "Check Legea nr. 31/1990 art. 74 in force against an official source (legislatie.just.ro or Monitorul Oficial). The wording used here was read only at legeaz.net/legea-31-1990/art-74, a non-official copy showing amendments up to Legea nr. 441/2006: \"dacă acestea provin de la o societate cu răspundere limitată, se va menţiona şi capitalul social, iar dacă ele provin de la o societate pe acţiuni sau în comandită pe acţiuni, se vor menţiona atât capitalul social subscris, cât şi cel vărsat.\""
         },
-        "notes": "Legea nr. 31/1990 art. 74. Read on 2026-12-22 at legeaz.net/legea-31-1990/art-74, a non-official consolidated copy showing amendments up to Legea nr. 441/2006."
+        "notes": "Legea nr. 31/1990 art. 74."
       }
     ]
   }

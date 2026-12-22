@@ -29,11 +29,14 @@ Sending a PDF by email from Invoicerr does not replace it.
   against a format.
 - **Corrections**: a credit note is the route backed by the law. Debit note, corrective invoice and
   cancel and replace are allowed. The other routes are unverified.
-- **Retention**: five years, counted conservatively so that the archive is never purged too early.
+- **Retention**: five years, counted conservatively so that the archive is never purged too early. The
+  period comes from [Law 36/2023](https://static.anaf.ro/static/10/Anaf/legislatie/L_36_2023.pdf), as
+  published by ANAF. Later amendments were not checked against an official consolidated text.
 - **Invoice wording**: the reverse charge mention, and the categories of the domestic reverse charge,
   several of which expire at the end of 2026.
 - **Company data**: lookup through the ANAF register and VIES, and the legal forms, trade register
-  number and share capital mentions of a Romanian company.
+  number and share capital mentions of a Romanian company. These mentions are `unverified`: the wording of
+  article 74 of Law 31/1990 was read only in a non-official copy.
 
 The exact source of each rule, and whether it is `legal` or `unverified`, is in
 [`ro.json`](https://github.com/invoicerr-app/invoicerr/blob/dev/backend/src/modules/documents/countries/data/ro.json).
