@@ -72,7 +72,8 @@ true of every full export, not only the one sent on deletion.
 
 The archive is e-mailed, so it carries at most 10 MiB of these originals. Past that limit, the
 remaining invoices are exported as a PDF rendering and their record, and `omitted-originals.txt`
-inside the archive lists each missing file with its invoice id. Before deleting a company, download
+inside the archive lists each missing file with its invoice id. If the whole archive would still be too
+large to send with them, it is rebuilt with none of the originals, and all of them are listed. Before deleting a company, download
 those originals from their received invoices: they cannot be recovered afterwards.
 
 ### Reset instance

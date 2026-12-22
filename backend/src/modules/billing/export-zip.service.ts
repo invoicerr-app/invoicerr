@@ -87,6 +87,7 @@ interface OriginalsBudget {
   remainingBytes: number;
   /** Set by the first file that does not fit: nothing is read after it. */
   spent: boolean;
+  included: number;
   omitted: string[];
 }
 
@@ -118,6 +119,7 @@ async function addReceivedOriginal(
     }
     if (original.length <= budget.remainingBytes) {
       budget.remainingBytes -= original.length;
+      budget.included += 1;
       zip.file(`received-invoice/${documentId}/${name}`, original);
       return true;
     }
@@ -178,15 +180,32 @@ export class BillingExportService {
   /** A document that fails to render still gets its JSON. Size/time cap errors propagate, so callers
    *  walking many companies must catch per company. */
   async buildCompanyZip(companyId: string, limits: ExportZipLimits = {}): Promise<Buffer> {
-    const zip = new JSZip();
     // Paged until exhausted: a data takeaway export cannot be capped.
     const documents = await listAllDocuments(companyId);
-
     const originals: OriginalsBudget = {
       remainingBytes: limits.maxOriginalBytes ?? EXPORT_ZIP_MAX_ORIGINAL_BYTES,
       spent: false,
+      included: 0,
       omitted: [],
     };
+
+    try {
+      return await this.assembleZip(companyId, documents, originals, limits);
+    } catch (error) {
+      // Originals must never fail an export that fits without them: one more build, carrying none.
+      if (!(error instanceof ExportZipTooLargeError) || originals.included === 0) throw error;
+      const none: OriginalsBudget = { remainingBytes: 0, spent: true, included: 0, omitted: [] };
+      return this.assembleZip(companyId, documents, none, limits);
+    }
+  }
+
+  private async assembleZip(
+    companyId: string,
+    documents: Awaited<ReturnType<typeof listAllDocuments>>,
+    originals: OriginalsBudget,
+    limits: ExportZipLimits,
+  ): Promise<Buffer> {
+    const zip = new JSZip();
 
     for (const doc of documents) {
       const dir = `${doc.typeId}/${doc.number ?? doc.id}`;
