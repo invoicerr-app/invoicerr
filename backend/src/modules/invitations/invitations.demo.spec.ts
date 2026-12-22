@@ -10,7 +10,7 @@ vi.mock('@/lib/pending-signup-store', () => ({
 }));
 vi.mock('./invitations.service', () => ({ InvitationsService: class {} }));
 
-describe('invitations on a demo instance (#1281)', () => {
+describe('invitations on a demo instance', () => {
   it('refuses to create a code nobody could ever sign up with', () => {
     expect(Reflect.getMetadata(DEMO_RESTRICTED_KEY, InvitationsController.prototype.createInvitation)).toBe(
       true,
