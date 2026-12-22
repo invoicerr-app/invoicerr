@@ -78,9 +78,6 @@ describe('CountryReadinessService', () => {
 
   it('only ever reports the 6 CŒUR mechanism ids, never mentions/content-requirements', () => {
     const result = service.getReadiness('ZZ');
-    expect(result.taxSystemKind).toBeUndefined();
-    expect(service.getReadiness('US').taxSystemKind).toBe('SALES_TAX');
-    expect(service.getReadiness('FR').taxSystemKind).toBe('VAT');
     expect([...result.present, ...result.missing].sort()).toEqual([...MECHANISM_IDS].sort());
   });
 
@@ -178,6 +175,12 @@ describe('CountryReadinessService', () => {
       expect(result.missing.sort()).toEqual([...MECHANISM_IDS].sort());
     },
   );
+
+  it('reports the kind of tax a country levies, and none for an unknown country', () => {
+    expect(service.getReadiness('US').taxSystemKind).toBe('SALES_TAX');
+    expect(service.getReadiness('FR').taxSystemKind).toBe('VAT');
+    expect(service.getReadiness('ZZ').taxSystemKind).toBeUndefined();
+  });
 
   it('is case-insensitive and trims whitespace on the input code', () => {
     const [anyKnownCode] = [...allKnownCountryCodes()];
