@@ -4,7 +4,10 @@
  */
 import { BadRequestException } from '@nestjs/common';
 
+import { isValidEmailAddress } from '@/mail/is-valid-email';
 import { ClientContactDto, IdentifierEntry } from '@/modules/clients/dto/clients.dto';
+import { ISO_COUNTRY_CODES } from '@/modules/company-lookup/data/iso-countries';
+import { Currency } from '../../../prisma/generated/prisma/client';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
 import { normalizeClientContacts } from './contacts/normalize-contacts';
@@ -17,6 +20,27 @@ export interface ClientCreatableCheckInput {
   contactLastname?: string;
   contacts?: ClientContactDto[];
   customFields?: Record<string, unknown>;
+  currency?: string | null;
+  countryCode?: string | null;
+  contactEmail?: string | null;
+}
+
+/** Rejects codes and addresses that exist nowhere. Empty values pass: every one of these is optional. */
+export function assertClientValuesValid(data: ClientCreatableCheckInput): void {
+  if (data.currency && !Object.hasOwn(Currency, data.currency)) {
+    throw new BadRequestException(`Unknown currency: "${data.currency}".`);
+  }
+  if (data.countryCode && !ISO_COUNTRY_CODES.includes(data.countryCode.toUpperCase())) {
+    throw new BadRequestException(`Unknown country code: "${data.countryCode}".`);
+  }
+  // Same precedence as the write: `contacts`, when present, replaces the flat legacy field.
+  const emails =
+    data.contacts !== undefined ? data.contacts.map((contact) => contact.email) : [data.contactEmail];
+  for (const email of emails) {
+    if (email?.trim() && !isValidEmailAddress(email)) {
+      throw new BadRequestException(`Invalid email address: "${email}".`);
+    }
+  }
 }
 
 /** `contacts`, when present, is authoritative even as `[]`; the flat fields are the fallback. */
@@ -77,6 +101,8 @@ export async function assertClientCreatable(
   identifiers: IdentifierEntry[] | undefined,
   countryCode: string | null | undefined,
 ): Promise<void> {
+  assertClientValuesValid(data);
+
   const type = data.type || 'COMPANY';
 
   if (type === 'INDIVIDUAL') {

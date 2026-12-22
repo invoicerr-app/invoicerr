@@ -1,10 +1,10 @@
 import { Article, ItemType } from '../../../prisma/generated/prisma/client';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import { resolveCompanyCurrency } from '@/modules/company/resolve-company-currency';
 import prisma from '@/prisma/prisma.service';
-import { toMinor } from '@/utils/financial';
+import { fitsIntColumn, toMinor } from '@/utils/financial';
 
 export interface CreateArticleDto {
   name: string;
@@ -69,10 +69,37 @@ function withStockFlag(article: Article): ArticleWithStock {
   return { ...article, isLowStock: isArticleLowStock(article) };
 }
 
+/** Rejects the values the database would refuse, truncate or store as nonsense. The API has no runtime
+ *  validation of its DTOs, so every field is checked as unknown input. Omitted fields pass. */
+function assertArticleValuesValid(dto: EditArticleDto, currency: string): void {
+  const { name, unitPrice, vatRate, quantity, lowStockThreshold } = dto;
+  if (name !== undefined && (typeof name !== 'string' || name.trim() === '')) {
+    throw new BadRequestException('Name is required.');
+  }
+  if (
+    unitPrice != null &&
+    (typeof unitPrice !== 'number' || !fitsIntColumn(toMinor(unitPrice, currency)))
+  ) {
+    throw new BadRequestException('Unit price must be a number within the supported range.');
+  }
+  if (vatRate != null && !(typeof vatRate === 'number' && vatRate >= 0 && vatRate <= 100)) {
+    throw new BadRequestException('VAT rate must be between 0 and 100.');
+  }
+  for (const [label, value] of [
+    ['Quantity', quantity],
+    ['Low stock threshold', lowStockThreshold],
+  ] as const) {
+    if (value != null && !(Number.isInteger(value) && fitsIntColumn(value))) {
+      throw new BadRequestException(`${label} must be a whole number within the supported range.`);
+    }
+  }
+}
+
 @Injectable()
 export class ArticlesService {
   async create(companyId: string, dto: CreateArticleDto): Promise<ArticleWithStock> {
     const currency = await resolveCompanyCurrency(companyId);
+    assertArticleValuesValid({ ...dto, name: dto.name ?? '' }, currency);
     const article = await prisma.article.create({
       data: {
         companyId,
@@ -133,6 +160,7 @@ export class ArticlesService {
     }
 
     const currency = await resolveCompanyCurrency(companyId);
+    assertArticleValuesValid(dto, currency);
     const updatedUnitPrice = dto.unitPrice ?? existing.unitPrice;
     const updated = await prisma.article.update({
       where: { id },

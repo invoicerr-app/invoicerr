@@ -7,6 +7,8 @@
 
 import { vi, type Mock } from 'vitest';
 
+import { BadRequestException } from '@nestjs/common';
+
 import { ArticlesService, isArticleLowStock } from './articles.service';
 
 import prisma from '@/prisma/prisma.service';
@@ -210,5 +212,25 @@ describe('ArticlesService', () => {
       expect(result.map((a) => a.id)).toEqual(['a1', 'a3']);
       expect(result.every((a) => a.isLowStock)).toBe(true);
     });
+  });
+});
+
+describe('ArticlesService input validation', () => {
+  const service = new ArticlesService();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedPrisma.company.findUnique.mockResolvedValue({ currency: 'EUR' });
+  });
+
+  it.each([
+    ['a blank name', { name: '  ' }],
+    ['a price over the integer column', { name: 'A', unitPrice: 21_500_000 }],
+    ['a VAT rate over 100', { name: 'A', vatRate: 500 }],
+    ['a negative VAT rate', { name: 'A', vatRate: -3 }],
+    ['a fractional quantity', { name: 'A', quantity: 1.5 }],
+  ])('refuses %s', async (_label, dto) => {
+    await expect(service.create('company-1', dto)).rejects.toBeInstanceOf(BadRequestException);
+    expect(mockedPrisma.article.create).not.toHaveBeenCalled();
   });
 });
