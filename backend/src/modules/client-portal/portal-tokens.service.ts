@@ -20,6 +20,7 @@ import {
   revokeAllPortalTokens,
   revokePortalToken,
 } from './portal-token.persistence';
+import { decryptClient } from '../clients/contacts/client-contact-codec';
 
 /** 30 days — the same default `share-links/share-links.service.ts#DEFAULT_TTL_MS` picked for the
  *  identical reason: long enough that "list the active invite, revoke it" stays a meaningful staff
@@ -102,7 +103,7 @@ export class PortalTokensService {
     if (!client) {
       throw new NotFoundException(`Client "${clientId}" not found for this company.`);
     }
-    return withDerivedContactFields(client);
+    return withDerivedContactFields(decryptClient(client));
   }
 
   /**

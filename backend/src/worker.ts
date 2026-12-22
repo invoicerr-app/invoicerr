@@ -13,6 +13,7 @@ import { resolveMetricsConfig } from './observability/observability-config';
 import { SERVICE_NAME } from './observability/service-name';
 import { initFieldEncryption } from './lib/field-encryption/boot';
 import { countStoredCiphertext, listStoredCiphertextKeyIds } from './lib/field-encryption/ciphertext-probe';
+import { backfillClientContacts } from './modules/clients/contacts/client-contact-backfill';
 import { backfillCompanyBankDetails } from './modules/company/company-bank-backfill';
 
 /**
@@ -71,9 +72,9 @@ async function bootstrap() {
 
   // Same backfill as the API process: idempotent, each row is written only if unchanged since it was read.
   const encryptionLog = new Logger('FieldEncryption');
-  void backfillCompanyBankDetails(encryptionLog).catch((err) =>
-    encryptionLog.error(`Field encryption backfill failed: ${(err as Error).message}`),
-  );
+  void backfillCompanyBankDetails(encryptionLog)
+    .then(() => backfillClientContacts(encryptionLog))
+    .catch((err) => encryptionLog.error(`Field encryption backfill failed: ${(err as Error).message}`));
 
   console.log(`[worker] ready — health check listening on :${port}`);
 }

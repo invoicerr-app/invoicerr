@@ -19,6 +19,7 @@ import { redactLogValue } from './logger/redaction';
 import { initErrorTracking } from './error-tracking/error-tracking';
 import { initFieldEncryption } from './lib/field-encryption/boot';
 import { countStoredCiphertext, listStoredCiphertextKeyIds } from './lib/field-encryption/ciphertext-probe';
+import { backfillClientContacts } from './modules/clients/contacts/client-contact-backfill';
 import { backfillCompanyBankDetails } from './modules/company/company-bank-backfill';
 
 async function bootstrap() {
@@ -87,9 +88,9 @@ async function bootstrap() {
   // Encrypts what was stored before field encryption was enabled, or with an older data key, while the
   // API already serves. No-op when encryption is off.
   const encryptionLog = new Logger('FieldEncryption');
-  void backfillCompanyBankDetails(encryptionLog).catch((err) =>
-    encryptionLog.error(`Field encryption backfill failed: ${(err as Error).message}`),
-  );
+  void backfillCompanyBankDetails(encryptionLog)
+    .then(() => backfillClientContacts(encryptionLog))
+    .catch((err) => encryptionLog.error(`Field encryption backfill failed: ${(err as Error).message}`));
 }
 // `NestFactory.create()` (inside `createApp()`, `./create-app.ts`) runs every `OnModuleInit` hook in
 // the graph, including `DocumentQueueRedisRequiredGuard`

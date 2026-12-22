@@ -11,6 +11,10 @@ export interface EncryptedColumn {
 export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   { table: 'Company', column: 'iban' },
   { table: 'Company', column: 'bic' },
+  { table: 'ClientContact', column: 'firstName' },
+  { table: 'ClientContact', column: 'lastName' },
+  { table: 'ClientContact', column: 'email' },
+  { table: 'ClientContact', column: 'phone' },
 ];
 
 export class FieldEncryptionBootError extends Error {

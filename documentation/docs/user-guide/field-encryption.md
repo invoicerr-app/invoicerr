@@ -18,12 +18,13 @@ controls the running process can read the data through it. What this feature rem
 sitting in every dump, backup, replica and leaked `DATABASE_URL`.
 
 :::info[Current state]
-The first group of fields is encrypted when you enable the switch: the **company bank details** (IBAN and
-BIC). The other groups (client contacts, client names and addresses, company contact details, document
-content, user identity) are still stored in clear text and will be migrated in later releases.
+Two groups of fields are encrypted when you enable the switch: the **company bank details** (IBAN and BIC)
+and the **client contacts** (first name, last name, email and phone). The other groups (client names and
+addresses, company contact details, document content, user identity) are still stored in clear text and
+will be migrated in later releases.
 
-Copies of the bank details outside these two columns are not covered: an IBAN written inside a document's
-content, a generated PDF or XML file, or the payload of a webhook you configured.
+Copies of these values outside their own columns are not covered: an IBAN or a contact written inside a
+document's content, a generated PDF or XML file, or the payload of a webhook you configured.
 
 There is no command that decrypts the database again. Read [Disabling](#disabling) before you enable.
 :::
@@ -49,7 +50,8 @@ no error. `FIELD_ENCRYPTION_ENABLED` is the only switch. Setting the KMS variabl
   exception is a user's sign-in email: one account can belong to several companies, so its index is shared
   by the whole instance and stays unique.
 - Encrypted fields cannot be sorted or searched by partial text in SQL. Once a field that lists sort on is
-  migrated, they sort it in memory. Bank details are neither sorted nor searched.
+  migrated, they sort it in memory. Bank details are neither sorted nor searched. Searching clients by part
+  of a contact value decrypts that company's contacts in memory, so it slows down as the contact list grows.
 
 ## Variables
 
@@ -99,6 +101,11 @@ later.
 
 ### On an existing instance
 
+:::warning[Upgrading with encryption already enabled]
+A release that encrypts a new group finds that group's values still in clear text. Set
+`ALLOW_PLAINTEXT_READ=true` for that upgrade, and remove it once the backfill has finished.
+:::
+
 When a group of fields is migrated in a later release, the path is the same for each group:
 
 1. Deploy the new version with encryption still disabled. Nothing changes.
@@ -109,7 +116,7 @@ When a group of fields is migrated in a later release, the path is the same for 
    new write is encrypted.
 4. The backfill starts by itself, in the API and in the worker, and runs while the application serves. An
    interrupted run resumes at the next restart.
-5. Once the log says `No plaintext bank detail is left`, remove `ALLOW_PLAINTEXT_READ` and restart. If it
+5. Once the log says `No plaintext bank detail is left` and `No plaintext client contact is left`, remove `ALLOW_PLAINTEXT_READ` and restart. If it
    reports skipped or failed rows instead, keep the variable and restart to run it again.
 
 Dumps and backups taken before step 4 still contain clear text. Delete or protect them accordingly.
@@ -165,7 +172,8 @@ decrypt every value first, then set `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true` toge
 `FIELD_ENCRYPTION_ENABLED=false`. That switch skips the check entirely: use it only once you are certain no
 encrypted value is left.
 
-Since no command decrypts the database yet, leaving encryption with bank details stored means setting
+Since no command decrypts the database yet, leaving encryption also empties client contacts, which have to
+be typed again. For the bank details it means setting
 `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true` and typing each company's IBAN and BIC again straight away: until
 then they read as empty, and documents issued meanwhile carry no bank details. Saving the company settings
 in that state overwrites the encrypted value with what the form holds.

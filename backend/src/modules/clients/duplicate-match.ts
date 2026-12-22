@@ -7,6 +7,7 @@
  * `in`), its own exclusions and limits, and its own matching of the rows that come back.
  */
 import { Prisma } from '../../../prisma/generated/prisma/client';
+import { contactEmailWhere } from './contacts/client-contact-codec';
 
 /** One name + country identity, as the caller wants it compared (case-insensitively either way). */
 export interface NameCountryPair {
@@ -22,7 +23,7 @@ export const DUPLICATE_CANDIDATE_SELECT = {
   id: true,
   name: true,
   country: true,
-  contacts: { where: { isPrimary: true }, select: { email: true }, take: 1 },
+  contacts: { where: { isPrimary: true }, select: { id: true, email: true }, take: 1 },
 } as const satisfies Prisma.ClientSelect;
 
 /** The case-folded name + country key both callers compare identities by. `\u0000` cannot occur in a
@@ -46,7 +47,7 @@ export function duplicateCandidateWhere(
   companyId: string,
   match: DuplicateMatchInput,
 ): Prisma.ClientWhereInput {
-  return { companyId, isActive: true, OR: duplicateCandidateOr(match) };
+  return { companyId, isActive: true, OR: duplicateCandidateOr(companyId, match) };
 }
 
 /**
@@ -55,11 +56,11 @@ export function duplicateCandidateWhere(
  * pair (Prisma has no IN over a composite pair). Empty when there is nothing to match: the caller
  * must not query at all then, an empty OR matching nothing.
  */
-function duplicateCandidateOr(match: DuplicateMatchInput): Prisma.ClientWhereInput[] {
+function duplicateCandidateOr(companyId: string, match: DuplicateMatchInput): Prisma.ClientWhereInput[] {
   const or: Prisma.ClientWhereInput[] = [];
   if (match.primaryEmail) {
     or.push({
-      contacts: { some: { isPrimary: true, email: { ...match.primaryEmail, mode: 'insensitive' } } },
+      contacts: { some: { isPrimary: true, ...contactEmailWhere(companyId, match.primaryEmail) } },
     });
   }
   for (const { name, country } of match.nameCountryPairs) {

@@ -27,6 +27,7 @@ import {
   duplicateIdentityKey,
   NameCountryPair,
 } from '../duplicate-match';
+import { decryptClient, decryptContact, newContactData } from '../contacts/client-contact-codec';
 import { withDerivedContactFields } from '../primary-contact';
 import { syntaxInvalidVerdict, vatVerdictData } from '../vat-verdict';
 import {
@@ -150,7 +151,8 @@ export class ClientImportService {
         select: DUPLICATE_CANDIDATE_SELECT,
       });
       for (const row of existing) {
-        const client = { id: row.id, name: row.name, contactEmail: row.contacts[0]?.email ?? null };
+        const primary = row.contacts[0] && decryptContact(row.contacts[0]);
+        const client = { id: row.id, name: row.name, contactEmail: primary?.email ?? null };
         if (client.contactEmail) existingByEmail.set(client.contactEmail.toLowerCase(), client);
         existingByNameCountry.set(duplicateIdentityKey(row.name, row.country), client);
       }
@@ -351,14 +353,14 @@ export class ClientImportService {
             name: type === 'INDIVIDUAL' ? '' : (row.name ?? ''),
             contacts: hasContact
               ? {
-                  create: {
+                  create: newContactData(companyId, {
                     firstName: type === 'INDIVIDUAL' ? row.contactFirstname || null : null,
                     lastName: type === 'INDIVIDUAL' ? row.contactLastname || null : null,
                     email: row.contactEmail || null,
                     phone: row.contactPhone || null,
                     isPrimary: true,
                     position: 0,
-                  },
+                  }),
                 }
               : undefined,
             address: row.address ?? '',
@@ -426,7 +428,7 @@ export class ClientImportService {
         await dispatchWebhookSafely(
           this.webhookDispatcher,
           WebhookEvent.CLIENT_CREATED,
-          { companyId, client: withDerivedContactFields(full) },
+          { companyId, client: withDerivedContactFields(decryptClient(full)) },
           dispatchFailure,
         );
       }
