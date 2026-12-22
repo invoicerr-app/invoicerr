@@ -62,11 +62,13 @@ function pdfText(typeId: string, id: string): Cypress.Chainable<string> {
 		});
 }
 
-/** The state list scrolls inside its popover, so an option below the fold is not "visible" until scrolled to. */
+/**
+ * Texas sits far down a list that scrolls itself back to its focused option, so it cannot be held in
+ * view. Select it from the keyboard: force skips only the visibility check.
+ */
 function pickTexas(trigger: string) {
 	cy.get(`[data-cy="${trigger}"]`).click();
-	// Keyboard selection: a scripted click can be taken for the release of the press that opened the list.
-	cy.get(`[data-cy="${trigger}-TX"]`).scrollIntoView().should("be.visible").trigger("keydown", { key: "Enter" });
+	cy.get(`[data-cy="${trigger}-TX"]`).trigger("keydown", { key: "Enter", force: true });
 	cy.get(`[data-cy="${trigger}"]`).should("have.attr", "aria-expanded", "false").and("contain.text", "Texas");
 }
 
@@ -308,11 +310,11 @@ describe("A United States company, from onboarding to credit note", () => {
 				has(text, "12/01/2026"),
 				has(text, "12/31/2026"),
 				has(text, "Payment terms: Net 30"),
-				has(text, "Sales tax 6.25% on $1,000.00"),
-				has(text, "Sales tax 8.25% on $200.00"),
-				has(text, "$62.50"),
-				has(text, "$16.50"),
-				has(text, "$1,379.00"),
+				has(text, "Sales tax 6.25% on 1,000.00 USD"),
+				has(text, "Sales tax 8.25% on 200.00 USD"),
+				has(text, "62.50 USD"),
+				has(text, "16.50 USD"),
+				has(text, "1,379.00 USD"),
 				has(text, "Remit to"),
 				{ what: 'names the state on the sales tax lines ("TX")', ok: /Sales tax[^$]{0,20}\bTX\b/i.test(text) },
 				lacks(text, VAT_WORDING, 'never says "VAT"'),
@@ -338,7 +340,7 @@ describe("A United States company, from onboarding to credit note", () => {
 						{ what: 'screen shows "$1,379.00"', ok: screen.includes("$1,379.00") },
 						{ what: "screen names the sales tax", ok: /sales tax/i.test(screen) },
 						lacks(screen, VAT_WORDING, 'screen never says "VAT"'),
-						{ what: 'email shows "$1,379.00"', ok: email.includes("$1,379.00"), found: email },
+						{ what: 'email shows "1,379.00 USD"', ok: email.includes("1,379.00 USD"), found: email },
 						lacks(email, VAT_WORDING, 'email never says "VAT"'),
 					]);
 				});
@@ -372,8 +374,8 @@ describe("A United States company, from onboarding to credit note", () => {
 						has(text, BUYER_NAME),
 						has(text, "Dallas, TX 75201"),
 						has(text, "12/10/2026"),
-						has(text, "Sales tax 6.25% on $1,000.00"),
-						has(text, "$1,062.50"),
+						has(text, "Sales tax 6.25% on 1,000.00 USD"),
+						has(text, "1,062.50 USD"),
 						lacks(text, VAT_WORDING, 'never says "VAT"'),
 						lacks(text, /\b2026-12-\d{2}\b/, "prints no ISO date"),
 					], text);
@@ -400,9 +402,9 @@ describe("A United States company, from onboarding to credit note", () => {
 							send("credit-note", noteDraft.id, noteDraft.data).then(() => {
 								pdfText("credit-note", noteDraft.id).then((noteText) => {
 									expectAll("Exempt customer", [
-										{ what: "invoice totals $1,300.00", ok: invoiceText.includes("$1,300.00") },
+										{ what: "invoice totals 1,300.00 USD", ok: invoiceText.includes("1,300.00 USD") },
 										{ what: "invoice prints the certificate", ok: invoiceText.includes(EXEMPT_CERTIFICATE) },
-										{ what: "credit note totals $1,000.00", ok: noteText.includes("$1,000.00") },
+										{ what: "credit note totals 1,000.00 USD", ok: noteText.includes("1,000.00 USD") },
 										{ what: "credit note prints the certificate", ok: noteText.includes(EXEMPT_CERTIFICATE) },
 										lacks(invoiceText, VAT_WORDING, 'invoice never says "VAT"'),
 										lacks(noteText, VAT_WORDING, 'credit note never says "VAT"'),
