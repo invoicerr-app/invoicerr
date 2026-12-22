@@ -232,8 +232,13 @@ function PaymentProviderCard({
   const [environment, setEnvironment] = useState<ChannelEnvironment>("TEST")
   const [values, setValues] = useState<Record<string, string>>({})
 
+  // Pasted into the provider's own dashboard, so it must be absolute: `apiUrl` stays relative when
+  // `VITE_BACKEND_URL` is empty (frontend and API on the same origin).
   const webhookUrl = activeCompanyId
-    ? apiUrl(`/api/public/payments/${provider.id}/${activeCompanyId}/webhook`)
+    ? new URL(
+        apiUrl(`/api/public/payments/${provider.id}/${activeCompanyId}/webhook`),
+        window.location.origin,
+      ).href
     : ""
 
   const { trigger: upsert, loading: connecting } = useMutationWithToast(
