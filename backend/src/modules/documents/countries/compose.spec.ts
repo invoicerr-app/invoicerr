@@ -127,7 +127,6 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'localizedMentions',
         'reporting',
         'domesticReverseCharge',
-        'b2gRouting',
         'companyLookup',
         'paymentTerms',
       ],

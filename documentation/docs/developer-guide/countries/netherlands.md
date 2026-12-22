@@ -1,6 +1,6 @@
 ---
 title: "Netherlands e-invoicing in Invoicerr"
-description: "Invoicerr ships Netherlands country data: document policy, KVK and btw-id identifiers, VAT, corrections, retention and B2G routing, and what is not implemented."
+description: "Invoicerr ships Netherlands country data: document policy, KVK and btw-id identifiers, VAT, corrections and retention, and what is not implemented."
 sidebar_label: "Netherlands (supported)"
 keywords: [Netherlands e-invoicing, KVK, btw-id, NLCIUS, Peppol Netherlands]
 ---
@@ -25,14 +25,26 @@ established there. Support is per mechanism, not a single yes or no.
 
 ## What is not implemented
 
-- **Government clients:** the Rijksoverheid requires an electronic invoice, preferably over Peppol,
-  addressed with its OIN. Invoicerr has no Peppol or Digipoort transport, so such a send is refused
-  by name instead of falling back to email. The format is the generic Peppol BIS: there is no
-  NLCIUS-specific format.
+- **Government clients:** the file declares no B2G routing rule, so an invoice to a client marked as
+  a government body is refused by name instead of falling back to email. The rule itself is described
+  below.
 - **Opgaaf intracommunautaire prestaties:** the duty is listed in
   [Declarations](../declarations.md), and you file it yourself. Invoicerr builds and sends nothing.
 - **Business to business e-invoicing:** no mandate is in force, so none is modelled. The government
   has announced one from 2030, which is not law.
+
+## Invoicing the Dutch government
+
+A supplier to the Rijksoverheid must invoice electronically
+([Logius, E-factureren](https://www.logius.nl/onze-dienstverlening/gegevensuitwisseling/e-factureren)).
+The government prefers to receive over Peppol, and a direct Digipoort connection also exists
+([Logius, sending through Digipoort](https://www.logius.nl/onze-dienstverlening/gegevensuitwisseling/e-factureren/e-factuur-via-logius)).
+The Ministry of Justice and Security states that a PDF by email is not an e-invoice and is returned,
+and that an e-invoice cannot be sent without the buyer's OIN
+([ministry page](https://www.rijksoverheid.nl/ministeries/ministerie-van-justitie-en-veiligheid/contact/e-factureren-bij-het-ministerie-van-justitie-en-veiligheid)).
+These pages were read on 2026-12-22.
+
+Modelling this as a routing rule needs a Peppol or Digipoort transport first.
 
 ## Sources
 
