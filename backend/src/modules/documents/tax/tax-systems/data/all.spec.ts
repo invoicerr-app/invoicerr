@@ -179,9 +179,9 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
       (f) => f.kind === 'VAT' && typeof f.standardRate === 'number' && f.provenance.kind === 'legal',
     );
     // Guards the guard: this only proves something if it actually has files to check (today
-    // DE/DZ/IT/PL/PT), an empty filter passing vacuously would be exactly the kind of assertion this
+    // DE/DZ/IT/PL/PT/RO), an empty filter passing vacuously would be exactly the kind of assertion this
     // task's own brief warns against.
-    expect(filesWithStandardRate.length).toBe(5);
+    expect(filesWithStandardRate.length).toBe(6);
     for (const file of filesWithStandardRate) {
       const sourceText = (file.provenance as { sourceText: string }).sourceText;
       // A TEDB (or any similarly-shaped REST) response body always carries these literal JSON keys

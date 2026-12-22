@@ -246,6 +246,22 @@ describe('country-identifiers/data — the shipped DE and PT files', () => {
   });
 });
 
+describe('country-identifiers/data: the shipped RO file', () => {
+  it('RO requires the CUI of the seller and of a domestic business client on an invoice', () => {
+    const requirements = fileFor('RO').invoiceRequirements ?? [];
+    const rules = requirements.map(({ party, scheme, when }) => ({ party, scheme, when }));
+
+    expect(rules).toEqual([
+      { party: 'SELLER', scheme: 'LEGAL_ID', when: undefined },
+      {
+        party: 'BUYER',
+        scheme: 'LEGAL_ID',
+        when: { buyerType: ['COMPANY'], buyerEstablishment: ['DOMESTIC'] },
+      },
+    ]);
+  });
+});
+
 // IT and PL, researched from primary law (DPR 633/1972 art. 21 via normattiva.it, ustawa o VAT
 // art. 106e via dziennikustaw.gov.pl). Each form requires what that country's `invoiceRequirements`
 // always ask of the party: a company's Partita IVA or NIP, an Italian private client's codice fiscale.

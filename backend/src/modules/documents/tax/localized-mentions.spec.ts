@@ -29,6 +29,8 @@ const LEGACY_OVERRIDES: Partial<
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
+    // Added with the Romania country file, never part of the former table.
+    RO: { code: 'RO_TAXARE_INVERSA', text: 'taxare inversă' },
   },
   exportGoods: {
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_EXPORT', text: 'operazione non imponibile' },
@@ -42,7 +44,7 @@ function legacyResolve(situation: LocalizableSituation, countryCode: string) {
   return LEGACY_OVERRIDES[situation]?.[countryCode.toUpperCase()] ?? GENERIC[situation];
 }
 
-const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'ES', 'BE', 'XX', ''];
+const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'RO', 'ES', 'BE', 'XX', ''];
 
 describe('localizedMention: country data resolves exactly what the former in-code table did', () => {
   for (const situation of LOCALIZABLE_SITUATIONS) {

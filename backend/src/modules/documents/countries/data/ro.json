@@ -478,6 +478,32 @@
         },
         "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 318. Held only by persons registered for VAT. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
       }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "LEGAL_ID",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "d) denumirea/numele, adresa și codul de înregistrare în scopuri de TVA sau, după caz, codul de identificare fiscală ale persoanei impozabile care a livrat bunurile sau a prestat serviciile;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (20) lit. d). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "party": "BUYER",
+        "scheme": "LEGAL_ID",
+        "when": {
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["DOMESTIC"]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "f) denumirea/numele și adresa beneficiarului bunurilor sau serviciilor, precum și codul de înregistrare în scopuri de TVA sau codul de identificare fiscală al beneficiarului, dacă acesta este o persoană impozabilă ori o persoană juridică neimpozabilă;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (20) lit. f). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). A COMPANY-type client stands in for a taxable person or a non-taxable legal person. A business client established outside Romania is not modelled."
+      }
     ]
   },
   "correctionRoutes": {

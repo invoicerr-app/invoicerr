@@ -26,7 +26,8 @@ Sending a PDF by email from Invoicerr does not replace it.
   as the VAT amount is also expressed in RON.
 - **Numbering**: invoices carry a number from one or more series that identifies them uniquely.
 - **Identifiers**: the CUI is required for a company, the VAT number is optional. Neither is checked
-  against a format.
+  against a format. An invoice cannot be issued without the seller's CUI, nor, for a business client
+  in Romania, without the client's.
 - **Corrections**: a credit note is the route backed by the law. Debit note, corrective invoice and
   cancel and replace are allowed. The other routes are unverified.
 - **Retention**: five years, counted conservatively so that the archive is never purged too early. The
