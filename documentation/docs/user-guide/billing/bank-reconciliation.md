@@ -57,7 +57,8 @@ no invoice yet are all realistic reasons a line is never reconciled, not errors 
   take care not to re-upload one you've already reconciled.
 - **No live bank feed.** Statements are files you download from your bank and upload here; there is
   no automatic sync with your bank.
-- **Reconciling is final.** There is no button in this feature to undo a confirmed match.
+- **No undo button here.** There is no button in this feature to undo a confirmed match. Reversing
+  the payment on the invoice frees the bank line, which can then be reconciled again.
 
 ## First use
 
