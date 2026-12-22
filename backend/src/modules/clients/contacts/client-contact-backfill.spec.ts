@@ -1,8 +1,8 @@
 /** Runs against the real Postgres of the backend test job (migrations applied). */
-import { randomBytes } from 'node:crypto';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
-import { initFieldEncryption, resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
+import { quietLog as quiet, rotatingTestEncryption } from '@/lib/field-encryption/__tests__/test-encryption';
+import { resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
 import prisma from '@/prisma/prisma.service';
 
 import { createTestCompany } from '../../documents/__tests__/issuable-client';
@@ -12,31 +12,7 @@ import { writeClientContacts } from './client-contacts';
 
 const CONTACT = { firstName: 'Ada', lastName: 'Lovelace', email: 'Ada@example.com', phone: '+33100000000' };
 const created: string[] = [];
-const keys: Record<string, Buffer> = {
-  'wrapped-k1': randomBytes(32),
-  'wrapped-k2': randomBytes(32),
-  'wrapped-index': randomBytes(32),
-};
-const quiet = { log: () => {}, warn: () => {} };
-
-async function enable(currentKeyId: 'k1' | 'k2') {
-  await initFieldEncryption({
-    env: {
-      FIELD_ENCRYPTION_ENABLED: 'true',
-      OKMS_ENDPOINT: 'https://kms.example.test/api/okms-id',
-      OKMS_SERVICE_KEY_ID: 'svc',
-      OKMS_CERT_PATH: '/certs/okms.crt',
-      OKMS_KEY_PATH: '/certs/okms.key',
-      FIELD_KEYS: 'k1:wrapped-k1,k2:wrapped-k2',
-      FIELD_KEY_CURRENT: currentKeyId,
-      BLIND_INDEX_KEY: 'wrapped-index',
-      ALLOW_PLAINTEXT_READ: 'true',
-    },
-    fileExists: () => true,
-    createKms: () => ({ unwrapDataKey: async (wrapped) => Buffer.from(keys[wrapped]) }),
-    log: quiet,
-  });
-}
+const enable = rotatingTestEncryption();
 
 async function clientWithContact(): Promise<{ companyId: string; clientId: string }> {
   const { id: companyId } = await createTestCompany('Contact Encryption');

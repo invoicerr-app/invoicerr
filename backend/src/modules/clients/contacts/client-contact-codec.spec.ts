@@ -1,33 +1,14 @@
-import { randomBytes } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { initFieldEncryption, resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
+import { enableTestEncryption as enable } from '@/lib/field-encryption/__tests__/test-encryption';
+import { resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
 import { FieldDecryptionError, isFieldCiphertext } from '@/lib/field-encryption/field-cipher';
 
 import { contactEmailWhere, decryptClient, decryptContact, newContactData } from './client-contact-codec';
 
 const CONTACT = { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', phone: null };
-
-async function enable(extra: Record<string, string> = {}) {
-  await initFieldEncryption({
-    env: {
-      FIELD_ENCRYPTION_ENABLED: 'true',
-      OKMS_ENDPOINT: 'https://kms.example.test/api/okms-id',
-      OKMS_SERVICE_KEY_ID: 'svc',
-      OKMS_CERT_PATH: '/certs/okms.crt',
-      OKMS_KEY_PATH: '/certs/okms.key',
-      FIELD_KEYS: 'k1:wrapped-k1',
-      FIELD_KEY_CURRENT: 'k1',
-      BLIND_INDEX_KEY: 'wrapped-index',
-      ...extra,
-    },
-    fileExists: () => true,
-    createKms: () => ({ unwrapDataKey: async () => randomBytes(32) }),
-    log: { log: () => {}, warn: () => {} },
-  });
-}
 
 afterEach(() => resetFieldEncryptionForTests());
 

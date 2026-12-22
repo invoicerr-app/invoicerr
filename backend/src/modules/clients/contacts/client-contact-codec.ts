@@ -50,13 +50,17 @@ export function encryptContact<T extends ContactValues>(
       encrypted[column] = cipher.encrypt(value, { model: 'ClientContact', column, id: contactId });
     }
   }
-  const emailIdx =
-    values.email === undefined
-      ? undefined
-      : values.email
-        ? contactEmailIndex(cipher, companyId, values.email)
-        : null;
-  return { ...values, ...encrypted, emailIdx };
+  return { ...values, ...encrypted, emailIdx: indexOfWrittenEmail(cipher, companyId, values.email) };
+}
+
+/** `undefined` leaves the stored index untouched, an emptied email clears it. */
+function indexOfWrittenEmail(
+  cipher: FieldCipher,
+  companyId: string,
+  email: string | null | undefined,
+): string | null | undefined {
+  if (email === undefined) return undefined;
+  return email ? contactEmailIndex(cipher, companyId, email) : null;
 }
 
 /**
@@ -84,26 +88,34 @@ export function decryptContact<T extends object>(row: T): T {
   delete result.emailIdx;
   for (const column of CONTACT_COLUMNS) {
     const value = source[column];
-    if (!value) continue;
-    const location = `ClientContact.${column}.${source.id}`;
-    if (isFieldCiphertext(value)) {
-      if (cipher) {
-        if (!source.id) throw new FieldDecryptionError(`${location}: the row id was not selected.`);
-        result[column] = cipher.decrypt(value, { model: 'ClientContact', column, id: source.id });
-      } else if (isPlaintextForced()) {
-        result[column] = null;
-      } else {
-        throw new FieldDecryptionError(
-          `${location} is encrypted and field encryption is not enabled on this process. Enable it with the same keys on every api and worker process.`,
-        );
-      }
-    } else if (cipher && !isPlaintextReadAllowed()) {
+    if (value) result[column] = readContactValue(cipher, value, column, source.id);
+  }
+  return result as T;
+}
+
+function readContactValue(
+  cipher: FieldCipher | null,
+  value: string,
+  column: ContactColumn,
+  id: string | undefined,
+): string | null {
+  const location = `ClientContact.${column}.${id}`;
+  if (!isFieldCiphertext(value)) {
+    if (cipher && !isPlaintextReadAllowed()) {
       throw new FieldDecryptionError(
         `${location} holds plaintext while field encryption is enabled. Set ALLOW_PLAINTEXT_READ=true until the backfill has finished.`,
       );
     }
+    return value;
   }
-  return result as T;
+  if (cipher) {
+    if (!id) throw new FieldDecryptionError(`${location}: the row id was not selected.`);
+    return cipher.decrypt(value, { model: 'ClientContact', column, id });
+  }
+  if (isPlaintextForced()) return null;
+  throw new FieldDecryptionError(
+    `${location} is encrypted and field encryption is not enabled on this process. Enable it with the same keys on every api and worker process.`,
+  );
 }
 
 /** Decrypts the `contacts` relation of a client row. */
