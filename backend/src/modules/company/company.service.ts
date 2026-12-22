@@ -71,6 +71,8 @@ import { loadPaymentTerms } from '@/modules/company/payment-terms/load-payment-t
 import { NEW_COMPANY_TEMPLATE } from '@/modules/documents/rendering/branding/templates';
 import { appOrigin } from '@/utils/app-origin';
 import { InvalidDocumentLocaleError, normalizeDocumentLocale } from '@/utils/document-locale';
+import { decryptCompany, encryptCompanyBankDetails } from '@/modules/company/company-codec';
+import { getFieldCipher } from '@/lib/field-encryption/boot';
 
 /**
  * One system email template as the settings routes hand it over: the signature request and the
@@ -287,15 +289,32 @@ export function pickCompanyInput(
   };
 }
 
+/**
+ * Inserts a company. Its IBAN ciphertext is bound to the row id, which only exists after the insert, so
+ * with field encryption on the IBAN is written in a second statement of the same transaction.
+ */
+async function createCompanyRow(data: Prisma.CompanyUncheckedCreateInput) {
+  if (!getFieldCipher() || !data.iban) return prisma.company.create({ data });
+  const { iban, ...rest } = data;
+  const created = await prisma.$transaction(async (tx) => {
+    const row = await tx.company.create({ data: rest });
+    return tx.company.update({ where: { id: row.id }, data: encryptCompanyBankDetails(row.id, { iban }) });
+  });
+  return decryptCompany(created.id, created);
+}
+
 @Injectable()
 export class CompanyService {
   constructor(private readonly webhookDispatcher: WebhookDispatcherService) {}
 
   async getCompanyInfo(companyId: string) {
-    const result = await prisma.company.findUnique({
-      where: { id: companyId },
-      include: { partyIdentifiers: true },
-    });
+    const result = decryptCompany(
+      companyId,
+      await prisma.company.findUnique({
+        where: { id: companyId },
+        include: { partyIdentifiers: true },
+      }),
+    );
     if (!result) {
       logger.warn('No company found', { category: 'company', details: { companyId } });
       return null;
@@ -399,13 +418,14 @@ export class CompanyService {
     // caller JSON. Spreading it would let a caller write any Company column by name, including
     // `numberFormats`, whose running series must never be written again. Every writable field is named
     // once, in `pickCompanyInput`, shared with `createCompany`.
-    const updatedCompany = await prisma.company.update({
+    const storedCompany = await prisma.company.update({
       where: { id: companyId },
       data: {
-        ...pickCompanyInput(rest),
+        ...encryptCompanyBankDetails(companyId, pickCompanyInput(rest)),
         reportingProfile: nextReportingProfile(existingCompany, rest),
       },
     });
+    const updatedCompany = decryptCompany(companyId, storedCompany);
     if (existingCompany.name !== updatedCompany.name) {
       await sessionCache.invalidateUsers(await companyMemberIds(prisma, companyId));
     }
@@ -713,20 +733,18 @@ export class CompanyService {
     // user, so an unchecked spread would let a caller create an ACTIVE subscription with no customer
     // behind it or connect another tenant's row. See `pickCompanyInput`.
     const picked = pickCompanyInput(data);
-    const newCompany = await prisma.company.create({
-      data: {
-        ...picked,
-        foundedAt: picked.foundedAt ?? new Date(),
-        // Blank defaults for fields the simplified onboarding does not collect. `??` rather than a
-        // spread after a literal: an explicit `undefined` in the spread would otherwise override the
-        // blank and reach a non-nullable column.
-        address: picked.address ?? '',
-        postalCode: picked.postalCode ?? '',
-        city: picked.city ?? '',
-        phone: picked.phone ?? '',
-        email: picked.email ?? '',
-        brandingTemplate: NEW_COMPANY_TEMPLATE,
-      },
+    const newCompany = await createCompanyRow({
+      ...picked,
+      foundedAt: picked.foundedAt ?? new Date(),
+      // Blank defaults for fields the simplified onboarding does not collect. `??` rather than a
+      // spread after a literal: an explicit `undefined` in the spread would otherwise override the
+      // blank and reach a non-nullable column.
+      address: picked.address ?? '',
+      postalCode: picked.postalCode ?? '',
+      city: picked.city ?? '',
+      phone: picked.phone ?? '',
+      email: picked.email ?? '',
+      brandingTemplate: NEW_COMPANY_TEMPLATE,
     });
 
     // The creator is the company's first seat on the office plan.
@@ -834,7 +852,7 @@ export class CompanyService {
       this.webhookDispatcher,
       WebhookEvent.COMPANY_EMAIL_TEMPLATE_UPDATED,
       {
-        company: row.company,
+        company: decryptCompany(companyId, row.company),
         template: { id: row.id, type: row.type, subject: row.subject, body: row.body },
       },
       { message: 'Failed to dispatch COMPANY_EMAIL_TEMPLATE_UPDATED webhook', category: 'company' },
