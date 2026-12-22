@@ -27,7 +27,7 @@ export function productToMinor(price: number, factor: number, currency: string):
   return Math.round(Number((price * factor * 10 ** decimalsFor(currency)).toPrecision(15)));
 }
 
-/** A unit price as a plain decimal string: the currency's own decimals, more only when the price
+/** How many decimals a unit price is written with: the currency's own, more only when the price
  *  really has them (8 at most). */
 export function unitPriceDecimals(price: number, currency: string): number {
   let decimals = decimalsFor(currency);

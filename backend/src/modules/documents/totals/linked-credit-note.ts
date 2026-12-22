@@ -90,7 +90,7 @@ export function linkedCreditNotePricingData(
 
 /** A linked credit note, resolved against the invoice it corrects. */
 export interface LinkedCreditNote {
-  invoice: Pick<DocumentInstanceResult, 'id' | 'displayNumber' | 'data'>;
+  invoice: Pick<DocumentInstanceResult, 'id' | 'displayNumber' | 'data' | 'linePriceRoundedFirst'>;
   /** The corrected invoice's own `issueDate`, as stored. */
   invoiceIssueDate: unknown;
   /** Always `LINKED_CREDIT_NOTE_PRICING_DESCRIPTOR`, carried so a caller never picks another one. */
@@ -101,7 +101,7 @@ export interface LinkedCreditNote {
 
 function linkedCreditNoteFrom(
   noteData: Record<string, unknown>,
-  invoice: Pick<DocumentInstanceResult, 'id' | 'displayNumber' | 'data'>,
+  invoice: Pick<DocumentInstanceResult, 'id' | 'displayNumber' | 'data' | 'linePriceRoundedFirst'>,
 ): LinkedCreditNote {
   const invoiceData = (invoice.data ?? {}) as Record<string, unknown>;
   return {
@@ -153,7 +153,11 @@ export function linkedCreditNoteTotals(
   linked: LinkedCreditNote,
   options?: ComputeTotalsOptions,
 ): DocumentTotals {
-  return computeDocumentTotals(linked.pricingDescriptor, linked.pricingData, options);
+  return computeDocumentTotals(linked.pricingDescriptor, linked.pricingData, {
+    ...options,
+    // The invoice's rule, whatever the note's own row says.
+    roundUnitPriceFirst: Boolean(linked.invoice.linePriceRoundedFirst),
+  });
 }
 
 /**

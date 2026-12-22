@@ -22,6 +22,14 @@ export function productToMinor(price: number, factor: number, currency: string):
   return Math.round(Number((price * factor * 10 ** decimalsFor(currency)).toPrecision(15)))
 }
 
+/** How many decimals a unit price is written with, same rule as the backend's `unitPriceDecimals`:
+ *  the currency's own, more only when the price really has them (8 at most). */
+export function unitPriceDecimals(price: number, currency: string): number {
+  let decimals = decimalsFor(currency)
+  while (decimals < 8 && Number(price.toFixed(decimals)) !== price) decimals += 1
+  return decimals
+}
+
 export function fromMinor(minor: number, currency: string): number {
   return minor / 10 ** decimalsFor(currency)
 }
@@ -35,8 +43,12 @@ export function formatMinor(minor: number, currency: string, locale?: string): s
 }
 
 /** `formatMinor` for an amount already in major units (`12.5` for 12.50 EUR). */
-export function formatMajor(value: number, currency: string, locale: string = interfaceLocale()): string {
-  const decimals = decimalsFor(currency)
+export function formatMajor(
+  value: number,
+  currency: string,
+  locale: string = interfaceLocale(),
+  decimals: number = decimalsFor(currency),
+): string {
   const digits = { minimumFractionDigits: decimals, maximumFractionDigits: decimals }
   if (/^[A-Za-z]{3}$/.test(currency ?? "")) {
     try {

@@ -1,11 +1,11 @@
 import type React from "react"
-import { useMemo } from "react"
+import { useContext, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 import { DocumentFieldValue } from "@/components/documents/field-value"
 import { computeDocumentTotals, formatTotal, fromDerivedTotals } from "@/components/documents/document-totals"
 import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
-import { toMinor } from "@/lib/money"
+import { formatUnitPrice, LineRoundingContext } from "@/components/documents/line-rounding"
 import { findLineArrayFields } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { LtrValue } from "@/components/ui/ltr-value"
@@ -51,9 +51,13 @@ export function DocumentPaper({
   )
   const unitPrice = lineField?.fields?.find((field) => field.kind === "money")
 
+  const priceRoundedFirst = useContext(LineRoundingContext)
   const totals = useMemo(
-    () => (derivedTotals ? fromDerivedTotals(derivedTotals, t) : computeDocumentTotals(descriptor, data)),
-    [descriptor, data, derivedTotals, t],
+    () =>
+      derivedTotals
+        ? fromDerivedTotals(derivedTotals, t)
+        : computeDocumentTotals(descriptor, data, undefined, undefined, priceRoundedFirst),
+    [descriptor, data, derivedTotals, t, priceRoundedFirst],
   )
   const currency = totals?.currency || ""
 
@@ -126,7 +130,11 @@ export function DocumentPaper({
                       <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                         {String(row[quantity.key] ?? 1)} ×{" "}
                         <LtrValue>
-                          {formatTotal(toMinor(Number(row[unitPrice.key] ?? 0), currency), currency)}
+                          {formatUnitPrice(
+                            Number(row[unitPrice.key] ?? 0),
+                            currency || "\u2014",
+                            priceRoundedFirst,
+                          )}
                         </LtrValue>
                       </p>
                     )}

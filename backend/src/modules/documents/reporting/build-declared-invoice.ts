@@ -29,7 +29,7 @@ import { DocumentInstanceResult } from '../actions/action-registry';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { extractLines, toDateOnly } from '../formats/shared-build';
 import { DocumentFormatParty } from '../formats/format-provider';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 
 /**
  * Thrown when a document with no number reaches a declaration (issue #497). A declaration is a legal
@@ -71,7 +71,7 @@ export function buildDeclaredInvoice(
   typeId: string,
   descriptor: DocumentTypeDescriptor,
   document: Pick<DocumentInstanceResult, 'id' | 'data' | 'displayNumber'> &
-    Partial<Pick<DocumentInstanceResult, 'atcud'>>,
+    Partial<Pick<DocumentInstanceResult, 'atcud' | 'linePriceRoundedFirst'>>,
   seller: DocumentFormatParty,
   buyer: DocumentFormatParty,
   options: BuildDeclaredInvoiceOptions = {},
@@ -87,7 +87,7 @@ export function buildDeclaredInvoice(
   }
 
   const data = options.pricingData ?? ((document.data ?? {}) as Record<string, unknown>);
-  const totals = computeDocumentTotals(descriptor, data);
+  const totals = computeDocumentTotals(descriptor, data, totalsRuleOf(document));
   // Currency detection can fail (see `computeDocumentTotals`'s own header — a document with no
   // resolvable currency field still totals with a warning); a declarative report cannot omit a
   // currency the way an internal warning-only totals view can, so this falls back to EUR — the

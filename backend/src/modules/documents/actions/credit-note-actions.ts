@@ -21,7 +21,7 @@ import { EntityReferenceRegistry } from '../references/reference-registry';
 import { renderDocumentInstance } from '../rendering/render-instance-pdf';
 import { NullSigningCredentials, SigningCredentialsPort } from '../signing/signing-credentials-port';
 import { signRenderedPdfIfConfigured } from '../signing/sign-instance-pdf';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { TransportRegistry } from '../transports/transport-registry';
 import { ArchivedArtifactInput } from '../archive/hashing';
 import { asyncSendDescriptorFlags, runAsyncSendAction } from './async-send';
@@ -125,7 +125,7 @@ async function checkAndEmitInvoiceSettledFromCreditNote(
 
     const invoice = await findOwnedDocument(companyId, 'invoice', invoiceId);
     const invoiceData = (invoice.data ?? {}) as Record<string, unknown>;
-    const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, invoiceData);
+    const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, invoiceData, totalsRuleOf(invoice));
     const paymentInputs = toSettlementPaymentInputs(await listPayments(companyId, invoiceId));
 
     const allNotes = await listCreditNotes(companyId);
@@ -135,12 +135,14 @@ async function checkAndEmitInvoiceSettledFromCreditNote(
       invoiceId,
       INVOICE_DESCRIPTOR,
       invoiceData,
+      totalsRuleOf(invoice),
     );
     const { credits: creditsAfter } = creditsForInvoiceFromNotes(
       allNotes,
       invoiceId,
       INVOICE_DESCRIPTOR,
       invoiceData,
+      totalsRuleOf(invoice),
     );
 
     const before = computeSettlement(

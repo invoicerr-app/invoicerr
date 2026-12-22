@@ -1604,6 +1604,11 @@ model DocumentInstance {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // True for a document issued while the unit price was rounded to the currency before being
+  // multiplied by the quantity: its totals keep that rule (documents/totals/compute-totals.ts
+  // `totalsRuleOf`). Set by the migration only; saving as draft clears it.
+  linePriceRoundedFirst Boolean @default(false)
+
   // The document's NUMBER — see documents/numbering/. Null for every record until it first enters
   // its type's own declared `numbering.onEnterStatus` (descriptors/types.ts); a type that declares no
   // `numbering` at all (e.g. "expense") NEVER sets these, on any record, ever. Once set, NEVER

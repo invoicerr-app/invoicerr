@@ -36,16 +36,17 @@ export function resolveRowAmount(
   data: Record<string, unknown>,
   acceptedOption?: string | null,
   derivedTotals?: DerivedDocumentTotals | null,
+  priceRoundedFirst?: boolean,
 ): RowAmount | null {
   if (derivedTotals?.currency) return { minor: derivedTotals.grossMinor, currency: derivedTotals.currency }
 
-  const optionTotals = computeDocumentOptionTotals(descriptor, data)
+  const optionTotals = computeDocumentOptionTotals(descriptor, data, undefined, undefined, priceRoundedFirst)
   if (optionTotals) {
     const accepted = acceptedOptionTotals(optionTotals, acceptedOption)
     return accepted?.currency ? { minor: accepted.grossMinor, currency: accepted.currency } : null
   }
 
-  const totals = computeDocumentTotals(descriptor, data)
+  const totals = computeDocumentTotals(descriptor, data, undefined, undefined, priceRoundedFirst)
   if (totals && totals.currency) {
     return { minor: totals.grossMinor, currency: totals.currency }
   }

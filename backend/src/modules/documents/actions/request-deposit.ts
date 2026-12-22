@@ -4,7 +4,7 @@ import { fromMinor } from '@/utils/financial';
 
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
 import { deriveQuoteOptions } from '../options/quote-options';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { ActionRegistry } from './action-registry';
 import { createDraftInvoiceFromQuote } from './quote-to-invoice';
 import { QUOTE_DEPOSIT_PERCENT_KEY } from './quote-invoicing-guard';
@@ -128,7 +128,7 @@ export function registerRequestDepositAction(registry: ActionRegistry): void {
           );
         }
 
-        const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, quoteData);
+        const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, quoteData, totalsRuleOf(quote));
         ratesFoundOnQuote = quoteTotals.vatBreakdown.length;
         // N% of the quote's NET, in minor units, one single rounding at the end — the line this feeds
         // is a NET slot the document's own VAT is then computed on top of. See this file's own header,

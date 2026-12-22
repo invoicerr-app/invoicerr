@@ -773,6 +773,9 @@ export function findShareLinkAction(
 }
 
 export interface DocumentInstanceResult {
+  /** True for a document issued while the unit price was rounded before multiplying: its totals keep
+   *  that rule (`totals/compute-totals.ts#totalsRuleOf`). */
+  linePriceRoundedFirst?: boolean;
   id: string;
   typeId: string;
   status: string;

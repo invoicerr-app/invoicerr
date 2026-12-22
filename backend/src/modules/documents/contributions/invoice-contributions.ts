@@ -1,7 +1,7 @@
 import { fromMinor } from '@/utils/financial';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
 import { listPaymentsInRange } from '../settlement/payments';
@@ -30,6 +30,7 @@ import {
   STATISTICS_TABLE_ROW_LIMIT,
   cappedTableWarning,
 } from './widgets';
+import { DocumentInstanceResult } from '../actions/action-registry';
 
 /**
  * The FIRST real contribution, written to be the model every other one follows — see this module's
@@ -61,8 +62,9 @@ const INVOICE_DATE_FIELD_KEY = resolveDateFieldKey(INVOICE_DESCRIPTOR);
 const CURVE_MONTHS = 6;
 
 /** VAT-exclusive, through the same `computeDocumentTotals` the invoice list and the settlement use. */
-function invoiceNetMinor(data: Record<string, unknown>): number {
-  return computeDocumentTotals(INVOICE_DESCRIPTOR, data).netMinor;
+function invoiceNetMinor(invoice: DocumentInstanceResult): number {
+  const data = (invoice.data ?? {}) as Record<string, unknown>;
+  return computeDocumentTotals(INVOICE_DESCRIPTOR, data, totalsRuleOf(invoice)).netMinor;
 }
 
 /** Sums stay in minor units; this is the one conversion, at the widget. */
@@ -336,10 +338,10 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
       const currency = currencyBucketOf(data);
       const bucket = issuedByCurrency.get(currency) ?? { thisMonth: 0, lastMonth: 0 };
       if (key === thisMonthKey) {
-        bucket.thisMonth += invoiceNetMinor(data);
+        bucket.thisMonth += invoiceNetMinor(invoice);
         invoicedThisMonth.add(currency);
       } else {
-        bucket.lastMonth += invoiceNetMinor(data);
+        bucket.lastMonth += invoiceNetMinor(invoice);
       }
       issuedByCurrency.set(currency, bucket);
     }
@@ -388,7 +390,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     for (const invoice of sentInPeriod) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const currency = currencyBucketOf(data);
-      issuedByCurrency.set(currency, (issuedByCurrency.get(currency) ?? 0) + invoiceNetMinor(data));
+      issuedByCurrency.set(currency, (issuedByCurrency.get(currency) ?? 0) + invoiceNetMinor(invoice));
     }
     const issuedLink: MetricWidgetLink = {
       typeId: 'invoice',

@@ -18,6 +18,7 @@ import { readInboundFile } from '../received-invoices/storage';
 import { findOwnedDocument, updateDocumentStatus } from '../persistence';
 import { computeQuoteOptionTotals, deriveQuoteOptions, resolveChosenOption } from '../options/quote-options';
 import { ActionRegistry } from './action-registry';
+import { totalsRuleOf } from '../totals/compute-totals';
 
 /**
  * Issue #421: "accept a quote manually, without the e-signature code". The one accepted, sourced fact
@@ -179,7 +180,7 @@ export function registerAcceptManuallyAction(registry: ActionRegistry): void {
     // header on why the ARCHIVE carries a copy rather than merely pointing at `chosenOption`.
     const optionSnapshot = chosenOption
       ? (() => {
-          const perOption = computeQuoteOptionTotals(currentData) ?? [];
+          const perOption = computeQuoteOptionTotals(currentData, totalsRuleOf(current)) ?? [];
           const match = perOption.find((entry) => entry.option === chosenOption);
           // Unreachable in practice - `chosenOption` was just proven to be one of `options`, which is
           // exactly what `computeQuoteOptionTotals` groups by - but a handler never trusts its own

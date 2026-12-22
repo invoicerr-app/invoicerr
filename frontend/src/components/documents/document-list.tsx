@@ -1033,7 +1033,13 @@ export function DocumentList({
     for (const instance of items)
       byId.set(
         instance.id,
-        resolveRowAmount(descriptor, instance.data, instance.acceptedOption, instance.derivedTotals),
+        resolveRowAmount(
+          descriptor,
+          instance.data,
+          instance.acceptedOption,
+          instance.derivedTotals,
+          instance.linePriceRoundedFirst,
+        ),
       )
     return byId
   }, [descriptor, items])

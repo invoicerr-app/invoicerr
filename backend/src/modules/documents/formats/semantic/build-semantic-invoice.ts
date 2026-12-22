@@ -811,7 +811,10 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
         // re-derive a per-unit price the discount already changed the meaning of.
         // BT-146 is not an amount of the BR-DEC family: it keeps the price's own decimals.
         'cbc:PriceAmount': line.unitPrice.toFixed(
-          Math.max(ceiledDecimals(currency), unitPriceDecimals(line.unitPrice, currency)),
+          // A document issued with the price rounded first is written as it was.
+          input.totals.unitPriceRounded
+            ? ceiledDecimals(currency)
+            : Math.max(ceiledDecimals(currency), unitPriceDecimals(line.unitPrice, currency)),
         ),
         'cbc:PriceAmount@currencyID': currency,
       },

@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useContext, useId, useState } from "react"
 import { ChevronDown, Plus, Trash2 } from "lucide-react"
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -9,7 +9,7 @@ import {
   useDocumentFormReadOnly,
 } from "@/components/documents/document-form-readonly"
 import { formatTotal } from "@/components/documents/document-totals"
-import { toMinor } from "@/lib/money"
+import { formatUnitPrice, LineRoundingContext, lineNetMinor } from "@/components/documents/line-rounding"
 import type { DocumentFieldDescriptor } from "@/components/documents/types"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -141,6 +141,8 @@ function LineRowCard({
   const expanded = open || !!rowErrors
   const currency = moneyField?.currencyField ? watch(moneyField.currencyField) : moneyField?.currency
 
+  const priceRoundedFirst = useContext(LineRoundingContext)
+
   let subtotal: string | null = null
   if (moneyField && row) {
     const unitPriceRaw = row[moneyField.key]
@@ -149,8 +151,12 @@ function LineRowCard({
       const quantity = typeof quantityRaw === "number" ? quantityRaw : 1
       const discountRaw = discountField ? row[discountField.key] : undefined
       const discountPercent = typeof discountRaw === "number" ? discountRaw : 0
-      const minor = Math.round(
-        toMinor(unitPriceRaw, currency || "EUR") * quantity * (1 - discountPercent / 100),
+      const minor = lineNetMinor(
+        unitPriceRaw,
+        quantity,
+        discountPercent,
+        currency || "EUR",
+        priceRoundedFirst,
       )
       subtotal = formatTotal(minor, currency)
     }
@@ -160,7 +166,7 @@ function LineRowCard({
   const unitPrice = moneyField ? row?.[moneyField.key] : undefined
   const summaryLine = [
     typeof quantity === "number" ? String(quantity) : null,
-    typeof unitPrice === "number" ? formatTotal(toMinor(unitPrice, currency || "EUR"), currency) : null,
+    typeof unitPrice === "number" ? formatUnitPrice(unitPrice, currency || "EUR", priceRoundedFirst) : null,
   ]
     .filter(Boolean)
     .join(" × ")

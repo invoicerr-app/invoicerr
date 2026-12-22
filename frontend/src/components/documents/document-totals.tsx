@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next"
-import { useMemo } from "react"
+import { useContext, useMemo } from "react"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
@@ -8,6 +8,7 @@ import type {
   DocumentFieldDescriptor,
   DocumentTypeDescriptor,
 } from "@/components/documents/types"
+import { LineRoundingContext } from "@/components/documents/line-rounding"
 import {
   type ClientDocumentTotals,
   type VatRateFieldOptions,
@@ -37,9 +38,10 @@ export function useDocumentTotals(descriptor: DocumentTypeDescriptor) {
   // in flight (or on a company with none set); `sellerExemptVat` then stays undefined too, the exact
   // same "show" default `computeTotals` already holds for every caller that never passes it.
   const { data: company } = useCompany()
+  const priceRoundedFirst = useContext(LineRoundingContext)
   return useMemo(
-    () => computeDocumentTotals(descriptor, formValues, t, company?.exemptVat),
-    [formValues, descriptor, t, company?.exemptVat],
+    () => computeDocumentTotals(descriptor, formValues, t, company?.exemptVat, priceRoundedFirst),
+    [formValues, descriptor, t, company?.exemptVat, priceRoundedFirst],
   )
 }
 
@@ -53,9 +55,10 @@ export function useDocumentOptionTotals(descriptor: DocumentTypeDescriptor) {
   const { t } = useTranslation()
   const formValues = useWatch()
   const { data: company } = useCompany()
+  const priceRoundedFirst = useContext(LineRoundingContext)
   return useMemo(
-    () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat),
-    [formValues, descriptor, t, company?.exemptVat],
+    () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat, priceRoundedFirst),
+    [formValues, descriptor, t, company?.exemptVat, priceRoundedFirst],
   )
 }
 
@@ -76,6 +79,7 @@ export function computeDocumentTotals(
    *  Optional so `list-amount.ts`'s per-row total (which never shows a VAT line to begin with, only
    *  the gross figure) doesn't need a company lookup just to call this. */
   sellerExemptVat?: boolean,
+  priceRoundedFirst?: boolean,
 ): ClientDocumentTotals | null {
   const arrayFields = findLineArrayFields(descriptor)
   if (!values || arrayFields.length === 0) return null
@@ -132,6 +136,7 @@ export function computeDocumentTotals(
     t,
     vatRateOptions,
     sellerExemptVat,
+    priceRoundedFirst,
   )
 }
 
@@ -180,6 +185,7 @@ export function computeDocumentOptionTotals(
   values: Record<string, unknown> | undefined,
   t?: TFunction,
   sellerExemptVat?: boolean,
+  priceRoundedFirst?: boolean,
 ): DocumentOptionTotals[] | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
@@ -194,6 +200,7 @@ export function computeDocumentOptionTotals(
       { ...values, [firstArrayField.key]: optionRows },
       t,
       sellerExemptVat,
+      priceRoundedFirst,
     )
     // Unreachable in practice - `optionRows` is never empty by construction (it is exactly how
     // `option` was derived in the first place) - but `computeDocumentTotals` returns null on genuinely
@@ -243,6 +250,7 @@ export function computeCommonLineTotals(
   values: Record<string, unknown> | undefined,
   t?: TFunction,
   sellerExemptVat?: boolean,
+  priceRoundedFirst?: boolean,
 ): ClientDocumentTotals | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
@@ -257,6 +265,7 @@ export function computeCommonLineTotals(
     { ...values, [firstArrayField.key]: commonRows },
     t,
     sellerExemptVat,
+    priceRoundedFirst,
   )
 }
 

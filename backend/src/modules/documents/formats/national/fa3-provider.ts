@@ -69,7 +69,7 @@ import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { fromMinor } from '@/utils/financial';
 
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
-import { computeDocumentTotals } from '../../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../../totals/compute-totals';
 import { requireDisplayNumber, toDateOnly } from '../shared-build';
 import {
   DocumentFormatBuildOptions,
@@ -189,7 +189,7 @@ async function build(
     );
   }
   const data = (document.data ?? {}) as Record<string, unknown>;
-  const totals = computeDocumentTotals(descriptor, data);
+  const totals = computeDocumentTotals(descriptor, data, totalsRuleOf(document));
   const lines = extractNationalLines(data, totals);
   const currency = documentCurrencyOrSellerNational(totals.currency, company);
   const formatCountry = nationalFormatCountry(fa3FormatId);

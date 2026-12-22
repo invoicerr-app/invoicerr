@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
+import { fromMinor, toMinor } from '@/utils/financial';
 
 import { companyLawMentions } from '../company-law/company-law';
 import {
@@ -32,7 +33,7 @@ import {
 import { resolveEnabledPaymentMethodPresentations } from '../payment-methods/persistence';
 import { PaymentMethodPresentation } from '../payment-methods/types';
 import { EntityReferenceRegistry } from '../references/reference-registry';
-import { computeDocumentTotals, DocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, DocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { findLinkedCreditNote, LinkedCreditNote, linkedCreditNoteTotals } from '../totals/linked-credit-note';
 import { RenderLanguage } from './language/supported-languages';
 import { resolveRecipientLanguage } from './language/resolve-recipient-language';
@@ -308,13 +309,40 @@ function linkedCreditNoteRenderInput(
     if (!sourceArrayField) continue;
     resolvedRowSelections[field.key] = {
       field: sourceArrayField,
-      rows: linked.pricingData.lines as Record<string, unknown>[],
+      rows: linked.invoice.linePriceRoundedFirst
+        ? (withRoundedUnitPrices(linked.pricingDescriptor, linked.pricingData)[
+            field.sourceArrayField
+          ] as Record<string, unknown>[])
+        : (linked.pricingData.lines as Record<string, unknown>[]),
     };
   }
   return {
     correctedInvoice: { displayNumber: linked.invoice.displayNumber ?? null, issueDate: invoiceIssueDate },
     resolvedRowSelections,
   };
+}
+
+/** `data` with every line's money value rounded to the currency, for printing only. */
+function withRoundedUnitPrices(
+  descriptor: DocumentTypeDescriptor,
+  data: Record<string, unknown>,
+): Record<string, unknown> {
+  const currency = typeof data.currency === 'string' && data.currency ? data.currency : 'EUR';
+  const printed = { ...data };
+  for (const field of descriptor.fields) {
+    const rows = data[field.key];
+    if (field.kind !== 'array' || !Array.isArray(rows)) continue;
+    const moneyKeys = (field.fields ?? []).filter((sub) => sub.kind === 'money').map((sub) => sub.key);
+    printed[field.key] = (rows as Record<string, unknown>[]).map((row) => {
+      const rounded = { ...row };
+      for (const key of moneyKeys) {
+        const value = row[key];
+        if (typeof value === 'number') rounded[key] = fromMinor(toMinor(value, currency), currency);
+      }
+      return rounded;
+    });
+  }
+  return printed;
 }
 
 export interface RenderedDocumentInstance {
@@ -466,7 +494,11 @@ export async function renderDocumentInstance(
   // every line to 0% (`tax/resolve-invoice-tax.ts#applyDomesticTaxScheme`) — `sellerExemptVat` hides
   // the redundant VAT row on THIS PDF (draft preview or final) without waiting for that resolution,
   // and without touching a single net/vat/gross figure (see `DocumentTotals.showVat`'s own header).
-  const totalsOptions = { sellerExemptVat: company.exemptVat };
+  const totalsOptions = { sellerExemptVat: company.exemptVat, ...totalsRuleOf(instance) };
+  // A document issued with the price rounded first also prints it that way, so each row still adds up.
+  const printedData = instance.linePriceRoundedFirst
+    ? withRoundedUnitPrices(descriptor, instanceData)
+    : instanceData;
   // Issue #507 - a LINKED credit note owns no amounts: its total, and the rows its "Corrected lines"
   // prints, are the corrected invoice's selected rows priced with the invoice's own descriptor
   // (`totals/linked-credit-note.ts`, the one rule settlement and the XML export already read).
@@ -554,7 +586,7 @@ export async function renderDocumentInstance(
     instance: {
       id: instance.id,
       status: instance.status,
-      data: instanceData,
+      data: printedData,
       createdAt: instance.createdAt,
       displayNumber: instance.displayNumber,
       atcud: instance.atcud,

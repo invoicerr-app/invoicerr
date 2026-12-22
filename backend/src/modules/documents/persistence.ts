@@ -133,13 +133,15 @@ async function writeDocument(
   // `actions/async-send.ts` passes it, and only for a send that starts from "draft": see that call
   // site for why a draft always starts a new delivery episode.
   const deliveryReset = options.startNewDelivery ? { deliveryConfirmedAt: null } : {};
+  // Back to draft, the document is edited again and takes the current line arithmetic.
+  const ruleReset = status === 'draft' ? { linePriceRoundedFirst: false } : {};
 
   if (documentId) {
     await findOwnedDocument(companyId, typeId, documentId, db);
     if (fromStatuses === undefined) {
       return db.documentInstance.update({
         where: { id: documentId },
-        data: { status, data: jsonData, lastActionError: null, ...deliveryReset },
+        data: { status, data: jsonData, lastActionError: null, ...deliveryReset, ...ruleReset },
       });
     }
     const count = await updateManyConditionally(
@@ -152,6 +154,7 @@ async function writeDocument(
         data: jsonData,
         lastActionError: null,
         ...deliveryReset,
+        ...ruleReset,
       },
       undefined,
       db,

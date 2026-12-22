@@ -1,5 +1,5 @@
 import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/types';
-import { productToMinor } from '@/utils/financial';
+import { productToMinor, toMinor } from '@/utils/financial';
 import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
 import { ServerMessage, serverMessage } from '../messages/server-message';
 
@@ -54,6 +54,9 @@ export interface DocumentTotals {
    * `render-html.ts` treats an absent value as "show", the same as an explicit `true`.
    */
   showVat?: boolean;
+  /** Present only under `ComputeTotalsOptions.roundUnitPriceFirst`, so a renderer or an XML builder
+   *  writes the unit price the way these totals used it. */
+  unitPriceRounded?: true;
 }
 
 export interface ComputeTotalsOptions {
@@ -62,6 +65,15 @@ export interface ComputeTotalsOptions {
    *  typed, the same arithmetic as any other company, so a caller that omits this keeps getting
    *  byte-for-byte the same net/vat/gross numbers it always did. */
   sellerExemptVat?: boolean;
+  /** The rule a document already issued before the line net was rounded once keeps: unit price
+   *  rounded to the currency first, then multiplied. Never set by hand, see `totalsRuleOf`. */
+  roundUnitPriceFirst?: boolean;
+}
+
+/** The arithmetic a stored document is totalled with (`DocumentInstance.linePriceRoundedFirst`). Its
+ *  payments, VAT declaration and archived file were all produced with that figure. */
+export function totalsRuleOf(document: { linePriceRoundedFirst?: boolean | null }): ComputeTotalsOptions {
+  return document.linePriceRoundedFirst ? { roundUnitPriceFirst: true } : {};
 }
 
 /**
@@ -228,7 +240,9 @@ export function computeDocumentTotals(
       // Calculate net for this line — the discount is applied HERE, before VAT ever sees this
       // number: see this file's own header on why that ordering is universal arithmetic, not a
       // national rule, and why no separate clamp is needed for a `discountPercent` already in [0,100].
-      const netMinor = productToMinor(unitPrice, quantity * (1 - discountPercent / 100), currency || 'EUR');
+      const netMinor = options?.roundUnitPriceFirst
+        ? Math.round(toMinor(unitPrice, currency || 'EUR') * quantity * (1 - discountPercent / 100))
+        : productToMinor(unitPrice, quantity * (1 - discountPercent / 100), currency || 'EUR');
 
       // Find VAT rate
       const vatRatePercent = extractVatRate(arrayField, row, globalLineNumber, warnings);
@@ -298,6 +312,7 @@ export function computeDocumentTotals(
     vatBreakdown,
     warnings,
     showVat,
+    ...(options?.roundUnitPriceFirst ? { unitPriceRounded: true as const } : {}),
   };
 }
 

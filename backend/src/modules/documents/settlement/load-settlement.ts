@@ -1,5 +1,6 @@
 import type { DocumentInstanceResult } from '../actions/action-registry';
 import type { DocumentTypeDescriptor } from '../descriptors/types';
+import { totalsRuleOf } from '../totals/compute-totals';
 import { resolveSettlementTotals } from '../totals/document-totals-view';
 import { computeSettlement } from './compute-settlement';
 import { resolveCreditsForDocument, toSettlementCreditInputs } from './credits';
@@ -20,6 +21,7 @@ export async function loadDocumentSettlement(
     data,
     instance.acceptedOption,
     instance.displayNumber ?? instance.id,
+    totalsRuleOf(instance),
   );
   const payments = await listPayments(companyId, instance.id);
   const { credits, warnings } = await resolveCreditsForDocument(
@@ -28,6 +30,7 @@ export async function loadDocumentSettlement(
     instance.id,
     descriptor,
     data,
+    totalsRuleOf(instance),
   );
   // `toSettlementPaymentInputs`, never the raw `payments` array directly:
   // since a payment can now be recorded in a currency other than the document's own (converted at

@@ -2,7 +2,7 @@ import { DocumentInstanceResult } from '../actions/action-registry';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { ServerMessage, serverMessage } from '../messages/server-message';
 import { listAllDocuments } from '../persistence';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { ComputeTotalsOptions, computeDocumentTotals } from '../totals/compute-totals';
 import { linkedCreditNotePricingData } from '../totals/linked-credit-note';
 import { SettlementCreditInput } from './compute-settlement';
 
@@ -82,11 +82,16 @@ function computeCreditedAmountMinor(
   invoiceDescriptor: DocumentTypeDescriptor,
   invoiceData: Record<string, unknown>,
   noteData: Record<string, unknown>,
+  // The INVOICE's rule, so a full credit note settles its invoice to exactly zero.
+  invoiceRule: ComputeTotalsOptions,
 ): number {
   // Issue #507: the selection and the pricing data are `totals/linked-credit-note.ts`'s, the same
   // object the credit note's own PDF, email, totals card, list row and XML are priced from.
-  return computeDocumentTotals(invoiceDescriptor, linkedCreditNotePricingData(noteData, invoiceData))
-    .grossMinor;
+  return computeDocumentTotals(
+    invoiceDescriptor,
+    linkedCreditNotePricingData(noteData, invoiceData),
+    invoiceRule,
+  ).grossMinor;
 }
 
 /**
@@ -131,6 +136,7 @@ export function creditsForInvoiceFromNotes(
   invoiceId: string,
   invoiceDescriptor: DocumentTypeDescriptor,
   invoiceData: Record<string, unknown>,
+  invoiceRule: ComputeTotalsOptions = {},
 ): CreditsForDocument {
   const invoiceCurrency = typeof invoiceData.currency === 'string' ? invoiceData.currency : undefined;
 
@@ -156,7 +162,7 @@ export function creditsForInvoiceFromNotes(
       );
     }
 
-    const amountMinor = computeCreditedAmountMinor(invoiceDescriptor, invoiceData, noteData);
+    const amountMinor = computeCreditedAmountMinor(invoiceDescriptor, invoiceData, noteData, invoiceRule);
 
     credits.push({
       id: note.id,
@@ -188,10 +194,11 @@ export async function resolveCreditsForDocument(
   documentId: string,
   descriptor: DocumentTypeDescriptor,
   data: Record<string, unknown>,
+  invoiceRule: ComputeTotalsOptions = {},
 ): Promise<CreditsForDocument> {
   if (typeId !== 'invoice') return { credits: [], warnings: [] };
   const creditNotes = await listCreditNotes(companyId);
-  return creditsForInvoiceFromNotes(creditNotes, documentId, descriptor, data);
+  return creditsForInvoiceFromNotes(creditNotes, documentId, descriptor, data, invoiceRule);
 }
 
 /** `DocumentCreditResult[]` -> what `computeSettlement` actually needs — the exact same shape a

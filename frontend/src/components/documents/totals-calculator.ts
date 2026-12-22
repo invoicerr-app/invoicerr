@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 
-import { productToMinor } from "@/lib/money"
+import { lineNetMinor } from "@/components/documents/line-rounding"
 
 /**
  * Client-side totals calculation — mirrors backend compute-totals.ts logic.
@@ -135,6 +135,8 @@ export function computeTotals(
    *  every pre-existing test here) keeps computing net/vat/gross unchanged; only the derived
    *  `showVat` flag reads it. */
   sellerExemptVat?: boolean,
+  /** `DocumentInstance.linePriceRoundedFirst`, see `line-rounding.ts`. */
+  priceRoundedFirst?: boolean,
 ): ClientDocumentTotals {
   const warnings: string[] = []
   const processedLines: Array<{
@@ -173,7 +175,7 @@ export function computeTotals(
     }
 
     // Calculate net for this line (in minor units) — discount applied before VAT, same as backend.
-    const netMinor = productToMinor(unitPrice, quantity * (1 - discountPercent / 100), currency || "EUR")
+    const netMinor = lineNetMinor(unitPrice, quantity, discountPercent, currency || "EUR", priceRoundedFirst)
 
     // Extract VAT rate — see this function's own header on the `vatRateFieldKey` branch below:
     // "no VAT-like subfield on this shape at all" (a purchase order) is silent, never a warning.

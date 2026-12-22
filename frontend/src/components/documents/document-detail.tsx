@@ -67,6 +67,7 @@ import {
   useDocumentOptionTotals,
   useDocumentTotals,
 } from "@/components/documents/document-totals"
+import { LineRoundingContext } from "@/components/documents/line-rounding"
 import { decimalsFor } from "@/lib/money"
 import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { hasUnsavedChanges } from "@/components/documents/form-dirty"
@@ -178,18 +179,20 @@ export function DocumentDetail({ descriptor, instance }: DocumentDetailProps) {
   })
 
   return (
-    <Form {...state.form}>
-      <DocumentDetailBody
-        descriptor={descriptor}
-        instance={instance}
-        state={state}
-        baseline={snapshot}
-        onDiscard={() => state.form.reset(snapshot)}
-      />
-      <DocumentActionParamsHost state={state} />
-      <DocumentActionLockConfirmHost state={state} />
-      <DocumentActionDeleteConfirmHost state={state} />
-    </Form>
+    <LineRoundingContext.Provider value={instance.linePriceRoundedFirst === true}>
+      <Form {...state.form}>
+        <DocumentDetailBody
+          descriptor={descriptor}
+          instance={instance}
+          state={state}
+          baseline={snapshot}
+          onDiscard={() => state.form.reset(snapshot)}
+        />
+        <DocumentActionParamsHost state={state} />
+        <DocumentActionLockConfirmHost state={state} />
+        <DocumentActionDeleteConfirmHost state={state} />
+      </Form>
+    </LineRoundingContext.Provider>
   )
 }
 
