@@ -18,11 +18,14 @@ controls the running process can read the data through it. What this feature rem
 sitting in every dump, backup, replica and leaked `DATABASE_URL`.
 
 :::info[Current state]
-This release ships the encryption layer and its configuration contract: key loading through OKMS at boot,
-the refusal rules below, and the cipher itself. No database column is encrypted yet. Each group of fields
-(user and contact emails, client names and addresses, bank details, document content) is migrated in a
-later release, with its own migration step described in the release notes. Enabling the switch today
-validates your KMS setup and keys end to end without changing any stored data.
+The first group of fields is encrypted when you enable the switch: the **company bank details** (IBAN and
+BIC). The other groups (client contacts, client names and addresses, company contact details, document
+content, user identity) are still stored in clear text and will be migrated in later releases.
+
+Copies of the bank details outside these two columns are not covered: an IBAN written inside a document's
+content, a generated PDF or XML file, or the payload of a webhook you configured.
+
+There is no command that decrypts the database again. Read [Disabling](#disabling) before you enable.
 :::
 
 ## Encryption is never forced
@@ -45,8 +48,8 @@ no error. `FIELD_ENCRYPTION_ENABLED` is the only switch. Setting the KMS variabl
   separate key. The index is scoped by company, so two companies can hold the same customer email. The
   exception is a user's sign-in email: one account can belong to several companies, so its index is shared
   by the whole instance and stays unique.
-- Encrypted fields cannot be sorted or searched by partial text in SQL. Once a field is migrated, lists
-  that sort on it sort the current page in memory.
+- Encrypted fields cannot be sorted or searched by partial text in SQL. Once a field that lists sort on is
+  migrated, they sort it in memory. Bank details are neither sorted nor searched.
 
 ## Variables
 
@@ -75,6 +78,7 @@ Kubernetes secrets mounted read-only.
 | Enabled, a variable missing or invalid | Refuses to start and lists every problem at once. |
 | Enabled, OKMS unreachable or refusing the certificate | Refuses to start after the retries, naming the key that failed. |
 | Enabled, OKMS unreachable after boot | No effect: the keys are already in memory. |
+| Enabled, stored values use a key id missing from `FIELD_KEYS` | Refuses to start and names the missing key ids. |
 | Disabled while encrypted values are stored | Refuses to start, unless `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true`. |
 
 Writing plaintext while encryption is configured is the one outcome the application never accepts: a
@@ -99,20 +103,32 @@ When a group of fields is migrated in a later release, the path is the same for 
 
 1. Deploy the new version with encryption still disabled. Nothing changes.
 2. Take a backup and keep the wrapped keys somewhere other than the server.
-3. Enable encryption with `ALLOW_PLAINTEXT_READ=true`. Existing plaintext is still readable, every new
-   write is encrypted.
-4. Run the backfill described in that release's notes. It is batched and can be resumed.
-5. Once it reports no plaintext row left, remove `ALLOW_PLAINTEXT_READ` and restart.
+3. Stop every API and worker process, then start them all with encryption enabled and
+   `ALLOW_PLAINTEXT_READ=true`. Do not use a rolling update: a process still running without encryption
+   cannot read the values the others encrypt, and fails on them. Existing plaintext is still readable, every
+   new write is encrypted.
+4. The backfill starts by itself, in the API and in the worker, and runs while the application serves. An
+   interrupted run resumes at the next restart.
+5. Once the log says `No plaintext bank detail is left`, remove `ALLOW_PLAINTEXT_READ` and restart. If it
+   reports skipped or failed rows instead, keep the variable and restart to run it again.
 
 Dumps and backups taken before step 4 still contain clear text. Delete or protect them accordingly.
 
 ## Rotating keys
 
-**Data key.** Generate a new wrapped data key, add it to `FIELD_KEYS` (for example `k3:<wrapped>,k2:...`),
-point `FIELD_KEY_CURRENT` at it and restart. New writes use the new key, existing rows stay readable with
-the old one, and the background re-encryption (shipped with the first migrated group of fields) moves them to
-the new key without downtime. Remove the old
-key from `FIELD_KEYS` only once no row uses it any more: removing it earlier makes those rows unreadable.
+**Data key.** Two restarts, so that no running process meets a key it does not have.
+
+1. Generate a new wrapped data key, add it to `FIELD_KEYS` (for example `k3:<wrapped>,k2:...`), keep
+   `FIELD_KEY_CURRENT` as it is, and restart every API and worker process.
+2. Once they all run with the new list, point `FIELD_KEY_CURRENT` at the new key and restart them all
+   again. New writes use the new key, existing rows stay readable with the old one, and the background
+   re-encryption started at boot moves them to the new key while the application serves.
+
+**Removing the old key.** When that second restart has finished, restart once more and read the boot log.
+`No stored value uses data key(s) k2` means no row needs it. `Data key(s) k2 still encrypt stored values`
+means keep it. Keep an old key for as long as you keep backups written with it: a restored backup cannot be
+read without it. The application refuses to start, and names the key, when a stored value uses a key id
+that `FIELD_KEYS` does not list.
 
 **Service key (KEK) in OKMS.** Rotating the service key in OKMS re-wraps nothing by itself. Unwrap each
 data key with the old service key and wrap it again with the new one through the OKMS API, replace the
@@ -148,6 +164,11 @@ as if it were data. The application therefore refuses to start in that case. To 
 decrypt every value first, then set `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true` together with
 `FIELD_ENCRYPTION_ENABLED=false`. That switch skips the check entirely: use it only once you are certain no
 encrypted value is left.
+
+Since no command decrypts the database yet, leaving encryption with bank details stored means setting
+`FIELD_ENCRYPTION_FORCE_PLAINTEXT=true` and typing each company's IBAN and BIC again straight away: until
+then they read as empty, and documents issued meanwhile carry no bank details. Saving the company settings
+in that state overwrites the encrypted value with what the form holds.
 
 ## For developers
 

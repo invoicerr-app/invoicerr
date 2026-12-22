@@ -509,6 +509,9 @@ cert-manager has issued the certificate (`kubectl get certificate`), the app is 
    catalog — every per-pod boot path only ever adds/updates rows for its own replicas, never purges,
    precisely so an old replica mid-rollout can never delete a country a newer one already seeded. A
    failed Job blocks the upgrade and is left in place (not auto-deleted) so its logs stay readable.
+   The database also records the catalog revision that last wrote these rows. A pod running an older
+   image (restarted mid-rollout, or after a `helm rollback`) leaves them as they are and logs a
+   warning. This protects releases that record a revision, not older ones.
 4. Watch the api pod's logs during the rollout too — migrations also run there automatically
    (`backend/src/prisma/sync-schema.ts`, redundantly-safe after step 3), same as every other
    Invoicerr upgrade.

@@ -54,6 +54,7 @@ import {
   REPORT_FAILED_STATUS_CODE,
   ReportJobData,
 } from './report-job';
+import { decryptCompany } from '@/modules/company/company-codec';
 
 export class InvalidDeclarationResultError extends Error {}
 
@@ -264,7 +265,7 @@ export class ReportingRunner {
       data.typeId,
       source.descriptor,
       document,
-      companyToFormatParty(company),
+      companyToFormatParty(decryptCompany(data.companyId, company)),
       client
         ? clientToFormatParty(withIssuedBuyerIdentifiers(client, document))
         : // No buyer on file at all (unreachable for a genuinely SENT invoice — every shipped type

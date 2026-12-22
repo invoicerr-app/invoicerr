@@ -72,7 +72,11 @@
 import { getIdentifier } from '@/utils/entity-identifiers';
 import { fromMinor, toMinor } from '@/utils/financial';
 
-import { defaultCompanyLawCatalog, readCompanyLawDetails } from '../../company-law/company-law';
+import {
+  CompanyLawValue,
+  defaultCompanyLawCatalog,
+  readCompanyLawDetails,
+} from '../../company-law/company-law';
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { TaxScheme } from '../../tax/types';
 import { computeDocumentTotals } from '../../totals/compute-totals';
@@ -135,21 +139,8 @@ interface IscrizioneRea {
   errors: string[];
 }
 
-function iscrizioneReaFor(company: DocumentFormatParty): IscrizioneRea {
-  const file = defaultCompanyLawCatalog.fileFor(resolvePartyCountryCode(company) ?? '');
-  if (!file) return { errors: [] };
-  const details = readCompanyLawDetails(company.companyLaw);
-  const form = file.legalForms.find((candidate) => candidate.code === details.legalForm);
-  if (!form?.hasRegisterEntry) return { errors: [] };
-
-  const stringValue = (key: string): string => {
-    const value = details.values?.[key];
-    return typeof value === 'string' ? value.trim() : '';
-  };
-  const province = stringValue('registerOfficeProvince').toUpperCase();
-  const number = stringValue('registerNumber');
-  const liquidation = stringValue('liquidationStatus').toUpperCase();
-
+/** Declared IscrizioneREA values the block cannot carry, each naming its field. */
+function iscrizioneReaErrors(province: string, number: string, liquidation: string): string[] {
   const errors: string[] = [];
   if (province && !/^[A-Z]{2}$/.test(province))
     errors.push(
@@ -165,31 +156,56 @@ function iscrizioneReaFor(company: DocumentFormatParty): IscrizioneRea {
     errors.push(
       'The liquidation status ("liquidationStatus") must be LN or LS: IscrizioneREA was not emitted.',
     );
-  if (errors.length > 0) return { errors };
+  return errors;
+}
 
-  if (!/^[A-Z]{2}$/.test(province) || !number) return { errors: [] };
-  if (liquidation !== 'LN' && liquidation !== 'LS') return { errors: [] };
-
-  const capital = details.values?.shareCapital;
+/** `CapitaleSociale`, only for a share capital declared in euros as a finite amount. */
+function capitaleSocialeEntry(capital: CompanyLawValue | undefined): Record<string, string> {
   const capitalAmountText =
     capital && typeof capital === 'object' && capital.currency.toUpperCase() === 'EUR'
       ? capital.amount.trim()
       : '';
   const capitalAmount = capitalAmountText ? Number(capitalAmountText) : undefined;
+  return capitalAmount !== undefined && Number.isFinite(capitalAmount)
+    ? { CapitaleSociale: fmtAmount(capitalAmount, 2) }
+    : {};
+}
+
+/** `SocioUnico`: SU for a single-member form, SM for a multi-member one, omitted when undeclared. */
+function socioUnicoEntry(singleMember: boolean | undefined): Record<string, string> {
+  if (singleMember === true) return { SocioUnico: 'SU' };
+  if (singleMember === false) return { SocioUnico: 'SM' };
+  return {};
+}
+
+function iscrizioneReaFor(company: DocumentFormatParty): IscrizioneRea {
+  const file = defaultCompanyLawCatalog.fileFor(resolvePartyCountryCode(company) ?? '');
+  if (!file) return { errors: [] };
+  const details = readCompanyLawDetails(company.companyLaw);
+  const form = file.legalForms.find((candidate) => candidate.code === details.legalForm);
+  if (!form?.hasRegisterEntry) return { errors: [] };
+
+  const stringValue = (key: string): string => {
+    const value = details.values?.[key];
+    return typeof value === 'string' ? value.trim() : '';
+  };
+  const province = stringValue('registerOfficeProvince').toUpperCase();
+  const number = stringValue('registerNumber');
+  const liquidation = stringValue('liquidationStatus').toUpperCase();
+
+  const errors = iscrizioneReaErrors(province, number, liquidation);
+  if (errors.length > 0) return { errors };
+
+  if (!/^[A-Z]{2}$/.test(province) || !number) return { errors: [] };
+  if (liquidation !== 'LN' && liquidation !== 'LS') return { errors: [] };
 
   return {
     errors: [],
     block: {
       Ufficio: province,
       NumeroREA: number,
-      ...(capitalAmount !== undefined && Number.isFinite(capitalAmount)
-        ? { CapitaleSociale: fmtAmount(capitalAmount, 2) }
-        : {}),
-      ...(form?.singleMember === true
-        ? { SocioUnico: 'SU' }
-        : form?.singleMember === false
-          ? { SocioUnico: 'SM' }
-          : {}),
+      ...capitaleSocialeEntry(details.values?.shareCapital),
+      ...socioUnicoEntry(form?.singleMember),
       StatoLiquidazione: liquidation,
     },
   };

@@ -18,6 +18,11 @@ browser refuses comes from Invoicerr.
 
 `script-src` is `'self'`, with no `'unsafe-inline'` and no `'unsafe-eval'`. The app needs neither.
 
+Zod, used by the forms, compiles object schemas with `new Function` when it can, and probes for it
+first. The browser reports that probe as a violation (`blockedURI` is `eval`) even though Zod catches
+the error. `frontend/src/lib/zod-messages.ts` turns this off with `z.config({ jitless: true })`: keep it,
+and keep that module imported before any schema is built.
+
 :::info[An inline script refused on a page]
 The app ships no inline script, no inline event handler (`onclick="..."`) and no `javascript:` link.
 If the console still shows `Refused to execute inline script because it violates the following
@@ -68,3 +73,4 @@ reach and fails if the page holds an inline `<script>`, an inline event handler 
 `javascript:`, `vbscript:` or `data:` link. The e2e stack runs the Vite dev server, which sends no CSP (and Cypress removes
 one anyway), so the spec checks the page itself rather than waiting for a refusal. The React Fast
 Refresh preamble, the one inline script the dev server adds, is skipped: a production build has none.
+The same spec records calls to `new Function("")` while the company form loads, and fails on any.
