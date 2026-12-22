@@ -113,8 +113,6 @@ describe('format output per seller and buyer country', () => {
     'seller %s: every format is byte-identical to the pinned output',
     async (_label, sellerCountry) => {
       const outcomes = await outcomesFor(sellerCountry);
-      // TEMPORARY: print the new GB pins so they can be read from the CI log.
-      if (sellerCountry === 'GB') process.stdout.write(`GBPINS ${JSON.stringify(outcomes)}\n`);
       expect(outcomes).toMatchSnapshot();
     },
     60_000,
