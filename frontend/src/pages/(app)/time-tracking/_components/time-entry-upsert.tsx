@@ -238,7 +238,8 @@ export function TimeEntryUpsert({ projectId, projectName, entry, open, onOpenCha
     if (entry) {
       form.reset({
         date: entry.date,
-        hours: entryHours(entry),
+        // Two decimals still convert back to the same whole number of minutes on save.
+        hours: Math.round(entryHours(entry) * 100) / 100,
         description: entry.description ?? "",
         billable: entry.billable,
         hourlyRate: entry.hourlyRate,
