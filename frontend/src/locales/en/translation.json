@@ -1,4 +1,12 @@
 {
+    "pagination": {
+        "label": "Pagination",
+        "previous": "Previous",
+        "next": "Next",
+        "previousPage": "Go to previous page",
+        "nextPage": "Go to next page",
+        "morePages": "More pages"
+    },
   "errorBoundary": {
     "title": "Something went wrong",
     "description": "An unexpected error occurred while rendering this page. You can try reloading the page.",
