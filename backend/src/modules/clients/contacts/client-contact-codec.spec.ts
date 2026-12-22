@@ -44,6 +44,9 @@ describe('client contact codec', () => {
 /**
  * A read that returns contacts without the codec would serve ciphertext as data. This scans the sources
  * for contact reads and writes and requires the file to use the codec.
+ *
+ * It is a coarse guard, checked per file: a file with one decrypted read and another forgotten one still
+ * passes, so each new read needs reviewing.
  */
 describe('client contact codec coverage', () => {
   const src = join(__dirname, '..', '..', '..');

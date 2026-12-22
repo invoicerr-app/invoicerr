@@ -7,10 +7,14 @@ import {
 import { type FieldCipher, isFieldCiphertext } from '@/lib/field-encryption/field-cipher';
 import prisma from '@/prisma/prisma.service';
 
-import { CONTACT_COLUMNS, contactEmailIndex, type ContactValues } from './client-contact-codec';
+import {
+  CONTACT_COLUMNS,
+  type ContactColumn,
+  contactEmailIndex,
+  type ContactValues,
+} from './client-contact-codec';
 
 type ContactRow = Record<ContactColumn, string | null> & { emailIdx: string | null };
-type ContactColumn = (typeof CONTACT_COLUMNS)[number];
 type StoredContact = ContactRow & { id: string; updatedAt: Date; client: { companyId: string } };
 
 /** The columns of one row that are not up to date. */

@@ -81,6 +81,7 @@ Kubernetes secrets mounted read-only.
 | Enabled, OKMS unreachable or refusing the certificate | Refuses to start after the retries, naming the key that failed. |
 | Enabled, OKMS unreachable after boot | No effect: the keys are already in memory. |
 | Enabled, stored values use a key id missing from `FIELD_KEYS` | Refuses to start and names the missing key ids. |
+| Enabled without `ALLOW_PLAINTEXT_READ` while clear text is stored in an encrypted column | Refuses to start and gives the number of values per table. |
 | Disabled while encrypted values are stored | Refuses to start, unless `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true`. |
 
 Writing plaintext while encryption is configured is the one outcome the application never accepts: a
@@ -102,8 +103,10 @@ later.
 ### On an existing instance
 
 :::warning[Upgrading with encryption already enabled]
-A release that encrypts a new group finds that group's values still in clear text. Set
-`ALLOW_PLAINTEXT_READ=true` for that upgrade, and remove it once the backfill has finished.
+A release that encrypts a new group finds that group's values still in clear text, and refuses to start
+on them. Stop every API and worker process before you upgrade: a process of the previous version still
+running would read the newly encrypted values as plain text. Then set `ALLOW_PLAINTEXT_READ=true`, start
+the new version, and remove the variable once the backfill has finished.
 :::
 
 When a group of fields is migrated in a later release, the path is the same for each group:

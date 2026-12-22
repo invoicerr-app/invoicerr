@@ -2,7 +2,8 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
 import { quietLog as quiet, rotatingTestEncryption } from '@/lib/field-encryption/__tests__/test-encryption';
 import { resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
-import { countStoredCiphertext } from '@/lib/field-encryption/ciphertext-probe';
+import { countStoredCiphertext, countStoredPlaintext } from '@/lib/field-encryption/ciphertext-probe';
+import { logKeyUsage } from '@/lib/field-encryption/key-usage';
 import {
   listCompanyPaymentMethods,
   updateCompanyPaymentMethodConfig,
@@ -47,6 +48,12 @@ describe('company bank details against Postgres', () => {
       failed: 0,
     });
     expect(await dumped(id)).toEqual({ iban: IBAN, bic: BIC });
+    const [plaintext] = await countStoredPlaintext([
+      { table: 'Company', column: 'iban' },
+      { table: 'Company', column: 'bic' },
+    ]);
+    expect(plaintext.table).toBe('Company');
+    expect(plaintext.count).toBeGreaterThanOrEqual(2);
   });
 
   it('backfills, stays readable, is idempotent and rotates to a new data key', async () => {
@@ -70,7 +77,8 @@ describe('company bank details against Postgres', () => {
     await enable('k2');
     const messages: string[] = [];
     const record = (message: string) => void messages.push(message);
-    expect((await backfillCompanyBankDetails({ log: record, warn: record }, [id])).updated).toBe(1);
+    expect((await backfillCompanyBankDetails(quiet, [id])).updated).toBe(1);
+    await logKeyUsage({ log: record, warn: record });
     expect(messages.join('\n')).toMatch(/data key\(s\) k1/);
     expect((await dumped(id)).iban).toMatch(/^v1\.k2\./);
     expect(await bankTransferConfig(id)).toEqual({ iban: IBAN, bic: BIC });
