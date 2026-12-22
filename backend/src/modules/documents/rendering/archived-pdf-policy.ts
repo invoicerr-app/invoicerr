@@ -39,7 +39,7 @@ import { DocumentTypeDescriptor } from '../descriptors/types';
  *    but "draft", i.e. "sending", "sent", "send_failed";
  *  - quote (`descriptors/quote.descriptor.ts`, `lockedStatuses`): "signed" and "accepted";
  *  - purchase order (`descriptors/purchase-order.descriptor.ts`): "sending", "sent", "cancelled";
- *  - goods receipt (`descriptors/goods-receipt.descriptor.ts`): "recorded";
+ *  - goods receipt (`descriptors/goods-receipt.descriptor.ts`): "recorded", "cancelled";
  *  - every other type: none, so only the hash rule applies.
  * Derived rather than copied (`descriptors/lifecycle.ts#issuedStatusesOf`), so a status added to one
  * of those lists is issued here too.
