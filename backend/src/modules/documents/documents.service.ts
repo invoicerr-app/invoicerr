@@ -127,6 +127,7 @@ import {
   WidgetLocation,
 } from './descriptors/types';
 import { dropEmptyRows, stripSidecarKeys, validateAgainstDescriptor } from './descriptors/validate';
+import { dateOrderErrors } from './descriptors/date-order';
 import { DashboardPeriod } from './dto/dashboard-query.dto';
 import { RunActionDto } from './dto/documents.dto';
 import { FormatProviderRegistry, UnknownFormatError } from './formats/format-registry';
@@ -1594,7 +1595,11 @@ export class DocumentsService implements OnModuleInit {
       // keep an `option` key on a type whose descriptor never declares one. Refused here, loudly,
       // before that data is ever persisted - see `rejectStrayOptionTag`'s own header.
       rejectStrayOptionTag(fields, payload.data ?? {});
-      const dataErrors = validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry);
+      const dataErrors = [
+        ...validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry),
+        // A due date before the issue date is refused here, for every type declaring both fields.
+        ...dateOrderErrors(fields, payload.data ?? {}),
+      ];
       // Cross-document existence for every 'rowSelection' field — a no-op for a type that declares
       // none (the loop inside just finds nothing), never a DB round-trip for the quote or the invoice.
       // See row-selection/resolve-row-selection.ts's header for why this is a SEPARATE, async pass
