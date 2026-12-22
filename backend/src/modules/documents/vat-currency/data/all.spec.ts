@@ -45,6 +45,15 @@ describe('vat-currency/data: the shipped catalog', () => {
     expect(de.provenance.kind).toBe('legal');
   });
 
+  it('ES requires the converted VAT, sourced from ECB, tax amount only (not the base)', () => {
+    const es = ALL_VAT_CURRENCY_FILES.find((f) => f.countryCode === 'ES')!.rule;
+    expect(es.requiredOnInvoice).toBe(true);
+    expect(es.taxableAmountRequiredOnInvoice).toBe(false);
+    expect(es.rateSource).toBe('ecb');
+    expect(es.nationalCurrency).toBe('EUR');
+    expect(es.provenance.kind).toBe('legal');
+  });
+
   it('PT is an "unverified" conclusion, not a settled "legal" one', () => {
     const pt = ALL_VAT_CURRENCY_FILES.find((f) => f.countryCode === 'PT')!.rule;
     expect(pt.requiredOnInvoice).toBe(false);

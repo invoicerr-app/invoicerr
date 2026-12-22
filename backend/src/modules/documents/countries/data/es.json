@@ -739,12 +739,14 @@
     "countryCode": "ES",
     "rule": {
       "nationalCurrency": "EUR",
-      "requiredOnInvoice": false,
+      "requiredOnInvoice": true,
       "taxableAmountRequiredOnInvoice": false,
-      "rateSource": "none",
+      "rateSource": "ecb",
+      "rateDateRule": "The Banco de España selling rate in force on the day VAT becomes chargeable (Ley 37/1992 art. 79.Once). Ley 46/1998 art. 36 makes the rate the European Central Bank publishes for the euro the official one. This application has no chargeability date on an invoice, so the rate is resolved for the invoice's issue date.",
       "provenance": {
-        "kind": "unverified",
-        "resolutionNote": "The rule on stating the VAT amount in euros on a foreign-currency invoice (Real Decreto 1619/2012 art. 12) and on the exchange rate (Ley 37/1992 art. 79.Once) was not researched."
+        "kind": "legal",
+        "sourceText": "Real Decreto 1619/2012, art. 12.1: « Los importes que figuran en las facturas podrán expresarse en cualquier moneda, a condición de que el importe del Impuesto que, en su caso, se repercuta se exprese en euros, utilizando a tal efecto el tipo de cambio a que se refiere el artículo 79.Once de la Ley del Impuesto. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696). Ley 37/1992, art. 79.Once: « se aplicará el tipo de cambio vendedor, fijado por el Banco de España, que esté vigente en el momento del devengo » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740). Ley 46/1998, art. 36: « tendrá la consideración de cambio oficial de la moneda nacional frente a otras divisas el que publique para el euro el Banco Central Europeo, por sí o a través del Banco de España » (https://www.boe.es/buscar/act.php?id=BOE-A-1998-29216).",
+        "sourceCheckedAt": "2026-12-22"
       }
     }
   },
@@ -833,7 +835,7 @@
             "daysAfterTrigger": 4
           }
         },
-        "timingNote": "Four calendar days from issue, and in any case before the 16th of the month after the tax point.",
+        "timingNote": "Four days from issue, not counting Saturdays, Sundays and national holidays, or eight when the invoice is issued by the recipient or a third party, and in any case before the 16th of the month after the tax point (Real Decreto 1624/1992 art. 69 bis.1). The computed deadline counts four calendar days, so it can fall too early.",
         "channels": [
           {
             "dischargedBy": "manual",
@@ -881,7 +883,7 @@
             "daysAfterTrigger": 4
           }
         },
-        "timingNote": "Four calendar days from issue, and in any case before the 16th of the month after the tax point.",
+        "timingNote": "Four days from issue, not counting Saturdays, Sundays and national holidays, or eight when the invoice is issued by the recipient or a third party, and in any case before the 16th of the month after the tax point (Real Decreto 1624/1992 art. 69 bis.1). The computed deadline counts four calendar days, so it can fall too early.",
         "channels": [
           {
             "dischargedBy": "manual",

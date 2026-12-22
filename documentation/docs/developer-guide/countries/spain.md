@@ -29,6 +29,9 @@ them needs other software until the code exists.
 - Company mentions: legal form, Mercantile Register data and share capital for S.L., S.A., S.L.U.
   and S.A.U. A sole trader (autónomo) and any other form can be selected and get no mention; one that
   must be registered adds its register data itself.
+- Foreign-currency invoices: the VAT amount is also printed in euros (Real Decreto 1619/2012
+  art. 12.1), at the European Central Bank rate of the issue date, the official rate under Ley
+  46/1998 art. 36.
 - Payment terms (30 days when nothing is agreed) and retention (6 and 4 years).
 
 ## Dated obligations
@@ -39,6 +42,10 @@ them needs other software until the code exists.
 | B2B electronic invoicing | 6 October 2027 | Turnover above 8 million euros |
 | B2B electronic invoicing | 6 October 2028 | Everyone else |
 | VeriFactu-compliant invoicing software | 6 October 2028 | Companies not on SII |
+
+The SII deadline is four days from issue, not counting Saturdays, Sundays and national holidays,
+or eight when the recipient or a third party issues the invoice. Invoicerr computes four calendar
+days, so the date it shows can be too early.
 
 The two e-invoicing dates are counted from the entry into force of
 [Orden HAC/1028/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587), 6 October 2026, as
