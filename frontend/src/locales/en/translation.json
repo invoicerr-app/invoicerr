@@ -4023,7 +4023,8 @@
         "vatRates": "VAT rates",
         "taxSystems": "tax system",
         "correctionRoutes": "correction routes",
-        "countryIdentifiers": "identifier requirements"
+        "countryIdentifiers": "identifier requirements",
+        "channelPolicy": "sending channel rules"
       },
       "issue": {
         "title": "Support request for {{country}} ({{code}})",
