@@ -24,6 +24,7 @@ import {
   UnresolvedInvoiceNotePlaceholderError,
 } from '../mentions/invoice-notes';
 import { defaultMentionsCatalog } from '../mentions/registry';
+import { mentionSellerProfile } from '../mentions/seller-profile';
 import {
   computeCommonLineTotals,
   computeQuoteOptionTotals,
@@ -43,6 +44,7 @@ import { renderPdf } from './render-pdf';
 import { buildEpcPayload, renderSepaQrDataUri } from './sepa-qr';
 import { paymentTermDays, sellerTaxKind } from './tax-wording';
 import { printsStatusLine, RenderPurpose } from './status-line-policy';
+import { decryptCompany } from '@/modules/company/company-codec';
 
 export interface RenderDocumentInstanceDeps {
   referenceRegistry: EntityReferenceRegistry;
@@ -88,6 +90,7 @@ export function legalMentionsFor(
   descriptor: DocumentTypeDescriptor,
   companyCountry: string | null | undefined,
   data: Record<string, unknown>,
+  seller: { reportingProfile?: unknown; exemptVat?: boolean } = {},
 ): ResolvedInvoiceNote[] {
   if (!descriptor.usesLegalMentions) return [];
 
@@ -98,7 +101,11 @@ export function legalMentionsFor(
     if (Number.isNaN(issueDate.getTime())) return [];
 
     const countryCode = guessCountryCode(companyCountry ?? undefined);
-    return resolveInvoiceNotes(defaultMentionsCatalog.fileFor(countryCode), issueDate);
+    return resolveInvoiceNotes(
+      defaultMentionsCatalog.fileFor(countryCode),
+      issueDate,
+      mentionSellerProfile(countryCode, seller),
+    );
   })();
 
   const crossBorder: ResolvedInvoiceNote[] = extractCrossBorderMentions(data).map((m) => ({
@@ -388,7 +395,7 @@ export async function renderDocumentInstance(
   // Issue #494: required, so every caller says which copy it renders. See `status-line-policy.ts`.
   purpose: RenderPurpose,
 ): Promise<RenderedDocumentInstance> {
-  const company = await prisma.company.findUnique({
+  const storedCompany = await prisma.company.findUnique({
     where: { id: companyId },
     // `iban: true` — "QR SEPA / GiroCode": read here for `sepaPaymentQrFor`
     // below, never rendered directly in the company header block (`render-html.ts` has no field for
@@ -412,12 +419,14 @@ export async function renderDocumentInstance(
       exemptVat: true,
       partyIdentifiers: { select: { scheme: true, value: true } },
       companyLaw: true,
+      reportingProfile: true,
       brandingAccentColor: true,
       brandingFont: true,
       brandingLogoId: true,
       brandingTemplate: true,
     },
   });
+  const company = decryptCompany(companyId, storedCompany);
   if (!company) {
     throw new NotFoundException(`Company "${companyId}" not found.`);
   }
@@ -522,7 +531,7 @@ export async function renderDocumentInstance(
   // a printed `{token}`, once as an unexplained crash).
   let legalMentions: ResolvedInvoiceNote[];
   try {
-    legalMentions = legalMentionsFor(descriptor, company.country, instanceData);
+    legalMentions = legalMentionsFor(descriptor, company.country, instanceData, company);
   } catch (error) {
     if (error instanceof UnresolvedInvoiceNotePlaceholderError) {
       throw new BadRequestException(error.message);

@@ -161,67 +161,89 @@ export function determineLineTax(
   if (sameCountry) return domesticVat(line, sys, supplier);
 
   // 2. Cross-border within the same tax union (EU↔EU, GCC↔GCC).
-  if (inSameUnion) {
-    if (buyer.role === 'B2B' && vat.hasValidVat(buyer)) {
-      if (line.supplyType === 'GOODS') {
-        return treatment(
-          {
-            taxSystem: sys.kind,
-            name: 'VAT',
-            category: 'K',
-            rate: 0,
-            reason: 'VATEX-EU-IC',
-            jurisdiction: sCountry,
-          },
-          false,
-          ['EC_SALES_LIST', 'INTRASTAT'],
-          [localizedMention('intraComm', sCountry)],
-        );
-      }
-      // Services (and digital) B2B → reverse charge in the buyer's country.
+  if (inSameUnion) return intraUnionVat(supplier, buyer, line, sys, vat, buyerProfile);
+
+  // 3. Supplier in a VAT union, buyer OUTSIDE it.
+  return extraUnionVat(line, sys, sCountry, bCountry);
+}
+
+/** Step 2 of `determineLineTax`: supplier and buyer in the same tax union, in different countries. */
+function intraUnionVat(
+  supplier: PartyTaxProfile,
+  buyer: PartyTaxProfile,
+  line: DocumentLine,
+  sys: VatSystemSpec,
+  vat: VatValidator,
+  buyerProfile?: CountryTaxSystemProfile,
+): TaxTreatment {
+  const sCountry = supplier.countryCode.toUpperCase();
+  const bCountry = buyer.countryCode.toUpperCase();
+  if (buyer.role === 'B2B' && vat.hasValidVat(buyer)) {
+    if (line.supplyType === 'GOODS') {
       return treatment(
         {
           taxSystem: sys.kind,
           name: 'VAT',
-          category: 'AE',
+          category: 'K',
           rate: 0,
-          reason: 'VATEX-EU-AE',
-          jurisdiction: bCountry,
+          reason: 'VATEX-EU-IC',
+          jurisdiction: sCountry,
         },
-        true,
-        ['EC_SALES_LIST'],
-        [localizedMention('reverseCharge', sCountry)],
+        false,
+        ['EC_SALES_LIST', 'INTRASTAT'],
+        [localizedMention('intraComm', sCountry)],
       );
     }
-    // B2C across the union (distance sales of goods, and the telecommunications/broadcasting/
-    // electronic services art. 58 groups with them) → the SELLER's OWN DECLARED regime decides which
-    // member state taxes this, because the two countries alone cannot: see
-    // `types.ts#DistanceSalesRegime` for Directive 2006/112/EC arts. 32, 33(a) and 59c quoted in full,
-    // and for why the EUR 10 000 threshold behind them is a per-seller running total this engine must
-    // never compute or guess.
-    //   - ORIGIN — art. 59c(1) disapplies art. 33(a)/art. 58, so art. 32's general rule governs and the
-    //     supply is taxed in the SELLER's own member state at the SELLER's own rate. That is exactly
-    //     `domesticVat`, the same branch a domestic sale of the same goods takes — `taxRateHint`
-    //     included, so a reduced rate the seller is genuinely entitled to at home survives instead of
-    //     being flattened to a standard rate. No 'OSS' reporting flag either: an origin-taxed supply is
-    //     declared on the seller's ordinary domestic VAT return, not through the One-Stop-Shop.
-    //   - DESTINATION — art. 33(a) (goods) or art. 58 (TBE services): the buyer's member state, whether
-    //     because the threshold was crossed (art. 59c(2)) or because the seller opted in (art. 59c(3)).
-    //   - UNDECLARED — kept on the DESTINATION branch, deliberately, as this PURE engine's own historic
-    //     behaviour (byte-identical to what it did before this field existed), exactly like
-    //     `ossDestinationVat`'s own seller-rate fallback below: a property of this function, not a
-    //     posture the product ships. `resolve-invoice-tax.ts` refuses an undeclared regime by name
-    //     (`UndeclaredDistanceSalesRegimeError`) BEFORE calling this engine, so no real send can reach
-    //     it — see that file's own header, "the hard blocks this product's own history required".
-    if (line.supplyType === 'GOODS' || line.supplyType === 'DIGITAL') {
-      if (supplier.distanceSalesRegime === 'ORIGIN') return domesticVat(line, sys, supplier);
-      return ossDestinationVat(sys, bCountry, buyerProfile);
-    }
-    // Other B2C services across the union → default to taxing where the supplier is.
-    return domesticVat(line, sys, supplier);
+    // Services (and digital) B2B → reverse charge in the buyer's country.
+    return treatment(
+      {
+        taxSystem: sys.kind,
+        name: 'VAT',
+        category: 'AE',
+        rate: 0,
+        reason: 'VATEX-EU-AE',
+        jurisdiction: bCountry,
+      },
+      true,
+      ['EC_SALES_LIST'],
+      [localizedMention('reverseCharge', sCountry)],
+    );
   }
+  // B2C across the union (distance sales of goods, and the telecommunications/broadcasting/
+  // electronic services art. 58 groups with them) → the SELLER's OWN DECLARED regime decides which
+  // member state taxes this, because the two countries alone cannot: see
+  // `types.ts#DistanceSalesRegime` for Directive 2006/112/EC arts. 32, 33(a) and 59c quoted in full,
+  // and for why the EUR 10 000 threshold behind them is a per-seller running total this engine must
+  // never compute or guess.
+  //   - ORIGIN: art. 59c(1) disapplies art. 33(a)/art. 58, so art. 32's general rule governs and the
+  //     supply is taxed in the SELLER's own member state at the SELLER's own rate. That is exactly
+  //     `domesticVat`, the same branch a domestic sale of the same goods takes, `taxRateHint`
+  //     included, so a reduced rate the seller is genuinely entitled to at home survives instead of
+  //     being flattened to a standard rate. No 'OSS' reporting flag either: an origin-taxed supply is
+  //     declared on the seller's ordinary domestic VAT return, not through the One-Stop-Shop.
+  //   - DESTINATION: art. 33(a) (goods) or art. 58 (TBE services): the buyer's member state, whether
+  //     because the threshold was crossed (art. 59c(2)) or because the seller opted in (art. 59c(3)).
+  //   - UNDECLARED: kept on the DESTINATION branch, deliberately, as this PURE engine's own historic
+  //     behaviour (byte-identical to what it did before this field existed), exactly like
+  //     `ossDestinationVat`'s own seller-rate fallback below: a property of this function, not a
+  //     posture the product ships. `resolve-invoice-tax.ts` refuses an undeclared regime by name
+  //     (`UndeclaredDistanceSalesRegimeError`) BEFORE calling this engine, so no real send can reach
+  //     it; see that file's own header, "the hard blocks this product's own history required".
+  if (line.supplyType === 'GOODS' || line.supplyType === 'DIGITAL') {
+    if (supplier.distanceSalesRegime === 'ORIGIN') return domesticVat(line, sys, supplier);
+    return ossDestinationVat(sys, bCountry, buyerProfile);
+  }
+  // Other B2C services across the union → default to taxing where the supplier is.
+  return domesticVat(line, sys, supplier);
+}
 
-  // 3. Supplier in a VAT union, buyer OUTSIDE it.
+/** Step 3 of `determineLineTax`: supplier in a VAT union, buyer outside it. */
+function extraUnionVat(
+  line: DocumentLine,
+  sys: VatSystemSpec,
+  sCountry: string,
+  bCountry: string,
+): TaxTreatment {
   if (line.supplyType === 'GOODS') {
     return treatment(
       {

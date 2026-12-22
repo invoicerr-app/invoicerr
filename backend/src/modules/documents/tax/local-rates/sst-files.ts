@@ -54,6 +54,42 @@ function assertDate(value: string, what: string, lineNumber: number): string {
   return value;
 }
 
+interface ZipRange {
+  low: string;
+  high: string;
+}
+
+/** The inclusive ZIP (five digits) or ZIP+4 (nine digits) range of a boundary row. */
+function boundaryZipRange(c: string[], recordType: '4' | 'Z', lineNumber: number): ZipRange {
+  const zipLow = c[17] ?? '';
+  const zipHigh = c[19] ?? '';
+  if (!/^\d{5}$/.test(zipLow) || !/^\d{5}$/.test(zipHigh)) {
+    throw new InvalidSstFileError(`Line ${lineNumber}: ZIP range "${zipLow}" to "${zipHigh}" is invalid.`);
+  }
+  if (recordType === 'Z') return { low: zipLow, high: zipHigh };
+  const extLow = c[18] ?? '';
+  const extHigh = c[20] ?? '';
+  if (!/^\d{4}$/.test(extLow) || !/^\d{4}$/.test(extHigh)) {
+    throw new InvalidSstFileError(`Line ${lineNumber}: ZIP+4 extension range is not four digits.`);
+  }
+  return { low: zipLow + extLow, high: zipHigh + extHigh };
+}
+
+/** The state, county, place and special district jurisdictions a boundary row points to. */
+function boundaryJurisdictions(c: string[]): SstJurisdictionRef[] {
+  const jurisdictions: SstJurisdictionRef[] = [];
+  const stateIndicator = c[23] ?? '';
+  if (stateIndicator && stateIndicator !== '00') jurisdictions.push({ level: 'state', code: stateIndicator });
+  if (c[24]) jurisdictions.push({ level: 'county', code: c[24] });
+  if (c[25]) jurisdictions.push({ level: 'place', code: c[25] });
+  for (let i = 0; i < SPECIAL_DISTRICT_COUNT; i++) {
+    const at = SPECIAL_DISTRICT_FIRST_COLUMN + i * 3;
+    const code = c[at + 1];
+    if (code) jurisdictions.push({ level: 'special', code, type: c[at + 2] ?? '' });
+  }
+  return jurisdictions;
+}
+
 /** One boundary row, or `undefined` for a blank line or an address-level record. */
 export function parseSstBoundaryLine(line: string, lineNumber: number): SstBoundaryRecord | undefined {
   if (line.trim() === '') return undefined;
@@ -67,33 +103,8 @@ export function parseSstBoundaryLine(line: string, lineNumber: number): SstBound
   if (!/^\d{2}$/.test(stateFips)) {
     throw new InvalidSstFileError(`Line ${lineNumber}: FIPS state code "${stateFips}" is not two digits.`);
   }
-  const zipLow = c[17] ?? '';
-  const zipHigh = c[19] ?? '';
-  if (!/^\d{5}$/.test(zipLow) || !/^\d{5}$/.test(zipHigh)) {
-    throw new InvalidSstFileError(`Line ${lineNumber}: ZIP range "${zipLow}" to "${zipHigh}" is invalid.`);
-  }
-  let low = zipLow;
-  let high = zipHigh;
-  if (recordType === '4') {
-    const extLow = c[18] ?? '';
-    const extHigh = c[20] ?? '';
-    if (!/^\d{4}$/.test(extLow) || !/^\d{4}$/.test(extHigh)) {
-      throw new InvalidSstFileError(`Line ${lineNumber}: ZIP+4 extension range is not four digits.`);
-    }
-    low = zipLow + extLow;
-    high = zipHigh + extHigh;
-  }
-
-  const jurisdictions: SstJurisdictionRef[] = [];
-  const stateIndicator = c[23] ?? '';
-  if (stateIndicator && stateIndicator !== '00') jurisdictions.push({ level: 'state', code: stateIndicator });
-  if (c[24]) jurisdictions.push({ level: 'county', code: c[24] });
-  if (c[25]) jurisdictions.push({ level: 'place', code: c[25] });
-  for (let i = 0; i < SPECIAL_DISTRICT_COUNT; i++) {
-    const at = SPECIAL_DISTRICT_FIRST_COLUMN + i * 3;
-    const code = c[at + 1];
-    if (code) jurisdictions.push({ level: 'special', code, type: c[at + 2] ?? '' });
-  }
+  const { low, high } = boundaryZipRange(c, recordType, lineNumber);
+  const jurisdictions = boundaryJurisdictions(c);
 
   return {
     stateFips,

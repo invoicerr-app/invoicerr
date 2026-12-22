@@ -65,4 +65,6 @@ export const typeErrors =
     return issue.input === undefined ? messages.required : messages.invalid
   }
 
-z.config({ customError: builtInMessage })
+// `jitless`: zod otherwise probes `new Function` when it builds an object schema, which the production
+// CSP refuses and reports, even though zod catches the error.
+z.config({ jitless: true, customError: builtInMessage })

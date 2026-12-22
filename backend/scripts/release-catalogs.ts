@@ -16,10 +16,14 @@
  * import path lands on real code either way; see the Dockerfile's own comment on that COPY).
  */
 import prisma from '../src/prisma/prisma.service';
+import { withCatalogRelease } from '../src/modules/documents/catalog-release/catalog-release';
 import { releaseCatalogs } from '../src/prisma/release-catalogs';
 
 async function main() {
-  const summary = await releaseCatalogs(prisma);
+  // Forced: this run is deliberate, so it also applies an older catalog (an intended downgrade).
+  const release = await withCatalogRelease(prisma, releaseCatalogs, { force: true });
+  if (!release.applied) throw new Error('the forced catalog release was not applied');
+  const summary = release.result;
 
   for (const [catalogName, counts] of Object.entries(summary)) {
     const removedNote =

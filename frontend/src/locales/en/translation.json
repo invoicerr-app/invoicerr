@@ -2902,6 +2902,7 @@
       },
       "banner": {
         "mandatedBody": "Since {{date}}, your invoices from {{country}} must go through {{channel}}.",
+        "mandatedFutureBody": "From {{date}}, your invoices from {{country}} must go through {{channel}}.",
         "mandatedTitle": "Mandatory transmission channel",
         "noneBody": "Any lawful transport, including email, may be used to send your invoices.",
         "noneTitle": "No transmission channel is imposed on {{country}}",

@@ -2,6 +2,7 @@ import { execFileSync, type ExecFileSyncOptions } from 'child_process';
 import { join } from 'path';
 
 import prisma from './prisma.service';
+import { withCatalogRelease } from '../modules/documents/catalog-release/catalog-release';
 import { seedCountryPolicies } from '../modules/documents/country-policy/seed';
 import { seedCountryIdentifierRequirements } from '../modules/documents/country-identifiers/seed';
 
@@ -377,19 +378,21 @@ export async function syncDatabaseSchema(): Promise<void> {
   // country genuinely removed from `data/*.json` is purged only by the explicit, single-run
   // `npm run catalogs:release` (`backend/scripts/release-catalogs.ts`) — see that file's own header,
   // and run it once per deployment that actually drops a country, never automatically.
-  console.log('[sync-schema] Seeding document country-action policy (no whole-country purge)...');
-  const summary = await seedCountryPolicies(prisma, undefined, false);
-  console.log(
-    `[sync-schema] Document country policy: ${summary.upserted} upserted, ${summary.deleted} deleted (stale).`,
-  );
+  console.log('[sync-schema] Seeding country catalogs (no whole-country purge)...');
+  const release = await withCatalogRelease(prisma, async (tx) => ({
+    // Same reasoning, same idempotency, same "never purge a whole country here" rule, for the
+    // SEPARATE country identifier-requirements catalog (modules/documents/country-identifiers/).
+    policy: await seedCountryPolicies(tx, undefined, false),
+    identifiers: await seedCountryIdentifierRequirements(tx, undefined, false),
+  }));
+  if (!release.applied) return;
 
-  // Same reasoning, same idempotency, same "never purge a whole country here" rule, for the
-  // SEPARATE country identifier-requirements catalog (backend/src/modules/documents/country-identifiers/)
-  // — see that seed's own header.
-  console.log('[sync-schema] Seeding country identifier requirements (no whole-country purge)...');
-  const identifierSummary = await seedCountryIdentifierRequirements(prisma, undefined, false);
+  const { policy, identifiers } = release.result;
   console.log(
-    `[sync-schema] Country identifier requirements: ${identifierSummary.upserted} upserted, ` +
-      `${identifierSummary.deleted} deleted (stale).`,
+    `[sync-schema] Document country policy: ${policy.upserted} upserted, ${policy.deleted} deleted (stale).`,
+  );
+  console.log(
+    `[sync-schema] Country identifier requirements: ${identifiers.upserted} upserted, ` +
+      `${identifiers.deleted} deleted (stale).`,
   );
 }
