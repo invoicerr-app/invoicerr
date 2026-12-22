@@ -125,6 +125,12 @@ export interface PdfChromeStrings {
    *  Read through `lineColumnHeader` below, never directly: only a column still carrying that file's
    *  own English label is translated (#797). */
   lineColumnLabels: Readonly<Record<LineColumnKey, string>>;
+  /** Headings a shipped document type prints (its title and its field labels), keyed by the English
+   *  label its descriptor declares. Read through `documentHeading` below, never directly. */
+  headingLabels: Readonly<Record<HeadingLabel, string>>;
+  /** The status line's value, keyed by stored status id. Empty in English, which prints the id as it
+   *  always has. Read through `documentStatus` below. */
+  statusLabels: Readonly<Partial<Record<string, string>>>;
 }
 
 /** Subfield keys of the standard document line whose header this render layer translates. */
@@ -135,7 +141,46 @@ export type LineColumnKey =
   | 'unitPrice'
   | 'vatRate'
   | 'discountPercent'
-  | 'date';
+  | 'date'
+  | 'option';
+
+/** English labels of the shipped document types and of the fields they print as headings. */
+export const HEADING_LABELS = [
+  'Invoice',
+  'Quote',
+  'Credit note',
+  'Purchase order',
+  'Goods receipt',
+  'Received invoice',
+  'Expense',
+  'Client',
+  'Supplier',
+  'Linked supplier',
+  'Origin document',
+  'Corrects invoice',
+  'Date',
+  'Due date',
+  'Issue date',
+  'Expected delivery date',
+  'Receipt date',
+  'Currency',
+  'Notes',
+  'Lines',
+  'Reason',
+  'Corrected lines',
+  'Reference',
+  "Supplier's invoice number",
+  'Net amount (excl. VAT)',
+  'VAT amount',
+  'Gross amount (incl. VAT)',
+  'Description',
+  'Amount',
+  'Category',
+  'Receipt',
+  'Distance (km)',
+  'Rate per km',
+] as const;
+export type HeadingLabel = (typeof HEADING_LABELS)[number];
 
 type StringTuple<N extends number, R extends string[] = []> = R['length'] extends N
   ? R
@@ -148,6 +193,16 @@ const unitLabels = (labels: UnitLabelList): Record<SuggestedUnitCode, string> =>
     SuggestedUnitCode,
     string
   >;
+
+const SHIPPED_TYPE_IDS: ReadonlySet<string> = new Set([
+  'invoice',
+  'quote',
+  'credit-note',
+  'purchase-order',
+  'goods-receipt',
+  'received-invoice',
+  'expense',
+]);
 
 const EN: PdfChromeStrings = {
   status: 'Status',
@@ -187,7 +242,13 @@ const EN: PdfChromeStrings = {
     vatRate: 'VAT rate',
     discountPercent: 'Discount %',
     date: 'Work date',
+    option: 'Option',
   },
+  headingLabels: Object.fromEntries(HEADING_LABELS.map((label) => [label, label])) as Record<
+    HeadingLabel,
+    string
+  >,
+  statusLabels: {},
 };
 
 const FR: PdfChromeStrings = {
@@ -243,6 +304,58 @@ const FR: PdfChromeStrings = {
     vatRate: 'Taux de TVA',
     discountPercent: 'Remise %',
     date: "Date d'exécution",
+    option: 'Option',
+  },
+  headingLabels: {
+    Invoice: 'Facture',
+    Quote: 'Devis',
+    'Credit note': 'Avoir',
+    'Purchase order': 'Bon de commande',
+    'Goods receipt': 'Bon de réception',
+    'Received invoice': 'Facture reçue',
+    Expense: 'Dépense',
+    Client: 'Client',
+    Supplier: 'Fournisseur',
+    'Linked supplier': 'Fournisseur lié',
+    'Origin document': "Document d'origine",
+    'Corrects invoice': 'Facture rectifiée',
+    Date: 'Date',
+    'Due date': "Date d'échéance",
+    'Issue date': "Date d'émission",
+    'Expected delivery date': 'Date de livraison prévue',
+    'Receipt date': 'Date de réception',
+    Currency: 'Devise',
+    Notes: 'Notes',
+    Lines: 'Lignes',
+    Reason: 'Motif',
+    'Corrected lines': 'Lignes rectifiées',
+    Reference: 'Référence',
+    "Supplier's invoice number": 'Numéro de facture du fournisseur',
+    'Net amount (excl. VAT)': 'Montant net (HT)',
+    'VAT amount': 'Montant de la TVA',
+    'Gross amount (incl. VAT)': 'Montant brut (TTC)',
+    Description: 'Description',
+    Amount: 'Montant',
+    Category: 'Catégorie',
+    Receipt: 'Justificatif',
+    'Distance (km)': 'Distance (km)',
+    'Rate per km': 'Taux par km',
+  },
+  statusLabels: {
+    draft: 'brouillon',
+    validated: 'validé',
+    sending: 'envoi en cours',
+    sent: 'envoyé',
+    send_failed: "échec d'envoi",
+    cancelled: 'annulé',
+    imported: 'importé',
+    signed: 'signé',
+    accepted: 'accepté',
+    refused: 'refusé',
+    recorded: 'enregistré',
+    received: 'reçu',
+    approved: 'approuvé',
+    rejected: 'rejeté',
   },
 };
 
@@ -299,6 +412,58 @@ const IT: PdfChromeStrings = {
     vatRate: 'Aliquota IVA',
     discountPercent: 'Sconto %',
     date: 'Data della prestazione',
+    option: 'Opzione',
+  },
+  headingLabels: {
+    Invoice: 'Fattura',
+    Quote: 'Preventivo',
+    'Credit note': 'Nota di credito',
+    'Purchase order': 'Ordine di acquisto',
+    'Goods receipt': 'Entrata merci',
+    'Received invoice': 'Fattura ricevuta',
+    Expense: 'Spesa',
+    Client: 'Cliente',
+    Supplier: 'Fornitore',
+    'Linked supplier': 'Fornitore collegato',
+    'Origin document': 'Documento di origine',
+    'Corrects invoice': 'Fattura rettificata',
+    Date: 'Data',
+    'Due date': 'Data di scadenza',
+    'Issue date': 'Data di emissione',
+    'Expected delivery date': 'Data di consegna prevista',
+    'Receipt date': 'Data di ricevimento',
+    Currency: 'Valuta',
+    Notes: 'Note',
+    Lines: 'Righe',
+    Reason: 'Motivo',
+    'Corrected lines': 'Righe rettificate',
+    Reference: 'Riferimento',
+    "Supplier's invoice number": 'Numero fattura del fornitore',
+    'Net amount (excl. VAT)': 'Importo netto (IVA esclusa)',
+    'VAT amount': 'Importo IVA',
+    'Gross amount (incl. VAT)': 'Importo lordo (IVA inclusa)',
+    Description: 'Descrizione',
+    Amount: 'Importo',
+    Category: 'Categoria',
+    Receipt: 'Ricevuta',
+    'Distance (km)': 'Distanza (km)',
+    'Rate per km': 'Tariffa al km',
+  },
+  statusLabels: {
+    draft: 'bozza',
+    validated: 'convalidato',
+    sending: 'invio in corso',
+    sent: 'inviato',
+    send_failed: 'invio non riuscito',
+    cancelled: 'annullato',
+    imported: 'importato',
+    signed: 'firmato',
+    accepted: 'accettato',
+    refused: 'rifiutato',
+    recorded: 'registrato',
+    received: 'ricevuto',
+    approved: 'approvato',
+    rejected: 'respinto',
   },
 };
 
@@ -355,6 +520,58 @@ const PL: PdfChromeStrings = {
     vatRate: 'Stawka VAT',
     discountPercent: 'Rabat %',
     date: 'Data wykonania',
+    option: 'Opcja',
+  },
+  headingLabels: {
+    Invoice: 'Faktura',
+    Quote: 'Oferta',
+    'Credit note': 'Faktura korygująca',
+    'Purchase order': 'Zamówienie zakupu',
+    'Goods receipt': 'Przyjęcie towaru',
+    'Received invoice': 'Otrzymana faktura',
+    Expense: 'Wydatek',
+    Client: 'Klient',
+    Supplier: 'Dostawca',
+    'Linked supplier': 'Powiązany dostawca',
+    'Origin document': 'Dokument źródłowy',
+    'Corrects invoice': 'Korygowana faktura',
+    Date: 'Data',
+    'Due date': 'Termin płatności',
+    'Issue date': 'Data wystawienia',
+    'Expected delivery date': 'Przewidywana data dostawy',
+    'Receipt date': 'Data przyjęcia',
+    Currency: 'Waluta',
+    Notes: 'Uwagi',
+    Lines: 'Pozycje',
+    Reason: 'Przyczyna',
+    'Corrected lines': 'Korygowane pozycje',
+    Reference: 'Numer referencyjny',
+    "Supplier's invoice number": 'Numer faktury dostawcy',
+    'Net amount (excl. VAT)': 'Kwota netto (bez VAT)',
+    'VAT amount': 'Kwota VAT',
+    'Gross amount (incl. VAT)': 'Kwota brutto (z VAT)',
+    Description: 'Opis',
+    Amount: 'Kwota',
+    Category: 'Kategoria',
+    Receipt: 'Paragon',
+    'Distance (km)': 'Odległość (km)',
+    'Rate per km': 'Stawka za km',
+  },
+  statusLabels: {
+    draft: 'wersja robocza',
+    validated: 'zatwierdzony',
+    sending: 'wysyłanie',
+    sent: 'wysłany',
+    send_failed: 'błąd wysyłki',
+    cancelled: 'anulowany',
+    imported: 'zaimportowany',
+    signed: 'podpisany',
+    accepted: 'zaakceptowany',
+    refused: 'odrzucony przez klienta',
+    recorded: 'zarejestrowany',
+    received: 'otrzymany',
+    approved: 'zatwierdzony',
+    rejected: 'odrzucony',
   },
 };
 
@@ -411,6 +628,58 @@ const DE: PdfChromeStrings = {
     vatRate: 'USt.-Satz',
     discountPercent: 'Rabatt %',
     date: 'Leistungsdatum',
+    option: 'Option',
+  },
+  headingLabels: {
+    Invoice: 'Rechnung',
+    Quote: 'Angebot',
+    'Credit note': 'Gutschrift',
+    'Purchase order': 'Bestellung',
+    'Goods receipt': 'Wareneingang',
+    'Received invoice': 'Eingangsrechnung',
+    Expense: 'Ausgabe',
+    Client: 'Kunde',
+    Supplier: 'Lieferant',
+    'Linked supplier': 'Verknüpfter Lieferant',
+    'Origin document': 'Ursprungsdokument',
+    'Corrects invoice': 'Berichtigte Rechnung',
+    Date: 'Datum',
+    'Due date': 'Fälligkeitsdatum',
+    'Issue date': 'Ausstellungsdatum',
+    'Expected delivery date': 'Voraussichtliches Lieferdatum',
+    'Receipt date': 'Eingangsdatum',
+    Currency: 'Währung',
+    Notes: 'Anmerkungen',
+    Lines: 'Positionen',
+    Reason: 'Grund',
+    'Corrected lines': 'Berichtigte Positionen',
+    Reference: 'Referenz',
+    "Supplier's invoice number": 'Rechnungsnummer des Lieferanten',
+    'Net amount (excl. VAT)': 'Nettobetrag (ohne USt.)',
+    'VAT amount': 'USt.-Betrag',
+    'Gross amount (incl. VAT)': 'Bruttobetrag (inkl. USt.)',
+    Description: 'Beschreibung',
+    Amount: 'Betrag',
+    Category: 'Kategorie',
+    Receipt: 'Beleg',
+    'Distance (km)': 'Entfernung (km)',
+    'Rate per km': 'Satz pro km',
+  },
+  statusLabels: {
+    draft: 'Entwurf',
+    validated: 'validiert',
+    sending: 'wird gesendet',
+    sent: 'gesendet',
+    send_failed: 'Versand fehlgeschlagen',
+    cancelled: 'storniert',
+    imported: 'importiert',
+    signed: 'unterzeichnet',
+    accepted: 'angenommen',
+    refused: 'abgelehnt',
+    recorded: 'erfasst',
+    received: 'eingegangen',
+    approved: 'genehmigt',
+    rejected: 'zurückgewiesen',
   },
 };
 
@@ -467,6 +736,58 @@ const PT: PdfChromeStrings = {
     vatRate: 'Taxa de IVA',
     discountPercent: 'Desconto %',
     date: 'Data da prestação',
+    option: 'Opção',
+  },
+  headingLabels: {
+    Invoice: 'Fatura',
+    Quote: 'Orçamento',
+    'Credit note': 'Nota de crédito',
+    'Purchase order': 'Nota de encomenda',
+    'Goods receipt': 'Receção de mercadorias',
+    'Received invoice': 'Fatura recebida',
+    Expense: 'Despesa',
+    Client: 'Cliente',
+    Supplier: 'Fornecedor',
+    'Linked supplier': 'Fornecedor associado',
+    'Origin document': 'Documento de origem',
+    'Corrects invoice': 'Fatura retificada',
+    Date: 'Data',
+    'Due date': 'Data de vencimento',
+    'Issue date': 'Data de emissão',
+    'Expected delivery date': 'Data de entrega prevista',
+    'Receipt date': 'Data de receção',
+    Currency: 'Moeda',
+    Notes: 'Notas',
+    Lines: 'Linhas',
+    Reason: 'Motivo',
+    'Corrected lines': 'Linhas retificadas',
+    Reference: 'Referência',
+    "Supplier's invoice number": 'Número da fatura do fornecedor',
+    'Net amount (excl. VAT)': 'Valor líquido (sem IVA)',
+    'VAT amount': 'Valor do IVA',
+    'Gross amount (incl. VAT)': 'Valor bruto (com IVA)',
+    Description: 'Descrição',
+    Amount: 'Montante',
+    Category: 'Categoria',
+    Receipt: 'Recibo',
+    'Distance (km)': 'Distância (km)',
+    'Rate per km': 'Taxa por km',
+  },
+  statusLabels: {
+    draft: 'rascunho',
+    validated: 'validado',
+    sending: 'a enviar',
+    sent: 'enviado',
+    send_failed: 'falha no envio',
+    cancelled: 'anulado',
+    imported: 'importado',
+    signed: 'assinado',
+    accepted: 'aceite',
+    refused: 'recusado',
+    recorded: 'registado',
+    received: 'recebido',
+    approved: 'aprovado',
+    rejected: 'rejeitado',
   },
 };
 
@@ -478,6 +799,22 @@ const CHROME_STRINGS: Record<RenderLanguage, PdfChromeStrings> = {
   de: DE,
   pt: PT,
 };
+
+/**
+ * A document title or field heading in the recipient's language. Translated only for a shipped
+ * document type printing one of its own English labels: a plugin's type or label, and a label of the
+ * company's own wording, print exactly as declared.
+ */
+export function documentHeading(typeId: string, label: string, strings: PdfChromeStrings): string {
+  if (!SHIPPED_TYPE_IDS.has(typeId) || !Object.hasOwn(strings.headingLabels, label)) return label;
+  return strings.headingLabels[label as HeadingLabel];
+}
+
+/** The status line's value in the recipient's language, or the stored id when there is no wording. */
+export function documentStatus(typeId: string, status: string, strings: PdfChromeStrings): string {
+  if (!SHIPPED_TYPE_IDS.has(typeId)) return status;
+  return strings.statusLabels[status] ?? status;
+}
 
 /** Looks up this render layer's OWN vocabulary for `language`. Every member of
  *  `SUPPORTED_RENDER_LANGUAGES` is a key of `CHROME_STRINGS` by construction (the `Record` type above
