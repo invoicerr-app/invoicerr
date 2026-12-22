@@ -54,8 +54,14 @@ describe.each([
 
     it('leads the label with the document number once it has one, so same-day documents tell apart', async () => {
       seedDocuments([
-        { ...document('d1', { client: 'client-1', issueDate: '2026-12-02' }), displayNumber: 'INVOICE-2026-0001' },
-        { ...document('d2', { client: 'client-1', issueDate: '2026-12-02' }), displayNumber: 'INVOICE-2026-0002' },
+        {
+          ...document('d1', { client: 'client-1', issueDate: '2026-12-02' }),
+          displayNumber: 'INVOICE-2026-0001',
+        },
+        {
+          ...document('d2', { client: 'client-1', issueDate: '2026-12-02' }),
+          displayNumber: 'INVOICE-2026-0002',
+        },
       ]);
       const clientsService = { getClientById: vi.fn().mockResolvedValue({ name: 'Acme Corp' }) };
 
