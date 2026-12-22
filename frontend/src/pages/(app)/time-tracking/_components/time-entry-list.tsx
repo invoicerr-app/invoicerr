@@ -93,14 +93,17 @@ export function TimeEntryList({ project }: TimeEntryListProps) {
       title={project.name}
       description={project.client.name}
       action={
-        <Button
-          onClick={() => setCreateOpen(true)}
-          aria-label={t("timeTracking.entries.list.add")}
-          dataCy="time-entry-add-button"
-        >
-          <Plus className="h-4 w-4 me-0 md:me-2" aria-hidden="true" />
-          <span className="hidden md:inline-flex">{t("timeTracking.entries.list.add")}</span>
-        </Button>
+        // An archived project takes no new time; its entries stay listed.
+        !project.isArchived && (
+          <Button
+            onClick={() => setCreateOpen(true)}
+            aria-label={t("timeTracking.entries.list.add")}
+            dataCy="time-entry-add-button"
+          >
+            <Plus className="h-4 w-4 me-0 md:me-2" aria-hidden="true" />
+            <span className="hidden md:inline-flex">{t("timeTracking.entries.list.add")}</span>
+          </Button>
+        )
       }
     >
       {isLoading ? (

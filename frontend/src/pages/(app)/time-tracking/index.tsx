@@ -22,14 +22,16 @@ export default function TimeTrackingPage() {
   usePageHeader(t("sidebar.navigation.timeTracking"))
 
   const [showArchived, setShowArchived] = useState(false)
-  const { data: projects = [], isLoading } = useProjects({ includeArchived: showArchived })
+  // Archived ones are always fetched: a project archived while selected must be known as such.
+  const { data: allProjects = [], isLoading } = useProjects({ includeArchived: true })
+  const projects = showArchived ? allProjects : allProjects.filter((project) => !project.isArchived)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
   // Keeps the selected project's own data fresh after an edit (rate change, archive) without a
   // second fetch — "read the live row back out of the list query" rather than a snapshot taken when
   // the row was picked.
   const liveSelectedProject = selectedProject
-    ? (projects.find((project) => project.id === selectedProject.id) ?? selectedProject)
+    ? (allProjects.find((project) => project.id === selectedProject.id) ?? selectedProject)
     : null
 
   return (

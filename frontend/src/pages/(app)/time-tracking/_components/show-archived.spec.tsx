@@ -19,6 +19,29 @@ afterEach(() => {
 })
 
 describe("time tracking page", () => {
+  it("offers no time logging on an archived project", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(input.toString(), "http://localhost")
+        return jsonResponse(url.pathname === "/api/projects" ? [ARCHIVED] : [])
+      }),
+    )
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <TimeTrackingPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    fireEvent.click(screen.getByRole("switch", { name: "Show archived projects" }))
+    fireEvent.click(await screen.findByText("Old website"))
+
+    expect(await screen.findByTestId("time-entry-panel")).toBeInTheDocument()
+    expect(screen.queryByTestId("time-entry-add-button")).not.toBeInTheDocument()
+  })
+
   it("lists archived projects on request, so they can be restored", async () => {
     vi.stubGlobal(
       "fetch",
