@@ -166,7 +166,10 @@ function buildFaWiersz(line: NationalLine, currency: string) {
 
 async function build(
   descriptor: DocumentTypeDescriptor,
-  document: Pick<DocumentInstanceResult, 'id' | 'data' | 'displayNumber' | 'status' | 'createdAt'>,
+  document: Pick<
+    DocumentInstanceResult,
+    'id' | 'data' | 'displayNumber' | 'status' | 'createdAt' | 'linePriceRoundedFirst'
+  >,
   company: DocumentFormatParty,
   client: DocumentFormatParty,
   // OPTIONAL, matching `DocumentFormatProvider.build`'s own 5th parameter (format-provider.ts) —

@@ -413,6 +413,7 @@ export async function renderDocumentInstance(
     | 'vatNationalCurrencyRate'
     | 'vatNationalCurrencyRateAsOf'
     | 'buyerIdentifiers'
+    | 'linePriceRoundedFirst'
   >,
   // Issue #494: required, so every caller says which copy it renders. See `status-line-policy.ts`.
   purpose: RenderPurpose,
