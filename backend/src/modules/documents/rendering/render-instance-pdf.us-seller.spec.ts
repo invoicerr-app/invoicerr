@@ -128,7 +128,7 @@ describe('a US seller prints only US-relevant mentions', () => {
       const { text } = await render();
 
       expect(text).toContain('EIN: 12-3456789');
-      expect(text).toContain('Sales tax 6.25% on');
+      expect(text).toContain('Sales tax (TX) 6.25% on');
       expect(text).toContain('Payment terms: Net 30');
     });
 

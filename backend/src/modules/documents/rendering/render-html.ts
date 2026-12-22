@@ -745,7 +745,11 @@ function paymentTermLabel(days: number, strings: PdfChromeStrings): string {
 export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const { descriptor, instance, company, referenceLabels } = input;
   const strings: RenderStrings = {
-    ...withTaxWording(pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE), input.taxKind, input.taxJurisdiction),
+    ...withTaxWording(
+      pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE),
+      input.taxKind,
+      input.taxJurisdiction,
+    ),
     documentLocale: input.documentLocale ?? null,
   };
   let paymentTermsHtml = '';
