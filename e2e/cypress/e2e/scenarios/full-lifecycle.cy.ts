@@ -1176,7 +1176,9 @@ describe(`Full lifecycle — ${scenarioId}`, () => {
 			// not perform it: `countries/data/fr.json (section "reporting")`'s two e-reporting facts name an UNREGISTERED
 			// provider on purpose. Nothing in this test should be read as proving otherwise.
 			const today = new Date().toISOString().slice(0, 10);
-			createInvoiceDraft(buyerClientId, today, "2026-12-31", "0").then((mandateTestId) => {
+			// Due 30 days after issue, computed: a fixed date would fall before the issue date later on.
+			const dueDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+			createInvoiceDraft(buyerClientId, today, dueDate, "0").then((mandateTestId) => {
 				sendInvoiceViaScreen(mandateTestId);
 
 				cy.get(`[data-cy="document-list-row-${mandateTestId}"]`, { timeout: 40000 })
