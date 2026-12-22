@@ -957,15 +957,19 @@ describe('fatturapa-provider - DatiBollo, the stamp duty declared by the country
   it.each([
     ['an export of goods', 'N3.1', { country: 'United States', vat: 'US123456789' }, AMERICAN_BUYER],
     ['an intra-Community supply', 'N3.2', { country: 'Germany', vat: 'DE136695976' }, GERMAN_BUYER],
-  ])('%s (%s) carries no duty above the threshold (issue #1310)', async (_label, natura, client, buyer) => {
-    const data = sentData(lineAt('it-standard', 'GOODS'), {}, client);
+  ])(
+    '%s (%s) carries no duty above the threshold (issue #1310)',
+    async (_label, natura, client, buyer) => {
+      const data = sentData(lineAt('it-standard', 'GOODS'), {}, client);
 
-    const { result, xml } = await buildSent(data, SELLER, buyer);
+      const { result, xml } = await buildSent(data, SELLER, buyer);
 
-    expect(result.validation.valid).toBe(true);
-    expect(extractTag(xml, 'Natura')).toBe(natura);
-    expect(xml).not.toContain('<DatiBollo>');
-  }, 30_000);
+      expect(result.validation.valid).toBe(true);
+      expect(extractTag(xml, 'Natura')).toBe(natura);
+      expect(xml).not.toContain('<DatiBollo>');
+    },
+    30_000,
+  );
 
   it('a service outside Italy (N2.1) above the threshold owes the duty', async () => {
     const data = sentData(lineAt('it-standard', 'SERVICES'), {}, { country: 'Germany', vat: 'DE136695976' });
