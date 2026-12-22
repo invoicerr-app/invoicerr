@@ -36,21 +36,23 @@ export async function backfillCompanyBankDetails(
   log: BackfillLog = console,
   onlyCompanyIds?: string[],
 ): Promise<BackfillResult> {
+  const findBatch = (after: string | undefined, take: number) =>
+    prisma.company.findMany({
+      where: {
+        OR: [{ iban: { not: null } }, { bic: { not: null } }],
+        id: { ...(after ? { gt: after } : {}), ...(onlyCompanyIds ? { in: onlyCompanyIds } : {}) },
+      },
+      select: { id: true, iban: true, bic: true },
+      orderBy: { id: 'asc' },
+      take,
+    });
+
   const result = await runBackfill(
     {
       model: 'Company',
       subject: 'company bank details',
       noun: 'bank detail',
-      findBatch: (after, take) =>
-        prisma.company.findMany({
-          where: {
-            OR: [{ iban: { not: null } }, { bic: { not: null } }],
-            id: { ...(after ? { gt: after } : {}), ...(onlyCompanyIds ? { in: onlyCompanyIds } : {}) },
-          },
-          select: { id: true, iban: true, bic: true },
-          orderBy: { id: 'asc' },
-          take,
-        }),
+      findBatch,
       updateRow: async (cipher, row) => {
         const data: CompanyBankDetails = {};
         for (const column of COMPANY_BANK_COLUMNS) {

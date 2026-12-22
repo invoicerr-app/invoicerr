@@ -39,30 +39,32 @@ export function backfillClientContacts(
   log: BackfillLog = console,
   onlyCompanyIds?: string[],
 ): Promise<BackfillResult> {
+  const findBatch = (after: string | undefined, take: number) =>
+    prisma.clientContact.findMany({
+      where: {
+        id: after ? { gt: after } : undefined,
+        client: onlyCompanyIds ? { companyId: { in: onlyCompanyIds } } : undefined,
+      },
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        phone: true,
+        emailIdx: true,
+        updatedAt: true,
+        client: { select: { companyId: true } },
+      },
+      orderBy: { id: 'asc' },
+      take,
+    });
+
   return runBackfill(
     {
       model: 'ClientContact',
       subject: 'client contacts',
       noun: 'client contact',
-      findBatch: (after, take) =>
-        prisma.clientContact.findMany({
-          where: {
-            id: after ? { gt: after } : undefined,
-            client: onlyCompanyIds ? { companyId: { in: onlyCompanyIds } } : undefined,
-          },
-          select: {
-            id: true,
-            firstName: true,
-            lastName: true,
-            email: true,
-            phone: true,
-            emailIdx: true,
-            updatedAt: true,
-            client: { select: { companyId: true } },
-          },
-          orderBy: { id: 'asc' },
-          take,
-        }),
+      findBatch,
       updateRow: async (cipher, row) => {
         const data = changes(cipher, row.client.companyId, row.id, row);
         if (Object.keys(data).length === 0) return null;
