@@ -21,9 +21,9 @@ describe('b2g-routing/data/all.ts', () => {
     expect(ALL_B2G_ROUTING_FILES.length).toBeGreaterThan(0);
   });
 
-  it('ships exactly the five kept countries (DE/FR/IT/PL/PT)', () => {
+  it('ships exactly the six shipped countries (BE/DE/FR/IT/PL/PT)', () => {
     const countries = ALL_B2G_ROUTING_FILES.map((f) => f.countryCode).sort();
-    expect(countries).toEqual(['DE', 'FR', 'IT', 'PL', 'PT']);
+    expect(countries).toEqual(['BE', 'DE', 'FR', 'IT', 'PL', 'PT']);
   });
 
   it('every shipped rule carries LEGAL provenance with a real citation', () => {

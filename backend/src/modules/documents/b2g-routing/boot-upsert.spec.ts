@@ -187,16 +187,16 @@ describe('upsertB2gRoutingRules', () => {
   // DE/FR/IT/PL survived — ES, NL and the nine 2026-09-02 B2G-audit countries were all `git rm`'d
   // along with their data/xx.json. 4 → 5 (2026-09-16): PT was added back with sourced provenance
   // (Portaria n.º 289/2019 — see pt.json).
-  it('the REAL default catalog (every file under data/*.json) upserts exactly 5 rows at boot — the kept DE/FR/IT/PL/PT', async () => {
+  it('the REAL default catalog (every file under data/*.json) upserts exactly 6 rows at boot - BE/DE/FR/IT/PL/PT', async () => {
     const { client, rows } = buildFakePrisma();
 
     const summary = await upsertB2gRoutingRules(client, defaultB2gRoutingCatalog);
 
-    expect(summary).toEqual({ upserted: 5, deleted: 0 });
+    expect(summary).toEqual({ upserted: 6, deleted: 0 });
     expect(
       rows()
         .map((r) => r.countryCode)
         .sort(),
-    ).toEqual(['DE', 'FR', 'IT', 'PL', 'PT']);
+    ).toEqual(['BE', 'DE', 'FR', 'IT', 'PL', 'PT']);
   });
 });

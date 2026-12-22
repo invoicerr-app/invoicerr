@@ -1,74 +1,44 @@
 ---
-title: "Belgium e-invoicing"
-description: "Belgium's B2B and B2G e-invoicing mandate runs entirely over Peppol, and what adding Belgium would involve. Invoicerr does not support Belgium today."
-sidebar_label: "Belgium"
-keywords: [Belgium e-invoicing, Peppol Belgium, Belgium invoice XML, BOSA, SPF Finances]
+title: "Belgium e-invoicing in Invoicerr"
+description: "Invoicerr ships Belgium country data: identifiers, VAT, the Peppol mandate, B2G routing, retention and a default payment term. The Peppol transport is not implemented."
+sidebar_label: "Belgium (supported)"
+keywords: [Belgium e-invoicing, Peppol Belgium, BCE KBO, BOSA, SPF Finances]
 ---
 
-# Belgium e-invoicing
+# Belgium e-invoicing in Invoicerr
 
-:::warning[Invoicerr does not support Belgium]
-No Belgium data file exists anywhere in this repository — no country policy, no identifiers, no tax
-system, no transmission channel. **Nothing on this page is implemented.** It is here so that someone
-who wants Belgium support knows what adding it would involve. The countries Invoicerr does cover are
-listed in the [country directory](./index.md).
+:::warning[No Peppol transport: domestic business invoices cannot leave from Invoicerr]
+Belgian law requires a structured invoice over the Peppol network between VAT-registered businesses
+since 1 January 2026, and the country file declares that mandate. Invoicerr has no `peppol`
+transport, so **Validate and Send refuse such an invoice**, naming the missing channel. Invoices to
+private or foreign clients are outside the mandate.
 :::
 
-Belgium requires e-invoicing for all VAT-registered B2B trade from January 2026, extending its
-existing B2G mandate. Unlike some of its neighbours, Belgium runs no central government platform for
-B2B — invoices move directly over the **Peppol** network, under **SPF Finances** (the federal tax
-administration) and **BOSA**, the digital-transformation agency that acts as Belgium's Peppol
-authority.
+## What is sourced
 
-## What supporting Belgium would involve
+- **B2B mandate**: Peppol, for a domestic invoice to a business, from 1 January 2026. Code de la TVA
+  art. 53, § 2bis, and Royal Decree n° 1, art. 13ter.
+- **B2G**: Peppol BIS to a Belgian public buyer, as published by SPF BOSA.
+- **Identifiers**: the enterprise number (BCE/KBO, 10 digits, Peppol scheme `0208`) is required for a
+  business; the VAT number is optional.
+- **VAT**: 21% standard, 12% and 6% reduced, quoted from the European Commission's rate table rather
+  than from the Belgian text.
+- **Retention**: 7 years from the end of the year the invoice was issued.
+- **Payment term**: 30 days when none is agreed (law of 2 August 2002, art. 4).
 
-| | |
-|---|---|
-| **System** | Belgium's B2B and B2G e-invoicing mandate, running entirely over the Peppol network |
-| **Authority** | SPF Finances (federal tax administration), with BOSA as Belgium's Peppol authority |
-| **Format** | EN 16931 (Peppol BIS). This repository already builds and validates it (`formats/peppol-bis-provider.ts`, `formats/ubl-provider.ts`), so the format would not have to be written from scratch. |
-| **Transmission** | Peppol Access Point. The Peppol transport was removed from this repository on 2026-09-15 for want of a real Access Point account, so one would have to be built. |
+## What is unverified or missing
 
-:::note[Inherited, unverified]
-Carried over from an earlier research pass in this repository's own history, and never checked
-against a primary source. Leads, not facts — confirm every line before writing it into a data file.
+- The 0% rate, most document-action rules and every correction route except the credit note.
+- Mandatory invoice mentions, content requirements and reporting: no section.
+- The 60-day cap on an agreed payment term is not modelled.
+- The exception for a recipient that cannot technically receive a structured invoice is not
+  modelled.
+- The check digits of the enterprise number are not validated.
 
-- B2G e-invoicing has been mandatory for public procurement since March 2024.
-- The domestic B2B mandate takes effect January 1, 2026, covering all VAT-registered companies at
-  once rather than phasing in by company size.
-- A temporary email-based bridge platform ("Hermes") is due to shut down at the end of 2025.
-:::
+## Where this lives
 
-## Which catalogues a contributor would add
+- [Belgium in the country compliance matrix](../country-support/be.md), regenerated from the data
+  files on every docs build.
+- `backend/src/modules/documents/countries/data/be.json`, which quotes each source.
 
-Adding a country is data, not code. [Adding a country](../adding-a-country.md) is the procedure and
-the contract each section has to satisfy; this is only the shopping list of sections Belgium would need in
-`countries/data/be.json`.
-
-- `policy` - which document actions Belgium allows. Start here: without this
-  section every action is refused with a 403, naming the country.
-- `identifiers` - which national identifier a party must carry.
-- `taxSystem` and `vatRates` - the tax kind, and the rate ladder
-  offered on an invoice line.
-- `correctionRoutes` - all eleven canonical correction routes, `unverified` where
-  unresearched, never omitted.
-- `b2gRouting` - the channel and format a Belgian public buyer requires.
-- `channelPolicy` - whether a channel is legally required of a seller
-  established in Belgium, and from what date.
-- `retention` - how long an archived document is kept, and what the duration is
-  counted from.
-
-Add `mentions`, `contentRequirements`, `countryFields`, `reporting` and
-`domesticReverseCharge` sections only where the law actually gives them content.
-
-Data alone will not finish the job here: the Peppol network is a transmission channel this
-repository does not implement, which is code, not a JSON file — see [When a country needs more than
-a file](../adding-a-country.md).
-
-## Want Belgium supported?
-
-Check the [open compliance
-issues](https://github.com/invoicerr-app/invoicerr/issues?q=is%3Aissue+label%3Acompliance) first. If
-there is no issue for Belgium, [open
-one](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml) and name which of the files above
-you need — a request that names one mechanism is far more actionable than "please add Belgium".
+To widen that coverage, see [Adding a country](../adding-a-country.md).
