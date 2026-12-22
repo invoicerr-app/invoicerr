@@ -50,6 +50,12 @@ function lacks(text: string, pattern: RegExp, what: string): Check {
 	};
 }
 
+/** A sales tax total line, with or without the state between the tax name and its rate. */
+function hasSalesTax(text: string, rate: string, base: string): Check {
+	const line = new RegExp(`Sales tax (\\(TX\\) )?${rate.replace(".", "\\.")}% on ${base} USD`);
+	return { what: `shows the ${rate}% sales tax line on ${base} USD`, ok: line.test(text) };
+}
+
 const flat = (text: string) => text.replace(/\s+/g, " ");
 
 function pdfText(typeId: string, id: string): Cypress.Chainable<string> {
@@ -310,8 +316,8 @@ describe("A United States company, from onboarding to credit note", () => {
 				has(text, "12/01/2026"),
 				has(text, "12/31/2026"),
 				has(text, "Payment terms: Net 30"),
-				has(text, "Sales tax 6.25% on 1,000.00 USD"),
-				has(text, "Sales tax 8.25% on 200.00 USD"),
+				hasSalesTax(text, "6.25", "1,000.00"),
+				hasSalesTax(text, "8.25", "200.00"),
 				has(text, "62.50 USD"),
 				has(text, "16.50 USD"),
 				has(text, "1,379.00 USD"),
@@ -374,7 +380,7 @@ describe("A United States company, from onboarding to credit note", () => {
 						has(text, BUYER_NAME),
 						has(text, "Dallas, TX 75201"),
 						has(text, "12/10/2026"),
-						has(text, "Sales tax 6.25% on 1,000.00 USD"),
+						hasSalesTax(text, "6.25", "1,000.00"),
 						has(text, "1,062.50 USD"),
 						lacks(text, VAT_WORDING, 'never says "VAT"'),
 						lacks(text, /\b2026-12-\d{2}\b/, "prints no ISO date"),
