@@ -19,6 +19,8 @@ import JSZip = require('jszip');
 
 import { DocumentsService } from '../documents/documents.service';
 import { listAllDocuments } from '../documents/persistence';
+import { readInboundFile } from '../documents/received-invoices/storage';
+import { sanitizeFileName } from '../documents/received-invoices/upload-validation';
 import { logger } from '@/logger/logger.service';
 import { MailAttachment } from '@/mail/types';
 
@@ -132,6 +134,24 @@ export class BillingExportService {
       const dir = `${doc.typeId}/${doc.number ?? doc.id}`;
       zip.file(`${dir}.json`, JSON.stringify(doc, null, 2));
       try {
+        const data = (doc.data ?? {}) as Record<string, unknown>;
+        if (doc.typeId === 'received-invoice' && typeof data.fileRef === 'string') {
+          // The supplier's own file is the one to keep. Falls back to a rendering when it is gone.
+          const mime = typeof data.fileMime === 'string' ? data.fileMime : 'application/octet-stream';
+          const original = await readInboundFile(companyId, data.fileRef, mime);
+          if (original) {
+            // `fileName` is client-supplied: sanitised so it cannot escape this folder in the archive.
+            const name = sanitizeFileName(typeof data.fileName === 'string' ? data.fileName : 'original');
+            zip.file(`${dir}/${name}`, original);
+            continue;
+          }
+          logger.warn('Billing export: a received invoice has lost its original file', {
+            category: 'billing',
+            companyId,
+            details: { companyId, documentId: doc.id },
+          });
+        }
+
         if (doc.status === 'imported') {
           // An imported document's legal copy is its original file, which may not be a PDF and
           // which `renderInstancePdf` refuses to render.

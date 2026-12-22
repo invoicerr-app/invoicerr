@@ -4,8 +4,10 @@ import JSZip = require('jszip');
 
 import { BillingExportService, ExportZipTimedOutError, ExportZipTooLargeError } from './export-zip.service';
 import { listAllDocuments } from '../documents/persistence';
+import { readInboundFile } from '../documents/received-invoices/storage';
 
 vi.mock('../documents/persistence');
+vi.mock('../documents/received-invoices/storage');
 
 const listAllDocumentsMock = listAllDocuments as Mock;
 
@@ -37,6 +39,24 @@ describe('BillingExportService.buildCompanyZip', () => {
     // previous shape passed a 1 000 000 row cap to stand in for "no cap", which is still a cap —
     // one nothing would ever report hitting on a company that crossed it.
     expect(listAllDocumentsMock).toHaveBeenCalledWith('company-1');
+  });
+
+  it('ships the original file of a received invoice, under its own folder (#1382)', async () => {
+    const data = { fileRef: 'a'.repeat(64), fileName: '../../supplier.xml', fileMime: 'application/xml' };
+    listAllDocumentsMock.mockResolvedValue([
+      { id: 'ri-1', typeId: 'received-invoice', number: null, status: 'received', data },
+    ]);
+    (readInboundFile as Mock).mockResolvedValue(Buffer.from('<Invoice/>'));
+    const render = vi.fn();
+    const service = new BillingExportService(fakeDocumentsService({ renderInstancePdf: render }));
+
+    const zip = await JSZip.loadAsync(await service.buildCompanyZip('company-1'));
+    const filenames = Object.keys(zip.files).filter((name) => !name.endsWith('/'));
+
+    expect(filenames.sort()).toEqual(['received-invoice/ri-1.json', 'received-invoice/ri-1/supplier.xml']);
+    expect(await zip.files['received-invoice/ri-1/supplier.xml'].async('string')).toBe('<Invoice/>');
+    expect(readInboundFile).toHaveBeenCalledWith('company-1', data.fileRef, 'application/xml');
+    expect(render).not.toHaveBeenCalled();
   });
 
   it('writes one JSON + one PDF per renderable document', async () => {
