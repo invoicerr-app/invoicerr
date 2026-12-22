@@ -33,10 +33,12 @@ Sending a PDF by email from Invoicerr does not replace it.
   period comes from [Law 36/2023](https://static.anaf.ro/static/10/Anaf/legislatie/L_36_2023.pdf), as
   published by ANAF. Later amendments were not checked against an official consolidated text.
 - **Invoice wording**: the reverse charge mention, and the categories of the domestic reverse charge,
-  several of which expire at the end of 2026.
+  several of which apply until 31 December 2030, as extended by
+  Emergency Ordinance 52/2026.
 - **Company data**: lookup through the ANAF register and VIES, and the legal forms, trade register
   number and share capital mentions of a Romanian company. These mentions are `unverified`: the wording of
-  article 74 of Law 31/1990 was read only in a non-official copy. A sole trader (PFA or individual
+  article 74 of Law 31/1990 was read only in a non-official copy. They are therefore optional: a line is
+  printed when its values are filled in, and a missing value never blocks validation. A sole trader (PFA or individual
   enterprise) and any other form can be selected, and none of these mentions applies to them.
 
 The exact source of each rule, and whether it is `legal` or `unverified`, is in
