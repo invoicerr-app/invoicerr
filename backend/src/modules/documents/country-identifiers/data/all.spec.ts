@@ -109,6 +109,8 @@ describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files',
       'OSS_ID',
       // Issue #1158: a client's sales tax exemption or resale certificate (us.json).
       'SALES_TAX_EXEMPTION',
+      // United Arab Emirates Tax Identification Number (ae.json).
+      'TIN',
     ]);
     for (const file of ALL_COUNTRY_IDENTIFIER_FILES) {
       for (const fact of file.schemes) {

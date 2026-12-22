@@ -97,9 +97,7 @@
         "typeId": "quote",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No UAE text read for this file governs delete on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
@@ -109,9 +107,7 @@
         "typeId": "invoice",
         "actionId": "save-draft",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No UAE text read for this file governs save-draft on a invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
@@ -190,9 +186,7 @@
         "typeId": "invoice",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No UAE text read for this file governs delete on a invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
@@ -242,9 +236,7 @@
         "typeId": "credit-note",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No UAE text read for this file governs delete on a credit note: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
@@ -272,9 +264,7 @@
         "typeId": "received-invoice",
         "actionId": "receive",
         "allowed": true,
-        "statuses": [
-          "received"
-        ],
+        "statuses": ["received"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No UAE text read for this file governs receive on a received invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
@@ -347,9 +337,7 @@
         "typeId": "purchase-order",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No UAE text read for this file governs delete on a purchase order: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
@@ -397,9 +385,7 @@
       "constraints": [
         {
           "id": "ae-vat-er-59-1-d",
-          "appliesTo": [
-            "invoice"
-          ],
+          "appliesTo": ["invoice"],
           "summary": "A UAE Tax Invoice carries a sequential number, or a unique number that identifies it and its order in the sequence. No character or length limit is set.",
           "provenance": {
             "kind": "legal",
@@ -425,9 +411,7 @@
         {
           "typeId": "invoice",
           "pattern": "INVOICE-{year}-{number:4}",
-          "constrainedBy": [
-            "ae-vat-er-59-1-d"
-          ],
+          "constrainedBy": ["ae-vat-er-59-1-d"],
           "rationale": "The product's shared default shape. The number is sequential and unique, as art. 59(1)(d) asks.",
           "reset": "never",
           "resetProvenance": {
@@ -491,10 +475,6 @@
         "appliesTo": "COMPANY",
         "label": "Trade licence number",
         "required": false,
-        "demoGenerator": {
-          "id": "template",
-          "template": "{digits:6}"
-        },
         "provenance": {
           "kind": "legal",
           "sourceText": "13 Seller legal registration identifier: An identifier issued by an official registrar that identifies the Seller as a legal entity or person. 14 Seller legal registration identifier type: To identify the nature of commercial registration number issued in UAE. It should be one among the following: TL - Commercial/Trade license, EID - Emirates ID, PAS - Passport, CD - Cabinet Decision.",
@@ -507,10 +487,6 @@
         "appliesTo": "COMPANY",
         "label": "TIN",
         "required": false,
-        "demoGenerator": {
-          "id": "template",
-          "template": "{digits:10}"
-        },
         "pattern": "^\\d{10}$",
         "helpText": "10 digits",
         "helpTextKey": "settings.identifiers.help.AE.TIN",
@@ -527,10 +503,6 @@
         "appliesTo": "COMPANY",
         "label": "TRN",
         "required": false,
-        "demoGenerator": {
-          "id": "template",
-          "template": "{digits:15}"
-        },
         "pattern": "^\\d{15}$",
         "helpText": "15 digits",
         "helpTextKey": "settings.identifiers.help.AE.VAT",
@@ -547,9 +519,7 @@
         "party": "SELLER",
         "scheme": "VAT",
         "when": {
-          "sellerVatRegime": [
-            "STANDARD"
-          ]
+          "sellerVatRegime": ["STANDARD"]
         },
         "provenance": {
           "kind": "legal",
@@ -711,9 +681,7 @@
     "kind": "VAT",
     "standardRate": 5,
     "hasDomesticZeroRate": true,
-    "schemes": [
-      "STANDARD"
-    ],
+    "schemes": ["STANDARD"],
     "provenance": {
       "kind": "legal",
       "sourceText": "Value Added Tax (VAT) was introduced across the UAE on 1st January 2018 at a standard rate of 5%.",

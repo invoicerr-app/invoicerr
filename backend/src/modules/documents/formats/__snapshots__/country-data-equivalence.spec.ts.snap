@@ -1,7 +1,19 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`format output per seller and buyer country > seller AE: every format is byte-identical to the pinned output 1`] = `
+{}
+`;
+
 exports[`format output per seller and buyer country > seller Atlantis: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "throws 14ab22cf8d32fba1",
+  "AE fa3": "5b7f15b69195092c",
+  "AE fatturapa": "2e80d6e1e81b4979",
+  "AE peppol-bis": "throws 14ab22cf8d32fba1",
+  "AE semantic default": "throws 14ab22cf8d32fba1",
+  "AE semantic full": "throws 14ab22cf8d32fba1",
+  "AE ubl": "throws 14ab22cf8d32fba1",
+  "AE xrechnung": "throws 14ab22cf8d32fba1",
   "Atlantis cii": "throws 14ab22cf8d32fba1",
   "Atlantis fa3": "dbc8fc638d8b4a71",
   "Atlantis fatturapa": "5d803134a0a89e8e",
@@ -87,6 +99,14 @@ exports[`format output per seller and buyer country > seller Atlantis: every for
 
 exports[`format output per seller and buyer country > seller DE: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "34601162259c1475",
+  "AE fa3": "4b1bb1373d2c1094",
+  "AE fatturapa": "ea5cdc58d460e4cc",
+  "AE peppol-bis": "78c65a3930983dd4",
+  "AE semantic default": "b255d459a07fc03b",
+  "AE semantic full": "b255d459a07fc03b",
+  "AE ubl": "00b48aaeb53f92b7",
+  "AE xrechnung": "ef84bb5026768568",
   "Atlantis cii": "throws 8c78e784db9d1906",
   "Atlantis fa3": "89c671d385324c2e",
   "Atlantis fatturapa": "f1a990ded5dd2996",
@@ -172,6 +192,14 @@ exports[`format output per seller and buyer country > seller DE: every format is
 
 exports[`format output per seller and buyer country > seller DZ: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "84585e571c75e8b2",
+  "AE fa3": "637dc7dae52a3e84",
+  "AE fatturapa": "856921a778e32be6",
+  "AE peppol-bis": "c6f727a77ee58e59",
+  "AE semantic default": "f3fc84c07715a3bb",
+  "AE semantic full": "f3fc84c07715a3bb",
+  "AE ubl": "e0e56f2ef7e69e3c",
+  "AE xrechnung": "0f98588eac4b272e",
   "Atlantis cii": "throws 8c78e784db9d1906",
   "Atlantis fa3": "02f8141d4b3da3dd",
   "Atlantis fatturapa": "f7e79d2e4104b66c",
@@ -257,6 +285,14 @@ exports[`format output per seller and buyer country > seller DZ: every format is
 
 exports[`format output per seller and buyer country > seller FR: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "401bcdb5e2c6b527",
+  "AE fa3": "662296dea5cef74f",
+  "AE fatturapa": "a372db90af9347d0",
+  "AE peppol-bis": "7968fbe07de5856b",
+  "AE semantic default": "ddfe299259406694",
+  "AE semantic full": "7992d4e2ae4f14ab",
+  "AE ubl": "e497f1911ed90704",
+  "AE xrechnung": "7369f5042004c267",
   "Atlantis cii": "throws 8c78e784db9d1906",
   "Atlantis fa3": "1cede6b9d2b1438c",
   "Atlantis fatturapa": "bc0fcdbc241dbd5d",
@@ -342,6 +378,14 @@ exports[`format output per seller and buyer country > seller FR: every format is
 
 exports[`format output per seller and buyer country > seller IT: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "36d20ff25932da5b",
+  "AE fa3": "b4a2ec7b2a4b2f80",
+  "AE fatturapa": "89b50d1ae39bc11f",
+  "AE peppol-bis": "4787fabb6c19828e",
+  "AE semantic default": "ee693fc0e1d4152d",
+  "AE semantic full": "ee693fc0e1d4152d",
+  "AE ubl": "fa936e89654251f6",
+  "AE xrechnung": "a383e61aba74fccc",
   "Atlantis cii": "throws 8c78e784db9d1906",
   "Atlantis fa3": "988cb8d1f9fbe946",
   "Atlantis fatturapa": "5376ee44f34e9c4c",
@@ -427,6 +471,14 @@ exports[`format output per seller and buyer country > seller IT: every format is
 
 exports[`format output per seller and buyer country > seller NL: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "026179e5dec60c10",
+  "AE fa3": "98825e262aff4295",
+  "AE fatturapa": "2b1d9f3db10fc66e",
+  "AE peppol-bis": "c8e9594fa9738aa7",
+  "AE semantic default": "0ecfc5971127b846",
+  "AE semantic full": "0ecfc5971127b846",
+  "AE ubl": "6e8131482d05cfc2",
+  "AE xrechnung": "03dcd12241d3c042",
   "Atlantis cii": "throws 8c78e784db9d1906",
   "Atlantis fa3": "03a610d3bed6dc34",
   "Atlantis fatturapa": "36d455da7500d118",
@@ -512,6 +564,14 @@ exports[`format output per seller and buyer country > seller NL: every format is
 
 exports[`format output per seller and buyer country > seller PL: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "57d92025562fd688",
+  "AE fa3": "db68a0f8b73f83ee",
+  "AE fatturapa": "23b04545e5783f35",
+  "AE peppol-bis": "5e10419060380dc7",
+  "AE semantic default": "c6242b62507b627e",
+  "AE semantic full": "c6242b62507b627e",
+  "AE ubl": "c1143d554bbeaa39",
+  "AE xrechnung": "fe6d3bf90e93c564",
   "Atlantis cii": "throws 8c78e784db9d1906",
   "Atlantis fa3": "8bed1aa5f25b9378",
   "Atlantis fatturapa": "124f84cf58e30e07",
@@ -597,6 +657,14 @@ exports[`format output per seller and buyer country > seller PL: every format is
 
 exports[`format output per seller and buyer country > seller PT: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "901a053b486b5aeb",
+  "AE fa3": "7fd1733e493f9c40",
+  "AE fatturapa": "e8d6ad6568ae1ca0",
+  "AE peppol-bis": "f2e584fe9e959109",
+  "AE semantic default": "e12a38d4e9421a47",
+  "AE semantic full": "e12a38d4e9421a47",
+  "AE ubl": "268d3c67b4cc5a3a",
+  "AE xrechnung": "4842ba571fae762a",
   "Atlantis cii": "throws 8c78e784db9d1906",
   "Atlantis fa3": "a8bfdb349191f142",
   "Atlantis fatturapa": "c2d824b75712afc4",
@@ -682,6 +750,14 @@ exports[`format output per seller and buyer country > seller PT: every format is
 
 exports[`format output per seller and buyer country > seller US: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "f6a292609b5ec0d8",
+  "AE fa3": "af4599a5b9086bc9",
+  "AE fatturapa": "77f7cc895a4da485",
+  "AE peppol-bis": "7c68bc2249d4108d",
+  "AE semantic default": "936869dd19a4497b",
+  "AE semantic full": "936869dd19a4497b",
+  "AE ubl": "03e654a90fc47c3e",
+  "AE xrechnung": "bbc06ef9d1e0cd59",
   "Atlantis cii": "throws 8c78e784db9d1906",
   "Atlantis fa3": "c1fb08ec8e667327",
   "Atlantis fatturapa": "02611d00bb37414f",
@@ -767,6 +843,14 @@ exports[`format output per seller and buyer country > seller US: every format is
 
 exports[`format output per seller and buyer country > seller none: every format is byte-identical to the pinned output 1`] = `
 {
+  "AE cii": "throws 14ab22cf8d32fba1",
+  "AE fa3": "412d3e2c704e820b",
+  "AE fatturapa": "c03ec4721346651a",
+  "AE peppol-bis": "throws 14ab22cf8d32fba1",
+  "AE semantic default": "throws 14ab22cf8d32fba1",
+  "AE semantic full": "throws 14ab22cf8d32fba1",
+  "AE ubl": "throws 14ab22cf8d32fba1",
+  "AE xrechnung": "throws 14ab22cf8d32fba1",
   "Atlantis cii": "throws 14ab22cf8d32fba1",
   "Atlantis fa3": "fbc1519b35bff6e5",
   "Atlantis fatturapa": "5399b674bf3b8592",
