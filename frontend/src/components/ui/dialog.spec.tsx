@@ -38,4 +38,25 @@ describe("Dialog focus", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
     await waitFor(() => expect(opener).toHaveFocus())
   })
+
+  it("leaves focus on an element that took it while the dialog was closing", async () => {
+    render(
+      <>
+        <Harness />
+        <button type="button">Elsewhere</button>
+      </>,
+    )
+    const opener = screen.getByRole("button", { name: "Add client" })
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" })
+    opener.focus()
+    fireEvent.click(opener)
+
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Name" }), { key: "Escape" })
+    // The content is gone, but Radix only runs its close auto focus on the next macrotask.
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+    elsewhere.focus()
+    await new Promise((resolve) => setTimeout(resolve, 10))
+
+    expect(elsewhere).toHaveFocus()
+  })
 })

@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import * as React from "react"
 
 import { XIcon } from "lucide-react"
+import { guardCloseAutoFocus } from "@/lib/close-auto-focus-guard"
 import { cn } from "@/lib/utils"
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
@@ -50,7 +51,8 @@ function ReturnFocusContent({
     <DialogPrimitive.Content
       {...props}
       onCloseAutoFocus={(event) => {
-        onCloseAutoFocus?.(event)
+        // Also prevents the event when something else already took focus: never steal it back.
+        guardCloseAutoFocus(event, onCloseAutoFocus)
         if (event.defaultPrevented) return
         if (opener instanceof HTMLElement && opener !== document.body && opener.isConnected) {
           event.preventDefault()
