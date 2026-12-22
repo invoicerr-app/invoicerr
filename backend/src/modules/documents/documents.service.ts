@@ -1309,6 +1309,21 @@ export class DocumentsService implements OnModuleInit {
     return ids;
   }
 
+  private readonly inFlightCreations = new InFlightActions();
+
+  /**
+   * Every action goes through `executeAction`. A request from a user or an API key that creates a
+   * record (no `documentId` yet, or "duplicate") is additionally merged with an identical one still
+   * being processed, so a double-clicked button creates one document.
+   */
+  async runAction(...args: Parameters<DocumentsService['executeAction']>): Promise<ActionResult> {
+    const [companyId, typeId, actionId, payload, role, , actor] = args;
+    const creates = !payload.documentId || actionId === 'duplicate';
+    if (!actor || !creates) return this.executeAction(...args);
+    const key = JSON.stringify([companyId, typeId, actionId, actor.id, role, payload]);
+    return this.inFlightCreations.run(key, () => this.executeAction(...args));
+  }
+
   /**
    * Runs one declared action of one document type. Every way this can fail is deliberate and
    * distinct, so the caller (and the frontend) never has to guess which one happened:
@@ -1362,21 +1377,6 @@ export class DocumentsService implements OnModuleInit {
    * combination — a fresh call, a different action, a record not already "sending" — runs every gate
    * exactly as if this parameter were never passed at all.
    */
-  private readonly inFlightCreations = new InFlightActions();
-
-  /**
-   * Every action goes through `executeAction`. A request from a user or an API key that creates a
-   * record (no `documentId` yet, or "duplicate") is additionally merged with an identical one still
-   * being processed, so a double-clicked button creates one document.
-   */
-  async runAction(...args: Parameters<DocumentsService['executeAction']>): Promise<ActionResult> {
-    const [companyId, typeId, actionId, payload, role, , actor] = args;
-    const creates = !payload.documentId || actionId === 'duplicate';
-    if (!actor || !creates) return this.executeAction(...args);
-    const key = JSON.stringify([companyId, typeId, actionId, actor.id, role, payload]);
-    return this.inFlightCreations.run(key, () => this.executeAction(...args));
-  }
-
   private async executeAction(
     companyId: string,
     typeId: string,
