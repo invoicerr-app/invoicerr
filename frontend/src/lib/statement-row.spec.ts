@@ -5,8 +5,9 @@ import type { ClientStatementDocumentRow } from "@/types"
 import { formatDate } from "./format"
 import { statementAmountMinor, statementDate } from "./statement-row"
 
-const row = (typeId: "invoice" | "credit-note") =>
-  ({ typeId, amountMinor: 12000 }) as ClientStatementDocumentRow
+function row(typeId: "invoice" | "credit-note"): ClientStatementDocumentRow {
+  return { typeId, amountMinor: 12000 } as ClientStatementDocumentRow
+}
 
 describe("statement rows", () => {
   it("reads a credit note as a deduction and leaves an invoice as is", () => {
