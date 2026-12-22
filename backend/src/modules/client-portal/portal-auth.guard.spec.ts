@@ -34,7 +34,7 @@ const RECORD = {
   expiresAt: new Date(Date.now() + 60_000),
   revokedAt: null,
   lastUsedAt: null,
-    client: { isActive: true },
+  client: { isActive: true },
 };
 
 describe('PortalAuthGuard', () => {
