@@ -1,0 +1,21 @@
+import { describe, expect, it } from "vitest"
+
+import { parseStatementAmount } from "./statement-amount"
+
+describe("parseStatementAmount", () => {
+  it.each(["(45,90)", "\u221245,90", "45,90 DR", "45,90-", "-45,90 \u20ac", "EUR -45,90"])(
+    "keeps the debit %s negative",
+    (raw) => {
+      expect(parseStatementAmount(raw, ",", "EUR")).toBe(-45.9)
+    },
+  )
+
+  it("reads credits and grouped thousands", () => {
+    expect(parseStatementAmount("1 234,56 \u20ac", ",", "EUR")).toBe(1234.56)
+    expect(parseStatementAmount("1'234.50 CR", ".", "CHF")).toBe(1234.5)
+  })
+
+  it.each(["45,90 S", "-45,90 CR", "abc", ""])("refuses %s", (raw) => {
+    expect(parseStatementAmount(raw, ",", "EUR")).toBeNull()
+  })
+})

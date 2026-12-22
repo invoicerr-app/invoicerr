@@ -18,6 +18,7 @@ import { type SteppedDialogStep, SteppedDialog } from "@/components/ui/stepped-d
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { detectDelimiter } from "@/lib/csv-parse"
 import { fileToBase64 } from "@/lib/file-to-base64"
+import { parseStatementAmount } from "@/lib/statement-amount"
 import { cn } from "@/lib/utils"
 import { apiErrorMessage } from "@/hooks/use-api-query"
 import { useCompany, useImportBankStatement } from "@/hooks/queries"
@@ -88,18 +89,6 @@ function looksLikeOfx(fileName: string, text: string): boolean {
   if (/\.(ofx|qfx)$/i.test(fileName)) return true
   if (/\.csv$/i.test(fileName)) return false
   return /<OFX>/i.test(text)
-}
-
-function parsePreviewAmount(raw: string, decimalSeparator: CsvDecimalSeparator): number | null {
-  const thousandsSeparator = decimalSeparator === "," ? "." : ","
-  const stripped = raw
-    .trim()
-    .replace(/[^\d,.\-+]/g, "")
-    .split(thousandsSeparator)
-    .join("")
-  const normalized = decimalSeparator === "," ? stripped.replace(",", ".") : stripped
-  const value = Number(normalized)
-  return normalized === "" || !Number.isFinite(value) ? null : value
 }
 
 function parsePreviewCsvDate(raw: string, format: CsvDateFormat): Date | null {
@@ -203,7 +192,11 @@ function buildCsvPreview(
 
   rows.forEach((row, index) => {
     const date = parsePreviewCsvDate(row[mapping.dateColumn] ?? "", mapping.dateFormat)
-    const amountMajor = parsePreviewAmount(row[mapping.amountColumn] ?? "", mapping.decimalSeparator)
+    const amountMajor = parseStatementAmount(
+      row[mapping.amountColumn] ?? "",
+      mapping.decimalSeparator,
+      currency,
+    )
     if (!date || amountMajor === null) {
       errorCount++
       return
