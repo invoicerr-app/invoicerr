@@ -229,17 +229,15 @@ function buildOfxPreview(text: string, currency: string): PreviewResult {
 
   blocks.forEach((block, index) => {
     const dtposted = extractOfxTag(block, "DTPOSTED")
-    const trnamt = extractOfxTag(block, "TRNAMT")
     const date = dtposted ? parsePreviewOfxDate(dtposted) : null
-    const amountMajor = trnamt ? parseOfxAmount(trnamt) : null
+    const amountMajor = parseOfxAmount(extractOfxTag(block, "TRNAMT"))
     if (!date || amountMajor === null) {
       errorCount++
       return
     }
     const amountMinor = toMinor(amountMajor, currency)
     const label = decodeOfxText(extractOfxTag(block, "MEMO") || extractOfxTag(block, "NAME") || "")
-    const fitid = extractOfxTag(block, "FITID")
-    const reference = fitid ? decodeOfxText(fitid) : null
+    const reference = decodeOfxText(extractOfxTag(block, "FITID") ?? "") || null
     const signature = signatureOf(date, amountMinor, label, reference)
     const isDuplicate = seen.has(signature)
     seen.add(signature)

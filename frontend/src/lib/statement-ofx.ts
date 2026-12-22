@@ -18,7 +18,7 @@ export function decodeOfxText(value: string): string {
   })
 }
 
-export function parseOfxAmount(raw: string): number | null {
-  if (!/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(raw)) return null
+export function parseOfxAmount(raw: string | null): number | null {
+  if (raw === null || !/^[+-]?(\d+([.,]\d*)?|[.,]\d+)$/.test(raw)) return null
   return Number(raw.replace(",", "."))
 }

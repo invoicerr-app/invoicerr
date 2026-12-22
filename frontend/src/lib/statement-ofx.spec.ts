@@ -7,6 +7,7 @@ describe("OFX preview values", () => {
     expect(parseOfxAmount("-45,90")).toBe(-45.9)
     expect(parseOfxAmount("+1200.00")).toBe(1200)
     expect(parseOfxAmount("1,200.00")).toBeNull()
+    expect(parseOfxAmount(null)).toBeNull()
   })
 
   it("decodes entities once", () => {
