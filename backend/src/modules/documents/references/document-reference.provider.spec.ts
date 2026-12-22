@@ -15,7 +15,10 @@ const listRecentDocuments = persistence.listRecentDocuments as Mock;
  *  — see `document-reference.provider.ts`'s own header. */
 function seedDocuments(rows: Parameters<typeof filterLikeListAllDocuments>[0]): void {
   listRecentDocuments.mockImplementation(async (_companyId: string, options) =>
-    filterLikeListAllDocuments(rows, { typeId: options.typeId }).slice(0, options.take),
+    filterLikeListAllDocuments(rows, { typeId: options.typeId, status: options.status }).slice(
+      0,
+      options.take,
+    ),
   );
 }
 
@@ -96,6 +99,21 @@ describe.each([
         take: expect.any(Number),
       });
     });
+
+    it('offers only the given statuses, filtered in the query so the cap applies after it', async () => {
+      seedDocuments([document('d1', {}), { ...document('d2', {}), status: 'validated' }]);
+      const clientsService = { getClientById: vi.fn() };
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never, {
+        statuses: ['validated', 'sent'],
+      });
+
+      expect(await provider.search('company-1', '')).toEqual([{ id: 'd2', label: `${typeLabel} d2` }]);
+      expect(listRecentDocuments).toHaveBeenCalledWith('company-1', {
+        typeId,
+        status: ['validated', 'sent'],
+        take: expect.any(Number),
+      });
+    });
   });
 
   describe('resolve', () => {
@@ -110,6 +128,16 @@ describe.each([
 
       expect(result).toEqual({ id: 'd1', label: 'Acme Corp — 2026-01-15' });
       expect(persistence.findOwnedDocument).toHaveBeenCalledWith('company-1', typeId, 'd1');
+    });
+
+    it('still labels a document whose status the picker no longer offers', async () => {
+      (persistence.findOwnedDocument as Mock).mockResolvedValue(document('d1', {}));
+      const clientsService = { getClientById: vi.fn() };
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never, {
+        statuses: ['sent'],
+      });
+
+      expect(await provider.resolve('company-1', 'd1')).toEqual({ id: 'd1', label: `${typeLabel} d1` });
     });
 
     it('returns null (not an error) for an id that does not resolve for this company', async () => {
