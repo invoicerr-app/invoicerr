@@ -38,10 +38,16 @@ them needs other software until the code exists.
 | B2B electronic invoicing | 6 October 2028 | Everyone else |
 | VeriFactu-compliant invoicing software | 6 October 2028 | Companies not on SII |
 
-The two e-invoicing dates are counted from the entry into force of Orden HAC/1028/2026.
+The two e-invoicing dates are counted from the entry into force of
+[Orden HAC/1028/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587), 6 October 2026, as
+set by Real Decreto 238/2026, disposición final cuarta.
+
+Invoicerr has no transport for e-invoicing yet, so it declares no mandatory channel for Spain: these
+dates are informative and sending an invoice is not blocked when they pass.
 
 :::info[The VeriFactu date can still change]
-It comes from Real Decreto-ley 43/2026, which had to be validated by Congress. If the decree is
+It comes from Real Decreto-ley 43/2026, which has to be validated by Congress. The outcome of that
+validation has not been verified here. If the decree is
 repealed, the earlier 2027 dates apply again. Check the [consolidated text of Real Decreto
 1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840) before relying on the date.
 :::
