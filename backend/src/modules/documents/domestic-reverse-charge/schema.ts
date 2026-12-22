@@ -6,12 +6,10 @@
  * scrap, Germany's "Steuerschuldnerschaft des Leistungsempfängers" on building works, France's own
  * CGI art. 283 cases) is invisible to this product today: it goes out carrying whatever rate the user
  * typed, with no legal mention at all. This catalog is STEP 2 of fixing that — the sourced list of
- * WHICH transaction categories trigger it, per country. It is deliberately inert: nothing in
- * `tax-engine.ts`, `resolve-invoice-tax.ts` or the frontend reads it yet — see this directory's own
- * `data/all.ts` header and `DESIGN.md` (this same directory) for what a FUTURE wave still has to wire:
- * the `country-fields/` overlay a line would use to pick a category, the new `DocumentLine` field and
- * `domesticVat` branch `tax-engine.ts` would need, and the new `localizedMentions` situation key each
- * country's own mention would resolve through.
+ * WHICH transaction categories trigger it, per country. Its one reader is
+ * `resolve-invoice-tax.ts`: a line naming a category through `domesticReverseChargeCategory` goes out
+ * at 0% with the reverse-charge mention. Only Portugal's `country-fields/` overlay offers that field
+ * today - see `DESIGN.md` (this same directory).
  *
  * Same "a country is data" provenance discipline as `country-policy/schema.ts`'s own
  * `DocumentActionRuleFact` and `transports/channel-policy/schema.ts`'s own `ChannelPolicyFact` — this

@@ -137,6 +137,10 @@ export function extractLines(data: Record<string, unknown>): SemanticLineInput[]
     vatCategory: extractCrossBorderCategory(row.__crossBorderCategory),
     exemptionReason:
       typeof row.__crossBorderExemptionReason === 'string' ? row.__crossBorderExemptionReason : undefined,
+    // Only the tax engine's sidecar, never the field the user typed: it is set once the case is accepted.
+    ...(typeof row.__domesticReverseChargeCategory === 'string'
+      ? { domesticReverseChargeCategory: row.__domesticReverseChargeCategory }
+      : {}),
   }));
 }
 

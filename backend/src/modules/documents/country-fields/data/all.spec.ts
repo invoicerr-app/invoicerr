@@ -15,6 +15,7 @@
  * a SIXTH country's file has to update the one place asserting what is shipped, same discipline
  * either way.
  */
+import { defaultCatalog } from '../../domestic-reverse-charge/registry';
 import { applyFieldOverlay } from '../apply-overlay';
 import { DocumentFieldDescriptor } from '../../descriptors/types';
 import { validateAgainstDescriptor } from '../../descriptors/validate';
@@ -82,6 +83,18 @@ describe('country-fields/data — five countries ship a real overlay', () => {
       expect(supplyType.options).toHaveLength(2);
     },
   );
+
+  // Issue #1311: the options are the keys of the country's own domestic reverse-charge catalogue.
+  it('PT offers on a line exactly the domestic reverse-charge categories it catalogues', () => {
+    const file = ALL_COUNTRY_FIELD_OVERLAY_FILES.find((f) => f.countryCode === 'PT')!;
+    const operations = file.overlays.find((o) => o.typeId === 'invoice')!.operations;
+    const field = applyFieldOverlay([TRUNK_LINES_FIELD], operations)
+      .find((f) => f.key === 'lines')!
+      .fields!.find((f) => f.key === 'domesticReverseChargeCategory')!;
+
+    expect(field.required).toBeFalsy();
+    expect(field.options?.map((o) => o.value)).toEqual(defaultCatalog.categoriesFor('PT').map((c) => c.key));
+  });
 
   it('the supply-type field is the SAME field in all five — only the help text may name a national consequence', () => {
     // The point of the assertion: a directive-level distinction (Directive 2006/112/EC arts. 33(a)

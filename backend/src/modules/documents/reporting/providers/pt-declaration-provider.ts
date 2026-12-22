@@ -177,6 +177,7 @@ export function ptAtTaxExemptionCodeFor(line: DeclaredInvoiceLine, countryCode: 
   return lookupIn(codeListsOf(countryCode), PT_AT_TAX_EXEMPTION_CODE_LIST, {
     category: line.vatCategory ?? ptAtRateCategoryOf(0, countryCode),
     reason: line.exemptionReason,
+    domesticCategory: line.domesticReverseChargeCategory,
   }).code;
 }
 

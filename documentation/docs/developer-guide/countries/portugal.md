@@ -90,6 +90,15 @@ taxable person (« adquirente sujeito passivo do imposto »), and n.º 16 makes 
 mandatory on the invoice only when that buyer asks for it. A private client can therefore be saved,
 and invoiced, without a NIF; one entered is printed on the invoice.
 
+## Domestic reverse charge
+
+Set **Domestic reverse charge** on a line when a Portuguese buyer owes the VAT (CIVA art. 2.º n.º 1
+alíneas i), j), l), m), n)). On send the line goes out at 0% with "IVA - autoliquidação", and the AT
+declaration carries M30 to M35. A private individual is refused, and M35 is refused on an invoice
+issued before 2 July 2026. The other legal conditions on the seller and buyer are not checked.
+
+2027 changes to the construction and fuel reverse charge (Lei n.º 65/2026) are not applied yet.
+
 ## Company-law mentions
 
 The `companyLaw` section of `countries/data/pt.json` prints, under the seller's name on invoices,

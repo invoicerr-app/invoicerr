@@ -7,6 +7,11 @@ directory — is the *only* implementation this wave carries out. **Nothing in `
 `tax/resolve-invoice-tax.ts`, `country-fields/`, or the frontend has been touched.** Every section
 below describes a *next* wave's work, not this one's.
 
+**Status (2026-12-22, issue #1311).** The wiring described below now exists: the line field
+(Portugal only so far), `DocumentLine.domesticReverseCharge`, the `domesticVat` branch and the domestic
+branch of `resolve-invoice-tax.ts`. The text below is the design as written before it. Buyer-side legal
+conditions are still not modeled; only a private individual is refused.
+
 ## The gap, restated from the current code (not the brief's own snapshot of it)
 
 Two independent reasons a domestic reverse-charge invoice cannot be issued today:
