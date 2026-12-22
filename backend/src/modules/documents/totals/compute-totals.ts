@@ -1,5 +1,5 @@
 import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/types';
-import { toMinor } from '@/utils/financial';
+import { productToMinor } from '@/utils/financial';
 import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
 import { ServerMessage, serverMessage } from '../messages/server-message';
 
@@ -69,7 +69,8 @@ export interface ComputeTotalsOptions {
  *
  * ## Arithmetic
  * - All amounts are in MINOR units (e.g., cents) to avoid floating-point rounding errors.
- * - Line net = round(toMinor(unitPrice, currency) * quantity * (1 - discountPercent / 100))
+ * - Line net = round(unitPrice * quantity * (1 - discountPercent / 100)), in minor units. The unit price
+ *   is NOT rounded first: it may carry more decimals than the currency.
  * - The discount is applied to the net BEFORE VAT: the DISCOUNTED net is what VAT is computed on,
  *   never the sticker price. This is universal invoicing arithmetic (a discounted sale is taxed on
  *   what was actually charged, not on a price nobody paid) — not a rule any one country's tax code
@@ -202,10 +203,10 @@ export function computeDocumentTotals(
 
       // Extract unit price — same "absent stays silent, present-but-unusable is warned" distinction
       // as quantity just above.
-      let unitPriceMinor = 0;
+      let unitPrice = 0;
       const priceValue = row[moneyField.key];
       if (typeof priceValue === 'number' && Number.isFinite(priceValue)) {
-        unitPriceMinor = toMinor(priceValue, currency || 'EUR');
+        unitPrice = priceValue;
       } else if (priceValue !== undefined && priceValue !== null && priceValue !== '') {
         warnings.push(
           serverMessage('documents.messages.totals.nonNumericUnitPrice', {
@@ -227,7 +228,7 @@ export function computeDocumentTotals(
       // Calculate net for this line — the discount is applied HERE, before VAT ever sees this
       // number: see this file's own header on why that ordering is universal arithmetic, not a
       // national rule, and why no separate clamp is needed for a `discountPercent` already in [0,100].
-      const netMinor = Math.round(unitPriceMinor * quantity * (1 - discountPercent / 100));
+      const netMinor = productToMinor(unitPrice, quantity * (1 - discountPercent / 100), currency || 'EUR');
 
       // Find VAT rate
       const vatRatePercent = extractVatRate(arrayField, row, globalLineNumber, warnings);

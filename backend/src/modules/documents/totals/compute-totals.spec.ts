@@ -560,4 +560,19 @@ describe('computeDocumentTotals', () => {
       expect(result.showVat).toBe(false);
     });
   });
+
+  // A unit price finer than a cent is multiplied first and rounded once, on the line net (#1275).
+  it.each([
+    [0.004, 1000, 400],
+    [0.335, 3, 101],
+    [1.005, 1, 101],
+    [19.99, 3, 5997],
+  ])('line net of %f x %i is %i minor units', (unitPrice, quantity, expected) => {
+    const result = computeDocumentTotals(buildTestDescriptor(), {
+      currency: 'EUR',
+      lines: [{ description: 'Item', quantity, unitPrice, vatRate: '0' }],
+    });
+
+    expect(result.netMinor).toBe(expected);
+  });
 });

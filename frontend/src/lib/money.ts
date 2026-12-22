@@ -17,6 +17,11 @@ export function toMinor(amount: number, currency: string): number {
   return Math.round(amount * 10 ** decimalsFor(currency))
 }
 
+/** Same as the backend's `productToMinor`: round once, on the product, never on the unit price. */
+export function productToMinor(price: number, factor: number, currency: string): number {
+  return Math.round(Number((price * factor * 10 ** decimalsFor(currency)).toPrecision(15)))
+}
+
 export function fromMinor(minor: number, currency: string): number {
   return minor / 10 ** decimalsFor(currency)
 }

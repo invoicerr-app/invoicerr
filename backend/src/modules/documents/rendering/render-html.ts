@@ -1,7 +1,7 @@
 import { formatServerMessage } from '../messages/server-message';
 import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/types';
 import { numberingDisplayState } from '../numbering/display-state';
-import { formatAmount, formatMinor } from '@/utils/financial';
+import { decimalsFor, formatAmount, formatMinor, unitPriceDecimals } from '@/utils/financial';
 import { formatDocumentDate } from '@/utils/document-locale';
 import type { PaymentMethodPresentation } from '../payment-methods/types';
 import type { DocumentTotals } from '../totals/compute-totals';
@@ -121,7 +121,15 @@ function renderMoneyValue(
   if (Number.isNaN(amount)) {
     return escapeHtml(String(value));
   }
-  const formatted = formatAmount(amount, currency ?? '', strings.documentLocale);
+  // A unit price may be finer than the currency's cents: print what was charged, not 0.00.
+  const formatted =
+    field.key === 'unitPrice' && unitPriceDecimals(amount, currency ?? '') > decimalsFor(currency ?? '')
+      ? new Intl.NumberFormat(strings.documentLocale ?? 'en-US', {
+          useGrouping: Boolean(strings.documentLocale),
+          minimumFractionDigits: unitPriceDecimals(amount, currency ?? ''),
+          maximumFractionDigits: unitPriceDecimals(amount, currency ?? ''),
+        }).format(amount)
+      : formatAmount(amount, currency ?? '', strings.documentLocale);
   return `${escapeHtml(formatted)} ${escapeHtml(currency ?? '')}`;
 }
 
