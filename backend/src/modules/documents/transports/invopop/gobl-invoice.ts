@@ -161,12 +161,12 @@ export interface GoblInvoiceInput {
   unitPriceRounded?: boolean;
 }
 
-/** GOBL amounts are decimal STRINGS whose trailing zeros set the precision - never JSON numbers. */
 /** A unit price with its own decimals, never fewer than the currency's. */
 function exactPrice(value: number, currency: string): string {
   return value.toFixed(Math.max(decimalsFor(currency), unitPriceDecimals(value, currency)));
 }
 
+/** GOBL amounts are decimal STRINGS whose trailing zeros set the precision - never JSON numbers. */
 function amount(value: number, currency: string): string {
   return value.toFixed(decimalsFor(currency));
 }
