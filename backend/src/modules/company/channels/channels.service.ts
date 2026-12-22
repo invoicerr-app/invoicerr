@@ -155,6 +155,9 @@ function generatePushToken(): string {
   return randomBytes(32).toString('hex');
 }
 
+/** Networks shared by many countries: a B2G rule routing to one does not make it that country's channel. */
+const CROSS_BORDER_NETWORKS: ReadonlySet<string> = new Set(['peppol']);
+
 /**
  * The per-company channel credentials: transports call `resolve`/`resolveActive`/`listActiveByProvider`/
  * `reEncrypt`, the settings screen calls the list/upsert/delete methods. This is the only place
@@ -469,7 +472,7 @@ export class ChannelCredentialsService {
     for (const otherCountryCode of defaultB2gRoutingCatalog.countries()) {
       if (otherCountryCode === countryCode) continue;
       const rule = defaultB2gRoutingCatalog.ruleFor(otherCountryCode);
-      if (!rule) continue;
+      if (!rule || CROSS_BORDER_NETWORKS.has(rule.transportId)) continue;
       const list = automaticElsewhereByChannel.get(rule.transportId) ?? [];
       list.push(otherCountryCode);
       automaticElsewhereByChannel.set(rule.transportId, list);

@@ -96,6 +96,7 @@
         "typeId": "quote",
         "actionId": "delete",
         "allowed": true,
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-11-01 governs the deletion of an unsent quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the retention of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
@@ -116,6 +117,7 @@
         "typeId": "invoice",
         "actionId": "save-draft",
         "allowed": true,
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-11-01 governs the drafting of an invoice before it is issued. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the state of a document before issue. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
@@ -157,6 +159,7 @@
         "typeId": "invoice",
         "actionId": "delete",
         "allowed": true,
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-11-01 governs the deletion of an invoice record. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the removal of a document record. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
@@ -228,6 +231,7 @@
         "typeId": "credit-note",
         "actionId": "delete",
         "allowed": true,
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-11-01 governs the deletion of a credit note. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the removal of a correction document. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
@@ -278,6 +282,7 @@
         "typeId": "received-invoice",
         "actionId": "receive",
         "allowed": true,
+        "statuses": ["received"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-11-01 governs the receipt of a purchase invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the intake of a document received. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
@@ -358,6 +363,7 @@
         "typeId": "purchase-order",
         "actionId": "delete",
         "allowed": true,
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-11-01 governs the deletion of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not an internal record. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
@@ -421,9 +427,7 @@
       "constraints": [
         {
           "id": "nl-invoice-number",
-          "appliesTo": [
-            "invoice"
-          ],
+          "appliesTo": ["invoice"],
           "summary": "Article 35a, first paragraph, part b, requires a sequential number, with one or more series, that uniquely identifies the invoice. It sets no length and no character set.",
           "provenance": {
             "kind": "legal",
@@ -434,9 +438,7 @@
         },
         {
           "id": "nl-credit-note-number",
-          "appliesTo": [
-            "credit-note"
-          ],
+          "appliesTo": ["credit-note"],
           "summary": "A correction document that counts as an invoice under article 34f must carry the identifying number article 35a, first paragraph, part b requires.",
           "provenance": {
             "kind": "legal",
@@ -462,9 +464,7 @@
         {
           "typeId": "invoice",
           "pattern": "INVOICE-{year}-{number:4}",
-          "constrainedBy": [
-            "nl-invoice-number"
-          ],
+          "constrainedBy": ["nl-invoice-number"],
           "rationale": "The product's shared default shape, kept so a Dutch company already running it keeps the same series. It satisfies the only constraint read: a unique sequential number.",
           "reset": "never",
           "resetProvenance": {
@@ -475,14 +475,36 @@
         {
           "typeId": "credit-note",
           "pattern": "CN-{year}-{number:4}",
-          "constrainedBy": [
-            "nl-credit-note-number"
-          ],
+          "constrainedBy": ["nl-credit-note-number"],
           "rationale": "A series of its own, distinct from the invoice series, which article 35a's one or more series allows.",
           "reset": "never",
           "resetProvenance": {
             "kind": "unverified",
             "resolutionNote": "No Dutch text read permits a yearly restart of a credit-note series. One continuous counter is the safe default; what would settle it is a Belastingdienst text expressly allowing a year-bounded series."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A purchase order is sent to a supplier and is not an invoice. No Dutch text read constrains its number.",
+          "rationale": "The product's shared default shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text governing the numbering of a purchase order was found. One continuous counter is the safe default."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A goods receipt is an internal record of what arrived. No Dutch text read constrains its number.",
+          "rationale": "The product's shared default shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text governing the numbering of a goods receipt was found. One continuous counter is the safe default."
           }
         }
       ],
@@ -525,11 +547,7 @@
           "sourceText": "De volgende in het handelsregister ingeschreven ondernemingen of rechtspersonen zorgen ervoor dat op alle van die onderneming of die rechtspersoon uitgaande brieven, orders, facturen, offertes en andere aankondigingen, met uitzondering van reclames, is vermeld onder welk nummer deze in het handelsregister is ingeschreven",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Handelsregisterwet 2007, artikel 27, eerste lid, read on 2026-11-01. The number is the eight-digit KVK number (KVK, KVK-nummer, read the same day). ISO 6523 ICD 0106 is the KVK scheme. An OIN (0190) is a separate identifier this product does not collect.",
-        "demoGenerator": {
-          "id": "template",
-          "template": "{digits:8}"
-        }
+        "notes": "Handelsregisterwet 2007, artikel 27, eerste lid, read on 2026-11-01. The number is the eight-digit KVK number (KVK, KVK-nummer, read the same day). ISO 6523 ICD 0106 is the KVK scheme. An OIN (0190) is a separate identifier this product does not collect."
       }
     ],
     "invoiceRequirements": [
@@ -537,9 +555,7 @@
         "party": "SELLER",
         "scheme": "VAT",
         "when": {
-          "sellerVatRegime": [
-            "STANDARD"
-          ]
+          "sellerVatRegime": ["STANDARD"]
         },
         "provenance": {
           "kind": "legal",
@@ -552,15 +568,9 @@
         "party": "BUYER",
         "scheme": "VAT",
         "when": {
-          "buyerType": [
-            "COMPANY"
-          ],
-          "buyerEstablishment": [
-            "OTHER_UNION_MEMBER"
-          ],
-          "buyerVatRegistered": [
-            true
-          ]
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["OTHER_UNION_MEMBER"],
+          "buyerVatRegistered": [true]
         },
         "provenance": {
           "kind": "legal",
@@ -726,10 +736,7 @@
     "kind": "VAT",
     "standardRate": 21,
     "hasDomesticZeroRate": true,
-    "schemes": [
-      "STANDARD",
-      "FRANCHISE_BASE"
-    ],
+    "schemes": ["STANDARD", "FRANCHISE_BASE"],
     "provenance": {
       "kind": "legal",
       "sourceText": "De belasting bedraagt 21 percent.",
@@ -793,16 +800,11 @@
         "kind": "summary",
         "trigger": "period-end",
         "scope": {
-          "documentTypes": [
-            "invoice",
-            "credit-note"
-          ],
+          "documentTypes": ["invoice", "credit-note"],
           "transactions": [
             {
               "transactions": "international",
-              "buyerType": [
-                "COMPANY"
-              ],
+              "buyerType": ["COMPANY"],
               "buyerEstablishment": "foreign",
               "sameTaxUnion": true
             }
@@ -810,9 +812,7 @@
         },
         "sellerConditions": {
           "companyProfile": {
-            "vatRegime": [
-              "REGULAR"
-            ]
+            "vatRegime": ["REGULAR"]
           }
         },
         "legalBasis": {
@@ -929,10 +929,7 @@
   },
   "companyLookup": {
     "countryCode": "NL",
-    "providers": [
-      "nl-kvk",
-      "eu-vies"
-    ]
+    "providers": ["nl-kvk", "eu-vies"]
   },
   "paymentTerms": {
     "countryCode": "NL",

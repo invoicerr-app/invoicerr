@@ -6,9 +6,14 @@ import { ALL_VAT_CURRENCY_FILES } from './all';
 
 describe('vat-currency/data: the shipped catalog', () => {
   it('loads exactly DE/FR/IT/NL/PL/PT', () => {
-    expect(ALL_VAT_CURRENCY_FILES.map((f) => f.countryCode).sort()).toEqual(
-      ['DE', 'FR', 'IT', 'NL', 'PL', 'PT'],
-    );
+    expect(ALL_VAT_CURRENCY_FILES.map((f) => f.countryCode).sort()).toEqual([
+      'DE',
+      'FR',
+      'IT',
+      'NL',
+      'PL',
+      'PT',
+    ]);
   });
 
   it('FR requires the converted VAT, sourced from ECB, tax amount only (not the base)', () => {
