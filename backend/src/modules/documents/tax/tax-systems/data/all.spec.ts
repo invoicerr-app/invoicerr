@@ -42,18 +42,18 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
     expect(de?.provenance.kind).toBe('legal');
   });
 
-  // PL and PT tie for the highest standard rate AMONG THE KEPT COUNTRIES (23%), DE the lowest (19%)
+  // PL and PT tie for the highest standard rate AMONG THE KEPT COUNTRIES (23%), CH the lowest (8.1%)
   // — a narrower, still-true replacement for the "highest/lowest in the EU" claim this test used to
   // pin on HU (27%) and LU (17%), both removed by the 5-country prune (2026-09-10).
-  it('PL and PT share the highest standard rate among the kept countries (23%); DE has the lowest (19%)', () => {
+  it('PL and PT share the highest standard rate among the kept countries (23%); CH has the lowest (8.1%)', () => {
     const rates = ALL_TAX_SYSTEM_FILES.filter(
       (f) => f.kind === 'VAT' && typeof f.standardRate === 'number',
     ).map((f) => f.standardRate as number);
     expect(Math.max(...rates)).toBe(23);
     expect(byCode('PL')?.standardRate).toBe(23);
     expect(byCode('PT')?.standardRate).toBe(23);
-    expect(Math.min(...rates)).toBe(19);
-    expect(byCode('DE')?.standardRate).toBe(19);
+    expect(Math.min(...rates)).toBe(8.1);
+    expect(byCode('CH')?.standardRate).toBe(8.1);
   });
 
   // Spot-checks across the kept set — each value is the one the underlying reading returned
@@ -179,9 +179,9 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
       (f) => f.kind === 'VAT' && typeof f.standardRate === 'number' && f.provenance.kind === 'legal',
     );
     // Guards the guard: this only proves something if it actually has files to check (today
-    // DE/DZ/IT/PL/PT), an empty filter passing vacuously would be exactly the kind of assertion this
+    // CH/DE/DZ/IT/PL/PT), an empty filter passing vacuously would be exactly the kind of assertion this
     // task's own brief warns against.
-    expect(filesWithStandardRate.length).toBe(5);
+    expect(filesWithStandardRate.length).toBe(6);
     for (const file of filesWithStandardRate) {
       const sourceText = (file.provenance as { sourceText: string }).sourceText;
       // A TEDB (or any similarly-shaped REST) response body always carries these literal JSON keys

@@ -53,6 +53,10 @@ function inCurrentWording(basis: string): string {
     .replace(' — no duration invented.', ', so no duration is invented.');
 }
 
+// Countries whose longest obligations tie in years but count from different origins: the current
+// algorithm names the one ending latest, the old one named the first listed, so the headline differs.
+const TIE_NAMES_ANOTHER_RULE = ['CH'];
+
 describe('retentionBasis text: OLD vs NEW algorithm, over every real country file that exists today', () => {
   // The REALISTIC case: a document is archived shortly after it is issued (`archive-on-send.ts`
   // writes the archive as part of the same "send" action that stamps the issue date) — issueDate just
@@ -62,7 +66,11 @@ describe('retentionBasis text: OLD vs NEW algorithm, over every real country fil
   const issueDate = new Date('2026-09-10T00:00:00.000Z');
   const archivedAt = new Date('2026-09-13T12:00:00.000Z');
 
-  it.each(ALL_RETENTION_FILES.map((file) => [file.countryCode, file] as const))(
+  it.each(
+    ALL_RETENTION_FILES.filter((file) => !TIE_NAMES_ANOTHER_RULE.includes(file.countryCode)).map(
+      (file) => [file.countryCode, file] as const,
+    ),
+  )(
     '%s: same retentionBasis text either way (text is NOT a usable discriminator)',
     (_code, file) => {
       const oldResult = oldComputeRetention(file, archivedAt);
@@ -71,6 +79,17 @@ describe('retentionBasis text: OLD vs NEW algorithm, over every real country fil
       expect(newResult.retentionBasis).toBe(inCurrentWording(oldResult.retentionBasis));
     },
   );
+
+  it.each(TIE_NAMES_ANOTHER_RULE)('%s: both texts list the same obligations', (code) => {
+    const file = ALL_RETENTION_FILES.find((f) => f.countryCode === code);
+    const obligations = (basis: string) => basis.split('simultaneously to the same company: ')[1];
+
+    const oldResult = oldComputeRetention(file, archivedAt);
+    const newResult = computeRetention(file, archivedAt, issueDate);
+
+    expect(obligations(oldResult.retentionBasis)).toBeDefined();
+    expect(obligations(newResult.retentionBasis)).toBe(obligations(oldResult.retentionBasis));
+  });
 
   it('FR: the computed DATE nonetheless differs between the two algorithms — a real defect, invisible in the text', () => {
     const fr = ALL_RETENTION_FILES.find((f) => f.countryCode === 'FR');
