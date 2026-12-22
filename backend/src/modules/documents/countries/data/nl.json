@@ -763,7 +763,7 @@
   "channelPolicy": {
     "countryCode": "NL",
     "facts": [],
-    "notes": "No channel is legally required of a Dutch seller on 2026-12-22. Article 35b, first paragraph, of the Wet op de omzetbelasting 1968 permits electronic invoicing subject to acceptance by the recipient. The government announced on 11 September 2026 that it intends to make e-invoicing and digital reporting mandatory for domestic and cross-border business-to-business transactions from 1 July 2030, with domestic reporting from 1 July 2031 and an exemption for businesses in the KOR; the bill is expected to be submitted to the Tweede Kamer before the summer of 2027, so it is not law and is not modelled as a mandate. Peppol is the network the government uses for its own purchases, which is a B2G rule recorded in b2gRouting, not a general B2B mandate."
+    "notes": "No channel is legally required of a Dutch seller on 2026-12-22. Article 35b, first paragraph, of the Wet op de omzetbelasting 1968 permits electronic invoicing subject to acceptance by the recipient. The government announced on 11 September 2026 that it intends to make e-invoicing and digital reporting mandatory for domestic and cross-border business-to-business transactions from 1 July 2030, with domestic reporting from 1 July 2031 and an exemption for businesses in the KOR; the bill is expected to be submitted to the Tweede Kamer before the summer of 2027, so it is not law and is not modelled as a mandate. Peppol is the network the government uses for its own purchases (a business-to-government practice, not a general business-to-business mandate)."
   },
   "retention": {
     "countryCode": "NL",
@@ -771,9 +771,9 @@
       {
         "label": "Fiscal administration",
         "years": 7,
-        "origin": "issueDate",
+        "origin": "fiscalYearEndUnknownSafe",
         "legalRef": "Algemene wet inzake rijksbelastingen, artikel 52, vierde lid",
-        "notes": "Algemene wet inzake rijksbelastingen, artikel 52, vierde lid, read on 2026-12-22: administration data must be kept for seven years. The Belastingdienst's page on administrative retention, read the same day, says the term starts when the data stops being current, which this product cannot resolve. The issue date is the earliest possible anchor, so the archive is never shorter than the obligation. The same page records ten years for data on immovable property and ten years for supplies under the OSS union scheme; those are not invoice-retention rules and are not declared here."
+        "notes": "Algemene wet inzake rijksbelastingen, artikel 52, vierde lid, read on 2026-12-22: administration data must be kept for seven years. The Belastingdienst's page on administrative retention, read the same day, says the term starts when the data stops being current, which this product cannot resolve. That moment can fall after the issue date, and counting from the issue date would end the archive too early, so the term is counted from the issue date plus one calendar year (fiscalYearEndUnknownSafe). The same page records ten years for data on immovable property and ten years for supplies under the OSS union scheme; those are not invoice-retention rules and are not declared here."
       }
     ],
     "notes": "One rule, the seven-year fiscal retention duty. Article 35c of the Wet op de omzetbelasting 1968 separately requires copies of issued and received invoices to be kept in the administration, without stating a duration."

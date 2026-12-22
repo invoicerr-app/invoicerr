@@ -20,7 +20,8 @@ established there. Support is per mechanism, not a single yes or no.
 - **VAT:** 21, 9 and 0 percent, the standard and small-business (KOR) schemes, VAT stated in euro,
   the `btw verlegd` mention and the domestic reverse-charge categories.
 - **Corrections:** credit notes and corrective invoices. The other routes are `unverified`.
-- **Retention:** seven years, counted from the issue date.
+- **Retention:** seven years, counted from one calendar year after the issue date, because the legal
+  starting point can fall later than the issue date and cannot be resolved here.
 - **Payment terms:** the 60-day ceiling and the 30-day fallback of an invoice with no agreed date.
 
 ## What is not implemented
