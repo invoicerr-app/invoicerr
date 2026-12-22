@@ -190,7 +190,8 @@ export async function seedCountryCompany(
       city,
       country: meta.countryName,
       countryCode: meta.countryCode,
-      currency: 'EUR',
+      // Dashboard totals only add up the company's own currency: it has to be the one billed in.
+      currency: domesticCurrency,
       foundedAt: daysFrom(now, -3650),
       phone: '+1 555 0100',
       email: `contact@${companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.example-demo.invoicerr.app`,
