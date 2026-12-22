@@ -1,5 +1,6 @@
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
+import { utcDayMs } from '../date-params';
 import { findOwnedDocument, upsertDocument } from '../persistence';
 
 /**
@@ -91,16 +92,19 @@ export function applyDateRecalc(
   }
 
   const toCalendarDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  // Whole days only: a stored time of day would make the offset lose one once sliced.
+  const anchorDayMs = utcDayMs(new Date(anchorMs));
+  const occurrenceDayMs = utcDayMs(new Date(occurrenceMs));
   const result: Record<string, unknown> = {
     ...sourceData,
-    [dateRecalc.anchorField]: toCalendarDate(occurrenceMs),
+    [dateRecalc.anchorField]: toCalendarDate(occurrenceDayMs),
   };
   for (const field of dateRecalc.dependentFields ?? []) {
     const dependentRaw = sourceData[field];
     const dependentMs = typeof dependentRaw === 'string' ? Date.parse(dependentRaw) : NaN;
     if (Number.isNaN(dependentMs)) continue; // e.g. the quote's optional dueDate, unset
-    const offsetMs = dependentMs - anchorMs;
-    result[field] = toCalendarDate(occurrenceMs + offsetMs);
+    const offsetMs = utcDayMs(new Date(dependentMs)) - anchorDayMs;
+    result[field] = toCalendarDate(occurrenceDayMs + offsetMs);
   }
   return result;
 }

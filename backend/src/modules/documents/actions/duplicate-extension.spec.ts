@@ -35,6 +35,15 @@ describe('applyDateRecalc', () => {
     expect(result).toEqual({ issueDate: '2026-10-31', dueDate: '2026-11-14' });
   });
 
+  it('counts whole days when the source issueDate carries a time of day and the dueDate does not', () => {
+    const source = { issueDate: '2026-12-22T14:32:00.000Z', dueDate: '2027-01-21' };
+    const result = applyDateRecalc(source, '2027-01-31T00:00:00.000Z', {
+      anchorField: 'issueDate',
+      dependentFields: ['dueDate'],
+    });
+    expect(result).toEqual({ issueDate: '2027-01-31', dueDate: '2027-03-02' });
+  });
+
   it('never mutates the source object', () => {
     const source = { issueDate: '2026-01-15T00:00:00.000Z', dueDate: '2026-01-30T00:00:00.000Z' };
     const frozen = { ...source };

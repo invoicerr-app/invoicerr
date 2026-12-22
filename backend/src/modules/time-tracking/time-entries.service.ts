@@ -301,7 +301,7 @@ export class TimeEntriesService {
             status: 'draft',
             data: {
               client: dto.clientId,
-              issueDate: new Date().toISOString(),
+              issueDate: new Date().toISOString().slice(0, 10),
               currency,
               lines,
             } as Prisma.InputJsonValue,
