@@ -135,7 +135,7 @@ export class BankReconciliationService {
     const imported = await listImportedLines(
       companyId,
       currency,
-      parsed.lines.map((line) => line.date),
+      [...new Map(parsed.lines.map((line) => [line.date.getTime(), line.date])).values()],
     );
     const lines = withoutAlreadyImported(parsed.lines, imported, format);
     if (lines.length === 0 && parsed.lines.length > 0) {
