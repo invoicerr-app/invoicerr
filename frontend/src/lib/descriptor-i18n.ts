@@ -72,7 +72,10 @@ import type { Widget } from "@/components/widgets/types"
  * out, kept intentionally loose (not the full generic `TFunction`) so this module stays framework-
  * light and a unit test can hand it a plain function with no i18next instance at all.
  */
-export type DescriptorTranslator = (key: string, options?: { defaultValue?: string }) => string
+export type DescriptorTranslator = (
+  key: string,
+  options?: { defaultValue?: string; nsSeparator?: false; currency?: string },
+) => string
 
 /** A field path (e.g. `["lines", "description"]` for a row subfield) rendered as descriptors/
  *  types.ts's own nesting: an 'array' field's row subfields sit under a `fields` key one level down,
@@ -223,7 +226,20 @@ export function descriptorStatusLabel(
  */
 export function descriptorWidgetLabel(t: DescriptorTranslator, widgetId: string, rawLabel: string): string {
   const typeId = widgetId.split(":")[0]
-  return t(`documents.descriptors.${typeId}.widgets.${widgetId}.label`, { defaultValue: rawLabel })
+  // A per-currency widget (`<base id>:EUR`) shares one key, with the code interpolated.
+  const [, baseId, currency] = /^(.+):([A-Z]{3})$/.exec(widgetId) ?? []
+  // This one id carries two labels backend-side, depending on whether a period was picked.
+  const keyId =
+    widgetId === "invoice:collected:consolidated" && rawLabel.startsWith("Collected in period")
+      ? "invoice:collected-in-period:consolidated"
+      : (baseId ?? widgetId)
+  const leaf = currency ? "labelPerCurrency" : "label"
+  // Widget ids contain ":", i18next's default namespace separator: it has to be off for the lookup.
+  return t(`documents.descriptors.${typeId}.widgets.${keyId}.${leaf}`, {
+    defaultValue: rawLabel,
+    nsSeparator: false,
+    currency,
+  })
 }
 
 // ---- whole-tree translations — what the query hooks actually call -----------------------------
