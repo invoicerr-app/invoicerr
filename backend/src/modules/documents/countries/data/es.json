@@ -98,9 +98,7 @@
         "typeId": "quote",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
@@ -110,9 +108,7 @@
         "typeId": "invoice",
         "actionId": "save-draft",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "legal",
           "sourceText": "Ley 37/1992, art. 164.Dos: « La factura, en papel o electrónica, deberá garantizar la autenticidad de su origen, la integridad de su contenido y su legibilidad, desde la fecha de expedición y durante todo el periodo de conservación. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
@@ -188,9 +184,7 @@
         "typeId": "invoice",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
@@ -237,9 +231,7 @@
         "typeId": "credit-note",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a credit-note; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
@@ -267,9 +259,7 @@
         "typeId": "received-invoice",
         "actionId": "receive",
         "allowed": true,
-        "statuses": [
-          "received"
-        ],
+        "statuses": ["received"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No Spanish legal text was read that governs \"receive\" on a received-invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
@@ -343,9 +333,7 @@
         "typeId": "purchase-order",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a purchase-order; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
@@ -403,10 +391,7 @@
       "constraints": [
         {
           "id": "es-rd1619-6-1-a",
-          "appliesTo": [
-            "invoice",
-            "credit-note"
-          ],
+          "appliesTo": ["invoice", "credit-note"],
           "summary": "Invoices are numbered correlatively within each series; corrective invoices use their own series.",
           "provenance": {
             "kind": "legal",
@@ -416,10 +401,7 @@
         },
         {
           "id": "es-rd238-7-5",
-          "appliesTo": [
-            "invoice",
-            "credit-note"
-          ],
+          "appliesTo": ["invoice", "credit-note"],
           "summary": "An electronic invoice is identified by a unique code that includes the number and series.",
           "provenance": {
             "kind": "legal",
@@ -444,10 +426,7 @@
         {
           "typeId": "invoice",
           "pattern": "INVOICE-{year}-{number:4}",
-          "constrainedBy": [
-            "es-rd1619-6-1-a",
-            "es-rd238-7-5"
-          ],
+          "constrainedBy": ["es-rd1619-6-1-a", "es-rd238-7-5"],
           "rationale": "The product default.",
           "reset": "never",
           "resetProvenance": {
@@ -458,10 +437,7 @@
         {
           "typeId": "credit-note",
           "pattern": "CN-{year}-{number:4}",
-          "constrainedBy": [
-            "es-rd1619-6-1-a",
-            "es-rd238-7-5"
-          ],
+          "constrainedBy": ["es-rd1619-6-1-a", "es-rd238-7-5"],
           "rationale": "A separate prefix gives corrective invoices their own series.",
           "reset": "never",
           "resetProvenance": {
@@ -513,9 +489,7 @@
         "appliesTo": "BOTH",
         "label": "NIF",
         "required": true,
-        "requiredFor": [
-          "COMPANY"
-        ],
+        "requiredFor": ["COMPANY"],
         "provenance": {
           "kind": "legal",
           "sourceText": "Real Decreto 1065/2007, art. 19.1: « Para las personas físicas de nacionalidad española, el número de identificación fiscal será el número de su documento nacional de identidad seguido del correspondiente código o carácter de verificación, constituido por una letra mayúscula que habrá de constar en el propio documento nacional de identidad, de acuerdo con sus disposiciones reguladoras. » (https://www.boe.es/buscar/act.php?id=BOE-A-2007-15984)",
@@ -587,12 +561,8 @@
         "party": "BUYER",
         "scheme": "LEGAL_ID",
         "when": {
-          "buyerType": [
-            "COMPANY"
-          ],
-          "buyerEstablishment": [
-            "DOMESTIC"
-          ]
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["DOMESTIC"]
         },
         "provenance": {
           "kind": "legal",
@@ -604,15 +574,9 @@
         "party": "BUYER",
         "scheme": "VAT",
         "when": {
-          "buyerType": [
-            "COMPANY"
-          ],
-          "buyerEstablishment": [
-            "OTHER_UNION_MEMBER"
-          ],
-          "buyerVatRegistered": [
-            true
-          ]
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["OTHER_UNION_MEMBER"],
+          "buyerVatRegistered": [true]
         },
         "provenance": {
           "kind": "legal",
@@ -761,13 +725,8 @@
     "countryCode": "ES",
     "kind": "VAT",
     "standardRate": 21,
-    "reducedRates": [
-      10,
-      4
-    ],
-    "schemes": [
-      "STANDARD"
-    ],
+    "reducedRates": [10, 4],
+    "schemes": ["STANDARD"],
     "provenance": {
       "kind": "legal",
       "sourceText": "Ley 37/1992, art. 90.Uno: « El impuesto se exigirá al tipo del 21 por ciento, salvo lo dispuesto en el artículo siguiente. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
@@ -796,13 +755,9 @@
         "mandatedFrom": "2027-10-06",
         "scope": {
           "parties": "domestic",
-          "buyerType": [
-            "COMPANY"
-          ],
+          "buyerType": ["COMPANY"],
           "seller": {
-            "sizeCategory": [
-              "LARGE"
-            ]
+            "sizeCategory": ["LARGE"]
           }
         },
         "provenance": {
@@ -818,13 +773,9 @@
         "mandatedFrom": "2028-10-06",
         "scope": {
           "parties": "domestic",
-          "buyerType": [
-            "COMPANY"
-          ],
+          "buyerType": ["COMPANY"],
           "seller": {
-            "sizeCategory": [
-              "SMALL"
-            ]
+            "sizeCategory": ["SMALL"]
           }
         },
         "provenance": {
@@ -887,15 +838,11 @@
         "kind": "data",
         "trigger": "issued",
         "scope": {
-          "documentTypes": [
-            "invoice"
-          ]
+          "documentTypes": ["invoice"]
         },
         "sellerConditions": {
           "companyProfile": {
-            "vatBooksViaSii": [
-              "YES"
-            ]
+            "vatBooksViaSii": ["YES"]
           }
         },
         "applicability": [
@@ -939,15 +886,11 @@
         "kind": "data",
         "trigger": "issued",
         "scope": {
-          "documentTypes": [
-            "credit-note"
-          ]
+          "documentTypes": ["credit-note"]
         },
         "sellerConditions": {
           "companyProfile": {
-            "vatBooksViaSii": [
-              "YES"
-            ]
+            "vatBooksViaSii": ["YES"]
           }
         },
         "applicability": [
@@ -991,15 +934,11 @@
         "kind": "data",
         "trigger": "issued",
         "scope": {
-          "documentTypes": [
-            "invoice"
-          ]
+          "documentTypes": ["invoice"]
         },
         "sellerConditions": {
           "companyProfile": {
-            "vatBooksViaSii": [
-              "NO"
-            ]
+            "vatBooksViaSii": ["NO"]
           }
         },
         "applicability": [
@@ -1043,15 +982,11 @@
         "kind": "data",
         "trigger": "issued",
         "scope": {
-          "documentTypes": [
-            "credit-note"
-          ]
+          "documentTypes": ["credit-note"]
         },
         "sellerConditions": {
           "companyProfile": {
-            "vatBooksViaSii": [
-              "NO"
-            ]
+            "vatBooksViaSii": ["NO"]
           }
         },
         "applicability": [
@@ -1184,9 +1119,7 @@
   },
   "companyLookup": {
     "countryCode": "ES",
-    "providers": [
-      "eu-vies"
-    ],
+    "providers": ["eu-vies"],
     "noteKey": "companyLookup.notes.ES"
   },
   "paymentTerms": {
@@ -1255,16 +1188,8 @@
     "mentions": [
       {
         "id": "es-register",
-        "documentTypes": [
-          "invoice",
-          "credit-note"
-        ],
-        "legalForms": [
-          "ES_SL",
-          "ES_SA",
-          "ES_SLU",
-          "ES_SAU"
-        ],
+        "documentTypes": ["invoice", "credit-note"],
+        "legalForms": ["ES_SL", "ES_SA", "ES_SLU", "ES_SAU"],
         "required": true,
         "template": {
           "en": "{legalForm}, Commercial Register: {registerData}, NIF: {identifier:LEGAL_ID}",
@@ -1282,16 +1207,8 @@
       },
       {
         "id": "es-capital",
-        "documentTypes": [
-          "invoice",
-          "credit-note"
-        ],
-        "legalForms": [
-          "ES_SL",
-          "ES_SA",
-          "ES_SLU",
-          "ES_SAU"
-        ],
+        "documentTypes": ["invoice", "credit-note"],
+        "legalForms": ["ES_SL", "ES_SA", "ES_SLU", "ES_SAU"],
         "required": false,
         "template": {
           "en": "Subscribed capital {shareCapital}, paid up {paidUpCapital}",
