@@ -102,9 +102,7 @@
         "typeId": "quote",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "Deleting a quote draft that has not been sent to anyone is not reached by any text read for this file. The VAT Act knows a retention duty for business records (art. 70) and the Code of Obligations a ten-year retention of accounting records (art. 958f), but neither designates an unissued quote draft as a record to keep. What would settle it: a provision treating an unissued offer as a business record from the moment it is created."
@@ -114,9 +112,7 @@
         "typeId": "invoice",
         "actionId": "save-draft",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "Saving an invoice draft before it is issued is not reached by art. 26 MWSTG, whose obligations begin with the invoice the supplier must issue on request. No text read for this file treats an unissued draft as a document that must already carry the mandatory particulars. What would settle it: a provision on pre-issued invoice records, which was not found."
@@ -193,9 +189,7 @@
         "typeId": "invoice",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "Deleting an invoice draft that has not been issued removes no record the law requires: art. 70 MWSTG and OR art. 958f bind issued vouchers and books, and the descriptor offers the action only in draft. What would settle it: a provision treating a drafted but unissued invoice as a record from the moment of creation."
@@ -243,9 +237,7 @@
         "typeId": "credit-note",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "Deleting a credit note draft that has not been issued removes no record required by art. 70 MWSTG or OR art. 958f, which bind issued vouchers. What would settle it: a provision treating a drafted credit note as a record from creation."
@@ -273,9 +265,7 @@
         "typeId": "received-invoice",
         "actionId": "receive",
         "allowed": true,
-        "statuses": [
-          "received"
-        ],
+        "statuses": ["received"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "Receiving a supplier invoice is not a regulated act in the texts read. The obligations attach to its retention (OR art. 958f; VAT Act art. 70) and to the input tax deduction conditions (VAT Act art. 28), not to the act of recording receipt. What would settle it: a provision on the receipt date as a fiscal fact, which was not found."
@@ -348,9 +338,7 @@
         "typeId": "purchase-order",
         "actionId": "delete",
         "allowed": true,
-        "statuses": [
-          "draft"
-        ],
+        "statuses": ["draft"],
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "Deleting a purchase order draft is not reached by the retention duties, which bind accounting records and vouchers (OR art. 958f; VAT Act art. 70), not an unissued order. What would settle it: a provision treating orders as records from creation."
@@ -494,9 +482,7 @@
         "party": "SELLER",
         "scheme": "VAT",
         "when": {
-          "sellerVatRegime": [
-            "STANDARD"
-          ]
+          "sellerVatRegime": ["STANDARD"]
         },
         "provenance": {
           "kind": "legal",
@@ -654,12 +640,8 @@
     "countryCode": "CH",
     "kind": "VAT",
     "standardRate": 8.1,
-    "reducedRates": [
-      2.6
-    ],
-    "schemes": [
-      "STANDARD"
-    ],
+    "reducedRates": [2.6],
+    "schemes": ["STANDARD"],
     "provenance": {
       "kind": "legal",
       "sourceText": "Die Steuer beträgt 8,1 Prozent (Normalsatz); vorbehalten bleiben die Absätze 2 und 3.",
@@ -725,8 +707,6 @@
   },
   "companyLookup": {
     "countryCode": "CH",
-    "providers": [
-      "ch-zefix"
-    ]
+    "providers": ["ch-zefix"]
   }
 }

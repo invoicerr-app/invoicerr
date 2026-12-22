@@ -5,7 +5,7 @@
     "BE": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.BE" },
     "BG": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.BG" },
     "BR": { "providers": ["br-cnpj"] },
-      "CN": { "noteKey": "companyLookup.notes.CN" },
+    "CN": { "noteKey": "companyLookup.notes.CN" },
     "CO": { "providers": ["co-rues"] },
     "CY": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.CY" },
     "CZ": { "providers": ["cz-ares", "eu-vies"] },
