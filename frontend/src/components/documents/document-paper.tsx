@@ -158,10 +158,9 @@ export function DocumentPaper({
             totals.vatBreakdown.map((entry) => (
               <div key={entry.ratePercent} className="flex justify-between gap-4 text-muted-foreground">
                 <dt>
-                  {t(
-                    isSalesTax ? "documents.paper.salesTaxAt" : "documents.paper.vatAt",
-                    { rate: entry.ratePercent },
-                  )}
+                  {t(isSalesTax ? "documents.paper.salesTaxAt" : "documents.paper.vatAt", {
+                    rate: entry.ratePercent,
+                  })}
                 </dt>
                 <dd className="amount">
                   <LtrValue>{formatTotal(entry.vatMinor, currency)}</LtrValue>

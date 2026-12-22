@@ -272,9 +272,10 @@ of a VAT (its country file declares a `SALES_TAX` tax system) prints **Sales tax
 totals and **Sales tax rate** as the line column, on every document type; every VAT country keeps
 **VAT**. The wording follows the language of the document.
 
-In a sales tax country the same name is used on screen, on the form and in the totals, and a line's
-**Sales tax rate** is optional: leave it blank to apply the buyer's state rate. On a sale within your
-own country, each tax line of the PDF also names the buyer's state, for example **Sales tax (CA)
+In a sales tax country the same name is used on screen, on the form and in the totals. On an invoice
+only, a line's **Sales tax rate** is optional: leave it blank and the buyer's state rate is set when
+the invoice is sent. Until then, the totals exclude sales tax for that line. On a quote, a credit note
+and a received invoice, the rate is required. On a sale within your own country, each tax line of the PDF also names the buyer's state, for example **Sales tax (CA)
 7.25% on ...**.
 
 ## Amounts in the email
