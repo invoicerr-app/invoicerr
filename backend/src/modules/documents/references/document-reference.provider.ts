@@ -1,6 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 
 import { ClientsService } from '@/modules/clients/clients.service';
+import prisma from '@/prisma/prisma.service';
+import { formatDocumentDate } from '@/utils/document-locale';
 
 import { findOwnedDocument, listRecentDocuments } from '../persistence';
 import { EntityReferenceOption, EntityReferenceProvider } from './reference-registry';
@@ -18,9 +20,14 @@ async function labelFor(
   typeLabel: string,
 ): Promise<string> {
   const data = (document.data ?? {}) as Record<string, unknown>;
-  const issueDate = typeof data.issueDate === 'string' ? data.issueDate.slice(0, 10) : undefined;
+  const isoDate = typeof data.issueDate === 'string' ? data.issueDate.slice(0, 10) : undefined;
   const clientId = typeof data.client === 'string' ? data.client : undefined;
   const client = clientId ? await clientsService.getClientById(companyId, clientId) : null;
+
+  const company = isoDate
+    ? await prisma.company.findUnique({ where: { id: companyId }, select: { documentLocale: true } })
+    : null;
+  const issueDate = isoDate && formatDocumentDate(isoDate, company?.documentLocale);
 
   return [client?.name, issueDate].filter(Boolean).join(' — ') || `${typeLabel} ${document.id}`;
 }

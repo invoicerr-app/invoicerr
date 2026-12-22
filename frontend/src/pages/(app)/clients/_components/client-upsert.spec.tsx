@@ -387,6 +387,19 @@ describe("<ClientUpsert>", () => {
     expect(screen.getByTestId("client-vat-registered-switch")).toHaveAttribute("aria-checked", "false")
   })
 
+  it("asks no VAT-registered question in a sales tax country", async () => {
+    installFetchMock({
+      ...CREATE_HANDLERS,
+      "GET /api/company/info": () => ({ countryCode: "US", taxSystemKind: "SALES_TAX" }),
+    })
+    renderDialog(CLIENT)
+    await screen.findByTestId("client-dialog-step-body-fiscal")
+
+    await waitFor(() =>
+      expect(screen.queryByTestId("client-vat-registered-switch")).not.toBeInTheDocument(),
+    )
+  })
+
   it("asks no VAT-registered question about an individual client", async () => {
     installFetchMock(CREATE_HANDLERS)
     renderDialog({

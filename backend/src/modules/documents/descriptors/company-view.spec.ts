@@ -176,3 +176,22 @@ describe('applyCompanyFieldView', () => {
     expect(added?.options).toEqual([{ value: 'fr-standard', label: '20% — Taux normal' }]);
   });
 });
+
+describe('applyCompanyFieldView: sales tax wording', () => {
+  const vatRateOf = (countryCode: string) =>
+    applyCompanyFieldView({ typeId: 'invoice', fields: FIELDS, countryCode, ...build() })
+      .find((f) => f.key === 'lines')
+      ?.fields?.find((f) => f.key === 'vatRate');
+
+  it('names the line rate a sales tax and makes it optional in a sales tax country', () => {
+    expect(vatRateOf('US')).toMatchObject({
+      label: 'Sales tax rate',
+      labelKey: 'documents.fields.salesTax.rate.label',
+      required: false,
+    });
+  });
+
+  it('keeps a required VAT rate in a VAT country', () => {
+    expect(vatRateOf('FR')).toMatchObject({ label: 'VAT rate', required: true });
+  });
+});

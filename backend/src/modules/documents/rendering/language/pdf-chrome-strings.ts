@@ -45,7 +45,7 @@ export interface PdfChromeStrings {
   /** "Sales tax {ratePercent}% on {base}", printed instead of `vatOn` when the seller's country levies
    *  a sales tax rather than a VAT (its country file's `taxSystem.kind`, see `withTaxWording` below).
    *  Same argument rules as `vatOn`. */
-  salesTaxOn(ratePercent: string, base: string): string;
+  salesTaxOn(ratePercent: string, base: string, jurisdiction?: string): string;
   /** The line-table column header printed instead of `lineColumnLabels.vatRate` in that same case. */
   salesTaxRate: string;
   /** Label of the payment-term line in the header ("Payment terms: Net 30"). */
@@ -155,7 +155,8 @@ const EN: PdfChromeStrings = {
   totals: 'Totals',
   net: 'Net',
   vatOn: (ratePercent, base) => `VAT ${ratePercent}% on ${base}`,
-  salesTaxOn: (ratePercent, base) => `Sales tax ${ratePercent}% on ${base}`,
+  salesTaxOn: (ratePercent, base, jurisdiction) =>
+    `Sales tax${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% on ${base}`,
   salesTaxRate: 'Sales tax rate',
   paymentTerms: 'Payment terms',
   netDays: (days) => `Net ${days}`,
@@ -196,7 +197,8 @@ const FR: PdfChromeStrings = {
   totals: 'Totaux',
   net: 'Net',
   vatOn: (ratePercent, base) => `TVA ${ratePercent}% sur ${base}`,
-  salesTaxOn: (ratePercent, base) => `Taxe de vente ${ratePercent}% sur ${base}`,
+  salesTaxOn: (ratePercent, base, jurisdiction) =>
+    `Taxe de vente${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% sur ${base}`,
   salesTaxRate: 'Taux de taxe de vente',
   paymentTerms: 'Conditions de paiement',
   netDays: (days) => `Net ${days} jours`,
@@ -252,7 +254,8 @@ const IT: PdfChromeStrings = {
   totals: 'Totali',
   net: 'Netto',
   vatOn: (ratePercent, base) => `IVA ${ratePercent}% su ${base}`,
-  salesTaxOn: (ratePercent, base) => `Imposta sulle vendite ${ratePercent}% su ${base}`,
+  salesTaxOn: (ratePercent, base, jurisdiction) =>
+    `Imposta sulle vendite${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% su ${base}`,
   salesTaxRate: 'Aliquota imposta sulle vendite',
   paymentTerms: 'Termini di pagamento',
   netDays: (days) => `${days} giorni netti`,
@@ -308,7 +311,8 @@ const PL: PdfChromeStrings = {
   totals: 'Podsumowanie',
   net: 'Netto',
   vatOn: (ratePercent, base) => `VAT ${ratePercent}% od ${base}`,
-  salesTaxOn: (ratePercent, base) => `Podatek od sprzedaży ${ratePercent}% od ${base}`,
+  salesTaxOn: (ratePercent, base, jurisdiction) =>
+    `Podatek od sprzedaży${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% od ${base}`,
   salesTaxRate: 'Stawka podatku od sprzedaży',
   paymentTerms: 'Termin płatności',
   netDays: (days) => `${days} dni netto`,
@@ -364,7 +368,8 @@ const DE: PdfChromeStrings = {
   totals: 'Summe',
   net: 'Netto',
   vatOn: (ratePercent, base) => `USt. ${ratePercent}% auf ${base}`,
-  salesTaxOn: (ratePercent, base) => `Verkaufssteuer ${ratePercent}% auf ${base}`,
+  salesTaxOn: (ratePercent, base, jurisdiction) =>
+    `Verkaufssteuer${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% auf ${base}`,
   salesTaxRate: 'Verkaufssteuersatz',
   paymentTerms: 'Zahlungsbedingungen',
   netDays: (days) => `${days} Tage netto`,
@@ -420,7 +425,8 @@ const PT: PdfChromeStrings = {
   totals: 'Totais',
   net: 'Líquido',
   vatOn: (ratePercent, base) => `IVA ${ratePercent}% sobre ${base}`,
-  salesTaxOn: (ratePercent, base) => `Imposto sobre vendas ${ratePercent}% sobre ${base}`,
+  salesTaxOn: (ratePercent, base, jurisdiction) =>
+    `Imposto sobre vendas${jurisdiction ? ` (${jurisdiction})` : ''} ${ratePercent}% sobre ${base}`,
   salesTaxRate: 'Taxa do imposto sobre vendas',
   paymentTerms: 'Condições de pagamento',
   netDays: (days) => `${days} dias líquidos`,
@@ -514,11 +520,14 @@ export function lineColumnHeader(
 export function withTaxWording(
   strings: PdfChromeStrings,
   taxKind: TaxSystemKind | undefined,
+  jurisdiction?: string,
 ): PdfChromeStrings {
   if (taxKind !== 'SALES_TAX') return strings;
   return {
     ...strings,
-    vatOn: strings.salesTaxOn,
+    vatOn: jurisdiction
+      ? (ratePercent, base) => strings.salesTaxOn(ratePercent, base, jurisdiction)
+      : strings.salesTaxOn,
     lineColumnLabels: { ...strings.lineColumnLabels, vatRate: strings.salesTaxRate },
   };
 }

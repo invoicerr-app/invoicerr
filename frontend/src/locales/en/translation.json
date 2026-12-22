@@ -5734,8 +5734,10 @@
       "vatInNationalCurrency": "VAT in {{currency}}",
       "exchangeRate": "Exchange rate: {{rate}} ({{date}})",
       "warnings": {
-        "noUsableVatRate": "Line {{line}} has no usable VAT rate, counted in net only"
-      }
+        "noUsableVatRate": "Line {{line}} has no usable VAT rate, counted in net only",
+        "noUsableSalesTaxRate": "Line {{line}} has no sales tax rate, counted in net only"
+      },
+      "salesTax": "Sales tax {{rate}}% on {{base}}"
     },
     "settlement": {
       "title": "Settlement",
@@ -6070,7 +6072,8 @@
       "ariaLabel": "{{label}} as your client reads it",
       "for": "For",
       "amount": "Amount",
-      "vatAt": "VAT {{rate}} %"
+      "vatAt": "VAT {{rate}} %",
+      "salesTaxAt": "Sales tax {{rate}} %"
     },
     "messages": {
       "tax": {
@@ -6119,6 +6122,17 @@
         "unresolved": "{{country}} declares {{count}} retention rule(s) ({{rules}}) but none could be resolved: the document's own issue date is missing or unparseable, and no declared rule here runs from the archiving instant alone.",
         "none": "No retention rule declared for this country, so no duration is invented.",
         "noneForCountry": "No retention rule declared for {{country}}, so no duration is invented."
+      }
+    },
+    "fields": {
+      "salesTax": {
+        "rate": {
+          "label": "Sales tax rate",
+          "helpText": "Leave blank to apply the buyer's state rate."
+        },
+        "discount": {
+          "helpText": "Percentage discount applied to this line, before tax."
+        }
       }
     }
   },

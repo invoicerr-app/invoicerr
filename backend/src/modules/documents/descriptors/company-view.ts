@@ -21,6 +21,7 @@
  */
 import { CountryFieldOverlayCatalog } from '../country-fields/registry';
 import { applyFieldOverlay } from '../country-fields/apply-overlay';
+import { sellerTaxKind } from '../rendering/tax-wording';
 import { VatRateCatalog, vatRateFieldOptions } from '../vat-rates/registry';
 import { DocumentFieldDescriptor } from './types';
 
@@ -55,6 +56,29 @@ function applyVatRateCatalogOptions(
   }
 }
 
+/** Line-field wording and requiredness of a sales tax country: the rate is named as a sales tax and
+ *  may be left blank, the tax engine then applying the buyer's state rate. */
+const SALES_TAX_LINE_FIELDS: Record<string, Partial<DocumentFieldDescriptor>> = {
+  vatRate: {
+    label: 'Sales tax rate',
+    labelKey: 'documents.fields.salesTax.rate.label',
+    helpText: "Leave blank to apply the buyer's state rate.",
+    helpTextKey: 'documents.fields.salesTax.rate.helpText',
+    required: false,
+  },
+  discountPercent: {
+    helpText: 'Percentage discount applied to this line, before tax.',
+    helpTextKey: 'documents.fields.salesTax.discount.helpText',
+  },
+};
+
+function applySalesTaxLineFields(fields: DocumentFieldDescriptor[]): void {
+  for (const field of fields) {
+    if (field.kind !== 'array' || !field.fields) continue;
+    for (const lineField of field.fields) Object.assign(lineField, SALES_TAX_LINE_FIELDS[lineField.key]);
+  }
+}
+
 export interface CompanyFieldViewParams {
   typeId: string;
   fields: DocumentFieldDescriptor[];
@@ -76,5 +100,6 @@ export function applyCompanyFieldView(params: CompanyFieldViewParams): DocumentF
   const operations = countryCode ? params.fieldOverlayCatalog.operationsFor(countryCode, params.typeId) : [];
   const fields = applyFieldOverlay(params.fields, operations);
   applyVatRateCatalogOptions(fields, countryCode, params.vatRateCatalog);
+  if (sellerTaxKind(countryCode) === 'SALES_TAX') applySalesTaxLineFields(fields);
   return fields;
 }

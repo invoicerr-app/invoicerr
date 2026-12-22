@@ -113,14 +113,19 @@ export class ReminderSweepRunner {
    * per-company/opted-in-list) that make this true.
    */
   async runSweep(now: Date = new Date()): Promise<RunReminderSweepResult> {
-    let companies: { id: string; name: string; language: string | null }[];
+    let companies: {
+      id: string;
+      name: string;
+      language: string | null;
+      documentLocale: string | null;
+    }[];
     try {
       companies = await prisma.company.findMany({
         where: { remindersEnabled: true },
         // `language` — the FALLBACK step of a reminder's own recipient-language resolution (see
         // `runForCompany`'s own use of `resolveRecipientLanguage`, and that function's own header for
         // why the client's choice always wins when it has one).
-        select: { id: true, name: true, language: true },
+        select: { id: true, name: true, language: true, documentLocale: true },
       });
     } catch (error) {
       this.logger.error(
@@ -140,7 +145,7 @@ export class ReminderSweepRunner {
         // below (and the `mailService.sendForCompany` it calls) both write `Log` rows that need a
         // company to be scoped correctly.
         result = await runWithCompanyId(company.id, () =>
-          this.runForCompany(company.id, company.name, company.language, now),
+          this.runForCompany(company.id, company.name, company.language, now, company.documentLocale),
         );
       } catch (error) {
         // A whole company's own query blowing up (a transient DB hiccup, a data anomaly this
@@ -176,6 +181,7 @@ export class ReminderSweepRunner {
     companyName: string,
     companyLanguage: string | null,
     now: Date,
+    documentLocale: string | null,
   ): Promise<CompanyReminderResult> {
     // "sent"/"imported": the same rule `client-statement.ts#resolveClientStatement` already
     // applies: a draft was never actually issued, and a cancelled invoice owes nothing. "imported"
@@ -242,7 +248,7 @@ export class ReminderSweepRunner {
       const recipient = client.contactEmail;
 
       const currency = typeof data.currency === 'string' ? data.currency : '';
-      const amountOutstanding = formatMinor(settlement.outstandingMinor, currency);
+      const amountOutstanding = formatMinor(settlement.outstandingMinor, currency, documentLocale);
       // Per-recipient document language — the SAME resolution order a document's own PDF/send-email
       // uses (`rendering/language/resolve-recipient-language.ts`): the client's own `Client.language`
       // wins when set, else this company's own `Company.language`, else the shared default. A dunning

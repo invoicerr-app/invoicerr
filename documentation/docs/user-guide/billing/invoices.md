@@ -272,6 +272,17 @@ of a VAT (its country file declares a `SALES_TAX` tax system) prints **Sales tax
 totals and **Sales tax rate** as the line column, on every document type; every VAT country keeps
 **VAT**. The wording follows the language of the document.
 
+In a sales tax country the same name is used on screen, on the form and in the totals, and a line's
+**Sales tax rate** is optional: leave it blank to apply the buyer's state rate. On a sale within your
+own country, each tax line of the PDF also names the buyer's state, for example **Sales tax (CA)
+7.25% on ...**.
+
+## Amounts in the email
+
+The amounts in the covering email and in payment reminders are written in your company's document
+locale, the same way as on the PDF. A company with no document locale keeps the plain form, such as
+**1379.00 USD**.
+
 ## VAT in your own country's currency
 
 If your company is established in France, Poland or Italy and you invoice a client in a foreign currency, the law requires the VAT amount (and, in Italy, the taxable amount too) to also be stated in your own country's currency. When this applies, the invoice's PDF and detail page print that converted figure next to the invoice's own currency, together with the exchange rate and its date.
