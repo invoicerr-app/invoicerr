@@ -112,6 +112,18 @@ export async function recordPayment(input: RecordPaymentInput): Promise<Document
       },
     });
     await sealPendingPayments(tx, input.companyId);
+    // A reversed payment no longer settles anything: the bank line it came from can be matched again.
+    if (input.reversesPaymentId) {
+      await tx.bankStatementLine.updateMany({
+        where: { companyId: input.companyId, reconciledPaymentId: input.reversesPaymentId },
+        data: {
+          status: 'UNMATCHED',
+          reconciledDocumentId: null,
+          reconciledPaymentId: null,
+          reconciledAt: null,
+        },
+      });
+    }
     return tx.documentPayment.findUniqueOrThrow({ where: { id: created.id } });
   });
   return toPaymentResult(row);
