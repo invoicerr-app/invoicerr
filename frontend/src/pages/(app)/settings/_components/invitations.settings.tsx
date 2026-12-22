@@ -11,8 +11,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { NoFreeSeatNotice } from "@/components/no-free-seat-notice"
+import { useDemoMode } from "@/hooks/queries"
 import { authenticatedFetch, useGet, usePost } from "@/hooks/use-fetch"
 import { copyToClipboard } from "@/lib/clipboard"
+import { demoDisabledTooltip } from "@/lib/demo-actions"
 import type { CompanyRole } from "@/types"
 import {
   SettingsFormFooter,
@@ -45,6 +47,7 @@ type InvitationCode = {
 
 export default function InvitationsSettings() {
   const { t } = useTranslation()
+  const { demoMode } = useDemoMode()
   const [expiresInDays, setExpiresInDays] = useState<number | "">("")
   const [role, setRole] = useState<CompanyRole>("MEMBER")
 
@@ -116,7 +119,13 @@ export default function InvitationsSettings() {
         contentClassName="grid gap-4 sm:grid-cols-2"
         footer={
           <SettingsFormFooter>
-            <Button onClick={createInvitation} loading={creating} data-cy="invitations-create-button">
+            <Button
+              onClick={createInvitation}
+              loading={creating}
+              disabled={demoMode}
+              tooltip={demoDisabledTooltip(t, demoMode)}
+              data-cy="invitations-create-button"
+            >
               <PlusIcon />
               {creating ? t("settings.invitations.create.creating") : t("settings.invitations.create.button")}
             </Button>
