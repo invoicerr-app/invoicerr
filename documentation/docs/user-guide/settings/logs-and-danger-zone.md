@@ -65,6 +65,16 @@ Permanently deletes the company, its members, its subscription, its documents, a
 A full export of everything the company held is e-mailed to you first, as your last copy. Requires
 the e-mail code, then typing the company's own name to confirm.
 
+#### Suppliers' files in the export
+
+The export holds the original files of your received invoices, as your suppliers sent them. This is
+true of every full export, not only the one sent on deletion.
+
+The archive is e-mailed, so it carries at most 10 MiB of these originals. Past that limit, the
+remaining invoices are exported as a PDF rendering and their record, and `omitted-originals.txt`
+inside the archive lists each missing file with its invoice id. Before deleting a company, download
+those originals from their received invoices: they cannot be recovered afterwards.
+
 ### Reset instance
 
 Shown only to an **instance operator** (see [Docker Installation](../docker-installation.md#instance-operators)

@@ -38,6 +38,13 @@ export function exportZipAttachment(zip: Buffer): MailAttachment {
 /** Well below the 10-25 MB attachment limit of ordinary SMTP servers. */
 const EXPORT_ZIP_MAX_BYTES = 20 * 1024 * 1024; // 20 MiB
 
+/** Raw bytes of suppliers' files one export carries. Below the archive cap so originals alone can never
+ *  fail the build, and large enough for one upload of the maximum size. */
+const EXPORT_ZIP_MAX_ORIGINAL_BYTES = 10 * 1024 * 1024; // 10 MiB
+
+/** Lists the originals that did not fit in the budget above. */
+const OMITTED_ORIGINALS_FILENAME = 'omitted-originals.txt';
+
 /** A slow or unreachable Chromium must not hang a sweep tick indefinitely. */
 const EXPORT_ZIP_MAX_DURATION_MS = 5 * 60 * 1000; // 5 minutes
 
@@ -71,8 +78,53 @@ export function isExportZipBoundError(
 /** `now` is a test seam only. */
 export interface ExportZipLimits {
   maxBytes?: number;
+  maxOriginalBytes?: number;
   maxDurationMs?: number;
   now?: () => number;
+}
+
+interface OriginalsBudget {
+  remainingBytes: number;
+  /** Set by the first file that does not fit: nothing is read after it. */
+  spent: boolean;
+  omitted: string[];
+}
+
+/** `fileName` is client-supplied: sanitised so it cannot escape its folder in the archive. */
+function originalEntryName(fileName: unknown): string {
+  const name = sanitizeFileName(typeof fileName === 'string' ? fileName : 'original');
+  return name === '.' || name === '..' ? 'original' : name;
+}
+
+/** True when the supplier's own file went into the archive; the caller renders the document otherwise. */
+async function addReceivedOriginal(
+  zip: JSZip,
+  companyId: string,
+  documentId: string,
+  data: Record<string, unknown> & { fileRef: string },
+  budget: OriginalsBudget,
+): Promise<boolean> {
+  const name = originalEntryName(data.fileName);
+  if (!budget.spent) {
+    const mime = typeof data.fileMime === 'string' ? data.fileMime : 'application/octet-stream';
+    const original = await readInboundFile(companyId, data.fileRef, mime);
+    if (!original) {
+      logger.warn('Billing export: a received invoice has lost its original file', {
+        category: 'billing',
+        companyId,
+        details: { companyId, documentId },
+      });
+      return false;
+    }
+    if (original.length <= budget.remainingBytes) {
+      budget.remainingBytes -= original.length;
+      zip.file(`received-invoice/${documentId}/${name}`, original);
+      return true;
+    }
+    budget.spent = true;
+  }
+  budget.omitted.push(`${documentId}\t${name}`);
+  return false;
 }
 
 /** Streams to a temp file instead of `generateAsync`, which would hold the whole archive in memory. */
@@ -130,26 +182,24 @@ export class BillingExportService {
     // Paged until exhausted: a data takeaway export cannot be capped.
     const documents = await listAllDocuments(companyId);
 
+    const originals: OriginalsBudget = {
+      remainingBytes: limits.maxOriginalBytes ?? EXPORT_ZIP_MAX_ORIGINAL_BYTES,
+      spent: false,
+      omitted: [],
+    };
+
     for (const doc of documents) {
       const dir = `${doc.typeId}/${doc.number ?? doc.id}`;
       zip.file(`${dir}.json`, JSON.stringify(doc, null, 2));
       try {
         const data = (doc.data ?? {}) as Record<string, unknown>;
-        if (doc.typeId === 'received-invoice' && typeof data.fileRef === 'string') {
-          // The supplier's own file is the one to keep. Falls back to a rendering when it is gone.
-          const mime = typeof data.fileMime === 'string' ? data.fileMime : 'application/octet-stream';
-          const original = await readInboundFile(companyId, data.fileRef, mime);
-          if (original) {
-            // `fileName` is client-supplied: sanitised so it cannot escape this folder in the archive.
-            const name = sanitizeFileName(typeof data.fileName === 'string' ? data.fileName : 'original');
-            zip.file(`${dir}/${name}`, original);
-            continue;
-          }
-          logger.warn('Billing export: a received invoice has lost its original file', {
-            category: 'billing',
-            companyId,
-            details: { companyId, documentId: doc.id },
-          });
+        // The supplier's own file is the one to keep. A rendering stands in when it is gone or too big.
+        if (
+          doc.typeId === 'received-invoice' &&
+          typeof data.fileRef === 'string' &&
+          (await addReceivedOriginal(zip, companyId, doc.id, { ...data, fileRef: data.fileRef }, originals))
+        ) {
+          continue;
         }
 
         if (doc.status === 'imported') {
@@ -173,6 +223,19 @@ export class BillingExportService {
           },
         });
       }
+    }
+
+    if (originals.omitted.length > 0) {
+      zip.file(
+        OMITTED_ORIGINALS_FILENAME,
+        [
+          "These suppliers' original files are too large to fit and are NOT in this archive.",
+          'Each line gives the received invoice id and the file name.',
+          '',
+          ...originals.omitted,
+          '',
+        ].join('\n'),
+      );
     }
 
     const { dir: tempDir, path } = await streamZipToTempFile(

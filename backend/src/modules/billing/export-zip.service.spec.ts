@@ -59,6 +59,51 @@ describe('BillingExportService.buildCompanyZip', () => {
     expect(render).not.toHaveBeenCalled();
   });
 
+  it('renders and lists the originals past the byte budget instead of failing the export', async () => {
+    const received = (id: string) => ({
+      id,
+      typeId: 'received-invoice',
+      number: null,
+      status: 'received',
+      data: { fileRef: id, fileName: `${id}.pdf`, fileMime: 'application/pdf' },
+    });
+    listAllDocumentsMock.mockResolvedValue([received('ri-1'), received('ri-2'), received('ri-3')]);
+    (readInboundFile as Mock).mockResolvedValue(Buffer.from('x'.repeat(100)));
+    const service = new BillingExportService(fakeDocumentsService());
+
+    const zip = await JSZip.loadAsync(
+      await service.buildCompanyZip('company-1', { maxOriginalBytes: 150 }),
+    );
+    const filenames = Object.keys(zip.files).filter((name) => !name.endsWith('/'));
+
+    expect(filenames.sort()).toEqual([
+      'omitted-originals.txt',
+      'received-invoice/ri-1.json',
+      'received-invoice/ri-1/ri-1.pdf',
+      'received-invoice/ri-2.json',
+      'received-invoice/ri-2.pdf',
+      'received-invoice/ri-3.json',
+      'received-invoice/ri-3.pdf',
+    ]);
+    const listing = await zip.files['omitted-originals.txt'].async('string');
+    expect(listing).toContain('ri-2\tri-2.pdf');
+    expect(listing).toContain('ri-3\tri-3.pdf');
+    // The third file is never read: the budget is already spent.
+    expect(readInboundFile).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['.', '..'])('gives an original named "%s" a fixed entry name', async (fileName) => {
+    listAllDocumentsMock.mockResolvedValue([
+      { id: 'ri-1', typeId: 'received-invoice', number: null, data: { fileRef: 'ref', fileName } },
+    ]);
+    (readInboundFile as Mock).mockResolvedValue(Buffer.from('bytes'));
+    const service = new BillingExportService(fakeDocumentsService());
+
+    const zip = await JSZip.loadAsync(await service.buildCompanyZip('company-1'));
+
+    expect(Object.keys(zip.files)).toContain('received-invoice/ri-1/original');
+  });
+
   it('writes one JSON + one PDF per renderable document', async () => {
     listAllDocumentsMock.mockResolvedValue([
       { id: 'doc-1', typeId: 'invoice', number: 42, data: { foo: 'bar' } },
