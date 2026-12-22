@@ -78,7 +78,7 @@
     "body-parser": "^2.4.0",
     "bullmq": "^5.81.5",
     "cookie-parser": "^1.4.7",
-    "cron-parser": "^5.0.0",
+    "cron-parser": "^5.10.1",
     "dotenv": "^17.4.2",
     "fontoxpath": "^3.34.0",
     "i18next": "^26.0.0",
