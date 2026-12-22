@@ -844,6 +844,24 @@
         "code": "RO_SCS",
         "name": "Societate în comandită simplă",
         "designation": "SCS"
+      },
+      {
+        "code": "RO_PFA",
+        "name": "Persoană fizică autorizată (PFA)",
+        "designation": "PFA",
+        "notes": "No mention: article 74 of Legea nr. 31/1990 is about companies. Rules specific to a PFA were not researched."
+      },
+      {
+        "code": "RO_II",
+        "name": "Întreprindere individuală",
+        "designation": "II",
+        "notes": "No mention: article 74 of Legea nr. 31/1990 is about companies. Rules specific to an individual enterprise were not researched."
+      },
+      {
+        "code": "RO_OTHER",
+        "name": "Altă formă",
+        "designation": "Altă formă",
+        "notes": "No mention is declared for a form this catalog does not list."
       }
     ],
     "fields": [

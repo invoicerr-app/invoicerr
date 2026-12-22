@@ -36,7 +36,8 @@ Sending a PDF by email from Invoicerr does not replace it.
   several of which expire at the end of 2026.
 - **Company data**: lookup through the ANAF register and VIES, and the legal forms, trade register
   number and share capital mentions of a Romanian company. These mentions are `unverified`: the wording of
-  article 74 of Law 31/1990 was read only in a non-official copy.
+  article 74 of Law 31/1990 was read only in a non-official copy. A sole trader (PFA or individual
+  enterprise) and any other form can be selected, and none of these mentions applies to them.
 
 The exact source of each rule, and whether it is `legal` or `unverified`, is in
 [`ro.json`](https://github.com/invoicerr-app/invoicerr/blob/dev/backend/src/modules/documents/countries/data/ro.json).
