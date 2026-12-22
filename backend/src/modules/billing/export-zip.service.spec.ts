@@ -71,9 +71,7 @@ describe('BillingExportService.buildCompanyZip', () => {
     (readInboundFile as Mock).mockResolvedValue(Buffer.from('x'.repeat(100)));
     const service = new BillingExportService(fakeDocumentsService());
 
-    const zip = await JSZip.loadAsync(
-      await service.buildCompanyZip('company-1', { maxOriginalBytes: 150 }),
-    );
+    const zip = await JSZip.loadAsync(await service.buildCompanyZip('company-1', { maxOriginalBytes: 150 }));
     const filenames = Object.keys(zip.files).filter((name) => !name.endsWith('/'));
 
     expect(filenames.sort()).toEqual([
