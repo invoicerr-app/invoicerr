@@ -156,6 +156,8 @@ function parseCsvAmount(raw: string, decimalSeparator: CsvDecimalSeparator, curr
   take(/^\((.*)\)$/, -1, '$1');
   take(/^DR|DR$/i, -1);
   take(/^CR|CR$/i, 1);
+  // "45.-" and "45,-" mean "no cents" (CH, DE, Nordics), not a debit: refused rather than guessed.
+  if (/[.,]-$/.test(text)) throw invalid();
   take(/^-|-$/, -1);
   take(/^\+|\+$/, 1);
   if (new Set(signs).size > 1 || !/^[\d.,]+$/.test(text)) throw invalid();

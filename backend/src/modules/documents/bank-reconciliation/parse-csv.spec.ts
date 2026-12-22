@@ -221,7 +221,9 @@ describe('parseBankStatementCsv: debit notations', () => {
     expect(parse(amount).lines[0].amountMinor).toBe(4590);
   });
 
-  it.each(['45,90 S', '-45,90 CR', '45,90 USD'])('refuses %s with a row error', (amount) => {
+  // The trailing dash means "no cents" here, so it must never come out as a debit. "45,90-" above
+  // stays one.
+  it.each(['45,90 S', '-45,90 CR', '45,90 USD', '45.-', '45.\u2013', '45,-', '1.234,-', 'kr 45,-'])('refuses %s with a row error', (amount) => {
     const result = parse(amount);
     expect(result.lines).toEqual([]);
     expect(result.errors[0]).toMatch(/^Row 2:.*not a valid amount/);

@@ -26,4 +26,10 @@ describe("parseStatementAmount", () => {
   it.each(["45,90 S", "-45,90 CR", "abc", ""])("refuses %s", (raw) => {
     expect(parseStatementAmount(raw, ",", "EUR")).toBeNull()
   })
+
+  // The trailing dash means "no cents" here, so it must never come out as a debit. "45,90-" above
+  // stays one.
+  it.each(["45.-", "45.\u2013", "45,-", "1.234,-", "kr 45,-"])("refuses %s rather than reading a debit", (raw) => {
+    expect(parseStatementAmount(raw, ",", "EUR")).toBeNull()
+  })
 })
