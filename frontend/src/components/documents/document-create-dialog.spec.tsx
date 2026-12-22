@@ -46,13 +46,18 @@ function renderDocumentTypeScreen(typeId: string) {
   )
 }
 
-function renderCreateDialog(descriptor: DocumentTypeDescriptor) {
+function renderCreateDialog(descriptor: DocumentTypeDescriptor, initialData?: Record<string, unknown>) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={queryClient}>
       <PageHeaderProvider>
         <MemoryRouter>
-          <DocumentCreateDialog descriptor={descriptor} open onOpenChange={() => {}} />
+          <DocumentCreateDialog
+            descriptor={descriptor}
+            initialData={initialData}
+            open
+            onOpenChange={() => {}}
+          />
         </MemoryRouter>
       </PageHeaderProvider>
     </QueryClientProvider>,
@@ -138,6 +143,53 @@ describe("<DocumentCreateDialog> - a type with no line items", () => {
     renderCreateDialog(descriptor)
     await screen.findByTestId("document-create-dialog")
 
+    // The preview must be mounted, or the absence below would prove nothing.
+    expect(screen.getByTestId("document-paper")).toBeInTheDocument()
     expect(screen.queryByText("Add at least one line to see totals.")).not.toBeInTheDocument()
+  })
+
+  it("still asks for a line on a type that has lines", async () => {
+    const descriptor: DocumentTypeDescriptor = {
+      id: "invoice",
+      label: "Invoice",
+      statuses: [{ id: "draft", label: "Draft" }],
+      initialStatus: "draft",
+      fields: [
+        {
+          key: "lines",
+          kind: "array",
+          label: "Lines",
+          fields: [{ key: "description", kind: "text", label: "Description" }],
+        },
+      ],
+      actions: [{ id: "save-draft", label: "Save draft", availableWhen: "always" }],
+    }
+    installFetchMock({})
+
+    renderCreateDialog(descriptor)
+    await screen.findByTestId("document-create-dialog")
+
+    expect(screen.getByText("Add at least one line to see totals.")).toBeInTheDocument()
+  })
+
+  it("shows the amount in the chosen currency in the preview", async () => {
+    const descriptor: DocumentTypeDescriptor = {
+      id: "expense",
+      label: "Expense",
+      statuses: [{ id: "draft", label: "Draft" }],
+      initialStatus: "draft",
+      listItem: { secondaryFields: ["amount"] },
+      fields: [
+        { key: "amount", kind: "money", label: "Amount", currencyField: "currency" },
+        { key: "currency", kind: "select", label: "Currency", options: [{ value: "EUR", label: "EUR" }] },
+      ],
+      actions: [{ id: "save-draft", label: "Save draft", availableWhen: "always" }],
+    }
+    installFetchMock({})
+
+    renderCreateDialog(descriptor, { amount: 12, currency: "EUR" })
+    await screen.findByTestId("document-create-dialog")
+
+    expect(screen.getByTestId("document-paper")).toHaveTextContent("€")
   })
 })
