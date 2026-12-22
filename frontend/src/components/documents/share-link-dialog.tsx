@@ -15,33 +15,15 @@ import {
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCreateShareLink, useRevokeShareLink, useShareLinks } from "@/hooks/queries"
-import { apiUrl } from "@/hooks/use-fetch"
 import { copyToClipboard } from "@/lib/clipboard"
 import { formatDateTime } from "@/lib/format"
+import { publicUrlFor } from "@/lib/public-url"
 
 interface ShareLinkDialogProps {
   typeId: string
   documentId: string
   open: boolean
   onOpenChange: (open: boolean) => void
-}
-
-/**
- * Public download links. `path` (from `POST .../share-link`) is
- * API-relative — the backend deliberately never guesses which origin externally reaches it (see
- * `ShareLinksService`'s own header: `APP_URL` is the FRONTEND's own origin in dev/test, not the
- * backend's, and there is no reverse proxy locally to paper over that). Resolving it here reuses the
- * EXACT mechanism `authenticatedFetch` already uses to reach the backend cross-origin
- * (`VITE_BACKEND_URL`) — the same trap document-list.tsx's own PDF button comment already names
- * ("the third dead button of this family") for a relative URL resolved against the wrong origin.
- * `apiUrl` (use-fetch) applies that same `VITE_BACKEND_URL` rule; when it leaves the path relative,
- * `window.location.origin` is the correct prefix for the one topology where `VITE_BACKEND_URL` is
- * deliberately left empty: production, where nginx proxies "/api" on the SAME origin (nginx.conf).
- * A link that leaves this dialog has to be absolute, hence the origin.
- */
-function publicUrlFor(path: string): string {
-  const url = apiUrl(path)
-  return /^https?:/.test(url) ? url : `${window.location.origin}${url}`
 }
 
 /**
