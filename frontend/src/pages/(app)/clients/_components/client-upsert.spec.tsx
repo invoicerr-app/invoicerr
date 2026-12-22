@@ -395,9 +395,7 @@ describe("<ClientUpsert>", () => {
     renderDialog(CLIENT)
     await screen.findByTestId("client-dialog-step-body-fiscal")
 
-    await waitFor(() =>
-      expect(screen.queryByTestId("client-vat-registered-switch")).not.toBeInTheDocument(),
-    )
+    await waitFor(() => expect(screen.queryByTestId("client-vat-registered-switch")).not.toBeInTheDocument())
   })
 
   it("asks no VAT-registered question about an individual client", async () => {
