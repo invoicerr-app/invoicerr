@@ -199,9 +199,7 @@ function DocumentRow({ row }: { row: ClientStatementDocumentRow }) {
     >
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold tabular-nums">
-            {row.displayNumber ?? row.id.slice(-8)}
-          </span>
+          <span className="text-sm font-semibold tabular-nums">{row.displayNumber ?? row.id.slice(-8)}</span>
           <StatementRowBadge row={row} />
         </div>
         <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
