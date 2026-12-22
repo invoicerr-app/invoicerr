@@ -18,9 +18,9 @@ const ids = (obligations: ReportingObligation[]) => obligations.map((o) => o.id)
 describe('ReportingObligationCatalogV2 on the shipped files', () => {
   const countries = ALL_REPORTING_OBLIGATION_FILES.map((f) => f.countryCode);
 
-  // Only DE, FR, IT, PL and PT ship a reporting section; every other country declares nothing.
-  it('loads exactly DE, FR, IT, PL and PT, in load order', () => {
-    expect(countries).toEqual(['DE', 'FR', 'IT', 'PL', 'PT']);
+  // Only DE, ES, FR, IT, PL and PT ship a reporting section; every other country declares nothing.
+  it('loads exactly DE, ES, FR, IT, PL and PT, in load order', () => {
+    expect(countries).toEqual(['DE', 'ES', 'FR', 'IT', 'PL', 'PT']);
     expect(v2.countries()).toEqual(countries);
   });
 

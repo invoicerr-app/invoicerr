@@ -1,77 +1,60 @@
 ---
-title: "VeriFactu — Spain e-invoicing"
-description: "Spain's VeriFactu anti-fraud invoicing system and the Basque TicketBAI regime, and what adding Spain would involve. Invoicerr does not support Spain today."
-sidebar_label: "Spain"
-keywords: [VeriFactu, TicketBAI, Spain e-invoicing, AEAT, Spain invoice XML]
+title: "Spain e-invoicing in Invoicerr"
+description: "Invoicerr ships Spain country data: policy, identifiers, VAT, corrections, B2G routing and dated e-invoicing and reporting obligations. What is covered and what is not."
+sidebar_label: "Spain (supported)"
+keywords: [Spain e-invoicing, VeriFactu, SII, FACe, Facturae]
 ---
 
-# VeriFactu — Spain e-invoicing
+# Spain e-invoicing in Invoicerr
 
-:::warning[Invoicerr does not support Spain]
-No Spain data file exists anywhere in this repository — no country policy, no identifiers, no tax
-system, no transmission channel. **Nothing on this page is implemented.** It is here so that someone
-who wants Spain support knows what adding it would involve. The countries Invoicerr does cover are
-listed in the [country directory](./index.md).
+:::tip[Invoicerr supports Spain]
+Spain has a data file in the per-country catalogue (`countries/data/es.json`), so the application
+runs for a company established there. Support is per mechanism, not a single yes or no.
 :::
 
-Spain's core reform is **VeriFactu**, an anti-fraud invoicing-software standard run by **AEAT**
-(Agencia Tributaria) that chains each invoice's record to the one before it with a cryptographic
-hash. Businesses in the **Basque Country** follow a separate, longer-standing regime instead,
-**TicketBAI**, under the local Haciendas Forales. Neither system is the EU's EN 16931/Peppol format
-— both define their own national XML record.
-
-## What supporting Spain would involve
-
-| | |
-|---|---|
-| **System** | VeriFactu — Spain's anti-fraud invoicing-software system, with TicketBAI as a separate mandatory regime in the Basque Country |
-| **Authority** | AEAT (Agencia Tributaria), plus the Basque Haciendas Forales for TicketBAI |
-| **Format** | A national XML record format (VeriFactu), and a separate TicketBAI format in the Basque Country. No provider in `backend/src/modules/documents/formats/` builds either today. |
-| **Transmission** | Submission to AEAT's VeriFactu service, or the separate Basque TicketBAI provincial services. No transport in `backend/src/modules/documents/transports/` talks to either today. |
-
-:::note[Inherited, unverified]
-Carried over from an earlier research pass in this repository's own history, and never checked
-against a primary source. Leads, not facts — confirm every line before writing it into a data file.
-
-- VeriFactu becomes mandatory for companies from January 2027, having been moved back from an
-  earlier 2026 date.
-- TicketBAI has applied in the Basque Country since 2022-2024, under separate provincial rules,
-  and requires signing every record.
-- In VeriFactu mode the record is sent to AEAT as it is issued; in non-VeriFactu mode the record
-  is kept and signed locally instead.
+:::warning[None of the Spanish e-invoicing systems is connected]
+Invoicerr has no transport for the public e-invoicing solution or for FACe, no Facturae format, no
+SII or VeriFactu reporting provider, and it does not chain or sign billing records or print the
+VeriFactu QR code. The obligations are recorded as data so that they are visible and dated; meeting
+them needs other software until the code exists.
 :::
 
-## Which catalogues a contributor would add
+## What the data file covers
 
-Adding a country is data, not code. [Adding a country](../adding-a-country.md) is the procedure and
-the contract each section has to satisfy; this is only the shopping list of sections Spain would need in
-`countries/data/es.json`.
+- Identifiers: NIF (required for companies), VAT number, and the three DIR3 codes of a public client.
+- VAT: 21, 10 and 4 percent for the peninsula and the Balearic Islands, and the domestic
+  reverse-charge categories of Ley 37/1992 art. 84.
+- Corrections: a corrective invoice (factura rectificativa), in its own series.
+- Mandatory wording for reverse charge, intra-Community supplies and exports.
+- Company mentions: legal form, Mercantile Register data and share capital.
+- Payment terms (30 days when nothing is agreed) and retention (6 and 4 years).
 
-- `policy` - which document actions Spain allows. Start here: without this
-  section every action is refused with a 403, naming the country.
-- `identifiers` - which national identifier a party must carry.
-- `taxSystem` and `vatRates` - the tax kind, and the rate ladder
-  offered on an invoice line.
-- `correctionRoutes` - all eleven canonical correction routes, `unverified` where
-  unresearched, never omitted.
-- `b2gRouting` - the channel and format a Spanish public buyer requires.
-- `channelPolicy` - whether a channel is legally required of a seller
-  established in Spain, and from what date.
-- `retention` - how long an archived document is kept, and what the duration is
-  counted from.
+## Dated obligations
 
-Add `mentions`, `contentRequirements`, `countryFields`, `reporting` and
-`domesticReverseCharge` sections only where the law actually gives them content.
+| Obligation | From | Who |
+|---|---|---|
+| SII (immediate supply of VAT book entries) | 1 July 2017 | Companies that keep their books through SII |
+| B2B electronic invoicing | 6 October 2027 | Turnover above 8 million euros |
+| B2B electronic invoicing | 6 October 2028 | Everyone else |
+| VeriFactu-compliant invoicing software | 6 October 2028 | Companies not on SII |
 
-Data alone will not finish the job here: AEAT's VeriFactu service and the separate Basque TicketBAI
-services are transmission channels this repository does not implement, and neither XML format has a
-format provider. Both are code, not a JSON file — see [When a country needs more than a
-file](../adding-a-country.md).
+The two e-invoicing dates are counted from the entry into force of Orden HAC/1028/2026.
 
-## Want Spain supported?
+:::info[The VeriFactu date can still change]
+It comes from Real Decreto-ley 43/2026, which had to be validated by Congress. If the decree is
+repealed, the earlier 2027 dates apply again. Check the [consolidated text of Real Decreto
+1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840) before relying on the date.
+:::
 
-Check the [open compliance
-issues](https://github.com/invoicerr-app/invoicerr/issues?q=is%3Aissue+label%3Acompliance) first. If
-there is no issue for Spain, [open
-one](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml) and name which of the files above
-you need — a request that names one mechanism is far more actionable than "please add Spain".
+Software producers have their own, earlier deadline under Real Decreto 1007/2023.
+
+## Not covered
+
+- TicketBAI in the Basque Country and the Navarre regime.
+- The Canary Islands (IGIC), Ceuta and Melilla (IPSI).
+- Private e-invoice exchange platforms and the invoice status reporting of Real Decreto 238/2026.
+
+## Related
+
+- [Spain in the compliance matrix](../country-support/es.md)
+- [Adding a country](../adding-a-country.md)

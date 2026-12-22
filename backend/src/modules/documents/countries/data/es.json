@@ -1,0 +1,1358 @@
+{
+  "countryCode": "ES",
+  "policy": {
+    "countryCode": "ES",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"save-draft\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "An electronic signature shall not be denied legal effect and admissibility as evidence in legal proceedings solely on the grounds that it is in an electronic form or that it does not meet the requirements for qualified electronic signatures.",
+          "sourceCheckedAt": "2026-09-03"
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"convert-to-invoice\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"request-deposit\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"request-installments\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"duplicate\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"share-link\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"request-signature\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"accept-manually\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": [
+          "draft"
+        ],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a quote; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "statuses": [
+          "draft"
+        ],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992, art. 164.Dos: « La factura, en papel o electrónica, deberá garantizar la autenticidad de su origen, la integridad de su contenido y su legibilidad, desde la fecha de expedición y durante todo el periodo de conservación. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Editing is limited to drafts so that an issued invoice keeps the integrity of its content. Real Decreto 1007/2023 art. 8.2.a asks the same of the billing records once it applies."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992, art. 164.Uno.3º: « Expedir y entregar factura de todas sus operaciones, ajustada a lo que se determine reglamentariamente. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"validate\" on a invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"duplicate\" on a invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"record-payment\" on a invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"download-xml\" on a invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"export-accounting\" on a invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"share-link\" on a invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": [
+          "draft"
+        ],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"save-draft\" on a credit-note; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 15.4: « La rectificación se realizará mediante la emisión de una nueva factura en la que se haga constar los datos identificativos de la factura rectificada. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"share-link\" on a credit-note; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"download-xml\" on a credit-note; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": [
+          "draft"
+        ],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a credit-note; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"save-draft\" on a expense; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a expense; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "statuses": [
+          "received"
+        ],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"receive\" on a received-invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"approve\" on a received-invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"reject\" on a received-invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"record-payment\" on a received-invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a received-invoice; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"save-draft\" on a purchase-order; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "An electronic signature shall not be denied legal effect and admissibility as evidence in legal proceedings solely on the grounds that it is in an electronic form or that it does not meet the requirements for qualified electronic signatures.",
+          "sourceCheckedAt": "2026-09-03"
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"cancel-order\" on a purchase-order; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": [
+          "draft"
+        ],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a purchase-order; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"save-draft\" on a goods-receipt; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"record\" on a goods-receipt; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that governs \"delete\" on a goods-receipt; this is the product behaviour shared by every country. A Spanish text addressing the action would settle it."
+        }
+      }
+    ],
+    "numbering": [
+      {
+        "typeId": "invoice",
+        "requirement": "sequential-number-required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 6.1.a: « Número y, en su caso, serie. La numeración de las facturas dentro de cada serie será correlativa. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "requirement": "sequential-number-required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 6.1.a: « No obstante, será obligatoria, en todo caso, la expedición en series específicas de las facturas siguientes: [...] 2.º Las rectificativas. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      }
+    ],
+    "numberFormats": {
+      "constraints": [
+        {
+          "id": "es-rd1619-6-1-a",
+          "appliesTo": [
+            "invoice",
+            "credit-note"
+          ],
+          "summary": "Invoices are numbered correlatively within each series; corrective invoices use their own series.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Real Decreto 1619/2012, art. 6.1.a: « Número y, en su caso, serie. La numeración de las facturas dentro de cada serie será correlativa. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+            "sourceCheckedAt": "2026-12-22"
+          }
+        },
+        {
+          "id": "es-rd238-7-5",
+          "appliesTo": [
+            "invoice",
+            "credit-note"
+          ],
+          "summary": "An electronic invoice is identified by a unique code that includes the number and series.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Real Decreto 238/2026, art. 7.5: « Todas las facturas electrónicas deberán identificarse con un código único, contenido en un solo campo o en una concatenación de campos de la factura, y que necesariamente incluirá el número de identificación fiscal del emisor; el número y serie de la factura y la fecha de expedición de la factura. » (https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295)",
+            "sourceCheckedAt": "2026-12-22"
+          }
+        }
+      ],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Real Decreto 1619/2012 art. 6 governs invoices only; no text constraining the number of a quote was read.",
+          "rationale": "The product default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read requires correlative numbering within a series and sets no yearly restart. The series is kept running."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": [
+            "es-rd1619-6-1-a",
+            "es-rd238-7-5"
+          ],
+          "rationale": "The product default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read requires correlative numbering within a series and sets no yearly restart. The series is kept running."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": [
+            "es-rd1619-6-1-a",
+            "es-rd238-7-5"
+          ],
+          "rationale": "A separate prefix gives corrective invoices their own series.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read requires correlative numbering within a series and sets no yearly restart. The series is kept running."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Real Decreto 1619/2012 art. 6 governs invoices only; no text constraining the number of a purchase-order was read.",
+          "rationale": "The product default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read requires correlative numbering within a series and sets no yearly restart. The series is kept running."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Real Decreto 1619/2012 art. 6 governs invoices only; no text constraining the number of a goods-receipt was read.",
+          "rationale": "The product default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read requires correlative numbering within a series and sets no yearly restart. The series is kept running."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A series already in use is kept: numbering stays correlative within it and is not restarted.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 6.1.a: « Número y, en su caso, serie. La numeración de las facturas dentro de cada serie será correlativa. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "onViolation": "The new format applies from the next number. The counter is not reset."
+      }
+    }
+  },
+  "identifiers": {
+    "countryCode": "ES",
+    "schemes": [
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "BOTH",
+        "label": "NIF",
+        "required": true,
+        "requiredFor": [
+          "COMPANY"
+        ],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1065/2007, art. 19.1: « Para las personas físicas de nacionalidad española, el número de identificación fiscal será el número de su documento nacional de identidad seguido del correspondiente código o carácter de verificación, constituido por una letra mayúscula que habrá de constar en el propio documento nacional de identidad, de acuerdo con sus disposiciones reguladoras. » (https://www.boe.es/buscar/act.php?id=BOE-A-2007-15984)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "helpTextKey": "settings.identifiers.help.ES.LEGAL_ID",
+        "notes": "No pattern is declared: the composition of the NIF of legal entities (art. 22) is set by a ministerial order that was not read."
+      },
+      {
+        "scheme": "VAT",
+        "appliesTo": "BOTH",
+        "label": "NIF-IVA",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 6.1.d: « Número de Identificación Fiscal atribuido por la Administración tributaria española o, en su caso, por la de otro Estado miembro de la Unión Europea, con el que ha realizado la operación el obligado a expedir la factura. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "helpTextKey": "settings.identifiers.help.ES.VAT"
+      },
+      {
+        "scheme": "ES_DIR3_ACCOUNTING",
+        "appliesTo": "COMPANY",
+        "label": "DIR3 accounting office (oficina contable)",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 9/2017, disposición adicional 32.2: « se incluirá la identificación del órgano administrativo con competencias en materia de contabilidad pública, así como la identificación del órgano de contratación y del destinatario, que deberán constar en la factura correspondiente. » (https://www.boe.es/buscar/act.php?id=BOE-A-2017-12902)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Only for public-sector clients. The match between the three bodies of this provision and the DIR3 roles of the Facturae format is not quoted from an official text."
+      },
+      {
+        "scheme": "ES_DIR3_MANAGING",
+        "appliesTo": "COMPANY",
+        "label": "DIR3 managing body (órgano gestor)",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 9/2017, disposición adicional 32.2: « se incluirá la identificación del órgano administrativo con competencias en materia de contabilidad pública, así como la identificación del órgano de contratación y del destinatario, que deberán constar en la factura correspondiente. » (https://www.boe.es/buscar/act.php?id=BOE-A-2017-12902)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Only for public-sector clients. The match between the three bodies of this provision and the DIR3 roles of the Facturae format is not quoted from an official text."
+      },
+      {
+        "scheme": "ES_DIR3_PROCESSING",
+        "appliesTo": "COMPANY",
+        "label": "DIR3 processing unit (unidad tramitadora)",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 9/2017, disposición adicional 32.2: « se incluirá la identificación del órgano administrativo con competencias en materia de contabilidad pública, así como la identificación del órgano de contratación y del destinatario, que deberán constar en la factura correspondiente. » (https://www.boe.es/buscar/act.php?id=BOE-A-2017-12902)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Only for public-sector clients. The match between the three bodies of this provision and the DIR3 roles of the Facturae format is not quoted from an official text."
+      }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "LEGAL_ID",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 6.1.d: « Número de Identificación Fiscal atribuido por la Administración tributaria española o, en su caso, por la de otro Estado miembro de la Unión Europea, con el que ha realizado la operación el obligado a expedir la factura. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "party": "BUYER",
+        "scheme": "LEGAL_ID",
+        "when": {
+          "buyerType": [
+            "COMPANY"
+          ],
+          "buyerEstablishment": [
+            "DOMESTIC"
+          ]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 6.1.d: « Asimismo, será obligatoria la consignación del Número de Identificación Fiscal del destinatario en los siguientes casos: [...] 3.º Que se trate de operaciones que se entiendan realizadas en el territorio de aplicación del Impuesto y el empresario o profesional obligado a la expedición de la factura haya de considerarse establecido en dicho territorio. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "party": "BUYER",
+        "scheme": "VAT",
+        "when": {
+          "buyerType": [
+            "COMPANY"
+          ],
+          "buyerEstablishment": [
+            "OTHER_UNION_MEMBER"
+          ],
+          "buyerVatRegistered": [
+            true
+          ]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 6.1.d: « Asimismo, será obligatoria la consignación del Número de Identificación Fiscal del destinatario en los siguientes casos: 1.º Que se trate de una entrega de bienes destinados a otro Estado miembro que se encuentre exenta conforme al artículo 25 de la Ley del Impuesto. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      }
+    ]
+  },
+  "correctionRoutes": {
+    "countryCode": "ES",
+    "routes": [
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 15.1: « Deberá expedirse una factura rectificativa en los casos en que la factura original no cumpla alguno de los requisitos que se establecen en los artículos 6 ó 7 » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1619/2012, art. 15.4: « La rectificación se realizará mediante la emisión de una nueva factura en la que se haga constar los datos identificativos de la factura rectificada. » (https://www.boe.es/buscar/act.php?id=BOE-A-2012-14696)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "A credit note is issued as a factura rectificativa, in its own series and naming the invoice it corrects."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Spanish legal text was read that allows, requires or forbids this route."
+        }
+      }
+    ]
+  },
+  "vatRates": {
+    "countryCode": "ES",
+    "rates": [
+      {
+        "id": "es-standard",
+        "rate": 21,
+        "label": "Tipo general",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992, art. 90.Uno: « El impuesto se exigirá al tipo del 21 por ciento, salvo lo dispuesto en el artículo siguiente. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "id": "es-reduced",
+        "rate": 10,
+        "label": "Tipo reducido",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992, art. 91.Uno: « Se aplicará el tipo del 10 por ciento a las operaciones siguientes » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "id": "es-super-reduced",
+        "rate": 4,
+        "label": "Tipo superreducido",
+        "category": "SUPER_REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992, art. 91.Dos: « Se aplicará el tipo del 4 por ciento a las operaciones siguientes » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      }
+    ],
+    "notes": "Peninsula and Balearic Islands only. The Canary Islands (IGIC), Ceuta and Melilla (IPSI) are not modelled."
+  },
+  "taxSystem": {
+    "countryCode": "ES",
+    "kind": "VAT",
+    "standardRate": 21,
+    "reducedRates": [
+      10,
+      4
+    ],
+    "schemes": [
+      "STANDARD"
+    ],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "Ley 37/1992, art. 90.Uno: « El impuesto se exigirá al tipo del 21 por ciento, salvo lo dispuesto en el artículo siguiente. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+      "sourceCheckedAt": "2026-12-22"
+    }
+  },
+  "vatCurrency": {
+    "countryCode": "ES",
+    "rule": {
+      "nationalCurrency": "EUR",
+      "requiredOnInvoice": false,
+      "taxableAmountRequiredOnInvoice": false,
+      "rateSource": "none",
+      "provenance": {
+        "kind": "unverified",
+        "resolutionNote": "The rule on stating the VAT amount in euros on a foreign-currency invoice (Real Decreto 1619/2012 art. 12) and on the exchange rate (Ley 37/1992 art. 79.Once) was not researched."
+      }
+    }
+  },
+  "channelPolicy": {
+    "countryCode": "ES",
+    "facts": [
+      {
+        "providerId": "spfe",
+        "requirement": "mandated",
+        "mandatedFrom": "2027-10-06",
+        "scope": {
+          "parties": "domestic",
+          "buyerType": [
+            "COMPANY"
+          ],
+          "seller": {
+            "sizeCategory": [
+              "LARGE"
+            ]
+          }
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 238/2026, art. 3.1: « deberán hacerlo en formato electrónico cuando el destinatario de la operación sea un empresario o profesional que tenga en España la sede de su actividad económica, o tenga en España un establecimiento permanente » Disposición final cuarta.1, counted from the entry into force of Orden HAC/1028/2026 (2026-10-06, date taken from the research of 2026-11-01): « Doce meses después, para los empresarios y profesionales cuyo volumen de operaciones [...] haya excedido de 8 millones de euros durante el año natural inmediato anterior. » (https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Spanish law also allows private exchange platforms (art. 5); none is listed as an equivalent."
+      },
+      {
+        "providerId": "spfe",
+        "requirement": "mandated",
+        "mandatedFrom": "2028-10-06",
+        "scope": {
+          "parties": "domestic",
+          "buyerType": [
+            "COMPANY"
+          ],
+          "seller": {
+            "sizeCategory": [
+              "SMALL"
+            ]
+          }
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 238/2026, art. 3.1: « deberán hacerlo en formato electrónico cuando el destinatario de la operación sea un empresario o profesional que tenga en España la sede de su actividad económica, o tenga en España un establecimiento permanente » Disposición final cuarta.1, counted from the entry into force of Orden HAC/1028/2026 (2026-10-06, date taken from the research of 2026-11-01): « Veinticuatro meses después, para el resto de los empresarios y profesionales. » (https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Spanish law also allows private exchange platforms (art. 5); none is listed as an equivalent."
+      }
+    ]
+  },
+  "retention": {
+    "countryCode": "ES",
+    "rules": [
+      {
+        "label": "Commercial records",
+        "years": 6,
+        "origin": "fiscalYearEndUnknownSafe",
+        "legalRef": "Código de Comercio art. 30.1",
+        "notes": "Read 2026-12-22 (https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627): « Los empresarios conservarán los libros, correspondencia, documentación y justificantes concernientes a su negocio, debidamente ordenados, durante seis años, a partir del último asiento realizado en los libros »."
+      },
+      {
+        "label": "Tax",
+        "years": 4,
+        "origin": "taxDeadlineYearEndUnknownSafe",
+        "legalRef": "Ley 58/2003 arts. 66 and 70.1",
+        "notes": "Read 2026-12-22 (https://www.boe.es/buscar/act.php?id=BOE-A-2003-23186): « Prescribirán a los cuatro años » (art. 66); « las obligaciones formales [...] sólo podrán exigirse mientras no haya expirado el plazo de prescripción » (art. 70.1)."
+      }
+    ]
+  },
+  "localizedMentions": {
+    "countryCode": "ES",
+    "situations": {
+      "reverseCharge": {
+        "code": "ES_INVERSION_SUJETO_PASIVO",
+        "text": "Inversión del sujeto pasivo",
+        "source": "Real Decreto 1619/2012 art. 6.1.m: « la mención «inversión del sujeto pasivo» »."
+      },
+      "intraComm": {
+        "code": "ES_EXENTA_ART_25",
+        "text": "Operación exenta en virtud del artículo 25 de la Ley 37/1992",
+        "source": "Real Decreto 1619/2012 art. 6.1.j asks for a reference to the exempting provision; Ley 37/1992 art. 25."
+      },
+      "exportGoods": {
+        "code": "ES_EXENTA_ART_21",
+        "text": "Operación exenta en virtud del artículo 21 de la Ley 37/1992",
+        "source": "Real Decreto 1619/2012 art. 6.1.j asks for a reference to the exempting provision; Ley 37/1992 art. 21."
+      }
+    }
+  },
+  "reporting": {
+    "countryCode": "ES",
+    "obligations": [
+      {
+        "id": "es-sii:invoice",
+        "authority": {
+          "countryCode": "ES",
+          "name": "AEAT"
+        },
+        "kind": "data",
+        "trigger": "issued",
+        "scope": {
+          "documentTypes": [
+            "invoice"
+          ]
+        },
+        "sellerConditions": {
+          "companyProfile": {
+            "vatBooksViaSii": [
+              "YES"
+            ]
+          }
+        },
+        "applicability": [
+          {
+            "from": "2017-07-01",
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Real Decreto 596/2016, preamble: « la segunda, establece la entrada en vigor del mismo, con carácter general, para 1 de julio de 2017, con ciertas excepciones. » (https://www.boe.es/buscar/act.php?id=BOE-A-2016-11575)",
+              "sourceCheckedAt": "2026-12-22"
+            }
+          }
+        ],
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Real Decreto 1624/1992, art. 69 bis.1.a: « La información correspondiente a las facturas expedidas, en el plazo de cuatro días naturales desde la expedición de la factura [...] el suministro deberá realizarse antes del día 16 del mes siguiente » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28925)",
+            "sourceCheckedAt": "2026-12-22"
+          }
+        },
+        "timing": {
+          "deadline": {
+            "daysAfterTrigger": 4
+          }
+        },
+        "timingNote": "Four calendar days from issue, and in any case before the 16th of the month after the tax point.",
+        "channels": [
+          {
+            "dischargedBy": "manual",
+            "id": "es-sii",
+            "unit": "document"
+          }
+        ],
+        "notes": "Only for companies that keep their VAT books through SII (Real Decreto 1624/1992 art. 62.6). No provider exists."
+      },
+      {
+        "id": "es-sii:credit-note",
+        "authority": {
+          "countryCode": "ES",
+          "name": "AEAT"
+        },
+        "kind": "data",
+        "trigger": "issued",
+        "scope": {
+          "documentTypes": [
+            "credit-note"
+          ]
+        },
+        "sellerConditions": {
+          "companyProfile": {
+            "vatBooksViaSii": [
+              "YES"
+            ]
+          }
+        },
+        "applicability": [
+          {
+            "from": "2017-07-01",
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Real Decreto 596/2016, preamble: « la segunda, establece la entrada en vigor del mismo, con carácter general, para 1 de julio de 2017, con ciertas excepciones. » (https://www.boe.es/buscar/act.php?id=BOE-A-2016-11575)",
+              "sourceCheckedAt": "2026-12-22"
+            }
+          }
+        ],
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Real Decreto 1624/1992, art. 69 bis.1.a: « La información correspondiente a las facturas expedidas, en el plazo de cuatro días naturales desde la expedición de la factura [...] el suministro deberá realizarse antes del día 16 del mes siguiente » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28925)",
+            "sourceCheckedAt": "2026-12-22"
+          }
+        },
+        "timing": {
+          "deadline": {
+            "daysAfterTrigger": 4
+          }
+        },
+        "timingNote": "Four calendar days from issue, and in any case before the 16th of the month after the tax point.",
+        "channels": [
+          {
+            "dischargedBy": "manual",
+            "id": "es-sii",
+            "unit": "document"
+          }
+        ],
+        "notes": "Only for companies that keep their VAT books through SII (Real Decreto 1624/1992 art. 62.6). No provider exists."
+      },
+      {
+        "id": "es-verifactu:invoice",
+        "authority": {
+          "countryCode": "ES",
+          "name": "AEAT"
+        },
+        "kind": "data",
+        "trigger": "issued",
+        "scope": {
+          "documentTypes": [
+            "invoice"
+          ]
+        },
+        "sellerConditions": {
+          "companyProfile": {
+            "vatBooksViaSii": [
+              "NO"
+            ]
+          }
+        },
+        "applicability": [
+          {
+            "from": "2028-10-06",
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Real Decreto 1007/2023, disposición final cuarta, as amended by Real Decreto-ley 43/2026: « los obligados tributarios a que se refiere el artículo 3.1 deberán tener adaptados los sistemas informáticos [...] cuando se produzca el transcurso del plazo previsto en la letra b) del apartado 1 de la disposición final cuarta del Real Decreto 238/2026 » (https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840, https://www.boe.es/buscar/act.php?id=BOE-A-2026-24701)",
+              "sourceCheckedAt": "2026-12-22"
+            }
+          }
+        ],
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Real Decreto 1007/2023, art. 9: « deberán generar automáticamente un registro de facturación de alta de forma simultánea o inmediatamente anterior a la expedición de cada factura. » (https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840)",
+            "sourceCheckedAt": "2026-12-22"
+          }
+        },
+        "timing": {
+          "deadline": {
+            "daysAfterTrigger": 0
+          }
+        },
+        "timingNote": "The billing record is generated when the invoice is issued; sending it to the AEAT is voluntary.",
+        "channels": [
+          {
+            "dischargedBy": "manual",
+            "id": "es-verifactu",
+            "unit": "document"
+          }
+        ],
+        "notes": "Real Decreto-ley 43/2026 moved the date to 2028. Its validation by Congress was still pending when this was written (2026-12-22); if it is repealed, the date of Real Decreto-ley 15/2025 (2027) applies again. SII taxpayers are excluded (art. 3.3). The Basque and Navarre regimes are not modelled."
+      },
+      {
+        "id": "es-verifactu:credit-note",
+        "authority": {
+          "countryCode": "ES",
+          "name": "AEAT"
+        },
+        "kind": "data",
+        "trigger": "issued",
+        "scope": {
+          "documentTypes": [
+            "credit-note"
+          ]
+        },
+        "sellerConditions": {
+          "companyProfile": {
+            "vatBooksViaSii": [
+              "NO"
+            ]
+          }
+        },
+        "applicability": [
+          {
+            "from": "2028-10-06",
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Real Decreto 1007/2023, disposición final cuarta, as amended by Real Decreto-ley 43/2026: « los obligados tributarios a que se refiere el artículo 3.1 deberán tener adaptados los sistemas informáticos [...] cuando se produzca el transcurso del plazo previsto en la letra b) del apartado 1 de la disposición final cuarta del Real Decreto 238/2026 » (https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840, https://www.boe.es/buscar/act.php?id=BOE-A-2026-24701)",
+              "sourceCheckedAt": "2026-12-22"
+            }
+          }
+        ],
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Real Decreto 1007/2023, art. 9: « deberán generar automáticamente un registro de facturación de alta de forma simultánea o inmediatamente anterior a la expedición de cada factura. » (https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840)",
+            "sourceCheckedAt": "2026-12-22"
+          }
+        },
+        "timing": {
+          "deadline": {
+            "daysAfterTrigger": 0
+          }
+        },
+        "timingNote": "The billing record is generated when the invoice is issued; sending it to the AEAT is voluntary.",
+        "channels": [
+          {
+            "dischargedBy": "manual",
+            "id": "es-verifactu",
+            "unit": "document"
+          }
+        ],
+        "notes": "Real Decreto-ley 43/2026 moved the date to 2028. Its validation by Congress was still pending when this was written (2026-12-22); if it is repealed, the date of Real Decreto-ley 15/2025 (2027) applies again. SII taxpayers are excluded (art. 3.3). The Basque and Navarre regimes are not modelled."
+      }
+    ]
+  },
+  "domesticReverseCharge": {
+    "countryCode": "ES",
+    "categories": [
+      {
+        "key": "unworked-gold",
+        "label": "Unworked or semi-finished gold",
+        "legalRef": "Ley 37/1992 art. 84.Uno.2.º.b",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992 art. 84.Uno.2.º.b: « Cuando se trate de entregas de oro sin elaborar o de productos semielaborados de oro, de ley igual o superior a 325 milésimas. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "key": "scrap-and-waste",
+        "label": "Industrial waste, scrap and recovered materials",
+        "legalRef": "Ley 37/1992 art. 84.Uno.2.º.c",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992 art. 84.Uno.2.º.c: « Entregas de desechos nuevos de la industria, desperdicios y desechos de fundición, residuos y demás materiales de recuperación » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "key": "emission-rights",
+        "label": "Greenhouse gas emission allowances",
+        "legalRef": "Ley 37/1992 art. 84.Uno.2.º.d",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992 art. 84.Uno.2.º.d: « Cuando se trate de prestaciones de servicios que tengan por objeto derechos de emisión » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "key": "real-estate",
+        "label": "Real estate supplies in insolvency, waived exemption or enforcement",
+        "legalRef": "Ley 37/1992 art. 84.Uno.2.º.e",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992 art. 84.Uno.2.º.e: « Cuando se trate de las siguientes entregas de bienes inmuebles: – Las entregas efectuadas como consecuencia de un proceso concursal. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "key": "construction-works",
+        "label": "Construction and renovation works, including subcontracting",
+        "legalRef": "Ley 37/1992 art. 84.Uno.2.º.f",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992 art. 84.Uno.2.º.f: « consecuencia de contratos directamente formalizados entre el promotor y el contratista que tengan por objeto la urbanización de terrenos o la construcción o rehabilitación de edificaciones. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "key": "metals-and-electronics",
+        "label": "Silver, platinum, palladium, mobile phones, consoles, laptops and tablets",
+        "legalRef": "Ley 37/1992 art. 84.Uno.2.º.g",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ley 37/1992 art. 84.Uno.2.º.g: « Plata, platino y paladio, en bruto, en polvo o semilabrado [...] Teléfonos móviles. – Consolas de videojuegos, ordenadores portátiles y tabletas digitales. » (https://www.boe.es/buscar/act.php?id=BOE-A-1992-28740)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      }
+    ],
+    "notes": "Letter g carries further conditions for phones, consoles, laptops and tablets (buyer is a reseller, or an amount threshold)."
+  },
+  "b2gRouting": {
+    "countryCode": "ES",
+    "transportId": "face",
+    "formatSyntax": "facturae",
+    "requiredClientIdentifiers": [
+      {
+        "scheme": "ES_DIR3_ACCOUNTING",
+        "label": "DIR3 accounting office (oficina contable)",
+        "why": "The invoice must identify the public body that receives and processes it."
+      },
+      {
+        "scheme": "ES_DIR3_MANAGING",
+        "label": "DIR3 managing body (órgano gestor)",
+        "why": "The invoice must identify the public body that receives and processes it."
+      },
+      {
+        "scheme": "ES_DIR3_PROCESSING",
+        "label": "DIR3 processing unit (unidad tramitadora)",
+        "why": "The invoice must identify the public body that receives and processes it."
+      }
+    ],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "Ley 25/2013, art. 6.4: « serán presentadas a través del Punto general de entrada de facturas electrónicas » (https://www.boe.es/buscar/act.php?id=BOE-A-2013-13722)",
+      "sourceCheckedAt": "2026-12-22"
+    },
+    "notes": "FACe is the entry point of the State. Ley 25/2013 art. 4.1 makes electronic invoicing to public bodies mandatory for several legal forms, including S.A. and S.L., and lets administrations exempt invoices up to EUR 5,000. Neither the face transport nor the Facturae format exists yet."
+  },
+  "companyLookup": {
+    "countryCode": "ES",
+    "providers": [
+      "eu-vies"
+    ],
+    "noteKey": "companyLookup.notes.ES"
+  },
+  "paymentTerms": {
+    "countryCode": "ES",
+    "fallbackTerm": {
+      "days": 30,
+      "basis": "latePaymentThreshold",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "Ley 3/2004, art. 4.1: « El plazo de pago que debe cumplir el deudor, si no hubiera fijado fecha o plazo de pago en el contrato, será de treinta días naturales después de la fecha de recepción de las mercancías o prestación de los servicios » (https://www.boe.es/buscar/act.php?id=BOE-A-2004-21830)",
+        "sourceCheckedAt": "2026-12-22"
+      },
+      "notes": "Art. 4.3: an agreed term may never exceed 60 calendar days."
+    }
+  },
+  "companyLaw": {
+    "countryCode": "ES",
+    "legalFormLabel": "Forma jurídica",
+    "legalForms": [
+      {
+        "code": "ES_SL",
+        "name": "Sociedad de responsabilidad limitada (S.L.)",
+        "designation": "S.L.",
+        "singleMember": false,
+        "hasRegisterEntry": true
+      },
+      {
+        "code": "ES_SA",
+        "name": "Sociedad anónima (S.A.)",
+        "designation": "S.A.",
+        "singleMember": false,
+        "hasRegisterEntry": true
+      },
+      {
+        "code": "ES_SLU",
+        "name": "Sociedad limitada unipersonal (S.L.U.)",
+        "designation": "S.L.U.",
+        "singleMember": true,
+        "hasRegisterEntry": true
+      },
+      {
+        "code": "ES_SAU",
+        "name": "Sociedad anónima unipersonal (S.A.U.)",
+        "designation": "S.A.U.",
+        "singleMember": true,
+        "hasRegisterEntry": true
+      }
+    ],
+    "fields": [
+      {
+        "key": "registerData",
+        "kind": "text",
+        "label": "Datos del Registro Mercantil"
+      },
+      {
+        "key": "shareCapital",
+        "kind": "money",
+        "label": "Capital suscrito"
+      },
+      {
+        "key": "paidUpCapital",
+        "kind": "money",
+        "label": "Capital desembolsado"
+      }
+    ],
+    "mentions": [
+      {
+        "id": "es-register",
+        "documentTypes": [
+          "invoice",
+          "credit-note"
+        ],
+        "legalForms": [
+          "ES_SL",
+          "ES_SA",
+          "ES_SLU",
+          "ES_SAU"
+        ],
+        "required": true,
+        "template": {
+          "en": "{legalForm}, Commercial Register: {registerData}, NIF: {identifier:LEGAL_ID}",
+          "fr": "{legalForm}, registre du commerce : {registerData}, NIF : {identifier:LEGAL_ID}",
+          "it": "{legalForm}, registro delle imprese: {registerData}, NIF: {identifier:LEGAL_ID}",
+          "pl": "{legalForm}, rejestr handlowy: {registerData}, NIF: {identifier:LEGAL_ID}",
+          "de": "{legalForm}, Handelsregister: {registerData}, NIF: {identifier:LEGAL_ID}",
+          "pt": "{legalForm}, registo comercial: {registerData}, NIF: {identifier:LEGAL_ID}"
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Código de Comercio, art. 24.1: « Los empresarios individuales, sociedades y entidades sujetos a inscripción obligatoria harán constar en toda su documentación, correspondencia, notas de pedido y facturas, el domicilio y los datos identificadores de su inscripción en el Registro Mercantil. Las sociedades mercantiles y demás entidades harán constar, además, su forma jurídica y, en su caso, la situación de liquidación en que se encuentren. Si mencionan el capital, deberá hacerse referencia al capital suscrito y al desembolsado. » (https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "id": "es-capital",
+        "documentTypes": [
+          "invoice",
+          "credit-note"
+        ],
+        "legalForms": [
+          "ES_SL",
+          "ES_SA",
+          "ES_SLU",
+          "ES_SAU"
+        ],
+        "required": false,
+        "template": {
+          "en": "Subscribed capital {shareCapital}, paid up {paidUpCapital}",
+          "fr": "Capital souscrit {shareCapital}, libéré {paidUpCapital}",
+          "it": "Capitale sottoscritto {shareCapital}, versato {paidUpCapital}",
+          "pl": "Kapitał subskrybowany {shareCapital}, wpłacony {paidUpCapital}",
+          "de": "Gezeichnetes Kapital {shareCapital}, eingezahlt {paidUpCapital}",
+          "pt": "Capital subscrito {shareCapital}, realizado {paidUpCapital}"
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Código de Comercio, art. 24.1: « Los empresarios individuales, sociedades y entidades sujetos a inscripción obligatoria harán constar en toda su documentación, correspondencia, notas de pedido y facturas, el domicilio y los datos identificadores de su inscripción en el Registro Mercantil. Las sociedades mercantiles y demás entidades harán constar, además, su forma jurídica y, en su caso, la situación de liquidación en que se encuentren. Si mencionan el capital, deberá hacerse referencia al capital suscrito y al desembolsado. » (https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627)",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Stating the capital is optional; when stated, both amounts are given."
+      }
+    ]
+  },
+  "companyProfile": {
+    "countryCode": "ES",
+    "attributes": [
+      {
+        "key": "sizeCategory",
+        "label": "Turnover in the previous calendar year",
+        "help": "Decides the date from which electronic invoicing is mandatory (volume of operations, Ley 37/1992 art. 121).",
+        "values": [
+          {
+            "value": "LARGE",
+            "label": "More than EUR 8 million"
+          },
+          {
+            "value": "SMALL",
+            "label": "EUR 8 million or less"
+          }
+        ],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 238/2026, disposición final cuarta.1.a: « cuyo volumen de operaciones, calculado conforme al artículo 121 de la Ley 37/1992 [...] haya excedido de 8 millones de euros durante el año natural inmediato anterior. » (https://www.boe.es/buscar/act.php?id=BOE-A-2026-7295)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      },
+      {
+        "key": "vatBooksViaSii",
+        "label": "VAT books kept through SII",
+        "help": "Whether the company sends its VAT book entries to the AEAT through the immediate supply of information (SII).",
+        "values": [
+          {
+            "value": "YES",
+            "label": "Yes"
+          },
+          {
+            "value": "NO",
+            "label": "No"
+          }
+        ],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Real Decreto 1007/2023, art. 3.3: « El presente Reglamento no se aplicará a los contribuyentes que lleven los libros registros en los términos establecidos en el apartado 6 del artículo 62 del Reglamento del Impuesto sobre el Valor Añadido » (https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840)",
+          "sourceCheckedAt": "2026-12-22"
+        }
+      }
+    ]
+  }
+}

@@ -164,7 +164,7 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
     // 5-country prune, 2026-09-10) no longer apply here: both countries now have NO correction-routes
     // file at all, so they fall into the same generic "no file" refusal Belgium exercises just below
     // — kept as their own test (rather than folded into Belgium's) to document that fact honestly.
-    it('ES and MX: also refused with 403 — both correction-routes files were removed by the prune, so this is now the generic "no file" refusal', async () => {
+    it('ES and MX: also refused with 403: ES founds no local cancel route and MX has no file', async () => {
       for (const countryCode of ['ES', 'MX']) {
         (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue(countryCode);
         mockDocument({ status: 'sent' });

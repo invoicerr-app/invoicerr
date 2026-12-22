@@ -29,12 +29,15 @@ const LEGACY_OVERRIDES: Partial<
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
+    ES: { code: 'ES_INVERSION_SUJETO_PASIVO', text: 'Inversión del sujeto pasivo' },
   },
   exportGoods: {
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_EXPORT', text: 'operazione non imponibile' },
+    ES: { code: 'ES_EXENTA_ART_21', text: 'Operación exenta en virtud del artículo 21 de la Ley 37/1992' },
   },
   intraComm: {
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_ICS', text: 'operazione non imponibile' },
+    ES: { code: 'ES_EXENTA_ART_25', text: 'Operación exenta en virtud del artículo 25 de la Ley 37/1992' },
   },
 };
 
