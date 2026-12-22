@@ -44,7 +44,9 @@ function decodeOfxText(value: string): string {
     if (name[0] !== '#') return NAMED_ENTITIES[name.toLowerCase()] ?? entity;
     const hex = name[1].toLowerCase() === 'x';
     const code = Number.parseInt(name.slice(hex ? 2 : 1), hex ? 16 : 10);
-    return code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+    // NUL is refused by PostgreSQL and a lone surrogate is not a character: both stay as written.
+    const isText = code > 0 && code <= 0x10ffff && (code < 0xd800 || code > 0xdfff);
+    return isText ? String.fromCodePoint(code) : entity;
   });
 }
 

@@ -133,6 +133,12 @@ describe('parseBankStatementOfx: comma decimals, entities and currency', () => {
     expect(result.lines[0]).toMatchObject({ amountMinor: -4590, label: 'Dupont & Fils é' });
   });
 
+  it('leaves NUL and surrogate entities as written', () => {
+    const raw = '&#0; &#x0; &#xD800; &#57343;';
+    const result = parseBankStatementOfx(file(raw), 'EUR');
+    expect(result.lines[0].label).toBe(raw);
+  });
+
   it('refuses a file declared in another currency', () => {
     expect(() => parseBankStatementOfx(file('x'), 'USD')).toThrow(/in EUR, not USD/);
   });

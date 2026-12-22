@@ -13,4 +13,9 @@ describe("OFX preview values", () => {
   it("decodes entities once", () => {
     expect(decodeOfxText("A &amp; B &#233; &amp;lt;")).toBe("A & B é &lt;")
   })
+
+  it("leaves NUL and surrogate entities as written", () => {
+    const raw = "&#0; &#x0; &#xD800; &#57343;"
+    expect(decodeOfxText(raw)).toBe(raw)
+  })
 })
