@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useClientStatement } from "@/hooks/queries"
 import { todayCalendarDate } from "@/lib/calendar-date"
+import { statementAmountMinor, statementDate } from "@/lib/statement-row"
 import type { Client, ClientStatementCurrencyTotals, ClientStatementDocumentRow } from "@/types"
 
 import { clientDisplayName } from "./client-display"
@@ -42,6 +43,14 @@ function currencySuffix(currency: string, totals: ClientStatementCurrencyTotals[
  *  yields the identical tone/label a document's own settlement section would show. */
 export function StatementRowBadge({ row }: { row: ClientStatementDocumentRow }) {
   const { t } = useTranslation()
+  // A credit note is never "paid" or "outstanding": it names itself instead of a payment status.
+  if (row.typeId === "credit-note") {
+    return (
+      <span className="text-xs text-muted-foreground" data-cy={`client-statement-credit-note-${row.id}`}>
+        {t("clients.statement.type.creditNote")}
+      </span>
+    )
+  }
   if (row.conformityRejected) {
     return (
       <StatusMark {...statusPresentation("rejected")} data-cy={`client-statement-rejected-${row.id}`}>
@@ -162,22 +171,22 @@ export function ClientStatementDialog({ client, onOpenChange }: ClientStatementD
                         {row.displayNumber ?? row.id.slice(0, 8)}
                       </TableCell>
                       <TableCell dir="ltr" className="tabular-nums">
-                        {row.issueDate ?? "—"}
+                        {statementDate(row.issueDate)}
                       </TableCell>
                       <TableCell dir="ltr" className="tabular-nums">
-                        {row.dueDate ?? "—"}
+                        {statementDate(row.dueDate)}
                       </TableCell>
                       <TableCell dir="ltr" className="amount text-right">
-                        {formatMinor(row.amountMinor, row.currency)}
+                        {formatMinor(statementAmountMinor(row), row.currency)}
                       </TableCell>
                       <TableCell dir="ltr" className="amount text-right">
-                        {formatMinor(row.paidMinor, row.currency)}
+                        {row.typeId === "invoice" && formatMinor(row.paidMinor, row.currency)}
                       </TableCell>
                       <TableCell dir="ltr" className="amount text-right font-medium">
-                        {formatMinor(row.outstandingMinor, row.currency)}
+                        {row.typeId === "invoice" && formatMinor(row.outstandingMinor, row.currency)}
                       </TableCell>
                       <TableCell>
-                        <StatementRowBadge row={row} />
+                        {row.typeId === "invoice" && <StatementRowBadge row={row} />}
                       </TableCell>
                     </TableRow>
                   ))}

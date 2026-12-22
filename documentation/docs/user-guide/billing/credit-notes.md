@@ -17,6 +17,8 @@ A linked credit note's **Currency** always matches the invoice it corrects and i
 Some countries give sellers no credit-note instrument of their own, only a corrective invoice (Poland, for example). In those countries **Save draft** and **Send** refuse a free credit note and name the rule, rather than letting you issue a document that has no legal basis there.
 :::
 
+On a client's account statement and in the client portal, a credit note is named as such and its amount is shown as a deduction (negative), with no payment status.
+
 ## Actions
 
 - **Add New** - start a credit note; set **Invoice** to the invoice it corrects, or leave it empty and choose a **Client** for a free one, before sending it

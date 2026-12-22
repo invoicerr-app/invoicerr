@@ -4560,6 +4560,7 @@
       "empty": "No invoices yet.",
       "totalOutstanding": "Outstanding",
       "due": "Due",
+      "creditNote": "Credit note",
       "paidSoFar": "{{amount}} paid so far",
       "downloadPdf": "Download PDF",
       "downloadError": "The PDF could not be downloaded.",
