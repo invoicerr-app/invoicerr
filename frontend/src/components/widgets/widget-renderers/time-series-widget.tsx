@@ -31,6 +31,7 @@ export function localizeMonthLabels(points: TimeSeriesPoint[], locale: string): 
 export function TimeSeriesWidgetRenderer({ widget }: WidgetRendererProps) {
   const series = widget as TimeSeriesWidget
   const total = series.points.reduce((sum, point) => sum + point.value, 0)
+  const points = localizeMonthLabels(series.points, interfaceLocale())
 
   return (
     <Card data-cy={`widget-${series.id}`} data-widget-kind="timeSeries">
@@ -51,7 +52,7 @@ export function TimeSeriesWidgetRenderer({ widget }: WidgetRendererProps) {
       <CardContent>
         <WidgetValue>
           <ChartContainer config={CHART_CONFIG} className="aspect-auto h-48 w-full">
-            <AreaChart data={localizeMonthLabels(series.points, interfaceLocale())} margin={{ left: 8, right: 8, top: 8 }}>
+            <AreaChart data={points} margin={{ left: 8, right: 8, top: 8 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="2 4" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
               <ChartTooltip content={<ChartTooltipContent />} />
