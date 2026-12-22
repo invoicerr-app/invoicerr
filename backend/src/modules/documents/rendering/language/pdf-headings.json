@@ -33,7 +33,8 @@
       "Category": "Catégorie",
       "Receipt": "Justificatif",
       "Distance (km)": "Distance (km)",
-      "Rate per km": "Taux par km"
+      "Rate per km": "Taux par km",
+      "Client reference / PO number": "Référence client / n° de commande"
     },
     "statusLabels": {
       "draft": "brouillon",
@@ -86,7 +87,8 @@
       "Category": "Categoria",
       "Receipt": "Ricevuta",
       "Distance (km)": "Distanza (km)",
-      "Rate per km": "Tariffa al km"
+      "Rate per km": "Tariffa al km",
+      "Client reference / PO number": "Riferimento cliente / n. d'ordine"
     },
     "statusLabels": {
       "draft": "bozza",
@@ -139,7 +141,8 @@
       "Category": "Kategoria",
       "Receipt": "Paragon",
       "Distance (km)": "Odległość (km)",
-      "Rate per km": "Stawka za km"
+      "Rate per km": "Stawka za km",
+      "Client reference / PO number": "Referencja klienta / nr zamówienia"
     },
     "statusLabels": {
       "draft": "wersja robocza",
@@ -192,7 +195,8 @@
       "Category": "Kategorie",
       "Receipt": "Beleg",
       "Distance (km)": "Entfernung (km)",
-      "Rate per km": "Satz pro km"
+      "Rate per km": "Satz pro km",
+      "Client reference / PO number": "Kundenreferenz / Bestellnummer"
     },
     "statusLabels": {
       "draft": "Entwurf",
@@ -245,7 +249,8 @@
       "Category": "Categoria",
       "Receipt": "Recibo",
       "Distance (km)": "Distância (km)",
-      "Rate per km": "Taxa por km"
+      "Rate per km": "Taxa por km",
+      "Client reference / PO number": "Referência do cliente / n.º de encomenda"
     },
     "statusLabels": {
       "draft": "rascunho",

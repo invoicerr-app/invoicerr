@@ -180,6 +180,7 @@ export const HEADING_LABELS = [
   'Receipt',
   'Distance (km)',
   'Rate per km',
+  'Client reference / PO number',
 ] as const;
 export type HeadingLabel = (typeof HEADING_LABELS)[number];
 
