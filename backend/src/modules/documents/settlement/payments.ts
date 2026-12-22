@@ -116,6 +116,8 @@ export async function recordPayment(input: RecordPaymentInput): Promise<Document
           paidAt: input.paidAt,
           method: input.method ?? null,
           note: input.note ?? null,
+          // A cancelled payment no longer counts, so typing it again is not a replay.
+          reversedBy: null,
           createdAt: { gte: new Date(now.getTime() - PAYMENT_REPLAY_WINDOW_MS) },
         },
         select: { id: true },

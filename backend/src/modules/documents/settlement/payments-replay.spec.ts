@@ -62,6 +62,19 @@ describe('recordPayment - replayed request', () => {
     expect(tx.documentPayment.create).toHaveBeenCalledTimes(1);
   });
 
+  it('accepts a payment typed again after the identical one was cancelled', async () => {
+    let cancelled = false;
+    tx.documentPayment.findFirst.mockImplementation(async ({ where }) =>
+      cancelled && where.reversedBy === null ? null : { id: 'payment-1' },
+    );
+
+    await expect(recordPayment({ ...input, refuseReplay: true })).rejects.toBeInstanceOf(ConflictException);
+    cancelled = true;
+    await recordPayment({ ...input, refuseReplay: true });
+
+    expect(tx.documentPayment.create).toHaveBeenCalledTimes(1);
+  });
+
   it('does not look for a replay for an internal caller', async () => {
     await recordPayment(input);
 
