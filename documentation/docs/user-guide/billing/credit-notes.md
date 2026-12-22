@@ -66,6 +66,7 @@ Before any number is spent, a credit note is refused rather than issued half-way
 | The invoice you're correcting has no number of its own | Refused: nothing to correct yet |
 | Your country gives sellers no credit-note instrument at all (Poland) | Refused: use a corrective invoice instead |
 | A linked credit note has no corrected lines selected | Refused: nothing to credit |
+| A corrected line is already on another issued credit note (**Sending**, **Sent** or **Send failed**) | Refused, naming that credit note: a line is credited once, so uncheck it |
 | A free credit note (no **Invoice**) with no **Client** | Refused: there is nobody to send it to |
 
 ## Statuses
