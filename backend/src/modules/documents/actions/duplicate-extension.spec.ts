@@ -2,6 +2,7 @@ import { vi, type Mock } from 'vitest';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
 import { applyDateRecalc, registerDuplicateExtension } from './duplicate-extension';
+import { buildActionExtensionRegistry } from './native-extensions';
 import * as persistence from '../persistence';
 
 vi.mock('../persistence');
@@ -181,5 +182,15 @@ describe('registerDuplicateExtension — the handler', () => {
       'draft',
       SOURCE.data,
     );
+  });
+});
+
+describe('the manual duplicate action', () => {
+  it.each(['quote', 'invoice'])('asks the user nothing on a %s', (typeId) => {
+    const registry = buildActionExtensionRegistry(new ActionRegistry());
+    const duplicate = registry.listFor(typeId).find((action) => action.id === 'duplicate');
+
+    expect(duplicate).toBeDefined();
+    expect(duplicate?.params).toBeUndefined();
   });
 });

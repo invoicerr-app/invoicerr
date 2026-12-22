@@ -112,16 +112,8 @@ export function registerDuplicateExtension(
     label: 'Duplicate',
     // A record has to exist and be persisted before there is anything to copy.
     availableWhen: ['draft', 'sent'],
-    params: [
-      {
-        key: 'occurrenceDate',
-        kind: 'date',
-        label: 'Occurrence date',
-        required: false,
-        helpText:
-          "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-      },
-    ],
+    // No `params` on purpose: a manual duplicate asks nothing. `occurrenceDate` is the schedule sweep's
+    // own contract with the handler below, passed by schedules/schedule-sweep-runner.ts, never typed.
   });
 
   actions.register(typeId, 'duplicate', async ({ companyId, documentId, params }) => {
