@@ -82,8 +82,7 @@ function TaskStep({ control, projectName }: { control: Control<TimeEntryForm>; p
 }
 
 /** Step 2 — when, and how long. No timer field exists on `TimeEntry` — hours are hand-entered, same
- *  as the pre-wizard form; adding a running timer would need its own backend state, out of scope
- *  here. */
+ *  as the pre-wizard form; adding a running timer would need its own backend state, out of scope. */
 function DurationStep({ control }: { control: Control<TimeEntryForm> }) {
   const { t } = useTranslation()
   return (
