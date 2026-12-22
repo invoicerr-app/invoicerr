@@ -837,7 +837,9 @@ describe('resolveInvoiceCrossBorderTax: domestic reverse charge (issue #1311)', 
   });
 
   it('refuses a private individual', () => {
-    expect(() => resolve([flagged(WASTE)], { isPrivateIndividual: true })).toThrow(DomesticReverseChargeBuyerError);
+    expect(() => resolve([flagged(WASTE)], { isPrivateIndividual: true })).toThrow(
+      DomesticReverseChargeBuyerError,
+    );
   });
 
   it('refuses the verba 2.42 works before 2 July 2026, and accepts them from that day', () => {
