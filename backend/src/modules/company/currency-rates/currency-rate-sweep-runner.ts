@@ -162,6 +162,66 @@ async function findAlreadyRefreshedPairKeys(asOf: Date): Promise<Set<string>> {
   return new Set(rows.map((row) => pairKey(row.companyId, row.from, row.to)));
 }
 
+interface RateRow {
+  companyId: string;
+  from: string;
+  to: string;
+  rate: string;
+  asOf: Date;
+  source: string;
+}
+
+/** The rows to insert for `asOf`: the ECB cross rate first, the fallback map only for a pair the ECB
+ *  does not quote. A pair already refreshed, or covered by neither source, is counted as skipped. */
+async function buildRateRows(
+  pairs: readonly ActiveCurrencyRatePair[],
+  alreadyRefreshed: ReadonlySet<string>,
+  ecbRates: Map<string, number>,
+  getFallbackRates: () => Promise<Map<string, number> | null>,
+  asOf: Date,
+): Promise<{ rowsToInsert: RateRow[]; skipped: number; viaFallback: number }> {
+  const rowsToInsert: RateRow[] = [];
+  let skipped = 0;
+  let viaFallback = 0;
+
+  for (const pair of pairs) {
+    if (alreadyRefreshed.has(pairKey(pair.companyId, pair.from, pair.to))) {
+      skipped++; // idempotency: this pair was already refreshed for this exact reference date
+      continue;
+    }
+
+    let rate = computeCrossRate(pair.from, pair.to, ecbRates);
+    let source = ECB_SOURCE;
+
+    if (rate === null) {
+      // The ECB does not quote this currency: try the fallback map on its own, never blended.
+      const fallback = await getFallbackRates();
+      if (fallback) {
+        rate = computeCrossRate(pair.from, pair.to, fallback);
+        source = EXCHANGERATE_API_SOURCE;
+      }
+    }
+
+    if (rate === null) {
+      skipped++; // neither source covers this pair; never insert a guess
+      continue;
+    }
+
+    if (source === EXCHANGERATE_API_SOURCE) viaFallback++;
+
+    rowsToInsert.push({
+      companyId: pair.companyId,
+      from: pair.from,
+      to: pair.to,
+      rate,
+      asOf,
+      source,
+    });
+  }
+
+  return { rowsToInsert, skipped, viaFallback };
+}
+
 @Injectable()
 export class CurrencyRateSweepRunner {
   private readonly logger = new Logger(CurrencyRateSweepRunner.name);
@@ -198,17 +258,6 @@ export class CurrencyRateSweepRunner {
         findUsedCurrenciesByCompany(),
         findPaymentDocumentCurrencyPairs(),
       ]);
-
-    const rowsToInsert: {
-      companyId: string;
-      from: string;
-      to: string;
-      rate: string;
-      asOf: Date;
-      source: string;
-    }[] = [];
-    let skipped = 0;
-    let viaFallback = 0;
 
     // Lazily fetched, at most once per pass: a company on ECB-covered pairs never triggers it.
     let fallbackRates: Map<string, number> | null | undefined; // undefined = not attempted yet
@@ -251,40 +300,9 @@ export class CurrencyRateSweepRunner {
     const pairs = mergeAndDedupe(activePairs, neededPairs);
     const companiesProcessed = new Set(pairs.map((pair) => pair.companyId)).size;
 
-    for (const pair of pairs) {
-      if (alreadyRefreshed.has(pairKey(pair.companyId, pair.from, pair.to))) {
-        skipped++; // idempotency: this pair was already refreshed for this exact reference date
-        continue;
-      }
-
-      let rate = computeCrossRate(pair.from, pair.to, ecbRates);
-      let source = ECB_SOURCE;
-
-      if (rate === null) {
-        // The ECB does not quote this currency: try the fallback map on its own, never blended.
-        const fallback = await getFallbackRates();
-        if (fallback) {
-          rate = computeCrossRate(pair.from, pair.to, fallback);
-          source = EXCHANGERATE_API_SOURCE;
-        }
-      }
-
-      if (rate === null) {
-        skipped++; // neither source covers this pair — never insert a guess
-        continue;
-      }
-
-      if (source === EXCHANGERATE_API_SOURCE) viaFallback++;
-
-      rowsToInsert.push({
-        companyId: pair.companyId,
-        from: pair.from,
-        to: pair.to,
-        rate,
-        asOf,
-        source,
-      });
-    }
+    const built = await buildRateRows(pairs, alreadyRefreshed, ecbRates, getFallbackRates, asOf);
+    const { rowsToInsert, viaFallback } = built;
+    let { skipped } = built;
 
     let inserted = 0;
     if (rowsToInsert.length > 0) {
