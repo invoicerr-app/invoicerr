@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { useProjects } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
 import type { Project } from "@/types"
@@ -19,7 +21,8 @@ export default function TimeTrackingPage() {
   const { t } = useTranslation()
   usePageHeader(t("sidebar.navigation.timeTracking"))
 
-  const { data: projects = [], isLoading } = useProjects()
+  const [showArchived, setShowArchived] = useState(false)
+  const { data: projects = [], isLoading } = useProjects({ includeArchived: showArchived })
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
   // Keeps the selected project's own data fresh after an edit (rate change, archive) without a
@@ -31,6 +34,11 @@ export default function TimeTrackingPage() {
 
   return (
     <div className="page-content space-y-8" data-cy="time-tracking-page">
+      <div className="flex items-center justify-end gap-2">
+        <Switch id="show-archived-projects" checked={showArchived} onCheckedChange={setShowArchived} />
+        <Label htmlFor="show-archived-projects">{t("timeTracking.projects.showArchived")}</Label>
+      </div>
+
       <ProjectList
         projects={projects}
         loading={isLoading}

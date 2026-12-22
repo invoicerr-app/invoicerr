@@ -1709,6 +1709,7 @@
     "projects": {
       "title": "Projects",
       "empty": "No projects yet",
+      "showArchived": "Show archived projects",
       "archivedBadge": "Archived",
       "list": {
         "add": "New project"
