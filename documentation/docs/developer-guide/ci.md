@@ -158,14 +158,24 @@ The real round trip with each authority belongs in a `*.live.spec.ts` run by `co
 
 `.github/release.yml` groups pull requests into the categories GitHub's "Generate release notes"
 uses, by label: Features (`feature`), Fixes (`bug`), Per-country compliance (`compliance`),
-Documentation (`documentation`), Dependencies (`dependencies`), and everything else under Other
-Changes.
+Documentation (`documentation` or `docs`), Dependencies (`dependencies`), and everything else under
+Other Changes.
 
-:::info[This only works once pull requests carry these labels]
-As of this page's last update, merged pull requests in this repository did not carry labels, so
-every entry lands in "Other Changes" until that changes. Label a pull request with one of the five
-above (or leave it unlabeled for "Other") before it merges if you want it to show up under the
-right heading in the next release's notes.
+`release-labels.yml` adds one of these labels when a pull request is opened, reopened or edited:
+
+| Pull request | Label |
+| --- | --- |
+| `deps` scope | `dependencies` |
+| `feat`, `fix` or `docs` touching a country data file or a country page | `compliance` |
+| `feat` | `feature` |
+| `fix` | `bug` |
+| `docs` | `documentation` |
+
+:::info[Setting the label by hand]
+A category label already on the pull request is left alone, including one the workflow added itself:
+the first label stays. Change it by hand after a retitle (`feat` to `fix`) or a change of scope (a
+country file pushed after the label was added). Set it yourself for a pull request from a fork, which
+the workflow skips, or when the title does not describe the change.
 :::
 
 A published **pre-release** is announced on Discord by the `announce` job of `docker-publish.yml`,
