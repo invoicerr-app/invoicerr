@@ -541,9 +541,8 @@
         "label": "Company number",
         "required": false,
         "provenance": {
-          "kind": "legal",
-          "sourceText": "its bills of parcels, invoices and other demands for payment, receipts and letters of credit",
-          "sourceCheckedAt": "2026-12-22"
+          "kind": "unverified",
+          "resolutionNote": "No text read requires a company number on an invoice: regulation 24 of S.I. 2015/17 covers the registered name only, and regulation 25 puts the number on business letters, order forms and websites. A provision naming invoices would settle it."
         },
         "notes": "Companies Act 2006, section 82 (read on 2026-11-01), and The Company, Limited Liability Partnership and Business (Names and Trading Disclosures) Regulations 2015 (S.I. 2015/17), regulation 24, read on 2026-12-22: a company must disclose its registered name on its invoices. The registered number, place of registration and registered office are required on business letters, order forms and websites by regulation 25, not on invoices (regulation 25 read on 2026-11-01). The company number is offered here, not required, because a sole trader has none and the trading-disclosure regulations do not put it on the invoice. An eight-character Companies House number is the usual shape; no pattern is declared because Scottish, Northern Irish and LLP prefixes vary and were not exhaustively verified."
       }
@@ -733,9 +732,9 @@
       {
         "label": "VAT records",
         "years": 6,
-        "origin": "issueDate",
+        "origin": "fiscalYearEndUnknownSafe",
         "legalRef": "VAT Notice 700/21, paragraph 2.4 (Value Added Tax Act 1994, Schedule 11)",
-        "notes": "HMRC, Record keeping (VAT Notice 700/21), paragraph 2.4: “Generally, you must keep all your business records for VAT purposes for at least 6 years.” Read on 2026-12-22 on https://www.gov.uk/government/publications/vat-notice-70021-keeping-vat-records/vat-notice-70021-keeping-vat-records, last updated 18 March 2024. The notice states no starting point. The earliest anchor, the issue date, is used so the archive is never shorter than the obligation. What would settle the exact anchor is the statutory instrument cited by the notice, which was not identified in the text read."
+        "notes": "HMRC, Record keeping (VAT Notice 700/21), paragraph 2.4: “Generally, you must keep all your business records for VAT purposes for at least 6 years.” Read on 2026-12-22 on https://www.gov.uk/government/publications/vat-notice-70021-keeping-vat-records/vat-notice-70021-keeping-vat-records, last updated 18 March 2024. The notice states no starting point. As a precaution the six years are counted from one year after the issue date, which keeps the archive longer than a count from the issue date would. What would settle the exact anchor is the statutory instrument cited by the notice, which was not identified in the text read."
       },
       {
         "label": "Company accounting records",

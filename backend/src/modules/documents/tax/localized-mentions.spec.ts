@@ -4,8 +4,6 @@ import { ALL_COMPOSED_COUNTRY_FILES } from '../countries/data/all';
 
 const GENERIC: Record<LocalizableSituation, { code: string; text: string }> = {
   reverseCharge: {
-    // Never in the in-code table: declared by gb.json from the start.
-    GB: { code: 'VATEX-EU-AE', text: 'Reverse charge' },
     code: 'REVERSE_CHARGE',
     text: 'Autoliquidation / Reverse charge \u2014 Art. 196 Directive 2006/112/EC',
   },
@@ -27,6 +25,8 @@ const LEGACY_OVERRIDES: Partial<
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
   },
   reverseCharge: {
+    // Never in the in-code table: declared by gb.json from the start.
+    GB: { code: 'VATEX-EU-AE', text: 'Reverse charge' },
     PT: { code: 'PT_IVA_AUTOLIQUIDACAO', text: 'IVA - autoliquidação' },
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },
