@@ -56,6 +56,12 @@ function inCurrentWording(basis: string): string {
 // Countries whose longest obligations tie in years but count from different origins: the current
 // algorithm names the one ending latest, the old one named the first listed, so the headline differs.
 const TIE_NAMES_ANOTHER_RULE = ['CH'];
+const SAME_TEXT_FILES = ALL_RETENTION_FILES.filter(
+  (file) => !TIE_NAMES_ANOTHER_RULE.includes(file.countryCode),
+);
+const EXPECTED_HEADLINE: Record<string, string> = {
+  CH: 'Commercial accounting records 10y (OR art. 958f al. 1)',
+};
 
 describe('retentionBasis text: OLD vs NEW algorithm, over every real country file that exists today', () => {
   // The REALISTIC case: a document is archived shortly after it is issued (`archive-on-send.ts`
@@ -66,11 +72,7 @@ describe('retentionBasis text: OLD vs NEW algorithm, over every real country fil
   const issueDate = new Date('2026-09-10T00:00:00.000Z');
   const archivedAt = new Date('2026-09-13T12:00:00.000Z');
 
-  it.each(
-    ALL_RETENTION_FILES.filter((file) => !TIE_NAMES_ANOTHER_RULE.includes(file.countryCode)).map(
-      (file) => [file.countryCode, file] as const,
-    ),
-  )(
+  it.each(SAME_TEXT_FILES.map((file) => [file.countryCode, file] as const))(
     '%s: same retentionBasis text either way (text is NOT a usable discriminator)',
     (_code, file) => {
       const oldResult = oldComputeRetention(file, archivedAt);
@@ -80,7 +82,7 @@ describe('retentionBasis text: OLD vs NEW algorithm, over every real country fil
     },
   );
 
-  it.each(TIE_NAMES_ANOTHER_RULE)('%s: both texts list the same obligations', (code) => {
+  it.each(TIE_NAMES_ANOTHER_RULE)('%s: same obligations, under the expected new headline', (code) => {
     const file = ALL_RETENTION_FILES.find((f) => f.countryCode === code);
     const obligations = (basis: string) => basis.split('simultaneously to the same company: ')[1];
 
@@ -89,6 +91,7 @@ describe('retentionBasis text: OLD vs NEW algorithm, over every real country fil
 
     expect(obligations(oldResult.retentionBasis)).toBeDefined();
     expect(obligations(newResult.retentionBasis)).toBe(obligations(oldResult.retentionBasis));
+    expect(newResult.retentionBasis.split(': the longer of ')[0]).toBe(EXPECTED_HEADLINE[code]);
   });
 
   it('FR: the computed DATE nonetheless differs between the two algorithms — a real defect, invisible in the text', () => {

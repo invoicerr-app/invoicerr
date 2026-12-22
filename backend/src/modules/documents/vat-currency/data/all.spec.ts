@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ALL_VAT_CURRENCY_FILES } from './all';
 
 describe('vat-currency/data: the shipped catalog', () => {
-  it('loads exactly DE/FR/IT/PL/PT today, the five countries issue #517 researched', () => {
+  it('loads exactly CH/DE/FR/IT/PL/PT today: the five of issue #517, plus Switzerland', () => {
     expect(ALL_VAT_CURRENCY_FILES.map((f) => f.countryCode).sort()).toEqual([
       'CH',
       'DE',
