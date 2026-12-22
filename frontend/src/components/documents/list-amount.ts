@@ -5,7 +5,11 @@ import {
 } from "@/components/documents/document-totals"
 import { toMinor } from "@/lib/money"
 import { extractCurrency } from "@/components/documents/totals-shape"
-import type { DerivedDocumentTotals, DocumentTypeDescriptor } from "@/components/documents/types"
+import type {
+  DerivedDocumentTotals,
+  DocumentInstance,
+  DocumentTypeDescriptor,
+} from "@/components/documents/types"
 
 export interface RowAmount {
   minor: number
@@ -40,18 +44,29 @@ export function resolveRowAmount(
 ): RowAmount | null {
   if (derivedTotals?.currency) return { minor: derivedTotals.grossMinor, currency: derivedTotals.currency }
 
-  const optionTotals = computeDocumentOptionTotals(descriptor, data, undefined, undefined, priceRoundedFirst)
+  const optionTotals = computeDocumentOptionTotals(descriptor, data, undefined, undefined, {
+    priceRoundedFirst,
+  })
   if (optionTotals) {
     const accepted = acceptedOptionTotals(optionTotals, acceptedOption)
     return accepted?.currency ? { minor: accepted.grossMinor, currency: accepted.currency } : null
   }
 
-  const totals = computeDocumentTotals(descriptor, data, undefined, undefined, priceRoundedFirst)
+  const totals = computeDocumentTotals(descriptor, data, undefined, undefined, { priceRoundedFirst })
   if (totals && totals.currency) {
     return { minor: totals.grossMinor, currency: totals.currency }
   }
 
   return firstMoneyFieldAmount(descriptor, data)
+}
+
+/** `resolveRowAmount` for a saved record, from everything the record says about its own figure. */
+export function resolveInstanceAmount(
+  descriptor: DocumentTypeDescriptor,
+  instance: DocumentInstance,
+): RowAmount | null {
+  const { data, acceptedOption, derivedTotals, linePriceRoundedFirst } = instance
+  return resolveRowAmount(descriptor, data, acceptedOption, derivedTotals, linePriceRoundedFirst)
 }
 
 /** Source 2 of `resolveRowAmount`: the first top-level `money` field that carries a value, in its

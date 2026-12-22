@@ -3,12 +3,8 @@ import { useContext, useMemo } from "react"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
-import type {
-  DerivedDocumentTotals,
-  DocumentFieldDescriptor,
-  DocumentTypeDescriptor,
-} from "@/components/documents/types"
-import { LineRoundingContext } from "@/components/documents/line-rounding"
+import type { DerivedDocumentTotals, DocumentTypeDescriptor } from "@/components/documents/types"
+import { LineRoundingContext, type LineRoundingOptions } from "@/components/documents/line-rounding"
 import {
   type ClientDocumentTotals,
   type VatRateFieldOptions,
@@ -16,7 +12,7 @@ import {
   looksNumeric,
 } from "@/components/documents/totals-calculator"
 import { decimalsFor, formatMinor, fromMinor } from "@/lib/money"
-import { extractCurrency, findLineArrayFields } from "@/components/documents/totals-shape"
+import { extractCurrency, findLineArrayFields, optionLineRows } from "@/components/documents/totals-shape"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { commonLinesOf, deriveQuoteOptions, linesForOption } from "@/components/documents/quote-options"
 import { useCompany } from "@/hooks/queries"
@@ -40,7 +36,7 @@ export function useDocumentTotals(descriptor: DocumentTypeDescriptor) {
   const { data: company } = useCompany()
   const priceRoundedFirst = useContext(LineRoundingContext)
   return useMemo(
-    () => computeDocumentTotals(descriptor, formValues, t, company?.exemptVat, priceRoundedFirst),
+    () => computeDocumentTotals(descriptor, formValues, t, company?.exemptVat, { priceRoundedFirst }),
     [formValues, descriptor, t, company?.exemptVat, priceRoundedFirst],
   )
 }
@@ -57,7 +53,7 @@ export function useDocumentOptionTotals(descriptor: DocumentTypeDescriptor) {
   const { data: company } = useCompany()
   const priceRoundedFirst = useContext(LineRoundingContext)
   return useMemo(
-    () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat, priceRoundedFirst),
+    () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat, { priceRoundedFirst }),
     [formValues, descriptor, t, company?.exemptVat, priceRoundedFirst],
   )
 }
@@ -79,7 +75,7 @@ export function computeDocumentTotals(
    *  Optional so `list-amount.ts`'s per-row total (which never shows a VAT line to begin with, only
    *  the gross figure) doesn't need a company lookup just to call this. */
   sellerExemptVat?: boolean,
-  priceRoundedFirst?: boolean,
+  options?: LineRoundingOptions,
 ): ClientDocumentTotals | null {
   const arrayFields = findLineArrayFields(descriptor)
   if (!values || arrayFields.length === 0) return null
@@ -136,33 +132,13 @@ export function computeDocumentTotals(
     t,
     vatRateOptions,
     sellerExemptVat,
-    priceRoundedFirst,
+    options?.priceRoundedFirst,
   )
 }
 
 export interface DocumentOptionTotals {
   option: string
   totals: ClientDocumentTotals
-}
-
-/** The shared first step of the three option-aware readers below: the type's first line array field
- *  and that field's rows in `values`. Null when there are no values, no line array, or a line shape
- *  with no `option` subfield (every type but "quote" today). */
-function optionLineRows(
-  descriptor: DocumentTypeDescriptor,
-  values: Record<string, unknown> | undefined,
-): { firstArrayField: DocumentFieldDescriptor; rows: Record<string, unknown>[] } | null {
-  const arrayFields = findLineArrayFields(descriptor)
-  if (!values || arrayFields.length === 0) return null
-
-  const firstArrayField = arrayFields[0]
-  const hasOptionSubfield = firstArrayField.fields?.some((f) => f.key === "option")
-  if (!hasOptionSubfield) return null
-
-  const rows = Array.isArray(values[firstArrayField.key])
-    ? (values[firstArrayField.key] as Record<string, unknown>[])
-    : []
-  return { firstArrayField, rows }
 }
 
 /**
@@ -185,22 +161,22 @@ export function computeDocumentOptionTotals(
   values: Record<string, unknown> | undefined,
   t?: TFunction,
   sellerExemptVat?: boolean,
-  priceRoundedFirst?: boolean,
+  options?: LineRoundingOptions,
 ): DocumentOptionTotals[] | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
   const { firstArrayField, rows } = lineRows
-  const options = deriveQuoteOptions(rows)
-  if (options.length < 2) return null
+  const quoteOptions = deriveQuoteOptions(rows)
+  if (quoteOptions.length < 2) return null
 
-  return options.map((option) => {
+  return quoteOptions.map((option) => {
     const optionRows = linesForOption(rows, option)
     const totals = computeDocumentTotals(
       descriptor,
       { ...values, [firstArrayField.key]: optionRows },
       t,
       sellerExemptVat,
-      priceRoundedFirst,
+      options,
     )
     // Unreachable in practice - `optionRows` is never empty by construction (it is exactly how
     // `option` was derived in the first place) - but `computeDocumentTotals` returns null on genuinely
@@ -250,7 +226,7 @@ export function computeCommonLineTotals(
   values: Record<string, unknown> | undefined,
   t?: TFunction,
   sellerExemptVat?: boolean,
-  priceRoundedFirst?: boolean,
+  options?: LineRoundingOptions,
 ): ClientDocumentTotals | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
@@ -265,7 +241,7 @@ export function computeCommonLineTotals(
     { ...values, [firstArrayField.key]: commonRows },
     t,
     sellerExemptVat,
-    priceRoundedFirst,
+    options,
   )
 }
 

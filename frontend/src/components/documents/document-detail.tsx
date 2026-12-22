@@ -68,6 +68,7 @@ import {
   useDocumentTotals,
 } from "@/components/documents/document-totals"
 import { LineRoundingContext } from "@/components/documents/line-rounding"
+import { hasImportTransmissionEvidence } from "@/components/documents/import-transmission-evidence"
 import { decimalsFor } from "@/lib/money"
 import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { hasUnsavedChanges } from "@/components/documents/form-dirty"
@@ -127,24 +128,6 @@ interface DocumentDetailProps {
  * after an action that persisted this record (the response's own `data` becomes the new baseline,
  * which is also what clears the "unsaved" state), or on an explicit Discard.
  */
-/**
- * Issue #340 - mirrors the backend's own `document-import.types.ts#hasTransmissionEvidence`
- * verbatim: any of the four transmission facts an import can declare (SdI id, KSeF number, PA
- * reference - all three stored in `data.importTransmissionEvidence`, the same non-declared-field
- * convention `received-invoice.descriptor.ts`'s own `fileRef` already uses - or the ATCUD, stored on
- * its own real column). Only ever meaningful for a "imported" document; the caller checks that
- * separately.
- */
-function hasImportTransmissionEvidence(instance: DocumentInstance): boolean {
-  const evidence = (instance.data?.importTransmissionEvidence ?? {}) as Record<string, unknown>
-  return Boolean(
-    (typeof evidence.sdiId === "string" && evidence.sdiId.trim()) ||
-      (typeof evidence.ksefNumber === "string" && evidence.ksefNumber.trim()) ||
-      (typeof evidence.paReference === "string" && evidence.paReference.trim()) ||
-      instance.atcud,
-  )
-}
-
 export function DocumentDetail({ descriptor, instance }: DocumentDetailProps) {
   const navigate = useNavigate()
   const [snapshot, setSnapshot] = useState(instance.data)

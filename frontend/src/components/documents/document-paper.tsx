@@ -56,7 +56,7 @@ export function DocumentPaper({
     () =>
       derivedTotals
         ? fromDerivedTotals(derivedTotals, t)
-        : computeDocumentTotals(descriptor, data, undefined, undefined, priceRoundedFirst),
+        : computeDocumentTotals(descriptor, data, undefined, undefined, { priceRoundedFirst }),
     [descriptor, data, derivedTotals, t, priceRoundedFirst],
   )
   const currency = totals?.currency || ""

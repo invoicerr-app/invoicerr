@@ -9,7 +9,12 @@ import {
   useDocumentFormReadOnly,
 } from "@/components/documents/document-form-readonly"
 import { formatTotal } from "@/components/documents/document-totals"
-import { formatUnitPrice, LineRoundingContext, lineNetMinor } from "@/components/documents/line-rounding"
+import {
+  detectPriceFields,
+  formatUnitPrice,
+  LineRoundingContext,
+  lineNetMinor,
+} from "@/components/documents/line-rounding"
 import type { DocumentFieldDescriptor } from "@/components/documents/types"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
@@ -18,20 +23,6 @@ import { fetchPrefillFields } from "@/hooks/queries"
 
 import { type TextFieldCatalog, TextField } from "./primitive-fields"
 import type { FieldRendererProps } from "./registry"
-
-/**
- * The "quantity × unit price, less any discount" a row's own subfields describe — same field-KIND
- * detection `document-totals.tsx`'s `computeDocumentTotals` uses for the document-wide totals, so a
- * descriptor never has to name this shape by key. `undefined` when the row has no money subfield at
- * all (an array field that isn't priced lines, e.g. a plain list of identifiers): this is a mobile
- * convenience preview, not a value the form stores or a total anything downstream reads.
- */
-function detectPriceFields(rowFields: DocumentFieldDescriptor[]) {
-  const moneyField = rowFields.find((f) => f.kind === "money")
-  const numberField = rowFields.find((f) => f.kind === "number" && !f.key.toLowerCase().includes("discount"))
-  const discountField = rowFields.find((f) => f.kind === "number" && f.key.toLowerCase().includes("discount"))
-  return { moneyField, numberField, discountField }
-}
 
 /**
  * A 'select' target's stored value is always a string (field-kinds.ts's own 'select' validator); an

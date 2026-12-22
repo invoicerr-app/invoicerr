@@ -4,6 +4,7 @@
 // not code.
 
 import type { ServerMessage } from "@/lib/server-message"
+import type { LineRoundingRecord } from "@/components/documents/line-rounding"
 
 export interface DocumentFieldOption {
   value: string
@@ -344,7 +345,7 @@ export interface DerivedDocumentTotals {
   showVat?: boolean
 }
 
-export interface DocumentInstance {
+export interface DocumentInstance extends LineRoundingRecord {
   id: string
   typeId: string
   status: string
@@ -358,14 +359,10 @@ export interface DocumentInstance {
   /** `number`, already formatted through the company's own pattern at the moment it was taken — see
    *  the backend's numbering/format-number.ts. Show this verbatim; never reformat `number` yourself. */
   displayNumber?: string | null
-  /** Portugal's ATCUD, frozen at issuance (or, for an imported document, at import time, issue
-   *  #340). Null for every other country/document. The raw JSON already carries this (the backend
-   *  returns the whole row, `findOwnedDocument`), typed here so `document-detail.tsx`'s "not
-   *  transmitted" warning can read it without a second, ATCUD-specific fetch. */
+  /** Portugal's ATCUD, frozen at issuance (at import time if imported, #340). Null for every other
+   *  country/document. The raw JSON already carries this (the backend returns the whole row,
+   *  `findOwnedDocument`); typed here for `document-detail.tsx`'s "not transmitted" warning. */
   atcud?: string | null
-  /** True for a record issued while the unit price was rounded before being multiplied: its totals
-   *  keep that rule, on screen too (`line-rounding.ts`). */
-  linePriceRoundedFirst?: boolean
   /** Mirrors the backend's `DocumentInstance.lastActionError` — the error from the most recent
    *  FAILED asynchronous action (a "send" that ended in "send_failed"). Null/absent
    *  once cleared by any later write. Shown verbatim, never an i18n key — same convention as
