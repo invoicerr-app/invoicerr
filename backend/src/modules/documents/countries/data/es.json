@@ -1132,6 +1132,18 @@
         "designation": "S.A.U.",
         "singleMember": true,
         "hasRegisterEntry": true
+      },
+      {
+        "code": "ES_AUTONOMO",
+        "name": "Empresario individual (autónomo)",
+        "designation": "Empresario individual",
+        "notes": "No mention is declared. Código de Comercio art. 19.1: « La inscripción en el Registro Mercantil será potestativa para los empresarios individuales, con excepción del naviero. » (https://www.boe.es/buscar/act.php?id=BOE-A-1885-6627), and art. 24.1 binds those subject to mandatory registration."
+      },
+      {
+        "code": "ES_OTHER",
+        "name": "Otra forma (cooperativa, sociedad civil...)",
+        "designation": "Otra forma",
+        "notes": "No mention is declared for a form this catalog does not list. One that is subject to mandatory registration still owes the mentions of Código de Comercio art. 24.1 and adds them itself."
       }
     ],
     "fields": [

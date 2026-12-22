@@ -26,7 +26,9 @@ them needs other software until the code exists.
   reverse-charge categories of Ley 37/1992 art. 84.
 - Corrections: a corrective invoice (factura rectificativa), in its own series.
 - Mandatory wording for reverse charge, intra-Community supplies and exports.
-- Company mentions: legal form, Mercantile Register data and share capital.
+- Company mentions: legal form, Mercantile Register data and share capital for S.L., S.A., S.L.U.
+  and S.A.U. A sole trader (autónomo) and any other form can be selected and get no mention; one that
+  must be registered adds its register data itself.
 - Payment terms (30 days when nothing is agreed) and retention (6 and 4 years).
 
 ## Dated obligations
