@@ -1132,15 +1132,12 @@ describe(`Full lifecycle — ${scenarioId}`, () => {
 							.its("body.status")
 							.should("eq", expectedInvoiceStatus);
 					} else if (scenarioId === "pl-de") {
-						// Poland — `countries/data/pl.json (section "channelPolicy")` now carries a real `legal` citation (art.
-						// 106ga ust. 1) but DELIBERATELY stays `requirement: 'suggested'` — see that file's own
-						// `notes`: the statute's own transitional articles (145l/145m) make a single
-						// `mandatedFrom` date wrong for most taxpayers today, so arming it would refuse
-						// invoices that are still lawful. Sourced honesty is not the same thing as an armed
-						// gate — this leg's own invoice still sends freely via "email".
+						// Poland: KSeF is mandated from 2027-01-01. This leg's buyer is German, so the mandate
+						// does not bind its invoice (the scope is domestic) and it sends via "email".
 						const ksef = suggested.find((c) => c.providerId === "ksef");
 						expect(ksef, "ksef is declared for Poland").to.exist;
-						expect(ksef!.requirement, "suggested, not mandated").to.eq("suggested");
+						expect(ksef!.requirement, "mandated from 2027-01-01").to.eq("mandated");
+						expect(ksef!.mandatedFrom).to.eq("2027-01-01");
 					} else {
 						// de-fr (Germany) and pt-de (Portugal) — NEITHER country has a `channel-policy/data/
 						// {de,pt}.json` file at all (`transports/channel-policy/data/` ships only fr/it/pl.json

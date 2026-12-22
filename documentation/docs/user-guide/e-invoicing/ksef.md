@@ -60,8 +60,8 @@ Once you have your credentials, configure the KSeF channel in Invoicerr:
 
 1. Go to **Settings → E-invoicing**. The screen shows legal channels on the left and, for the
    selected one, the operators that implement it on the right. For a Polish company, **KSeF** is
-   the country's own legal channel; it carries a "Recommended for your country" badge until
-   31 December 2026 and a "Mandatory" one from 1 January 2027 (see the note below).
+   the country's own legal channel; it carries a "Mandatory from 2027-01-01" badge, already before
+   that date (see the note below for which invoices are refused).
 2. Select **KSeF** on the left, then find **KSeF (Krajowy System e-Faktur)**, the direct operator
    and Poland's own platform, in the operator list on the right and click **Connect**:
 

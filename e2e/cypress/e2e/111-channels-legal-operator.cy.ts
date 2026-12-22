@@ -242,17 +242,17 @@ describe("Channels settings - legal channel, then operator (issue #527)", () => 
 		cy.get('[data-cy="channel-nav-elster-zm-csv-v3"]').should("not.exist");
 	});
 
-	it("PL (suggested, not mandated): the banner and nav both say \"recommended\", never \"mandatory\" - the data genuinely stops short of a mandate", () => {
+	it("PL (mandated from 2027-01-01): the banner and nav both announce the mandate and its date", () => {
 		setCompanyCountry("Poland", "PL", [{ scheme: "VAT", value: "PL5260001246" }]);
 		cy.visit("/settings/channels");
 
 		cy.get('[data-cy="channels-banner"]', { timeout: 15000 })
 			.should("contain.text", "Poland")
-			.and("contain.text", "recommends");
+			.and("contain.text", "January 1, 2027")
+			.and("contain.text", "must go through");
 		cy.get('[data-cy="channel-nav-ksef"]').click();
 		cy.get('[data-cy="channel-nav-ksef-badge"]')
-			.should("contain.text", "Recommended for your country")
-			.and("not.contain.text", "Mandatory");
+			.should("contain.text", "Mandatory from 2027-01-01");
 		cy.get('[data-cy="operator-ksef-connect-button"]').should("not.be.disabled");
 	});
 

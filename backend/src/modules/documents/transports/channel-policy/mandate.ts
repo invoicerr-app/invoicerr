@@ -199,8 +199,7 @@ function isDomestic(operation: ChannelMandateOperation): boolean {
  * French invoicing mandate by construction - and it is not caught by the Italian one either, which
  * binds only parties established in Italy and puts the reporting of that inbound transaction on the
  * ITALIAN buyer, not on the French supplier. Deciding a mandate from the seller's country and the
- * date alone therefore refused a lawful invoice, which is a product failure of the exact kind
- * `countries/data/pl.json (section "channelPolicy")`'s own notes already argue against for Poland's KSeF timetable.
+ * date alone therefore refused a lawful invoice, which is a product failure.
  *
  * ## What this function deliberately does NOT do
  *
