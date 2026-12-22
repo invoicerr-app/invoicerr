@@ -1,3 +1,3 @@
 // Increase CATALOG_REVISION and update CATALOG_FINGERPRINT whenever a file under countries/data changes.
-export const CATALOG_REVISION = 10;
-export const CATALOG_FINGERPRINT = '3066f268dacf2a2f697520a1b2f30a0d780df78e29160b72e4e9cc6343b7f450';
+export const CATALOG_REVISION = 11;
+export const CATALOG_FINGERPRINT = '83bdc96a89649e410441d91d71e5f114dce927070cd6e6c266ae7b1586c6a16c';

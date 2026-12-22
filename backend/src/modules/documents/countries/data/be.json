@@ -463,11 +463,7 @@
           "sourceText": "En Belgique, il est convenu d'enregistrer une entreprise au moins avec le numéro d'entreprise (de la Banque-Carrefour des Entreprises, scheme-ID 0208). Les « Service Providers » sont contractuellement tenus de le faire. Cela est repris dans Peppol Authority Specific Requirements.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "SPF BOSA, e-facture, FAQ « Questions générales sur Peppol », question 4 « Qu'est-ce qu'un ID Peppol ? », read 2026-11-01 at https://efacture.belgium.be/fr/FAQ/questions-generales-sur-peppol. The same answer gives the lookup form `0208:[n° BCE]` and the example `0208:0308357159`, which fixes the 10-digit shape starting with 0. ISO 6523 ICD 0208 is the Belgian enterprise number in the official Peppol EAS codelist (peppol BIS Billing 3.0, May 2026 release, read 2026-11-01). The number is the same ten digits as the VAT number without the BE prefix; this file therefore declares one scheme rather than two fields for one number.",
-        "demoGenerator": {
-          "id": "template",
-          "template": "0{digits:9}"
-        }
+        "notes": "SPF BOSA, e-facture, FAQ « Questions générales sur Peppol », question 4 « Qu'est-ce qu'un ID Peppol ? », read 2026-11-01 at https://efacture.belgium.be/fr/FAQ/questions-generales-sur-peppol. The same answer gives the lookup form `0208:[n° BCE]` and the example `0208:0308357159`, which fixes the 10-digit shape starting with 0. ISO 6523 ICD 0208 is the Belgian enterprise number in the official Peppol EAS codelist (peppol BIS Billing 3.0, May 2026 release, read 2026-11-01). The number is the same ten digits as the VAT number without the BE prefix; this file therefore declares one scheme rather than two fields for one number."
       },
       {
         "scheme": "VAT",
