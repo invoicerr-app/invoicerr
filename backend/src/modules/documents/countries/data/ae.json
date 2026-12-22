@@ -690,9 +690,9 @@
       {
         "label": "Taxable Person",
         "years": 5,
-        "origin": "issueDateYearEnd",
+        "origin": "fiscalYearEndUnknownSafe",
         "legalRef": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 5.4; Tax Procedures Executive Regulation art. 3",
-        "notes": "The text counts 5 years from the end of the Tax Period, approximated here by the end of the calendar year of issue, which is never earlier. A dispute or audit (4 more years), a late voluntary disclosure (1 more year) and real estate records (7 years) are not modelled."
+        "notes": "The text counts 5 years from the end of the Tax Period, which is not stored and can straddle two calendar years (November to January, for instance). The issue date plus one year stands in for that end: never earlier while a Tax Period is no longer than 12 months. A dispute or audit (4 more years), a late voluntary disclosure (1 more year) and real estate records (7 years) are not modelled."
       },
       {
         "label": "Person other than a Taxable Person",
