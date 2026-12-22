@@ -48,6 +48,7 @@ describe('extractNationalLines — the FA(3)/FatturaPA line whitelist', () => {
       'vatRatePercent',
       'rawVatRate',
       'exemptionReason',
+      'taxCategory',
       'vatMinor',
       'grossMinor',
     ]);

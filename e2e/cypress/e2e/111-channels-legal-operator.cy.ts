@@ -7,7 +7,7 @@ import { companyLawFor } from "../fixtures/company-law";
  *
  *  1. the banner states this company's OWN country situation, sourced from
  *     `channel-policy/data/<cc>.json` via the backend (`channels.service.ts#legalChannels`), never
- *     recomputed in the frontend - a mandated country (FR), a merely-suggested one (PL), and a country
+ *     recomputed in the frontend - a mandated country (FR), one mandated from 2027-01-01 (PL), and a country
  *     with NO channel mandate at all (DE) each get a truthful banner, never an empty screen;
  *  2. level 1 (legal channels) and level 2 (the operators implementing the selected one, from the
  *     operator catalogue, issue #526) render as two distinct levels, with a search field above level 2;

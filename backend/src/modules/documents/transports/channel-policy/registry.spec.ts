@@ -266,17 +266,24 @@ describe('channel policy files — loaded, not hard-coded', () => {
     );
   });
 
-  it('the two shipped mandates both declare `scope.parties: "domestic"` - the statutory restriction each one quotes', () => {
+  it('each shipped mandate declares the party restriction its statute quotes', () => {
     // Not a style assertion: `fr.json`'s own `sourceText` is about the plateforme agréée between
     // parties established in France, and `it.json`'s quotes "tra soggetti residenti o stabiliti nel
-    // territorio dello Stato" verbatim. Dropping this field from either file would silently restore
-    // the bug this whole mechanism exists to fix.
-    const mandatesWithScope = ALL_CHANNEL_POLICY_FILES.flatMap((file) =>
-      file.facts.filter((fact) => fact.requirement === 'mandated'),
+    // territorio dello Stato" verbatim. Dropping `parties` from either file would silently restore the
+    // bug this whole mechanism exists to fix. `pl.json` must NOT carry it: art. 106gb ust. 4 of the
+    // ustawa o VAT keeps the structured invoice for foreign buyers.
+    const mandates = ALL_CHANNEL_POLICY_FILES.flatMap((file) =>
+      file.facts
+        .filter((fact) => fact.requirement === 'mandated')
+        .map((fact) => ({ countryCode: file.countryCode, scope: fact.scope })),
     );
-    expect(mandatesWithScope.length).toBeGreaterThan(0);
-    for (const fact of mandatesWithScope) {
-      expect(fact.scope).toMatchObject({ parties: 'domestic' });
+    expect([...new Set(mandates.map((m) => m.countryCode))].sort()).toEqual(['FR', 'IT', 'PL']);
+    for (const { countryCode, scope } of mandates) {
+      if (countryCode === 'PL') {
+        expect(scope).toEqual({ buyerType: ['COMPANY'] });
+      } else {
+        expect(scope).toMatchObject({ parties: 'domestic' });
+      }
     }
   });
 

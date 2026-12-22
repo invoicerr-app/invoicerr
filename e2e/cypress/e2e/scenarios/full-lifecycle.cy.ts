@@ -169,11 +169,12 @@ import { SCENARIOS, Scenario } from "../../fixtures/scenarios";
  * active since 2019, so there is no "before the mandate" date left to pick for an Italian seller -
  * see `connectFakeSdiAndMakeItTheTransport`'s own header).
  *
- * Every OTHER leg of this file is CROSS BORDER, and a national channel mandate governs domestic
- * operations only (`channel-policy/schema.ts`'s own `scope.parties`) - so no mandate bites on them,
- * including `fr-pl` and `it-pt`, whose sellers are established in the two countries that do mandate a
- * channel. `fr-pl`'s second invoice (below) is what proves that direction, and the DOMESTIC block it
- * used to assert lives in `32-channel-mandate.cy.ts`, whose seeded client is French.
+ * Every OTHER leg of this file is CROSS BORDER. The French and Italian mandates govern domestic
+ * operations only (`channel-policy/schema.ts`'s own `scope.parties`), so they do not bite on `fr-pl`
+ * or `it-pt`. `fr-pl`'s second invoice (below) is what proves that direction, and the DOMESTIC block it
+ * used to assert lives in `32-channel-mandate.cy.ts`, whose seeded client is French. Poland's mandate
+ * has no `scope.parties`: `pl-de` is free of it because its invoice is issued on 2026-08-20, before
+ * `mandatedFrom` 2027-01-01 (and its buyer is an individual, outside `scope.buyerType`).
  *
  * ## House discipline this file follows (see 21/31/35 for the precedent)
  *
@@ -1132,8 +1133,9 @@ describe(`Full lifecycle — ${scenarioId}`, () => {
 							.its("body.status")
 							.should("eq", expectedInvoiceStatus);
 					} else if (scenarioId === "pl-de") {
-						// Poland: KSeF is mandated from 2027-01-01. This leg's buyer is German, so the mandate
-						// does not bind its invoice (the scope is domestic) and it sends via "email".
+						// Poland: KSeF is mandated from 2027-01-01. This leg's invoice is issued on 2026-08-20,
+						// before that date (and its buyer is an individual, outside the mandate's
+						// `scope.buyerType`), so it sends via "email".
 						const ksef = suggested.find((c) => c.providerId === "ksef");
 						expect(ksef, "ksef is declared for Poland").to.exist;
 						expect(ksef!.requirement, "mandated from 2027-01-01").to.eq("mandated");

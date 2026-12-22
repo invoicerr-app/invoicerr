@@ -23,7 +23,7 @@ describe('PL — vat-rates/data/pl.json', () => {
     for (const rate of pl.rates) {
       expect(rate.provenance.kind).toBe('legal');
       if (rate.provenance.kind === 'legal') {
-        expect(rate.provenance.sourceCheckedAt).toBe('2026-09-13');
+        expect(rate.provenance.sourceCheckedAt).toBe(rate.id === 'pl-exempt-113' ? '2026-12-22' : '2026-09-13');
       }
     }
   });
