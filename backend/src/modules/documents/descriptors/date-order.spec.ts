@@ -27,3 +27,20 @@ describe('dateOrderErrors', () => {
     expect(dateOrderErrors([fields[0]], { issueDate: '2026-12-22', dueDate: '2020-01-01' })).toEqual([]);
   });
 });
+
+describe('dateOrderErrors on stored documents', () => {
+  const inverted = { issueDate: '2026-12-22', dueDate: '2020-01-01' };
+
+  it('accepts inverted dates left unchanged, even stored as timestamps', () => {
+    expect(dateOrderErrors(fields, inverted, inverted)).toEqual([]);
+    expect(
+      dateOrderErrors(fields, inverted, { ...inverted, dueDate: '2020-01-01T00:00:00.000Z' }),
+    ).toEqual([]);
+  });
+
+  it('refuses inverted dates introduced by the write, including timestamps', () => {
+    const stored = { issueDate: '2026-12-22', dueDate: '2027-01-21' };
+    expect(dateOrderErrors(fields, inverted, stored)).toHaveLength(1);
+    expect(dateOrderErrors(fields, { ...inverted, dueDate: '2020-01-01T00:00:00.000Z' })).toHaveLength(1);
+  });
+});

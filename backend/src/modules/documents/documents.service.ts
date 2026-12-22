@@ -1597,8 +1597,9 @@ export class DocumentsService implements OnModuleInit {
       rejectStrayOptionTag(fields, payload.data ?? {});
       const dataErrors = [
         ...validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry),
-        // A due date before the issue date is refused here, for every type declaring both fields.
-        ...dateOrderErrors(fields, payload.data ?? {}),
+        // A due date before the issue date is refused here, except on a received invoice: its dates are
+        // the supplier's, and refusing them would only stop the company from recording what it got.
+        ...(typeId === 'received-invoice' ? [] : dateOrderErrors(fields, payload.data ?? {}, existingData)),
       ];
       // Cross-document existence for every 'rowSelection' field — a no-op for a type that declares
       // none (the loop inside just finds nothing), never a DB round-trip for the quote or the invoice.
