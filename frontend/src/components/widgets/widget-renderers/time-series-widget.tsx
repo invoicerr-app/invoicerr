@@ -4,13 +4,23 @@ import { DocumentTypeIcon } from "@/components/documents/document-type-icon"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 
-import type { TimeSeriesWidget } from "@/components/widgets/types"
+import type { TimeSeriesPoint, TimeSeriesWidget } from "@/components/widgets/types"
 import { WidgetValue } from "@/components/widgets/widget-value"
 import type { WidgetRendererProps } from "./registry"
 import { interfaceLocale } from "@/lib/interface-locale"
 
 const CHART_CONFIG: ChartConfig = {
   value: { label: "Value", color: "var(--chart-1)" },
+}
+
+/** Names each month point in `locale`; a point without a month key keeps the label it came with. */
+export function localizeMonthLabels(points: TimeSeriesPoint[], locale: string): TimeSeriesPoint[] {
+  const format = new Intl.DateTimeFormat(locale, { month: "short", year: "2-digit", timeZone: "UTC" })
+  return points.map((point) =>
+    point.key && /^\d{4}-\d{2}$/.test(point.key)
+      ? { ...point, label: format.format(new Date(`${point.key}-01T00:00:00Z`)) }
+      : point,
+  )
 }
 
 /** The curve — "pending invoices" gets its own kind (shortList); this is "the invoices
@@ -41,7 +51,7 @@ export function TimeSeriesWidgetRenderer({ widget }: WidgetRendererProps) {
       <CardContent>
         <WidgetValue>
           <ChartContainer config={CHART_CONFIG} className="aspect-auto h-48 w-full">
-            <AreaChart data={series.points} margin={{ left: 8, right: 8, top: 8 }}>
+            <AreaChart data={localizeMonthLabels(series.points, interfaceLocale())} margin={{ left: 8, right: 8, top: 8 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="2 4" />
               <XAxis dataKey="label" tickLine={false} axisLine={false} tickMargin={8} />
               <ChartTooltip content={<ChartTooltipContent />} />
