@@ -64,11 +64,11 @@ function fileFor(countryCode: string) {
   return file;
 }
 
-describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
+describe('country-policy/data - the shipped AE/FR/DE/IT/PL/PT files', () => {
   // Re-pinned by the 5-country prune (2026-09-10): this mechanism now ships exactly the five kept
   // countries. US, HU and every other country ever added were `git rm`'d along with their
   // data/xx.json.
-  it('loads exactly the seven shipped countries', () => {
+  it('loads exactly the eight shipped countries', () => {
     const codes = ALL_COUNTRY_POLICY_FILES.map((f) => f.countryCode).sort();
     expect(codes).toEqual(['AE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
@@ -239,7 +239,7 @@ describe('country-policy/data — FR rules promoted to "legal" (2026-09-01)', ()
 // Re-scoped by the 5-country prune (2026-09-10): ES and MX were removed along with their
 // data/xx.json — this block now pins DE/IT/PL only, the three additions that survived the prune.
 describe('country-policy/data — DE/IT/PL added by the 2026-09-03 sourcing pass', () => {
-  it('the catalog now covers exactly the seven shipped countries (DE/DZ/FR/IT/PL/PT/US)', () => {
+  it('the catalog now covers exactly the eight shipped countries (AE/DE/DZ/FR/IT/PL/PT/US)', () => {
     const codes = ALL_COUNTRY_POLICY_FILES.map((f) => f.countryCode).sort();
     expect(codes).toEqual(['AE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
