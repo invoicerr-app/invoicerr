@@ -16,12 +16,15 @@ interface CaptionProps {
 
 /** "incl. VAT" / "excl. VAT" under a widget title or column header, in the reader's language, naming
  *  the tax as the company's country does. */
-export function AmountBasisCaption({ basis, ...props }: CaptionProps & { basis?: AmountBasis }) {
+export function AmountBasisCaption({
+  basis,
+  ...props
+}: Readonly<CaptionProps & { basis?: AmountBasis }>) {
   // A separate component, so a widget without a basis never asks for the company.
   return basis ? <Caption basis={basis} {...props} /> : null
 }
 
-function Caption({ basis, dataCy, className }: CaptionProps & { basis: AmountBasis }) {
+function Caption({ basis, dataCy, className }: Readonly<CaptionProps & { basis: AmountBasis }>) {
   const { t } = useTranslation()
   const tax = useIsSalesTax() ? "salesTax" : "vat"
   return (
@@ -32,7 +35,7 @@ function Caption({ basis, dataCy, className }: CaptionProps & { basis: AmountBas
       )}
       data-cy={dataCy}
     >
-      {t(BASIS_KEYS[basis === "inclVat" ? "inclVat" : "exclVat"][tax])}
+      {t(BASIS_KEYS[basis][tax])}
     </span>
   )
 }
