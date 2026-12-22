@@ -366,23 +366,26 @@ describe('ChannelCredentialsService', () => {
     it.each([
       ['2026-12-31T12:00:00Z', false],
       ['2027-01-01T12:00:00Z', true],
-    ])("a Polish company's ksef channel is mandated from 2027-01-01 (today: %s)", async (now, effectiveNow) => {
-      vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
-      try {
-        mockedPrisma.company.findUnique.mockResolvedValue({ country: 'Poland', countryCode: 'PL' });
-        const facts = await service.suggestedChannels('company-1');
-        expect(facts).toEqual([
-          expect.objectContaining({
-            providerId: 'ksef',
-            requirement: 'mandated',
-            mandatedFrom: '2027-01-01',
-            effectiveNow,
-          }),
-        ]);
-      } finally {
-        vi.useRealTimers();
-      }
-    });
+    ])(
+      "a Polish company's ksef channel is mandated from 2027-01-01 (today: %s)",
+      async (now, effectiveNow) => {
+        vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+        try {
+          mockedPrisma.company.findUnique.mockResolvedValue({ country: 'Poland', countryCode: 'PL' });
+          const facts = await service.suggestedChannels('company-1');
+          expect(facts).toEqual([
+            expect.objectContaining({
+              providerId: 'ksef',
+              requirement: 'mandated',
+              mandatedFrom: '2027-01-01',
+              effectiveNow,
+            }),
+          ]);
+        } finally {
+          vi.useRealTimers();
+        }
+      },
+    );
 
     it('a company whose country has no policy file gets an empty list, not a guess', async () => {
       mockedPrisma.company.findUnique.mockResolvedValue({ country: 'United States', countryCode: 'US' });
@@ -634,32 +637,35 @@ describe('ChannelCredentialsService', () => {
     it.each([
       ['2026-12-31T12:00:00Z', false],
       ['2027-01-01T12:00:00Z', true],
-    ])('a Polish company: ksef is home and mandated from 2027-01-01 (today: %s)', async (now, effectiveNow) => {
-      vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
-      try {
-        mockedPrisma.company.findUnique.mockResolvedValue({ country: 'Poland', countryCode: 'PL' });
+    ])(
+      'a Polish company: ksef is home and mandated from 2027-01-01 (today: %s)',
+      async (now, effectiveNow) => {
+        vi.useFakeTimers({ now: new Date(now), toFake: ['Date'] });
+        try {
+          mockedPrisma.company.findUnique.mockResolvedValue({ country: 'Poland', countryCode: 'PL' });
 
-        const { banner, channels } = await service.legalChannels('company-1');
+          const { banner, channels } = await service.legalChannels('company-1');
 
-        expect(banner).toEqual(
-          expect.objectContaining({
-            countryCode: 'PL',
-            tone: 'mandated',
-            legalChannelId: 'ksef',
-            mandatedFrom: '2027-01-01',
-            effectiveNow,
-          }),
-        );
-        const ksef = channels.find((c) => c.id === 'ksef');
-        expect(ksef).toEqual(expect.objectContaining({ requirement: 'mandated', lawful: true }));
+          expect(banner).toEqual(
+            expect.objectContaining({
+              countryCode: 'PL',
+              tone: 'mandated',
+              legalChannelId: 'ksef',
+              mandatedFrom: '2027-01-01',
+              effectiveNow,
+            }),
+          );
+          const ksef = channels.find((c) => c.id === 'ksef');
+          expect(ksef).toEqual(expect.objectContaining({ requirement: 'mandated', lawful: true }));
 
-        // The settings tone and `lawful` follow `requirement`, not the date: Peppol is already locked.
-        const peppol = channels.find((c) => c.id === 'peppol');
-        expect(peppol?.lawful).toBe(false);
-      } finally {
-        vi.useRealTimers();
-      }
-    });
+          // The settings tone and `lawful` follow `requirement`, not the date: Peppol is already locked.
+          const peppol = channels.find((c) => c.id === 'peppol');
+          expect(peppol?.lawful).toBe(false);
+        } finally {
+          vi.useRealTimers();
+        }
+      },
+    );
 
     it("a French company: PDP (this country's own mandate) is listed FIRST, chorus-pro (automatic) right after it - never Chorus Pro first (owner review of #527)", async () => {
       mockedPrisma.company.findUnique.mockResolvedValue({ country: 'France', countryCode: 'FR' });

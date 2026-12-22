@@ -193,8 +193,7 @@ function lineRateCode(line: NationalLine, buyerCountry: string): string {
 /** The provision an exempt line rests on. Refused when unknown: P_19 cannot be declared without it. */
 function exemptionBasis(line: NationalLine): string {
   const smallBusiness =
-    line.rawVatRate === 'pl-exempt-113' ||
-    line.exemptionReason === localizedMention('franchise', 'PL').text;
+    line.rawVatRate === 'pl-exempt-113' || line.exemptionReason === localizedMention('franchise', 'PL').text;
   if (smallBusiness) return ART_113_BASIS;
   throw new SemanticBuildError(
     `FA(3) cannot declare line ${line.index + 1} as exempt: the legal basis of the exemption is unknown.`,
