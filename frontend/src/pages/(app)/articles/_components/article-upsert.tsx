@@ -3,6 +3,7 @@ import type { TFunction } from "i18next"
 import { useEffect, useMemo, useRef } from "react"
 import { type Control, type FieldValues, useForm, type UseFormReturn } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 import { toast } from "sonner"
 import { z } from "zod"
 import { useQueryClient } from "@tanstack/react-query"
@@ -60,7 +61,7 @@ function articleTypeOptions(t: TFunction) {
   ] as const
 }
 
-const buildArticleSchema = (t: TFunction) =>
+const buildArticleSchema = (t: TFunction, isSalesTax: boolean) =>
   z.object({
     name: z.string().min(1, { error: t("articles.upsert.errors.nameRequired") }),
     description: z.string().optional(),
@@ -70,8 +71,10 @@ const buildArticleSchema = (t: TFunction) =>
       t("articles.upsert.errors.priceMin"),
     ),
     vatRate: requiredAmount(
-      t("articles.upsert.errors.vatRateRequired"),
-      t("articles.upsert.errors.vatRateMin"),
+      t(
+        isSalesTax ? "articles.upsert.errors.salesTaxRateRequired" : "articles.upsert.errors.vatRateRequired",
+      ),
+      t(isSalesTax ? "articles.upsert.errors.salesTaxRateMin" : "articles.upsert.errors.vatRateMin"),
     ),
     quantity: nullableNonNegativeInt(t("articles.upsert.errors.nonNegative")),
     lowStockThreshold: nullableNonNegativeInt(t("articles.upsert.errors.nonNegative")),
@@ -141,6 +144,7 @@ function PricingStep({
   currencySymbol?: string
 }) {
   const { t } = useTranslation()
+  const isSalesTax = useIsSalesTax()
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4" data-cy="article-form">
       <FormField
@@ -205,7 +209,9 @@ function PricingStep({
         control={control}
         render={({ field }) => (
           <FormItem>
-            <FormLabel required>{t("articles.fields.vatRate.label")}</FormLabel>
+            <FormLabel required>
+              {t(isSalesTax ? "articles.fields.salesTaxRate.label" : "articles.fields.vatRate.label")}
+            </FormLabel>
             <FormControl>
               <BetterInput
                 name={field.name}
@@ -301,7 +307,8 @@ function StockStep({ control }: { control: Control<ArticleForm> }) {
  */
 export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProps) {
   const { t } = useTranslation()
-  const articleSchema = useMemo(() => buildArticleSchema(t), [t])
+  const isSalesTax = useIsSalesTax()
+  const articleSchema = useMemo(() => buildArticleSchema(t, isSalesTax), [t, isSalesTax])
   const isEdit = !!article
   const queryClient = useQueryClient()
   const currencySymbol = useCompanyCurrencySymbol()
@@ -361,7 +368,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
     },
     {
       id: "pricing",
-      label: t("articles.upsert.steps.pricing"),
+      label: t(isSalesTax ? "articles.upsert.steps.pricingSalesTax" : "articles.upsert.steps.pricing"),
       fields: ["type", "unitPrice", "vatRate"],
       render: () => <PricingStep control={form.control} currencySymbol={currencySymbol} />,
     },
