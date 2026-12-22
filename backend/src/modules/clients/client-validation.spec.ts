@@ -2,6 +2,8 @@ import { BadRequestException } from '@nestjs/common';
 
 import { assertClientValuesValid } from './client-validation';
 
+type Input = Parameters<typeof assertClientValuesValid>[0];
+
 describe('assertClientValuesValid', () => {
   it.each([
     ['an unknown currency', { currency: 'XXX' }],
@@ -25,16 +27,14 @@ describe('assertClientValuesValid', () => {
     ['a contact that is not an object', { contacts: [null] }, 'contacts'],
   ])('refuses %s', (_label, data, field) => {
     // Cast: these are the shapes the DTO type forbids and an unvalidated request still sends.
-    const input = data as unknown as Parameters<typeof assertClientValuesValid>[0];
+    const input = data as unknown as Input;
     const call = () => assertClientValuesValid(input);
     expect(call).toThrow(BadRequestException);
     expect(call).toThrow(field);
   });
 
   it('reads null contacts as an empty list', () => {
-    const data = { contacts: null, contactEmail: 'ignored' } as unknown as Parameters<
-      typeof assertClientValuesValid
-    >[0];
+    const data = { contacts: null, contactEmail: 'ignored' } as unknown as Input;
     expect(() => assertClientValuesValid(data)).not.toThrow();
   });
 
