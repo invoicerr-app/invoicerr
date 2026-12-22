@@ -168,7 +168,7 @@ describe('seedCountryCompany: invoice balances', () => {
   });
 });
 
-describe('seedCountryCompany: company currency (#1290)', () => {
+describe('seedCountryCompany: company currency', () => {
   it.each([
     ['DZ', 'DZD'],
     ['FR', 'EUR'],
