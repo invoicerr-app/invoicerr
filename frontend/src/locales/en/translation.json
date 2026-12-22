@@ -3789,6 +3789,11 @@
       "home": "Home"
     }
   },
+  "notFoundPage": {
+    "title": "Page not found",
+    "description": "This address does not match any page.",
+    "backHome": "Back to the dashboard"
+  },
   "auth": {
     "shell": {
       "tagline": "Invoicing that keeps your pace.",
