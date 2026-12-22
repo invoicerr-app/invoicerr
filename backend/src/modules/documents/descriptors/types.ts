@@ -47,6 +47,11 @@ export interface DocumentTypeDescriptor {
    * Absent or both empty: the list shows a generic fallback title ("<type label> #<short id>") and
    * no secondary line — never nothing at all.
    */
+  /**
+   * Key of the top-level `money` field holding the gross total stated by whoever issued the document.
+   * When it carries a value it IS the document's total, and wins over the sum of the lines.
+   */
+  statedTotalField?: string;
   listItem?: {
     /** Rendered as the card's title, in order, joined by " · ". Falls back to a generic
      *  "<label> #<id>" when omitted, empty, or every named field is unset on a given instance —
