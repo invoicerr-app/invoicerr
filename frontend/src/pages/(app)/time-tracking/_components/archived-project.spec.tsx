@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { Project } from "@/types"
 
-import TimeTrackingPage from "./index"
+import TimeTrackingPage from "../index"
 
 const state = vi.hoisted(() => ({ projects: [] as unknown[] }))
 
 vi.mock("@/hooks/use-page-header", () => ({ usePageHeader: vi.fn() }))
 vi.mock("@/hooks/queries", () => ({ useProjects: () => ({ data: state.projects, isLoading: false }) }))
-vi.mock("./_components/project-list", () => ({
+vi.mock("./project-list", () => ({
   ProjectList: ({ projects, onSelect }: { projects: Project[]; onSelect: (project: Project) => void }) => (
     <>
       {projects.map((project) => (
@@ -20,7 +20,7 @@ vi.mock("./_components/project-list", () => ({
     </>
   ),
 }))
-vi.mock("./_components/time-entry-list", () => ({
+vi.mock("./time-entry-list", () => ({
   TimeEntryList: ({ project }: { project: Project }) => (
     <div data-cy="panel">{project.isArchived ? "archived" : "active"}</div>
   ),
