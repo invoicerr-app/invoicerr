@@ -20,9 +20,9 @@ import { assertValidTaxSystemProvenance, InvalidTaxSystemProvenanceError } from 
 import { ALL_TAX_SYSTEM_FILES } from './all';
 
 describe('tax-systems/data — coverage', () => {
-  it('loads exactly the seven shipped countries (DE/DZ/FR/IT/PL/PT/US)', () => {
+  it('loads exactly the eight shipped countries (AE/DE/DZ/FR/IT/PL/PT/US)', () => {
     const codes = ALL_TAX_SYSTEM_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['AE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit)', () => {
@@ -42,17 +42,18 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
     expect(de?.provenance.kind).toBe('legal');
   });
 
-  // PL and PT tie for the highest standard rate AMONG THE KEPT COUNTRIES (23%), DE the lowest (19%)
+  // PL and PT tie for the highest standard rate AMONG THE KEPT COUNTRIES (23%), AE is the lowest (5%)
   // — a narrower, still-true replacement for the "highest/lowest in the EU" claim this test used to
   // pin on HU (27%) and LU (17%), both removed by the 5-country prune (2026-09-10).
-  it('PL and PT share the highest standard rate among the kept countries (23%); DE has the lowest (19%)', () => {
+  it('PL and PT share the highest standard rate among the kept countries (23%); AE has the lowest (5%)', () => {
     const rates = ALL_TAX_SYSTEM_FILES.filter(
       (f) => f.kind === 'VAT' && typeof f.standardRate === 'number',
     ).map((f) => f.standardRate as number);
     expect(Math.max(...rates)).toBe(23);
     expect(byCode('PL')?.standardRate).toBe(23);
     expect(byCode('PT')?.standardRate).toBe(23);
-    expect(Math.min(...rates)).toBe(19);
+    expect(Math.min(...rates)).toBe(5);
+    expect(byCode('AE')?.standardRate).toBe(5);
     expect(byCode('DE')?.standardRate).toBe(19);
   });
 
@@ -179,9 +180,9 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
       (f) => f.kind === 'VAT' && typeof f.standardRate === 'number' && f.provenance.kind === 'legal',
     );
     // Guards the guard: this only proves something if it actually has files to check (today
-    // DE/DZ/IT/PL/PT), an empty filter passing vacuously would be exactly the kind of assertion this
+    // AE/DE/DZ/IT/PL/PT), an empty filter passing vacuously would be exactly the kind of assertion this
     // task's own brief warns against.
-    expect(filesWithStandardRate.length).toBe(5);
+    expect(filesWithStandardRate.length).toBe(6);
     for (const file of filesWithStandardRate) {
       const sourceText = (file.provenance as { sourceText: string }).sourceText;
       // A TEDB (or any similarly-shaped REST) response body always carries these literal JSON keys

@@ -1,0 +1,766 @@
+{
+  "countryCode": "AE",
+  "policy": {
+    "countryCode": "AE",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs save-draft on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs send on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs convert-to-invoice on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs request-deposit on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs request-installments on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs duplicate on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs share-link on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs request-signature on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs accept-manually on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs delete on a quote: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs save-draft on a invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "1. Subject to Article 8, 9 and 10 of this Decision, the Issuer shall issue and transmit an Electronic Invoice to the Recipient in respect of any Business Transaction.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministerial Decision No. 243 of 2025 on the Electronic Invoicing System and its amendments (consolidated version), https://mof.gov.ae/wp-content/uploads/2026/12/Ministerial-Decision-No.-243-of-2025-and-its-amendments-%E2%80%93-Consolidated-version-En.pdf, art. 6(1). The duty is discharged through an Accredited Service Provider, which this product does not connect to: sending from here does not discharge it."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "d. A sequential Tax Invoice number or a unique number which enables identification of the Tax Invoice and the order of the Tax Invoice in any sequence of invoices.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Cabinet Decision No. 52 of 2017 (VAT Executive Regulation) and its amendments, as amended last by Cabinet Decision No. 149 of 2026 (in force 2026-10-01), https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf, art. 59(1)(d): validating assigns the number."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs duplicate on a invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs record-payment on a invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Electronic Invoices are issued, transmitted and received in XML format and will not feature a Quick Response Code (“QR code”) or barcode.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 5.3. The file this product downloads is not PINT-AE."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs export-accounting on a invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs share-link on a invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs delete on a invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs save-draft on a credit note: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "2. The Issuer shall issue and transmit an Electronic Credit Note to the Recipient in the following cases: a. Where the Business Transaction is cancelled. b. Where the agreed consideration for the Business Transaction is reduced for any reason. c. Where the consideration for the Business Transaction is returned in full or in part. d. Where an administrative or numerical error has occurred in relation to the Business Transaction.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministerial Decision No. 243 of 2025 on the Electronic Invoicing System and its amendments (consolidated version), https://mof.gov.ae/wp-content/uploads/2026/12/Ministerial-Decision-No.-243-of-2025-and-its-amendments-%E2%80%93-Consolidated-version-En.pdf, art. 6(2). The duty is discharged through an Accredited Service Provider, which this product does not connect to."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs share-link on a credit note: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Electronic Invoices are issued, transmitted and received in XML format and will not feature a Quick Response Code (“QR code”) or barcode.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 5.3. The file this product downloads is not PINT-AE."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs delete on a credit note: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs save-draft on a expense: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs delete on a expense: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "statuses": ["received"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs receive on a received invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs approve on a received invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs reject on a received invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs record-payment on a received invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs delete on a received invoice: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs save-draft on a purchase order: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs send on a purchase order: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs cancel-order on a purchase order: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs delete on a purchase order: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs save-draft on a goods receipt: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs record on a goods receipt: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UAE text read for this file governs delete on a goods receipt: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
+        }
+      }
+    ],
+    "numberFormats": {
+      "constraints": [
+        {
+          "id": "ae-vat-er-59-1-d",
+          "appliesTo": ["invoice"],
+          "summary": "A UAE Tax Invoice carries a sequential number, or a unique number that identifies it and its order in the sequence. No character or length limit is set.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "d. A sequential Tax Invoice number or a unique number which enables identification of the Tax Invoice and the order of the Tax Invoice in any sequence of invoices.",
+            "sourceCheckedAt": "2026-12-22"
+          },
+          "notes": "Cabinet Decision No. 52 of 2017 (VAT Executive Regulation) and its amendments, as amended last by Cabinet Decision No. 149 of 2026 (in force 2026-10-01), https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf, art. 59(1)(d)."
+        }
+      ],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "rationale": "The product's shared default shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UAE text read for this file governs this numbering. The counter stays continuous and {year} records the year of issuance."
+          },
+          "unconstrained": "The document is not a Tax Invoice or a Tax Credit Note: no UAE text read for this file constrains its number."
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": ["ae-vat-er-59-1-d"],
+          "rationale": "The product's shared default shape. The number is sequential and unique, as art. 59(1)(d) asks.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UAE text read for this file governs this numbering. The counter stays continuous and {year} records the year of issuance."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": [],
+          "rationale": "The product's shared default shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UAE text read for this file governs this numbering. The counter stays continuous and {year} records the year of issuance."
+          },
+          "unconstrained": "Art. 60(1) of the VAT Executive Regulation, as amended by Cabinet Decision No. 149 of 2026, lists the particulars of a Tax Credit Note and names no number (https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf)."
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "rationale": "The product's shared default shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UAE text read for this file governs this numbering. The counter stays continuous and {year} records the year of issuance."
+          },
+          "unconstrained": "The document is not a Tax Invoice or a Tax Credit Note: no UAE text read for this file constrains its number."
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "rationale": "The product's shared default shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UAE text read for this file governs this numbering. The counter stays continuous and {year} records the year of issuance."
+          },
+          "unconstrained": "The document is not a Tax Invoice or a Tax Credit Note: no UAE text read for this file constrains its number."
+        }
+      ],
+      "runningSeries": {
+        "summary": "A series this company already started is kept: UAE law asks for a sequential or unique number, not for a given format.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "d. A sequential Tax Invoice number or a unique number which enables identification of the Tax Invoice and the order of the Tax Invoice in any sequence of invoices.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "onViolation": "No UAE rule limits the characters or the length of the number, so a running series only falls back when its own pattern cannot be rendered. The country format then applies from the next number; the counter is not reset and no number is reused."
+      }
+    }
+  },
+  "identifiers": {
+    "countryCode": "AE",
+    "schemes": [
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "COMPANY",
+        "label": "Trade licence number",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "13 Seller legal registration identifier: An identifier issued by an official registrar that identifies the Seller as a legal entity or person. 14 Seller legal registration identifier type: To identify the nature of commercial registration number issued in UAE. It should be one among the following: TL - Commercial/Trade license, EID - Emirates ID, PAS - Passport, CD - Cabinet Decision.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoice Mandatory Fields V1.1 (28 October 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoice-Mandatory-Field-Requirements.pdf. A field of the electronic invoice, which this product does not issue: not required to save a party."
+      },
+      {
+        "scheme": "TIN",
+        "appliesTo": "COMPANY",
+        "label": "TIN",
+        "required": false,
+        "pattern": "^\\d{10}$",
+        "helpText": "10 digits",
+        "helpTextKey": "settings.identifiers.help.AE.TIN",
+        "iso6523Scheme": "0235",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Your Participant Identifier for Electronic Invoicing will be your Tax Identification Number (“TIN”). [...] The TIN is the first 10 digits of the TRN that you have been issued.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf. Needed for the electronic address, which this product does not use yet: not required to save a party."
+      },
+      {
+        "scheme": "VAT",
+        "appliesTo": "COMPANY",
+        "label": "TRN",
+        "required": false,
+        "pattern": "^\\d{15}$",
+        "helpText": "15 digits",
+        "helpTextKey": "settings.identifiers.help.AE.VAT",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "b. The name, address, and Tax Registration Number of the Registrant making the supply. c. The name, address, and Tax Registration Number of the Recipient where he is a Registrant.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Cabinet Decision No. 52 of 2017 (VAT Executive Regulation) and its amendments, as amended last by Cabinet Decision No. 149 of 2026 (in force 2026-10-01), https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf, art. 59(1)(b)-(c). The 15-digit length comes from Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf; no checksum is published."
+      }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "VAT",
+        "when": {
+          "sellerVatRegime": ["STANDARD"]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "b. The name, address, and Tax Registration Number of the Registrant making the supply.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Cabinet Decision No. 52 of 2017 (VAT Executive Regulation) and its amendments, as amended last by Cabinet Decision No. 149 of 2026 (in force 2026-10-01), https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf, art. 59(1)(b). The buyer's TRN is owed only where the buyer is a Registrant, which this catalog cannot establish."
+      }
+    ]
+  },
+  "correctionRoutes": {
+    "countryCode": "AE",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "2. The Issuer shall issue and transmit an Electronic Credit Note to the Recipient in the following cases: a. Where the Business Transaction is cancelled. b. Where the agreed consideration for the Business Transaction is reduced for any reason. c. Where the consideration for the Business Transaction is returned in full or in part. d. Where an administrative or numerical error has occurred in relation to the Business Transaction.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministerial Decision No. 243 of 2025 on the Electronic Invoicing System and its amendments (consolidated version), https://mof.gov.ae/wp-content/uploads/2026/12/Ministerial-Decision-No.-243-of-2025-and-its-amendments-%E2%80%93-Consolidated-version-En.pdf, art. 6(2); the Tax Credit Note itself is governed by art. 60 of the VAT Executive Regulation, whose art. 60(1)(a) was rewritten by Cabinet Decision No. 149 of 2026 (in force 2026-10-01), https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Ministerial Decision No. 243 of 2025 art. 6 and VAT Executive Regulation arts. 59-60 describe the Tax Invoice and the Tax Credit Note only. A text that names this route would settle it."
+        },
+        "notes": "Not established by the texts read."
+      }
+    ]
+  },
+  "vatRates": {
+    "countryCode": "AE",
+    "rates": [
+      {
+        "id": "ae-standard",
+        "rate": 5,
+        "label": "Standard rate",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Value Added Tax (VAT) was introduced across the UAE on 1st January 2018 at a standard rate of 5%.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, Value Added Tax page, https://mof.gov.ae/en/public-finance/tax/value-added-tax-vat/."
+      },
+      {
+        "id": "ae-zero",
+        "rate": 0,
+        "label": "Zero rated",
+        "category": "ZERO",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Supplies of goods or services that are zero-rated (subject to VAT at 0%). These supplies may include qualifying exports of goods/services, or certain healthcare, education or real estate supplies.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 10.5, pointing to art. 45 of the VAT Decree-Law."
+      },
+      {
+        "id": "ae-exempt",
+        "rate": 0,
+        "label": "Exempt",
+        "category": "EXEMPT",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "The goods or services are within the scope of UAE VAT but qualify for VAT exemption (e.g. certain real estate services, financial services, and local passenger transportation).",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 10.5, pointing to art. 46 of the VAT Decree-Law."
+      }
+    ]
+  },
+  "taxSystem": {
+    "countryCode": "AE",
+    "kind": "VAT",
+    "standardRate": 5,
+    "hasDomesticZeroRate": true,
+    "schemes": ["STANDARD"],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "Value Added Tax (VAT) was introduced across the UAE on 1st January 2018 at a standard rate of 5%.",
+      "sourceCheckedAt": "2026-12-22"
+    },
+    "notes": "Ministry of Finance, Value Added Tax page, https://mof.gov.ae/en/public-finance/tax/value-added-tax-vat/. No reduced rate is published there."
+  },
+  "channelPolicy": {
+    "countryCode": "AE",
+    "facts": [],
+    "notes": "Ministerial Decision No. 244 of 2025 art. 5, as amended by Ministerial Resolution No. 66 of 2026, makes electronic invoicing through an Accredited Service Provider mandatory from 2027-01-01 for a revenue of AED 50,000,000 or more, from 2027-07-01 below it, and from 2027-10-01 for government entities; business-to-consumer transactions are outside it (art. 5(2)). No Accredited Service Provider transport exists in this product, and a mandated fact would refuse every send with no way to comply, so none is declared. Texts read: https://mof.gov.ae/wp-content/uploads/2025/10/Ministerial-Decision-No.-244-of-2025-on-the-Implementation-of-the-Electronic-Invoicing-System.pdf and https://mof.gov.ae/wp-content/uploads/2026/05/Ministerial-Resolution-No.-66-of-2026-Amending-Certain-Provisions-of-Ministerial-Resolution-No.-244-of-2025-Regarding-the-Implementation-of-the-Electronic-Invoicing-System-En-20260514.pdf"
+  },
+  "retention": {
+    "countryCode": "AE",
+    "rules": [
+      {
+        "label": "Taxable Person",
+        "years": 5,
+        "origin": "fiscalYearEndUnknownSafe",
+        "legalRef": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 5.4; Tax Procedures Executive Regulation art. 3",
+        "notes": "The text counts 5 years from the end of the Tax Period, which is not stored and can straddle two calendar years (November to January, for instance). The issue date plus one year stands in for that end: never earlier while a Tax Period is no longer than 12 months. A dispute or audit (4 more years), a late voluntary disclosure (1 more year) and real estate records (7 years) are not modelled."
+      },
+      {
+        "label": "Person other than a Taxable Person",
+        "years": 5,
+        "origin": "issueDateYearEnd",
+        "legalRef": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 5.4; Tax Procedures Executive Regulation art. 3",
+        "notes": "5 years from the end of the calendar year in which the document was created."
+      }
+    ],
+    "notes": "Ministerial Decision No. 243 of 2025 art. 11, as amended, refers to the retention period of the Tax Procedures Law (https://mof.gov.ae/wp-content/uploads/2026/12/Ministerial-Decision-No.-243-of-2025-and-its-amendments-%E2%80%93-Consolidated-version-En.pdf). The Tax Procedures Executive Regulation was not read itself: the periods come from the Guidelines."
+  },
+  "localizedMentions": {
+    "countryCode": "AE",
+    "situations": {
+      "reverseCharge": {
+        "code": "AE_REVERSE_CHARGE",
+        "text": "Reverse charge: the recipient is required to account for the tax (Article 48 of the UAE VAT Decree-Law).",
+        "source": "VAT Executive Regulation art. 59(1)(l): \"a statement that the Recipient is required to account for Tax, and a reference to the relevant provision of the Decree-Law.\" Read at https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf; art. 48 of the Decree-Law at https://tax.gov.ae/Datafolder/Files/Legislation/2025/Federal%20Decree-Law%20No.%208%20of%202017%20and%20amendments%20-%20publishing%2028%2011%202025.pdf"
+      }
+    }
+  },
+  "domesticReverseCharge": {
+    "countryCode": "AE",
+    "categories": [
+      {
+        "key": "electronic-devices",
+        "label": "Electronic devices",
+        "legalRef": "Cabinet Decision No. 91 of 2023",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "The goods to which the domestic reverse charge applies include: Electronic devices; Precious metals and precious stones; Crude or refined oil; Unprocessed or processed natural gas; and Pure hydrocarbons; Metal Scrap trading.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 10.5.1. Applies between two VAT Registrants; that condition is not modelled."
+      },
+      {
+        "key": "precious-metals-and-stones",
+        "label": "Precious metals and precious stones",
+        "legalRef": "Cabinet Decision No. 127 of 2024",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "The goods to which the domestic reverse charge applies include: Electronic devices; Precious metals and precious stones; Crude or refined oil; Unprocessed or processed natural gas; and Pure hydrocarbons; Metal Scrap trading.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 10.5.1. Applies between two VAT Registrants; that condition is not modelled."
+      },
+      {
+        "key": "oil-gas-hydrocarbons",
+        "label": "Crude or refined oil, natural gas and pure hydrocarbons",
+        "legalRef": "VAT Decree-Law art. 48",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "The goods to which the domestic reverse charge applies include: Electronic devices; Precious metals and precious stones; Crude or refined oil; Unprocessed or processed natural gas; and Pure hydrocarbons; Metal Scrap trading.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 10.5.1. Applies between two VAT Registrants; that condition is not modelled."
+      },
+      {
+        "key": "metal-scrap",
+        "label": "Metal scrap trading",
+        "legalRef": "Cabinet Decision No. 153 of 2025",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "The goods to which the domestic reverse charge applies include: Electronic devices; Precious metals and precious stones; Crude or refined oil; Unprocessed or processed natural gas; and Pure hydrocarbons; Metal Scrap trading.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 10.5.1. Applies between two VAT Registrants; that condition is not modelled."
+      }
+    ]
+  }
+}

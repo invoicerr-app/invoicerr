@@ -5,7 +5,7 @@
  */
 import { ALL_VAT_RATE_FILES } from './all';
 
-describe('vat-rates/data — the shipped DE/FR/IT/PL/PT catalog', () => {
+describe('vat-rates/data - the shipped AE/DE/FR/IT/PL/PT catalog', () => {
   // Re-pinned by the 5-country prune (2026-09-10): every lot-1/lot-2 country (BE/NL/AT/EE/GR/CY/…)
   // was `git rm`'d along with its data/xx.json, leaving only the 5 kept countries as CANDIDATES —
   // FR and PT already had a vat-rates file at that point, while DE/PL/IT temporarily had none (their
@@ -18,7 +18,15 @@ describe('vat-rates/data — the shipped DE/FR/IT/PL/PT catalog', () => {
   // an explicit rate always wins over a derived one), so this addition changes nothing there — it
   // only populates the vat-rates dropdown these three countries lacked until now.
   it('loads exactly DE, DZ, FR, IT, PL and PT', () => {
-    expect(ALL_VAT_RATE_FILES.map((f) => f.countryCode).sort()).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+    expect(ALL_VAT_RATE_FILES.map((f) => f.countryCode).sort()).toEqual([
+      'AE',
+      'DE',
+      'DZ',
+      'FR',
+      'IT',
+      'PL',
+      'PT',
+    ]);
   });
 
   it('every rate in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit)', () => {

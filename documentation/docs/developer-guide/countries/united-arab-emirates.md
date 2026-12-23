@@ -1,74 +1,48 @@
 ---
-title: "United Arab Emirates e-invoicing"
-description: "The UAE's e-invoicing mandate, run by the FTA over Peppol, and what adding it to Invoicerr would involve. Invoicerr does not support the United Arab Emirates today."
-sidebar_label: "United Arab Emirates"
-keywords: [UAE e-invoicing, FTA, Peppol PINT AE, United Arab Emirates invoice XML]
+title: "United Arab Emirates in Invoicerr"
+description: "Invoicerr ships United Arab Emirates country data: policy, identifiers, VAT rates, correction routes and retention. It does not transmit e-invoices to an accredited service provider."
+sidebar_label: "United Arab Emirates (supported)"
+keywords: [United Arab Emirates invoicing, UAE VAT invoice, TRN, UAE e-invoicing, PINT AE]
 ---
 
-# United Arab Emirates e-invoicing
+# United Arab Emirates in Invoicerr
 
-:::warning[Invoicerr does not support the United Arab Emirates]
-No United Arab Emirates data file exists anywhere in this repository — no country policy, no
-identifiers, no tax system, no transmission channel. **Nothing on this page is implemented.** It is
-here so that someone who wants United Arab Emirates support knows what adding it would involve. The
-countries Invoicerr does cover are listed in the [country directory](./index.md).
+:::tip[Invoicerr supports the United Arab Emirates]
+The United Arab Emirates has a data file, `backend/src/modules/documents/countries/data/ae.json`, so
+the application runs for a company established there. Support is per mechanism, not a single yes or
+no: the [United Arab Emirates in the country compliance matrix](../country-support/ae.md) is
+regenerated from that file on every docs build.
 :::
 
-The United Arab Emirates runs its e-invoicing mandate through the FTA, the Federal Tax Authority, on
-its own e-Invoice Management System. Invoices travel over the Peppol network using the PINT AE
-profile, a UAE-localized version of the international PINT invoice model.
+:::warning[No e-invoice transmission]
+Invoicerr has no connection to an Accredited Service Provider and does not build the PINT AE format.
+It cannot meet the electronic invoicing obligation of Ministerial Decision No. 243 of 2025, as
+scheduled by Ministerial Decision No. 244 of 2025 and its amendment. A business in scope needs
+another tool for that transmission.
+:::
 
-## What supporting the United Arab Emirates would involve
+## What the data file declares
 
-| | |
+| Section | What it says |
 |---|---|
-| **System** | e-Invoice Management System, over the Peppol network's PINT AE profile |
-| **Authority** | FTA — Federal Tax Authority |
-| **Format** | EN 16931 (Peppol BIS). This repository already builds and validates it (`formats/peppol-bis-provider.ts`, `formats/ubl-provider.ts`), so the format would not have to be written from scratch. |
-| **Transmission** | Peppol Access Point. The Peppol transport was removed from this repository on 2026-09-15 for want of a real Access Point account, so one would have to be built. |
+| `policy` | Which document actions are allowed, and the number formats used when nothing else is configured. |
+| `identifiers` | The trade licence number (`LEGAL_ID`), the Tax Identification Number (10 digits) and the Tax Registration Number (15 digits). The TRN is required on an invoice from a seller under the standard VAT regime. |
+| `taxSystem` and `vatRates` | VAT: 5% standard, 0% zero-rated, and exempt. |
+| `localizedMentions` | The reverse charge wording printed on an invoice. |
+| `domesticReverseCharge` | Electronic devices, precious metals and stones, oil, gas and hydrocarbons, and metal scrap. |
+| `correctionRoutes` | All eleven canonical routes. The tax credit note is sourced to law; the others are `unverified`. |
+| `retention` | Five years, counted from the end of the year of issue. |
+| `channelPolicy` | No channel mandate is declared. The legal dates are recorded in the section notes. |
 
-:::note[Inherited, unverified]
-Carried over from an earlier research pass in this repository's own history, and never checked
-against a primary source. Leads, not facts — confirm every line before writing it into a data file.
+Every rule carries its source in the file's `provenance`, or is marked `unverified` with what is
+missing.
 
-- Progressive rollout beginning 2021, full mandatory e-invoicing for all VAT taxpayers by 2023, a
-  B2C framework added from 2025.
-- Clearance model: real-time validation for B2B transactions.
-- VAT rate 5% standard, 0% on exports.
-- Archive retention 6 years.
-:::
+## Not covered
 
-## Which catalogues a contributor would add
-
-Adding a country is data, not code. [Adding a country](../adding-a-country.md) is the procedure and
-the contract each section has to satisfy; this is only the shopping list of sections the United Arab Emirates would need in
-`countries/data/ae.json`.
-
-- `policy` - which document actions the United Arab Emirates allows. Start here: without this
-  section every action is refused with a 403, naming the country.
-- `identifiers` - which national identifier a party must carry.
-- `taxSystem` and `vatRates` - the tax kind, and the rate ladder
-  offered on an invoice line.
-- `correctionRoutes` - all eleven canonical correction routes, `unverified` where
-  unresearched, never omitted.
-- `b2gRouting` - the channel and format a public buyer in the United Arab Emirates requires.
-- `channelPolicy` - whether a channel is legally required of a seller
-  established in the United Arab Emirates, and from what date.
-- `retention` - how long an archived document is kept, and what the duration is
-  counted from.
-
-Add `mentions`, `contentRequirements`, `countryFields`, `reporting` and
-`domesticReverseCharge` sections only where the law actually gives them content.
-
-Data alone will not finish the job here: a Peppol Access Point connection is a transmission channel
-this repository does not implement, which is code, not a JSON file — see [When a country needs more
-than a file](../adding-a-country.md).
-
-## Want the United Arab Emirates supported?
-
-Check the [open compliance
-issues](https://github.com/invoicerr-app/invoicerr/issues?q=is%3Aissue+label%3Acompliance) first. If
-there is no issue for the United Arab Emirates, [open
-one](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml) and name which of the files above
-you need — a request that names one mechanism is far more actionable than "please add the United
-Arab Emirates".
+- **Electronic invoicing.** Declaring a mandate for a channel that does not exist would refuse every
+  invoice a UAE company sends, so the file declares none. There is no reporting obligation either.
+- **Document titles.** The PDF prints "Invoice" and "Credit Note", not "Tax Invoice" and
+  "Tax Credit Note".
+- **VAT in dirhams.** An invoice in a foreign currency does not convert the tax amount to AED at the
+  Central Bank rate.
+- **Scope exclusions.** The exclusions of the electronic invoicing decision are not modelled.
