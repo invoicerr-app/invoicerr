@@ -4103,6 +4103,14 @@
     },
     "save": "Save"
   },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "previousPage": "Go to previous page",
+    "nextPage": "Go to next page",
+    "morePages": "More pages"
+  },
   "payments": {
     "breakdown": {
       "label": "Distribution across items"
