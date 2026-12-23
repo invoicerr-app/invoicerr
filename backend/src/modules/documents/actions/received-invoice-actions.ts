@@ -4,6 +4,7 @@ import { toMinor } from '@/utils/financial';
 
 import { findOwnedDocument, updateDocumentStatus, upsertDocument } from '../persistence';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { assertNoSupplierInvoiceTwin } from '../received-invoices/duplicate-supplier-invoice';
 import { extractReceivedInvoiceFields } from '../received-invoices/extraction';
 import { checkReceivedInvoiceLineTotals } from '../received-invoices/line-totals-check';
 import { readInboundFile } from '../received-invoices/storage';
@@ -12,6 +13,12 @@ import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settl
 import { SuperPdpReceptionStatusPusher } from '../transports/superpdp/superpdp-reception';
 import { ActionRegistry } from './action-registry';
 import { registerDeleteAction, registerRecordPaymentParamsDefaults } from './generic-actions';
+
+/** The duplicate lookup compares the stored number exactly, so it is saved without stray spaces. */
+function withTrimmedSupplierNumber(data: Record<string, unknown>): Record<string, unknown> {
+  const { supplierNumber } = data;
+  return typeof supplierNumber === 'string' ? { ...data, supplierNumber: supplierNumber.trim() } : data;
+}
 
 /**
  * Registers the "received-invoice" type's action IMPLEMENTATIONS. Four bespoke
@@ -81,7 +88,12 @@ export function registerReceivedInvoiceActions(
    * field is empty — a received invoice with no linked supplier touches no Client at all.
    */
   registry.register('received-invoice', 'receive', async ({ companyId, documentId, data: submitted }) => {
-    const data = await withSupplierXmlLines(companyId, submitted);
+    const data = withTrimmedSupplierNumber(await withSupplierXmlLines(companyId, submitted));
+    // A PDP deposit is never refused here: it was legally delivered and must reach the inbox. A twin
+    // of it is caught at "approve" instead.
+    if (!readPdpInboundId(data)) {
+      await assertNoSupplierInvoiceTwin(companyId, documentId, data, ['received', 'approved']);
+    }
     const lineTotalWarnings = checkReceivedInvoiceLineTotals(data);
     const dataWithWarnings = { ...data, lineTotalWarnings };
     // `fromStatuses: ['received']` — every shipped country's own `receive` rule (country-policy/data/
@@ -128,6 +140,14 @@ export function registerReceivedInvoiceActions(
     if (!documentId) {
       throw new Error('Cannot approve a "received-invoice" document that has not been saved yet.');
     }
+    // Catches what "receive" let through (PDP deposits, records saved before the check).
+    const existing = await findOwnedDocument(companyId, 'received-invoice', documentId);
+    await assertNoSupplierInvoiceTwin(
+      companyId,
+      documentId,
+      (existing.data ?? {}) as Record<string, unknown>,
+      ['approved'],
+    );
     // `fromStatuses: ['received']` (APPROVE_TRANSITIONS) — two concurrent "approve" clicks (or an
     // "approve" racing a "reject" on the same record) would otherwise both pass the earlier
     // `availableWhen: ['received']` read and both commit, each pushing its OWN "approved" status to
