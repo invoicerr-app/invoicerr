@@ -132,11 +132,8 @@ export class BankReconciliationService {
       throw new BadRequestException('The file carries no transaction lines.');
     }
 
-    const imported = await listImportedLines(
-      companyId,
-      currency,
-      [...new Map(parsed.lines.map((line) => [line.date.getTime(), line.date])).values()],
-    );
+    const dates = [...new Map(parsed.lines.map((line) => [line.date.getTime(), line.date])).values()];
+    const imported = await listImportedLines(companyId, currency, dates);
     const lines = withoutAlreadyImported(parsed.lines, imported, format);
     if (lines.length === 0 && parsed.lines.length > 0) {
       throw new ConflictException('Every line of this file was already imported: nothing was added.');
