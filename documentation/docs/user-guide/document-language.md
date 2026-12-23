@@ -36,6 +36,7 @@ below).
 
 - The PDF's own wording around your data: *Status*, *Date*, *Totals*, *Net*, the VAT line, *Total*,
   *Yes*/*No*, the placeholder shown instead of a number on a draft, and the SEPA scan-to-pay caption.
+- The country in your address and in your client's, whatever language it was entered in.
 - The built-in subject and body of the covering email for invoices, quotes, and credit notes.
 
 ## What never changes
