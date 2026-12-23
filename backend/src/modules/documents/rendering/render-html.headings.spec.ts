@@ -114,8 +114,10 @@ describe('renderDocumentHtml: a received invoice in a sales tax country', () => 
   ] as const)('names sales tax, never VAT, in %s', (language, headings) => {
     const html = renderReceived(language, 'SALES_TAX');
 
-    for (const heading of headings) expect(html).toContain(`>${heading}<`);
-    expect(html.replaceAll(/<style[\s\S]*?<\/style>/g, '')).not.toMatch(/\b(VAT|TVA)\b/);
+    // The stylesheets live in <head>, so the body alone is what the reader sees.
+    const body = html.slice(html.indexOf('<body>'));
+    for (const heading of headings) expect(body).toContain(`>${heading}<`);
+    expect(body).not.toMatch(/\b(VAT|TVA)\b/);
   });
 
   it('translates the unit price column for a VAT company', () => {
