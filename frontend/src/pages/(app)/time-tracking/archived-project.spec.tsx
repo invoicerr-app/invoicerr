@@ -22,7 +22,7 @@ vi.mock("./_components/project-list", () => ({
 }))
 vi.mock("./_components/time-entry-list", () => ({
   TimeEntryList: ({ project }: { project: Project }) => (
-    <div data-testid="panel">{project.isArchived ? "archived" : "active"}</div>
+    <div data-cy="panel">{project.isArchived ? "archived" : "active"}</div>
   ),
 }))
 
