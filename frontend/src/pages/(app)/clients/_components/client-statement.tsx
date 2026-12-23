@@ -170,8 +170,12 @@ export function ClientStatementDialog({ client, onOpenChange }: ClientStatementD
                       <TableCell dir="ltr" className="text-xs tabular-nums">
                         {row.displayNumber ?? row.id.slice(0, 8)}
                       </TableCell>
-                      <TableCell dir="ltr" className="tabular-nums">{statementDate(row.issueDate)}</TableCell>
-                      <TableCell dir="ltr" className="tabular-nums">{statementDate(row.dueDate)}</TableCell>
+                      <TableCell dir="ltr" className="tabular-nums">
+                        {statementDate(row.issueDate)}
+                      </TableCell>
+                      <TableCell dir="ltr" className="tabular-nums">
+                        {statementDate(row.dueDate)}
+                      </TableCell>
                       <TableCell dir="ltr" className="amount text-right">
                         {formatMinor(statementAmountMinor(row), row.currency)}
                       </TableCell>
