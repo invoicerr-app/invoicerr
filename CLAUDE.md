@@ -76,7 +76,7 @@ own narration comments). Run one leg standalone with `CYPRESS_scenario=<pair> np
   `i18n-check`, `e2e-typecheck` (`tsc --noEmit` over the Cypress specs), `backend-tests` (backend
   vitest against a real Postgres — 13+ spec files need one), a **queue-integration** job (real Redis +
   Postgres, runs `modules/documents/queue/__tests__` **and** `modules/webhooks/queue/__tests__`, plus
-  the migration-vs-schema enum tripwire), `cypress-run` (the numbered suites, 3-way sharded),
+  the migration-vs-schema enum tripwire), `cypress-run` (the numbered suites, 6-way sharded),
   `cypress-run-saas` (the hosted-billing-only specs, `WARNING__ENABLE_BILLING_FOR_USERS__WARNING=true`),
   `cypress-run-demo` (`DEMO_MODE=true` and its own seeded dataset), `main-promotion-only` (refuses a
   pull request into `main` whose source is not this repository's `dev`), and `tests-green`, a fixed-name
