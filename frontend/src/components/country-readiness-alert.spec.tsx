@@ -28,6 +28,37 @@ function renderFor(
   render(<CountryReadinessAlert countryCode={readiness.countryCode} countryName={countryName} />)
 }
 
+const CORE_MECHANISM_IDS = Array.from(
+  readFileSync(
+    join(__dirname, "../../../backend/src/modules/country-readiness/country-readiness.service.ts"),
+    "utf8",
+  )
+    .split("const CORE_MECHANISMS")[1]
+    .split("\n];")[0]
+    .matchAll(/\bid: '([^']+)'/g),
+  (match) => match[1],
+)
+
+describe("CountryReadinessAlert missing list", () => {
+  beforeEach(() => useCountryReadiness.mockReset())
+
+  it("names the sending channel rules in plain words", () => {
+    renderFor({ countryCode: "US", present: [], missing: ["vat-rates", "channel-policy"] }, "United States")
+
+    expect(screen.getByTestId("company-country-incomplete-alert")).toHaveTextContent(
+      "VAT rates, sending channel rules",
+    )
+  })
+
+  it("never shows the internal id of a mechanism the backend can report", () => {
+    expect(CORE_MECHANISM_IDS).toContain("channel-policy")
+    renderFor({ countryCode: "US", present: [], missing: CORE_MECHANISM_IDS }, "United States")
+
+    const alert = screen.getByTestId("company-country-incomplete-alert")
+    for (const id of CORE_MECHANISM_IDS) expect(alert).not.toHaveTextContent(id)
+  })
+})
+
 describe("CountryReadinessAlert issue link", () => {
   beforeEach(() => useCountryReadiness.mockReset())
 

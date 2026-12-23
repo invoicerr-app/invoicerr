@@ -2,7 +2,7 @@ import { ConflictException } from '@nestjs/common';
 
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { acceptedOptionTotals, computeQuoteOptionTotals, isQuoteWithOptions } from '../options/quote-options';
-import { computeDocumentTotals, DocumentTotals } from './compute-totals';
+import { ComputeTotalsOptions, computeDocumentTotals, DocumentTotals } from './compute-totals';
 
 /** One option's own totals, common lines folded in (`computeQuoteOptionTotals`'s own header). */
 export interface DocumentOptionTotalsEntry {
@@ -45,11 +45,12 @@ function resolveSingleTotals(
   descriptor: DocumentTypeDescriptor,
   data: Record<string, unknown>,
   acceptedOption: string | null | undefined,
+  totalsOptions?: ComputeTotalsOptions,
 ): { totals: DocumentTotals; acceptedOption: string | null } | null {
   if (!isQuoteWithOptions(typeId, data)) {
-    return { totals: computeDocumentTotals(descriptor, data), acceptedOption: null };
+    return { totals: computeDocumentTotals(descriptor, data, totalsOptions), acceptedOption: null };
   }
-  const accepted = acceptedOptionTotals(data, acceptedOption);
+  const accepted = acceptedOptionTotals(data, acceptedOption, totalsOptions);
   return accepted && acceptedOption ? { totals: accepted, acceptedOption } : null;
 }
 
@@ -58,10 +59,11 @@ export function resolveDocumentTotalsView(
   descriptor: DocumentTypeDescriptor,
   data: Record<string, unknown>,
   acceptedOption: string | null | undefined,
+  totalsOptions?: ComputeTotalsOptions,
 ): DocumentTotalsView {
-  const perOption = isQuoteWithOptions(typeId, data) ? computeQuoteOptionTotals(data) : null;
+  const perOption = isQuoteWithOptions(typeId, data) ? computeQuoteOptionTotals(data, totalsOptions) : null;
   const options = perOption?.map(({ option, totals }) => ({ option, totals })) ?? null;
-  const single = resolveSingleTotals(typeId, descriptor, data, acceptedOption);
+  const single = resolveSingleTotals(typeId, descriptor, data, acceptedOption, totalsOptions);
   if (single) {
     return { ...single.totals, options, acceptedOption: single.acceptedOption };
   }

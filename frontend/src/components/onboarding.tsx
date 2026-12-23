@@ -4,7 +4,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { AlertCircle, Check, Info, Loader2, Search } from "lucide-react"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import ChannelConnectPrompt from "@/components/channel-connect-prompt"
+import NewCompanyChannelPrompt from "@/components/new-company-channel-prompt"
 import type { Company } from "@/types"
 import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
@@ -712,7 +712,7 @@ function OnBoarding({ isOpen, onOpenChange, onSuccess }: OnBoardingProps) {
               </div>
             )}
 
-            <ChannelConnectPrompt />
+            {createdCompany && <NewCompanyChannelPrompt companyId={createdCompany.id} />}
 
             <div className="flex justify-between pt-4">
               <Button
