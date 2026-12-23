@@ -1413,9 +1413,8 @@ export class DocumentsService implements OnModuleInit {
     // longer has - the write itself must refuse (409), never silently rewrite an issued document that
     // moved on in between. Undefined when the type declares no `statuses` at all (an extension/plugin
     // type with no lifecycle) - keeps `upsertDocument`'s previous, unconditional behavior for that
-    // case, exactly as it was before this fix. For a type whose CURRENT action declares no
-    // `lockedStatuses` (every "save-draft" but the invoice's/credit-note's/quote's own), this is simply
-    // every declared status - still a real compare-and-swap, just not a NARROWING one.
+    // case, exactly as it was before this fix. When the CURRENT action declares no `lockedStatuses`,
+    // this is simply every declared status - still a real compare-and-swap, just not a NARROWING one.
     const allowedFromStatuses = computeAllowedFromStatuses(descriptor, action);
 
     // ONLY ever populated for `isQueuedReplay` — see this method's own header. A default call
