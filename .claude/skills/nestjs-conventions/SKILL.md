@@ -20,20 +20,22 @@ Paths below are relative to `backend/src`.
 responsibility: one service per concern, pure functions (mapping, rules, schemas) beside it, DTOs in
 their own file. Why: a 1,000-line service cannot be reviewed or tested in parts. Not checked by CI on
 the backend: the reviewer checks it.
+Specs (`*.spec.ts`) are exempt, as on the frontend.
 
 ## Input
 
 **2. Every body and query field is validated at runtime before it is used.** This API has **no global
-`ValidationPipe`** and DTOs are erased at runtime: the type of `dto.quantity` proves nothing. Check in
-the service (or with a zod `safeParse` there) and throw `BadRequestException`.
-Example: `assertValidDuration` in `modules/time-tracking/time-entries.service.ts`.
+`ValidationPipe`** and DTOs are erased at runtime: the type of `dto.quantity` proves nothing. Check by
+hand, in the service or in a parse function beside the DTO, and throw `BadRequestException`.
+Examples: `assertValidDuration` in `modules/time-tracking/time-entries.service.ts`,
+`parseListDocumentsQuery` in `modules/documents/dto/list-documents.dto.ts`.
 
 **3. Write to Prisma field by field. Never spread a body into `data`.** Why: a spread lets the caller
 set `companyId` or any other column.
 
 ```ts
-// Bad:  prisma.article.create({ data: { ...dto, companyId } })
-// Good: prisma.article.create({ data: { companyId, name: dto.name, type: dto.type ?? ItemType.SERVICE } })
+// Bad:  prisma.article.update({ where: { id }, data: { ...dto } }) // the body can carry companyId
+// Good: prisma.article.update({ where: { id, companyId }, data: { name: dto.name ?? existing.name } })
 ```
 
 **4. In a partial update, separate "absent" from "cleared":** `dto.x !== undefined ? dto.x : existing.x`
@@ -56,11 +58,15 @@ if (count === 0) throw new ConflictException('This time entry has just been bill
 **6. Writes that must succeed together use `prisma.$transaction`, and every query inside uses `tx`.**
 A query on `prisma` inside the callback runs outside the transaction.
 
-**7. No network call, queue enqueue or PDF rendering inside a transaction.** Do it before or after.
-Why: it holds a pooled connection and row locks while a third party is slow.
+**7. No network call, queue enqueue or PDF rendering inside a transaction.** Fetch and render before it;
+enqueue jobs and send webhooks or emails only after it commits. Why: it holds a pooled connection and
+row locks while a third party is slow, and a job enqueued earlier can run before the row exists, or
+for a write that was rolled back.
 
 **8. Uniqueness is a database constraint; map Prisma's `P2002` to `ConflictException`.** A "does it
-exist?" query first lets two concurrent requests both pass.
+exist?" query first lets two concurrent requests both pass. In a job, treat it as "already done"
+instead. Inside a `$transaction`, catch it outside the callback: Postgres has already aborted the
+transaction.
 
 **9. No query per item in a loop.** Use `include`, `select` or `where: { id: { in: ids } }`. A list
 endpoint that can grow is paginated.
@@ -75,7 +81,7 @@ the frontend and by API clients.
 // Good: if (!article) throw new NotFoundException('Article not found')
 ```
 
-**11. A `@Post()` that creates nothing declares `@HttpCode(200)`.** The default is 201.
+**11. A new `@Post()` that creates nothing declares `@HttpCode(200)`.** The default is 201; changing it on an existing route changes the API contract.
 
 **12. Static routes are declared before `:id` routes** (`low-stock` in
 `modules/articles/articles.controller.ts`). The same applies to controller order in a module
@@ -102,16 +108,24 @@ by every company. Pass `companyId` as an argument; ambient context goes through
 ## Jobs, calls, configuration
 
 **17. A queue job can run twice: make the handler idempotent** (check state, or guard the write as in
-rule 5). Reuse the dispatcher's `jobId` mechanism to avoid duplicate enqueues.
+rule 5). Enqueue under a deterministic `jobId` without `:` (`buildDocumentActionJobId`), and call
+`clearTerminalJob` first if a finished job may be run again (both in `modules/documents/queue/`).
 
-**18. Every outbound `fetch` has a timeout** (`signal: AbortSignal.timeout(ms)`). A URL that a user
-can influence goes through `assertPublicOutboundUrl` / the helpers in `utils/outbound-url.ts` (SSRF).
+**18. Every outbound `fetch` has a timeout** (`signal: AbortSignal.timeout(ms)`). For a URL a user can
+influence, call `assertPublicOutboundUrl` (`utils/outbound-url.ts`) before each request, then pass its
+result to `fetch` as `dispatcher: pinnedDispatcher(resolved)`, with `redirect: 'manual'`. Checking
+without pinning leaves DNS rebinding open. For a bare host (SMTP), use `assertPublicOutboundHost`.
 
-**19. Read numbers and booleans from the environment with `utils/read-int-env.ts` and
-`utils/read-bool-env.ts`**, not `parseInt(process.env.X)` or a truthiness test (`"false"` is truthy).
+**19. Read a positive integer with `readIntEnv(name, fallback)` (`utils/read-int-env.ts`) and an on/off
+flag with `isEnvFlagOn(env, name)` (`utils/read-bool-env.ts`)**, not `parseInt(process.env.X)` or a
+truthiness test (`"false"` is truthy). `readIntEnv` replaces `0`, negatives and decimals with the
+fallback: if `0` is valid, parse it explicitly.
 
 **20. Log with `logger` from `logger/logger.service.ts` (`category`, `details`) for events a company
 must be able to see**; Nest's `Logger` for process-level messages. Never put a secret in the message.
+Outside an authenticated HTTP request (job, sweep, `@Public()` webhook), wrap the work in
+`runWithCompanyId(companyId, …)` from `lib/request-context.ts`; otherwise the row has no company and
+nobody there sees it.
 
 ## Tests
 
