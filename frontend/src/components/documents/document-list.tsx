@@ -57,6 +57,7 @@ import {
 } from "@/components/documents/document-settlement"
 import { DocumentStatusBadge } from "@/components/documents/document-status-badge"
 import { formatTotal } from "@/components/documents/document-totals"
+import { RowAmountBasis } from "@/components/documents/row-amount-basis"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { type RowAmount, resolveRowAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
@@ -734,12 +735,7 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
             >
               {amount && <LtrValue>{formatTotal(amount.minor, amount.currency)}</LtrValue>}
               {amount && !amount.fieldKey && (
-                <span
-                  className="block font-sans text-xs font-normal text-muted-foreground max-sm:hidden"
-                  data-cy={`document-row-amount-basis-${instance.id}`}
-                >
-                  {t("documents.list.amountInclVat")}
-                </span>
+                <RowAmountBasis dataCy={`document-row-amount-basis-${instance.id}`} />
               )}
             </div>
             <div

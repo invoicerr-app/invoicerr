@@ -60,9 +60,8 @@ its address:
 Art. 106ga ust. 2 pkt 4 of the VAT act lifts the KSeF obligation for an invoice « na rzecz nabywcy
 towarów lub usług będącego osobą fizyczną nieprowadzącą działalności gospodarczej », a natural
 person not carrying on a business. The `ksef` fact in the `channelPolicy` section of
-`countries/data/pl.json` records it with `scope.buyerType: ["COMPANY"]`. The fact is `suggested`,
-so the scope has no effect today; it keeps an invoice to a private client outside KSeF if the fact
-is ever made `mandated`.
+`countries/data/pl.json` records it with `scope.buyerType: ["COMPANY"]`. The fact is `mandated`
+from 2027-01-01, and the scope keeps an invoice to a private client outside KSeF.
 
 ## Fallback payment term
 
