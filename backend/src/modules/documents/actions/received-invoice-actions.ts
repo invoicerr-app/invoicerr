@@ -13,6 +13,7 @@ import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settl
 import { SuperPdpReceptionStatusPusher } from '../transports/superpdp/superpdp-reception';
 import { ActionRegistry } from './action-registry';
 import { registerDeleteAction, registerRecordPaymentParamsDefaults } from './generic-actions';
+import { assertRecordablePayment } from './payment-guards';
 
 /** The duplicate lookup compares the stored number exactly, so it is saved without stray spaces. */
 function withTrimmedSupplierNumber(data: Record<string, unknown>): Record<string, unknown> {
@@ -239,10 +240,6 @@ export function registerReceivedInvoiceActions(
     const grossAmount = typeof documentData.grossAmount === 'number' ? documentData.grossAmount : undefined;
 
     const amount = params.amount as number; // already proven a finite number by the 'money' kind.
-    if (!(amount > 0)) {
-      throw new BadRequestException('The payment amount must be greater than zero.');
-    }
-
     const paymentCurrency = typeof params.currency === 'string' ? params.currency : documentCurrency;
     if (paymentCurrency !== documentCurrency) {
       // See this action's own header — deliberately no conversion, unlike invoice-actions.ts's own
@@ -256,6 +253,7 @@ export function registerReceivedInvoiceActions(
 
     const paidAt = typeof params.paidAt === 'string' ? new Date(params.paidAt) : new Date();
     const amountMinor = toMinor(amount, paymentCurrency);
+    assertRecordablePayment(amountMinor, paidAt);
     const method = typeof params.method === 'string' ? params.method : undefined;
     const note = typeof params.note === 'string' ? params.note : undefined;
 
