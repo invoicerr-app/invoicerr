@@ -561,3 +561,23 @@ describe('computeDocumentTotals', () => {
     });
   });
 });
+
+describe('computeDocumentTotals: missing rate warning', () => {
+  const data = { currency: 'USD', lines: [{ description: 'Item', quantity: 1, unitPrice: 100 }] };
+
+  it('names a sales tax for a SALES_TAX seller', () => {
+    const result = computeDocumentTotals(buildTestDescriptor(), data, { taxKind: 'SALES_TAX' });
+
+    expect(result.warnings.map((warning) => warning.key)).toEqual([
+      'documents.messages.totals.salesTaxRateMissing',
+    ]);
+  });
+
+  it('names VAT by default', () => {
+    const result = computeDocumentTotals(buildTestDescriptor(), data);
+
+    expect(result.warnings.map((warning) => warning.key)).toEqual([
+      'documents.messages.totals.vatRateMissing',
+    ]);
+  });
+});

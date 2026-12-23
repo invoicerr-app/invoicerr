@@ -191,16 +191,16 @@ function isDomestic(operation: ChannelMandateOperation): boolean {
  *
  * ## Why a national channel mandate is not a property of the seller alone
  *
- * A national e-invoicing mandate governs a DOMESTIC operation. Both mandates shipped today say so in
- * the statutory text this catalog already quotes: France's plateforme agréée obligation is framed
+ * A national e-invoicing mandate may govern DOMESTIC operations only, which its fact declares with
+ * `scope.parties` (Poland's does not). The French and Italian mandates say so in the statutory text
+ * this catalog already quotes: France's plateforme agréée obligation is framed
  * between taxable persons established in France (CGI art. 289 bis), and Italy's SdI obligation
  * applies to supplies "tra soggetti residenti o stabiliti nel territorio dello Stato" (D.Lgs.
  * 127/2015 art. 1 comma 3). A French seller invoicing a buyer established in Italy is outside the
  * French invoicing mandate by construction - and it is not caught by the Italian one either, which
  * binds only parties established in Italy and puts the reporting of that inbound transaction on the
  * ITALIAN buyer, not on the French supplier. Deciding a mandate from the seller's country and the
- * date alone therefore refused a lawful invoice, which is a product failure of the exact kind
- * `countries/data/pl.json (section "channelPolicy")`'s own notes already argue against for Poland's KSeF timetable.
+ * date alone therefore refused a lawful invoice, which is a product failure.
  *
  * ## What this function deliberately does NOT do
  *

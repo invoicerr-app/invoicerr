@@ -2064,6 +2064,7 @@
       },
       "periods": {
         "title": "Periods",
+        "quarter": "Q{{quarter}} {{year}}",
         "zero": "Nothing cashed this period",
         "rateMissing": "Rate missing"
       },
@@ -2902,6 +2903,7 @@
       },
       "banner": {
         "mandatedBody": "Since {{date}}, your invoices from {{country}} must go through {{channel}}.",
+        "mandatedFutureBody": "From {{date}}, your invoices from {{country}} must go through {{channel}}.",
         "mandatedTitle": "Mandatory transmission channel",
         "noneBody": "Any lawful transport, including email, may be used to send your invoices.",
         "noneTitle": "No transmission channel is imposed on {{country}}",
@@ -3789,6 +3791,11 @@
       "home": "Home"
     }
   },
+  "notFoundPage": {
+    "title": "Page not found",
+    "description": "This address does not match any page.",
+    "backHome": "Back to the dashboard"
+  },
   "auth": {
     "shell": {
       "tagline": "Invoicing that keeps your pace.",
@@ -4023,7 +4030,8 @@
         "vatRates": "VAT rates",
         "taxSystems": "tax system",
         "correctionRoutes": "correction routes",
-        "countryIdentifiers": "identifier requirements"
+        "countryIdentifiers": "identifier requirements",
+        "channelPolicy": "sending channel rules"
       },
       "issue": {
         "title": "Support request for {{country}} ({{code}})",
@@ -5610,6 +5618,7 @@
       "shareLink": "Share link",
       "processing": "Processing…",
       "amountInclVat": "incl. VAT",
+      "amountInclSalesTax": "incl. sales tax",
       "lastActionError": "Last error: {{message}}",
       "rowMenu": "More actions",
       "sort": {
@@ -5727,6 +5736,7 @@
       "vat": "VAT {{rate}}% on {{base}}",
       "gross": "Total",
       "taxWarningsTitle": "Check how VAT was applied",
+      "taxWarningsTitleSalesTax": "Check how sales tax was applied",
       "optionAccepted": "Accepted",
       "commonToAllOptions": "Common to all options",
       "grossIncludingCommon": "Total (including common lines)",
@@ -5734,8 +5744,11 @@
       "vatInNationalCurrency": "VAT in {{currency}}",
       "exchangeRate": "Exchange rate: {{rate}} ({{date}})",
       "warnings": {
-        "noUsableVatRate": "Line {{line}} has no usable VAT rate, counted in net only"
-      }
+        "noUsableVatRate": "Line {{line}} has no usable VAT rate, counted in net only",
+        "noUsableSalesTaxRate": "Line {{line}} has no sales tax rate, counted in net only",
+        "salesTaxRateSetOnSend": "Line {{line}} has no sales tax rate: the total excludes sales tax for now, the rate is set when the invoice is sent"
+      },
+      "salesTax": "Sales tax {{rate}}% on {{base}}"
     },
     "settlement": {
       "title": "Settlement",
@@ -6070,7 +6083,8 @@
       "ariaLabel": "{{label}} as your client reads it",
       "for": "For",
       "amount": "Amount",
-      "vatAt": "VAT {{rate}} %"
+      "vatAt": "VAT {{rate}} %",
+      "salesTaxAt": "Sales tax {{rate}} %"
     },
     "messages": {
       "tax": {
@@ -6090,7 +6104,8 @@
         "currencyMissing": "Document currency not found, using the default (2 decimals).",
         "nonNumericQuantity": "line {{line}} has a non-numeric quantity (received {{value}}), counted as 1",
         "nonNumericUnitPrice": "line {{line}} has a non-numeric unit price (received {{value}}), counted as 0",
-        "vatRateMissing": "line {{line}} has no usable VAT rate, counted in net only"
+        "vatRateMissing": "line {{line}} has no usable VAT rate, counted in net only",
+        "salesTaxRateMissing": "line {{line}} has no usable sales tax rate, counted in net only"
       },
       "lineTotals": {
         "mismatchNet": "Line total mismatch (net / HT): the {{lines}} line(s) sum to {{computed}} but the document states {{stated}}, a difference of {{difference}}, beyond the {{tolerance}} rounding tolerance for this many line(s). Kept as entered: this is the supplier's own document, not recomputed.",
@@ -6119,6 +6134,28 @@
         "unresolved": "{{country}} declares {{count}} retention rule(s) ({{rules}}) but none could be resolved: the document's own issue date is missing or unparseable, and no declared rule here runs from the archiving instant alone.",
         "none": "No retention rule declared for this country, so no duration is invented.",
         "noneForCountry": "No retention rule declared for {{country}}, so no duration is invented."
+      }
+    },
+    "fields": {
+      "salesTax": {
+        "rate": {
+          "label": "Sales tax rate",
+          "helpText": "Leave blank to apply the buyer's state rate.",
+          "defaultHelpText": "The sales tax rate that applies to this line."
+        },
+        "discount": {
+          "helpText": "Percentage discount applied to this line, before tax."
+        },
+        "received": {
+          "netAmount": "Net amount (excl. sales tax)",
+          "taxAmount": "Sales tax amount",
+          "grossAmount": "Gross amount (incl. sales tax)",
+          "rateHelpText": "The sales tax rate the supplier applied to this line, any value.",
+          "unitPrice": {
+            "label": "Unit price (excl. sales tax)",
+            "helpText": "The line's own unit price excluding sales tax, as printed on the supplier's document."
+          }
+        }
       }
     }
   },

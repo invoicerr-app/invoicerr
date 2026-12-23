@@ -58,3 +58,23 @@ export function findLineArrayFields(
 
   return result
 }
+
+/** The shared first step of the three option-aware readers below: the type's first line array field
+ *  and that field's rows in `values`. Null when there are no values, no line array, or a line shape
+ *  with no `option` subfield (every type but "quote" today). */
+export function optionLineRows(
+  descriptor: DocumentTypeDescriptor,
+  values: Record<string, unknown> | undefined,
+): { firstArrayField: DocumentFieldDescriptor; rows: Record<string, unknown>[] } | null {
+  const arrayFields = findLineArrayFields(descriptor)
+  if (!values || arrayFields.length === 0) return null
+
+  const firstArrayField = arrayFields[0]
+  const hasOptionSubfield = firstArrayField.fields?.some((f) => f.key === "option")
+  if (!hasOptionSubfield) return null
+
+  const rows = Array.isArray(values[firstArrayField.key])
+    ? (values[firstArrayField.key] as Record<string, unknown>[])
+    : []
+  return { firstArrayField, rows }
+}

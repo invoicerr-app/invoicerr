@@ -165,6 +165,7 @@ export function linkedCreditNoteTotals(
 export async function linkedCreditNoteTotalsByNoteId(
   companyId: string,
   documents: readonly Pick<DocumentInstanceResult, 'id' | 'typeId' | 'data'>[],
+  options?: ComputeTotalsOptions,
 ): Promise<Map<string, DocumentTotals>> {
   const linkedNotes = documents
     .filter((document) => document.typeId === 'credit-note')
@@ -185,7 +186,7 @@ export async function linkedCreditNoteTotalsByNoteId(
   for (const { document, noteData, invoiceId } of linkedNotes) {
     const invoice = invoiceById.get(invoiceId);
     if (!invoice) continue;
-    result.set(document.id, linkedCreditNoteTotals(linkedCreditNoteFrom(noteData, invoice)));
+    result.set(document.id, linkedCreditNoteTotals(linkedCreditNoteFrom(noteData, invoice), options));
   }
   return result;
 }
