@@ -245,8 +245,8 @@ describe("committed glossaries", () => {
     const locales = readdirSync("src/locales", { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && entry.name !== "en")
       .map((entry) => `${entry.name}.json`)
-    // zh-Hant has no locale folder yet (#1212).
-    expect(files.filter((file) => file !== "zh-Hant.json").sort()).toEqual(locales.sort())
+    // zh-Hant's glossary is committed ahead of its locale folder, which Weblate adds (#1212).
+    expect(files.sort()).toEqual([...new Set([...locales, "zh-Hant.json"])].sort())
   })
 
   it.each(files)("%s translates known terms only, with no empty value", (file) => {
