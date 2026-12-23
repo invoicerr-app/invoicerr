@@ -694,6 +694,8 @@ export interface RenderDocumentHtmlInput {
    * header (`withTaxWording`). Absent keeps the VAT wording.
    */
   taxKind?: TaxSystemKind;
+  /** The buyer's state, named on each sales tax line of a domestic sale. */
+  taxJurisdiction?: string;
   /**
    * Calendar days from the issue date to the due date, resolved by the caller
    * (`tax-wording.ts#paymentTermDays`). Printed in the header as "Payment terms: Net 30", or "Due on
@@ -745,7 +747,11 @@ function paymentTermLabel(days: number, strings: PdfChromeStrings): string {
 export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const { descriptor, instance, company, referenceLabels } = input;
   const strings: RenderStrings = {
-    ...withTaxWording(pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE), input.taxKind),
+    ...withTaxWording(
+      pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE),
+      input.taxKind,
+      input.taxJurisdiction,
+    ),
     documentLocale: input.documentLocale ?? null,
   };
   let paymentTermsHtml = '';

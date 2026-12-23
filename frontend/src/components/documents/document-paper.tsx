@@ -18,6 +18,7 @@ import { findLineArrayFields } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { useCompany } from "@/hooks/queries"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 
 interface DocumentPaperProps {
   descriptor: DocumentTypeDescriptor
@@ -180,6 +181,7 @@ export function DocumentPaper({
 /** Net, VAT breakdown and gross, for the whole sheet or for one option of a quote. */
 function PaperTotals({ totals, includesCommon }: { totals: ClientDocumentTotals; includesCommon?: boolean }) {
   const { t } = useTranslation()
+  const isSalesTax = useIsSalesTax()
   const currency = totals.currency || ""
   return (
     <dl className="ms-auto mt-6 w-full max-w-xs space-y-1.5">
@@ -194,7 +196,11 @@ function PaperTotals({ totals, includesCommon }: { totals: ClientDocumentTotals;
       {totals.showVat &&
         totals.vatBreakdown.map((entry) => (
           <div key={entry.ratePercent} className="flex justify-between gap-4 text-muted-foreground">
-            <dt>{t("documents.paper.vatAt", { rate: entry.ratePercent })}</dt>
+            <dt>
+              {t(isSalesTax ? "documents.paper.salesTaxAt" : "documents.paper.vatAt", {
+                rate: entry.ratePercent,
+              })}
+            </dt>
             <dd className="amount">
               <LtrValue>{formatTotal(entry.vatMinor, currency)}</LtrValue>
             </dd>

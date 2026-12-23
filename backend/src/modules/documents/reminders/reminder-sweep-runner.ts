@@ -93,6 +93,14 @@ export interface RunReminderSweepResult {
   skipped: number;
 }
 
+/** The company fields a reminder is written from. */
+interface ReminderCompany {
+  id: string;
+  name: string;
+  language: string | null;
+  documentLocale: string | null;
+}
+
 /** One company's own pass — see `runForCompany` below. */
 interface CompanyReminderResult {
   remindersSent: number;
@@ -113,14 +121,19 @@ export class ReminderSweepRunner {
    * per-company/opted-in-list) that make this true.
    */
   async runSweep(now: Date = new Date()): Promise<RunReminderSweepResult> {
-    let companies: { id: string; name: string; language: string | null }[];
+    let companies: {
+      id: string;
+      name: string;
+      language: string | null;
+      documentLocale: string | null;
+    }[];
     try {
       companies = await prisma.company.findMany({
         where: { remindersEnabled: true },
         // `language` — the FALLBACK step of a reminder's own recipient-language resolution (see
         // `runForCompany`'s own use of `resolveRecipientLanguage`, and that function's own header for
         // why the client's choice always wins when it has one).
-        select: { id: true, name: true, language: true },
+        select: { id: true, name: true, language: true, documentLocale: true },
       });
     } catch (error) {
       this.logger.error(
@@ -139,9 +152,7 @@ export class ReminderSweepRunner {
         // Wrapped in `runWithCompanyId` — this sweep has no request of its own, and `runForCompany`
         // below (and the `mailService.sendForCompany` it calls) both write `Log` rows that need a
         // company to be scoped correctly.
-        result = await runWithCompanyId(company.id, () =>
-          this.runForCompany(company.id, company.name, company.language, now),
-        );
+        result = await runWithCompanyId(company.id, () => this.runForCompany(company, now));
       } catch (error) {
         // A whole company's own query blowing up (a transient DB hiccup, a data anomaly this
         // function's inner try/catches didn't anticipate) must not cost every OTHER opted-in
@@ -171,12 +182,8 @@ export class ReminderSweepRunner {
    * the rest of this company's own pass, mirroring `ConformitySweepRunner.runSweep`'s own per-candidate
    * loop.
    */
-  private async runForCompany(
-    companyId: string,
-    companyName: string,
-    companyLanguage: string | null,
-    now: Date,
-  ): Promise<CompanyReminderResult> {
+  private async runForCompany(company: ReminderCompany, now: Date): Promise<CompanyReminderResult> {
+    const { id: companyId } = company;
     // "sent"/"imported": the same rule `client-statement.ts#resolveClientStatement` already
     // applies: a draft was never actually issued, and a cancelled invoice owes nothing. "imported"
     // added by issue #340's own decision: an invoice recorded from a previous tool was genuinely
@@ -204,9 +211,7 @@ export class ReminderSweepRunner {
 
     for (const { invoice, settlement } of balances) {
       const outcome = await this.remindInvoice(
-        companyId,
-        companyName,
-        companyLanguage,
+        company,
         now,
         invoice,
         settlement.outstandingMinor,
@@ -221,14 +226,13 @@ export class ReminderSweepRunner {
 
   /** One invoice of `runForCompany`'s own loop. `'nothing-due'` counts neither as sent nor skipped. */
   private async remindInvoice(
-    companyId: string,
-    companyName: string,
-    companyLanguage: string | null,
+    company: ReminderCompany,
     now: Date,
     invoice: Awaited<ReturnType<typeof listAllDocuments>>[number],
     outstandingMinor: number,
     sentTiers: Set<number>,
   ): Promise<'sent' | 'skipped' | 'nothing-due'> {
+    const { id: companyId, name: companyName, language: companyLanguage, documentLocale } = company;
     const data = (invoice.data ?? {}) as Record<string, unknown>;
     const dueDate = typeof data.dueDate === 'string' ? data.dueDate : null;
     const daysOverdue = wholeUtcDaysSince(dueDate, now);
@@ -265,7 +269,7 @@ export class ReminderSweepRunner {
     const recipient = client.contactEmail;
 
     const currency = typeof data.currency === 'string' ? data.currency : '';
-    const amountOutstanding = formatMinor(outstandingMinor, currency);
+    const amountOutstanding = formatMinor(outstandingMinor, currency, documentLocale);
     // Per-recipient document language; the SAME resolution order a document's own PDF/send-email
     // uses (`rendering/language/resolve-recipient-language.ts`): the client's own `Client.language`
     // wins when set, else this company's own `Company.language`, else the shared default. A dunning
