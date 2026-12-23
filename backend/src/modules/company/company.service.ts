@@ -68,6 +68,7 @@ import prisma from '@/prisma/prisma.service';
 import { sessionCache } from '@/lib/session-cache';
 import { companyMemberIds } from '@/modules/company/company-member-ids';
 import { loadPaymentTerms } from '@/modules/company/payment-terms/load-payment-terms';
+import { sellerTaxKind } from '@/modules/documents/rendering/tax-wording';
 import { NEW_COMPANY_TEMPLATE } from '@/modules/documents/rendering/branding/templates';
 import { appOrigin } from '@/utils/app-origin';
 import { InvalidDocumentLocaleError, normalizeDocumentLocale } from '@/utils/document-locale';
@@ -326,6 +327,7 @@ export class CompanyService {
     const profileAttributes = defaultCompanyProfileCatalog.attributesFor(countryCode);
     return {
       ...result,
+      taxSystemKind: sellerTaxKind(countryCode),
       documentValidationCode: defaultCountryPolicyCatalog.documentValidationCodeFor(countryCode) ?? null,
       companyProfileAttributes: profileAttributes.map(
         ({ key, label, labelKey, help, helpTextKey, values, askedWhen, derived }) => ({

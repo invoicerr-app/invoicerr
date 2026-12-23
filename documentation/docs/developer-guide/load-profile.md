@@ -39,9 +39,13 @@ To profile a backend change, add the `load-profile` label to its pull request.
    the boot or the seed. It uses files rather than a signal because Nest's `enableShutdownHooks()`
    closes the app on `SIGUSR2`.
 2. Seeds one user per virtual user with `e2e/load/seed.js`.
-3. Starts the profiler, runs `scenario.js` for the load window, stops the profiler.
+3. Starts the profiler, scrapes `/api/metrics` once and discards it, runs `scenario.js` for the load
+   window, scrapes again and keeps the result, then stops the profiler. A scrape resets the event loop
+   lag histogram, so the kept lag percentiles cover the load window only. A failed scrape is a warning.
 4. Writes the job summary: p95 and p99 of every named request against its target
-   (`e2e/load/targets.js`) and the share of failed requests, produced by `e2e/load/ci-summary.js`.
+   (`e2e/load/targets.js`) and the share of failed requests, produced by `e2e/load/ci-summary.js`,
+   followed by the backend metrics of the kept scrape: event loop lag (p50, p99) and Schematron
+   validation durations, or `Schematron validations: 0` when none ran.
 
 The job fails only when the measurement itself is broken: the backend does not boot, the seed
 fails, k6 cannot run, no profile is written, the backend no longer answers `/api/health` after the
@@ -59,6 +63,7 @@ The `load-profile` artifact holds:
 | `backend.cpuprofile` | CPU profile of the backend over the load window |
 | `k6.txt` | The k6 output, with its end-of-test summary |
 | `summary.json` | The k6 summary export |
+| `metrics.txt` | The backend's `/api/metrics` scrape at the end of the load window |
 | `backend.log` | The backend's log for the whole run |
 
 Open `backend.cpuprofile` in Chrome DevTools (Performance panel, **Load profile**) or in
@@ -69,3 +74,8 @@ read from the request durations instead.
 The scenario downloads the invoice PDF twice: as a draft (`invoice_pdf`, rendered on demand) and
 after the send reaches `sent` (`invoice_pdf_issued`, the file stored at send time). Each has its own
 target.
+
+One loop in 5 then exports the issued invoice as Factur-X (`invoice_facturx`). The seeded companies send by
+plain e-mail, which builds no structured format, so this is the request that runs the Schematron
+validation and fills its histogram in the job summary. Results from before this step was added are
+not directly comparable.

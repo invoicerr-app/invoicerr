@@ -382,3 +382,17 @@ describe("commonLineDescriptions (orchestrator review follow-up, no meaningless 
     expect(descriptions).toEqual(["Setup fee", "Onboarding"])
   })
 })
+
+describe("computeDocumentTotals, blank rate in a sales tax country", () => {
+  const t = ((key: string) => key) as unknown as TFunction
+  const values = { currency: "USD", lines: [{ quantity: 1, unitPrice: 100, vatRate: "" }] }
+
+  it.each([
+    ["invoice", "documents.totals.warnings.salesTaxRateSetOnSend"],
+    ["quote", "documents.totals.warnings.noUsableSalesTaxRate"],
+  ])("warns on a %s with %s", (id, key) => {
+    const totals = computeDocumentTotals({ ...withLines, id }, values, t, undefined, true)
+
+    expect(totals?.warnings).toEqual([key])
+  })
+})
