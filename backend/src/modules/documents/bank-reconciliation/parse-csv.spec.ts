@@ -201,3 +201,34 @@ describe('parseBankStatementCsv — explicit row/line caps (the two loop bounds 
     expect(elapsedLarge / Math.max(elapsedSmall, 1)).toBeLessThan(factor * 3);
   });
 });
+
+describe('parseBankStatementCsv: debit notations', () => {
+  const parse = (amount: string) =>
+    parseBankStatementCsv(`Date;Montant;Libellé\n15/08/2026;${amount};x`, FR_MAPPING, 'EUR');
+
+  it.each(['(45,90)', '\u221245,90', '45,90 DR', '45,90-', '-45,90 €', 'EUR -45,90'])(
+    'keeps the debit %s negative',
+    (amount) => {
+      expect(parse(amount).lines[0].amountMinor).toBe(-4590);
+    },
+  );
+
+  it.each(['-45,90', 'DR 45,90', '45,90DR', '-45,90 DR'])('reads %s as a debit', (amount) => {
+    expect(parse(amount).lines[0].amountMinor).toBe(-4590);
+  });
+
+  it.each(['45,90 CR', 'CR45,90', '+45,90', '45,90+'])('reads %s as a credit', (amount) => {
+    expect(parse(amount).lines[0].amountMinor).toBe(4590);
+  });
+
+  // The trailing dash means "no cents" here, so it must never come out as a debit. "45,90-" above
+  // stays one.
+  it.each(['45,90 S', '-45,90 CR', '45,90 USD', '45.-', '45.\u2013', '45,-', '1.234,-', 'kr 45,-'])(
+    'refuses %s with a row error',
+    (amount) => {
+      const result = parse(amount);
+      expect(result.lines).toEqual([]);
+      expect(result.errors[0]).toMatch(/^Row 2:.*not a valid amount/);
+    },
+  );
+});

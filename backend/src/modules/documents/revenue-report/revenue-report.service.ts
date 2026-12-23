@@ -190,14 +190,14 @@ export function buildCashedRevenueCsv(report: CashedRevenueReport): string {
   for (const period of report.periods) {
     if (period.byCurrency.length === 0) {
       lines.push(
-        toCsvLine([period.label, period.dateFrom, period.dateTo, '', '', '', period.warnings.join(' ')]),
+        toCsvLine([period.key, period.dateFrom, period.dateTo, '', '', '', period.warnings.join(' ')]),
       );
       continue;
     }
     for (const amount of period.byCurrency) {
       lines.push(
         toCsvLine([
-          period.label,
+          period.key,
           period.dateFrom,
           period.dateTo,
           amount.currency,
@@ -211,7 +211,7 @@ export function buildCashedRevenueCsv(report: CashedRevenueReport): string {
       const { currency, totalMinor, notes } = period.consolidated;
       lines.push(
         toCsvLine([
-          period.label,
+          period.key,
           period.dateFrom,
           period.dateTo,
           currency,
@@ -222,7 +222,7 @@ export function buildCashedRevenueCsv(report: CashedRevenueReport): string {
       );
     } else if (period.warnings.length > 0) {
       lines.push(
-        toCsvLine([period.label, period.dateFrom, period.dateTo, '', '', '', period.warnings.join(' ')]),
+        toCsvLine([period.key, period.dateFrom, period.dateTo, '', '', '', period.warnings.join(' ')]),
       );
     }
   }

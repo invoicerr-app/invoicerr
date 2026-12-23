@@ -17,7 +17,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { type SteppedDialogStep, SteppedDialog } from "@/components/ui/stepped-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { detectDelimiter } from "@/lib/csv-parse"
+import { decodeOfxText, parseOfxAmount } from "@/lib/statement-ofx"
 import { fileToBase64 } from "@/lib/file-to-base64"
+import { parseStatementAmount } from "@/lib/statement-amount"
 import { cn } from "@/lib/utils"
 import { apiErrorMessage } from "@/hooks/use-api-query"
 import { useCompany, useImportBankStatement } from "@/hooks/queries"
@@ -89,18 +91,6 @@ function looksLikeOfx(fileName: string, text: string): boolean {
   if (/\.(ofx|qfx)$/i.test(fileName)) return true
   if (/\.csv$/i.test(fileName)) return false
   return /<OFX>/i.test(text)
-}
-
-function parsePreviewAmount(raw: string, decimalSeparator: CsvDecimalSeparator): number | null {
-  const thousandsSeparator = decimalSeparator === "," ? "." : ","
-  const stripped = raw
-    .trim()
-    .replace(/[^\d,.\-+]/g, "")
-    .split(thousandsSeparator)
-    .join("")
-  const normalized = decimalSeparator === "," ? stripped.replace(",", ".") : stripped
-  const value = Number(normalized)
-  return normalized === "" || !Number.isFinite(value) ? null : value
 }
 
 function parsePreviewCsvDate(raw: string, format: CsvDateFormat): Date | null {
@@ -204,7 +194,11 @@ function buildCsvPreview(
 
   rows.forEach((row, index) => {
     const date = parsePreviewCsvDate(row[mapping.dateColumn] ?? "", mapping.dateFormat)
-    const amountMajor = parsePreviewAmount(row[mapping.amountColumn] ?? "", mapping.decimalSeparator)
+    const amountMajor = parseStatementAmount(
+      row[mapping.amountColumn] ?? "",
+      mapping.decimalSeparator,
+      currency,
+    )
     if (!date || amountMajor === null) {
       errorCount++
       return
@@ -229,16 +223,15 @@ function buildOfxPreview(text: string, currency: string): PreviewResult {
 
   blocks.forEach((block, index) => {
     const dtposted = extractOfxTag(block, "DTPOSTED")
-    const trnamt = extractOfxTag(block, "TRNAMT")
     const date = dtposted ? parsePreviewOfxDate(dtposted) : null
-    const amountMajor = trnamt ? Number(trnamt) : NaN
-    if (!date || !trnamt || !Number.isFinite(amountMajor)) {
+    const amountMajor = parseOfxAmount(extractOfxTag(block, "TRNAMT"))
+    if (!date || amountMajor === null) {
       errorCount++
       return
     }
     const amountMinor = toMinor(amountMajor, currency)
-    const label = extractOfxTag(block, "MEMO") || extractOfxTag(block, "NAME") || ""
-    const reference = extractOfxTag(block, "FITID")
+    const label = decodeOfxText(extractOfxTag(block, "MEMO") || extractOfxTag(block, "NAME") || "")
+    const reference = decodeOfxText(extractOfxTag(block, "FITID") ?? "") || null
     const signature = signatureOf(date, amountMinor, label, reference)
     const isDuplicate = seen.has(signature)
     seen.add(signature)

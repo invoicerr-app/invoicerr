@@ -49,3 +49,8 @@ export function formatMinor(minor: number, currency: string, locale?: string | n
   if (!locale) return `${formatMinorFixed(minor, currency)} ${currency}`;
   return `${formatAmount(fromMinor(minor, currency), currency, locale)} ${currency}`;
 }
+
+/** Whether a minor-unit amount fits the database's 32-bit integer columns. */
+export function fitsIntColumn(value: number): boolean {
+  return Number.isFinite(value) && Math.abs(value) <= 2_147_483_647;
+}

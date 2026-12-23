@@ -23,7 +23,9 @@ describe('PL — vat-rates/data/pl.json', () => {
     for (const rate of pl.rates) {
       expect(rate.provenance.kind).toBe('legal');
       if (rate.provenance.kind === 'legal') {
-        expect(rate.provenance.sourceCheckedAt).toBe('2026-09-13');
+        expect(rate.provenance.sourceCheckedAt).toBe(
+          rate.id === 'pl-exempt-113' ? '2026-12-22' : '2026-09-13',
+        );
       }
     }
   });
@@ -83,7 +85,7 @@ describe('PL — vat-rates/data/pl.json', () => {
     const exempt = pl.rates.find((r) => r.id === 'pl-exempt-113')!;
     expect(exempt.category).toBe('EXEMPT');
     if (exempt.provenance.kind === 'legal') {
-      expect(exempt.provenance.sourceText).toMatch(/200 000 zł/);
+      expect(exempt.provenance.sourceText).toMatch(/240 000 zł/);
     }
     expect(exempt.notes).toMatch(/240 000 zł/);
     expect(exempt.notes).toMatch(/2026-01-01/);
