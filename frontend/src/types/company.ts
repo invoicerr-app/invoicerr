@@ -102,6 +102,8 @@ export interface Company {
    *  (backend's `country-policy/schema.ts`), never decided here from `country`/`countryCode`. Null
    *  for a country with no such scheme declared (every shipped country but Portugal today). */
   documentValidationCode?: { scheme: string } | null
+  /** `taxSystem.kind` of the company's country file; absent for a country without one. */
+  taxSystemKind?: string
   /** The values this company declared for the attributes its country asks for, by attribute key. */
   reportingProfile?: Record<string, string> | null
   /** The attributes this company's country asks it to declare (its `companyProfile` section). */

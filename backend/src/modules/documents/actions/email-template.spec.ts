@@ -149,6 +149,19 @@ describe('buildEmailTemplateParts', () => {
     );
   });
 
+  it("writes amounts in the company's document locale", () => {
+    const parts = buildEmailTemplateParts({
+      descriptor: quoteDescriptor,
+      displayNumber: null,
+      companyName: 'Acme Corp',
+      totals: { ...zeroTotals, currency: 'USD', grossMinor: 137900 },
+      referenceLabels: {},
+      documentLocale: 'en-US',
+    });
+
+    expect(parts.totalGross).toBe('1,379.00 USD');
+  });
+
   it('uses an empty string for displayNumber when the document has none yet — never "unknown"', () => {
     const parts = buildEmailTemplateParts({
       descriptor: quoteDescriptor,
