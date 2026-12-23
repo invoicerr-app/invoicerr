@@ -569,8 +569,10 @@ export async function renderDocumentInstance(
 
   const taxKind = sellerTaxKind(seller.countryCode);
   const buyerCountryCode = recipientClient ? invoiceBuyer(recipientClient).countryCode : undefined;
+  // A supplier is not the buyer, so its state never names the tax.
+  const recipientIsBuyer = findClientReferenceField(descriptor)?.entity === 'client';
   const taxJurisdiction =
-    taxKind === 'SALES_TAX' && buyerCountryCode === seller.countryCode
+    taxKind === 'SALES_TAX' && recipientIsBuyer && buyerCountryCode === seller.countryCode
       ? recipientClient?.state?.trim().toUpperCase() || undefined
       : undefined;
 
