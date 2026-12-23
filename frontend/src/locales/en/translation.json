@@ -2064,6 +2064,7 @@
       },
       "periods": {
         "title": "Periods",
+        "quarter": "Q{{quarter}} {{year}}",
         "zero": "Nothing cashed this period",
         "rateMissing": "Rate missing"
       },
@@ -3789,6 +3790,11 @@
       "home": "Home"
     }
   },
+  "notFoundPage": {
+    "title": "Page not found",
+    "description": "This address does not match any page.",
+    "backHome": "Back to the dashboard"
+  },
   "auth": {
     "shell": {
       "tagline": "Invoicing that keeps your pace.",
@@ -4023,7 +4029,8 @@
         "vatRates": "VAT rates",
         "taxSystems": "tax system",
         "correctionRoutes": "correction routes",
-        "countryIdentifiers": "identifier requirements"
+        "countryIdentifiers": "identifier requirements",
+        "channelPolicy": "sending channel rules"
       },
       "issue": {
         "title": "Support request for {{country}} ({{code}})",

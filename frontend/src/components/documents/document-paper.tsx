@@ -3,9 +3,17 @@ import { useContext, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 import { DocumentFieldValue } from "@/components/documents/field-value"
-import { computeDocumentTotals, formatTotal, fromDerivedTotals } from "@/components/documents/document-totals"
+import {
+  type DocumentOptionTotals,
+  computeDocumentOptionTotals,
+  computeDocumentTotals,
+  formatTotal,
+  fromDerivedTotals,
+} from "@/components/documents/document-totals"
 import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { formatUnitPrice, LineRoundingContext } from "@/components/documents/line-rounding"
+import { paperLineGroups } from "@/components/documents/paper-line-groups"
+import type { ClientDocumentTotals } from "@/components/documents/totals-calculator"
 import { findLineArrayFields } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { LtrValue } from "@/components/ui/ltr-value"
@@ -60,6 +68,13 @@ export function DocumentPaper({
     [descriptor, data, derivedTotals, t, priceRoundedFirst],
   )
   const currency = totals?.currency || ""
+  // A quote with 2+ options is never summed across them: one group, and one total, per option.
+  const optionTotals: DocumentOptionTotals[] | null = useMemo(
+    () => computeDocumentOptionTotals(descriptor, data, t, company?.exemptVat, { priceRoundedFirst }),
+    [descriptor, data, t, company?.exemptVat, priceRoundedFirst],
+  )
+  const groups = paperLineGroups(rows, optionTotals)
+  const hasCommonGroup = groups.some((group) => group.isCommon)
 
   return (
     <article
@@ -118,65 +133,89 @@ export function DocumentPaper({
               <th scope="col">{t("documents.paper.amount")}</th>
             </tr>
           </thead>
-          <tbody className="border-t">
-            {rows.map((row, index) => {
-              const net = totals?.lines.find((line) => line.index === index)?.netMinor
-              return (
-                // biome-ignore lint/suspicious/noArrayIndexKey: line rows carry no identity of their own
-                <tr key={index} className="border-b align-top">
-                  <td className="py-3 pe-4">
-                    <p>{describe ? String(row[describe.key] ?? "") : ""}</p>
-                    {quantity && unitPrice && (
-                      <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                        {String(row[quantity.key] ?? 1)} ×{" "}
-                        <LtrValue>
-                          {formatUnitPrice(
-                            Number(row[unitPrice.key] ?? 0),
-                            currency || "\u2014",
-                            priceRoundedFirst,
-                          )}
-                        </LtrValue>
-                      </p>
-                    )}
-                  </td>
-                  <td className="amount py-3 text-end whitespace-nowrap">
-                    {net !== undefined && <LtrValue>{formatTotal(net, currency)}</LtrValue>}
+          {groups.map((group) => (
+            <tbody key={group.key} className="border-t" data-cy="document-paper-group">
+              {(group.option || group.isCommon) && (
+                <tr>
+                  <th scope="rowgroup" colSpan={2} className="pt-5 pb-1 text-start font-semibold">
+                    {group.option ?? t("documents.totals.commonToAllOptions")}
+                  </th>
+                </tr>
+              )}
+              {group.lines.map(({ row, index }) => {
+                const net = totals?.lines.find((line) => line.index === index)?.netMinor
+                return (
+                  <tr key={index} className="border-b align-top">
+                    <td className="py-3 pe-4">
+                      <p>{describe ? String(row[describe.key] ?? "") : ""}</p>
+                      {quantity && unitPrice && (
+                        <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                          {String(row[quantity.key] ?? 1)} ×{" "}
+                          <LtrValue>
+                            {formatUnitPrice(
+                              Number(row[unitPrice.key] ?? 0),
+                              currency || "\u2014",
+                              priceRoundedFirst,
+                            )}
+                          </LtrValue>
+                        </p>
+                      )}
+                    </td>
+                    <td className="amount py-3 text-end whitespace-nowrap">
+                      {net !== undefined && <LtrValue>{formatTotal(net, currency)}</LtrValue>}
+                    </td>
+                  </tr>
+                )
+              })}
+              {group.totals && !totalsSlot && (
+                <tr>
+                  <td colSpan={2}>
+                    <PaperTotals totals={group.totals} includesCommon={hasCommonGroup} />
                   </td>
                 </tr>
-              )
-            })}
-          </tbody>
+              )}
+            </tbody>
+          ))}
         </table>
       )}
 
       {totalsSlot && <div className="ms-auto mt-6 w-full max-w-xs">{totalsSlot}</div>}
-      {!totalsSlot && totals && (
-        <dl className="ms-auto mt-6 w-full max-w-xs space-y-1.5">
-          {totals.showVat && (
-            <div className="flex justify-between gap-4 text-muted-foreground">
-              <dt>{t("documents.totals.net")}</dt>
-              <dd className="amount">
-                <LtrValue>{formatTotal(totals.netMinor, currency)}</LtrValue>
-              </dd>
-            </div>
-          )}
-          {totals.showVat &&
-            totals.vatBreakdown.map((entry) => (
-              <div key={entry.ratePercent} className="flex justify-between gap-4 text-muted-foreground">
-                <dt>{t("documents.paper.vatAt", { rate: entry.ratePercent })}</dt>
-                <dd className="amount">
-                  <LtrValue>{formatTotal(entry.vatMinor, currency)}</LtrValue>
-                </dd>
-              </div>
-            ))}
-          <div className="flex items-baseline justify-between gap-4 border-t border-b-[3px] border-double border-b-foreground/70 pt-2 pb-2">
-            <dt className="font-semibold">{t("documents.totals.gross")}</dt>
-            <dd className="amount text-2xl">
-              <LtrValue>{formatTotal(totals.grossMinor, currency)}</LtrValue>
+      {!totalsSlot && !optionTotals && totals && <PaperTotals totals={totals} />}
+    </article>
+  )
+}
+
+/** Net, VAT breakdown and gross, for the whole sheet or for one option of a quote. */
+function PaperTotals({ totals, includesCommon }: { totals: ClientDocumentTotals; includesCommon?: boolean }) {
+  const { t } = useTranslation()
+  const currency = totals.currency || ""
+  return (
+    <dl className="ms-auto mt-6 w-full max-w-xs space-y-1.5">
+      {totals.showVat && (
+        <div className="flex justify-between gap-4 text-muted-foreground">
+          <dt>{t("documents.totals.net")}</dt>
+          <dd className="amount">
+            <LtrValue>{formatTotal(totals.netMinor, currency)}</LtrValue>
+          </dd>
+        </div>
+      )}
+      {totals.showVat &&
+        totals.vatBreakdown.map((entry) => (
+          <div key={entry.ratePercent} className="flex justify-between gap-4 text-muted-foreground">
+            <dt>{t("documents.paper.vatAt", { rate: entry.ratePercent })}</dt>
+            <dd className="amount">
+              <LtrValue>{formatTotal(entry.vatMinor, currency)}</LtrValue>
             </dd>
           </div>
-        </dl>
-      )}
-    </article>
+        ))}
+      <div className="flex items-baseline justify-between gap-4 border-t border-b-[3px] border-double border-b-foreground/70 pt-2 pb-2">
+        <dt className="font-semibold">
+          {t(includesCommon ? "documents.totals.grossIncludingCommon" : "documents.totals.gross")}
+        </dt>
+        <dd className="amount text-2xl" data-cy="document-paper-gross">
+          <LtrValue>{formatTotal(totals.grossMinor, currency)}</LtrValue>
+        </dd>
+      </div>
+    </dl>
   )
 }
