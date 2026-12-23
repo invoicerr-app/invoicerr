@@ -223,7 +223,7 @@ describe('the company settings ask, for each legal form, the values its mentions
   });
 
   it('a country with no companyLaw section asks for nothing', () => {
-    expect(companyLawSettings('ES')).toEqual({ legalForms: [] });
+    expect(companyLawSettings('US')).toEqual({ legalForms: [] });
   });
 });
 

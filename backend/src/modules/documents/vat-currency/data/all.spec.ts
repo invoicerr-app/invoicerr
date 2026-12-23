@@ -6,7 +6,14 @@ import { ALL_VAT_CURRENCY_FILES } from './all';
 
 describe('vat-currency/data: the shipped catalog', () => {
   it('loads exactly DE/FR/IT/PL/PT today, the five countries issue #517 researched', () => {
-    expect(ALL_VAT_CURRENCY_FILES.map((f) => f.countryCode).sort()).toEqual(['DE', 'FR', 'IT', 'PL', 'PT']);
+    expect(ALL_VAT_CURRENCY_FILES.map((f) => f.countryCode).sort()).toEqual([
+      'DE',
+      'ES',
+      'FR',
+      'IT',
+      'PL',
+      'PT',
+    ]);
   });
 
   it('FR requires the converted VAT, sourced from ECB, tax amount only (not the base)', () => {
@@ -36,6 +43,15 @@ describe('vat-currency/data: the shipped catalog', () => {
     const de = ALL_VAT_CURRENCY_FILES.find((f) => f.countryCode === 'DE')!.rule;
     expect(de.requiredOnInvoice).toBe(false);
     expect(de.provenance.kind).toBe('legal');
+  });
+
+  it('ES requires the converted VAT, sourced from ECB, tax amount only (not the base)', () => {
+    const es = ALL_VAT_CURRENCY_FILES.find((f) => f.countryCode === 'ES')!.rule;
+    expect(es.requiredOnInvoice).toBe(true);
+    expect(es.taxableAmountRequiredOnInvoice).toBe(false);
+    expect(es.rateSource).toBe('ecb');
+    expect(es.nationalCurrency).toBe('EUR');
+    expect(es.provenance.kind).toBe('legal');
   });
 
   it('PT is an "unverified" conclusion, not a settled "legal" one', () => {

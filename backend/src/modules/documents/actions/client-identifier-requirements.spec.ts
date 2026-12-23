@@ -35,6 +35,11 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['RC', 'NIS', 'NIF', 'AI'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['RC', 'NIS'], INDIVIDUAL: [] },
   },
+  // A Spanish private buyer's NIF is not asked for: only a business buyer's is.
+  ES: {
+    form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
+    issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
+  },
   FR: {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
@@ -60,6 +65,7 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
 const COUNTRY_NAMES: Record<string, string> = {
   DE: 'Germany',
   DZ: 'Algeria',
+  ES: 'Spain',
   FR: 'France',
   IT: 'Italy',
   PL: 'Poland',

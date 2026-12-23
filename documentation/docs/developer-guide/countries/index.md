@@ -1,14 +1,14 @@
 ---
 title: "Country directory — e-invoicing system by country"
-description: "The seven countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
+description: "The eight countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
 sidebar_label: "Overview"
 keywords: [e-invoicing by country, country support, Invoicerr countries]
 ---
 
 # Country directory
 
-Invoicerr supports **seven countries**: Germany, France, Italy, Poland, Portugal, Algeria and the
-United States. "Supports" has a precise meaning here: those seven have data files in the per-country
+Invoicerr supports **eight countries**: Germany, France, Italy, Poland, Portugal, Spain, Algeria and
+the United States. "Supports" has a precise meaning here: those eight have data files in the per-country
 catalogues under `backend/src/modules/documents/`, and those files are the only thing that makes a country work,
 because no business code in this repository ever asks "what country is this?".
 
@@ -40,6 +40,7 @@ is the only page that can say which mechanism has a file today and which does no
 | [Italy](./italy.md) | [Italy in the compliance matrix](../country-support/it.md) |
 | [Poland](./poland.md) | [Poland in the compliance matrix](../country-support/pl.md) |
 | [Portugal](./portugal.md) | [Portugal in the compliance matrix](../country-support/pt.md) |
+| [Spain](./spain.md) | [Spain in the compliance matrix](../country-support/es.md) |
 | [Algeria](./algeria.md) | [Algeria in the compliance matrix](../country-support/dz.md) |
 | [United States](./united-states.md) | [United States in the compliance matrix](../country-support/us.md) |
 
@@ -86,7 +87,6 @@ lists the catalogue files someone would have to write.
 | [Serbia](./serbia.md) | SEF |
 | [Slovakia](./slovakia.md) | — |
 | [Slovenia](./slovenia.md) | e-Slog |
-| [Spain](./spain.md) | VeriFactu |
 | [Sweden](./sweden.md) | — |
 | [Switzerland](./switzerland.md) | QR-bill |
 | [Turkey](./turkey.md) | GİB e-Fatura |

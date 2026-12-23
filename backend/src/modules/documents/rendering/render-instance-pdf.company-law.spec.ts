@@ -222,7 +222,11 @@ describe("the PDF prints the seller's company-law mentions its country requires"
   });
 
   it('prints nothing for a seller whose country declares no company-law mention', async () => {
-    const seller = await renderSeller({ country: 'Spain', language: 'en', companyLaw: { legalForm: 'SL' } });
+    const seller = await renderSeller({
+      country: 'United States',
+      language: 'en',
+      companyLaw: { legalForm: 'SL' },
+    });
 
     expect(seller).not.toContain('missing');
     expect(seller).not.toContain('capital');

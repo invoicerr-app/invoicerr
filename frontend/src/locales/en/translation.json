@@ -2585,6 +2585,10 @@
           "NIF": "Your tax identification number (Numéro d'Identification Fiscale): digits only, 15 digits, or 20 for a secondary establishment, for example 000116000123456.",
           "AI": "Your tax-office article number (Article d'Imposition): a numeric code, for example 12345678901."
         },
+        "ES": {
+          "LEGAL_ID": "Your Spanish tax number (NIF). For a Spanish national it is the DNI number followed by its check letter; foreigners use a NIE; companies are assigned their own NIF.",
+          "VAT": "The VAT number used for intra-EU trade: your NIF with the ES prefix. Only businesses registered in VIES have a valid one."
+        },
         "FR": {
           "LEGAL_ID": "9 digits (SIREN, the legal-unit number required on every invoice) or 14 digits (SIRET, the establishment number, also accepted since its first 9 digits are the SIREN)."
         },

@@ -76,8 +76,10 @@ describe('resolvePaymentTerms cap, read from the country data', () => {
   });
 });
 
+const SHIPPED_COUNTRIES = ['DE', 'ES', 'FR', 'IT', 'PL', 'PT'];
+
 describe('country fallback invoice term', () => {
-  it.each(['DE', 'FR', 'IT', 'PL', 'PT'])('%s: 30 days net when the company set none', (countryCode) => {
+  it.each(SHIPPED_COUNTRIES)('%s: 30 days net when the company set none', (countryCode) => {
     expect(defaultComposedCountryCatalog.get(countryCode)?.paymentTerms?.fallbackTerm?.basis).toMatch(
       /^(latePaymentThreshold|maximumWhenNotAgreed)$/,
     );
