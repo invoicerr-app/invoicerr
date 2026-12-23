@@ -119,6 +119,7 @@ describe("computeTotals, line rounding", () => {
       undefined,
       undefined,
       undefined,
+      undefined,
       priceRoundedFirst,
     ).netMinor
 

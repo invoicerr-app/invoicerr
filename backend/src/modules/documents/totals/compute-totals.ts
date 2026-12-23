@@ -2,6 +2,7 @@ import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/
 import { productToMinor, toMinor } from '@/utils/financial';
 import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
 import { ServerMessage, serverMessage } from '../messages/server-message';
+import { TaxSystemKind } from '../tax/types';
 
 export interface LineTotal {
   index: number;
@@ -68,6 +69,8 @@ export interface ComputeTotalsOptions {
   /** The rule a document already issued before the line net was rounded once keeps: unit price
    *  rounded to the currency first, then multiplied. Never set by hand, see `totalsRuleOf`. */
   roundUnitPriceFirst?: boolean;
+  /** The kind of tax of the seller's country: a `SALES_TAX` one words the missing-rate warning. */
+  taxKind?: TaxSystemKind;
 }
 
 /** The arithmetic a stored document is totalled with (`DocumentInstance.linePriceRoundedFirst`). Its
@@ -245,7 +248,15 @@ export function computeDocumentTotals(
         : productToMinor(unitPrice, quantity * (1 - discountPercent / 100), currency || 'EUR');
 
       // Find VAT rate
-      const vatRatePercent = extractVatRate(arrayField, row, globalLineNumber, warnings);
+      const vatRatePercent = extractVatRate(
+        arrayField,
+        row,
+        globalLineNumber,
+        warnings,
+        options?.taxKind === 'SALES_TAX'
+          ? 'documents.messages.totals.salesTaxRateMissing'
+          : 'documents.messages.totals.vatRateMissing',
+      );
 
       allLinesProcessed.push({ index: allLinesProcessed.length, netMinor, vatRatePercent });
       globalLineNumber++;
@@ -380,6 +391,7 @@ function extractVatRate(
   row: Record<string, unknown>,
   lineNumber: number,
   warnings: ServerMessage[],
+  missingRateKey: ServerMessage['key'],
 ): number | null {
   if (!arrayField.fields) return null;
 
@@ -396,7 +408,7 @@ function extractVatRate(
 
   const value = row[vatField.key];
   if (value === undefined || value === null || value === '') {
-    warnings.push(serverMessage('documents.messages.totals.vatRateMissing', { line: lineNumber }));
+    warnings.push(serverMessage(missingRateKey, { line: lineNumber }));
     return null;
   }
 
@@ -419,7 +431,7 @@ function extractVatRate(
   // percentage itself, e.g. "20"). Parsed exactly as this function always has.
   const parsed = Number(value);
   if (Number.isNaN(parsed)) {
-    warnings.push(serverMessage('documents.messages.totals.vatRateMissing', { line: lineNumber }));
+    warnings.push(serverMessage(missingRateKey, { line: lineNumber }));
     return null;
   }
 

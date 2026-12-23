@@ -45,12 +45,12 @@ function resolveSingleTotals(
   descriptor: DocumentTypeDescriptor,
   data: Record<string, unknown>,
   acceptedOption: string | null | undefined,
-  rule: ComputeTotalsOptions,
+  totalsOptions?: ComputeTotalsOptions,
 ): { totals: DocumentTotals; acceptedOption: string | null } | null {
   if (!isQuoteWithOptions(typeId, data)) {
-    return { totals: computeDocumentTotals(descriptor, data, rule), acceptedOption: null };
+    return { totals: computeDocumentTotals(descriptor, data, totalsOptions), acceptedOption: null };
   }
-  const accepted = acceptedOptionTotals(data, acceptedOption, rule);
+  const accepted = acceptedOptionTotals(data, acceptedOption, totalsOptions);
   return accepted && acceptedOption ? { totals: accepted, acceptedOption } : null;
 }
 
@@ -59,11 +59,11 @@ export function resolveDocumentTotalsView(
   descriptor: DocumentTypeDescriptor,
   data: Record<string, unknown>,
   acceptedOption: string | null | undefined,
-  rule: ComputeTotalsOptions = {},
+  totalsOptions?: ComputeTotalsOptions,
 ): DocumentTotalsView {
-  const perOption = isQuoteWithOptions(typeId, data) ? computeQuoteOptionTotals(data, rule) : null;
+  const perOption = isQuoteWithOptions(typeId, data) ? computeQuoteOptionTotals(data, totalsOptions) : null;
   const options = perOption?.map(({ option, totals }) => ({ option, totals })) ?? null;
-  const single = resolveSingleTotals(typeId, descriptor, data, acceptedOption, rule);
+  const single = resolveSingleTotals(typeId, descriptor, data, acceptedOption, totalsOptions);
   if (single) {
     return { ...single.totals, options, acceptedOption: single.acceptedOption };
   }

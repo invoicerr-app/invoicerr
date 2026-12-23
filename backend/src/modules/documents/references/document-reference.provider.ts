@@ -1,6 +1,8 @@
 import { NotFoundException } from '@nestjs/common';
 
 import { ClientsService } from '@/modules/clients/clients.service';
+import prisma from '@/prisma/prisma.service';
+import { formatDocumentDate } from '@/utils/document-locale';
 
 import { findOwnedDocument, listRecentDocuments } from '../persistence';
 import { EntityReferenceOption, EntityReferenceProvider } from './reference-registry';
@@ -16,17 +18,28 @@ async function labelFor(
   companyId: string,
   document: { id: string; data: unknown; displayNumber?: string | null },
   typeLabel: string,
+  documentLocale: string | null | undefined,
 ): Promise<string> {
   const data = (document.data ?? {}) as Record<string, unknown>;
-  const issueDate = typeof data.issueDate === 'string' ? data.issueDate.slice(0, 10) : undefined;
+  const isoDate = typeof data.issueDate === 'string' ? data.issueDate.slice(0, 10) : undefined;
   // A purchase order names its counterparty "supplier"; suppliers live in the same table as clients.
   const partyId = [data.client, data.supplier].find((id): id is string => typeof id === 'string' && !!id);
   const party = partyId ? await clientsService.getClientById(companyId, partyId) : null;
+
+  const issueDate = isoDate && formatDocumentDate(isoDate, documentLocale);
 
   return (
     [document.displayNumber, party?.name, issueDate].filter(Boolean).join(' - ') ||
     `${typeLabel} ${document.id}`
   );
+}
+
+async function readDocumentLocale(companyId: string): Promise<string | null | undefined> {
+  const company = await prisma.company.findUnique({
+    where: { id: companyId },
+    select: { documentLocale: true },
+  });
+  return company?.documentLocale;
 }
 
 /**
@@ -68,10 +81,11 @@ export function buildDocumentReferenceProvider(
   return {
     async search(companyId, query): Promise<EntityReferenceOption[]> {
       const documents = await listRecentDocuments(companyId, { typeId, take: PICKER_OPTION_LIMIT });
+      const documentLocale = await readDocumentLocale(companyId);
       const options = await Promise.all(
         documents.map(async (document) => ({
           id: document.id,
-          label: await labelFor(clientsService, companyId, document, typeLabel),
+          label: await labelFor(clientsService, companyId, document, typeLabel, documentLocale),
         })),
       );
 
@@ -83,7 +97,9 @@ export function buildDocumentReferenceProvider(
     async resolve(companyId, id): Promise<EntityReferenceOption | null> {
       try {
         const document = await findOwnedDocument(companyId, typeId, id);
-        return { id: document.id, label: await labelFor(clientsService, companyId, document, typeLabel) };
+        const documentLocale = await readDocumentLocale(companyId);
+        const label = await labelFor(clientsService, companyId, document, typeLabel, documentLocale);
+        return { id: document.id, label };
       } catch (error) {
         if (error instanceof NotFoundException) return null;
         throw error;

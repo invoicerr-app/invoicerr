@@ -44,7 +44,7 @@ export function resolveRowAmount(
 ): RowAmount | null {
   if (derivedTotals?.currency) return { minor: derivedTotals.grossMinor, currency: derivedTotals.currency }
 
-  const optionTotals = computeDocumentOptionTotals(descriptor, data, undefined, undefined, {
+  const optionTotals = computeDocumentOptionTotals(descriptor, data, undefined, undefined, undefined, {
     priceRoundedFirst,
   })
   if (optionTotals) {
@@ -52,7 +52,9 @@ export function resolveRowAmount(
     return accepted?.currency ? { minor: accepted.grossMinor, currency: accepted.currency } : null
   }
 
-  const totals = computeDocumentTotals(descriptor, data, undefined, undefined, { priceRoundedFirst })
+  const totals = computeDocumentTotals(descriptor, data, undefined, undefined, undefined, {
+    priceRoundedFirst,
+  })
   if (totals && totals.currency) {
     return { minor: totals.grossMinor, currency: totals.currency }
   }

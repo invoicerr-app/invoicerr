@@ -31,6 +31,11 @@ export interface DocumentTypeDescriptor {
    */
   contributions?: WidgetLocation[];
   /**
+   * Key of the top-level `money` field holding the gross total stated by whoever issued the document.
+   * When it carries a value it IS the document's total, and wins over the sum of the lines.
+   */
+  statedTotalField?: string;
+  /**
    * The generic LIST screen's only per-type hint (document-list.tsx, frontend): which field KEYS
    * form this type's card heading, and which show as secondary info beneath it. This is what makes
    * "cards, not a bare table" possible without the frontend inventing a heuristic ("if it's an
