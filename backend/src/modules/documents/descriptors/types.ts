@@ -536,6 +536,9 @@ export interface DocumentFieldDescriptor {
   entities?: string[];
   /** 'array': the shape of one row. */
   fields?: DocumentFieldDescriptor[];
+  /** 'money': refuse more decimals than the currency has. For amounts actually paid or owed, never for
+   *  unit prices or rates, which can be finer than a cent. */
+  currencyPrecision?: boolean;
   min?: number;
   max?: number;
   /**
