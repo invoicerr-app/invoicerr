@@ -205,6 +205,7 @@ export async function sendDocumentInstanceEmail(
     // Same recipient language the template itself was just resolved for, two lines up - see
     // `buildEmailTemplateParts`'s own `language` header for why this is the ONE part it needs it for.
     language: rendered.language,
+    documentLocale: rendered.documentLocale,
   });
   const { subject, body: renderedBody, html: renderedHtml, warnings } = renderEmailTemplate(template, parts);
 

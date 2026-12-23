@@ -358,3 +358,62 @@ describe('fa3-provider - buyer identification (Podmiot2)', () => {
     expect(extractTag(podmiot2, 'BrakID')).toBe('1');
   });
 });
+
+describe('fa3-provider - untaxed sales (P_12, P_13_x, P_18, P_19)', () => {
+  async function buildLine(line: Record<string, unknown>, buyer: Partial<DocumentFormatParty> = {}) {
+    const data = {
+      ...VALID_DATA,
+      lines: [{ description: 'Item', quantity: 1, unit: 'szt', unitPrice: 100, vatRate: '0', ...line }],
+    };
+    const result = await fa3FormatProvider.build(descriptor, document(data), SELLER, { ...BUYER, ...buyer });
+    expect(result.validation.errors).toEqual([]);
+    return new TextDecoder().decode(result.bytes);
+  }
+
+  const GERMAN = { country: 'Germany', partyIdentifiers: [{ scheme: 'VAT', value: 'DE123456789' }] };
+  const SWISS = { country: 'Switzerland', partyIdentifiers: [] };
+
+  it.each([
+    ['domestic 0 %', { vatRate: 'pl-zero' }, {}, '0 KR', 'P_13_6_1', '2'],
+    ['intra-EU supply of goods', { __crossBorderCategory: 'K' }, GERMAN, '0 WDT', 'P_13_6_2', '2'],
+    ['export of goods', { __crossBorderCategory: 'G' }, SWISS, '0 EX', 'P_13_6_3', '2'],
+    ['EU service, reverse charge', { __crossBorderCategory: 'AE' }, GERMAN, 'np II', 'P_13_9', '1'],
+    ['domestic reverse charge', { __crossBorderCategory: 'AE' }, {}, 'oo', 'P_13_10', '1'],
+    ['service outside the EU', { __crossBorderCategory: 'O' }, SWISS, 'np I', 'P_13_8', '2'],
+  ])('%s', async (_name, line, buyer, rateCode, summaryField, reverseCharge) => {
+    const xml = await buildLine(line, buyer);
+
+    expect(extractTag(xml, 'P_12')).toBe(rateCode);
+    expect(extractTag(xml, summaryField)).toBe('100.00');
+    expect(extractTag(xml, 'P_18')).toBe(reverseCharge);
+    expect(extractTag(xml, 'P_19N')).toBe('1');
+    expect(xml).not.toMatch(/<P_13_7>/);
+  });
+
+  it.each([
+    ['the art. 113 catalog entry', { vatRate: 'pl-exempt-113' }],
+    [
+      'an art. 113 seller resolved by the tax engine',
+      {
+        __crossBorderCategory: 'E',
+        __crossBorderExemptionReason: 'Zwolnienie od podatku na podstawie art. 113 ust. 1 i 9 ustawy o VAT',
+      },
+    ],
+  ])('exempt sale, %s: zw, P_13_7, P_19 and its legal basis', async (_name, line) => {
+    const xml = await buildLine(line);
+
+    expect(extractTag(xml, 'P_12')).toBe('zw');
+    expect(extractTag(xml, 'P_13_7')).toBe('100.00');
+    expect(extractTag(xml, 'P_19')).toBe('1');
+    expect(extractTag(xml, 'P_19A')).toBe('art. 113 ust. 1 i 9 ustawy o VAT');
+    expect(xml).not.toMatch(/<P_19N>/);
+  });
+
+  it('refuses an exempt line with no known legal basis', async () => {
+    await expect(buildLine({ __crossBorderCategory: 'E' })).rejects.toThrow(/legal basis/);
+  });
+
+  it('refuses a rate with no code instead of declaring it exempt', async () => {
+    await expect(buildLine({ vatRate: '19' })).rejects.toThrow(/no P_12 code/);
+  });
+});
