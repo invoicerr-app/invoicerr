@@ -3,24 +3,22 @@ import { useMemo } from "react"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
-import type {
-  DerivedDocumentTotals,
-  DocumentFieldDescriptor,
-  DocumentTypeDescriptor,
-} from "@/components/documents/types"
+import type { DerivedDocumentTotals, DocumentTypeDescriptor } from "@/components/documents/types"
 import {
   type ClientDocumentTotals,
   type VatRateFieldOptions,
   computeTotals,
   looksNumeric,
+  salesTaxRateWarningKeys,
 } from "@/components/documents/totals-calculator"
-import { decimalsFor, formatMinor, fromMinor } from "@/lib/money"
-import { extractCurrency, findLineArrayFields } from "@/components/documents/totals-shape"
+import { formatMinor } from "@/lib/money"
+import { extractCurrency, findLineArrayFields, optionLineRows } from "@/components/documents/totals-shape"
+import { TaxBreakdownRows } from "@/components/documents/tax-breakdown-rows"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { commonLinesOf, deriveQuoteOptions, linesForOption } from "@/components/documents/quote-options"
 import { useCompany } from "@/hooks/queries"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 import { formatServerMessages } from "@/lib/server-message"
-import { interfaceLocale } from "@/lib/interface-locale"
 
 /**
  * The LIVE totals (net, VAT breakdown, gross) of the document form currently mounted around this
@@ -31,6 +29,7 @@ import { interfaceLocale } from "@/lib/interface-locale"
  */
 export function useDocumentTotals(descriptor: DocumentTypeDescriptor) {
   const { t } = useTranslation()
+  const isSalesTax = useIsSalesTax()
   const formValues = useWatch()
   // The active company's own `exemptVat` — see `computeDocumentTotals`'s own `sellerExemptVat` param
   // and `ClientDocumentTotals.showVat`'s header. `data` is undefined while the query is still
@@ -38,8 +37,8 @@ export function useDocumentTotals(descriptor: DocumentTypeDescriptor) {
   // same "show" default `computeTotals` already holds for every caller that never passes it.
   const { data: company } = useCompany()
   return useMemo(
-    () => computeDocumentTotals(descriptor, formValues, t, company?.exemptVat),
-    [formValues, descriptor, t, company?.exemptVat],
+    () => computeDocumentTotals(descriptor, formValues, t, company?.exemptVat, isSalesTax),
+    [formValues, descriptor, t, company?.exemptVat, isSalesTax],
   )
 }
 
@@ -51,11 +50,12 @@ export function useDocumentTotals(descriptor: DocumentTypeDescriptor) {
  */
 export function useDocumentOptionTotals(descriptor: DocumentTypeDescriptor) {
   const { t } = useTranslation()
+  const isSalesTax = useIsSalesTax()
   const formValues = useWatch()
   const { data: company } = useCompany()
   return useMemo(
-    () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat),
-    [formValues, descriptor, t, company?.exemptVat],
+    () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat, isSalesTax),
+    [formValues, descriptor, t, company?.exemptVat, isSalesTax],
   )
 }
 
@@ -76,6 +76,7 @@ export function computeDocumentTotals(
    *  Optional so `list-amount.ts`'s per-row total (which never shows a VAT line to begin with, only
    *  the gross figure) doesn't need a company lookup just to call this. */
   sellerExemptVat?: boolean,
+  isSalesTax?: boolean,
 ): ClientDocumentTotals | null {
   const arrayFields = findLineArrayFields(descriptor)
   if (!values || arrayFields.length === 0) return null
@@ -132,32 +133,13 @@ export function computeDocumentTotals(
     t,
     vatRateOptions,
     sellerExemptVat,
+    isSalesTax ? salesTaxRateWarningKeys(descriptor.id) : undefined,
   )
 }
 
 export interface DocumentOptionTotals {
   option: string
   totals: ClientDocumentTotals
-}
-
-/** The shared first step of the three option-aware readers below: the type's first line array field
- *  and that field's rows in `values`. Null when there are no values, no line array, or a line shape
- *  with no `option` subfield (every type but "quote" today). */
-function optionLineRows(
-  descriptor: DocumentTypeDescriptor,
-  values: Record<string, unknown> | undefined,
-): { firstArrayField: DocumentFieldDescriptor; rows: Record<string, unknown>[] } | null {
-  const arrayFields = findLineArrayFields(descriptor)
-  if (!values || arrayFields.length === 0) return null
-
-  const firstArrayField = arrayFields[0]
-  const hasOptionSubfield = firstArrayField.fields?.some((f) => f.key === "option")
-  if (!hasOptionSubfield) return null
-
-  const rows = Array.isArray(values[firstArrayField.key])
-    ? (values[firstArrayField.key] as Record<string, unknown>[])
-    : []
-  return { firstArrayField, rows }
 }
 
 /**
@@ -180,6 +162,7 @@ export function computeDocumentOptionTotals(
   values: Record<string, unknown> | undefined,
   t?: TFunction,
   sellerExemptVat?: boolean,
+  isSalesTax?: boolean,
 ): DocumentOptionTotals[] | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
@@ -194,6 +177,7 @@ export function computeDocumentOptionTotals(
       { ...values, [firstArrayField.key]: optionRows },
       t,
       sellerExemptVat,
+      isSalesTax,
     )
     // Unreachable in practice - `optionRows` is never empty by construction (it is exactly how
     // `option` was derived in the first place) - but `computeDocumentTotals` returns null on genuinely
@@ -349,7 +333,6 @@ interface DocumentTotalsProps {
 function TotalsRows({ totals, includesCommon }: { totals: ClientDocumentTotals; includesCommon?: boolean }) {
   const { t } = useTranslation()
   const currency = totals.currency || EMPTY_CURRENCY_PLACEHOLDER
-  const decimals = decimalsFor(currency)
   const showVat = totals.showVat
 
   return (
@@ -363,27 +346,7 @@ function TotalsRows({ totals, includesCommon }: { totals: ClientDocumentTotals; 
         </div>
       )}
 
-      {showVat &&
-        totals.vatBreakdown.map((entry) => (
-          <div
-            key={`vat-${entry.ratePercent}`}
-            data-cy="document-totals-vat"
-            className="flex justify-between gap-4 text-xs text-muted-foreground"
-          >
-            <dt>
-              {t("documents.totals.vat", {
-                rate: entry.ratePercent.toString(),
-                base: fromMinor(entry.baseMinor, currency).toLocaleString(interfaceLocale(), {
-                  minimumFractionDigits: decimals,
-                  maximumFractionDigits: decimals,
-                }),
-              })}
-            </dt>
-            <dd className="amount">
-              <LtrValue>{formatTotal(entry.vatMinor, currency)}</LtrValue>
-            </dd>
-          </div>
-        ))}
+      {showVat && <TaxBreakdownRows entries={totals.vatBreakdown} currency={currency} />}
 
       <div className="flex justify-between gap-4 border-t border-b-[3px] border-double border-b-foreground/70 pt-2 pb-2 font-semibold">
         <dt>{t(includesCommon ? "documents.totals.grossIncludingCommon" : "documents.totals.gross")}</dt>

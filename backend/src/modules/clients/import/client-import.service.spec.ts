@@ -105,6 +105,14 @@ describe('ClientImportService', () => {
     });
   });
 
+  describe('contact email', () => {
+    it('rejects a row with a malformed email, like create and edit do', async () => {
+      const result = await service.preview(companyId, [frRow({ contactEmail: 'not-an-email' })]);
+      expect(result.rows[0].status).toBe('rejected');
+      expect(result.rows[0].errors?.some((m) => /Invalid email address/.test(m))).toBe(true);
+    });
+  });
+
   describe('duplicate detection', () => {
     it('flags a row matching an existing active client by email', async () => {
       await prisma.client.create({
