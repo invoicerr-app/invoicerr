@@ -1,14 +1,14 @@
 ---
 title: "Country directory — e-invoicing system by country"
-description: "The seven countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
+description: "The eight countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
 sidebar_label: "Overview"
 keywords: [e-invoicing by country, country support, Invoicerr countries]
 ---
 
 # Country directory
 
-Invoicerr supports **seven countries**: Germany, France, Italy, Poland, Portugal, Algeria and the
-United States. "Supports" has a precise meaning here: those seven have data files in the per-country
+Invoicerr supports **eight countries**: Canada, Germany, France, Italy, Poland, Portugal, Algeria and the
+United States. "Supports" has a precise meaning here: those eight have data files in the per-country
 catalogues under `backend/src/modules/documents/`, and those files are the only thing that makes a country work,
 because no business code in this repository ever asks "what country is this?".
 
@@ -35,6 +35,7 @@ is the only page that can say which mechanism has a file today and which does no
 
 | Country | Mechanism-by-mechanism coverage |
 |---|---|
+| [Canada](./canada.md) | [Canada in the compliance matrix](../country-support/ca.md) |
 | [Germany](./germany.md) | [Germany in the compliance matrix](../country-support/de.md) |
 | [France](./france.md) | [France in the compliance matrix](../country-support/fr.md) |
 | [Italy](./italy.md) | [Italy in the compliance matrix](../country-support/it.md) |
@@ -101,7 +102,6 @@ lists the catalogue files someone would have to write.
 | [Argentina](./argentina.md) | AFIP/ARCA |
 | [Bolivia](./bolivia.md) | SIN |
 | [Brazil](./brazil.md) | NF-e |
-| [Canada](./canada.md) | — |
 | [Chile](./chile.md) | SII |
 | [Colombia](./colombia.md) | DIAN |
 | [Costa Rica](./costa-rica.md) | MH |
