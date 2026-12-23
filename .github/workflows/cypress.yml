@@ -567,10 +567,10 @@ jobs:
       # with no `CYPRESS_scenario` set.
       #
       # Balance is a consequence of the rule, never a target: hand-tuning which spec lands where would
-      # reintroduce exactly the hand-written list this avoids. One six-shard measurement, run
-      # 35511926079 (73 specs then on disk, 48m38s of spec time serial): 6m20s to 10m34s of spec time per
-      # shard, the long tail being 05-clients.cy.ts alone (4m52s). The same modulo rule means a spec
-      # lands on the same shard from one run to the next.
+      # reintroduce exactly the hand-written list this avoids. Projected from the serial run
+      # 35511926079 (73 specs then on disk, 48m38s of spec time), six shards get 6m20s to 10m34s of
+      # spec time each, the long tail being 05-clients.cy.ts alone (4m52s). The same modulo rule means
+      # a spec lands on the same shard from one run to the next.
       # `LC_ALL=C sort` pins the ordering to bytes rather than to whatever locale the runner image
       # happens to ship, so a given spec lands on the same shard here and on a developer machine.
       - name: Select this shard's specs
