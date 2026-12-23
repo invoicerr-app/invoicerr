@@ -124,26 +124,16 @@ describe('TaxEngine — domestic VAT (France)', () => {
     expect(t.mentions.map((m) => m.text)).toContain('VAT exempt — small business scheme');
   });
 
-  it(
-    'PL→PL small-business exemption: exempt, 0%, the GENERIC mention — ustawa o VAT art. 106e pkt 18 ' +
-      'names a wording for REVERSE CHARGE only, not for this franchise scheme, so Poland has no entry ' +
-      'here and this stays untouched by the new per-country reverse-charge table below',
-    () => {
-      const supplier = party('PL', 'B2B', { scheme: 'FRANCHISE_BASE' });
-      const t = determineLineTax(
-        supplier,
-        party('PL', 'B2C'),
-        line('SERVICES'),
-        prof('PL')!,
-        vat,
-        prof('PL'),
-      );
-      expect(t.components[0].category).toBe('E');
-      expect(t.components[0].rate).toBe(0);
-      expect(t.mentions.map((m) => m.code)).toContain('FRANCHISE');
-      expect(t.mentions.map((m) => m.text)).toContain('VAT exempt — small business scheme');
-    },
-  );
+  it('PL→PL small-business exemption: exempt, 0%, the Polish art. 113 wording', () => {
+    const supplier = party('PL', 'B2B', { scheme: 'FRANCHISE_BASE' });
+    const t = determineLineTax(supplier, party('PL', 'B2C'), line('SERVICES'), prof('PL')!, vat, prof('PL'));
+    expect(t.components[0].category).toBe('E');
+    expect(t.components[0].rate).toBe(0);
+    expect(t.mentions.map((m) => m.code)).toContain('PL_ZWOLNIENIE_ART_113');
+    expect(t.mentions.map((m) => m.text)).toContain(
+      'Zwolnienie od podatku na podstawie art. 113 ust. 1 i 9 ustawy o VAT',
+    );
+  });
 
   it('uses a reduced-rate hint (5.5%) when the line declared one', () => {
     const t = determineLineTax(
