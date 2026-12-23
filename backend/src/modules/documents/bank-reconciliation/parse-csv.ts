@@ -208,6 +208,41 @@ function parseCsvDate(raw: string, format: CsvDateFormat): Date {
   return date;
 }
 
+/** Refuses a mapping that names a column the file's own header row does not carry. */
+function assertMappedColumns(headers: string[], mapping: CsvColumnMapping): void {
+  for (const column of [mapping.dateColumn, mapping.amountColumn, mapping.labelColumn]) {
+    if (!headers.includes(column)) {
+      throw new Error(`Column "${column}" was not found in the file's own header row.`);
+    }
+  }
+  if (mapping.referenceColumn && !headers.includes(mapping.referenceColumn)) {
+    throw new Error(`Column "${mapping.referenceColumn}" was not found in the file's own header row.`);
+  }
+}
+
+/** One data row as a statement line. Throws on a bad date or amount; the caller names the row. */
+function parseStatementRow(
+  fields: string[],
+  headers: string[],
+  mapping: CsvColumnMapping,
+  currency: string,
+): ParsedStatementLine {
+  const row: Record<string, string> = {};
+  headers.forEach((header, index) => {
+    row[header] = fields[index] ?? '';
+  });
+
+  const date = parseCsvDate(row[mapping.dateColumn], mapping.dateFormat);
+  const amountMajor = parseCsvAmount(row[mapping.amountColumn], mapping.decimalSeparator, currency);
+  const label = row[mapping.labelColumn] ?? '';
+  const reference = mapping.referenceColumn ? row[mapping.referenceColumn] || null : null;
+  const amountMinor = toMinor(amountMajor, currency);
+  if (Math.abs(amountMinor) > MAX_STATEMENT_AMOUNT_MINOR) {
+    throw new Error(`"${row[mapping.amountColumn]}" is out of the range a statement line can hold`);
+  }
+  return { date, amountMinor, label, reference, raw: row };
+}
+
 /**
  * Parses a full CSV bank statement per `mapping`. `currency` is the statement's own single declared
  * currency (see `BankStatement.currency`'s own schema comment) — amounts are converted to that
@@ -247,14 +282,7 @@ export function parseBankStatementCsv(
   const delimiter = detectCsvDelimiter(rawLines[0]);
   const headers = splitCsvLine(rawLines[0], delimiter);
 
-  for (const column of [mapping.dateColumn, mapping.amountColumn, mapping.labelColumn]) {
-    if (!headers.includes(column)) {
-      throw new Error(`Column "${column}" was not found in the file's own header row.`);
-    }
-  }
-  if (mapping.referenceColumn && !headers.includes(mapping.referenceColumn)) {
-    throw new Error(`Column "${mapping.referenceColumn}" was not found in the file's own header row.`);
-  }
+  assertMappedColumns(headers, mapping);
 
   const lines: ParsedStatementLine[] = [];
   const errors: string[] = [];
@@ -272,22 +300,8 @@ export function parseBankStatementCsv(
       );
       continue;
     }
-    const fields = splitCsvLine(rawLines[i], delimiter);
-    const row: Record<string, string> = {};
-    headers.forEach((header, index) => {
-      row[header] = fields[index] ?? '';
-    });
-
     try {
-      const date = parseCsvDate(row[mapping.dateColumn], mapping.dateFormat);
-      const amountMajor = parseCsvAmount(row[mapping.amountColumn], mapping.decimalSeparator, currency);
-      const label = row[mapping.labelColumn] ?? '';
-      const reference = mapping.referenceColumn ? row[mapping.referenceColumn] || null : null;
-      const amountMinor = toMinor(amountMajor, currency);
-      if (Math.abs(amountMinor) > MAX_STATEMENT_AMOUNT_MINOR) {
-        throw new Error(`"${row[mapping.amountColumn]}" is out of the range a statement line can hold`);
-      }
-      lines.push({ date, amountMinor, label, reference, raw: row });
+      lines.push(parseStatementRow(splitCsvLine(rawLines[i], delimiter), headers, mapping, currency));
     } catch (error) {
       errors.push(`Row ${fileRow}: ${error instanceof Error ? error.message : String(error)}`);
     }

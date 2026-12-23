@@ -290,6 +290,33 @@ You receive a list of interface strings, each with its English source, the scree
 - Use the formal register the language uses in business software, and the target language's typography (quotes, spaces before punctuation).
 - Return every requested key once, and no other key.`
 
+/** One glossary file: empty when absent, and empty with a warning naming it when it is not valid. */
+export function parseGlossary(
+  path: string,
+  text: string | undefined,
+  warn: (message: string) => void,
+): Record<string, string> {
+  if (text === undefined) return {}
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>
+    }
+    warn(`${path}: not a JSON object, ignored`)
+  } catch (error) {
+    warn(`${path}: invalid JSON, ignored (${(error as Error).message})`)
+  }
+  return {}
+}
+
+/** The committed glossary wins; a drafted one only fills the terms it lacks. */
+export function mergeGlossaries(
+  committed: Record<string, string>,
+  drafted: Record<string, string>,
+): Record<string, string> {
+  return { ...drafted, ...committed }
+}
+
 export interface BatchRequest {
   custom_id: string
   params: Record<string, unknown>
