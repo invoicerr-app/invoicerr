@@ -72,7 +72,15 @@ Some rules of your country depend on facts about your company that only you can 
 country asks for any, the company settings show a **Company profile** section with one choice per
 question. A country that asks nothing shows no section.
 
-France asks two questions today.
+France asks about your company size category and VAT group membership, described below. A company
+that is not VAT exempt is also asked its **VAT regime**, and its **option for VAT on debits**.
+
+Some answers also print a legal mention on your invoices, on the PDF and in the electronic invoice:
+
+- a declared member of a VAT group gets "Membre d'un assujetti unique";
+- a company that exercised the option for VAT on debits gets "Option pour le paiement de la taxe
+  d'après les débits", on invoices issued from 1 September 2026, or from 1 September 2027 for a PME or
+  micro-enterprise that declared it is not a member of a VAT group.
 
 The **Company size category** is large enterprise, intermediate-sized enterprise (ETI), small or
 medium-sized enterprise (PME) or micro-enterprise, the categories of the loi de modernisation de

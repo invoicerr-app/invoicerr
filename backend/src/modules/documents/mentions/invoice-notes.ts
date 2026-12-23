@@ -25,6 +25,7 @@
  */
 import { Logger } from '@nestjs/common';
 
+import { CompanyProfileValues, ProfileCondition } from '../company-profile/schema';
 import { CountryMentionsFile, InvoiceNoteRule, TemporalValue } from './schema';
 import { pickByDate } from './temporal';
 
@@ -139,6 +140,16 @@ function resolveNoteText(
   return rule.text.replace(/\{(\w+)\}/g, (_whole, name: string) => pickValue(values?.[name], at) as string);
 }
 
+function declares(profile: CompanyProfileValues, condition: ProfileCondition): boolean {
+  return Object.entries(condition).every(([key, values]) => values.includes(profile[key]));
+}
+
+function appliesToSeller(rule: InvoiceNoteRule, seller: CompanyProfileValues, at: Date): boolean {
+  if (rule.sellerMustDeclare && !declares(seller, rule.sellerMustDeclare)) return false;
+  const deferred = rule.deferredFor;
+  return !deferred || at >= new Date(deferred.until) || !declares(seller, deferred.seller);
+}
+
 /**
  * The notes to put on a document issued on `at`.
  *
@@ -146,11 +157,15 @@ function resolveNoteText(
  * different from the statutory one, real discount terms -- must come from the user, and inventing one
  * on their behalf would put a claim on their invoice that they never made.
  */
-export function resolveInvoiceNotes(file: CountryMentionsFile | undefined, at: Date): ResolvedInvoiceNote[] {
+export function resolveInvoiceNotes(
+  file: CountryMentionsFile | undefined,
+  at: Date,
+  seller: CompanyProfileValues = {},
+): ResolvedInvoiceNote[] {
   const rules = (file?.invoiceNotes ?? [])
     .filter((t) => new Date(t.validFrom) <= at && (!t.validTo || new Date(t.validTo) > at))
     .map((t) => t.value as InvoiceNoteRule)
-    .filter((r) => r.statutory);
+    .filter((r) => r.statutory && appliesToSeller(r, seller, at));
 
   return rules.map((r) => ({
     subjectCode: r.subjectCode,

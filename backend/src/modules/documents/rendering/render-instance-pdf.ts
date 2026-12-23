@@ -24,6 +24,7 @@ import {
   UnresolvedInvoiceNotePlaceholderError,
 } from '../mentions/invoice-notes';
 import { defaultMentionsCatalog } from '../mentions/registry';
+import { mentionSellerProfile } from '../mentions/seller-profile';
 import {
   computeCommonLineTotals,
   computeQuoteOptionTotals,
@@ -89,6 +90,7 @@ export function legalMentionsFor(
   descriptor: DocumentTypeDescriptor,
   companyCountry: string | null | undefined,
   data: Record<string, unknown>,
+  seller: { reportingProfile?: unknown; exemptVat?: boolean } = {},
   // A linked credit note takes the tax mentions (exemption certificate, reverse charge) of its invoice.
   correctedInvoiceData: Record<string, unknown> = {},
 ): ResolvedInvoiceNote[] {
@@ -105,7 +107,11 @@ export function legalMentionsFor(
     if (Number.isNaN(issueDate.getTime())) return [];
 
     const countryCode = guessCountryCode(companyCountry ?? undefined);
-    return resolveInvoiceNotes(defaultMentionsCatalog.fileFor(countryCode), issueDate);
+    return resolveInvoiceNotes(
+      defaultMentionsCatalog.fileFor(countryCode),
+      issueDate,
+      mentionSellerProfile(countryCode, seller),
+    );
   })();
 
   const crossBorder: ResolvedInvoiceNote[] = extractCrossBorderMentions(data).map((m) => ({
@@ -421,6 +427,7 @@ export async function renderDocumentInstance(
       exemptVat: true,
       partyIdentifiers: { select: { scheme: true, value: true } },
       companyLaw: true,
+      reportingProfile: true,
       brandingAccentColor: true,
       brandingFont: true,
       brandingLogoId: true,
@@ -541,6 +548,7 @@ export async function renderDocumentInstance(
       descriptor,
       company.country,
       instanceData,
+      company,
       linkedCreditNote?.invoice.data as Record<string, unknown> | undefined,
     );
   } catch (error) {
