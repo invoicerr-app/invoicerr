@@ -194,6 +194,28 @@ describe('repeat slots', () => {
     const now = Date.UTC(2026, 11, 14, 3, 0);
     expect(currentSlot({ pattern: '0 3 * * *', tz: 'UTC' }, now)).toBe(now);
   });
+
+  it('ignores milliseconds on either side of a firing', () => {
+    const firing = Date.UTC(2026, 11, 14, 3, 0);
+    const repeat = { pattern: '0 3 * * *', tz: 'UTC' };
+    expect(currentSlot(repeat, firing + 500)).toBe(firing);
+    expect(currentSlot(repeat, firing - 1)).toBe(Date.UTC(2026, 11, 13, 3, 0));
+    expect(nextSlot(repeat, firing - 500)).toBe(firing);
+  });
+
+  it('reads a pattern in the process zone when no zone is given', () => {
+    const now = new Date(2026, 11, 14, 3, 30).getTime();
+    expect(currentSlot({ pattern: '0 3 * * *' }, now)).toBe(new Date(2026, 11, 14, 3, 0).getTime());
+    expect(nextSlot({ pattern: '0 3 * * *', tz: null }, now)).toBe(new Date(2026, 11, 15, 3, 0).getTime());
+  });
+
+  it('keeps the wall-clock hour across a daylight saving change', () => {
+    const repeat = { pattern: '0 9 * * *', tz: 'Europe/Paris' };
+    const before = Date.UTC(2026, 2, 28, 8, 0);
+    const after = Date.UTC(2026, 2, 29, 7, 0);
+    expect(nextSlot(repeat, before)).toBe(after);
+    expect(currentSlot(repeat, after - 1)).toBe(before);
+  });
 });
 
 describe('NATS names', () => {

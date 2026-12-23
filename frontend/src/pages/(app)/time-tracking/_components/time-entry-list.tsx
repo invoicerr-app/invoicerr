@@ -161,7 +161,7 @@ export function TimeEntryList({ project }: TimeEntryListProps) {
                       {entryHours(entry).toLocaleString(interfaceLocale(), HOURS)}
                     </TableCell>
                     <TableCell dir="ltr" className="amount text-right">
-                      {formatMajor(entryAmount(entry), currency ?? "")}
+                      {formatMajor(entryAmount(entry, currency ?? ""), currency ?? "")}
                     </TableCell>
                     <TableCell>
                       {entry.invoiceId ? (

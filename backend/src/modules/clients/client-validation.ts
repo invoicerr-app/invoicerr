@@ -4,7 +4,10 @@
  */
 import { BadRequestException } from '@nestjs/common';
 
+import { isValidEmailAddress } from '@/mail/is-valid-email';
 import { ClientContactDto, IdentifierEntry } from '@/modules/clients/dto/clients.dto';
+import { ISO_COUNTRY_CODES } from '@/modules/company-lookup/data/iso-countries';
+import { Currency } from '../../../prisma/generated/prisma/client';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
 import { normalizeClientContacts } from './contacts/normalize-contacts';
@@ -17,6 +20,63 @@ export interface ClientCreatableCheckInput {
   contactLastname?: string;
   contacts?: ClientContactDto[];
   customFields?: Record<string, unknown>;
+  currency?: string | null;
+  countryCode?: string | null;
+  contactEmail?: string | null;
+  contactPhone?: string | null;
+}
+
+const TEXT_FIELDS = [
+  'name',
+  'contactFirstname',
+  'contactLastname',
+  'contactEmail',
+  'contactPhone',
+  'currency',
+  'countryCode',
+] as const;
+const CONTACT_TEXT_FIELDS = ['firstName', 'lastName', 'role', 'email', 'phone'] as const;
+
+/** The API has no runtime validation, so a declared string can arrive as anything. */
+function assertTextValue(value: unknown, field: string): void {
+  if (value !== undefined && value !== null && typeof value !== 'string') {
+    throw new BadRequestException(`Field "${field}" must be a string.`);
+  }
+}
+
+/** `null` reads as an empty list, like `normalizeClientContacts` does. */
+function assertContactsShape(contacts: unknown): ClientContactDto[] {
+  if (contacts === null) return [];
+  if (!Array.isArray(contacts)) throw new BadRequestException('Field "contacts" must be a list.');
+  for (const contact of contacts) {
+    if (typeof contact !== 'object' || contact === null) {
+      throw new BadRequestException('Each entry of "contacts" must be an object.');
+    }
+    for (const field of CONTACT_TEXT_FIELDS) assertTextValue(contact[field], `contacts.${field}`);
+  }
+  return contacts;
+}
+
+/**
+ * Rejects values of the wrong type, and codes and addresses that exist nowhere. Empty values pass: every
+ * one of these is optional.
+ */
+export function assertClientValuesValid(data: ClientCreatableCheckInput): void {
+  for (const field of TEXT_FIELDS) assertTextValue(data[field], field);
+  const contacts = data.contacts === undefined ? undefined : assertContactsShape(data.contacts);
+  if (data.currency && !Object.hasOwn(Currency, data.currency)) {
+    throw new BadRequestException(`Unknown currency: "${data.currency}".`);
+  }
+  if (data.countryCode && !ISO_COUNTRY_CODES.includes(data.countryCode.toUpperCase())) {
+    throw new BadRequestException(`Unknown country code: "${data.countryCode}".`);
+  }
+  // Same precedence as the write: `contacts`, when present, replaces the flat legacy field.
+  const emails = contacts ? contacts.map((contact) => contact.email) : [data.contactEmail];
+  for (const email of emails) {
+    if (email?.trim() && !isValidEmailAddress(email)) {
+      throw new BadRequestException(`Invalid email address: "${email}".`);
+    }
+  }
 }
 
 /** `contacts`, when present, is authoritative even as `[]`; the flat fields are the fallback. */
@@ -77,6 +137,8 @@ export async function assertClientCreatable(
   identifiers: IdentifierEntry[] | undefined,
   countryCode: string | null | undefined,
 ): Promise<void> {
+  assertClientValuesValid(data);
+
   const type = data.type || 'COMPANY';
 
   if (type === 'INDIVIDUAL') {
