@@ -33,7 +33,7 @@ export function GenerateInvoiceDialog({
   const currency = useCompanyCurrency()
   const { mutateAsync: generateInvoice, isPending } = useGenerateInvoiceFromTimeEntries()
 
-  const total = entries.reduce((sum, entry) => sum + entryAmount(entry), 0)
+  const total = entries.reduce((sum, entry) => sum + entryAmount(entry, currency ?? ""), 0)
 
   const handleConfirm = async () => {
     try {
@@ -83,7 +83,7 @@ export function GenerateInvoiceDialog({
                     {entryHours(entry).toLocaleString(interfaceLocale(), HOURS)}
                   </TableCell>
                   <TableCell dir="ltr" className="amount text-right">
-                    {formatMajor(entryAmount(entry), currency ?? "")}
+                    {formatMajor(entryAmount(entry, currency ?? ""), currency ?? "")}
                   </TableCell>
                 </TableRow>
               ))}

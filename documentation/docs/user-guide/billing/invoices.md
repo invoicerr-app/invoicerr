@@ -62,7 +62,7 @@ its message under it. Fill in:
 - **Client** (required): pick an existing client, or use **Create new client** to add one on the spot
   with just a name and a country. The client must be complete before the invoice is validated or sent;
   see [Clients](../clients.md#completing-a-client-before-invoicing)
-- **Date** and **Due date** (both required). The due date is filled in as soon as you pick the date, from your [payment terms](../settings/payment-terms.md); you can still change it
+- **Date** and **Due date** (both required). The due date is filled in as soon as you pick the date, from your [payment terms](../settings/payment-terms.md); you can still change it. The due date cannot be before the invoice date: an invoice with an earlier due date is refused when you save it
 - **Currency** (required)
 - **Origin document** and **Corrects invoice** (optional) - links back to the quote/invoice this one was raised from, or the invoice it corrects. Draft invoices are not offered
 - **Client reference / PO number** (optional) — the buyer's own reference, shown only once you fill it in
@@ -270,7 +270,21 @@ agreed term. The line is printed in the language of the document.
 The PDF names the tax the way your company's country levies it. A country with a sales tax instead
 of a VAT (its country file declares a `SALES_TAX` tax system) prints **Sales tax 8.25% on ...** in the
 totals and **Sales tax rate** as the line column, on every document type; every VAT country keeps
-**VAT**. The wording follows the language of the document.
+**VAT**. On a received invoice, the net amount, tax amount, gross amount and unit price say **sales
+tax** too. The wording follows the language of the document.
+
+In a sales tax country the same name is used on screen, on the form and in the totals. On an invoice
+only, a blank **Sales tax rate** is filled with the buyer's state rate when the invoice is sent. Until
+then, the totals exclude sales tax for that line. On a credit note, the rate is required. On a quote
+and a received invoice, it is optional, and no state rate is filled in. On an invoice, quote or credit
+note for a sale within your own country, each tax line of the PDF also names the buyer's state, for
+example **Sales tax (CA) 7.25% on ...**.
+
+## Amounts in the email
+
+The amounts in the covering email and in payment reminders are written in your company's document
+locale, the same way as on the PDF. A company with no document locale keeps the plain form, such as
+**1379.00 USD**.
 
 ## VAT in your own country's currency
 

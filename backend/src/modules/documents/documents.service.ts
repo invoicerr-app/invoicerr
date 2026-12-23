@@ -16,7 +16,8 @@ import { extensionForOriginalMime, safeOriginalMime } from './attachments/conten
 import { signRenderedPdfIfConfigured } from './signing/sign-instance-pdf';
 import { isArchivedPdfServable } from './rendering/archived-pdf-policy';
 import { renderDocumentInstance } from './rendering/render-instance-pdf';
-import { computeDocumentTotals, DocumentTotals } from './totals/compute-totals';
+import { sellerTaxKind } from './rendering/tax-wording';
+import { computeDocumentTotals, DocumentTotals, ComputeTotalsOptions } from './totals/compute-totals';
 import { ServerMessage } from './messages/server-message';
 import { DocumentTotalsView, resolveDocumentTotalsView } from './totals/document-totals-view';
 import { computeQuoteOptionTotals, isQuoteWithOptions, rejectStrayOptionTag } from './options/quote-options';
@@ -127,6 +128,7 @@ import {
   WidgetLocation,
 } from './descriptors/types';
 import { dropEmptyRows, stripSidecarKeys, validateAgainstDescriptor } from './descriptors/validate';
+import { dateOrderErrors } from './descriptors/date-order';
 import { DashboardPeriod } from './dto/dashboard-query.dto';
 import { RunActionDto } from './dto/documents.dto';
 import { FormatProviderRegistry, UnknownFormatError } from './formats/format-registry';
@@ -160,6 +162,7 @@ import { loadDocumentSettlement } from './settlement/load-settlement';
 import { DocumentPaymentResult, listPaymentsInRange } from './settlement/payments';
 import {
   filterUnsettledInvoices,
+  isIssuedInvoice,
   isOverdueInvoice,
   resolveUnsettledInvoiceBalances,
 } from './settlement/unsettled-invoices';
@@ -597,10 +600,12 @@ export class DocumentsService implements OnModuleInit {
       this.typeRegistry.resolve('invoice'),
       invoices,
     );
-    const invoiceIds = new Set(invoices.map((invoice) => invoice.id));
+    // Same rule as the "Collected" tiles (invoice-contributions.ts): a payment left on an invoice that
+    // is no longer issued, a cancelled one above all, is not money collected (issue #1282).
+    const issuedInvoiceIds = new Set(invoices.filter(isIssuedInvoice).map((invoice) => invoice.id));
     const payments = (
       await listPaymentsInRange(companyId, new Date(`${today.slice(0, 4)}-01-01T00:00:00.000Z`), new Date())
-    ).filter((payment) => invoiceIds.has(payment.documentId));
+    ).filter((payment) => issuedInvoiceIds.has(payment.documentId));
     const clientIds = [
       ...balances.map(({ invoice }) => invoice),
       ...invoices.filter((invoice) => invoice.conformityRejectedAt),
@@ -1217,7 +1222,10 @@ export class DocumentsService implements OnModuleInit {
     companyId: string,
     documents: T[],
   ): Promise<(T & { derivedTotals?: DocumentTotals })[]> {
-    const byId = await linkedCreditNoteTotalsByNoteId(companyId, documents);
+    const options = documents.some((document) => document.typeId === 'credit-note')
+      ? await this.totalsWording(companyId)
+      : undefined;
+    const byId = await linkedCreditNoteTotalsByNoteId(companyId, documents, options);
     if (byId.size === 0) return documents;
     return documents.map((document) => {
       const derivedTotals = byId.get(document.id);
@@ -1594,7 +1602,12 @@ export class DocumentsService implements OnModuleInit {
       // keep an `option` key on a type whose descriptor never declares one. Refused here, loudly,
       // before that data is ever persisted - see `rejectStrayOptionTag`'s own header.
       rejectStrayOptionTag(fields, payload.data ?? {});
-      const dataErrors = validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry);
+      const dataErrors = [
+        ...validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry),
+        // A due date before the issue date is refused here, except on a received invoice: its dates are
+        // the supplier's, and refusing them would only stop the company from recording what it got.
+        ...(typeId === 'received-invoice' ? [] : dateOrderErrors(fields, payload.data ?? {}, existingData)),
+      ];
       // Cross-document existence for every 'rowSelection' field — a no-op for a type that declares
       // none (the loop inside just finds nothing), never a DB round-trip for the quote or the invoice.
       // See row-selection/resolve-row-selection.ts's header for why this is a SEPARATE, async pass
@@ -1851,14 +1864,25 @@ export class DocumentsService implements OnModuleInit {
     // `lines` (`totals/linked-credit-note.ts`).
     const linked = await findLinkedCreditNote(companyId, typeId, instance.data as Record<string, unknown>);
     if (linked) {
-      return { ...linkedCreditNoteTotals(linked), options: null, acceptedOption: null };
+      const totals = linkedCreditNoteTotals(linked, await this.totalsWording(companyId));
+      return { ...totals, options: null, acceptedOption: null };
     }
     return resolveDocumentTotalsView(
       typeId,
       descriptor,
       instance.data as Record<string, unknown>,
       instance.acceptedOption,
+      await this.totalsWording(companyId),
     );
+  }
+
+  /** Wording only: an unresolved country keeps the VAT wording rather than failing the read. */
+  private async totalsWording(companyId: string): Promise<ComputeTotalsOptions> {
+    try {
+      return { taxKind: sellerTaxKind(await resolveCompanyCountryCode(companyId)) };
+    } catch {
+      return {};
+    }
   }
 
   /**

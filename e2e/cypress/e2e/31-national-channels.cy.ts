@@ -413,10 +413,10 @@ describe("National transports — the PDP channel, connected/disconnected via th
 
 	// ── Wave 2: KSeF (Poland) — see this file's own header for the two assumed differences ──
 
-	it("a POLISH company sees the KSeF suggestion on the channels screen — the data comes from data/pl.json, never an `if`", () => {
+	it("a POLISH company sees the KSeF mandate on the channels screen - the data comes from data/pl.json, never an `if`", () => {
 		// A real Polish VAT (the well-known KSeF sandbox test NIP, `PL5260001246` — the same one
 		// `scenarios/full-lifecycle.cy.ts` already uses as a buyer identifier) — needed for the FA(3)
-		// send further down, not for this suggestion check itself; set once, here, since the company
+		// send further down, not for this badge check itself; set once, here, since the company
 		// STAYS Poland for the rest of this wave (see this file's own header, point 1).
 		setCompanyCountry("Poland", "PL", [
 			{ scheme: "LEGAL_ID", value: "5260001246" },
@@ -425,7 +425,7 @@ describe("National transports — the PDP channel, connected/disconnected via th
 		cy.visit("/settings/channels");
 
 		cy.get('[data-cy="channel-nav-ksef"]', { timeout: 15000 }).should("exist").click();
-		cy.get('[data-cy="channel-nav-ksef-badge"]').should("contain.text", "Recommended for your country");
+		cy.get('[data-cy="channel-nav-ksef-badge"]').should("contain.text", "Mandatory from 2027-01-01");
 		// PDP is no longer this company's own channel once it is Polish - it is now "outside your
 		// invoicing country" (issue #527's own state), never merely absent.
 		cy.get('[data-cy="channel-nav-pdp-badge"]').should("contain.text", "Outside your invoicing country");

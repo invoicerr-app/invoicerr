@@ -108,6 +108,7 @@ describe('credit-note "send" - Portugal\'s ATCUD preflight and numbering-time at
 
   beforeEach(() => {
     givenStoredCreditNote('draft');
+    (persistence.listAllDocuments as Mock).mockResolvedValue([]);
     (getCompanyInvoiceTransportId as Mock).mockResolvedValue('email');
     (resolveCreditNoteDeliverySource as Mock).mockResolvedValue({
       descriptor: buildInvoiceDescriptor(),

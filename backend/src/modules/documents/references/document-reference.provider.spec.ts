@@ -2,11 +2,17 @@ import { vi, type Mock } from 'vitest';
 
 import { NotFoundException } from '@nestjs/common';
 
+import prisma from '@/prisma/prisma.service';
+
 import { buildDocumentReferenceProvider } from './document-reference.provider';
 import * as persistence from '../persistence';
 import { filterLikeListAllDocuments } from '../__tests__/fake-document-instance-table';
 
 vi.mock('../persistence');
+vi.mock('@/prisma/prisma.service', () => ({
+  __esModule: true,
+  default: { company: { findUnique: vi.fn() } },
+}));
 
 const listRecentDocuments = persistence.listRecentDocuments as Mock;
 
@@ -51,8 +57,68 @@ describe.each([
       const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
       const results = await provider.search('company-1', '');
 
-      expect(results).toEqual([{ id: 'd1', label: 'Acme Corp — 2026-01-15' }]);
+      expect(results).toEqual([{ id: 'd1', label: 'Acme Corp - 2026-01-15' }]);
       expect(clientsService.getClientById).toHaveBeenCalledWith('company-1', 'client-1');
+    });
+
+    it('reads the company once for a whole page of documents', async () => {
+      seedDocuments([
+        document('d1', { issueDate: '2026-01-15' }),
+        document('d2', { issueDate: '2026-01-16' }),
+      ]);
+      const clientsService = { getClientById: vi.fn() };
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
+      await provider.search('company-1', '');
+
+      expect(prisma.company.findUnique).toHaveBeenCalledTimes(1);
+    });
+
+    it("writes the issue date in the company's document locale", async () => {
+      seedDocuments([document('d1', { client: 'client-1', issueDate: '2026-01-15' })]);
+      (prisma.company.findUnique as Mock).mockResolvedValue({ documentLocale: 'en-US' });
+      const clientsService = { getClientById: vi.fn().mockResolvedValue({ name: 'Acme Corp' }) };
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
+      const [result] = await provider.search('company-1', '');
+
+      expect(result.label).toContain('2026');
+      expect(result.label).not.toContain('2026-01-15');
+    });
+
+    it('leads with the document number and names the supplier when there is no client', async () => {
+      listRecentDocuments.mockResolvedValue([
+        { ...document('d1', { supplier: 'supplier-1', issueDate: '2026-01-15' }), displayNumber: 'PO-0001' },
+      ]);
+      const clientsService = { getClientById: vi.fn().mockResolvedValue({ name: 'Paper Ltd' }) };
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
+      const results = await provider.search('company-1', 'po-0001');
+
+      expect(results).toEqual([{ id: 'd1', label: 'PO-0001 - Paper Ltd - 2026-01-15' }]);
+      expect(clientsService.getClientById).toHaveBeenCalledWith('company-1', 'supplier-1');
+    });
+
+    it('tells two same-day documents of one client apart by their numbers', async () => {
+      listRecentDocuments.mockResolvedValue([
+        {
+          ...document('d1', { client: 'client-1', issueDate: '2026-12-02' }),
+          displayNumber: 'INVOICE-2026-0001',
+        },
+        {
+          ...document('d2', { client: 'client-1', issueDate: '2026-12-02' }),
+          displayNumber: 'INVOICE-2026-0002',
+        },
+      ]);
+      const clientsService = { getClientById: vi.fn().mockResolvedValue({ name: 'Acme Corp' }) };
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
+      const results = await provider.search('company-1', '');
+
+      expect(results).toEqual([
+        { id: 'd1', label: 'INVOICE-2026-0001 - Acme Corp - 2026-12-02' },
+        { id: 'd2', label: 'INVOICE-2026-0002 - Acme Corp - 2026-12-02' },
+      ]);
     });
 
     it('falls back to a labeled id when the document has no client, or the client is gone', async () => {
@@ -81,7 +147,7 @@ describe.each([
       const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
       const results = await provider.search('company-1', 'acme');
 
-      expect(results).toEqual([{ id: 'd1', label: 'Acme Corp — 2026-01-15' }]);
+      expect(results).toEqual([{ id: 'd1', label: 'Acme Corp - 2026-01-15' }]);
     });
 
     it('is scoped to the calling company AND the given type, under an explicit option cap', async () => {
@@ -126,7 +192,7 @@ describe.each([
       const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
       const result = await provider.resolve('company-1', 'd1');
 
-      expect(result).toEqual({ id: 'd1', label: 'Acme Corp — 2026-01-15' });
+      expect(result).toEqual({ id: 'd1', label: 'Acme Corp - 2026-01-15' });
       expect(persistence.findOwnedDocument).toHaveBeenCalledWith('company-1', typeId, 'd1');
     });
 

@@ -14,7 +14,12 @@ import { DocumentEventPublisher } from '../queue/document-events';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { computeSettlement } from '../settlement/compute-settlement';
-import { creditsForInvoiceFromNotes, listCreditNotes, toSettlementCreditInputs } from '../settlement/credits';
+import {
+  creditNotesAlreadyCrediting,
+  creditsForInvoiceFromNotes,
+  listCreditNotes,
+  toSettlementCreditInputs,
+} from '../settlement/credits';
 import { crossedIntoSettled, emitDocumentSettled } from '../settlement/document-settled';
 import { listPayments, toSettlementPaymentInputs } from '../settlement/payments';
 import { EntityReferenceRegistry } from '../references/reference-registry';
@@ -388,17 +393,45 @@ async function assertCreditNoteCurrencyMatchesInvoice(
 }
 
 /**
+ * A line of an invoice is credited once (issue #1276). Guarded on the same two write paths as the
+ * currency above: "save-draft", and "send", which persists its own submitted `data`. Two sends of two
+ * different drafts racing each other are not serialised here.
+ */
+async function assertCorrectedLinesNotAlreadyCredited(
+  companyId: string,
+  creditNoteId: string | undefined,
+  data: Record<string, unknown>,
+): Promise<void> {
+  const { invoice, correctedLines } = data;
+  if (typeof invoice !== 'string' || !Array.isArray(correctedLines)) return;
+
+  const conflicts = creditNotesAlreadyCrediting(
+    await listCreditNotes(companyId),
+    invoice,
+    correctedLines,
+    creditNoteId,
+  );
+  if (conflicts.length === 0) return;
+
+  const names = conflicts.map((note) => note.displayNumber ?? note.id).join(', ');
+  throw new BadRequestException(
+    `At least one of the corrected lines is already credited by ${names}. ` +
+      'An invoice line can only be credited once: remove it from "Corrected lines".',
+  );
+}
+
+/**
  * "save-draft" for the credit note — NOT the plain generic mechanism: wraps
- * `performSaveDraft` (generic-actions.ts) with THREE guards above (amount-source, country, currency —
+ * `performSaveDraft` (generic-actions.ts) with FOUR guards (amount-source, country, currency, lines:
  * in that order: structural shape first, then whether a free note is legal for this seller at all,
  * then the currency comparison, which only ever has something to compare once `invoice` resolves
- * anyway), the same "diverge from the shared mechanism for one documented, invoice-shaped reason"
+ * anyway, and last the lines another credit note already took), the same "diverge from the shared mechanism for one documented, invoice-shaped reason"
  * precedent invoice-actions.ts's own `registerInvoiceSaveDraftAction` already set — this is
  * credit-note's analogous case, not a coincidence: both types need extra checks the generic
  * mechanism has no business knowing about, and both reuse `performSaveDraft` for the actual
  * persistence so the two never drift.
  *
- * FOURTH guard, added for issue #468: a credit note is legally an invoice (CGI art. 289, I, 5), so
+ * A further guard, added for issue #468: a credit note is legally an invoice (CGI art. 289, I, 5), so
  * once it has left "draft" it is issued and must never be rewritten. `credit-note.descriptor.ts`'s
  * "save-draft" now declares `lockedStatuses` for every status but "draft", so
  * `documents.service.ts#runAction` already refuses this before ANY handler runs - the check right
@@ -416,6 +449,7 @@ function registerCreditNoteSaveDraftAction(
     assertCreditNoteAmountSourceIsUnambiguous(ctx.data);
     await assertCreditNoteAllowedForCountry(ctx.companyId, ctx.data);
     await assertCreditNoteCurrencyMatchesInvoice(ctx.companyId, ctx.data);
+    await assertCorrectedLinesNotAlreadyCredited(ctx.companyId, ctx.documentId, ctx.data);
     return performSaveDraft(
       ctx.companyId,
       'credit-note',
@@ -586,6 +620,7 @@ export function registerCreditNoteActions(registry: ActionRegistry, deps: Credit
         await assertCreditNoteAllowedForCountry(companyId, data);
         assertCreditNoteHasRecipient(data);
         await assertCreditNoteCurrencyMatchesInvoice(companyId, data);
+        await assertCorrectedLinesNotAlreadyCredited(companyId, documentId, data);
         // Portugal's ATCUD (issue #497) - the invoice's own gate, on the credit note's own number
         // format and its own "NC" series (see atcud-issuance.ts's header for the legal basis). A no-op
         // outside Portugal. Only when this send is about to take a number: a legacy credit note
