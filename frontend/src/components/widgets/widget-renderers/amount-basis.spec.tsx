@@ -12,7 +12,10 @@ function CompanyLoaded() {
 }
 
 function renderFor(taxSystemKind: string) {
-  vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ id: "company-1", taxSystemKind })))
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => jsonResponse({ id: "company-1", taxSystemKind })),
+  )
   render(
     <QueryClientProvider client={new QueryClient()}>
       <AmountBasisCaption basis="exclVat" dataCy="basis" />
