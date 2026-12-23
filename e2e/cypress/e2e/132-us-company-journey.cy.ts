@@ -22,6 +22,8 @@ const EXEMPT_NAME = "Hill Country Resale Co";
 const EXEMPT_CERTIFICATE = "TX-RESALE-778899";
 
 const VAT_WORDING = /\bVAT\b/;
+/** A sales tax total line at any rate above 0%. */
+const TAXED_LINE = /Sales tax (\([A-Z]+\) )?(?!0(\.0+)?%)\d+(\.\d+)?% on/i;
 
 interface Check {
 	what: string;
@@ -69,12 +71,13 @@ function pdfText(typeId: string, id: string): Cypress.Chainable<string> {
 }
 
 /**
- * Texas sits far down a list that scrolls itself back to its focused option, so it cannot be held in
- * view. Select it from the keyboard: force skips only the visibility check.
+ * Texas sits far down a list that scrolls itself back to its focused option, so it cannot be clicked.
+ * Reach it with the list's own typeahead and select it from the keyboard.
  */
 function pickTexas(trigger: string) {
 	cy.get(`[data-cy="${trigger}"]`).click();
-	cy.get(`[data-cy="${trigger}-TX"]`).trigger("keydown", { key: "Enter", force: true });
+	cy.focused().should("have.attr", "role", "listbox").type("Texas");
+	cy.focused().should("have.attr", "data-cy", `${trigger}-TX`).type("{enter}");
 	cy.get(`[data-cy="${trigger}"]`).should("have.attr", "aria-expanded", "false").and("contain.text", "Texas");
 }
 
@@ -186,7 +189,10 @@ describe("A United States company, from onboarding to credit note", () => {
 		cy.get('[data-cy="sidebar-create-company-item"]').click();
 		cy.selectCountry("onboarding-company-country-input", "United States");
 		cy.get('[data-cy="onboarding-country-next-btn"]').click();
-		cy.get('[data-cy="onboarding-legalid-input"]', { timeout: 10000 }).type(SELLER_EIN, { force: true });
+		cy.get('[data-cy="onboarding-legalid-input"]', { timeout: 10000 })
+			.should("be.visible")
+			.and("be.enabled")
+			.type(SELLER_EIN);
 		cy.get('[data-cy="onboarding-identifier-next-btn"]').click();
 
 		cy.get('[data-cy="onboarding-company-name-input"]', { timeout: 10000 }).clear().type(SELLER_NAME);
@@ -197,7 +203,8 @@ describe("A United States company, from onboarding to credit note", () => {
 		cy.get('[data-cy="onboarding-submit-btn"]').click();
 		cy.get('[data-cy="onboarding-finish-btn"]', { timeout: 20000 }).click();
 		cy.get('[data-cy="onboarding-dialog"]', { timeout: 20000 }).should("not.exist");
-		cy.wait(3000); // "Finish" switches the company with a full page load
+		// "Finish" switches the company with a full page load.
+		cy.get('[data-cy="sidebar-company-button"]', { timeout: 20000 }).should("contain.text", SELLER_NAME);
 
 		cy.request(`${usApi}/api/company/info`).then(({ body }) => {
 			expect(body).to.include({
@@ -264,11 +271,15 @@ describe("A United States company, from onboarding to credit note", () => {
 		cy.get('[data-cy="document-field-lines-row-0"]').should("exist");
 		cy.get('input[name="lines.0.quantity"]').clear().type("1");
 		cy.get('input[name="lines.0.unitPrice"]').clear().type("100");
-		cy.get('[data-cy="document-totals-gross"]').invoke("text").should("match", /10[06]/);
+		// A blank rate is only set on send, so the editor's total carries no tax yet.
+		cy.get('[data-cy="document-totals-gross"]').should("contain.text", "$100.00");
 		cy.get('[data-cy="document-create-dialog"]')
 			.invoke("prop", "innerText")
 			.then((text: string) => {
-				expectAll("Invoice editor", [lacks(flat(text), VAT_WORDING, 'never says "VAT"')]);
+				expectAll("Invoice editor", [
+					{ what: 'says "sales tax"', ok: /sales tax/i.test(text), found: flat(text) },
+					lacks(flat(text), VAT_WORDING, 'never says "VAT"'),
+				]);
 			});
 	});
 
@@ -398,6 +409,10 @@ describe("A United States company, from onboarding to credit note", () => {
 			saveDraft("invoice", invoiceData(client)).then((draft) => {
 				send("invoice", draft.id, draft.data).then((doc) => {
 					const rowIds = (doc.data.lines as { $rowId: string }[]).map((line) => line.$rowId);
+					// The net amounts are also printed on a taxed document, so check the gross itself.
+					cy.request(`${usApi}/api/documents/${draft.id}/settlement?typeId=invoice`)
+						.its("body.totals.grossMinor")
+						.should("eq", 130000);
 					pdfText("invoice", draft.id).then((invoiceText) => {
 						saveDraft("credit-note", {
 							invoice: draft.id,
@@ -406,12 +421,21 @@ describe("A United States company, from onboarding to credit note", () => {
 							currency: "USD",
 						}).then((noteDraft) => {
 							send("credit-note", noteDraft.id, noteDraft.data).then(() => {
+								cy.request(`${usApi}/api/documents/${draft.id}/settlement?typeId=invoice`)
+									.its("body")
+									.then((settlement) => {
+										// 1,300.00 - 1,000.00
+										expect(JSON.stringify(settlement)).to.include('"outstandingMinor":30000');
+									});
 								pdfText("credit-note", noteDraft.id).then((noteText) => {
 									expectAll("Exempt customer", [
 										{ what: "invoice totals 1,300.00 USD", ok: invoiceText.includes("1,300.00 USD") },
 										{ what: "invoice prints the certificate", ok: invoiceText.includes(EXEMPT_CERTIFICATE) },
 										{ what: "credit note totals 1,000.00 USD", ok: noteText.includes("1,000.00 USD") },
 										{ what: "credit note prints the certificate", ok: noteText.includes(EXEMPT_CERTIFICATE) },
+										lacks(invoiceText, TAXED_LINE, "invoice charges no sales tax"),
+										lacks(noteText, TAXED_LINE, "credit note charges no sales tax"),
+										lacks(noteText, /1,062\.50 USD/, "credit note refunds no sales tax"),
 										lacks(invoiceText, VAT_WORDING, 'invoice never says "VAT"'),
 										lacks(noteText, VAT_WORDING, 'credit note never says "VAT"'),
 									]);
