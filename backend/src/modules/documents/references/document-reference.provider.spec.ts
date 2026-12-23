@@ -52,16 +52,23 @@ describe.each([
       expect(clientsService.getClientById).toHaveBeenCalledWith('company-1', 'client-1');
     });
 
-    it('leads the label with the document number once it has one, so same-day documents tell apart', async () => {
-      seedDocuments([
-        {
-          ...document('d1', { client: 'client-1', issueDate: '2026-12-02' }),
-          displayNumber: 'INVOICE-2026-0001',
-        },
-        {
-          ...document('d2', { client: 'client-1', issueDate: '2026-12-02' }),
-          displayNumber: 'INVOICE-2026-0002',
-        },
+    it('leads with the document number and names the supplier when there is no client', async () => {
+      listRecentDocuments.mockResolvedValue([
+        { ...document('d1', { supplier: 'supplier-1', issueDate: '2026-01-15' }), displayNumber: 'PO-0001' },
+      ]);
+      const clientsService = { getClientById: vi.fn().mockResolvedValue({ name: 'Paper Ltd' }) };
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
+      const results = await provider.search('company-1', 'po-0001');
+
+      expect(results).toEqual([{ id: 'd1', label: 'PO-0001 - Paper Ltd - 2026-01-15' }]);
+      expect(clientsService.getClientById).toHaveBeenCalledWith('company-1', 'supplier-1');
+    });
+
+    it('tells two same-day documents of one client apart by their numbers', async () => {
+      listRecentDocuments.mockResolvedValue([
+        { ...document('d1', { client: 'client-1', issueDate: '2026-12-02' }), displayNumber: 'INVOICE-2026-0001' },
+        { ...document('d2', { client: 'client-1', issueDate: '2026-12-02' }), displayNumber: 'INVOICE-2026-0002' },
       ]);
       const clientsService = { getClientById: vi.fn().mockResolvedValue({ name: 'Acme Corp' }) };
 

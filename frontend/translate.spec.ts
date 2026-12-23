@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
   buildContexts,
@@ -6,7 +8,9 @@ import {
   estimateCost,
   findUsages,
   flatten,
+  mergeGlossaries,
   missingKeys,
+  parseGlossary,
   placeholders,
   pluralBase,
   pluralForms,
@@ -227,5 +231,57 @@ describe("upload helpers", () => {
     expect(weblateLanguage("pt-BR")).toBe("pt_BR")
     expect(weblateLanguage("zh-Hans")).toBe("zh_Hans")
     expect(weblateLanguage("de")).toBe("de")
+  })
+})
+
+describe("committed glossaries", () => {
+  const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"))
+  const terms: string[] = readJson("translate-glossary.json").map((entry: { term: string }) => entry.term)
+  const files = readdirSync("translate-glossaries")
+  // Terms without an established Kabyle translation are left to a speaker.
+  const PARTIAL = ["kab.json"]
+
+  it("has a glossary for every locale folder but the source one", () => {
+    const locales = readdirSync("src/locales", { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name !== "en")
+      .map((entry) => `${entry.name}.json`)
+    // zh-Hant has no locale folder yet (#1212).
+    expect(files.filter((file) => file !== "zh-Hant.json").sort()).toEqual(locales.sort())
+  })
+
+  it.each(files)("%s translates known terms only, with no empty value", (file) => {
+    const glossary: Record<string, string> = readJson(join("translate-glossaries", file))
+    expect(Object.keys(glossary).filter((term) => !terms.includes(term))).toEqual([])
+    expect(Object.values(glossary).filter((translation) => !translation.trim())).toEqual([])
+    if (!PARTIAL.includes(file)) expect(Object.keys(glossary).sort()).toEqual([...terms].sort())
+  })
+})
+
+describe("glossary merge", () => {
+  const merge = (committed: string | undefined, drafted: string | undefined) => {
+    const warnings: string[] = []
+    const warn = (message: string) => warnings.push(message)
+    const glossary = mergeGlossaries(
+      parseGlossary("committed.json", committed, warn),
+      parseGlossary("drafted.json", drafted, warn),
+    )
+    return { glossary, warnings }
+  }
+
+  it("lets the committed term win and the draft fill the gaps", () => {
+    const { glossary, warnings } = merge('{"quote":"devis"}', '{"quote":"citation","receipt":"reçu"}')
+    expect(glossary).toEqual({ quote: "devis", receipt: "reçu" })
+    expect(warnings).toEqual([])
+  })
+
+  it("accepts a missing file silently", () => {
+    expect(merge(undefined, '{"quote":"devis"}')).toEqual({ glossary: { quote: "devis" }, warnings: [] })
+  })
+
+  it("ignores a broken file, names it and keeps the other one", () => {
+    const { glossary, warnings } = merge("{", '{"quote":"devis"}')
+    expect(glossary).toEqual({ quote: "devis" })
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain("committed.json")
   })
 })

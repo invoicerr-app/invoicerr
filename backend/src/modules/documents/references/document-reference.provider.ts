@@ -7,11 +7,9 @@ import { EntityReferenceOption, EntityReferenceProvider } from './reference-regi
 
 /**
  * A human label for a document instance, built only from what is already stored on it (its number,
- * its client, its issue date), never a computed total or anything fiscal, which this module has no
- * business deriving. The number leads once the document has one: two documents of the same client on
- * the same day must still tell apart in a list. Falls back to the bare id when nothing is available
- * (a draft with no number, no client set yet, or one whose client was since deleted), so a label
- * always renders.
+ * its client or supplier, its issue date), never a computed total or anything fiscal, which this
+ * module has no business deriving. Falls back to the bare id when none is available (an unnumbered
+ * document with no party set yet), so a label always renders.
  */
 async function labelFor(
   clientsService: ClientsService,
@@ -21,11 +19,12 @@ async function labelFor(
 ): Promise<string> {
   const data = (document.data ?? {}) as Record<string, unknown>;
   const issueDate = typeof data.issueDate === 'string' ? data.issueDate.slice(0, 10) : undefined;
-  const clientId = typeof data.client === 'string' ? data.client : undefined;
-  const client = clientId ? await clientsService.getClientById(companyId, clientId) : null;
+  // A purchase order names its counterparty "supplier"; suppliers live in the same table as clients.
+  const partyId = [data.client, data.supplier].find((id): id is string => typeof id === 'string' && !!id);
+  const party = partyId ? await clientsService.getClientById(companyId, partyId) : null;
 
   return (
-    [document.displayNumber, client?.name, issueDate].filter(Boolean).join(' - ') ||
+    [document.displayNumber, party?.name, issueDate].filter(Boolean).join(' - ') ||
     `${typeLabel} ${document.id}`
   );
 }
