@@ -9,7 +9,7 @@ import { useCountryReadiness } from "@/hooks/use-country-readiness"
  * The company's VAT exemption switch. A sales tax country has no VAT to be exempt from; a switch
  * already on stays visible there so that it can be turned off.
  */
-export function ExemptVatField({ countryCode }: { countryCode: string | undefined }) {
+export function ExemptVatField({ countryCode }: Readonly<{ countryCode: string | undefined }>) {
   const { t } = useTranslation()
   const { control, watch } = useFormContext()
   const taxSystemKind = useCountryReadiness(countryCode || undefined).data?.taxSystemKind
