@@ -355,7 +355,7 @@ describe('listSourceRows — what a picker may currently offer', () => {
     });
   });
 
-  it('gives a VAT rate catalog id as its percentage, never the internal id', async () => {
+  async function readableVatRates(...ids: string[]) {
     const withVat: DocumentTypeDescriptor = {
       ...invoiceType,
       fields: [
@@ -363,12 +363,18 @@ describe('listSourceRows — what a picker may currently offer', () => {
           key: 'lines',
           kind: 'array',
           label: 'Lines',
-          fields: [...lineFields, { key: 'vatRate', kind: 'select', label: 'VAT', options: [] }],
+          fields: [
+            ...lineFields,
+            { key: 'vatRate', kind: 'select', label: 'VAT', options: [], usesVatRateCatalog: true },
+          ],
         },
       ],
     };
     (persistence.findOwnedDocument as Mock).mockResolvedValue(
-      invoiceDocument('invoice-1', [{ ...line('r1', 'Widget'), vatRate: 'de-standard' }]),
+      invoiceDocument(
+        'invoice-1',
+        ids.map((vatRate, index) => ({ ...line(`r${index}`, 'Widget'), vatRate })),
+      ),
     );
 
     const result = await listSourceRows({
@@ -379,7 +385,17 @@ describe('listSourceRows — what a picker may currently offer', () => {
       sourceId: 'invoice-1',
     });
 
-    expect(result.rows[0].data.vatRate).toBe('19%');
+    return result.rows.map((row) => row.data.vatRate);
+  }
+
+  it('gives a VAT rate catalog id as its form label, never the internal id', async () => {
+    expect(await readableVatRates('de-standard')).toEqual(['19% \u2014 Regelsteuersatz']);
+  });
+
+  it('keeps two 0% regimes of the same country distinguishable', async () => {
+    const [exempt, nonTaxable] = await readableVatRates('it-esente', 'it-non-imponibile');
+
+    expect(exempt).not.toBe(nonTaxable);
   });
 
   it('excludes a row nobody has stamped an id onto yet — never a fabricated stand-in id', async () => {

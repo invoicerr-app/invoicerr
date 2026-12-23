@@ -33,7 +33,7 @@ import {
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
 import { ValidationError } from '../descriptors/validate';
 import { findOwnedDocument } from '../persistence';
-import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
+import { defaultVatRateCatalog, findVatRateById, vatRateLabel } from '../vat-rates/registry';
 import { ROW_ID_KEY, ROW_SELECTION_KIND, rowIdOf } from './row-selection';
 
 interface ResolvedRowSelectionSource {
@@ -224,7 +224,7 @@ export async function validateRowSelections(params: {
 export interface SelectableRow {
   id: string;
   /** The row's own field values as stored, ROW_ID_KEY stripped, except that a VAT rate catalog id is
-   *  given as its percentage: the picker prints these values to the user as they are. */
+   *  given as its label (percentage and country term): the picker prints these values as they are. */
   data: Record<string, unknown>;
 }
 
@@ -240,9 +240,9 @@ function withReadableVatRates(
 ): Record<string, unknown> {
   const readable = { ...row };
   for (const sub of arrayField.fields ?? []) {
-    if (sub.kind !== 'select') continue;
+    if (sub.kind !== 'select' || !sub.usesVatRateCatalog) continue;
     const rate = findVatRateById(defaultVatRateCatalog, String(readable[sub.key]));
-    if (rate) readable[sub.key] = `${rate.rate}%`;
+    if (rate) readable[sub.key] = vatRateLabel(rate);
   }
   return readable;
 }
