@@ -104,13 +104,19 @@ its due date is filled from your [payment terms](../settings/payment-terms.md), 
 quote's validity date. You can adjust everything before finalising.
 
 **Duplicate** on an invoice makes a new draft dated today, with its due date recalculated the same
-way.
+way. It is offered on draft, validated, sent, send failed and cancelled invoices, but not while an
+invoice is being sent, and not on an imported one. Quotes offer it on draft, sent, send failed, signed,
+accepted and refused.
 
 ### Recurring invoices
 
 There is no "recurring" choice at creation time. Once an invoice exists, its row menu offers a
 **duplicate/recurrence** action that schedules a fresh copy on a cadence you set (with an optional
 "then send" step) — see the row's own action menu on an existing invoice.
+
+A recurrence can be created from any status that offers **Duplicate**, except cancelled: a cancelled
+invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
+cancelled, its next occurrences are refused.
 
 ## Deleting a draft
 
