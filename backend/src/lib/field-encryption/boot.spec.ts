@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 describe('initFieldEncryption, off', () => {
-  it('makes no KMS call and no database call with nothing set', async () => {
+  it('makes no KMS call and only checks for stored ciphertext with nothing set', async () => {
     const kms = fakeKms();
     const countCiphertext = vi.fn(async () => 0);
     const state = await initFieldEncryption({
@@ -52,7 +52,10 @@ describe('initFieldEncryption, off', () => {
     expect(getFieldCipher()).toBeNull();
     expect(isPlaintextReadAllowed()).toBe(true);
     expect(kms.createKms).not.toHaveBeenCalled();
-    expect(countCiphertext).not.toHaveBeenCalled();
+    expect(countCiphertext).toHaveBeenCalledWith([
+      { table: 'Company', column: 'iban' },
+      { table: 'Company', column: 'bic' },
+    ]);
     expect(quiet.warn).not.toHaveBeenCalled();
   });
 
@@ -154,6 +157,36 @@ describe('initFieldEncryption, on', () => {
     });
     expect(isPlaintextReadAllowed()).toBe(true);
     expect(quiet.warn).toHaveBeenCalledWith(expect.stringContaining('ALLOW_PLAINTEXT_READ=true'));
+  });
+});
+
+describe('initFieldEncryption, stored key ids', () => {
+  const env = {
+    FIELD_ENCRYPTION_ENABLED: 'true',
+    OKMS_ENDPOINT: 'https://kms.example.test/api/okms-id',
+    OKMS_SERVICE_KEY_ID: 'svc',
+    OKMS_CERT_PATH: '/certs/okms.crt',
+    OKMS_KEY_PATH: '/certs/okms.key',
+    FIELD_KEYS: 'k2:wrapped-k2',
+    FIELD_KEY_CURRENT: 'k2',
+    BLIND_INDEX_KEY: 'wrapped-index',
+  };
+  const init = (stored: string[]) =>
+    initFieldEncryption({
+      env,
+      fileExists: () => true,
+      createKms: () => ({ unwrapDataKey: async () => Buffer.alloc(32, 1) }),
+      listStoredKeyIds: async () => stored,
+      log: { log: () => {}, warn: () => {} },
+    });
+
+  it('refuses to start when a stored key id is not listed', async () => {
+    await expect(init(['k1', 'k2'])).rejects.toThrow(/data key\(s\) "k1", which FIELD_KEYS does not list/);
+    expect(getFieldCipher()).toBeNull();
+  });
+
+  it('starts when every stored key id is listed', async () => {
+    await expect(init(['k2'])).resolves.toMatchObject({ allowPlaintextRead: false });
   });
 });
 

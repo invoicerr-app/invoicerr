@@ -54,7 +54,7 @@ describe.each([
       const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
       const results = await provider.search('company-1', '');
 
-      expect(results).toEqual([{ id: 'd1', label: 'Acme Corp — 2026-01-15' }]);
+      expect(results).toEqual([{ id: 'd1', label: 'Acme Corp - 2026-01-15' }]);
       expect(clientsService.getClientById).toHaveBeenCalledWith('company-1', 'client-1');
     });
 
@@ -83,6 +83,19 @@ describe.each([
       expect(result.label).not.toContain('2026-01-15');
     });
 
+    it('leads with the document number and names the supplier when there is no client', async () => {
+      listRecentDocuments.mockResolvedValue([
+        { ...document('d1', { supplier: 'supplier-1', issueDate: '2026-01-15' }), displayNumber: 'PO-0001' },
+      ]);
+      const clientsService = { getClientById: vi.fn().mockResolvedValue({ name: 'Paper Ltd' }) };
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
+      const results = await provider.search('company-1', 'po-0001');
+
+      expect(results).toEqual([{ id: 'd1', label: 'PO-0001 - Paper Ltd - 2026-01-15' }]);
+      expect(clientsService.getClientById).toHaveBeenCalledWith('company-1', 'supplier-1');
+    });
+
     it('falls back to a labeled id when the document has no client, or the client is gone', async () => {
       seedDocuments([document('d1', {})]);
       const clientsService = { getClientById: vi.fn() };
@@ -109,7 +122,7 @@ describe.each([
       const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
       const results = await provider.search('company-1', 'acme');
 
-      expect(results).toEqual([{ id: 'd1', label: 'Acme Corp — 2026-01-15' }]);
+      expect(results).toEqual([{ id: 'd1', label: 'Acme Corp - 2026-01-15' }]);
     });
 
     it('is scoped to the calling company AND the given type, under an explicit option cap', async () => {
@@ -139,7 +152,7 @@ describe.each([
       const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
       const result = await provider.resolve('company-1', 'd1');
 
-      expect(result).toEqual({ id: 'd1', label: 'Acme Corp — 2026-01-15' });
+      expect(result).toEqual({ id: 'd1', label: 'Acme Corp - 2026-01-15' });
       expect(persistence.findOwnedDocument).toHaveBeenCalledWith('company-1', typeId, 'd1');
     });
 

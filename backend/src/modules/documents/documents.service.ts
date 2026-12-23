@@ -200,6 +200,7 @@ import {
   TRANSPORT_REGISTRY,
   VAT_RATE_CATALOG_REGISTRY,
 } from './tokens';
+import { decryptCompany } from '@/modules/company/company-codec';
 
 /** One action, as `describeTypeForCompany` hands it to the frontend — the plain declared shape PLUS
  *  an optional, country-policy-derived reason it is currently blocked. See that method's own doc
@@ -2252,7 +2253,7 @@ export class DocumentsService implements OnModuleInit {
     const buildDescriptor = creditNoteSource?.pricingDescriptor ?? descriptor;
     const data = creditNoteSource?.pricingData ?? ((instance.data ?? {}) as Record<string, unknown>);
     const clientId = typeof data.client === 'string' ? data.client : undefined;
-    const [company, liveClient] = await Promise.all([
+    const [storedCompany, liveClient] = await Promise.all([
       prisma.company.findUnique({ where: { id: companyId }, include: { partyIdentifiers: true } }),
       // Scoped by companyId — `clientId` is read straight off `data.client`, never checked for
       // existence at write time (descriptors/field-kinds.ts's own comment on the 'reference' kind), so
@@ -2266,6 +2267,7 @@ export class DocumentsService implements OnModuleInit {
           })
         : Promise.resolve(null),
     ]);
+    const company = decryptCompany(companyId, storedCompany);
     if (!company) {
       throw new NotFoundException(`Company "${companyId}" not found.`);
     }

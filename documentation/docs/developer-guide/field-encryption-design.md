@@ -11,8 +11,9 @@ time, and how the hosted deployment wires OVHcloud KMS (OKMS).
 
 :::info[Current state]
 The cipher, the OKMS client, the configuration contract and the boot refusal rules are shipped in
-`backend/src/lib/field-encryption/`. `ENCRYPTED_COLUMNS` is empty: no column is encrypted yet. Everything
-below the "Persistence integration" heading is the plan, not shipped behaviour.
+`backend/src/lib/field-encryption/`. Group 1 (`Company.iban`, `Company.bic`) is shipped: codec in
+`backend/src/modules/company/company-codec.ts`, backfill and data key rotation in
+`company-bank-backfill.ts`. Groups 2 to 6 are the plan, not shipped behaviour.
 :::
 
 ## Threat model
@@ -125,6 +126,10 @@ side.
    encryption is refused while it holds ciphertext.
 5. **Close the window.** The operator removes `ALLOW_PLAINTEXT_READ`. From then on a plaintext value is a
    read error.
+
+Group 1 is simpler than these steps, because it needs no blind index and no constraint: it has no schema
+migration, joins `ENCRYPTED_COLUMNS` in the release that starts encrypting it, and its backfill keeps no job
+row. It walks the `Company` table, which is small, at every boot and skips what is already current.
 
 The same background job handles data key rotation: it selects rows whose `ciphertextKeyId` differs from
 `FIELD_KEY_CURRENT` and calls `reEncrypt`. Rotation therefore ships with group 1, not later.
