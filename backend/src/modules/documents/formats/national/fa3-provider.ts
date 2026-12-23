@@ -303,7 +303,7 @@ async function build(
   }
   // 0 %, exempt, outside-Poland and reverse-charge sales are summed per line: one 0 rate covers them
   // all in `totals.vatBreakdown`.
-  const buyerCountry = guessCountryCode(client.country) ?? formatCountry;
+  const buyerCountry = resolvePartyCountryCode(client) ?? formatCountry;
   const rateCodes = lines.map((line) => lineRateCode(line, buyerCountry));
   for (const [code, field] of UNTAXED_SUMMARY_FIELDS) {
     const matching = lines.filter((_, i) => rateCodes[i] === code);
