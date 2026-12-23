@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { PageHeaderProvider } from "@/components/page-header-provider"
 import Clients from "@/pages/(app)/clients"
 import { jsonResponse } from "@/test/json-response"
 
@@ -31,7 +32,9 @@ describe("clients list empty state", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <Clients />
+          <PageHeaderProvider>
+            <Clients />
+          </PageHeaderProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     )
