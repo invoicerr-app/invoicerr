@@ -1,0 +1,699 @@
+{
+  "countryCode": "BE",
+  "policy": {
+    "countryCode": "BE",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Tout document qui modifie la facture initiale visée à l'alinéa 1er et à l'alinéa 2 et y fait référence de façon spécifique et non équivoque est assimilé à une facture électronique structurée et est émis dans le même format que la facture initiale.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "statuses": ["draft"],
+        "notes": "Code de la TVA art. 53, § 2bis, alinéa 3: an issued invoice is modified by a document that refers to it, so an issued invoice is no longer editable as a draft."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, as inserted by the law of 6 February 2024 and amended by the law of 10 February 2026. Read in the Moniteur belge text on 2026-12-22. The article makes a structured electronic invoice the mandatory form for a Belgian-established taxable person supplying another VAT-identified taxable person in Belgium. This rule allows the action. The Peppol obligation is recorded in the `channelPolicy` notes and not declared as a mandate: no Peppol transport exists here. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 20 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Same article. No channel mandate is declared (see the `channelPolicy` notes), so Validate numbers and locks the invoice without transmitting it. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 20 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        },
+        "notes": "A structured export is the form Belgian law requires anyway; building one is a product convenience, not a separate legal act."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Tout document qui modifie la facture initiale visée à l'alinéa 1er et à l'alinéa 2 et y fait référence de façon spécifique et non équivoque est assimilé à une facture électronique structurée et est émis dans le même format que la facture initiale.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Code de la TVA art. 53, § 2bis, alinéa 3: any document that modifies the initial invoice and refers to it specifically and unambiguously is treated as a structured electronic invoice and is issued in the same format as the initial invoice. Read on 2026-12-22."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        },
+        "statuses": ["received"]
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        },
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs this internal action. The invoice and credit-note issuance rules (Code de la TVA art. 53, § 2bis; AR n° 1 art. 13ter) reach the document that leaves the seller, not the software operation itself. What would settle it: a Belgian statute or SPF Finances doctrine that makes this act unlawful, neither of which was found."
+        }
+      }
+    ],
+    "numberFormats": {
+      "constraints": [],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A quote is not a VAT invoice. No Belgian text read for this file constrains the number of a quote.",
+          "rationale": "The shared shape every other shipped country file uses, so a company working across countries reads one convention.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Issue #515: no Belgian text read for this file permits a counter to restart every 1 January. Silence is not a permission, so the safe default is one continuous counter."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Royal Decree n° 1 of 29 December 1992, art. 5, requires an invoice to carry a number, but its consolidated text could not be opened (the SPF Finances site answers with an anti-automation challenge and the Justel consolidated text renders only through JavaScript). No character-set or length limit was found in any source reached.",
+          "rationale": "The shared shape every other shipped country file uses, so a company working across countries reads one convention.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Issue #515: no Belgian text read for this file permits a counter to restart every 1 January. Silence is not a permission, so the safe default is one continuous counter."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "No Belgian text read for this file states the shape of a credit-note number. Code de la TVA art. 53, § 2bis, alinéa 3 only requires a correcting document to be issued in the same format as the invoice it corrects.",
+          "rationale": "The shared shape every other shipped country file uses, so a company working across countries reads one convention.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Issue #515: no Belgian text read for this file permits a counter to restart every 1 January. Silence is not a permission, so the safe default is one continuous counter."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A purchase order is a document a company sends its supplier; no Belgian text read for this file constrains its number.",
+          "rationale": "The shared shape every other shipped country file uses, so a company working across countries reads one convention.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Issue #515: no Belgian text read for this file permits a counter to restart every 1 January. Silence is not a permission, so the safe default is one continuous counter."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A goods receipt is an internal record; no Belgian text read for this file constrains its number.",
+          "rationale": "The shared shape every other shipped country file uses, so a company working across countries reads one convention.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Issue #515: no Belgian text read for this file permits a counter to restart every 1 January. Silence is not a permission, so the safe default is one continuous counter."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A series this company already started is kept as it is. No Belgian text read for this file requires switching a running series to another format.",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file governs a change of invoice-number format for a running series. What would settle it: Royal Decree n° 1 art. 5 read directly, and SPF Finances doctrine on continuing a series."
+        },
+        "onViolation": "No Belgian constraint on characters or length was identified, so a running series can only fall back when its own pattern cannot be rendered. The country format then applies from the next number; the counter is not reset and no number is reused."
+      }
+    },
+    "notes": "Belgium (BE). Document-action rules: three are sourced to Code de la TVA art. 53, § 2bis (invoice.send, invoice.validate and credit-note.send); the others are honest unverified entries, because the Belgian texts read govern the document that leaves the seller, not the software's internal actions. Scope read from SPF BOSA's e-facture portal on 2026-12-22: the mandate covers Belgian-established VAT taxable persons invoicing other VAT-identified taxable persons in Belgium; it excludes bankrupt taxable persons, taxable persons under the art. 56 flat-rate agricultural regime, businesses making only art. 44 exempt supplies, and taxable persons not established in Belgium (even when VAT-identified there). A recipient technically unable to receive a structured e-invoice lets the supplier issue a paper or ordinary electronic invoice under art. 53, § 2 (law of 10 February 2026, art. 4, 4°)."
+  },
+  "identifiers": {
+    "countryCode": "BE",
+    "schemes": [
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "COMPANY",
+        "label": "Numéro d'entreprise (BCE/KBO)",
+        "required": true,
+        "pattern": "^[01]\\d{9}$",
+        "helpText": "10 digits, starting with 0 or 1",
+        "helpTextKey": "settings.identifiers.help.BE.LEGAL_ID",
+        "iso6523Scheme": "0208",
+        "electronicAddressScheme": "0208",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Tous les actes, factures, annonces, communications, lettres, ordres et autres pièces émanant des entreprises soumises à inscription doivent toujours mentionner le numéro d'entreprise.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Code de droit économique art. III.25, alinéa 1er, read on 2026-12-22 in the consolidated Justel text (https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel): invoices issued by an enterprise subject to registration must always state its enterprise number. That founds the number for the issuing company. No text read for this file requires a Belgian business buyer's enterprise number on the invoice, so no buyer rule is declared; the client form still asks a company for it because every registered Belgian enterprise has one, which is a product choice. Format: SPF BOSA e-facture, FAQ on Peppol, question 4, read 2026-12-22 at https://efacture.belgium.be/fr/FAQ/questions-generales-sur-peppol, gives the lookup form `0208:[n° BCE]` and the example `0208:0308357159`, which fixes the 10-digit shape starting with 0. ISO 6523 ICD 0208 is the Belgian enterprise number in the official Peppol EAS codelist (peppol BIS Billing 3.0, May 2026 release, read 2026-12-22). The number is the same ten digits as the VAT number without the BE prefix; this file therefore declares one scheme rather than two fields for one number."
+      },
+      {
+        "scheme": "VAT",
+        "appliesTo": "COMPANY",
+        "label": "Numéro de TVA (BTW/TVA)",
+        "required": false,
+        "pattern": "^BE[01]\\d{9}$",
+        "helpText": "BE followed by 10 digits, the first of which is 0 or 1",
+        "helpTextKey": "settings.identifiers.help.BE.VAT",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Par dérogation au paragraphe 2, alinéas 1er et 4, l'assujetti établi en Belgique, à l'exclusion des assujettis auxquels le régime visé à l'article 56 s'applique et des assujettis faillis par rapport à l'activité pour laquelle ils ont été déclarés en faillite, émet une facture électronique structurée à son cocontractant ou fait émettre une telle facture en son nom et pour son compte, par son cocontractant ou par un tiers : 1° lorsqu'il effectue des livraisons de biens ou des prestations de services, autres que celles exemptées en vertu de l'article 44, sous son numéro d'identification à la T.V.A. attribué en vertu de l'article 50, § 1er, alinéa 1er, 1°, ou, en cas d'une unité T.V.A. au sens de l'article 4, § 2, sous le sous-numéro d'identification à la T.V.A. d'un de ses membres attribué en vertu de l'article 50, § 1er, alinéa 1er, 6°, en faveur : a) soit d'un assujetti qui est tenu de communiquer, pour cette opération, son numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 1°, conformément à l'article 53quater, § 1er, alinéa 1er ; b) soit d'une unité T.V.A. au sens de l'article 4, § 2, lorsqu'un de ses membres est tenu de communiquer, pour cette opération, son sous-numéro d'identification à la T.V.A. visé à l'article 50, § 1er, alinéa 1er, 6°, conformément à l'article 53quater, § 4, alinéa 1er ; 2° lorsque la taxe est exigible en vertu des articles 17, § 1er, alinéa 3, et § 4 et 22bis, § 1er, alinéa 3, et § 4, sur tout ou partie du prix des opérations visées au 1°.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Code de la TVA art. 53, § 2bis, alinéa 1er, read on 2026-12-22: the operation is identified by the seller's and the buyer's Belgian VAT identification numbers. The scheme is not required on the party form because the enterprise number above already identifies a Belgian company and carries the same ten digits; the VAT field the product offers for every country remains available. The Peppol network accepts the VAT number (EAS 9925) as an additional, voluntary participant identifier, per the same SPF BOSA FAQ answer. Quoted as amended by the law of 10 February 2026, art. 4 (Moniteur belge 20 February 2026, NUMAC 2026001291), which removed \"ou 3°\" from alinéa 1er, 1°, a)."
+      }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "LEGAL_ID",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Tous les actes, factures, annonces, communications, lettres, ordres et autres pièces émanant des entreprises soumises à inscription doivent toujours mentionner le numéro d'entreprise.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Code de droit économique art. III.25, alinéa 1er, read on 2026-12-22 in the consolidated Justel text (https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel): invoices issued by an enterprise subject to registration must always state its enterprise number. The same article also asks for the registered office and a payment account, which this rule does not check."
+      }
+    ],
+    "notes": "Belgium (BE). One identifier carried by every Belgian company: the BCE/KBO enterprise number, also the Belgian Peppol participant identifier under scheme 0208. The VAT number is declared as a second, optional scheme because it is the same ten digits with a BE prefix and the product already offers a VAT field everywhere."
+  },
+  "correctionRoutes": {
+    "countryCode": "BE",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Tout document qui modifie la facture initiale visée à l'alinéa 1er et à l'alinéa 2 et y fait référence de façon spécifique et non équivoque est assimilé à une facture électronique structurée et est émis dans le même format que la facture initiale.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Code de la TVA art. 53, § 2bis, alinéa 3, read on 2026-12-22: a document that modifies the initial invoice and refers to it specifically and unambiguously is a structured electronic invoice, issued in the same format. Belgian practice calls it a credit note (facture d'avoir / creditnota); the article does not use that word, so the route is sourced to the mechanism it describes."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file defines a debit note as a distinct instrument. Code de la TVA art. 53, § 2bis, alinéa 3, covers any document that modifies the initial invoice, which could include an upward correction, but the text does not name this route. What would settle it: Royal Decree n° 1 art. 5 and SPF Finances doctrine read directly."
+        },
+        "notes": "Not identified as a separate instrument in the texts read."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file names a corrective invoice distinct from a credit note and from cancellation. What would settle it: the mandatory-mentions article (Royal Decree n° 1 art. 5) and SPF Finances doctrine on rectifying an issued invoice."
+        },
+        "notes": "Not identified in the texts read."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file describes cancelling an issued invoice and reissuing it under a new number. Code de la TVA art. 53, § 2bis, alinéa 3, only covers documents that modify the initial invoice and refer to it, which is the credit-note shape, not a replacement. What would settle it: Royal Decree n° 1 art. 5 and the SPF Finances VAT commentary on cancellation."
+        },
+        "notes": "Not identified in the texts read."
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file covers a credit note that stays internal to the seller. What would settle it: the VAT deduction and regularisation rules of the Code de la TVA (arts. 45 to 49 and 77) read directly."
+        },
+        "notes": "Not researched beyond the invoice-issuance texts."
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Belgium operates no invoice clearance platform: the mandate runs over the Peppol network, and the SPF BOSA pages read on 2026-12-22 describe no deposit or approval step. No text read for this file gives the administration a power to annul an issued invoice. What would settle it: the Code de la TVA enforcement provisions read directly."
+        },
+        "notes": "No clearance platform, so no authority-side annulment was found."
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "This route presupposes a platform rejecting an invoice. Belgium has no clearance platform: Peppol delivers the invoice to the buyer, it does not approve it. No text read for this file describes reissuing under the same number and date. What would settle it: the Peppol Authority Specific Requirements and SPF Finances doctrine."
+        },
+        "notes": "No rejection scenario was identified."
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file describes reissuing an invoice under the same number with an added note. What would settle it: Royal Decree n° 1 art. 5 read directly, and SPF Finances doctrine on corrections with no tax effect."
+        },
+        "notes": "Not identified in the texts read."
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file covers a correction made only in the accounts or the VAT return. What would settle it: the Code de la TVA regularisation provisions (arts. 45 to 49, 77 and 79) read directly."
+        },
+        "notes": "Not researched for this pass."
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file describes a correction taking effect by operation of law with no document. What would settle it: the same Code de la TVA regularisation provisions."
+        },
+        "notes": "Not identified."
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Belgian text read for this file lets the recipient of an invoice reject it unilaterally. What would settle it: the Code de la TVA deduction rules and general contract law read directly."
+        },
+        "notes": "Not identified."
+      }
+    ],
+    "notes": "Belgium (BE). One route of eleven is sourced: a document that modifies an issued invoice and refers to it specifically is itself a structured electronic invoice in the same format (Code de la TVA art. 53, § 2bis, alinéa 3). The other ten are honest unverified entries: the Belgian texts read for this file do not describe them, and Belgian law has no clearance platform, which removes the usual context for authority-side annulment and resubmission."
+  },
+  "vatRates": {
+    "countryCode": "BE",
+    "rates": [
+      {
+        "id": "be-standard",
+        "rate": 21,
+        "label": "Taux normal",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "The Belgian rate text (Royal Decree n° 20 of 20 July 1970) was not read: the Justel pages opened on 2026-12-22 show its metadata only. The figure comes from the Belgian row of the European Commission's table «VAT rates applied in EU countries» (https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22: standard 21, reduced 6 and 12, parking 12), which is not Belgian law. What would settle it: article 1 of the decree read directly."
+        }
+      },
+      {
+        "id": "be-reduced-12",
+        "rate": 12,
+        "label": "Taux réduit 12 %",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "The Belgian rate text (Royal Decree n° 20 of 20 July 1970) was not read: the Justel pages opened on 2026-12-22 show its metadata only. The figure comes from the Belgian row of the European Commission's table «VAT rates applied in EU countries» (https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22: standard 21, reduced 6 and 12, parking 12), which is not Belgian law. What would settle it: article 1 of the decree read directly."
+        }
+      },
+      {
+        "id": "be-reduced-6",
+        "rate": 6,
+        "label": "Taux réduit 6 %",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "The Belgian rate text (Royal Decree n° 20 of 20 July 1970) was not read: the Justel pages opened on 2026-12-22 show its metadata only. The figure comes from the Belgian row of the European Commission's table «VAT rates applied in EU countries» (https://europa.eu/youreurope/business/taxation/vat/vat-rules-rates/index_en.htm, read 2026-12-22: standard 21, reduced 6 and 12, parking 12), which is not Belgian law. What would settle it: article 1 of the decree read directly."
+        }
+      },
+      {
+        "id": "be-zero",
+        "rate": 0,
+        "label": "Taux zéro",
+        "category": "ZERO",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "The Commission table read for the other rates lists no Belgian zero rate, and the Belgian texts were not opened. Read Royal Decree n° 20 of 20 July 1970."
+        }
+      }
+    ],
+    "notes": "Belgium (BE). Four entries: 21 per cent standard, 12 and 6 per cent reduced, and a zero rate. The zero rate is offered for exports and intra-Community supplies; the eligibility conditions were not read for this file. The 12 per cent parking rate is not repeated as a separate dropdown entry."
+  },
+  "taxSystem": {
+    "countryCode": "BE",
+    "kind": "VAT",
+    "reducedRates": [12, 6],
+    "schemes": ["STANDARD", "FRANCHISE_BASE"],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "L'obligation s'applique donc également si vous utilisez le régime de la franchise de taxe pour les petites entreprises (si le chiffre d'affaires annuel de votre entreprise ne dépasse pas 25.000 euros) et le régime particulier agricole (au moins pour la réception de factures B2B).",
+      "sourceCheckedAt": "2026-12-22"
+    },
+    "notes": "SPF BOSA, e-facture, « Pour qui la facturation électronique deviendra-t-elle obligatoire ? », read 2026-12-22. The sentence sources the existence of the small-business franchise regime (Code de la TVA art. 56bis) and its 25,000 EUR turnover threshold. The standard and reduced rates are deliberately not repeated: they are derived from this file's own `vatRates` section, the non-duplication rule `tax/tax-systems/schema.ts` documents. The art. 56 flat-rate agricultural regime is not declared as a scheme: it is a distinct regime whose invoicing obligations end by 1 January 2028 at the latest. No `standardRate` is declared here: the 21 per cent comes from `vatRates`, where it is unverified because the Belgian rate text was not read."
+  },
+  "channelPolicy": {
+    "countryCode": "BE",
+    "facts": [],
+    "notes": "Royal Decree of 8 July 2025, art. 13ter (read 2026-12-22), makes a structured invoice over the Peppol network, in Peppol BIS UBL by default, mandatory from 1 January 2026 for a domestic supply between VAT-registered businesses (Code de la TVA art. 53, § 2bis); the parties may agree on another EN 16931 syntax and digital means. No Peppol transport exists in this product, and a mandated fact would refuse every domestic business invoice on Validate and Send with no way to comply, so none is declared."
+  },
+  "retention": {
+    "countryCode": "BE",
+    "rules": [
+      {
+        "label": "Fiscale (TVA)",
+        "years": 7,
+        "origin": "issueDateYearEnd",
+        "legalRef": "Code de la TVA, art. 60 (durée de conservation) ; SPF Finances, e-facture, « Comment conserver des factures reçues via la facturation électronique ? »",
+        "notes": "SPF BOSA e-facture, article read on 2026-12-22: « Pour le SPF Finances, vous devez conserver toutes les factures et copies de factures pendant sept ans à partir du 1er janvier de l'année qui suit leur date d'émission. » The wording is exactly this schema's `issueDateYearEnd`: 31 December of the calendar year of issue, plus seven years. The same page notes that invoices tied to the revision of a deduction on immovable investment property can have to be kept 15 or 25 years; that is a separate, property-specific obligation which this file does not model as a general rule, because applying it to every invoice would over-retain ordinary ones. The law of 18 December 2025, art. 97 (Moniteur belge 30 December 2025, NUMAC 2025009647) replaces \"dix\" with \"sept\" in Code de la TVA art. 60, §§ 3 and 4, for tax chargeable from 1 January 2023 (art. 101), so the ten-year period set in 2022 no longer applies. The consolidated text of art. 60 was not read."
+      }
+    ],
+    "notes": "Belgium (BE). One rule: seven years from the end of the calendar year of issue. The statute (Code de la TVA art. 60) was not opened directly for this file; the duration and its starting point are those the tax administration states on its own e-invoicing portal."
+  },
+  "companyLookup": {
+    "countryCode": "BE",
+    "providers": ["eu-vies"],
+    "noteKey": "companyLookup.notes.BE"
+  },
+  "paymentTerms": {
+    "countryCode": "BE",
+    "fallbackTerm": {
+      "days": 30,
+      "basis": "maximumWhenNotAgreed",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "Lorsque la date ou le délai de paiement n'est pas fixé dans le contrat, tout paiement en rémunération d'une transaction commerciale entre entreprises doit être effectué dans un délai de trente jours civils à partir du jour qui suit celui : 1° de la réception, par le débiteur, de la facture ou d'une demande de paiement équivalente, ou 2° de la réception des marchandises ou de la prestation de services, si la date de réception de la facture ou de la demande de paiement équivalente est incertaine [...]",
+        "sourceCheckedAt": "2026-12-22"
+      },
+      "notes": "Loi du 2 août 2002 concernant la lutte contre le retard de paiement dans les transactions commerciales, art. 4, § 1er, alinéa 1er, read on 2026-12-22 in the consolidated Justel text. The statute counts from receipt of the invoice; the application counts from the invoice date, which only approximates it. The same paragraph, alinéa 3, caps an agreed term at sixty calendar days: « les parties peuvent convenir d'un délai de paiement qui ne peut excéder soixante jours civils. Toute clause contractuelle qui prévoit un délai de paiement plus long est réputée non écrite. » That cap is not declared as `maxNetDays`: this schema requires both `maxNetDays` and `maxEndOfMonthDays` once either is set, and Belgian law has no end-of-month variant, so declaring a pair would state a rule the statute does not contain. The sixty-day ceiling is recorded here instead."
+    },
+    "notes": "Belgium (BE). A thirty-day fallback and a sixty-day statutory ceiling, both from the law of 2 August 2002. No payment-term cap field is declared, for the schema reason given on the fallback term."
+  }
+}

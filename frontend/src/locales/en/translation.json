@@ -2575,6 +2575,10 @@
     },
     "identifiers": {
       "help": {
+        "BE": {
+          "LEGAL_ID": "Your enterprise number from the Crossroads Bank for Enterprises (BCE/KBO): 10 digits, for example 0308357159. It is also your Peppol identifier.",
+          "VAT": "The same 10 digits as your enterprise number with a BE prefix, for example BE0308357159."
+        },
         "DE": {
           "VAT": "Your German EU VAT number: DE followed by 9 digits, for example DE123456789. Needed to qualify as a business (B2B) for cross-border VAT treatment.",
           "LEGAL_ID": "Your commercial register number: the registering court (Amtsgericht) plus the register number, for example HRB 12345 München."

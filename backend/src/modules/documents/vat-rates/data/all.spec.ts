@@ -17,8 +17,9 @@ describe('vat-rates/data — the shipped DE/FR/IT/PL/PT catalog', () => {
   // facts keep their EXPLICIT `standardRate` regardless (see tax-systems/registry.ts#toTaxSystemSpec:
   // an explicit rate always wins over a derived one), so this addition changes nothing there — it
   // only populates the vat-rates dropdown these three countries lacked until now.
-  it('loads exactly DE, DZ, FR, IT, PL and PT', () => {
-    expect(ALL_VAT_RATE_FILES.map((f) => f.countryCode).sort()).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+  it('loads exactly BE, DE, DZ, FR, IT, PL and PT', () => {
+    const codes = ALL_VAT_RATE_FILES.map((f) => f.countryCode).sort();
+    expect(codes).toEqual(['BE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
   });
 
   it('every rate in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit)', () => {
@@ -74,9 +75,7 @@ describe('vat-rates/data — the shipped DE/FR/IT/PL/PT catalog', () => {
   });
 });
 
-// BE's own vat-rates data file was removed by the 5-country prune (2026-09-10)
-// along with every other country outside FR/PL/IT/PT/DE — it was never
-// registered in data/all.ts to begin with, so nothing here re-anchors it. DE/IT/PL/PT's own content
+// DE/IT/PL/PT's own content
 // is pinned instead by this same directory's dedicated data/de.spec.ts, data/it.spec.ts,
 // data/pl.spec.ts and data/pt.spec.ts — only FR's content stays pinned inline above.
 
