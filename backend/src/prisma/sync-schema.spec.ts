@@ -15,14 +15,17 @@ vi.mock('./prisma.service', () => ({
 }));
 vi.mock('../modules/documents/country-policy/seed');
 vi.mock('../modules/documents/country-identifiers/seed');
+vi.mock('../modules/documents/catalog-release/catalog-release');
 
 import { execFileSync } from 'child_process';
 
 import prisma from './prisma.service';
 import { seedCountryPolicies } from '../modules/documents/country-policy/seed';
 import { seedCountryIdentifierRequirements } from '../modules/documents/country-identifiers/seed';
+import { withCatalogRelease } from '../modules/documents/catalog-release/catalog-release';
 import { syncDatabaseSchema } from './sync-schema';
 
+const mockedWithCatalogRelease = withCatalogRelease as unknown as Mock;
 const mockedExecFileSync = execFileSync as unknown as Mock;
 const mockedQueryRawUnsafe = prisma.$queryRawUnsafe as unknown as Mock;
 const mockedSeedCountryPolicies = seedCountryPolicies as Mock;
@@ -41,6 +44,12 @@ describe('syncDatabaseSchema', () => {
       /to_regclass/.test(query) ? [{ exists: '_prisma_migrations' }] : [],
     );
     mockedExecFileSync.mockReturnValue(Buffer.from(''));
+    mockedWithCatalogRelease.mockImplementation(
+      async (client: unknown, apply: (tx: unknown) => Promise<unknown>) => ({
+        applied: true,
+        result: await apply(client),
+      }),
+    );
     mockedSeedCountryPolicies.mockResolvedValue({ upserted: 0, deleted: 0 });
     mockedSeedCountryIdentifierRequirements.mockResolvedValue({ upserted: 0, deleted: 0 });
   });
@@ -50,6 +59,15 @@ describe('syncDatabaseSchema', () => {
 
     expect(mockedSeedCountryPolicies).toHaveBeenCalledWith(prisma, undefined, false);
     expect(mockedSeedCountryIdentifierRequirements).toHaveBeenCalledWith(prisma, undefined, false);
+  });
+
+  it('seeds nothing when the database holds a newer catalog revision', async () => {
+    mockedWithCatalogRelease.mockResolvedValue({ applied: false, databaseRevision: 2 });
+
+    await syncDatabaseSchema();
+
+    expect(mockedSeedCountryPolicies).not.toHaveBeenCalled();
+    expect(mockedSeedCountryIdentifierRequirements).not.toHaveBeenCalled();
   });
 
   it('still runs `migrate deploy` and both seeds, in order', async () => {

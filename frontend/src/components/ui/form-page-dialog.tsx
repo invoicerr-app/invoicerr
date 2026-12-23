@@ -149,6 +149,7 @@ export function FormPageDialog<T extends FieldValues>({
     </div>
   ) : null
 
+  const SectionHeading = presentation === "page" ? "h2" : "h3" // Never skip a level under the page h1.
   const sectionList = (
     <div className="space-y-5" data-cy={sectionsDataCy}>
       {notice}
@@ -160,10 +161,10 @@ export function FormPageDialog<T extends FieldValues>({
           className="scroll-mt-4 rounded-xl border bg-card p-4 shadow-sheet sm:p-6"
           data-cy={dataCy && `${dataCy}-step-body-${section.id}`}
         >
-          <h3
+          <SectionHeading
             id={`${dataCy ?? "form-page"}-${section.id}-title`}
             className={cn(
-              "mb-4 text-[15px] font-semibold",
+              "mb-4 font-sans text-[15px] font-semibold tracking-normal",
               section.hideLabel && "sr-only",
               section.foldOnPhone && !openOnPhone.has(section.id) && "max-sm:mb-0",
             )}
@@ -194,7 +195,7 @@ export function FormPageDialog<T extends FieldValues>({
             ) : (
               section.label
             )}
-          </h3>
+          </SectionHeading>
           <div className={cn(section.foldOnPhone && !openOnPhone.has(section.id) && "max-sm:hidden")}>
             {section.render()}
           </div>
@@ -343,7 +344,6 @@ export function FormPageDialog<T extends FieldValues>({
   return (
     <>
       {body}
-
       {confirmDialog}
     </>
   )

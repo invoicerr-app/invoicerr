@@ -5,6 +5,12 @@ import { BOOT_RESEED_MAX_ATTEMPTS, CountryPolicyBootReseedService } from './boot
 
 vi.mock('@/prisma/prisma.service', () => ({ __esModule: true, default: {} }));
 vi.mock('./boot-reseed');
+vi.mock('../catalog-release/catalog-release', () => ({
+  withCatalogRelease: async (client: unknown, apply: (tx: unknown) => Promise<unknown>) => ({
+    applied: true,
+    result: await apply(client),
+  }),
+}));
 
 const IN_SYNC_SUMMARY = {
   drift: { inSync: true, addedCountries: [], changedCountries: [], removedCountries: [] },

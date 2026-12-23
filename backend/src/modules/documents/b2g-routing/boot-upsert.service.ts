@@ -37,6 +37,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
 
+import { withCatalogRelease } from '../catalog-release/catalog-release';
 import { upsertB2gRoutingRules } from './boot-upsert';
 
 @Injectable()
@@ -45,7 +46,9 @@ export class B2gRoutingBootUpsertService implements OnModuleInit {
 
   async onModuleInit(): Promise<void> {
     try {
-      const summary = await upsertB2gRoutingRules(prisma, undefined, false);
+      const release = await withCatalogRelease(prisma, (tx) => upsertB2gRoutingRules(tx, undefined, false));
+      if (!release.applied) return;
+      const summary = release.result;
       this.logger.log(
         `B2G routing rules upserted at boot: ${summary.upserted} upserted, ${summary.deleted} deleted (stale).`,
       );

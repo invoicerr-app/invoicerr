@@ -43,6 +43,7 @@ import { renderPdf } from './render-pdf';
 import { buildEpcPayload, renderSepaQrDataUri } from './sepa-qr';
 import { paymentTermDays, sellerTaxKind } from './tax-wording';
 import { printsStatusLine, RenderPurpose } from './status-line-policy';
+import { decryptCompany } from '@/modules/company/company-codec';
 
 export interface RenderDocumentInstanceDeps {
   referenceRegistry: EntityReferenceRegistry;
@@ -396,7 +397,7 @@ export async function renderDocumentInstance(
   // Issue #494: required, so every caller says which copy it renders. See `status-line-policy.ts`.
   purpose: RenderPurpose,
 ): Promise<RenderedDocumentInstance> {
-  const company = await prisma.company.findUnique({
+  const storedCompany = await prisma.company.findUnique({
     where: { id: companyId },
     // `iban: true` — "QR SEPA / GiroCode": read here for `sepaPaymentQrFor`
     // below, never rendered directly in the company header block (`render-html.ts` has no field for
@@ -426,6 +427,7 @@ export async function renderDocumentInstance(
       brandingTemplate: true,
     },
   });
+  const company = decryptCompany(companyId, storedCompany);
   if (!company) {
     throw new NotFoundException(`Company "${companyId}" not found.`);
   }
