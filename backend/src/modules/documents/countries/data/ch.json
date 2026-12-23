@@ -1,0 +1,710 @@
+{
+  "countryCode": "CH",
+  "policy": {
+    "countryCode": "CH",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Swiss text read for this file regulates saving a quote draft. The VAT Act reaches the invoice only (SR 641.20 art. 26, quoted in this file's invoice.send rule) and the Code of Obligations governs the formation and proof of contracts, not the internal recording of a draft. What would settle it: a provision attaching a consequence to the creation or retention of an unissued quote, which the corpus read on 2026-11-01 does not contain."
+        },
+        "notes": "Art. 26 MWSTG read on Fedlex (2026-11-01) covers the invoice, not the quote; see the invoice.send rule in this file for the exact wording."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the VAT Act or the Code of Obligations read for this file requires or forbids sending a quote electronically. OR art. 9 makes written form necessary only where the law prescribes it, and no such prescription was found for a quote. The electronic form itself is not an obstacle: OR art. 14 and the Federal Act on Electronic Signatures (SR 943.03) govern electronic form and signatures generally. What would settle it: a sectoral rule (construction, public procurement) imposing a form on offers, not reached here."
+        },
+        "notes": "Same corpus as quote.save-draft, read on Fedlex on 2026-11-01: https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de and https://www.fedlex.admin.ch/eli/cc/2009/615/de."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "The obligation to issue an invoice arises from the supply, not from the acceptance of a quote: art. 26 al. 1 MWSTG requires the supplier to issue an invoice to the recipient on request, and no text read makes the conversion of a quote a legal act. The resulting invoice is governed in its own right by art. 26 al. 2. What would settle a rule on the conversion itself: a provision linking the order document to the invoice, which was not found."
+        },
+        "notes": "Art. 26 MWSTG read on Fedlex on 2026-11-01. The conversion is a product shortcut; the legal requirements attach to the invoice it produces."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "A deposit (Anzahlung) has VAT consequences under the Swiss VAT Act, but the provisions on the chargeable event (art. 40 et seq. MWSTG) were not read for this file, and none of them reaches the act of preparing a deposit request. What would settle it: art. 40 MWSTG and the ESTV practice on deposits, read in full, together with the rule that the deposit invoice must show the VAT rate and amount under art. 26 al. 2 lit. f."
+        },
+        "notes": "No claim is made here that a deposit invoice is required or that a particular rate applies to it. Only the draft upstream of any payment is authorized."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Swiss VAT Act (SR 641.20) or of the Code of Obligations (SR 220) read for this file governs a quote (Offerte) as a document. The Code of Obligations leaves the parties free to conclude a contract (OR art. 1 et seq.) and requires written form only where the law so provides (OR art. 9); a quote is therefore a commercial instrument, not a regulated tax document. Read on Fedlex on 2026-11-01: https://www.fedlex.admin.ch/eli/cc/2009/615/de and https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de. What would settle a narrower rule: a provision attaching a tax or evidentiary consequence to the act itself, which none of the texts read contains."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read for this file requires a quote to be signed, and none forbids an electronic signature. The Federal Act on Electronic Signatures (SR 943.03) and OR art. 14 govern the form and the evidentiary value of an electronic signature generally, but the Act was not read article by article for this entry. What would settle it: a provision requiring a signed offer for a given sector, or a ruling on the evidentiary value of the specific signature mechanism used by the product."
+        },
+        "notes": "The product mechanism is a hashed link plus a one-time code, not a qualified electronic signature. No equivalence with a handwritten signature is claimed."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording, on the issuer side, that a quote was accepted changes no fiscal fact and produces no document received by a third party. No Swiss text read for this file governs that internal record. What would settle it: a provision on the proof of acceptance of an offer (OR art. 1 et seq. and art. 6 on the moment of conclusion), read for this specific question, which was not done here."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read for this file governs copying an unissued commercial document into a new draft. The duplicate is born as a draft and re-enters the ordinary circuit, where the requirements attach to the invoice it may become (art. 26 MWSTG). What would settle it: a provision on duplicates of offers, which was not found."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Publishing an unauthenticated link to a quote containing personal data is processing of personal data under the Federal Act on Data Protection (SR 235.1, FADP). FADP art. 6 requires appropriate technical and organisational measures; that article was not read in full for this entry, so no legal claim is made beyond the fact that the FADP, not the VAT Act, is the relevant body of law. What would settle it: FADP art. 6 and art. 8 read in full, and a decision on whether a tokenised link is an appropriate measure for the data involved."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a quote draft that has not been sent to anyone is not reached by any text read for this file. The VAT Act knows a retention duty for business records (art. 70) and the Code of Obligations a ten-year retention of accounting records (art. 958f), but neither designates an unissued quote draft as a record to keep. What would settle it: a provision treating an unissued offer as a business record from the moment it is created."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Saving an invoice draft before it is issued is not reached by art. 26 MWSTG, whose obligations begin with the invoice the supplier must issue on request. No text read for this file treats an unissued draft as a document that must already carry the mandatory particulars. What would settle it: a provision on pre-issued invoice records, which was not found."
+        },
+        "notes": "Once the invoice is issued, the mandatory content of art. 26 al. 2 MWSTG applies; this rule only authorizes the draft stage."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Der Leistungserbringer oder die Leistungserbringerin hat dem Leistungsempfänger oder der Leistungsempfängerin auf Verlangen eine Rechnung auszustellen, die den Anforderungen nach den Absätzen 2 und 3 genügt. Die Rechnung muss den Leistungserbringer oder die Leistungserbringerin, den Leistungsempfänger oder die Leistungsempfängerin und die Art der Leistung eindeutig identifizieren und in der Regel folgende Elemente enthalten: a. den Namen und den Ort des Leistungserbringers oder der Leistungserbringerin, wie er oder sie im Geschäftsverkehr auftritt, den Hinweis, dass er oder sie im Register der steuerpflichtigen Personen eingetragen ist, sowie die Nummer, unter der er oder sie eingetragen ist; b. den Namen und den Ort des Leistungsempfängers oder der Leistungsempfängerin, wie er oder sie im Geschäftsverkehr auftritt; c. Datum oder Zeitraum der Leistungserbringung, soweit diese nicht mit dem Rechnungsdatum übereinstimmen; d. Art, Gegenstand und Umfang der Leistung; e. das Entgelt für die Leistung; f. den anwendbaren Steuersatz und den vom Entgelt geschuldeten Steuerbetrag; schliesst das Entgelt die Steuer ein, so genügt die Angabe des anwendbaren Steuersatzes.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Art. 26 al. 1 and 2 MWSTG, read in full on Fedlex on 2026-11-01 (https://www.fedlex.admin.ch/eli/cc/2009/615/de). The Act requires the supplier to issue an invoice to the recipient ON REQUEST and lists its content; it does not prescribe the channel, so electronic sending is not prohibited. This rule authorizes the act of sending, not a claim that every invoice must be sent: an invoice that is never requested need not be issued under this text."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Swiss text read for this file knows a separate act of \"validating\" an invoice distinct from issuing it. Art. 26 MWSTG attaches its requirements to the invoice itself, and art. 27 to its later correction. This rule only answers whether a Swiss company may run the action at all; it makes no claim that validation has a legal effect in Switzerland. What would settle it: a provision making the invoice enforceable or due only after an internal validation step, which was not found."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording a payment is an accounting act, not a VAT act. The VAT Act chooses between accounting on agreed consideration (art. 39 al. 1) and, on request, on consideration received (art. 39 al. 2), and art. 70 requires business books to be kept; none of these provisions was read as conditioning the act of recording a payment in a billing tool. What would settle it: art. 39 and art. 70 read together with the ESTV practice on payment dates, which was not done here."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Swiss law does not mandate a structured e-invoice format for business-to-business invoices, and no national XML syntax is prescribed by the VAT Act. Art. 26 al. 2 MWSTG lists the content of an invoice but not a machine-readable syntax; the Confederation's own e-invoice requirement (EFV, read 2026-11-01) accepts a PDF by e-mail or a structured record through a service provider without naming EN 16931. What would settle it: a Swiss ordinance or ESTV publication naming a mandatory syntax, which was not found."
+        },
+        "notes": "A downloaded XML export is a voluntary artifact. It is not a transmission and does not by itself satisfy any Swiss filing obligation."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "The duty to keep business books and vouchers lies on the company (OR art. 957 et seq. and art. 958f, quoted in this file's retention section; VAT Act art. 70). None of these texts governs a data export to a third-party accounting tool; they bind the accounting of the recipient of the export. What would settle it: a prescribed exchange format between billing and accounting systems, which was not found."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "An invoice names and describes natural persons, so publishing an unauthenticated link to it is processing of personal data under the FADP (SR 235.1). FADP art. 6 requires appropriate technical and organisational measures; it was not read in full for this entry and no claim is made that the product's token discipline satisfies it. On the tax side, no provision read for this file reaches the sharing of an invoice already communicated to its recipient. What would settle it: FADP art. 6 and art. 8 read in full."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read for this file governs duplicating an invoice into a new draft. The duplicate is a new document that must satisfy art. 26 MWSTG in its own right if it is issued; copying does not alter the original or its correction regime (art. 27 al. 4). What would settle it: a provision on duplicates of issued invoices, which was not found."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting an invoice draft that has not been issued removes no record the law requires: art. 70 MWSTG and OR art. 958f bind issued vouchers and books, and the descriptor offers the action only in draft. What would settle it: a provision treating a drafted but unissued invoice as a record from the moment of creation."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read for this file regulates saving a credit note draft. Art. 27 al. 4 MWSTG describes the correcting document that is sent to the recipient, but it does not govern its drafting. What would settle it: a provision on the content of a credit note before it is issued, which was not found."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Die nachträgliche Korrektur einer Rechnung kann innerhalb des handelsrechtlich Zulässigen durch ein empfangsbedürftiges Dokument erfolgen, das auf die ursprüngliche Rechnung verweist und diese widerruft.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Art. 27 al. 4 MWSTG, read on Fedlex on 2026-12-22 (https://fedlex.data.admin.ch/eli/cc/2009/615). A seller's credit note that refers to the original invoice and revokes it is a correcting document in the sense of this paragraph. The Act does not use a name for that document and says nothing about a partial credit that leaves the invoice standing. Art. 27 al. 3 is not the basis: it concerns the Gutschrift that the recipient can object to, which ESTV practice (MWST-Branchen-Info 01, section 10.1) describes as a document drawn up by the buyer (self-billing). This rule does not make a credit note the only correction route (see correctionRoutes in this file)."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Swiss syntax is prescribed for credit notes either: art. 27 al. 4 MWSTG requires a document without naming a format, and the Confederation's e-invoice guidance read on 2026-11-01 does not name EN 16931. What would settle it: an ordinance or ESTV publication naming a mandatory syntax for credit notes, which was not found."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Same reasoning as invoice.share-link: a credit note identifies natural persons, so the FADP (SR 235.1) is the relevant body of law, and FADP art. 6 was not read in full for this entry. No tax provision read reaches the sharing of a document already communicated. What would settle it: FADP art. 6 and art. 8 read in full."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a credit note draft that has not been issued removes no record required by art. 70 MWSTG or OR art. 958f, which bind issued vouchers. What would settle it: a provision treating a drafted credit note as a record from creation."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording an expense is a management entry. The retention and bookkeeping duties (OR art. 957 and 958f, VAT Act art. 70) bind the underlying vouchers and the books, not the act of entering a line in a billing tool. What would settle it: a provision designating the tool as the legal archive of supporting documents, which was not found."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read for this file governs deleting a management entry. The duty to keep the supporting document (OR art. 958f; VAT Act art. 70) is unaffected by the deletion of a line that is not itself the voucher. What would settle it: a provision making the entry the retained record, which was not found."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "statuses": ["received"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Receiving a supplier invoice is not a regulated act in the texts read. The obligations attach to its retention (OR art. 958f; VAT Act art. 70) and to the input tax deduction conditions (VAT Act art. 28), not to the act of recording receipt. What would settle it: a provision on the receipt date as a fiscal fact, which was not found."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Approving a received invoice is an internal control decision. No Swiss text read for this file attaches a fiscal consequence to the approval step itself. What would settle it: a provision on approval as a condition of the input tax deduction, which was not found."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Rejecting a received invoice is an internal control decision with no fiscal effect identified in the texts read. What would settle it: a provision on the rejection of an invoice as a condition for refusing the input tax deduction, which was not found."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording the payment of a received invoice is an accounting act. Art. 39 MWSTG distinguishes accounting on agreed and on received consideration, and art. 70 requires books to be kept, but neither was read as conditioning this recording act. What would settle it: art. 39 and art. 70 read with the ESTV practice on payment dates."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a received invoice record would remove an entry whose underlying voucher must be kept under OR art. 958f and VAT Act art. 70. Those texts do not say whether the entry in this tool is the voucher or a comment on it. What would settle it: a provision designating this tool as the legal archive, which was not found. The action is not claimed to be free of retention consequences."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "A purchase order is a commercial document. No provision of the VAT Act or the Code of Obligations read for this file regulates its drafting. What would settle it: a public-procurement or sectoral rule imposing a form, not reached here."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Sending a purchase order is not reached by the VAT Act, which governs invoices (art. 26), nor by a general form requirement in the Code of Obligations (OR art. 9). What would settle it: a sectoral rule on orders, not found in the corpus read."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Cancelling a purchase order is a contractual act between the parties, not a fiscal one. The texts read do not regulate it. What would settle it: the applicable contract terms and OR art. 1 et seq., which were not read for this specific question."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a purchase order draft is not reached by the retention duties, which bind accounting records and vouchers (OR art. 958f; VAT Act art. 70), not an unissued order. What would settle it: a provision treating orders as records from creation."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "A goods receipt is an internal logistics record. No provision read for this file regulates it. What would settle it: a provision on delivery records as evidence for the VAT exemption of an export or a intra-Community supply, which was not read here."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Recording a goods receipt is an internal act. The texts read attach consequences to the supply and its invoice, not to the receipt record. What would settle it: a provision on proof of delivery for zero-rated cross-border supplies, which was not read here."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Deleting a goods receipt draft is not reached by the retention duties read for this file. What would settle it: a provision treating receipt records as accounting vouchers from creation."
+        }
+      }
+    ],
+    "numberFormats": {
+      "constraints": [],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Art. 26 MWSTG, read in full on 2026-11-01, lists the mandatory elements of an invoice and does not require a number, and it does not govern a quote at all. No Swiss text read for this file constrains the shape of a quote number.",
+          "rationale": "The product default, kept so a company already running a quote series keeps the same shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Swiss text read for this file requires continuity of a quote number, because no text requires a quote number at all. A continuous counter is the safe default; a yearly restart would be a product choice with no source behind it."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Art. 26 MWSTG, read in full on 2026-11-01, lists the mandatory elements of an invoice (parties, place, date or period, nature and extent of the supply, consideration, rate and tax amount) and does not include a number, a length or a character set. The same article does not name a numbering continuity rule. No ESTV publication read for this file adds one, so nothing was found that constrains the shape of a Swiss invoice number.",
+          "rationale": "The product default, kept unchanged. A Swiss invoice is still numbered for the company's own accounting, but this file does not present that number as a statutory requirement.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Swiss text read for this file requires a chronological and continuous invoice number, so there is no legal permission to read a yearly restart from. A continuous counter is the safe default."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CREDIT-NOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "Art. 27 al. 4 MWSTG, read on 2026-11-01, requires a correcting document but prescribes no number, length or character set for them. No Swiss text read for this file constrains the shape of a credit-note number.",
+          "rationale": "The product default, kept so a company already running a credit-note series keeps the same shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Swiss text read for this file requires continuity of a credit-note number. A continuous counter is the safe default."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A purchase order is sent by the company to its own supplier. No provision of the VAT Act or the Code of Obligations read for this file constrains its number.",
+          "rationale": "The product default, kept unchanged.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Swiss text read for this file governs the numbering of a purchase order, so a continuous counter remains the safe default."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A goods receipt is an internal record of what arrived. No provision of the VAT Act or the Code of Obligations read for this file constrains its number.",
+          "rationale": "The product default, kept unchanged.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Swiss text read for this file governs the numbering of a goods receipt, so a continuous counter remains the safe default."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A series a company has already started is kept as it is. Swiss law does not require an invoice number, so this file does not impose a numbering continuity rule either; keeping the existing series avoids reusing numbers and keeps the accounts readable.",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Swiss text read for this file requires continuity of an issued number series, because art. 26 MWSTG does not require a number at all. The policy is therefore a product choice stated as such, not a legal obligation."
+        },
+        "onViolation": "No constraint is declared for Switzerland, so a running series cannot break one. If a constraint is added later, the country format would apply from the next number without resetting the counter."
+      }
+    },
+    "notes": "Swiss VAT (Mehrwertsteuer, MWST) is governed by the Federal Act of 12 June 2009 on Value Added Tax (SR 641.20, MWSTG), read in full on Fedlex on 2026-11-01: https://www.fedlex.admin.ch/eli/cc/2009/615/de. The Act requires an invoice only ON REQUEST of the recipient (art. 26 al. 1) and lists its content (art. 26 al. 2); it does not prescribe an invoice number, a transmission channel or a syntax. Rules that are not grounded in a text read for this file are declared unverified with the specific question that would settle them. No rule here claims that a Swiss invoice must be sent, numbered or validated in a particular way."
+  },
+  "identifiers": {
+    "countryCode": "CH",
+    "schemes": [
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "BOTH",
+        "label": "UID (Unternehmens-Identifikationsnummer)",
+        "required": false,
+        "helpText": "Swiss business identification number, format CHE-123.456.789. Liechtenstein companies also carry a CHE UID.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "a. den Namen und den Ort des Leistungserbringers oder der Leistungserbringerin, wie er oder sie im Geschäftsverkehr auftritt, den Hinweis, dass er oder sie im Register der steuerpflichtigen Personen eingetragen ist, sowie die Nummer, unter der er oder sie eingetragen ist;",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Art. 26 al. 2 lit. a MWSTG (https://www.fedlex.admin.ch/eli/cc/2009/615/de), read on 2026-11-01. The Act requires the number under which the supplier is entered in the VAT register, which for a Swiss supplier is the UID with the MWST suffix (see the VAT scheme below). The UID itself is also the identifier used by the Zefix company register and by the federal company lookup. `required` is false because a party that is not entered in the commercial register or not VAT-registered may have no UID, and no text read makes a UID a condition for saving a party."
+      },
+      {
+        "scheme": "VAT",
+        "appliesTo": "BOTH",
+        "label": "VAT number (MWST / TVA / IVA)",
+        "required": false,
+        "helpText": "CHE-123.456.789 followed by MWST, TVA or IVA. The English suffix VAT is not permitted.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Die MWST-Nummer setzt sich zusammen aus der UID mit dem Zusatz «MWST»; die MWST-Nummer hat somit das Format CHE-123.456.789 MWST. Der Zusatz kann auch in italienischer (IVA) oder französischer Sprache (TVA) erfasst werden. Die englische Abkürzung (VAT) ist hingegen nicht erlaubt.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Eidgenössische Steuerverwaltung (ESTV), page \"Unternehmens-Identifikationsnummer (UID)\", read on 2026-11-01 at https://www.estv.admin.ch/de/unternehmens-identifikationsnummer-uid. The same page states that a recipient may still deduct input tax when the number is written in another form (for example CHE-123.456.789 without the suffix) if the conditions of art. 28 to 33 MWSTG are met, so the pattern is deliberately not enforced as a hard block. `required` is false because only a VAT-registered party has a VAT number; what an issued invoice must carry is declared in invoiceRequirements below."
+      }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "VAT",
+        "when": {
+          "sellerVatRegime": ["STANDARD"]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "a. den Namen und den Ort des Leistungserbringers oder der Leistungserbringerin, wie er oder sie im Geschäftsverkehr auftritt, den Hinweis, dass er oder sie im Register der steuerpflichtigen Personen eingetragen ist, sowie die Nummer, unter der er oder sie eingetragen ist;",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Art. 26 al. 2 lit. a MWSTG, read on Fedlex on 2026-11-01. A supplier entered in the VAT register must state that fact and the register number on the invoice. The condition `sellerVatRegime: STANDARD` mirrors the Act: a supplier outside the register must not show VAT at all (art. 27 al. 1 MWSTG), so the requirement does not apply to it. No buyer VAT number is required for a domestic invoice: art. 26 al. 2 lit. b requires only the recipient's name and place."
+      }
+    ],
+    "notes": "The Swiss VAT number is not an EU VAT identification number and is not validated through VIES (ESTV page read on 2026-11-01). The Zefix provider uses the nine digits of the UID, with or without the CHE prefix and the dots."
+  },
+  "correctionRoutes": {
+    "countryCode": "CH",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Die nachträgliche Korrektur einer Rechnung kann innerhalb des handelsrechtlich Zulässigen durch ein empfangsbedürftiges Dokument erfolgen, das auf die ursprüngliche Rechnung verweist und diese widerruft.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Art. 27 al. 4 MWSTG (https://fedlex.data.admin.ch/eli/cc/2009/615), read on 2026-12-22. A credit note that refers to the original invoice and revokes it is the correcting document of this paragraph. A partial credit is not addressed, nor is the layout. Art. 27 al. 3 is not the basis: it concerns the Gutschrift that the recipient can object to, which ESTV practice (MWST-Branchen-Info 01, section 10.1) describes as a document drawn up by the buyer (self-billing)."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Die nachträgliche Korrektur einer Rechnung kann innerhalb des handelsrechtlich Zulässigen durch ein empfangsbedürftiges Dokument erfolgen, das auf die ursprüngliche Rechnung verweist und diese widerruft.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Art. 27 al. 4 MWSTG, read on 2026-11-01. A later correction may be made, within what commercial law permits, by a document addressed to the recipient that refers to the original invoice and revokes it. This is the statutory corrective-document route."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Die nachträgliche Korrektur einer Rechnung kann innerhalb des handelsrechtlich Zulässigen durch ein empfangsbedürftiges Dokument erfolgen, das auf die ursprüngliche Rechnung verweist und diese widerruft.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Same sentence as CORRECTIVE_INVOICE: the correcting document both refers to the original invoice and revokes it. No `locallyImplementable` flag is set, because this file does not claim that the product's local cancellation produces a document satisfying art. 27 al. 4; that is a product question, not a legal one settled here."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the MWSTG read on 2026-11-01 defines a debit note (Debitorenbuchung / Lastschrift) as a correction route. Art. 27 al. 4 only provides for a document that revokes the original. What would settle it: an ESTV practice statement or a commercial-law provision naming an upward correction document, neither of which was found."
+        }
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read on 2026-11-01 provides for an internal credit note that is never sent to the recipient. Art. 27 al. 4 requires a document addressed to the recipient (empfangsbedürftiges Dokument), which points away from a purely internal write-off. What would settle it: an ESTV practice statement accepting an internal correction for an invoice that was never delivered."
+        }
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision read on 2026-11-01 gives the ESTV power to annul an invoice. Art. 72 MWSTG allows the taxable person to correct defects in its VAT returns, and art. 78 provides for audits, but neither is an annulment of the document. What would settle it: a provision on the administration's power over an issued invoice, which was not found."
+        }
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read on 2026-11-01 governs resubmitting the same invoice under the same identity after a rejection. Art. 27 al. 4 requires a document that refers to and revokes the original, which is a different act. What would settle it: an ESTV or platform rule on a rejected invoice, which was not found."
+        }
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision read on 2026-11-01 provides for an annotated duplicate of an invoice. Art. 27 al. 4 is the only correction route named in the Act and it requires revocation, not duplication. What would settle it: an ESTV practice statement on duplicates, which was not found."
+        }
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read on 2026-11-01 authorizes correcting an invoice by an annotation in the ledger alone. Art. 70 MWSTG requires books to be kept, but it does not make a ledger annotation a substitute for the document route of art. 27 al. 4. What would settle it: an ESTV practice statement accepting a ledger-only correction."
+        }
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read on 2026-11-01 states that a correction may be made without any document. The Act names a document route (art. 27 al. 4); it does not say a document is never needed. What would settle it: a provision or ESTV practice expressly dispensing with a document for a defined case."
+        }
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Art. 27 al. 3 MWSTG gives the recipient of a self-billed Gutschrift a written objection that prevents certain tax consequences, but that is a reaction to that document, not a correction route of its own. What would settle it: a provision making the recipient's objection itself the correcting act, which was not found."
+        }
+      }
+    ],
+    "notes": "Art. 27 al. 4 MWSTG provides for a document that refers to and revokes the original invoice, which a credit note, a corrective invoice or a cancel-and-replace can be; it is not a closed catalogue. The other routes are declared unverified rather than guessed. Read on Fedlex on 2026-11-01: https://www.fedlex.admin.ch/eli/cc/2009/615/de."
+  },
+  "vatRates": {
+    "countryCode": "CH",
+    "rates": [
+      {
+        "id": "ch-standard",
+        "rate": 8.1,
+        "label": "Standard rate",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Die Steuer beträgt 8,1 Prozent (Normalsatz); vorbehalten bleiben die Absätze 2 und 3.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Art. 25 al. 1 MWSTG, read on Fedlex on 2026-11-01 (https://www.fedlex.admin.ch/eli/cc/2009/615/de). In force since 1 January 2024 (increase decided by the Federal Decree of 9 December 2022 on the raising of VAT rates to finance the AHV; the Fedlex footnote to art. 28 al. 2 records AS 2022 863, in force since 1 January 2024)."
+      },
+      {
+        "id": "ch-reduced",
+        "rate": 2.6,
+        "label": "Reduced rate",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Der reduzierte Steuersatz von 2,6 Prozent findet Anwendung:",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Art. 25 al. 2 MWSTG, read on 2026-11-01. The Act then enumerates the supplies concerned (water in pipes, food under the Food Act, livestock, grain, seeds and plants, feed, fertiliser, medicines, newspapers and books, menstrual products, electronic publications, radio and television services, certain agricultural processing). This catalog carries the rate, not the eligibility list. Confirmed on the ESTV page \"Schweizer Mehrwertsteuersätze\", read on 2026-11-01 at https://www.estv.admin.ch/de/mwst-steuersaetze-schweiz."
+      },
+      {
+        "id": "ch-accommodation",
+        "rate": 3.8,
+        "label": "Special rate for accommodation",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Die Steuer auf Beherbergungsleistungen beträgt 3,8 Prozent (Sondersatz). Der Sondersatz gilt bis zum 31. Dezember 2020 oder, sofern die Frist nach Artikel 196 Ziffer 14 Absatz 1 Bundesverfassung verlängert wird, bis längstens zum 31. Dezember 2027.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Art. 25 al. 4 MWSTG, read on 2026-11-01. It applies to the granting of accommodation including breakfast. REFORM: Parliament adopted on 2 October 2026 (final votes in both chambers) an amendment extending the special rate to the end of 2031; the consolidated Fedlex text read on 2026-11-01 still carries the 31 December 2027 end date, so the extension was not yet reflected in the consolidation. Primary record: Swiss Parliament, business 20260026, final votes of 2 October 2026, https://ws-old.parlament.ch/affairsummaries/20260026?lang=de; Federal Council dispatch of 15 April 2026, https://www.admin.ch/de/newnsb/YeHeAeRjBLyDNc7n_u0ZD. This catalog entry applies the rate in force on 2026-11-01 and does not date the future extension, which is not yet in the consolidated Act."
+      }
+    ],
+    "notes": "Three rates are in force on 2026-11-01: 8.1 per cent standard, 2.6 per cent reduced, 3.8 per cent special rate for accommodation. Art. 25 al. 4 is time-limited and was the subject of a parliamentary amendment adopted on 2 October 2026 (business 20260026)."
+  },
+  "taxSystem": {
+    "countryCode": "CH",
+    "kind": "VAT",
+    "schemes": ["STANDARD"],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "Die Steuer beträgt 8,1 Prozent (Normalsatz); vorbehalten bleiben die Absätze 2 und 3.",
+      "sourceCheckedAt": "2026-11-01"
+    },
+    "notes": "Art. 25 MWSTG, read on Fedlex on 2026-11-01. Switzerland is not an EU member state and is not in the EU VAT area; the Swiss VAT is a national tax. The standard and reduced rates are not copied here: they are derived from the vatRates section, which holds 2.6 per cent (art. 25 al. 2) and 3.8 per cent (art. 25 al. 4). No domestic zero rate is declared: the Act knows exemptions (art. 21) and zero-rated exports, not a general zero rate."
+  },
+  "vatCurrency": {
+    "countryCode": "CH",
+    "rule": {
+      "nationalCurrency": "CHF",
+      "requiredOnInvoice": false,
+      "taxableAmountRequiredOnInvoice": false,
+      "rateSource": "none",
+      "provenance": {
+        "kind": "unverified",
+        "resolutionNote": "Art. 26 al. 2 MWSTG, read in full on 2026-11-01, lists the mandatory elements of an invoice and does not name a currency or require a conversion into CHF. The Act was not read for the question whether an invoice issued in a foreign currency must show a CHF equivalent: the provisions on the VAT return and on currency conversion (art. 71 et seq. and the ESTV practice) were not read. What would settle it: the ESTV practice on foreign-currency invoices and the conversion rate applicable to the reporting period, read in full."
+      },
+      "notes": "The Swiss currency is the Swiss franc (CHF). No provision read for this file requires an invoice to be denominated in CHF, so `requiredOnInvoice` and `taxableAmountRequiredOnInvoice` are both false. This is an absence of a rule found, not a finding that a foreign-currency invoice is unproblematic: the amount declared in the VAT return is a separate question."
+    }
+  },
+  "channelPolicy": {
+    "countryCode": "CH",
+    "facts": [],
+    "notes": "No transmission channel is legally required for a seller established in Switzerland on 2026-11-01, so no `mandated` fact is declared. Market practice, not law: the Federal Finance Administration (EFV) states that invoices to the federal administration must be submitted electronically, either as a PDF by e-mail or as a structured record through a service provider, and names PostFinance and Swisscom as its providers (EFV, \"E-Rechnungen in Kürze\" and \"E-Rechnung dem Bund zustellen\", read on 2026-11-01 at https://www.efv.admin.ch/de/kurze-einfuehrung and https://www.efv.admin.ch/de/e-rechnungen-zustellen). That is a B2G supplier obligation, not a general B2B mandate. The QR-bill is a payment-slip layout maintained by SIX, not a transmission channel: in circulation since June 2020, it definitively replaced the old payment slips on 1 October 2022, and the Swiss Implementation Guidelines version 2.3 entered into force on 22 November 2025 (SIX, QR-bill page, read on 2026-11-01 at https://www.six-group.com/en/products-services/banking-services/payment-standardization/standards/qr-bill.html). Peppol is used through commercial access points, for example Btwentyfour AG in Switzerland is listed as an AP Certified provider by OpenPeppol (list read on 2026-11-01), but Switzerland has no designated Peppol Authority: the OpenPeppol list of Peppol Authorities does not include Switzerland and states that OpenPeppol acts as the authority where no national one exists (https://peppol.org/about/peppol-authorities/, read on 2026-11-01). No `suggested` fact is declared because no transport implemented in this repository corresponds to a Swiss channel; declaring one would name a channel the product cannot use."
+  },
+  "retention": {
+    "countryCode": "CH",
+    "rules": [
+      {
+        "label": "VAT records",
+        "years": 10,
+        "origin": "issueDateYearEnd",
+        "legalRef": "MWSTG art. 70 al. 2, referring to art. 42 al. 6",
+        "notes": "Art. 70 al. 2 MWSTG: \"Die steuerpflichtige Person hat ihre Geschäftsbücher, Belege, Geschäftspapiere und sonstigen Aufzeichnungen bis zum Eintritt der absoluten Verjährung der Steuerforderung (Art. 42 Abs. 6) ordnungsgemäss aufzubewahren.\" Art. 42 al. 6: \"Das Recht, die Steuerforderung festzusetzen, verjährt in jedem Fall zehn Jahre nach Ablauf der Steuerperiode, in der die Steuerforderung entstanden ist.\" Both read on Fedlex on 2026-11-01 (https://www.fedlex.admin.ch/eli/cc/2009/615/de). The ten years run from the end of the tax period in which the claim arose; the tax period is the calendar year (art. 34 al. 2 MWSTG), while months, quarters and half-years are only reporting periods (art. 35), so the tax period of a claim arising in the year of issue ends on 31 December of that year. `issueDateYearEnd` (31 December of the issue year) is therefore the safe reading of the statutory origin. This rule is the VAT retention floor, not a general accounting rule."
+      },
+      {
+        "label": "Commercial accounting records",
+        "years": 10,
+        "origin": "fiscalYearEndUnknownSafe",
+        "legalRef": "OR art. 958f al. 1",
+        "notes": "OR art. 958f al. 1: \"Die Geschäftsbücher und die Buchungsbelege sowie der Geschäftsbericht und der Revisionsbericht sind während zehn Jahren aufzubewahren. Die Aufbewahrungsfrist beginnt mit dem Ablauf des Geschäftsjahres.\" Read on Fedlex on 2026-11-01 (https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de). The origin is the end of the company's financial year, which this product does not store; `fiscalYearEndUnknownSafe` approximates it as the issue date plus one calendar year, never shorter than the true close. Art. 70 al. 2 MWSTG expressly reserves art. 958f (\"Artikel 958f des Obligationenrechts bleibt vorbehalten\"), so both rules bind simultaneously and the longer one governs."
+      }
+    ],
+    "notes": "Two ten-year obligations bind the same company at the same time: the VAT retention until absolute prescription (MWSTG art. 70 al. 2 and art. 42 al. 6) and the commercial retention of accounting records (OR art. 958f). The maximum of the two applies, which here is ten years under both, counted from slightly different origins. No 20-year rule is declared: art. 70 al. 3 reserves 20 years for records needed to compute the input-tax correction and own consumption on immovable property (art. 31 al. 3 and 32 al. 2), a category this catalog does not model."
+  },
+  "domesticReverseCharge": {
+    "countryCode": "CH",
+    "categories": [
+      {
+        "key": "greenhouse-gas-and-energy-certificates",
+        "label": "Transfer of emission rights, certificates and attestations for emission reductions, guarantees of origin for electricity and similar rights by a supplier that is not exempt under art. 21 al. 2 no. 19 lit. e MWSTG",
+        "legalRef": "MWSTG art. 45 al. 1 lit. e and art. 45 al. 2",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "die Übertragung von Emissionsrechten, Zertifikaten und Bescheinigungen für Emissionsverminderungen, Herkunftsnachweisen für Elektrizität und ähnlichen Rechten, Bescheinigungen und Zertifikaten durch Unternehmen mit Sitz, Wohnsitz oder Betriebsstätte im Ausland oder Inland, die nicht nach Artikel 21 Absatz 2 Ziffer 19 Buchstabe e von der Inlandsteuer ausgenommen ist. […] Steuerpflichtig für Leistungen nach Absatz 1 ist deren Empfänger oder Empfängerin, sofern er oder sie: a. nach Artikel 10 steuerpflichtig ist; oder b. im Kalenderjahr solche Leistungen für mehr als 10 000 Franken bezieht.",
+          "sourceCheckedAt": "2026-11-01"
+        },
+        "notes": "Art. 45 al. 1 lit. e and al. 2 MWSTG, read on Fedlex on 2026-11-01 (https://www.fedlex.admin.ch/eli/cc/2009/615/de). The acquisition tax (Bezugsteuer) falls on the recipient when the supplier, whether established in Switzerland or abroad, is not exempt under art. 21 al. 2 no. 19 lit. e. It is therefore a domestic reverse charge for this category. The threshold in al. 2 lit. b is CHF 10 000 per calendar year. No other domestic reverse-charge category was sourced for Switzerland: the construction sector does not have one in the MWSTG read here, unlike France or Germany."
+      }
+    ],
+    "notes": "Swiss VAT uses the acquisition tax (Bezugsteuer) rather than a general domestic reverse charge. The only category sourced in the Act for a domestic supplier is the transfer of emission rights and energy certificates under art. 45 al. 1 lit. e. The more common art. 45 al. 1 lit. a case (services by a foreign supplier with place of supply in Switzerland) is a cross-border rule, not a purely domestic one, and is not declared here."
+  },
+  "companyLookup": {
+    "countryCode": "CH",
+    "providers": ["ch-zefix"]
+  }
+}
