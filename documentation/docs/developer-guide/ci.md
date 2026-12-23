@@ -357,7 +357,7 @@ or no image for it on ghcr.io, the job fails and says so. Each of its three shar
 4. starts it (its migrations run at boot), waits for `/api/health`, signs in with the account from
    step 1 and fails if a table present on both sides has fewer rows;
 5. restarts the same image with `backend/.env.test`'s settings on port 4000 and runs its third of the
-   numbered e2e suite, split exactly like `cypress-run`, with the frontend served from source by
+   numbered e2e suite, split in three by the same modulo rule as `cypress-run`, with the frontend served from source by
    `npm run start:test` (the image's bundle carries no `data-cy` attributes).
 
 `upgrade-green` aggregates the shards. The `upgrade-logs-shard-N` artifacts hold each container's
