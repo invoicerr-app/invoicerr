@@ -1,0 +1,937 @@
+{
+  "countryCode": "NL",
+  "policy": {
+    "countryCode": "NL",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the drafting of a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not a commercial offer before it is accepted. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A quotation is not a VAT invoice. No Dutch text read for this file requires a quote to be issued, numbered or kept."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the sending of a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the transmission of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "The VAT rules reach the invoice issued after the supply, not the offer that preceded it."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the conversion of a quotation into an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the internal production of a document. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "The obligation to issue an invoice arises from the supply (article 34c), never from the acceptance of a quotation."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs a deposit request against a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the commercial terms agreed before a supply. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch text read requires a separate deposit document. A prepayment for a supply does trigger an invoice under article 34c, first paragraph, part d."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs an instalment schedule on a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the commercial timetable of a future supply. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Each invoice later issued is judged on its own."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the duplication of a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not a copy of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A duplicated quotation is a new offer, not a VAT document."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs a signature on a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not evidence of acceptance of an offer. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read requires a quotation to be signed."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the manual acceptance of a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the commercial acceptance of an offer. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Acceptance of an offer is contract law, not the invoicing rules read here."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the deletion of an unsent quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the retention of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read identifies an unsent quotation as a VAT record."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs sharing a quotation through a link. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the manner in which a commercial offer is delivered. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read prescribes how a quotation may be delivered."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the drafting of an invoice before it is issued. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the state of a document before issue. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "An invoice is a document that has been issued. A draft outside the numbering rules of article 35a is not yet a VAT invoice."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Iedere ondernemer zorgt ervoor dat door hemzelf dan wel, in zijn naam en voor zijn rekening, door zijn afnemer of een derde, in de volgende gevallen een factuur wordt uitgereikt ter zake van: a. de goederenleveringen of diensten die hij heeft verricht voor een andere ondernemer of een rechtspersoon, andere dan ondernemer;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 34c, eerste lid, onderdeel a, read on 2026-12-22. Artikel 34g adds that the invoice is issued no later than the fifteenth day of the month following the month in which the supply was made. One exception matters: a business that only makes exempt supplies is relieved of the invoice duty by article 34c, second paragraph."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs an internal validation step before an invoice is issued. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the locking of a document. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Dutch VAT law knows issue and numbering, not a validation state. No text read requires or forbids an internal validation step."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the duplication of an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the copying of an issued document. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A duplicate is not a new invoice. Re-issuing under a new number would be a new document and must satisfy article 35a."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the deletion of an invoice record. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the removal of a document record. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Once an invoice has been issued, the seven-year retention duty of article 52, fourth paragraph, of the Algemene wet inzake rijksbelastingen applies. Deleting a draft is not addressed by that rule."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs sharing an invoice through a link. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the manner in which a VAT invoice is delivered. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Electronic invoicing is permitted subject to acceptance by the recipient (article 35b, first paragraph). The link itself is not regulated."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs an XML rendering of an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the format of an electronic invoice. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Article 35b allows electronic invoicing without prescribing a syntax. Peppol BIS is used for government buyers, not required of every invoice."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs recording a payment against an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the bookkeeping of a settlement. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Recording a payment is an accounting act. Dutch VAT is generally due on the invoice date, not on payment."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the export of invoice data to accounting software. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the internal transfer of records. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read prescribes how a business moves its own data between its systems."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the drafting of a credit note. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not a document before issue. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read regulates an unissued credit note."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 34f, read on 2026-12-22. A document that changes an earlier invoice and refers to it specifically and unequivocally counts as an invoice, so a credit note or a corrective invoice is the statutory instrument of correction."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the deletion of a credit note. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the removal of a correction document. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read forbids deleting an unissued credit note; an issued one is a business record."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs sharing a credit note through a link. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the delivery of a correction document. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read prescribes the delivery method of a credit note."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs an XML rendering of a credit note. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the format of a correction document. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No national syntax is mandated for a credit note today."
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the recording of an expense. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not internal cost bookkeeping. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "An expense record is not a VAT invoice."
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the deletion of an expense record. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not internal cost bookkeeping. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read governs an internal expense record."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "statuses": ["received"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the receipt of a purchase invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the intake of a document received. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Receiving an invoice is not regulated; holding a valid invoice matters for input tax."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the approval of a received invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not an internal authorisation step. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read governs internal approval workflows."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the rejection of a received invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not an internal dispute step. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Rejecting an invoice is a commercial act."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs recording payment of a received invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the bookkeeping of a settlement. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read governs the internal recording of a payment."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs deleting a received invoice record. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not the removal of an internal record. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A received invoice supports input tax and belongs to the administration, but no text read forbids removing it from the product."
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the drafting of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not a pre-contract commercial document. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A purchase order is not a VAT document."
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the sending of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not commercial correspondence. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read regulates purchase orders."
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the cancellation of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not a commercial cancellation. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read governs the cancellation of a purchase order."
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the deletion of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not an internal record. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read governs an internal purchase-order record."
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs the drafting of a goods receipt. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not an internal delivery record. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A goods receipt is not a VAT invoice."
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs recording a goods receipt. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not an internal stock movement. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read governs the internal recording of delivered goods."
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Wet op de omzetbelasting 1968, the Uitvoeringsbesluit omzetbelasting 1968 or the Belastingdienst guidance read on 2026-12-22 governs deleting a goods receipt. Those texts regulate when a VAT invoice must be issued and what it must contain (articles 34c, 34f, 34g and 35a), not an internal record. An absence cannot be proven exhaustively: what would settle it is a statutory or Belastingdienst text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No Dutch VAT text read governs the deletion of a goods receipt."
+      }
+    ],
+    "numbering": [
+      {
+        "typeId": "invoice",
+        "requirement": "sequential-number-required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "een opeenvolgend nummer, met één of meer reeksen, waardoor de factuur eenduidig wordt geïdentificeerd",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel b, read on 2026-12-22. The text requires one or more series and uniqueness; it does not fix a shape beyond that."
+      },
+      {
+        "typeId": "credit-note",
+        "requirement": "sequential-number-required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 34f, read on 2026-12-22: a document that changes an earlier invoice and refers to it counts as an invoice, so the number requirement of article 35a, first paragraph, part b applies to it."
+      }
+    ],
+    "numberFormats": {
+      "constraints": [
+        {
+          "id": "nl-invoice-number",
+          "appliesTo": ["invoice"],
+          "summary": "Article 35a, first paragraph, part b, requires a sequential number, with one or more series, that uniquely identifies the invoice. It sets no length and no character set.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "een opeenvolgend nummer, met één of meer reeksen, waardoor de factuur eenduidig wordt geïdentificeerd",
+            "sourceCheckedAt": "2026-12-22"
+          },
+          "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel b, read on 2026-12-22. No Dutch text read limits the characters or the length of the number."
+        },
+        {
+          "id": "nl-credit-note-number",
+          "appliesTo": ["credit-note"],
+          "summary": "A correction document that counts as an invoice under article 34f must carry the identifying number article 35a, first paragraph, part b requires.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.",
+            "sourceCheckedAt": "2026-12-22"
+          },
+          "notes": "Wet op de omzetbelasting 1968, artikel 34f, read on 2026-12-22, read with artikel 35a, eerste lid, onderdeel b. No separate credit-note numbering rule was found."
+        }
+      ],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A quotation is not a VAT invoice. No Dutch text read constrains the number of a quote.",
+          "rationale": "The product's shared default shape, kept so a Dutch company's quote series reads the same as elsewhere.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text governs the numbering of a quotation, so there is no continuity rule to read a yearly restart from. One continuous counter is the safe default; what would settle it is a statutory or Belastingdienst text on quote numbering, which was not found."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": ["nl-invoice-number"],
+          "rationale": "The product's shared default shape, kept so a Dutch company already running it keeps the same series. It satisfies the only constraint read: a unique sequential number.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Article 35a, first paragraph, part b, requires a sequential number with one or more series and says nothing about a yearly restart. Silence is not a permission, so the counter stays continuous. What would settle it is a Belastingdienst text expressly allowing a year-bounded invoice series."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": ["nl-credit-note-number"],
+          "rationale": "A series of its own, distinct from the invoice series, which article 35a's one or more series allows.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text read permits a yearly restart of a credit-note series. One continuous counter is the safe default; what would settle it is a Belastingdienst text expressly allowing a year-bounded series."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A purchase order is sent to a supplier and is not an invoice. No Dutch text read constrains its number.",
+          "rationale": "The product's shared default shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text governing the numbering of a purchase order was found. One continuous counter is the safe default."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A goods receipt is an internal record of what arrived. No Dutch text read constrains its number.",
+          "rationale": "The product's shared default shape.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text governing the numbering of a goods receipt was found. One continuous counter is the safe default."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A company that already issued numbers under another format keeps its running series; the new format applies to the next number, so no number is reused.",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Continuity follows from article 35a, first paragraph, part b's requirement of a unique sequential number, but no text read says what to do when a product changes the shape of its numbers. Keeping the series is the reading that cannot break uniqueness."
+        },
+        "onViolation": "The number is refused before it is written, and the sequence is not advanced."
+      }
+    },
+    "notes": "Dutch VAT law regulates the invoice, not the software's internal actions. Article 34c states when an invoice must be issued, article 34g fixes the deadline, article 34f treats a corrective document as an invoice, and article 35a lists the mandatory particulars. The invoice actions are the only ones with a legal citation. There is no general business-to-business e-invoicing mandate on 2026-12-22: electronic invoicing is permitted subject to acceptance by the recipient (article 35b, first paragraph)."
+  },
+  "identifiers": {
+    "countryCode": "NL",
+    "schemes": [
+      {
+        "scheme": "VAT",
+        "appliesTo": "BOTH",
+        "label": "Btw-identificatienummer (btw-id)",
+        "required": false,
+        "helpText": "NL followed by nine digits, the letter B and two digits, for example NL123456789B01.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "het btw-identificatienummer waaronder de ondernemer de goederenleveringen of de diensten heeft verricht",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel c, read on 2026-12-22. The Belastingdienst's page on the btw-id, read the same day, describes the shape: landcode NL, 9 cijfers, letter B, 2 cijfers. Not required of every company, because a business under the small-business scheme (KOR) is relieved from charging VAT and does not put a btw-id on its invoices."
+      },
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "COMPANY",
+        "label": "KVK-nummer",
+        "required": true,
+        "helpText": "Eight digits, for example 12345678.",
+        "iso6523Scheme": "0106",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "De volgende in het handelsregister ingeschreven ondernemingen of rechtspersonen zorgen ervoor dat op alle van die onderneming of die rechtspersoon uitgaande brieven, orders, facturen, offertes en andere aankondigingen, met uitzondering van reclames, is vermeld onder welk nummer deze in het handelsregister is ingeschreven",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Handelsregisterwet 2007, artikel 27, eerste lid, read on 2026-12-22. The number is the eight-digit KVK number (KVK, KVK-nummer, read the same day). ISO 6523 ICD 0106 is the KVK scheme. An OIN (0190) is a separate identifier this product does not collect."
+      }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "VAT",
+        "when": {
+          "sellerVatRegime": ["STANDARD"]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "het btw-identificatienummer waaronder de ondernemer de goederenleveringen of de diensten heeft verricht",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel c, read on 2026-12-22. Conditioned on the standard VAT regime because a business under the KOR does not charge VAT."
+      },
+      {
+        "party": "BUYER",
+        "scheme": "VAT",
+        "when": {
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["OTHER_UNION_MEMBER"],
+          "buyerVatRegistered": [true]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "het btw-identificatienummer van de afnemer waaronder hij een goederenlevering of een dienst heeft afgenomen waarvoor hij tot voldoening van de belasting is gehouden of waaronder hij een goederenlevering als bedoeld in de bij deze wet behorende tabel II, onderdeel a, post 6, heeft afgenomen",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel d, read on 2026-12-22. An intra-Community acquisition makes the buyer liable for the tax, so its VAT number is required. The same provision also covers a domestic reverse-charge supply, a condition this schema cannot express; the file records the cross-border case only."
+      }
+    ],
+    "notes": "Two identifiers. The btw-id is the number the invoice rules require of a VAT-registered seller. The KVK number is the trade-register number every registered business must print on its invoices under article 27 of the Handelsregisterwet 2007."
+  },
+  "correctionRoutes": {
+    "countryCode": "NL",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 34f, read on 2026-12-22. A credit note is such a document. The text does not use the word creditfactuur, so this row claims the mechanism the article establishes, not a separate statutory credit-note procedure."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text read names a debit note as a correction route. What would settle it is a Belastingdienst text or a statutory provision recognising a debit note."
+        },
+        "notes": "Not researched beyond article 34f for this pass."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 34f, read on 2026-12-22. This is the provision that makes a corrective invoice a statutory instrument."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text read addresses cancelling an issued invoice and replacing it. What would settle it is a Belastingdienst text on cancellation of a VAT invoice."
+        },
+        "notes": "No local cancel is declared: without a sourced rule, locallyImplementable is left absent."
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "An internal credit note that is never sent is not addressed by the texts read. What would settle it is a Belastingdienst text on internal write-offs."
+        },
+        "notes": "Not researched for the Netherlands in this pass."
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "The Belastingdienst does not operate a general invoice-clearance platform that could annul an invoice; no such procedure was read. What would settle it is a Belastingdienst procedure for annulment, which was not found."
+        },
+        "notes": "Not researched for the Netherlands in this pass."
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Re-sending a corrected document under the same number is not addressed by the texts read. Article 35a's uniqueness rule points to a new number, but that is an inference."
+        },
+        "notes": "Not researched for the Netherlands in this pass."
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "An annotated duplicate is not a route named in the texts read. What would settle it is Belastingdienst guidance on marking a copy of an invoice."
+        },
+        "notes": "Not researched for the Netherlands in this pass."
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Annotating the ledger rather than issuing a document is not addressed by the texts read. What would settle it is a Belastingdienst text on correcting errors in the administration."
+        },
+        "notes": "Not researched for the Netherlands in this pass."
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text read says that a correction may be made with no document at all. What would settle it is a de minimis rule in Belastingdienst guidance."
+        },
+        "notes": "Not researched for the Netherlands in this pass."
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "A counterparty objection procedure is not named in the texts read. What would settle it is a statutory or contractual procedure for disputed invoices."
+        },
+        "notes": "Not researched for the Netherlands in this pass."
+      }
+    ],
+    "notes": "Dutch VAT law does not prescribe a single correction route. Article 34f makes any document that changes an earlier invoice and refers to it specifically and unequivocally an invoice, which is the sourced basis for both a credit note and a corrective invoice. The other nine routes are unverified rather than asserted."
+  },
+  "vatRates": {
+    "countryCode": "NL",
+    "rates": [
+      {
+        "id": "nl-standard",
+        "rate": 21,
+        "label": "Algemeen tarief",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "De belasting bedraagt 21 percent.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 9, eerste lid, read on 2026-12-22."
+      },
+      {
+        "id": "nl-reduced",
+        "rate": 9,
+        "label": "Verlaagd tarief",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "9 percent voor leveringen van goederen en diensten, genoemd in de bij deze wet behorende tabel I",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 9, tweede lid, onderdeel a, read on 2026-12-22. Tabel I lists the goods and services the reduced rate covers; it was not read in full for this file."
+      },
+      {
+        "id": "nl-zero",
+        "rate": 0,
+        "label": "Nultarief",
+        "category": "ZERO",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "nihil voor leveringen van goederen en diensten, genoemd in de bij deze wet behorende tabel II, mits is voldaan aan bij algemene maatregel van bestuur vast te stellen voorwaarden",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 9, tweede lid, onderdeel b, read on 2026-12-22. Zero rating is a taxable supply at 0%, not an exemption. Tabel II was not read in full for this file."
+      }
+    ],
+    "notes": "Three rates. Exempt supplies are not a rate and are not declared here."
+  },
+  "taxSystem": {
+    "countryCode": "NL",
+    "kind": "VAT",
+    "standardRate": 21,
+    "hasDomesticZeroRate": true,
+    "schemes": ["STANDARD", "FRANCHISE_BASE"],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "De belasting bedraagt 21 percent.",
+      "sourceCheckedAt": "2026-12-22"
+    },
+    "notes": "Wet op de omzetbelasting 1968, artikel 9, eerste lid, read on 2026-12-22. hasDomesticZeroRate is true because Tabel II zero-rates a list of domestic supplies. FRANCHISE_BASE stands for the small-business scheme (KOR) of article 25, which exempts a business below the turnover threshold from charging VAT; the government's announcement of 11 September 2026 states the threshold as EUR 20,000 per calendar year."
+  },
+  "vatCurrency": {
+    "countryCode": "NL",
+    "rule": {
+      "nationalCurrency": "EUR",
+      "requiredOnInvoice": true,
+      "taxableAmountRequiredOnInvoice": false,
+      "rateSource": "ecb",
+      "rateDateRule": "Article 91 of Directive 2006/112/EC: the latest selling rate recorded on the most relevant exchange market on the date the tax becomes chargeable.",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "Op een factuur kunnen bedragen in willekeurig welke munteenheid voorkomen, mits het te betalen of te herziene bedrag van de belasting is uitgedrukt in euro’s en daarbij gebruik wordt gemaakt van het in artikel 91 van de BTW-richtlijn 2006 bedoelde wisselkoersmechanisme.",
+        "sourceCheckedAt": "2026-12-22"
+      },
+      "notes": "Wet op de omzetbelasting 1968, artikel 35a, vierde lid, read on 2026-12-22. The taxable amount may stay in the invoice currency; only the VAT amount must be expressed in euros."
+    }
+  },
+  "channelPolicy": {
+    "countryCode": "NL",
+    "facts": [],
+    "notes": "No channel is legally required of a Dutch seller on 2026-12-22. Article 35b, first paragraph, of the Wet op de omzetbelasting 1968 permits electronic invoicing subject to acceptance by the recipient. The government announced on 11 September 2026 that it intends to make e-invoicing and digital reporting mandatory for domestic and cross-border business-to-business transactions from 1 July 2030, with domestic reporting from 1 July 2031 and an exemption for businesses in the KOR; the bill is expected to be submitted to the Tweede Kamer before the summer of 2027, so it is not law and is not modelled as a mandate. Peppol is the network the government uses for its own purchases (a business-to-government practice, not a general business-to-business mandate)."
+  },
+  "retention": {
+    "countryCode": "NL",
+    "rules": [
+      {
+        "label": "Fiscal administration",
+        "years": 7,
+        "origin": "fiscalYearEndUnknownSafe",
+        "legalRef": "Algemene wet inzake rijksbelastingen, artikel 52, vierde lid",
+        "notes": "Algemene wet inzake rijksbelastingen, artikel 52, vierde lid, read on 2026-12-22: administration data must be kept for seven years. The Belastingdienst's page on administrative retention, read the same day, says the term starts when the data stops being current, which this product cannot resolve. That moment can fall after the issue date, and counting from the issue date would end the archive too early, so the term is counted from the issue date plus one calendar year (fiscalYearEndUnknownSafe). The same page records ten years for data on immovable property and ten years for supplies under the OSS union scheme; those are not invoice-retention rules and are not declared here."
+      }
+    ],
+    "notes": "One rule, the seven-year fiscal retention duty. Article 35c of the Wet op de omzetbelasting 1968 separately requires copies of issued and received invoices to be kept in the administration, without stating a duration."
+  },
+  "localizedMentions": {
+    "countryCode": "NL",
+    "situations": {
+      "reverseCharge": {
+        "code": "VATEX-EU-AE",
+        "text": "btw verlegd",
+        "source": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel m, read on 2026-12-22: \"wanneer de afnemer tot voldoening van de belasting is gehouden, de vermelding «btw verlegd»\". The VATEX code is the EN 16931 code for a reverse-charge supply, not a code the Dutch statute names."
+      }
+    }
+  },
+  "reporting": {
+    "countryCode": "NL",
+    "obligations": [
+      {
+        "id": "nl-icp:summary",
+        "authority": {
+          "countryCode": "NL",
+          "name": "Belastingdienst"
+        },
+        "kind": "summary",
+        "trigger": "period-end",
+        "scope": {
+          "documentTypes": ["invoice", "credit-note"],
+          "transactions": [
+            {
+              "transactions": "international",
+              "buyerType": ["COMPANY"],
+              "buyerEstablishment": "foreign",
+              "sameTaxUnion": true
+            }
+          ]
+        },
+        "sellerConditions": {
+          "companyProfile": {
+            "vatRegime": ["REGULAR"]
+          }
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "De ondernemer, uitgezonderd die bedoeld in artikel 7, zesde lid, of artikel 25a, eerste lid, is verplicht uiterlijk de laatste dag van de maand volgend op een kalendermaand bij de inspecteur op de daartoe opengestelde wijze een formulier langs elektronische weg in te dienen met een lijst voor dat tijdvak waarop zijn vermeld de afnemers",
+            "sourceCheckedAt": "2026-12-22"
+          }
+        },
+        "timing": {
+          "period": "month"
+        },
+        "timingNote": "Monthly, due on the last day of the following month. A business within the turnover threshold of article 37a, third paragraph, may choose calendar quarters instead.",
+        "channels": [
+          {
+            "dischargedBy": "manual",
+            "id": "opgaaf-icp",
+            "unit": "period"
+          }
+        ],
+        "notes": "Wet op de omzetbelasting 1968, artikel 37a, first paragraph. The opgaaf intracommunautaire prestaties is a periodic list of customers and supplies, not a per-invoice clearance. The user files it: Invoicerr builds and sends nothing. A business under the KOR is excluded by the article itself."
+      }
+    ]
+  },
+  "domesticReverseCharge": {
+    "countryCode": "NL",
+    "categories": [
+      {
+        "key": "construction-subcontracting",
+        "label": "Construction subcontracting and seconded personnel",
+        "legalRef": "Wet op de omzetbelasting 1968, artikel 12, vijfde lid; Uitvoeringsbesluit omzetbelasting 1968, artikel 24b, vijfde lid, onderdelen a and b, and sixth paragraph",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Als gevallen als zijn bedoeld in artikel 12, vijfde lid, van de wet worden aangewezen de gevallen waarin: a. een onderaannemer een in het eerste lid, onderdeel b, bedoeld werk geheel of gedeeltelijk uitvoert; b. een werknemer met instandhouding van de dienstbetrekking tot zijn inhoudingsplichtige ter beschikking is gesteld van een derde om werkzaam te zijn bij de uitvoering van een in het eerste lid, onderdeel b, bedoeld werk.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24b, fifth paragraph, read on 2026-12-22. The work must relate to immovable property or to a ship. Article 24b, sixth paragraph, requires the invoice to state \"btw verlegd\". Article 24b, seventh paragraph, excludes work carried out at the subcontractor's own establishment and work ancillary to a sale of an existing good."
+      },
+      {
+        "key": "gold",
+        "label": "Gold and gold semi-finished products",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24ba, eerste lid, onderdeel b",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "goud of een halffabrikaat met een zuiverheid van ten minste 325/1000 wordt geleverd aan een ondernemer",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24ba, first paragraph, part b, read on 2026-12-22. Article 24ba, second paragraph, applies article 24b, sixth paragraph, so the invoice must state \"btw verlegd\"."
+      },
+      {
+        "key": "emissions-allowances",
+        "label": "Greenhouse-gas emission allowances and equivalent units",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24ba, eerste lid, onderdeel f",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "een overdracht aan een ondernemer plaatsvindt van broeikasgasemissierechten, als omschreven in artikel 3 van Richtlijn 2003/87/EG van het Europees Parlement en de Raad van 13 oktober 2003 tot vaststelling van en regeling voor de handel in broeikasgasemissierechten binnen de Gemeenschap",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24ba, first paragraph, part f, read on 2026-12-22. The same part covers other units operators can use to comply with the directive."
+      },
+      {
+        "key": "mobile-phones-and-electronic-components",
+        "label": "Mobile phones, integrated circuits, game consoles, tablets and laptops from EUR 10,000 per delivery",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24ba, eerste lid, onderdeel g",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "een van de volgende goederensoorten wordt geleverd aan een ondernemer voor een totaalbedrag van € 10 000 of meer per levering per soort goed, de omzetbelasting niet daaronder begrepen",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24ba, first paragraph, part g, read on 2026-12-22. The list is mobile phones, integrated circuits, game consoles, tablet PCs and laptops. The EUR 10,000 threshold is per delivery per kind of good, VAT excluded."
+      },
+      {
+        "key": "telecommunications-services",
+        "label": "Telecommunications services between businesses",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24ba, eerste lid, onderdeel h",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "een telecommunicatiedienst wordt verricht als bedoeld in artikel 2a, eerste lid, onderdeel r, van de wet, voor zover de dienst plaatsvindt in Nederland tussen ondernemers die deze diensten verrichten",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24ba, first paragraph, part h, read on 2026-12-22."
+      },
+      {
+        "key": "waste-and-scrap",
+        "label": "Waste, scrap and old materials",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24bb, eerste lid",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Als gevallen als bedoeld in artikel 12, vijfde lid, van de wet, worden tevens aangewezen de gevallen waarin sprake is van de levering aan een ondernemer van oude materialen, oude materialen ongeschikt voor hergebruik in dezelfde staat, industrieel en niet-industrieel afval, afval voor hergebruik, gedeeltelijk verwerkt afval, schroot",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Uitvoeringsbesluit omzetbelasting 1968, artikel 24bb, first paragraph, read on 2026-12-22. Parts a to f list the metal, glass, paper, textile and other waste streams covered."
+      }
+    ],
+    "notes": "Six sourced categories. The catalog is inert in this product today; it records the statutory carve-outs, not an implemented computation. Article 24ba also covers the transfer of a secured asset, an immovable property supplied with the VAT option, and gas and electricity certificates; those are not declared here because they were not read in enough detail to state their scope."
+  },
+  "companyLookup": {
+    "countryCode": "NL",
+    "providers": ["nl-kvk", "eu-vies"]
+  },
+  "paymentTerms": {
+    "countryCode": "NL",
+    "maxNetDays": 60,
+    "maxEndOfMonthDays": 60,
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "Partijen kunnen een uiterste dag van betaling overeenkomen van ten hoogste 60 dagen, tenzij zij uitdrukkelijk een langere termijn van betaling in de overeenkomst opnemen en deze termijn niet kennelijk onbillijk is jegens de schuldeiser",
+      "sourceCheckedAt": "2026-12-22"
+    },
+    "fallbackTerm": {
+      "days": 30,
+      "basis": "latePaymentThreshold",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "Indien geen uiterste dag van betaling is overeengekomen, is de wettelijke rente van rechtswege verschuldigd: a. vanaf 30 dagen na de aanvang van de dag, volgende op die waarop de schuldenaar de factuur heeft ontvangen",
+        "sourceCheckedAt": "2026-12-22"
+      },
+      "notes": "Burgerlijk Wetboek, artikel 6:119a, tweede lid, read on 2026-12-22. The 30 days run from the day after the debtor received the invoice, or from performance when the invoice date is unknown or the invoice arrived first."
+    },
+    "notes": "Burgerlijk Wetboek, artikel 6:119a, fifth paragraph, read on 2026-12-22, sets a default maximum of 60 days, with an express longer term allowed only when it is not manifestly unfair. The sixth paragraph lowers the maximum to 30 days when the debtor is a large legal person and the creditor is a small business or a natural person. Article 6:119b gives a public authority 30 days. The statute states one 60-day maximum and no separate end-of-month figure; the same 60 days is applied to the end-of-month variant so the warning can only fire earlier, never later. The cap is a default rule the parties can displace, not an absolute prohibition, which is why it is a warning rather than a block."
+  }
+}

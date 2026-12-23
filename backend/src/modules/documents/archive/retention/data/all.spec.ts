@@ -13,8 +13,8 @@ describe('archive/retention/data — the shipped catalog', () => {
   // newly sourced. Italy was investigated and deliberately left OUT — see the retention work's own
   // report for exactly why (normattiva.it would not come down as raw text). Update this list
   // deliberately, alongside the delivered work, never loosen it to "contains" or "at least".
-  it("loads exactly DE, DZ, FR, PL and PT today: see this test's own comment for what was investigated and left out", () => {
-    expect(ALL_RETENTION_FILES.map((f) => f.countryCode)).toEqual(['DE', 'DZ', 'FR', 'PL', 'PT']);
+  it("loads exactly DE, DZ, FR, NL, PL and PT today: see this test's own comment for what was investigated and left out", () => {
+    expect(ALL_RETENTION_FILES.map((f) => f.countryCode)).toEqual(['DE', 'DZ', 'FR', 'NL', 'PL', 'PT']);
   });
 
   it('every rule in every shipped file has already passed assertValidRetentionRule at load time', () => {
@@ -48,6 +48,13 @@ describe('archive/retention/data — the shipped catalog', () => {
     expect(de?.rules).toEqual([
       expect.objectContaining({ label: 'umsatzsteuerlich', years: 8, origin: 'issueDateYearEnd' }),
       expect.objectContaining({ label: 'abgabenrechtlich', years: 8, origin: 'issueDateYearEnd' }),
+    ]);
+  });
+
+  it('NL declares the fiscal obligation, 7y from an origin that cannot end before the issue year does', () => {
+    const nl = ALL_RETENTION_FILES.find((f) => f.countryCode === 'NL');
+    expect(nl?.rules).toEqual([
+      expect.objectContaining({ years: 7, origin: 'fiscalYearEndUnknownSafe' }),
     ]);
   });
 

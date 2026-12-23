@@ -53,7 +53,7 @@ describe('EinvoiceIdentifierCatalog', () => {
     });
   });
 
-  it('reads the Netherlands, which has no country file, from the reference table', () => {
+  it('reads the Netherlands from its country file', () => {
     expect(defaultEinvoiceIdentifierCatalog.factsFor('nl', 'LEGAL_ID')).toEqual({ iso6523Scheme: '0106' });
   });
 

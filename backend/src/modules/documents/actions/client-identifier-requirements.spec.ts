@@ -44,6 +44,10 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['VAT'], INDIVIDUAL: ['LEGAL_ID'] },
     issuance: { COMPANY: ['VAT'], INDIVIDUAL: ['LEGAL_ID'] },
   },
+  NL: {
+    form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
+    issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
+  },
   PL: {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
@@ -62,6 +66,7 @@ const COUNTRY_NAMES: Record<string, string> = {
   DZ: 'Algeria',
   FR: 'France',
   IT: 'Italy',
+  NL: 'Netherlands',
   PL: 'Poland',
   PT: 'Portugal',
   US: 'United States',

@@ -483,13 +483,12 @@ register. `countries/data/all.ts` checks each field at load time (`assertValidEi
 
 A BUYER can be established in a country this product ships no file for. When such a country still
 has a well-known ISO 6523 scheme for its legal identifier, it goes in
-`country-identifiers/iso6523/legal-id-reference.json` instead: today only the Netherlands (`0106`,
-KVK, sourced to the Peppol rule NL-R-003). That table refuses a country that has its own
+`country-identifiers/iso6523/legal-id-reference.json` instead (the table holds no row today). That table refuses a country that has its own
 `countries/data/<cc>.json`: once a country gets a file, its `iso6523Scheme` moves onto its own
 `LEGAL_ID` entry.
 
 `formats/country-data-equivalence.spec.ts` pins the bytes every format builds for a seller and a
-buyer of each shipped country, the Netherlands and an unresolvable country. A change to these
+buyer of each shipped country and an unresolvable country. A change to these
 fields that changes an output shows up there as a named snapshot failure.
 
 :::info[National formats take their country from `b2gRouting`]
