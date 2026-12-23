@@ -200,7 +200,8 @@ export function registerReceivedInvoiceActions(
    * window" technique `invoice-actions.ts`'s own `crossedIntoSettled` check already uses for
    * `DOCUMENT_SETTLED`.
    */
-  registry.register('received-invoice', 'record-payment', async ({ companyId, documentId, params }) => {
+  registry.register('received-invoice', 'record-payment', async (context) => {
+    const { companyId, documentId, params, actor } = context;
     if (!documentId) {
       throw new Error(
         'Cannot record a payment on a "received-invoice" document that has not been saved yet.',
@@ -250,6 +251,7 @@ export function registerReceivedInvoiceActions(
       method,
       paidAt,
       note,
+      refuseReplay: actor !== undefined,
     });
 
     const paidAfter = paidBefore + amountMinor;

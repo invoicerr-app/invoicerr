@@ -1053,7 +1053,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
    * just inserted (settlement/document-settled.ts's own header explains why that needs no separate
    * "before" query).
    */
-  registry.register('invoice', 'record-payment', async ({ companyId, documentId, params }) => {
+  registry.register('invoice', 'record-payment', async ({ companyId, documentId, params, actor }) => {
     if (!documentId) {
       throw new Error('Cannot record a payment on an invoice that has not been saved yet.');
     }
@@ -1118,6 +1118,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
       method,
       paidAt,
       note,
+      refuseReplay: actor !== undefined,
     });
 
     const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, documentData);
