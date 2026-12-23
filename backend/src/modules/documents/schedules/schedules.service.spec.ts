@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 
 import { DocumentsService } from '../documents.service';
 import { DocumentSchedulesService } from './schedules.service';
@@ -12,7 +12,14 @@ const DESCRIPTOR = {
   id: 'invoice',
   label: 'Invoice',
   fields: [],
-  actions: [{ id: 'duplicate', label: 'Duplicate', availableWhen: ['draft', 'sent'] }],
+  actions: [
+    {
+      id: 'duplicate',
+      label: 'Duplicate',
+      availableWhen: ['draft', 'sent', 'cancelled'],
+      noRecurrenceFrom: ['cancelled'],
+    },
+  ],
 };
 
 function buildDocumentsService(overrides: Partial<DocumentsService> = {}): DocumentsService {
@@ -81,6 +88,24 @@ describe('DocumentSchedulesService.create', () => {
     expect(schedulePersistence.createSchedule).toHaveBeenCalledWith(
       expect.objectContaining({ params: { thenSend: true } }),
     );
+  });
+
+  it('409s for a source whose status cannot feed a recurrence, and persists nothing', async () => {
+    const documentsService = buildDocumentsService({
+      getDocument: vi.fn().mockResolvedValue({ id: 'doc-1', typeId: 'invoice', status: 'cancelled' }),
+    });
+    const service = new DocumentSchedulesService(documentsService);
+
+    await expect(
+      service.create('company-1', {
+        typeId: 'invoice',
+        sourceDocumentId: 'doc-1',
+        actionId: 'duplicate',
+        cadence: 'monthly',
+        firstOccurrenceAt: '2026-01-31T00:00:00.000Z',
+      }),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(schedulePersistence.createSchedule).not.toHaveBeenCalled();
   });
 
   it('404s for an unknown document type (via DocumentsService.getType)', async () => {

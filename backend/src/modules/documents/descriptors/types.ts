@@ -694,6 +694,8 @@ export interface DocumentActionDescriptor {
    * because nothing outside this file's own descriptors sets it.
    */
   lockedStatuses?: string[];
+  /** Statuses of a source record that may run this action by hand but cannot feed a recurrence. */
+  noRecurrenceFrom?: string[];
 }
 
 /** One entry of `DocumentActionDescriptor.transitions` — see that field's own comment, and

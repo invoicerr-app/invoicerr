@@ -71,6 +71,9 @@ export interface RegisterDuplicateExtensionOptions {
   ) => Promise<Record<string, unknown>>;
 }
 
+// A cancelled document can be copied by hand, but must not keep a recurrence billing.
+const NO_RECURRENCE_FROM = ['cancelled'];
+
 /** Applies `dateRecalc` to a clone of `sourceData`, given the occurrence's own anchor value — pure,
  *  and exported for direct unit testing without going through the whole action machinery. No-op
  *  (returns `sourceData` verbatim) when `dateRecalc` is absent, or when the source itself doesn't
@@ -115,6 +118,7 @@ export function registerDuplicateExtension(
     label: 'Duplicate',
     // A record has to exist and be persisted before there is anything to copy.
     availableWhen,
+    noRecurrenceFrom: NO_RECURRENCE_FROM,
     params: [
       {
         key: 'occurrenceDate',
@@ -138,8 +142,7 @@ export function registerDuplicateExtension(
     const source = await findOwnedDocument(companyId, typeId, documentId);
     const sourceData = source.data as Record<string, unknown>;
     const occurrenceDate = typeof params.occurrenceDate === 'string' ? params.occurrenceDate : undefined;
-    // A cancelled document can be copied by hand, but must not keep a recurrence billing.
-    if (occurrenceDate && source.status === 'cancelled') {
+    if (occurrenceDate && NO_RECURRENCE_FROM.includes(source.status)) {
       throw new ConflictException('A cancelled document cannot generate a scheduled occurrence.');
     }
     let clonedData = sourceData;
