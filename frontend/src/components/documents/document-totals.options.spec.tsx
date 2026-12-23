@@ -2,32 +2,14 @@ import { render, screen } from "@testing-library/react"
 import { FormProvider, useForm } from "react-hook-form"
 import { describe, expect, it, vi } from "vitest"
 
+import { linesDescriptor, OPTION_FIELD } from "@/test/lines-descriptor"
 import { DocumentTotals } from "./document-totals"
-import type { DocumentTypeDescriptor } from "./types"
 
 vi.mock("@/hooks/queries", () => ({
   useCompany: vi.fn(() => ({ data: { taxSystemKind: "SALES_TAX" } })),
 }))
 
-const QUOTE = {
-  id: "quote",
-  label: "Quote",
-  actions: [],
-  fields: [
-    { key: "currency", kind: "select", label: "Currency", options: [] },
-    {
-      key: "lines",
-      kind: "array",
-      label: "Lines",
-      fields: [
-        { key: "quantity", kind: "number", label: "Qty" },
-        { key: "unitPrice", kind: "money", label: "Unit price", currencyField: "currency" },
-        { key: "vatRate", kind: "select", label: "Rate", options: [{ value: "7.25", label: "7.25%" }] },
-        { key: "option", kind: "text", label: "Option" },
-      ],
-    },
-  ],
-} as unknown as DocumentTypeDescriptor
+const QUOTE = { ...linesDescriptor("7.25", OPTION_FIELD), id: "quote", label: "Quote" }
 
 function QuoteWithOptions() {
   const form = useForm({
