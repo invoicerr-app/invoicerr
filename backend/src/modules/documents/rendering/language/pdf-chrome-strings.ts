@@ -129,6 +129,8 @@ export interface PdfChromeStrings {
   /** Headings a shipped document type prints (its title and its field labels), keyed by the English
    *  label its descriptor declares. Read through `documentHeading` below, never directly. */
   headingLabels: Readonly<Record<HeadingLabel, string>>;
+  /** What a sales tax country prints instead of the headings that name VAT. */
+  salesTaxHeadingLabels: Readonly<Record<VatHeadingLabel, string>>;
   /** The status line's value, keyed by stored status id. Empty in English, which prints the id as it
    *  always has. Read through `documentStatus` below. */
   statusLabels: Readonly<Partial<Record<string, string>>>;
@@ -174,6 +176,7 @@ export const HEADING_LABELS = [
   'Net amount (excl. VAT)',
   'VAT amount',
   'Gross amount (incl. VAT)',
+  'Unit price (excl. VAT)',
   'Description',
   'Amount',
   'Category',
@@ -183,6 +186,8 @@ export const HEADING_LABELS = [
   'Client reference / PO number',
 ] as const;
 export type HeadingLabel = (typeof HEADING_LABELS)[number];
+
+type VatHeadingLabel = Extract<HeadingLabel, `${string}VAT${string}`>;
 
 type StringTuple<N extends number, R extends string[] = []> = R['length'] extends N
   ? R
@@ -256,6 +261,7 @@ const EN: PdfChromeStrings = {
     HeadingLabel,
     string
   >,
+  salesTaxHeadingLabels: translations.en.salesTaxHeadingLabels,
   statusLabels: {},
 };
 
@@ -316,6 +322,7 @@ const FR: PdfChromeStrings = {
     option: 'Option',
   },
   headingLabels: translations.fr.headingLabels,
+  salesTaxHeadingLabels: translations.fr.salesTaxHeadingLabels,
   statusLabels: translations.fr.statusLabels,
 };
 
@@ -376,6 +383,7 @@ const IT: PdfChromeStrings = {
     option: 'Opzione',
   },
   headingLabels: translations.it.headingLabels,
+  salesTaxHeadingLabels: translations.it.salesTaxHeadingLabels,
   statusLabels: translations.it.statusLabels,
 };
 
@@ -436,6 +444,7 @@ const PL: PdfChromeStrings = {
     option: 'Opcja',
   },
   headingLabels: translations.pl.headingLabels,
+  salesTaxHeadingLabels: translations.pl.salesTaxHeadingLabels,
   statusLabels: translations.pl.statusLabels,
 };
 
@@ -496,6 +505,7 @@ const DE: PdfChromeStrings = {
     option: 'Option',
   },
   headingLabels: translations.de.headingLabels,
+  salesTaxHeadingLabels: translations.de.salesTaxHeadingLabels,
   statusLabels: translations.de.statusLabels,
 };
 
@@ -556,6 +566,7 @@ const PT: PdfChromeStrings = {
     option: 'Opção',
   },
   headingLabels: translations.pt.headingLabels,
+  salesTaxHeadingLabels: translations.pt.salesTaxHeadingLabels,
   statusLabels: translations.pt.statusLabels,
 };
 
@@ -603,6 +614,10 @@ export function lineColumnHeader(
   subField: { key: string; label: string },
   strings: PdfChromeStrings,
 ): string {
+  // The one column a shipped type renames: a supplier's price, stated before tax.
+  if (subField.key === 'unitPrice' && subField.label === 'Unit price (excl. VAT)') {
+    return strings.headingLabels['Unit price (excl. VAT)'];
+  }
   const key = subField.key as LineColumnKey;
   if (!Object.hasOwn(EN.lineColumnLabels, key) || EN.lineColumnLabels[key] !== subField.label) {
     return subField.label;
@@ -612,9 +627,9 @@ export function lineColumnHeader(
 
 /**
  * `strings` with the tax named the way the seller's country names it: a sales-tax country prints
- * "Sales tax" where a VAT country prints "VAT", in the totals and in the line-table header. Any other
+ * "Sales tax" where a VAT country prints "VAT", in the totals, the line-table header and the headings. Any other
  * kind, or none, returns `strings` unchanged. Applied once per render, so every place that reads
- * `vatOn` or the `vatRate` header follows without knowing about tax kinds.
+ * `vatOn`, the `vatRate` header or a heading follows without knowing about tax kinds.
  */
 export function withTaxWording(
   strings: PdfChromeStrings,
@@ -628,5 +643,6 @@ export function withTaxWording(
       ? (ratePercent, base) => strings.salesTaxOn(ratePercent, base, jurisdiction)
       : strings.salesTaxOn,
     lineColumnLabels: { ...strings.lineColumnLabels, vatRate: strings.salesTaxRate },
+    headingLabels: { ...strings.headingLabels, ...strings.salesTaxHeadingLabels },
   };
 }

@@ -1,4 +1,12 @@
 {
+  "en": {
+    "salesTaxHeadingLabels": {
+      "Net amount (excl. VAT)": "Net amount (excl. sales tax)",
+      "VAT amount": "Sales tax amount",
+      "Gross amount (incl. VAT)": "Gross amount (incl. sales tax)",
+      "Unit price (excl. VAT)": "Unit price (excl. sales tax)"
+    }
+  },
   "fr": {
     "headingLabels": {
       "Invoice": "Facture",
@@ -28,6 +36,7 @@
       "Net amount (excl. VAT)": "Montant net (HT)",
       "VAT amount": "Montant de la TVA",
       "Gross amount (incl. VAT)": "Montant brut (TTC)",
+      "Unit price (excl. VAT)": "Prix unitaire (HT)",
       "Description": "Description",
       "Amount": "Montant",
       "Category": "Catégorie",
@@ -51,6 +60,12 @@
       "received": "reçu",
       "approved": "approuvé",
       "rejected": "rejeté"
+    },
+    "salesTaxHeadingLabels": {
+      "Net amount (excl. VAT)": "Montant net (hors taxe de vente)",
+      "VAT amount": "Montant de la taxe de vente",
+      "Gross amount (incl. VAT)": "Montant brut (taxe de vente incluse)",
+      "Unit price (excl. VAT)": "Prix unitaire (hors taxe de vente)"
     }
   },
   "it": {
@@ -82,6 +97,7 @@
       "Net amount (excl. VAT)": "Importo netto (IVA esclusa)",
       "VAT amount": "Importo IVA",
       "Gross amount (incl. VAT)": "Importo lordo (IVA inclusa)",
+      "Unit price (excl. VAT)": "Prezzo unitario (IVA esclusa)",
       "Description": "Descrizione",
       "Amount": "Importo",
       "Category": "Categoria",
@@ -105,6 +121,12 @@
       "received": "ricevuto",
       "approved": "approvato",
       "rejected": "respinto"
+    },
+    "salesTaxHeadingLabels": {
+      "Net amount (excl. VAT)": "Importo netto (imposta sulle vendite esclusa)",
+      "VAT amount": "Importo imposta sulle vendite",
+      "Gross amount (incl. VAT)": "Importo lordo (imposta sulle vendite inclusa)",
+      "Unit price (excl. VAT)": "Prezzo unitario (imposta sulle vendite esclusa)"
     }
   },
   "pl": {
@@ -136,6 +158,7 @@
       "Net amount (excl. VAT)": "Kwota netto (bez VAT)",
       "VAT amount": "Kwota VAT",
       "Gross amount (incl. VAT)": "Kwota brutto (z VAT)",
+      "Unit price (excl. VAT)": "Cena jednostkowa (bez VAT)",
       "Description": "Opis",
       "Amount": "Kwota",
       "Category": "Kategoria",
@@ -159,6 +182,12 @@
       "received": "otrzymany",
       "approved": "zatwierdzony",
       "rejected": "odrzucony"
+    },
+    "salesTaxHeadingLabels": {
+      "Net amount (excl. VAT)": "Kwota netto (bez podatku od sprzedaży)",
+      "VAT amount": "Kwota podatku od sprzedaży",
+      "Gross amount (incl. VAT)": "Kwota brutto (z podatkiem od sprzedaży)",
+      "Unit price (excl. VAT)": "Cena jednostkowa (bez podatku od sprzedaży)"
     }
   },
   "de": {
@@ -190,6 +219,7 @@
       "Net amount (excl. VAT)": "Nettobetrag (ohne USt.)",
       "VAT amount": "USt.-Betrag",
       "Gross amount (incl. VAT)": "Bruttobetrag (inkl. USt.)",
+      "Unit price (excl. VAT)": "Einzelpreis (ohne USt.)",
       "Description": "Beschreibung",
       "Amount": "Betrag",
       "Category": "Kategorie",
@@ -213,6 +243,12 @@
       "received": "eingegangen",
       "approved": "genehmigt",
       "rejected": "zurückgewiesen"
+    },
+    "salesTaxHeadingLabels": {
+      "Net amount (excl. VAT)": "Nettobetrag (ohne Verkaufssteuer)",
+      "VAT amount": "Verkaufssteuerbetrag",
+      "Gross amount (incl. VAT)": "Bruttobetrag (inkl. Verkaufssteuer)",
+      "Unit price (excl. VAT)": "Einzelpreis (ohne Verkaufssteuer)"
     }
   },
   "pt": {
@@ -244,6 +280,7 @@
       "Net amount (excl. VAT)": "Valor líquido (sem IVA)",
       "VAT amount": "Valor do IVA",
       "Gross amount (incl. VAT)": "Valor bruto (com IVA)",
+      "Unit price (excl. VAT)": "Preço unitário (sem IVA)",
       "Description": "Descrição",
       "Amount": "Montante",
       "Category": "Categoria",
@@ -267,6 +304,12 @@
       "received": "recebido",
       "approved": "aprovado",
       "rejected": "rejeitado"
+    },
+    "salesTaxHeadingLabels": {
+      "Net amount (excl. VAT)": "Valor líquido (sem imposto sobre vendas)",
+      "VAT amount": "Valor do imposto sobre vendas",
+      "Gross amount (incl. VAT)": "Valor bruto (com imposto sobre vendas)",
+      "Unit price (excl. VAT)": "Preço unitário (sem imposto sobre vendas)"
     }
   }
 }

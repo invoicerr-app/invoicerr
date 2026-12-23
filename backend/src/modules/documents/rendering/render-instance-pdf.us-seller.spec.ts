@@ -6,6 +6,7 @@ import { resolveDocumentCustomFieldDescriptors } from '../company-custom-fields/
 import { buildCreditNoteDescriptor } from '../descriptors/credit-note.descriptor';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
+import { buildReceivedInvoiceDescriptor } from '../descriptors/received-invoice.descriptor';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveEnabledPaymentMethodPresentations } from '../payment-methods/persistence';
 import { findOwnedDocument } from '../persistence';
@@ -90,6 +91,7 @@ async function renderUsDocument(descriptor: DocumentTypeDescriptor, data: Record
   const referenceRegistry = new EntityReferenceRegistry();
   const clientsService = { getClientById: vi.fn().mockResolvedValue({ id: 'client-1', name: 'Buyer Corp' }) };
   referenceRegistry.register('client', buildClientReferenceProvider(clientsService as never));
+  referenceRegistry.register('supplier', buildClientReferenceProvider(clientsService as never));
 
   await renderDocumentInstance(
     { referenceRegistry },
@@ -197,6 +199,18 @@ describe('a US sale: buyer state and linked credit memo', () => {
     const { text } = await renderUsDocument(buildInvoiceDescriptor(), { issueDate: '2027-01-04' });
 
     expect(text).toContain('Sales tax (TX) 6.25% on');
+  });
+
+  it("never takes the tax state from a supplier's address", async () => {
+    const { text } = await renderUsDocument(buildReceivedInvoiceDescriptor(), {
+      client: undefined,
+      supplierClient: 'client-1',
+      issueDate: '2027-01-04',
+    });
+
+    expect(text).toContain('1 Main St');
+    expect(text).toContain('Sales tax 6.25% on');
+    expect(text).not.toContain('Sales tax (TX)');
   });
 
   it("prints the invoice's client and exemption certificate on a linked credit memo", async () => {
