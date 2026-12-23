@@ -1,0 +1,970 @@
+{
+  "countryCode": "RO",
+  "policy": {
+    "countryCode": "RO",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "În cazul în care factura nu a fost transmisă către beneficiar, aceasta se anulează și se emite o nouă factură;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 330 alin. (1). Once transmitted, an invoice is corrected by a new document, never edited, so saving is limited to drafts. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Utilizarea facturii electronice face obiectul acceptării de către destinatar, cu excepția facturilor care îndeplinesc condițiile prevăzute de Ordonanța de urgență a Guvernului nr. 120/2021, cu modificările și completările ulterioare.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (24). Between taxable persons established in Romania, only an invoice sent through RO e-Factura counts (art. 319 alin. (1^1)); this application does not implement that channel, so sending here does not discharge that obligation. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "statuses": ["received"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian legal text read for this action governs it: it is an operation of the product, not a regulated act. A dedicated review would settle it."
+        }
+      }
+    ],
+    "numberFormats": {
+      "constraints": [
+        {
+          "id": "ro-invoice-unique-series-number",
+          "appliesTo": ["invoice", "credit-note"],
+          "summary": "An invoice, including a correcting one, carries a number within one or more series that identifies it uniquely.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Factura cuprinde în mod obligatoriu următoarele informații: a) numărul de ordine, în baza uneia sau a mai multor serii, care identifică factura în mod unic;",
+            "sourceCheckedAt": "2026-12-22"
+          },
+          "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (20) lit. a). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+        }
+      ],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "No Romanian text read constrains the number of this document. The pattern is the product default.",
+          "rationale": "Product default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read asks for a number that identifies the document uniquely within one or more series and says nothing about a yearly restart. A continuous counter cannot break that."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": ["ro-invoice-unique-series-number"],
+          "rationale": "One continuous series: every number is unique.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read asks for a number that identifies the document uniquely within one or more series and says nothing about a yearly restart. A continuous counter cannot break that."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": ["ro-invoice-unique-series-number"],
+          "rationale": "A second series, which the text allows, with its own continuous counter.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read asks for a number that identifies the document uniquely within one or more series and says nothing about a yearly restart. A continuous counter cannot break that."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "No Romanian text read constrains the number of this document. The pattern is the product default.",
+          "rationale": "Product default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read asks for a number that identifies the document uniquely within one or more series and says nothing about a yearly restart. A continuous counter cannot break that."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "No Romanian text read constrains the number of this document. The pattern is the product default.",
+          "rationale": "Product default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "The text read asks for a number that identifies the document uniquely within one or more series and says nothing about a yearly restart. A continuous counter cannot break that."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A series this company already started is kept as it is: Romanian law asks for one or more series that identify each invoice uniquely, and switching a running series to another format is never required by it.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Factura cuprinde în mod obligatoriu următoarele informații: a) numărul de ordine, în baza uneia sau a mai multor serii, care identifică factura în mod unic;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "onViolation": "No Romanian constraint read limits the characters or the length of the number, so a running series can only fall back when its own pattern cannot be rendered at all. The country format then applies from the next number; the counter is not reset and no number is reused."
+      }
+    }
+  },
+  "identifiers": {
+    "countryCode": "RO",
+    "schemes": [
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "BOTH",
+        "label": "CUI (codul unic de înregistrare / cod de identificare fiscală)",
+        "required": true,
+        "requiredFor": ["COMPANY"],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "denumirea/numele, adresa și codul de înregistrare în scopuri de TVA sau, după caz, codul de identificare fiscală ale persoanei impozabile care a livrat bunurile sau a prestat serviciile;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (20) lit. d), and lit. f) for a buyer that is a taxable or non-taxable legal person. No format or check digit is enforced: no official text defining them was read. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "scheme": "VAT",
+        "appliesTo": "BOTH",
+        "label": "Cod de înregistrare în scopuri de TVA (RO)",
+        "required": false,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Codul de înregistrare în scopuri de TVA, atribuit conform art. 316 și 317, are prefixul RO, conform Standardului internațional ISO 3166 - alpha 2.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 318. Held only by persons registered for VAT. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "LEGAL_ID",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "d) denumirea/numele, adresa și codul de înregistrare în scopuri de TVA sau, după caz, codul de identificare fiscală ale persoanei impozabile care a livrat bunurile sau a prestat serviciile;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (20) lit. d). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "party": "BUYER",
+        "scheme": "LEGAL_ID",
+        "when": {
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["DOMESTIC"]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "f) denumirea/numele și adresa beneficiarului bunurilor sau serviciilor, precum și codul de înregistrare în scopuri de TVA sau codul de identificare fiscală al beneficiarului, dacă acesta este o persoană impozabilă ori o persoană juridică neimpozabilă;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (20) lit. f). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). A COMPANY-type client stands in for a taxable person or a non-taxable legal person. A business client established outside Romania is not modelled."
+      }
+    ]
+  },
+  "correctionRoutes": {
+    "countryCode": "RO",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "În situațiile prevăzute la art. 287 furnizorii de bunuri și/sau prestatorii de servicii trebuie să emită facturi, cu valorile înscrise cu semnul minus sau, după caz, o mențiune din care să rezulte că valorile respective sunt negative când baza de impozitare se reduce sau, după caz, fără semnul minus sau fără mențiunea din care să rezulte că valorile respective sunt negative, dacă baza de impozitare se majorează, care se transmit și beneficiarului",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 330 alin. (2): a reduction of the taxable amount (art. 287) is documented by an invoice with negative values, sent to the buyer. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "În situațiile prevăzute la art. 287 furnizorii de bunuri și/sau prestatorii de servicii trebuie să emită facturi, cu valorile înscrise cu semnul minus sau, după caz, o mențiune din care să rezulte că valorile respective sunt negative când baza de impozitare se reduce sau, după caz, fără semnul minus sau fără mențiunea din care să rezulte că valorile respective sunt negative, dacă baza de impozitare se majorează, care se transmit și beneficiarului",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 330 alin. (2): an increase of the taxable amount is documented by an ordinary invoice without the minus sign; the text creates no separate debit note document."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "În cazul în care factura a fost transmisă beneficiarului, fie se emite o nouă factură care trebuie să cuprindă, pe de o parte, informațiile din factura inițială, numărul și data facturii corectate, valorile cu semnul minus sau, după caz, o mențiune din care să rezulte că valorile respective sunt negative, iar, pe de altă parte, informațiile și valorile corecte, fie se emite o nouă factură conținând informațiile și valorile corecte și concomitent se emite o factură cu valorile cu semnul minus sau, după caz, cu o mențiune din care să rezulte că valorile respective sunt negative, în care se înscriu numărul și data facturii corectate.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 330 alin. (1) lit. b), first option. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "În cazul în care factura nu a fost transmisă către beneficiar, aceasta se anulează și se emite o nouă factură;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 330 alin. (1) lit. a): only for an invoice not transmitted to the buyer. A transmitted one is corrected under lit. b). Not automated here. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian text read provides for a correction kept only in the seller's books."
+        }
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Whether an invoice accepted by RO e-Factura can be annulled by ANAF was not researched; the OUG nr. 120/2021 procedure orders would settle it."
+        }
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "How an invoice refused by RO e-Factura is resubmitted was not researched; the ANAF technical rules would settle it."
+        }
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian text read provides for an annotated duplicate."
+        }
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian text read allows a correction by a ledger entry alone."
+        }
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not researched: art. 287 lit. d) and art. 330 alin. (2^1) describe particular cases whose product meaning was not settled."
+        }
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Romanian text read gives the buyer a formal objection that corrects an invoice."
+        }
+      }
+    ]
+  },
+  "vatRates": {
+    "countryCode": "RO",
+    "rates": [
+      {
+        "id": "ro-standard",
+        "rate": 21,
+        "label": "Cota standard",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Cota standard se aplică asupra bazei de impozitare pentru operațiunile impozabile care nu sunt scutite de taxă sau care nu sunt supuse cotei reduse, iar nivelul acesteia este 21%",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 291 alin. (1). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "id": "ro-reduced-11",
+        "rate": 11,
+        "label": "Cota redusă",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Cota redusă de 11% se aplică asupra bazei de impozitare pentru următoarele prestări de servicii și/sau livrări de bunuri:",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 291 alin. (2): medicines, food, water, books, accommodation, restaurant services and others listed there. The transitional 9% housing rate of Legea nr. 141/2025 ended on 31 July 2026 and is not listed. Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      }
+    ],
+    "notes": "Zero-rated and exempt operations are handled by the tax engine, not as selectable domestic rates."
+  },
+  "taxSystem": {
+    "countryCode": "RO",
+    "kind": "VAT",
+    "standardRate": 21,
+    "reducedRates": [11],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "Cota standard se aplică asupra bazei de impozitare pentru operațiunile impozabile care nu sunt scutite de taxă sau care nu sunt supuse cotei reduse, iar nivelul acesteia este 21%",
+      "sourceCheckedAt": "2026-12-22"
+    },
+    "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 291. The small enterprise exemption of art. 310 (ceiling 395.000 lei) is a company setting; no prescribed invoice wording for it was verified."
+  },
+  "vatCurrency": {
+    "countryCode": "RO",
+    "rule": {
+      "nationalCurrency": "RON",
+      "requiredOnInvoice": true,
+      "taxableAmountRequiredOnInvoice": false,
+      "rateSource": "ecb",
+      "rateDateRule": "The last rate published on the date the tax becomes chargeable (art. 290 alin. (2)). The law accepts the BNR rate, the ECB rate or the settling bank rate; this application uses the ECB rate, converting through the euro.",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "Sumele indicate pe factură se pot exprima în orice monedă cu condiția ca valoarea TVA colectată sau de regularizat să fie exprimată în lei.",
+        "sourceCheckedAt": "2026-12-22"
+      },
+      "notes": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (23) and art. 290 alin. (2): \"cursul de schimb care se aplică este ultimul curs de schimb comunicat de Banca Națională a României sau ultimul curs de schimb publicat de Banca Centrală Europeană ori cursul de schimb utilizat de banca prin care se efectuează decontările\". Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+    }
+  },
+  "channelPolicy": {
+    "countryCode": "RO",
+    "facts": [],
+    "notes": "RO e-Factura is mandatory between taxable persons established in Romania (art. 319 alin. (1^1) Codul fiscal, OUG nr. 120/2021). No channel is declared because this application has no ANAF transport: suggesting or imposing one would point users at something they cannot connect."
+  },
+  "retention": {
+    "countryCode": "RO",
+    "rules": [
+      {
+        "label": "Accounting",
+        "years": 5,
+        "origin": "taxDeadlineYearEndUnknownSafe",
+        "legalRef": "Legea contabilității nr. 82/1991, art. 25, as amended by Legea nr. 36/2023",
+        "notes": "\"Registrele de contabilitate obligatorii şi documentele justificative care stau la baza înregistrărilor în contabilitatea financiară se păstrează în arhiva persoanelor prevăzute la art. 1 timp de 5 ani calculaţi de la data de 1 iulie a anului următor celui încheierii exerciţiului financiar în care au fost întocmite, inclusiv pentru statele de salarii.\" Art. 25 as replaced by Legea nr. 36/2023 (Monitorul Oficial nr. 36 of 12 January 2023), read on 2026-12-22 in the copy published by ANAF: https://static.anaf.ro/static/10/Anaf/legislatie/L_36_2023.pdf. Later amendments were not checked against an official consolidated text. The period starts on 1 July of the following year; the origin used here runs to 31 December, never ending earlier for a calendar financial year."
+      }
+    ]
+  },
+  "localizedMentions": {
+    "countryCode": "RO",
+    "situations": {
+      "reverseCharge": {
+        "code": "RO_TAXARE_INVERSA",
+        "text": "taxare inversă",
+        "source": "Legea nr. 227/2015 privind Codul fiscal, art. 319 alin. (20) lit. m): \"În cazul în care clientul este persoana obligată la plata TVA, mențiunea \\\"taxare inversă\\\";\""
+      }
+    }
+  },
+  "domesticReverseCharge": {
+    "countryCode": "RO",
+    "categories": [
+      {
+        "key": "metal-and-recyclable-waste",
+        "label": "Ferrous and non-ferrous waste and scrap, and recyclable materials",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. a)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "deșeuri feroase și neferoase, de rebuturi feroase și neferoase, inclusiv produse semifinite rezultate din prelucrarea, fabricarea sau topirea acestora;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. a). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "key": "wood",
+        "label": "Wood and wood materials",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. b)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "livrarea de masă lemnoasă și materiale lemnoase, astfel cum sunt definite prin Legea nr. 46/2008 - Codul silvic, republicată;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. b). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "key": "cereals-and-technical-crops",
+        "label": "Cereals and technical crops",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. c)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "livrarea de cereale și plante tehnice, inclusiv semințe oleaginoase și sfeclă de zahăr, care nu sunt în principiu destinate ca atare consumatorilor finali.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "validUntil": "2030-12-31",
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. c). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). End date set to 31 December 2030 by OUG nr. 52/2026 (Monitorul Oficial nr. 1019 of 11 December 2026), which replaces art. 331 alin. (6)."
+      },
+      {
+        "key": "emission-allowances",
+        "label": "Greenhouse gas emission allowances",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. d)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "transferul de certificate de emisii de gaze cu efect de seră",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "validUntil": "2030-12-31",
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. d). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). End date set to 31 December 2030 by OUG nr. 52/2026 (Monitorul Oficial nr. 1019 of 11 December 2026), which replaces art. 331 alin. (6)."
+      },
+      {
+        "key": "electricity-to-traders",
+        "label": "Electricity supplied to a taxable trader",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. e)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "livrarea de energie electrică către un comerciant persoană impozabilă, stabilit în România conform art. 266 alin. (2).",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "validUntil": "2030-12-31",
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. e). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). End date set to 31 December 2030 by OUG nr. 52/2026 (Monitorul Oficial nr. 1019 of 11 December 2026), which replaces art. 331 alin. (6)."
+      },
+      {
+        "key": "green-certificates",
+        "label": "Green certificates",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. f)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "transferul de certificate verzi",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "validUntil": "2030-12-31",
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. f). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). End date set to 31 December 2030 by OUG nr. 52/2026 (Monitorul Oficial nr. 1019 of 11 December 2026), which replaces art. 331 alin. (6)."
+      },
+      {
+        "key": "buildings-and-land",
+        "label": "Buildings, parts of buildings and land under the taxation regime",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. g)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "construcțiile, astfel cum sunt definite la art. 292 alin. (2) lit. f) pct. 2, părțile de construcție și terenurile de orice fel, pentru a căror livrare se aplică regimul de taxare prin efectul legii sau prin opțiune;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. g). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "key": "investment-gold",
+        "label": "Investment gold and gold materials of fineness 325 or more",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. h)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "livrările de aur de investiții efectuate de persoane impozabile care și-au exercitat opțiunea de taxare și livrările de materii prime sau semifabricate din aur cu titlul mai mare sau egal cu 325 la mie, către cumpărători persoane impozabile;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. h). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026)."
+      },
+      {
+        "key": "mobile-phones",
+        "label": "Mobile phones, invoice of 22,500 lei or more excluding VAT",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. i)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "furnizările de telefoane mobile",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "validUntil": "2030-12-31",
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. i). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). End date set to 31 December 2030 by OUG nr. 52/2026 (Monitorul Oficial nr. 1019 of 11 December 2026), which replaces art. 331 alin. (6)."
+      },
+      {
+        "key": "integrated-circuit-devices",
+        "label": "Integrated circuit devices, invoice of 22,500 lei or more excluding VAT",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. j)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "furnizările de dispozitive cu circuite integrate, cum ar fi microprocesoare și unități centrale de procesare, înainte de integrarea lor în produse destinate utilizatorului final;",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "validUntil": "2030-12-31",
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. j). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). End date set to 31 December 2030 by OUG nr. 52/2026 (Monitorul Oficial nr. 1019 of 11 December 2026), which replaces art. 331 alin. (6)."
+      },
+      {
+        "key": "consoles-tablets-laptops",
+        "label": "Game consoles, tablets and laptops, invoice of 22,500 lei or more excluding VAT",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. k)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "furnizările de console de jocuri, tablete PC și laptopuri.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "validUntil": "2030-12-31",
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. k). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). End date set to 31 December 2030 by OUG nr. 52/2026 (Monitorul Oficial nr. 1019 of 11 December 2026), which replaces art. 331 alin. (6)."
+      },
+      {
+        "key": "natural-gas-to-traders",
+        "label": "Natural gas supplied to a taxable trader",
+        "legalRef": "Codul fiscal art. 331 alin. (2) lit. l)",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "livrarea de gaze naturale către un comerciant persoană impozabilă, stabilit în România conform art. 266 alin. (2).",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "validUntil": "2030-12-31",
+        "notes": "Operațiunile pentru care se aplică taxarea inversă sunt: lit. l). Read in the consolidated Codul fiscal served by ANAF (static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_norme_2023.htm, last update shown: Legea nr. 204/2026). End date set to 31 December 2030 by OUG nr. 52/2026 (Monitorul Oficial nr. 1019 of 11 December 2026), which replaces art. 331 alin. (6)."
+      }
+    ],
+    "notes": "Both supplier and buyer must be registered for VAT under art. 316, and the supply must be domestic (art. 331 alin. (1) and (5)). The end dates come from art. 331 alin. (6) as replaced by OUG nr. 52/2026: \"Prevederile alin. (2) lit. c)-f) și i)-l) se aplică până la data de 31 decembrie 2030 inclusiv.\" Read on 2026-12-22 in a non-official copy (legistm.ro); the Ministry of Finance substantiation note (mfinante.gov.ro/static/10/Mfp/transparenta/NFproiectOUGimp_10122026.pdf) states the same extension."
+  },
+  "companyLookup": {
+    "countryCode": "RO",
+    "providers": ["ro-anaf", "eu-vies"]
+  },
+  "companyLaw": {
+    "countryCode": "RO",
+    "legalFormLabel": "Forma juridică",
+    "legalForms": [
+      {
+        "code": "RO_SRL",
+        "name": "Societate cu răspundere limitată",
+        "designation": "SRL"
+      },
+      {
+        "code": "RO_SA",
+        "name": "Societate pe acțiuni",
+        "designation": "SA"
+      },
+      {
+        "code": "RO_SCA",
+        "name": "Societate în comandită pe acțiuni",
+        "designation": "SCA"
+      },
+      {
+        "code": "RO_SNC",
+        "name": "Societate în nume colectiv",
+        "designation": "SNC"
+      },
+      {
+        "code": "RO_SCS",
+        "name": "Societate în comandită simplă",
+        "designation": "SCS"
+      },
+      {
+        "code": "RO_PFA",
+        "name": "Persoană fizică autorizată (PFA)",
+        "designation": "PFA",
+        "notes": "No mention: article 74 of Legea nr. 31/1990 is about companies. Rules specific to a PFA were not researched."
+      },
+      {
+        "code": "RO_II",
+        "name": "Întreprindere individuală",
+        "designation": "II",
+        "notes": "No mention: article 74 of Legea nr. 31/1990 is about companies. Rules specific to an individual enterprise were not researched."
+      },
+      {
+        "code": "RO_OTHER",
+        "name": "Altă formă",
+        "designation": "Altă formă",
+        "notes": "No mention is declared for a form this catalog does not list."
+      }
+    ],
+    "fields": [
+      {
+        "key": "tradeRegisterNumber",
+        "kind": "text",
+        "label": "Număr de ordine în registrul comerțului"
+      },
+      {
+        "key": "shareCapital",
+        "kind": "money",
+        "label": "Capital social (subscris)"
+      },
+      {
+        "key": "paidUpShareCapital",
+        "kind": "money",
+        "label": "Capital social vărsat"
+      }
+    ],
+    "mentions": [
+      {
+        "id": "ro-form-and-registration",
+        "documentTypes": ["invoice", "quote", "credit-note", "purchase-order"],
+        "legalForms": ["RO_SRL", "RO_SA", "RO_SCA", "RO_SNC", "RO_SCS"],
+        "required": false,
+        "template": {
+          "en": "{legalForm}, trade register no. {tradeRegisterNumber}, unique registration code {identifier:LEGAL_ID}",
+          "fr": "{legalForm}, numéro au registre du commerce {tradeRegisterNumber}, code unique d’enregistrement {identifier:LEGAL_ID}",
+          "it": "{legalForm}, numero del registro del commercio {tradeRegisterNumber}, codice unico di registrazione {identifier:LEGAL_ID}",
+          "pl": "{legalForm}, numer w rejestrze handlowym {tradeRegisterNumber}, niepowtarzalny kod rejestracyjny {identifier:LEGAL_ID}",
+          "de": "{legalForm}, Handelsregisternummer {tradeRegisterNumber}, einheitlicher Registrierungscode {identifier:LEGAL_ID}",
+          "pt": "{legalForm}, número no registo comercial {tradeRegisterNumber}, código único de registo {identifier:LEGAL_ID}"
+        },
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not required until article 74 of Legea nr. 31/1990 in force is read in an official source (legislatie.just.ro or Monitorul Oficial). Legea nr. 265/2022 art. 128, read in the ANAF copy (static.anaf.ro/static/10/Anaf/legislatie/L_265_2022.pdf), names only the business name, the seat and the unique registration code. The wording used here was read only at legeaz.net/legea-31-1990/art-74, a non-official copy showing amendments up to Legea nr. 441/2006: \"În orice factură, ofertă, comandă, tarif, prospect şi alte documente întrebuinţate în comerţ, emanând de la o societate, trebuie să se menţioneze denumirea, forma juridică, sediul social, numărul din registrul comerţului şi codul unic de înregistrare.\""
+        },
+        "notes": "Legea nr. 31/1990 art. 74."
+      },
+      {
+        "id": "ro-srl-share-capital",
+        "documentTypes": ["invoice", "quote", "credit-note", "purchase-order"],
+        "legalForms": ["RO_SRL"],
+        "required": false,
+        "template": {
+          "en": "Share capital: {shareCapital}",
+          "fr": "Capital social : {shareCapital}",
+          "it": "Capitale sociale: {shareCapital}",
+          "pl": "Kapitał zakładowy: {shareCapital}",
+          "de": "Stammkapital: {shareCapital}",
+          "pt": "Capital social: {shareCapital}"
+        },
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not required until article 74 of Legea nr. 31/1990 in force is read in an official source (legislatie.just.ro or Monitorul Oficial). Legea nr. 265/2022 art. 128, read in the ANAF copy (static.anaf.ro/static/10/Anaf/legislatie/L_265_2022.pdf), names only the business name, the seat and the unique registration code. The wording used here was read only at legeaz.net/legea-31-1990/art-74, a non-official copy showing amendments up to Legea nr. 441/2006: \"dacă acestea provin de la o societate cu răspundere limitată, se va menţiona şi capitalul social, iar dacă ele provin de la o societate pe acţiuni sau în comandită pe acţiuni, se vor menţiona atât capitalul social subscris, cât şi cel vărsat.\""
+        },
+        "notes": "Legea nr. 31/1990 art. 74."
+      },
+      {
+        "id": "ro-sa-share-capital",
+        "documentTypes": ["invoice", "quote", "credit-note", "purchase-order"],
+        "legalForms": ["RO_SA", "RO_SCA"],
+        "required": false,
+        "template": {
+          "en": "Subscribed share capital: {shareCapital}, paid up: {paidUpShareCapital}",
+          "fr": "Capital social souscrit : {shareCapital}, libéré : {paidUpShareCapital}",
+          "it": "Capitale sociale sottoscritto: {shareCapital}, versato: {paidUpShareCapital}",
+          "pl": "Kapitał subskrybowany: {shareCapital}, opłacony: {paidUpShareCapital}",
+          "de": "Gezeichnetes Kapital: {shareCapital}, eingezahlt: {paidUpShareCapital}",
+          "pt": "Capital social subscrito: {shareCapital}, realizado: {paidUpShareCapital}"
+        },
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Not required until article 74 of Legea nr. 31/1990 in force is read in an official source (legislatie.just.ro or Monitorul Oficial). Legea nr. 265/2022 art. 128, read in the ANAF copy (static.anaf.ro/static/10/Anaf/legislatie/L_265_2022.pdf), names only the business name, the seat and the unique registration code. The wording used here was read only at legeaz.net/legea-31-1990/art-74, a non-official copy showing amendments up to Legea nr. 441/2006: \"dacă acestea provin de la o societate cu răspundere limitată, se va menţiona şi capitalul social, iar dacă ele provin de la o societate pe acţiuni sau în comandită pe acţiuni, se vor menţiona atât capitalul social subscris, cât şi cel vărsat.\""
+        },
+        "notes": "Legea nr. 31/1990 art. 74."
+      }
+    ]
+  }
+}

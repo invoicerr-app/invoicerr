@@ -18,7 +18,7 @@ describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files',
   // (below) were removed by the prune along with every other country outside FR/PL/IT/PT/DE.
   it('loads exactly the seven countries this mechanism ships', () => {
     const codes = ALL_COUNTRY_IDENTIFIER_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'RO', 'US']);
   });
 
   it('every fact in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit here)', () => {
@@ -243,6 +243,22 @@ describe('country-identifiers/data — the shipped DE and PT files', () => {
     expect(de.schemes.find((s) => s.scheme === 'VAT')!.provenance.kind).not.toBe(
       pt.schemes.find((s) => s.scheme === 'VAT')!.provenance.kind,
     ); // DE VAT is "unverified", PT VAT is "legal"
+  });
+});
+
+describe('country-identifiers/data: the shipped RO file', () => {
+  it('RO requires the CUI of the seller and of a domestic business client on an invoice', () => {
+    const requirements = fileFor('RO').invoiceRequirements ?? [];
+    const rules = requirements.map(({ party, scheme, when }) => ({ party, scheme, when }));
+
+    expect(rules).toEqual([
+      { party: 'SELLER', scheme: 'LEGAL_ID', when: undefined },
+      {
+        party: 'BUYER',
+        scheme: 'LEGAL_ID',
+        when: { buyerType: ['COMPANY'], buyerEstablishment: ['DOMESTIC'] },
+      },
+    ]);
   });
 });
 

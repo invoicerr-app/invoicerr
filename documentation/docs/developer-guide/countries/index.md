@@ -1,14 +1,14 @@
 ---
 title: "Country directory — e-invoicing system by country"
-description: "The seven countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
+description: "The eight countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
 sidebar_label: "Overview"
 keywords: [e-invoicing by country, country support, Invoicerr countries]
 ---
 
 # Country directory
 
-Invoicerr supports **seven countries**: Germany, France, Italy, Poland, Portugal, Algeria and the
-United States. "Supports" has a precise meaning here: those seven have data files in the per-country
+Invoicerr supports **eight countries**: Germany, France, Italy, Poland, Portugal, Algeria, Romania and
+the United States. "Supports" has a precise meaning here: those eight have data files in the per-country
 catalogues under `backend/src/modules/documents/`, and those files are the only thing that makes a country work,
 because no business code in this repository ever asks "what country is this?".
 
@@ -41,6 +41,7 @@ is the only page that can say which mechanism has a file today and which does no
 | [Poland](./poland.md) | [Poland in the compliance matrix](../country-support/pl.md) |
 | [Portugal](./portugal.md) | [Portugal in the compliance matrix](../country-support/pt.md) |
 | [Algeria](./algeria.md) | [Algeria in the compliance matrix](../country-support/dz.md) |
+| [Romania](./romania.md) | [Romania in the compliance matrix](../country-support/ro.md) |
 | [United States](./united-states.md) | [United States in the compliance matrix](../country-support/us.md) |
 
 A seller established outside the EU that supplies services to EU consumers is covered by a company
@@ -52,7 +53,7 @@ No country policy, no identifiers, no tax system, no transmission channel — no
 the local system, the authority, the format family and the platform it would route through, and
 lists the catalogue files someone would have to write.
 
-### Europe (37)
+### Europe (36)
 
 | Country | Local system |
 |---|---|
@@ -81,7 +82,6 @@ lists the catalogue files someone would have to write.
 | [Netherlands](./netherlands.md) | — |
 | [North Macedonia](./north-macedonia.md) | MES |
 | [Norway](./norway.md) | EHF |
-| [Romania](./romania.md) | RO e-Factura |
 | [San Marino](./san-marino.md) | — |
 | [Serbia](./serbia.md) | SEF |
 | [Slovakia](./slovakia.md) | — |

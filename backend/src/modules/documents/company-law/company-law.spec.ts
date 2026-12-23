@@ -1,5 +1,6 @@
 import {
   CompanyLawCatalog,
+  companyLawMentions,
   companyLawSettings,
   demoCompanyLaw,
   normalizeCompanyLawDetails,
@@ -280,5 +281,33 @@ describe('what a company submits is checked before it is stored', () => {
       legalForm: null,
       values: {},
     });
+  });
+});
+
+describe('a Romanian company', () => {
+  it.each([undefined, 'RO_SRL', 'RO_SA'])('with legal form %s and no values misses nothing', (legalForm) => {
+    expect(
+      companyLawMentions({
+        countryCode: 'RO',
+        documentTypeId: 'invoice',
+        language: 'en',
+        details: { legalForm, values: {} },
+        identifiers: [],
+      }),
+    ).toEqual({ lines: [], missing: [] });
+  });
+});
+
+describe('a Romanian seller that is not a company', () => {
+  it.each(['RO_PFA', 'RO_II', 'RO_OTHER'])('%s prints no mention and misses nothing', (legalForm) => {
+    expect(
+      companyLawMentions({
+        countryCode: 'RO',
+        documentTypeId: 'invoice',
+        language: 'en',
+        details: { legalForm, values: {} },
+        identifiers: [],
+      }),
+    ).toEqual({ lines: [], missing: [] });
   });
 });
