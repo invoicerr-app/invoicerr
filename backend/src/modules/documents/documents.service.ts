@@ -16,7 +16,8 @@ import { extensionForOriginalMime, safeOriginalMime } from './attachments/conten
 import { signRenderedPdfIfConfigured } from './signing/sign-instance-pdf';
 import { isArchivedPdfServable } from './rendering/archived-pdf-policy';
 import { renderDocumentInstance } from './rendering/render-instance-pdf';
-import { computeDocumentTotals, DocumentTotals } from './totals/compute-totals';
+import { sellerTaxKind } from './rendering/tax-wording';
+import { computeDocumentTotals, DocumentTotals, ComputeTotalsOptions } from './totals/compute-totals';
 import { ServerMessage } from './messages/server-message';
 import { DocumentTotalsView, resolveDocumentTotalsView } from './totals/document-totals-view';
 import { computeQuoteOptionTotals, isQuoteWithOptions, rejectStrayOptionTag } from './options/quote-options';
@@ -199,6 +200,7 @@ import {
   TRANSPORT_REGISTRY,
   VAT_RATE_CATALOG_REGISTRY,
 } from './tokens';
+import { decryptCompany } from '@/modules/company/company-codec';
 
 /** One action, as `describeTypeForCompany` hands it to the frontend — the plain declared shape PLUS
  *  an optional, country-policy-derived reason it is currently blocked. See that method's own doc
@@ -1216,7 +1218,10 @@ export class DocumentsService implements OnModuleInit {
     companyId: string,
     documents: T[],
   ): Promise<(T & { derivedTotals?: DocumentTotals })[]> {
-    const byId = await linkedCreditNoteTotalsByNoteId(companyId, documents);
+    const options = documents.some((document) => document.typeId === 'credit-note')
+      ? await this.totalsWording(companyId)
+      : undefined;
+    const byId = await linkedCreditNoteTotalsByNoteId(companyId, documents, options);
     if (byId.size === 0) return documents;
     return documents.map((document) => {
       const derivedTotals = byId.get(document.id);
@@ -1850,14 +1855,25 @@ export class DocumentsService implements OnModuleInit {
     // `lines` (`totals/linked-credit-note.ts`).
     const linked = await findLinkedCreditNote(companyId, typeId, instance.data as Record<string, unknown>);
     if (linked) {
-      return { ...linkedCreditNoteTotals(linked), options: null, acceptedOption: null };
+      const totals = linkedCreditNoteTotals(linked, await this.totalsWording(companyId));
+      return { ...totals, options: null, acceptedOption: null };
     }
     return resolveDocumentTotalsView(
       typeId,
       descriptor,
       instance.data as Record<string, unknown>,
       instance.acceptedOption,
+      await this.totalsWording(companyId),
     );
+  }
+
+  /** Wording only: an unresolved country keeps the VAT wording rather than failing the read. */
+  private async totalsWording(companyId: string): Promise<ComputeTotalsOptions> {
+    try {
+      return { taxKind: sellerTaxKind(await resolveCompanyCountryCode(companyId)) };
+    } catch {
+      return {};
+    }
   }
 
   /**
@@ -2237,7 +2253,7 @@ export class DocumentsService implements OnModuleInit {
     const buildDescriptor = creditNoteSource?.pricingDescriptor ?? descriptor;
     const data = creditNoteSource?.pricingData ?? ((instance.data ?? {}) as Record<string, unknown>);
     const clientId = typeof data.client === 'string' ? data.client : undefined;
-    const [company, liveClient] = await Promise.all([
+    const [storedCompany, liveClient] = await Promise.all([
       prisma.company.findUnique({ where: { id: companyId }, include: { partyIdentifiers: true } }),
       // Scoped by companyId — `clientId` is read straight off `data.client`, never checked for
       // existence at write time (descriptors/field-kinds.ts's own comment on the 'reference' kind), so
@@ -2251,6 +2267,7 @@ export class DocumentsService implements OnModuleInit {
           })
         : Promise.resolve(null),
     ]);
+    const company = decryptCompany(companyId, storedCompany);
     if (!company) {
       throw new NotFoundException(`Company "${companyId}" not found.`);
     }

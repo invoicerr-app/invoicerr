@@ -122,6 +122,7 @@ jobs:
             --additive \
             --url="$base/dashboard" \
             --url="$base/documents/invoice" \
+            --url="$base/documents/invoice/new" \
             --url="$base/documents/quote" \
             --url="$base/documents/invoice/$LH_INVOICE_ID" \
             --url="$base/documents/quote/$LH_QUOTE_ID" \

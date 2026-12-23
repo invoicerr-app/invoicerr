@@ -781,8 +781,7 @@ comments explaining exactly why each field exists. A few shapes worth knowing up
 - `channelPolicy`'s `requirement: "mandated"` **requires** `legal` provenance and a `mandatedFrom`
  date - the schema throws at load if you mark something mandated on an `unverified` claim. If
   you're not yet confident the channel is genuinely *required* rather than merely usual, stay
- `suggested` - see Italy's and Poland's own `suggested` entries, both still `unverified` today but
-  honestly so.
+ `suggested`.
   The mandate mechanism understands three narrowings, and no other. `scope: { "parties":
   "domestic" }` makes the fact bind only when the buyer is established in the same country.
   Declare it whenever the statute you quote restricts itself to operations between parties
@@ -800,8 +799,7 @@ comments explaining exactly why each field exists. A few shapes worth knowing up
   any other key, or any other value, throws at load rather than being ignored, because a silently
   ignored narrowing is a legal block left armed (or disarmed) by accident. Every other kind of
   conditional or partial exception - a turnover threshold, a transaction type, a seller fact no
-  `companyProfile` attribute declares - still has no way to be encoded, and a fact that would need one stays `suggested`: see Poland's
-  own notes for a worked example of that choice.
+  `companyProfile` attribute declares - still has no way to be encoded, and a fact that would need one stays `suggested`.
   Narrowing the invoicing mandate does not discharge whatever DECLARATION the same law may still
   require for the cross-border operation (France's e-reporting, Italy's art. 1 comma 3-bis). That
   belongs to the `reporting` section, and neither is implemented today.
@@ -935,6 +933,19 @@ restart the backend (or a worker, which imports the same module and runs the sam
 database is already correct — you do not need to remember `prisma db seed`, though running it
 still works too. Every OTHER mechanism in the table above has no DB mirror to go stale in the
 first place; it is read straight from the file on every request.
+
+### Bump the catalog revision when you edit a country file
+
+A database records the catalog revision that last wrote these tables. A process carrying a lower
+revision (an older image restarting during a rollout) writes nothing and logs a warning.
+
+After any change under `countries/data/*.json`, edit
+`modules/documents/catalog-release/catalog-revision.ts`: increase `CATALOG_REVISION` by one and set
+`CATALOG_FINGERPRINT` to the value printed by the failing `catalog-release.spec.ts`. If another pull
+request took the same number first, take the next one.
+
+On a development database that already holds a higher revision (after switching to an older branch),
+run `npm run catalogs:release` to apply the files of the branch.
 
 ### The four gates — what happens when you actually try to run an action
 

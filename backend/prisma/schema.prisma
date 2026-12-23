@@ -3182,6 +3182,12 @@ model B2gRoutingRule {
   @@index([countryCode])
 }
 
+// Single row: the catalog revision last written to the three country catalog tables.
+model CatalogRelease {
+  id       Int @id
+  revision Int
+}
+
 // National transport channels — REPRISED from git tag `avant-refonte-documents`
 // (`channel-credentials.service.ts`'s own model there), same shape: one row per (company, provider,
 // environment) a company has connected a national transport for. `providerId` names a registered

@@ -7,6 +7,7 @@ import { DocumentFieldDescriptor } from '../descriptors/types';
 import { validateAgainstDescriptor } from '../descriptors/validate';
 import { defaultPaymentMethodRegistry } from './payment-method-registry';
 import { PaymentMethodDescriptor, PaymentMethodPresentation, PaymentMethodRenderContext } from './types';
+import { decryptCompany, encryptCompanyBankDetails } from '@/modules/company/company-codec';
 
 /**
  * Shared, tenant-safe persistence for a company's own payment-method configuration — the exact same
@@ -59,9 +60,10 @@ async function loadBankTransferConfig(companyId: string): Promise<Record<string,
     where: { id: companyId },
     select: { iban: true, bic: true },
   });
+  const bank = decryptCompany(companyId, company);
   const config: Record<string, unknown> = {};
-  if (company?.iban) config.iban = company.iban;
-  if (company?.bic) config.bic = company.bic;
+  if (bank?.iban) config.iban = bank.iban;
+  if (bank?.bic) config.bic = bank.bic;
   return config;
 }
 
@@ -162,10 +164,10 @@ export async function updateCompanyPaymentMethodConfig(
     if (input.config) {
       await prisma.company.update({
         where: { id: companyId },
-        data: {
+        data: encryptCompanyBankDetails(companyId, {
           iban: nonEmptyStringOrNull(config.iban),
           bic: nonEmptyStringOrNull(config.bic),
-        },
+        }),
       });
     }
     await prisma.companyPaymentMethodConfig.upsert({

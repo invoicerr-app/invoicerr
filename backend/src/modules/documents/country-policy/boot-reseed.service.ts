@@ -35,6 +35,7 @@ import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
 
+import { withCatalogRelease } from '../catalog-release/catalog-release';
 import { detectAndReseedCountryPolicyDrift } from './boot-reseed';
 import { sleep } from '@/lib/sleep';
 
@@ -60,7 +61,9 @@ export class CountryPolicyBootReseedService implements OnModuleInit {
     let lastError: unknown;
     for (let attempt = 1; attempt <= BOOT_RESEED_MAX_ATTEMPTS; attempt++) {
       try {
-        const summary = await detectAndReseedCountryPolicyDrift(prisma);
+        const release = await withCatalogRelease(prisma, (tx) => detectAndReseedCountryPolicyDrift(tx));
+        if (!release.applied) return;
+        const summary = release.result;
 
         if (!summary.reseeded) {
           this.logger.log(
