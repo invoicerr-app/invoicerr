@@ -112,13 +112,13 @@ describe("Default due date", () => {
 		configureTerms({ invoiceDueDays: 30, invoiceDueMode: "net" });
 		openCreateWizard("invoice");
 		cy.pickDate('[data-cy="document-field-issueDate-input"]', "2026-10-01");
-		cy.pickDate('[data-cy="document-field-dueDate-input"]', "2026-11-15");
+		cy.pickDate('[data-cy="document-field-dueDate-input"]', "2027-01-20");
 		cy.pickDate('[data-cy="document-field-issueDate-input"]', "2026-12-10");
 		pickCurrencyAndContinue();
 		fillOneLineAndReachRecap("invoice");
 		saveAndReadBack("invoice").then((data) => {
 			expect(data.issueDate).to.eq("2026-12-10");
-			expect(data.dueDate).to.eq("2026-11-15");
+			expect(data.dueDate).to.eq("2027-01-20");
 		});
 	});
 
