@@ -1,4 +1,5 @@
 import { vi, type Mock } from 'vitest';
+import { ConflictException } from '@nestjs/common';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
 import { applyDateRecalc, registerDuplicateExtension } from './duplicate-extension';
@@ -182,6 +183,34 @@ describe('registerDuplicateExtension — the handler', () => {
       'draft',
       SOURCE.data,
     );
+  });
+
+  it('copies a cancelled document by hand but refuses a scheduled occurrence of it', async () => {
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({ ...SOURCE, status: 'cancelled' });
+    (persistence.upsertDocument as Mock).mockResolvedValue({ ...SOURCE, id: 'doc-2' });
+
+    const actions = new ActionRegistry();
+    registerDuplicateExtension('invoice', new ActionExtensionRegistry(), actions);
+    const handler = actions.resolve('invoice', 'duplicate')!;
+    const input = { companyId: 'company-1', typeId: 'invoice', documentId: 'doc-1', data: {} };
+
+    await expect(
+      handler({ ...input, params: { occurrenceDate: '2026-02-15T00:00:00.000Z' } }),
+    ).rejects.toThrow(ConflictException);
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+
+    await expect(handler({ ...input, params: {} })).resolves.toMatchObject({ changed: true });
+  });
+});
+
+describe('native "duplicate" availability', () => {
+  const extensions = buildActionExtensionRegistry(new ActionRegistry());
+  const statusesOf = (typeId: string) =>
+    extensions.listFor(typeId).find((action) => action.id === 'duplicate')?.availableWhen;
+
+  it('offers it on every issued or finished invoice and quote status', () => {
+    expect(statusesOf('invoice')).toEqual(['draft', 'validated', 'sent', 'send_failed', 'cancelled']);
+    expect(statusesOf('quote')).toEqual(['draft', 'sent', 'send_failed', 'signed', 'accepted', 'refused']);
   });
 });
 

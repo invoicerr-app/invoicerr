@@ -1,3 +1,5 @@
+import { ConflictException } from '@nestjs/common';
+
 import prisma from '@/prisma/prisma.service';
 
 import { ledgerClock, lockPaymentLedger, sealPendingPayments } from '../payment-ledger/seal';
@@ -53,7 +55,14 @@ export interface RecordPaymentInput {
   note?: string;
   /** Set only by `payment-ledger/reverse.ts`: the payment this negative one cancels. */
   reversesPaymentId?: string;
+  /** Set for a request made by a person or an API key: an identical payment recorded moments ago is a
+   *  replay of that request (a double-clicked "Confirm"), and is refused. Left unset for internal
+   *  callers, where two identical payments can both be real (two equal bank statement lines). */
+  refuseReplay?: boolean;
 }
+
+export const PAYMENT_REPLAY_WINDOW_MS = 10_000;
+export const PAYMENT_ALREADY_RECORDED_CODE = 'PAYMENT_ALREADY_RECORDED';
 
 /** Prisma's `Decimal | null` -> plain `number | null` — the one boundary this file crosses that type
  *  at, same convention as currency-rates.store.ts's own `toResult`. */
@@ -94,6 +103,32 @@ export function toPaymentResult(row: {
 export async function recordPayment(input: RecordPaymentInput): Promise<DocumentPaymentResult> {
   const row = await prisma.$transaction(async (tx) => {
     await lockPaymentLedger(tx, input.companyId);
+    const now = await ledgerClock(tx);
+    // Read under the ledger lock, so of two concurrent requests the second one sees the first's row,
+    // on whichever replica each of them landed.
+    if (input.refuseReplay) {
+      const replayed = await tx.documentPayment.findFirst({
+        where: {
+          companyId: input.companyId,
+          documentId: input.documentId,
+          amountMinor: input.amountMinor,
+          currency: input.currency,
+          paidAt: input.paidAt,
+          method: input.method ?? null,
+          note: input.note ?? null,
+          // A cancelled payment no longer counts, so typing it again is not a replay.
+          reversedBy: null,
+          createdAt: { gte: new Date(now.getTime() - PAYMENT_REPLAY_WINDOW_MS) },
+        },
+        select: { id: true },
+      });
+      if (replayed) {
+        throw new ConflictException({
+          message: 'This payment has just been recorded. It was not recorded a second time.',
+          code: PAYMENT_ALREADY_RECORDED_CODE,
+        });
+      }
+    }
     const created = await tx.documentPayment.create({
       data: {
         companyId: input.companyId,
@@ -108,7 +143,7 @@ export async function recordPayment(input: RecordPaymentInput): Promise<Document
         paidAt: input.paidAt,
         note: input.note ?? null,
         reversesPaymentId: input.reversesPaymentId ?? null,
-        createdAt: await ledgerClock(tx),
+        createdAt: now,
       },
     });
     await sealPendingPayments(tx, input.companyId);

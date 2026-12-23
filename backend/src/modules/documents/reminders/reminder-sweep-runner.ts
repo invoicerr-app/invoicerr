@@ -93,6 +93,14 @@ export interface RunReminderSweepResult {
   skipped: number;
 }
 
+/** The company fields a reminder is written from. */
+interface ReminderCompany {
+  id: string;
+  name: string;
+  language: string | null;
+  documentLocale: string | null;
+}
+
 /** One company's own pass — see `runForCompany` below. */
 interface CompanyReminderResult {
   remindersSent: number;
@@ -113,14 +121,19 @@ export class ReminderSweepRunner {
    * per-company/opted-in-list) that make this true.
    */
   async runSweep(now: Date = new Date()): Promise<RunReminderSweepResult> {
-    let companies: { id: string; name: string; language: string | null }[];
+    let companies: {
+      id: string;
+      name: string;
+      language: string | null;
+      documentLocale: string | null;
+    }[];
     try {
       companies = await prisma.company.findMany({
         where: { remindersEnabled: true },
         // `language` — the FALLBACK step of a reminder's own recipient-language resolution (see
         // `runForCompany`'s own use of `resolveRecipientLanguage`, and that function's own header for
         // why the client's choice always wins when it has one).
-        select: { id: true, name: true, language: true },
+        select: { id: true, name: true, language: true, documentLocale: true },
       });
     } catch (error) {
       this.logger.error(
@@ -139,9 +152,7 @@ export class ReminderSweepRunner {
         // Wrapped in `runWithCompanyId` — this sweep has no request of its own, and `runForCompany`
         // below (and the `mailService.sendForCompany` it calls) both write `Log` rows that need a
         // company to be scoped correctly.
-        result = await runWithCompanyId(company.id, () =>
-          this.runForCompany(company.id, company.name, company.language, now),
-        );
+        result = await runWithCompanyId(company.id, () => this.runForCompany(company, now));
       } catch (error) {
         // A whole company's own query blowing up (a transient DB hiccup, a data anomaly this
         // function's inner try/catches didn't anticipate) must not cost every OTHER opted-in
@@ -171,12 +182,8 @@ export class ReminderSweepRunner {
    * the rest of this company's own pass, mirroring `ConformitySweepRunner.runSweep`'s own per-candidate
    * loop.
    */
-  private async runForCompany(
-    companyId: string,
-    companyName: string,
-    companyLanguage: string | null,
-    now: Date,
-  ): Promise<CompanyReminderResult> {
+  private async runForCompany(company: ReminderCompany, now: Date): Promise<CompanyReminderResult> {
+    const { id: companyId } = company;
     // "sent"/"imported": the same rule `client-statement.ts#resolveClientStatement` already
     // applies: a draft was never actually issued, and a cancelled invoice owes nothing. "imported"
     // added by issue #340's own decision: an invoice recorded from a previous tool was genuinely
@@ -203,120 +210,135 @@ export class ReminderSweepRunner {
     let skipped = 0;
 
     for (const { invoice, settlement } of balances) {
-      const data = (invoice.data ?? {}) as Record<string, unknown>;
-      const dueDate = typeof data.dueDate === 'string' ? data.dueDate : null;
-      const daysOverdue = wholeUtcDaysSince(dueDate, now);
-      if (daysOverdue === null) {
-        // No usable due date — should not happen for an invoice (dueDate is a required field on
-        // its own descriptor), but an honest degrade beats a guess or a crash. See date-params.ts's
-        // own header on `wholeUtcDaysSince`.
-        skipped++;
-        continue;
-      }
-
-      if (settlement.outstandingMinor <= 0) {
-        // Fully settled — not a candidate at all, and not counted as "skipped" either: there was
-        // never anything to remind anyone about for this invoice today.
-        continue;
-      }
-
-      const sentTiers = sentTiersByDocument.get(invoice.id) ?? new Set<number>();
-      const tier = selectDueReminderTier(daysOverdue, sentTiers);
-      if (tier === null) {
-        // Not yet overdue at all, or every tier this invoice currently qualifies for was already
-        // sent on an earlier pass — nothing NEW to do for it today. Not counted as "skipped" (the
-        // task's own `RunReminderSweepResult` reserves that word for a candidate that WAS due but
-        // could not actually be emailed).
-        continue;
-      }
-
-      const client = await resolveClientContact(companyId, data.client);
-      if (!client?.contactEmail) {
-        this.logger.warn(
-          `Reminder sweep: invoice ${invoice.id} (tier ${tier}) has no resolvable client contact ` +
-            'email — skipping.',
-        );
-        skipped++;
-        continue;
-      }
-      const recipient = client.contactEmail;
-
-      const currency = typeof data.currency === 'string' ? data.currency : '';
-      const amountOutstanding = formatMinor(settlement.outstandingMinor, currency);
-      // Per-recipient document language — the SAME resolution order a document's own PDF/send-email
-      // uses (`rendering/language/resolve-recipient-language.ts`): the client's own `Client.language`
-      // wins when set, else this company's own `Company.language`, else the shared default. A dunning
-      // reminder is exactly the kind of mail a client with no English at all must be able to read and
-      // act on without help, so this is not a cosmetic nicety.
-      const language = resolveRecipientLanguage(client.language, companyLanguage);
-      const email = buildReminderEmail(
-        tier,
-        {
-          displayNumber: invoice.displayNumber ?? invoice.id,
-          amountOutstanding,
-          dueDate: dueDate ?? '',
-          daysOverdue,
-          companyName,
-        },
-        language,
+      const outcome = await this.remindInvoice(
+        company,
+        now,
+        invoice,
+        settlement.outstandingMinor,
+        sentTiersByDocument.get(invoice.id) ?? new Set<number>(),
       );
-
-      // Reserve BEFORE sending — see this file's own header ("Reservation, not record-after-send") for
-      // why the order matters: a write failure can now only ever happen before the email goes out,
-      // never silently after a real send.
-      const claim = await this.claimReminderTier(companyId, invoice.id, tier);
-      if (claim.status !== 'claimed') {
-        // Either a concurrent pass already owns this tier (no email sent from THIS call — the
-        // improvement over the old order, see header) or the reservation write itself failed for an
-        // unrelated reason (no email attempted either way; retried automatically on a later pass).
-        skipped++;
-        continue;
-      }
-
-      try {
-        // The company → instance → named refusal cascade (`MailService#sendForCompany`) — a company
-        // with its own mail server sends its reminders through it, never the instance's. A named
-        // refusal (no mail server configured anywhere) is caught right below exactly like any other
-        // send failure: the claim is released and the reason is PERSISTED — see this file's own
-        // header on why that matters for a background sweep nobody is watching interactively.
-        await this.mailService.sendForCompany(companyId, {
-          to: recipient,
-          subject: email.subject,
-          text: email.text,
-        });
-      } catch (error) {
-        // The reservation above already exists but the email never actually went out — release it
-        // (see header) so a later pass finds this tier unclaimed again, instead of leaving a phantom
-        // "sent" row nobody will ever revisit. PERSISTED (not the raw Nest `this.logger` used
-        // elsewhere in this file) — a reminder that silently fails to send is exactly the "no trace a
-        // human can see" gap closed for the mail startup warning (see MailService's own SMTP_HOST
-        // check); an admin needs to find this in Settings → Logs, not go looking through a container's
-        // stdout. The sweep itself is unaffected: still counted as `skipped`, the loop still moves on
-        // to the next invoice below — see this file's own header on why one invoice's failure never
-        // aborts the pass.
-        await this.releaseReminderClaim(claim.id, companyId, invoice.id, tier);
-        logger.error(
-          `Reminder sweep: failed to send the tier-${tier} reminder for invoice ${invoice.id}; its ` +
-            'reservation was released so a later pass retries.',
-          {
-            category: 'documents',
-            details: {
-              companyId,
-              documentId: invoice.id,
-              tier,
-              recipient,
-              reason: error instanceof Error ? error.message : String(error),
-            },
-          },
-        );
-        skipped++;
-        continue;
-      }
-
-      remindersSent++;
+      if (outcome === 'sent') remindersSent++;
+      else if (outcome === 'skipped') skipped++;
     }
 
     return { remindersSent, skipped };
+  }
+
+  /** One invoice of `runForCompany`'s own loop. `'nothing-due'` counts neither as sent nor skipped. */
+  private async remindInvoice(
+    company: ReminderCompany,
+    now: Date,
+    invoice: Awaited<ReturnType<typeof listAllDocuments>>[number],
+    outstandingMinor: number,
+    sentTiers: Set<number>,
+  ): Promise<'sent' | 'skipped' | 'nothing-due'> {
+    const { id: companyId, name: companyName, language: companyLanguage, documentLocale } = company;
+    const data = (invoice.data ?? {}) as Record<string, unknown>;
+    const dueDate = typeof data.dueDate === 'string' ? data.dueDate : null;
+    const daysOverdue = wholeUtcDaysSince(dueDate, now);
+    if (daysOverdue === null) {
+      // No usable due date; should not happen for an invoice (dueDate is a required field on
+      // its own descriptor), but an honest degrade beats a guess or a crash. See date-params.ts's
+      // own header on `wholeUtcDaysSince`.
+      return 'skipped';
+    }
+
+    if (outstandingMinor <= 0) {
+      // Fully settled; not a candidate at all, and not counted as "skipped" either: there was
+      // never anything to remind anyone about for this invoice today.
+      return 'nothing-due';
+    }
+
+    const tier = selectDueReminderTier(daysOverdue, sentTiers);
+    if (tier === null) {
+      // Not yet overdue at all, or every tier this invoice currently qualifies for was already
+      // sent on an earlier pass; nothing NEW to do for it today. Not counted as "skipped" (the
+      // task's own `RunReminderSweepResult` reserves that word for a candidate that WAS due but
+      // could not actually be emailed).
+      return 'nothing-due';
+    }
+
+    const client = await resolveClientContact(companyId, data.client);
+    if (!client?.contactEmail) {
+      this.logger.warn(
+        `Reminder sweep: invoice ${invoice.id} (tier ${tier}) has no resolvable client contact ` +
+          'email \u2014 skipping.',
+      );
+      return 'skipped';
+    }
+    const recipient = client.contactEmail;
+
+    const currency = typeof data.currency === 'string' ? data.currency : '';
+    const amountOutstanding = formatMinor(outstandingMinor, currency, documentLocale);
+    // Per-recipient document language; the SAME resolution order a document's own PDF/send-email
+    // uses (`rendering/language/resolve-recipient-language.ts`): the client's own `Client.language`
+    // wins when set, else this company's own `Company.language`, else the shared default. A dunning
+    // reminder is exactly the kind of mail a client with no English at all must be able to read and
+    // act on without help, so this is not a cosmetic nicety.
+    const language = resolveRecipientLanguage(client.language, companyLanguage);
+    const email = buildReminderEmail(
+      tier,
+      {
+        displayNumber: invoice.displayNumber ?? invoice.id,
+        amountOutstanding,
+        dueDate: dueDate ?? '',
+        daysOverdue,
+        companyName,
+      },
+      language,
+    );
+
+    // Reserve BEFORE sending; see this file's own header ("Reservation, not record-after-send") for
+    // why the order matters: a write failure can now only ever happen before the email goes out,
+    // never silently after a real send.
+    const claim = await this.claimReminderTier(companyId, invoice.id, tier);
+    if (claim.status !== 'claimed') {
+      // Either a concurrent pass already owns this tier (no email sent from THIS call; the
+      // improvement over the old order, see header) or the reservation write itself failed for an
+      // unrelated reason (no email attempted either way; retried automatically on a later pass).
+      return 'skipped';
+    }
+
+    try {
+      // The company → instance → named refusal cascade (`MailService#sendForCompany`); a company
+      // with its own mail server sends its reminders through it, never the instance's. A named
+      // refusal (no mail server configured anywhere) is caught right below exactly like any other
+      // send failure: the claim is released and the reason is PERSISTED; see this file's own
+      // header on why that matters for a background sweep nobody is watching interactively.
+      await this.mailService.sendForCompany(companyId, {
+        to: recipient,
+        subject: email.subject,
+        text: email.text,
+      });
+    } catch (error) {
+      // The reservation above already exists but the email never actually went out; release it
+      // (see header) so a later pass finds this tier unclaimed again, instead of leaving a phantom
+      // "sent" row nobody will ever revisit. PERSISTED (not the raw Nest `this.logger` used
+      // elsewhere in this file); a reminder that silently fails to send is exactly the "no trace a
+      // human can see" gap closed for the mail startup warning (see MailService's own SMTP_HOST
+      // check); an admin needs to find this in Settings → Logs, not go looking through a container's
+      // stdout. The sweep itself is unaffected: still counted as `skipped`, the loop still moves on
+      // to the next invoice below; see this file's own header on why one invoice's failure never
+      // aborts the pass.
+      await this.releaseReminderClaim(claim.id, companyId, invoice.id, tier);
+      logger.error(
+        `Reminder sweep: failed to send the tier-${tier} reminder for invoice ${invoice.id}; its ` +
+          'reservation was released so a later pass retries.',
+        {
+          category: 'documents',
+          details: {
+            companyId,
+            documentId: invoice.id,
+            tier,
+            recipient,
+            reason: error instanceof Error ? error.message : String(error),
+          },
+        },
+      );
+      return 'skipped';
+    }
+
+    return 'sent';
   }
 
   /**

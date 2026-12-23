@@ -49,6 +49,8 @@ date, and you can:
 
 Revoking takes effect immediately: the very next request made with that link fails, permanently.
 
+Deleting a client revokes all of its invites, and no new invite can be created for a deleted client.
+
 ## Security
 
 - **The link is the credential.** Anyone who has it can open the portal — there is no separate

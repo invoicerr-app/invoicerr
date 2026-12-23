@@ -169,11 +169,12 @@ import { SCENARIOS, Scenario } from "../../fixtures/scenarios";
  * active since 2019, so there is no "before the mandate" date left to pick for an Italian seller -
  * see `connectFakeSdiAndMakeItTheTransport`'s own header).
  *
- * Every OTHER leg of this file is CROSS BORDER, and a national channel mandate governs domestic
- * operations only (`channel-policy/schema.ts`'s own `scope.parties`) - so no mandate bites on them,
- * including `fr-pl` and `it-pt`, whose sellers are established in the two countries that do mandate a
- * channel. `fr-pl`'s second invoice (below) is what proves that direction, and the DOMESTIC block it
- * used to assert lives in `32-channel-mandate.cy.ts`, whose seeded client is French.
+ * Every OTHER leg of this file is CROSS BORDER. The French and Italian mandates govern domestic
+ * operations only (`channel-policy/schema.ts`'s own `scope.parties`), so they do not bite on `fr-pl`
+ * or `it-pt`. `fr-pl`'s second invoice (below) is what proves that direction, and the DOMESTIC block it
+ * used to assert lives in `32-channel-mandate.cy.ts`, whose seeded client is French. Poland's mandate
+ * has no `scope.parties`: `pl-de` is free of it because its invoice is issued on 2026-08-20, before
+ * `mandatedFrom` 2027-01-01 (and its buyer is an individual, outside `scope.buyerType`).
  *
  * ## House discipline this file follows (see 21/31/35 for the precedent)
  *
@@ -1132,15 +1133,13 @@ describe(`Full lifecycle — ${scenarioId}`, () => {
 							.its("body.status")
 							.should("eq", expectedInvoiceStatus);
 					} else if (scenarioId === "pl-de") {
-						// Poland — `countries/data/pl.json (section "channelPolicy")` now carries a real `legal` citation (art.
-						// 106ga ust. 1) but DELIBERATELY stays `requirement: 'suggested'` — see that file's own
-						// `notes`: the statute's own transitional articles (145l/145m) make a single
-						// `mandatedFrom` date wrong for most taxpayers today, so arming it would refuse
-						// invoices that are still lawful. Sourced honesty is not the same thing as an armed
-						// gate — this leg's own invoice still sends freely via "email".
+						// Poland: KSeF is mandated from 2027-01-01. This leg's invoice is issued on 2026-08-20,
+						// before that date (and its buyer is an individual, outside the mandate's
+						// `scope.buyerType`), so it sends via "email".
 						const ksef = suggested.find((c) => c.providerId === "ksef");
 						expect(ksef, "ksef is declared for Poland").to.exist;
-						expect(ksef!.requirement, "suggested, not mandated").to.eq("suggested");
+						expect(ksef!.requirement, "mandated from 2027-01-01").to.eq("mandated");
+						expect(ksef!.mandatedFrom).to.eq("2027-01-01");
 					} else {
 						// de-fr (Germany) and pt-de (Portugal) — NEITHER country has a `channel-policy/data/
 						// {de,pt}.json` file at all (`transports/channel-policy/data/` ships only fr/it/pl.json
@@ -1176,7 +1175,9 @@ describe(`Full lifecycle — ${scenarioId}`, () => {
 			// not perform it: `countries/data/fr.json (section "reporting")`'s two e-reporting facts name an UNREGISTERED
 			// provider on purpose. Nothing in this test should be read as proving otherwise.
 			const today = new Date().toISOString().slice(0, 10);
-			createInvoiceDraft(buyerClientId, today, "2026-12-31", "0").then((mandateTestId) => {
+			// Due 30 days after issue, computed: a fixed date would fall before the issue date later on.
+			const dueDate = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+			createInvoiceDraft(buyerClientId, today, dueDate, "0").then((mandateTestId) => {
 				sendInvoiceViaScreen(mandateTestId);
 
 				cy.get(`[data-cy="document-list-row-${mandateTestId}"]`, { timeout: 40000 })
