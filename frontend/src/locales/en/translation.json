@@ -4609,6 +4609,13 @@
       "empty": "No document type is registered yet."
     },
     "descriptors": {
+      "document-schedule": {
+        "widgets": {
+          "document-schedule:upcoming": {
+            "label": "Upcoming recurrences"
+          }
+        }
+      },
       "invoice": {
         "label": "Invoice",
         "fields": {

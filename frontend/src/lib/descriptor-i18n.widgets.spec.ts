@@ -46,6 +46,7 @@ describe("descriptorWidgetLabel with a real i18next instance", () => {
     ["quote:open-count", "Open quotes"],
     ["expense:in-period:consolidated", "Expenses in period (consolidated, converted)"],
     ["received-invoice:pending-amount:EUR", "Received invoices pending (EUR)"],
+    ["document-schedule:upcoming", "Upcoming recurrences"],
   ])("has an English key matching the backend label of %s (%s)", async (id, label) => {
     const t = await translator("en")
     // A raw label the catalog cannot produce shows the result came from the key, not the fallback.
