@@ -1,6 +1,6 @@
-const UNICODE_MINUS = /[\u2010-\u2015\u2212\uFE63\uFF0D]/g;
+const UNICODE_MINUS = /[\u2010-\u2015\u2212\uFE63\uFF0D]/g
 /** Currency units `\p{Sc}` does not cover. */
-const CURRENCY_WORDS = /z\u0142|K\u010d|Fr\.|kr|Ft|lei/gi;
+const CURRENCY_WORDS = /z\u0142|K\u010d|Fr\.|kr|Ft|lei/gi
 
 /**
  * Preview mirror of the backend's `parseCsvAmount` (bank-reconciliation/parse-csv.ts): same accepted
