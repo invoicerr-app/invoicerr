@@ -43,7 +43,11 @@ import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers
 import { deleteDroppedIdentifierSchemes } from '@/utils/party-identifiers';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
-import { assertClientCreatable, assertIndividualIdentity } from './client-validation';
+import {
+  assertClientCreatable,
+  assertClientValuesValid,
+  assertIndividualIdentity,
+} from './client-validation';
 import { DUPLICATE_CANDIDATE_SELECT, duplicateCandidateWhere, duplicateIdentityKey } from './duplicate-match';
 import { CONTACTS_INCLUDE, writeClientContacts } from './contacts/client-contacts';
 import { withDerivedContactFields } from './primary-contact';
@@ -332,6 +336,7 @@ export class ClientsService {
 
     const { identifiers, contacts, ...dataFields } = editClientsDto;
     const data = { ...dataFields } as any;
+    assertClientValuesValid({ ...dataFields, contacts });
     // Prefer explicit type in payload, otherwise fall back to existing client's type
     const type = data.type || existingClient.type || 'COMPANY';
 
