@@ -135,8 +135,8 @@
     "xmldsigjs": "^2.8.8"
   },
   "overrides": {
-    "hono": "^4.11.4",
-    "mysql2": "^3.24.6",
+    "hono": "^4.13.26",
+    "mysql2": "^3.25.0",
     "deepmerge-ts": "^8.0.2",
     "multer": "$multer",
     "cross-spawn": "^7.1.1",
