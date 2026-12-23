@@ -10,6 +10,8 @@ import type { TaxSystemKind } from '../tax/types';
 import { fontFaceCssFor, fontStackFor } from './branding/font-catalog';
 import { templateStyleBlock } from './branding/templates';
 import {
+  documentHeading,
+  documentStatus,
   lineColumnHeader,
   pdfChromeStrings,
   PdfChromeStrings,
@@ -674,10 +676,10 @@ export interface RenderDocumentHtmlInput {
    * Absent defaults to `DEFAULT_RENDER_LANGUAGE` ('en') rather than being required: every pre-existing
    * caller of this function (dozens of specs, plus any third-party code built against this signature
    * before this feature existed) keeps producing byte-for-byte the same English chrome it always did,
-   * without having to learn about a language it never asked for. This does NOT extend to
-   * `descriptor.label`/`field.label`/`option.label` — those stay exactly what the descriptor wrote,
-   * whatever language that is (see `descriptors/types.ts`'s own comment on `label`: "plain data, not
-   * an i18n key").
+   * without having to learn about a language it never asked for. A shipped type's own English title
+   * and field headings are translated too (`documentHeading`); any other `descriptor.label`/
+   * `field.label`, and every `option.label`, stays exactly what the descriptor wrote (see
+   * `descriptors/types.ts`'s own comment on `label`: "plain data, not an i18n key").
    */
   language?: RenderLanguage;
   /**
@@ -783,8 +785,9 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   // block's own splice point in the header markup below.
   const logoBlockHtml = logoDataUri ? `<img src="${escapeHtml(logoDataUri)}" alt="" class="logo">` : '';
   const recipient = input.recipient;
+  const heading = (label: string) => documentHeading(descriptor.id, label, strings);
   const recipientLabel = recipient
-    ? (descriptor.fields.find((field) => field.key === recipient.fieldKey)?.label ?? '')
+    ? heading(descriptor.fields.find((field) => field.key === recipient.fieldKey)?.label ?? '')
     : '';
 
   // Shares `numberingDisplayState` with the frontend so the PDF and the screen never disagree on an
@@ -799,7 +802,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>${escapeHtml(descriptor.label)}</title>
+  <title>${escapeHtml(heading(descriptor.label))}</title>
   <style>
     * {
       margin: 0;
@@ -1138,7 +1141,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
     <div class="header">
       <div class="header-brand">${logoBlockHtml}</div>
       <div class="document-heading">
-        <div class="document-title">${escapeHtml(descriptor.label)}</div>
+        <div class="document-title">${escapeHtml(heading(descriptor.label))}</div>
         ${
           descriptor.numbering
             ? `<div class="document-number">${escapeHtml(instance.displayNumber ?? unnumberedLabel)}</div>`
@@ -1149,7 +1152,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
           ${
             input.printStatus === false
               ? ''
-              : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(instance.status)}</div>`
+              : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(documentStatus(descriptor.id, instance.status, strings))}</div>`
           }
           <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${paymentTermsHtml}${
             input.correctedInvoice
@@ -1246,7 +1249,7 @@ ${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
         : renderFieldValue(field, value, referenceLabels, instance.data, strings, tail);
     const renderRow = (tail?: string) => `
     <div class="field-row">
-      <div class="field-label">${escapeHtml(field.label)}</div>
+      <div class="field-label">${escapeHtml(heading(field.label))}</div>
       <div class="field-value">${renderValue(tail)}</div>
     </div>
 `;
@@ -1257,7 +1260,7 @@ ${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
     } else if (COMPACT_FIELD_KINDS.has(field.kind)) {
       compactItems.push(`
       <div class="meta-item">
-        <div class="field-label">${escapeHtml(field.label)}</div>
+        <div class="field-label">${escapeHtml(heading(field.label))}</div>
         <div class="field-value">${renderValue()}</div>
       </div>`);
     } else if (field.kind === 'longText') {

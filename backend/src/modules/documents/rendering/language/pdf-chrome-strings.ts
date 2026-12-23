@@ -4,6 +4,7 @@ import {
   SuggestedUnitCode,
 } from '../../formats/semantic/unit-code';
 import { TaxSystemKind } from '../../tax/types';
+import translations from './pdf-headings.json';
 import { RenderLanguage } from './supported-languages';
 
 /**
@@ -125,6 +126,12 @@ export interface PdfChromeStrings {
    *  Read through `lineColumnHeader` below, never directly: only a column still carrying that file's
    *  own English label is translated (#797). */
   lineColumnLabels: Readonly<Record<LineColumnKey, string>>;
+  /** Headings a shipped document type prints (its title and its field labels), keyed by the English
+   *  label its descriptor declares. Read through `documentHeading` below, never directly. */
+  headingLabels: Readonly<Record<HeadingLabel, string>>;
+  /** The status line's value, keyed by stored status id. Empty in English, which prints the id as it
+   *  always has. Read through `documentStatus` below. */
+  statusLabels: Readonly<Partial<Record<string, string>>>;
 }
 
 /** Subfield keys of the standard document line whose header this render layer translates. */
@@ -135,7 +142,47 @@ export type LineColumnKey =
   | 'unitPrice'
   | 'vatRate'
   | 'discountPercent'
-  | 'date';
+  | 'date'
+  | 'option';
+
+/** English labels of the shipped document types and of the fields they print as headings. */
+export const HEADING_LABELS = [
+  'Invoice',
+  'Quote',
+  'Credit note',
+  'Purchase order',
+  'Goods receipt',
+  'Received invoice',
+  'Expense',
+  'Client',
+  'Supplier',
+  'Linked supplier',
+  'Origin document',
+  'Corrects invoice',
+  'Date',
+  'Due date',
+  'Issue date',
+  'Expected delivery date',
+  'Receipt date',
+  'Currency',
+  'Notes',
+  'Lines',
+  'Reason',
+  'Corrected lines',
+  'Reference',
+  "Supplier's invoice number",
+  'Net amount (excl. VAT)',
+  'VAT amount',
+  'Gross amount (incl. VAT)',
+  'Description',
+  'Amount',
+  'Category',
+  'Receipt',
+  'Distance (km)',
+  'Rate per km',
+  'Client reference / PO number',
+] as const;
+export type HeadingLabel = (typeof HEADING_LABELS)[number];
 
 type StringTuple<N extends number, R extends string[] = []> = R['length'] extends N
   ? R
@@ -153,6 +200,16 @@ const unitLabels = (labels: UnitLabelList): Record<SuggestedUnitCode, string> =>
 function jurisdictionSuffix(jurisdiction?: string): string {
   return jurisdiction ? ` (${jurisdiction})` : '';
 }
+
+const SHIPPED_TYPE_IDS: ReadonlySet<string> = new Set([
+  'invoice',
+  'quote',
+  'credit-note',
+  'purchase-order',
+  'goods-receipt',
+  'received-invoice',
+  'expense',
+]);
 
 const EN: PdfChromeStrings = {
   status: 'Status',
@@ -193,7 +250,13 @@ const EN: PdfChromeStrings = {
     vatRate: 'VAT rate',
     discountPercent: 'Discount %',
     date: 'Work date',
+    option: 'Option',
   },
+  headingLabels: Object.fromEntries(HEADING_LABELS.map((label) => [label, label])) as Record<
+    HeadingLabel,
+    string
+  >,
+  statusLabels: {},
 };
 
 const FR: PdfChromeStrings = {
@@ -250,7 +313,10 @@ const FR: PdfChromeStrings = {
     vatRate: 'Taux de TVA',
     discountPercent: 'Remise %',
     date: "Date d'exécution",
+    option: 'Option',
   },
+  headingLabels: translations.fr.headingLabels,
+  statusLabels: translations.fr.statusLabels,
 };
 
 const IT: PdfChromeStrings = {
@@ -307,7 +373,10 @@ const IT: PdfChromeStrings = {
     vatRate: 'Aliquota IVA',
     discountPercent: 'Sconto %',
     date: 'Data della prestazione',
+    option: 'Opzione',
   },
+  headingLabels: translations.it.headingLabels,
+  statusLabels: translations.it.statusLabels,
 };
 
 const PL: PdfChromeStrings = {
@@ -364,7 +433,10 @@ const PL: PdfChromeStrings = {
     vatRate: 'Stawka VAT',
     discountPercent: 'Rabat %',
     date: 'Data wykonania',
+    option: 'Opcja',
   },
+  headingLabels: translations.pl.headingLabels,
+  statusLabels: translations.pl.statusLabels,
 };
 
 const DE: PdfChromeStrings = {
@@ -421,7 +493,10 @@ const DE: PdfChromeStrings = {
     vatRate: 'USt.-Satz',
     discountPercent: 'Rabatt %',
     date: 'Leistungsdatum',
+    option: 'Option',
   },
+  headingLabels: translations.de.headingLabels,
+  statusLabels: translations.de.statusLabels,
 };
 
 const PT: PdfChromeStrings = {
@@ -478,7 +553,10 @@ const PT: PdfChromeStrings = {
     vatRate: 'Taxa de IVA',
     discountPercent: 'Desconto %',
     date: 'Data da prestação',
+    option: 'Opção',
   },
+  headingLabels: translations.pt.headingLabels,
+  statusLabels: translations.pt.statusLabels,
 };
 
 const CHROME_STRINGS: Record<RenderLanguage, PdfChromeStrings> = {
@@ -489,6 +567,22 @@ const CHROME_STRINGS: Record<RenderLanguage, PdfChromeStrings> = {
   de: DE,
   pt: PT,
 };
+
+/**
+ * A document title or field heading in the recipient's language. Translated only for a shipped
+ * document type printing one of its own English labels: a plugin's type or label, and a label of the
+ * company's own wording, print exactly as declared.
+ */
+export function documentHeading(typeId: string, label: string, strings: PdfChromeStrings): string {
+  if (!SHIPPED_TYPE_IDS.has(typeId) || !Object.hasOwn(strings.headingLabels, label)) return label;
+  return strings.headingLabels[label as HeadingLabel];
+}
+
+/** The status line's value in the recipient's language, or the stored id when there is no wording. */
+export function documentStatus(typeId: string, status: string, strings: PdfChromeStrings): string {
+  if (!SHIPPED_TYPE_IDS.has(typeId)) return status;
+  return strings.statusLabels[status] ?? status;
+}
 
 /** Looks up this render layer's OWN vocabulary for `language`. Every member of
  *  `SUPPORTED_RENDER_LANGUAGES` is a key of `CHROME_STRINGS` by construction (the `Record` type above
