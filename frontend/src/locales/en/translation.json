@@ -2064,6 +2064,7 @@
       },
       "periods": {
         "title": "Periods",
+        "quarter": "Q{{quarter}} {{year}}",
         "zero": "Nothing cashed this period",
         "rateMissing": "Rate missing"
       },
@@ -2902,6 +2903,7 @@
       },
       "banner": {
         "mandatedBody": "Since {{date}}, your invoices from {{country}} must go through {{channel}}.",
+        "mandatedFutureBody": "From {{date}}, your invoices from {{country}} must go through {{channel}}.",
         "mandatedTitle": "Mandatory transmission channel",
         "noneBody": "Any lawful transport, including email, may be used to send your invoices.",
         "noneTitle": "No transmission channel is imposed on {{country}}",
@@ -3789,6 +3791,11 @@
       "home": "Home"
     }
   },
+  "notFoundPage": {
+    "title": "Page not found",
+    "description": "This address does not match any page.",
+    "backHome": "Back to the dashboard"
+  },
   "auth": {
     "shell": {
       "tagline": "Invoicing that keeps your pace.",
@@ -4023,7 +4030,8 @@
         "vatRates": "VAT rates",
         "taxSystems": "tax system",
         "correctionRoutes": "correction routes",
-        "countryIdentifiers": "identifier requirements"
+        "countryIdentifiers": "identifier requirements",
+        "channelPolicy": "sending channel rules"
       },
       "issue": {
         "title": "Support request for {{country}} ({{code}})",

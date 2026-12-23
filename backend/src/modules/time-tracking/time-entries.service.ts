@@ -4,6 +4,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { logger } from '@/logger/logger.service';
 import { resolveCompanyCurrency } from '@/modules/company/resolve-company-currency';
 import prisma from '@/prisma/prisma.service';
+import { fitsIntColumn } from '@/utils/financial';
 
 import { computeGeneratedInvoiceLines, TimeEntryForBilling } from './generate-invoice-lines';
 import { effectiveRateMinor, minorToRate, patchRateMinor, rateToMinor } from './hourly-rate';
@@ -81,6 +82,22 @@ function withRate(entry: RawTimeEntry, currency: string): TimeEntryWithRate {
  *  numbering/sequence.ts's own `AlreadyNumberedError` already holds for `takeDocumentNumber`. */
 class TimeEntriesAlreadyBilledRaceError extends Error {}
 
+/** `new Date` rolls an impossible day over (31 February becomes 3 March), so the day is compared back. */
+function parseEntryDate(value: string): Date {
+  const day = typeof value === 'string' ? value.slice(0, 10) : '';
+  const calendarDay = new Date(`${day}T00:00:00Z`);
+  const date = new Date(value);
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(day) ||
+    Number.isNaN(calendarDay.getTime()) ||
+    calendarDay.toISOString().slice(0, 10) !== day ||
+    Number.isNaN(date.getTime())
+  ) {
+    throw new BadRequestException('Date must be a valid calendar date (yyyy-mm-dd).');
+  }
+  return date;
+}
+
 /**
  * Time tracking & project invoicing — logging time against a Project and turning it into invoice lines. See
  * ProjectsService's own header for why a project layer exists between Client and TimeEntry at all.
@@ -111,7 +128,7 @@ export class TimeEntriesService {
   }
 
   private assertValidDuration(durationMinutes: number): void {
-    if (!Number.isInteger(durationMinutes) || durationMinutes <= 0) {
+    if (!Number.isInteger(durationMinutes) || durationMinutes <= 0 || !fitsIntColumn(durationMinutes)) {
       throw new BadRequestException('Duration must be a positive whole number of minutes.');
     }
   }
@@ -125,7 +142,7 @@ export class TimeEntriesService {
       data: {
         companyId,
         projectId: project.id,
-        date: new Date(dto.date),
+        date: parseEntryDate(dto.date),
         durationMinutes: dto.durationMinutes,
         description: dto.description ?? null,
         billable: dto.billable ?? true,
@@ -178,7 +195,7 @@ export class TimeEntriesService {
     const claimed = await prisma.timeEntry.updateMany({
       where: { id, companyId, invoiceId: null },
       data: {
-        date: dto.date !== undefined ? new Date(dto.date) : existing.date,
+        date: dto.date !== undefined ? parseEntryDate(dto.date) : existing.date,
         durationMinutes: dto.durationMinutes ?? existing.durationMinutes,
         description: dto.description !== undefined ? dto.description : existing.description,
         billable: dto.billable ?? existing.billable,
