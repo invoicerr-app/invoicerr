@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
+import { PageHeaderProvider } from "@/components/page-header-provider"
 import TimeTrackingPage from "@/pages/(app)/time-tracking"
 import { jsonResponse } from "@/test/json-response"
 
@@ -32,7 +33,9 @@ describe("time tracking page", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <TimeTrackingPage />
+          <PageHeaderProvider>
+            <TimeTrackingPage />
+          </PageHeaderProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     )
@@ -60,7 +63,9 @@ describe("time tracking page", () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter>
-          <TimeTrackingPage />
+          <PageHeaderProvider>
+            <TimeTrackingPage />
+          </PageHeaderProvider>
         </MemoryRouter>
       </QueryClientProvider>,
     )
