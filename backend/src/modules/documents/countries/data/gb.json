@@ -1,0 +1,795 @@
+{
+  "countryCode": "GB",
+  "policy": {
+    "countryCode": "GB",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the drafting of a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the recording of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A quotation is not a VAT invoice: nothing in the VAT Act 1994 or the VAT Regulations 1995 read for this file requires a quote to be issued, numbered or kept. Saving a draft is a product capability, not a legal act."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the sending of a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the transmission of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "The VAT rules say nothing about quotations. Sending one by e-mail is ordinary commercial correspondence; the VAT invoice issued after the supply is what the tax rules reach."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the conversion of a quotation into an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the internal production of a document. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "The obligation to issue a VAT invoice arises from a taxable supply to a VAT-registered person (VAT Notice 700/21, paragraph 3.1), never from the acceptance of a quotation. The conversion is a product shortcut; the resulting invoice is what must comply."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the request of a deposit against a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the commercial terms agreed before a supply. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "UK VAT becomes due on the earlier of the supply, the issue of a VAT invoice or the receipt of a payment (VAT Act 1994, section 6). No text read here requires a separate deposit document before a quotation is accepted."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs a schedule of instalments attached to a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the commercial timetable of a future supply. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No UK text read for this file regulates an instalment schedule on a quotation. Each invoice later issued is judged on its own."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the duplication of a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not a copy of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Duplicating a quotation creates a new offer, not a VAT document. Nothing in the texts read governs it."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs a signature on a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the evidence of acceptance of an offer. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "The electronic-signature regime (electronic identification and trust services) was not read for this file. No VAT text requires a quotation to be signed."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the manual acceptance of a quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the commercial acceptance of an offer. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Acceptance of an offer is a matter of contract law, not of the VAT invoicing rules read here."
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of an unsent quotation. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the retention of a commercial offer. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "The six-year retention rule (VAT Notice 700/21, paragraph 2.4) covers business records for VAT; a quotation that never became an invoice is not identified in the texts read as a VAT record.",
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs sharing a quotation through a link. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the manner in which a commercial offer is delivered. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read prescribes how a quotation may be delivered."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the drafting of an invoice before it is issued. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the state of a document before issue. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A VAT invoice is a document that has been issued (VAT Regulations 1995, regulation 13). A draft that has not been issued is outside the numbering and content rules read here.",
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "if you're VAT-registered, you must issue a VAT invoice whenever you supply standard rate or reduced rate goods or services to another VAT-registered person. Normally you must issue a VAT invoice within 30 days of the date you make the supply.",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "VAT Notice 700/21 (Record keeping), paragraph 3.1, HMRC, last updated 18 March 2024, read on https://www.gov.uk/government/publications/vat-notice-70021-keeping-vat-records/vat-notice-70021-keeping-vat-records on 2026-12-22. The statutory basis is the Value Added Tax Act 1994, Schedule 11, and the Value Added Tax Regulations 1995, regulations 13 and 14, which the same notice cites. Regulation 13(5) of those Regulations sets the same limit: within 30 days of the time the supply is treated as taking place, or such longer period as the Commissioners may allow (read on https://www.legislation.gov.uk/uksi/1995/2518/regulation/13 on 2026-12-22)."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs a validation step before an invoice is issued. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the internal locking of a document. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "UK VAT law knows issue and numbering, not a validation state. No text read requires or forbids an internal validation step."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the duplication of an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the copying of an issued document. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A duplicate of an issued VAT invoice is not a new invoice. No text read governs the internal act of copying; re-issuing under a new number would be a new document and must satisfy regulation 14."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the removal of a document record. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Once a VAT invoice has been issued, the retention duty in VAT Notice 700/21, paragraph 2.4 applies to the business records. Deleting an issued invoice from the product would not discharge that duty, but no text read forbids deleting a draft.",
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs sharing an invoice through a link. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the manner in which a VAT invoice is delivered. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Electronic invoicing is permitted where the recipient agrees and authenticity, integrity and legibility are ensured (VAT Regulations 1995, regulation 13, as described in the e-invoicing roadmap of 28 October 2026). The link itself is not regulated."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the production of an XML rendering of an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the format of an electronic invoice. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "From 1 April 2029 VAT invoices must be e-invoices under the announced UK regime (HMRC e-invoicing roadmap, 28 October 2026). Today the format is technology neutral."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the recording of a payment against an invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the bookkeeping of a settlement. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Recording a payment is an accounting act. VAT becomes due on the earlier of supply, invoice or payment (VAT Act 1994, section 6), which this action records rather than creates."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the export of invoice data to accounting software. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the internal transfer of records. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read prescribes how a business moves its own data between its systems."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the drafting of a credit note. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not a document before issue. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read regulates an unissued credit note."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Where there is a decrease in consideration, the supplier must, no later than the end of the period of 14 days beginning with the day on which the decrease occurs, provide to the recipient of the supply a credit note",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Regulations 1995, regulation 15C(5), read on https://www.legislation.gov.uk/uksi/1995/2518/regulation/15C on 2026-12-22: a price decrease has to be documented by a credit note within 14 days. Regulation 15C(1A) disapplies it where the original supply was a supply of goods to a person who was not a taxable person. Regulation 15(1) separately requires a credit note after a change of VAT rate."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of a credit note. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the removal of a correction document. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read forbids deleting an unissued credit note; an issued one is a business record under VAT Notice 700/21.",
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs sharing a credit note through a link. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the delivery of a correction document. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No text read prescribes the delivery method of a credit note."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs an XML rendering of a credit note. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the format of a correction document. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "The 2029 e-invoicing requirement announced on 28 October 2026 covers VAT invoices; its application to credit notes is to be set out in secondary legislation."
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the recording of an expense. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not internal cost bookkeeping. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "An expense record is not a VAT invoice. The texts read regulate invoices issued and received, not internal expense capture."
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of an expense record. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not internal cost bookkeeping. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read governs an internal expense record."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the receipt of a purchase invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the intake of a document received. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Receiving an invoice is not regulated; what matters is holding a valid VAT invoice to support input tax (VAT Notice 700/21, paragraph 3.2).",
+        "statuses": ["received"]
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the approval of a received invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not an internal authorisation step. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read governs internal approval workflows."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the rejection of a received invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not an internal dispute step. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "Rejecting an invoice is a commercial act. No VAT text read governs it."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs recording payment of a received invoice. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the bookkeeping of a settlement. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read governs the internal recording of a payment."
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs deleting a received invoice record. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not the removal of an internal record. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "An invoice received supports input tax and is part of the business records (VAT Notice 700/21, paragraph 2.3). Deleting the record would not remove the retention duty, but no text read forbids removing it from the product."
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the drafting of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not a pre-contract commercial document. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A purchase order is not a VAT document. Nothing in the texts read regulates it."
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the sending of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not commercial correspondence. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read regulates purchase orders. Company-law disclosure rules for order forms (Companies Act 2006, section 82, and S.I. 2015/17, regulation 25) do not make the order a tax document."
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the cancellation of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not a commercial cancellation. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read governs the cancellation of a purchase order."
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the deletion of a purchase order. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not an internal record. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read governs an internal purchase-order record.",
+        "statuses": ["draft"]
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs the drafting of a goods receipt. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not an internal delivery record. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "A goods receipt is not a VAT invoice. No text read regulates it."
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs recording a goods receipt. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not an internal stock movement. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read governs the internal recording of delivered goods."
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No provision of the Value Added Tax Act 1994 or the Value Added Tax Regulations 1995 read on 2026-12-22 governs deleting a goods receipt. Those texts regulate when a VAT invoice must be issued and what it must contain (regulations 13 and 14), not an internal record. An absence cannot be proven exhaustively: what would settle it is a statutory or HMRC text that makes this action unlawful or subject to a condition."
+        },
+        "notes": "No VAT text read governs the deletion of a goods receipt."
+      }
+    ],
+    "numbering": [
+      {
+        "typeId": "invoice",
+        "requirement": "sequential-number-required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "a sequential number based on one or more series which uniquely identifies the document",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Regulations 1995, regulation 14(1)(a), read on https://www.legislation.gov.uk/uksi/1995/2518/regulation/14 on 2026-12-22. Every VAT invoice must carry a sequential number based on one or more series. The text does not require a single series, and does not fix a shape beyond uniqueness."
+      },
+      {
+        "typeId": "credit-note",
+        "requirement": "sequential-number-required",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "the identifying number of the document",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Regulations 1995, regulation 15C(6), read on https://www.legislation.gov.uk/uksi/1995/2518/regulation/15C on 2026-12-22: a credit note issued for a price decrease must carry an identifying number. Regulation 15(1)(a) requires the same of the credit note issued after a change of VAT rate. Neither fixes a shape or asks for a single series."
+      }
+    ],
+    "numberFormats": {
+      "constraints": [
+        {
+          "id": "gb-vat-invoice-number",
+          "appliesTo": ["invoice"],
+          "summary": "UK VAT law requires a sequential number based on one or more series which uniquely identifies the document. It limits neither length nor characters.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "a sequential number based on one or more series which uniquely identifies the document",
+            "sourceCheckedAt": "2026-12-22"
+          },
+          "notes": "Value Added Tax Regulations 1995, regulation 14(1)(a), read on 2026-12-22. The later UK e-invoicing standards were not published when this file was written: the roadmap of 28 October 2026 puts the technical consultation in Spring 2027 and the final standards between October 2027 and April 2028, so no character or length limit is declared here."
+        },
+        {
+          "id": "gb-credit-note-number",
+          "appliesTo": ["credit-note"],
+          "summary": "A credit note issued for a price decrease or after a change of VAT rate must carry an identifying number and its date of issue. No length or character set is prescribed.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "the identifying number of the document",
+            "sourceCheckedAt": "2026-12-22"
+          },
+          "notes": "Value Added Tax Regulations 1995, regulation 15C(6) and regulation 15(1)(a), read on 2026-12-22."
+        }
+      ],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A quotation is not a VAT invoice. The Value Added Tax Regulations 1995 provisions read for this file (regulations 13 to 15C) govern VAT invoices, debit notes and credit notes; no UK text read constrains the number of a quote.",
+          "rationale": "The product's shared default shape, kept so a UK company's quote series reads the same as elsewhere. {year} prints the year of issue only.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UK text governs the numbering of a quotation, so there is no continuity rule to read a yearly restart permission from. One continuous counter is the safe default; what would settle it is a statutory or HMRC text on quote numbering, which was not found."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": ["gb-vat-invoice-number"],
+          "rationale": "The product's shared default shape, kept so a UK company already running it keeps the same series. It satisfies the only constraint read: a unique sequential number. The pattern renders 18 characters at 999999, well inside any future Peppol limit known today.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Regulation 14(1)(a) requires a sequential number based on one or more series, and says nothing about restarting each year. Silence is not a permission (issue #515), so the counter stays continuous. What would settle it is an HMRC text expressly allowing a year-bounded VAT invoice series."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": ["gb-credit-note-number"],
+          "rationale": "A series of its own, distinct from the invoice series, which regulation 14(1)(a) allows by speaking of one or more series. CN- keeps the number short for any future Peppol limit.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UK text read permits a yearly restart of a credit-note series. One continuous counter is the safe default; what would settle it is an HMRC text expressly allowing a year-bounded series."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A purchase order is the buyer's own document; no UK text constrains its number.",
+          "rationale": "Keeps the product's shared default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UK text governs purchase-order numbering; continuous counter is the safe default."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "unconstrained": "A goods receipt is an internal record never sent to a tax authority; no UK text read constrains its number.",
+          "rationale": "Keeps the product's shared default.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No UK text governs goods-receipt numbering; continuous counter is the safe default."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A company that already issued numbers under another format keeps its running series; the new format applies to the next number, so no number is ever reused.",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Continuity of an issued VAT invoice series follows from regulation 14(1)(a)'s requirement of a unique sequential number, but no text read says what to do when a product changes the shape of its numbers. Keeping the series is the reading that cannot break uniqueness."
+        },
+        "onViolation": "The number is refused before it is written, and the sequence is not advanced, so the company can correct its format without spending a number."
+      }
+    },
+    "notes": "Country code GB: England, Scotland and Wales. Northern Ireland is part of the United Kingdom but has separate VAT arrangements for goods and uses an XI prefix on VAT numbers for EU movements; this file does not model that difference, and a Northern Ireland seller should not rely on it. There is no general business-to-business e-invoicing mandate in the United Kingdom today. The HMRC and Department for Business and Trade roadmap of 28 October 2026 announces that VAT invoices will have to be issued as e-invoices from 1 April 2029, over Peppol; the enabling legislation is not yet made, so no channel policy is declared."
+  },
+  "identifiers": {
+    "countryCode": "GB",
+    "schemes": [
+      {
+        "scheme": "VAT",
+        "appliesTo": "BOTH",
+        "label": "VAT registration number",
+        "required": false,
+        "helpText": "Nine digits, optionally prefixed by GB, optionally followed by a three-digit branch number, for example GB123456789 or GB123456789012.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "the name, address and registration number of the supplier",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Regulations 1995, regulation 14(1)(d), read on 2026-12-22: a VAT invoice must state the supplier's registration number. HMRC's public guidance on the number itself (nine digits, GB prefix optional domestically, three extra digits for a branch) was not read as a statutory text, so no pattern is declared here and the shape is described in helpText only. Not required of every company: a business below the registration threshold has no VAT number."
+      },
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "COMPANY",
+        "label": "Company number",
+        "required": false,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No text read requires a company number on an invoice: regulation 24 of S.I. 2015/17 covers the registered name only, and regulation 25 puts the number on business letters, order forms and websites. A provision naming invoices would settle it."
+        },
+        "notes": "Companies Act 2006, section 82 (read on 2026-11-01), and The Company, Limited Liability Partnership and Business (Names and Trading Disclosures) Regulations 2015 (S.I. 2015/17), regulation 24, read on 2026-12-22: a company must disclose its registered name on its invoices. The registered number, place of registration and registered office are required on business letters, order forms and websites by regulation 25, not on invoices (regulation 25 read on 2026-11-01). The company number is offered here, not required, because a sole trader has none and the trading-disclosure regulations do not put it on the invoice. An eight-character Companies House number is the usual shape; no pattern is declared because Scottish, Northern Irish and LLP prefixes vary and were not exhaustively verified."
+      }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "VAT",
+        "when": {
+          "sellerVatRegime": ["STANDARD"]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "the name, address and registration number of the supplier",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Regulations 1995, regulation 14(1)(d), read on 2026-12-22. Conditioned on the seller being VAT-registered (STANDARD regime) because regulation 14 only binds a registered person providing a VAT invoice."
+      }
+    ],
+    "notes": "The United Kingdom has no single identifier that applies to every organisation, and the HMRC roadmap of 28 October 2026 says the identifier set to be accepted on the Peppol network will be decided between October 2027 and April 2028. The VAT number is the identifier the VAT invoice rules themselves require of a registered seller."
+  },
+  "correctionRoutes": {
+    "countryCode": "GB",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Where there is a decrease in consideration, the supplier must, no later than the end of the period of 14 days beginning with the day on which the decrease occurs, provide to the recipient of the supply a credit note",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Regulations 1995, regulation 15C(5), read on 2026-12-22: the supplier must provide a credit note for a price decrease. Regulation 15C(1A) disapplies it where the original supply was a supply of goods to a person who was not a taxable person. Regulation 15(1) also requires a credit note after a change of VAT rate."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Where there is an increase in consideration, the supplier must, no later than the end of the period of 14 days beginning with the day on which the increase occurs, provide to the recipient of the supply a debit note",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Regulations 1995, regulation 15C(2), read on 2026-12-22: the supplier must provide a debit note for a price increase. Regulation 15C(1A) disapplies it where the original supply was a supply of goods to a person who was not a taxable person."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "A corrective invoice is not named in the Value Added Tax Regulations 1995 as read for this file. What would settle it is HMRC guidance or a statutory text on issuing a replacement invoice that refers to the original."
+        },
+        "notes": "Not researched for the United Kingdom in this pass."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UK text read addresses cancelling an issued VAT invoice and replacing it. What would settle it is HMRC guidance on cancellation of a VAT invoice, which was not found in the texts read."
+        },
+        "notes": "No local cancel is declared: without a sourced rule, locallyImplementable is left absent."
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "An internal credit note that is never sent is not addressed by the VAT Regulations 1995 as read. What would settle it is an HMRC text on internal write-offs and their VAT treatment."
+        },
+        "notes": "Not researched for the United Kingdom in this pass."
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "HMRC does not operate a general invoice-clearance platform that could annul an invoice; no such procedure was read. What would settle it is an HMRC procedure for annulment, which was not found."
+        },
+        "notes": "Not researched for the United Kingdom in this pass."
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Re-sending a corrected document under the same number is not addressed by the texts read. Regulation 14(1)(a)'s uniqueness rule suggests a new number for a new document, but that is an inference, not a read rule."
+        },
+        "notes": "Not researched for the United Kingdom in this pass."
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "An annotated duplicate is not a route named in the texts read. What would settle it is HMRC guidance on marking a copy of an invoice."
+        },
+        "notes": "Not researched for the United Kingdom in this pass."
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Annotating the ledger rather than issuing a document is not addressed by the texts read. VAT Notice 700/45 on correcting errors was not read for this file."
+        },
+        "notes": "Not researched for the United Kingdom in this pass."
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No UK text read says that a correction may be made with no document at all. What would settle it is a de minimis rule in VAT Notice 700/45, which was not read."
+        },
+        "notes": "Not researched for the United Kingdom in this pass."
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "A counterparty objection procedure is not named in the texts read. What would settle it is an HMRC or contractual procedure for disputed invoices."
+        },
+        "notes": "Not researched for the United Kingdom in this pass."
+      }
+    ],
+    "notes": "Regulation 15C requires a debit note for a price increase and a credit note for a price decrease; regulation 15 requires a credit note after a change of VAT rate. General error correction is described by HMRC in VAT Notice 700/45, which was not read for this file, so the other routes are unverified rather than asserted."
+  },
+  "vatRates": {
+    "countryCode": "GB",
+    "rates": [
+      {
+        "id": "gb-standard",
+        "rate": 20,
+        "label": "Standard rate",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "VAT shall be charged at the rate of 20 per cent",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Act 1994, section 2(1), read on https://www.legislation.gov.uk/ukpga/1994/23/section/2 on 2026-12-22. HMRC's page VAT rates, read the same day, states the standard rate is 20% and was raised to 20% on 4 January 2011."
+      },
+      {
+        "id": "gb-reduced",
+        "rate": 5,
+        "label": "Reduced rate",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Reduced rate 5% Some goods and services, for example, children's car seats and home energy",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "HMRC, VAT rates, https://www.gov.uk/vat-rates, read on 2026-12-22. The statutory basis is Value Added Tax Act 1994, section 29A and Schedule 7A, which was not read in full for this file; the rate itself is taken from HMRC's own published table."
+      },
+      {
+        "id": "gb-zero",
+        "rate": 0,
+        "label": "Zero rate",
+        "category": "ZERO",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Zero rate 0% Zero-rated goods and services, for example, most food and children's clothes",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "HMRC, VAT rates, https://www.gov.uk/vat-rates, read on 2026-12-22. Zero rating is a taxable supply at 0%, not an exemption: the statutory basis is Value Added Tax Act 1994, section 30 and Schedule 8, which was not read in full for this file."
+      }
+    ],
+    "notes": "Three rates, plus exempt supplies which are not a rate and are not declared here. The United Kingdom has no super-reduced rate."
+  },
+  "taxSystem": {
+    "countryCode": "GB",
+    "kind": "VAT",
+    "standardRate": 20,
+    "hasDomesticZeroRate": true,
+    "schemes": ["STANDARD"],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "VAT shall be charged at the rate of 20 per cent",
+      "sourceCheckedAt": "2026-12-22"
+    },
+    "notes": "Value Added Tax Act 1994, section 2(1), read on 2026-12-22. hasDomesticZeroRate is true because the United Kingdom zero-rates a wide list of domestic supplies under section 30 and Schedule 8 (HMRC's VAT rates page, read the same day, gives most food and children's clothes as examples). schemes lists STANDARD only: the French franchise-en-base regime has no UK equivalent read for this file, and registration below the threshold is optional rather than a different tax scheme. Reduced rates are not duplicated here; they are derived from the vatRates section."
+  },
+  "retention": {
+    "countryCode": "GB",
+    "rules": [
+      {
+        "label": "VAT records",
+        "years": 6,
+        "origin": "fiscalYearEndUnknownSafe",
+        "legalRef": "VAT Notice 700/21, paragraph 2.4 (Value Added Tax Act 1994, Schedule 11)",
+        "notes": "HMRC, Record keeping (VAT Notice 700/21), paragraph 2.4: “Generally, you must keep all your business records for VAT purposes for at least 6 years.” Read on 2026-12-22 on https://www.gov.uk/government/publications/vat-notice-70021-keeping-vat-records/vat-notice-70021-keeping-vat-records, last updated 18 March 2024. The Value Added Tax Act 1994, Schedule 11, paragraph 6(3) caps the period the Commissioners may require at 6 years (read on https://www.legislation.gov.uk/ukpga/1994/23/schedule/11/paragraph/6 on 2026-12-22). The notice states no starting point. As a precaution the six years are counted from one year after the issue date, which keeps the archive longer than a count from the issue date would. What would settle the exact anchor is the statutory instrument cited by the notice, which was not identified in the text read."
+      },
+      {
+        "label": "Company accounting records",
+        "years": 6,
+        "origin": "issueDate",
+        "legalRef": "Companies Act 2006, section 388(4)",
+        "notes": "Companies Act 2006, section 388(4), read on 2026-12-22: accounting records must be preserved “in the case of a private company, for three years from the date on which they are made” and “in the case of a public company, for six years from the date on which they are made”. The six-year public-company period is applied because the product does not know whether a company is private or public, and over-retention is lawful while under-retention is not. An invoice is not itself an accounting record, but it supports one; the VAT rule above is the obligation that binds the invoice directly."
+      }
+    ],
+    "notes": "Two simultaneous obligations, kept as two rules so the basis stays readable. A private company could lawfully keep its accounting records three years, but the product cannot tell company types apart, so the longer period applies."
+  },
+  "localizedMentions": {
+    "countryCode": "GB",
+    "situations": {
+      "reverseCharge": {
+        "code": "VATEX-EU-AE",
+        "text": "Reverse charge",
+        "source": "Value Added Tax Regulations 1995, regulation 14(1)(o), read on 2026-12-22: “where a VAT invoice relates in whole or part to a supply where the person supplied is liable to pay the tax, the reference “reverse charge””. The VATEX code is the EN 16931 code for a reverse-charge supply, not a code the UK statute names."
+      }
+    }
+  },
+  "domesticReverseCharge": {
+    "countryCode": "GB",
+    "categories": [
+      {
+        "key": "construction-services",
+        "label": "Construction services (domestic reverse charge)",
+        "legalRef": "Value Added Tax Act 1994, section 55A; The Value Added Tax (Section 55A) (Specified Services and Excepted Supplies) Order 2019 (S.I. 2019/892), articles 3 and 4",
+        "validFrom": "2021-03-01",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "it is for the recipient, on the supplier's behalf, to account for and pay tax on the supply and not for the supplier",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Value Added Tax Act 1994, section 55A(6), read on 2026-12-22. Section 55A applies only to descriptions of goods or services specified by Treasury order (subsection (9)). S.I. 2019/892, article 3 applies it to the services of article 4, which are the construction services defined in articles 5 to 7 together with goods supplied with them as part of a single supply; the order applies to supplies made on or after 1 March 2021. Articles 5 to 7 and the excepted supplies of article 8 are not modelled. Other section 55A orders, for mobile phones and computer chips and for wholesale telecommunications, were not researched and are not declared."
+      }
+    ],
+    "notes": "One category sourced. The catalog is inert in this product today; it records the statutory carve-out, not an implemented computation."
+  },
+  "companyLookup": {
+    "countryCode": "GB",
+    "providers": ["gb-companies-house"]
+  },
+  "paymentTerms": {
+    "countryCode": "GB",
+    "fallbackTerm": {
+      "days": 30,
+      "basis": "latePaymentThreshold",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "where there is not an agreed payment day, the last day of the relevant 30-day period",
+        "sourceCheckedAt": "2026-12-22"
+      },
+      "notes": "Late Payment of Commercial Debts (Interest) Act 1998, section 4(2A)(b), read on https://www.legislation.gov.uk/ukpga/1998/20/section/4 on 2026-12-22. Section 4(2H) defines the 30-day period from the later of performance and notice of the amount. The same section provides that an agreed day later than 60 days after that period does not postpone statutory interest unless it is not grossly unfair (section 4(2E) and (2F)). There is therefore a 60-day backstop for a non-public purchaser, not a flat statutory maximum, which is why no maxNetDays is declared. For a public authority the backstop is 30 days (section 4(2D)). The roadmap of 28 October 2026 mentions a Commercial Payments Bill on late payments; it was not law when this file was written and its terms were not read."
+    },
+    "notes": "Used only to prefill a due date and to warn; it is a fallback, not a cap. No statutory maximum agreed term was found for business-to-business contracts."
+  }
+}

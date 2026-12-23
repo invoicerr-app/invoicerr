@@ -25,6 +25,8 @@ const LEGACY_OVERRIDES: Partial<
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
   },
   reverseCharge: {
+    // Never in the in-code table: declared by gb.json from the start.
+    GB: { code: 'VATEX-EU-AE', text: 'Reverse charge' },
     PT: { code: 'PT_IVA_AUTOLIQUIDACAO', text: 'IVA - autoliquidação' },
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },
@@ -42,7 +44,7 @@ function legacyResolve(situation: LocalizableSituation, countryCode: string) {
   return LEGACY_OVERRIDES[situation]?.[countryCode.toUpperCase()] ?? GENERIC[situation];
 }
 
-const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'ES', 'BE', 'XX', ''];
+const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'GB', 'ES', 'BE', 'XX', ''];
 
 describe('localizedMention: country data resolves exactly what the former in-code table did', () => {
   for (const situation of LOCALIZABLE_SITUATIONS) {

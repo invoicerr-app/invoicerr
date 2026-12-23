@@ -14,7 +14,6 @@
     "EE": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.EE" },
     "ES": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.ES" },
     "FI": { "providers": ["fi-prh", "eu-vies"] },
-    "GB": { "providers": ["gb-companies-house"] },
     "GR": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.GR" },
     "HR": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.HR" },
     "HU": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.HU" },

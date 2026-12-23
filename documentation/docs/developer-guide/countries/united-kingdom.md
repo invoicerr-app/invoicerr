@@ -1,76 +1,42 @@
 ---
-title: "United Kingdom e-invoicing"
-description: "The United Kingdom's Peppol mandate for NHS suppliers, and what adding the United Kingdom would involve. Invoicerr does not support the United Kingdom today."
-sidebar_label: "United Kingdom"
-keywords: [United Kingdom e-invoicing, Peppol UK, NHS e-invoicing, UK invoice XML, HMRC]
+title: "United Kingdom in Invoicerr"
+description: "Invoicerr ships United Kingdom country data: policy, identifiers, VAT rates, correction routes and record retention. What it declares, and what it leaves out."
+sidebar_label: "United Kingdom (supported)"
+keywords: [United Kingdom invoicing, UK VAT invoice, HMRC, credit note, domestic reverse charge]
 ---
 
-# United Kingdom e-invoicing
+# United Kingdom in Invoicerr
 
-:::warning[Invoicerr does not support the United Kingdom]
-No United Kingdom data file exists anywhere in this repository — no country policy, no identifiers,
-no tax system, no transmission channel. **Nothing on this page is implemented.** It is here so that
-someone who wants United Kingdom support knows what adding it would involve. The countries Invoicerr
-does cover are listed in the [country directory](./index.md).
+:::tip[Invoicerr supports the United Kingdom]
+The United Kingdom has a data file, `backend/src/modules/documents/countries/data/gb.json`, so the
+application runs for a company established there. Support is per mechanism, not a single yes or no:
+the [United Kingdom in the country compliance matrix](../country-support/gb.md) is regenerated from
+that file on every docs build and is the only page that can say which mechanism is covered.
 :::
 
-The United Kingdom has no general e-invoicing mandate yet, but suppliers to the **NHS** must send
-e-invoices over the **Peppol** network, under **HMRC** (His Majesty's Revenue and Customs).
-Separately, Making Tax Digital requires businesses to keep digital VAT records and submit returns
-through an API — it does not itself require sending structured e-invoices to customers. A universal
-B2B mandate has been proposed but is not yet confirmed.
+The file covers England, Scotland and Wales. The separate VAT arrangements of Northern Ireland for
+goods, and its `XI` prefix, are not modelled.
 
-## What supporting the United Kingdom would involve
+## What the data file declares
 
-| | |
+| Section | What it says |
 |---|---|
-| **System** | Peppol BIS Billing 3.0 e-invoicing, mandatory for suppliers to the NHS and used voluntarily elsewhere |
-| **Authority** | HMRC (His Majesty's Revenue and Customs); the NHS separately mandates Peppol for its own suppliers |
-| **Format** | EN 16931 (Peppol BIS). This repository already builds and validates it (`formats/peppol-bis-provider.ts`, `formats/ubl-provider.ts`), so the format would not have to be written from scratch. |
-| **Transmission** | Peppol Access Point. The Peppol transport was removed from this repository on 2026-09-15 for want of a real Access Point account, so one would have to be built. |
+| `policy` | Every document action is allowed. VAT invoices and credit notes are numbered sequentially. |
+| `identifiers` | The VAT registration number, required of a VAT-registered seller on an invoice, and an optional company number. |
+| `correctionRoutes` | A credit note for a price decrease and a debit note for a price increase (VAT Regulations 1995, regulation 15C). The other routes are `unverified`. |
+| `vatRates` and `taxSystem` | VAT at 20%, 5% and 0%. |
+| `retention` | Six years, for VAT records and for company accounting records. |
+| `localizedMentions` | "Reverse charge". |
+| `domesticReverseCharge` | Construction services. |
+| `companyLookup` | Companies House. |
+| `paymentTerms` | 30 days, used to prefill a due date when none is agreed. |
 
-:::note[Inherited, unverified]
-Carried over from an earlier research pass in this repository's own history, and never checked
-against a primary source. Leads, not facts — confirm every line before writing it into a data file.
+## What it leaves out
 
-- Making Tax Digital requires digital VAT record-keeping and return submission, but does not
-  itself mandate sending e-invoices.
-- The NHS operates a strict "no purchase order, no payment" policy tied to the invoice's Peppol
-  order reference.
-- A universal B2B e-invoicing mandate has been proposed for April 2029, not yet confirmed.
-:::
-
-## Which catalogues a contributor would add
-
-Adding a country is data, not code. [Adding a country](../adding-a-country.md) is the procedure and
-the contract each section has to satisfy; this is only the shopping list of sections the United Kingdom would need in
-`countries/data/gb.json`.
-
-- `policy` - which document actions the United Kingdom allows. Start here: without this
-  section every action is refused with a 403, naming the country.
-- `identifiers` - which national identifier a party must carry.
-- `taxSystem` and `vatRates` - the tax kind, and the rate ladder
-  offered on an invoice line.
-- `correctionRoutes` - all eleven canonical correction routes, `unverified` where
-  unresearched, never omitted.
-- `b2gRouting` - the channel and format a public buyer in the United Kingdom requires.
-- `channelPolicy` - whether a channel is legally required of a seller
-  established in the United Kingdom, and from what date.
-- `retention` - how long an archived document is kept, and what the duration is
-  counted from.
-
-Add `mentions`, `contentRequirements`, `countryFields`, `reporting` and
-`domesticReverseCharge` sections only where the law actually gives them content.
-
-Data alone will not finish the job here: the Peppol network is a transmission channel this
-repository does not implement, which is code, not a JSON file — see [When a country needs more than
-a file](../adding-a-country.md).
-
-## Want the United Kingdom supported?
-
-Check the [open compliance
-issues](https://github.com/invoicerr-app/invoicerr/issues?q=is%3Aissue+label%3Acompliance) first. If
-there is no issue for the United Kingdom, [open
-one](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml) and name which of the files above
-you need — a request that names one mechanism is far more actionable than "please add the United
-Kingdom".
+- **VAT in sterling.** An invoice in another currency must state its VAT in sterling. HMRC exchange
+  rates are not a rate source Invoicerr implements, so no `vatCurrency` section is declared.
+- **E-invoicing.** The government has announced mandatory e-invoicing over Peppol from 1 April 2029
+  ([roadmap](https://www.gov.uk/government/publications/e-invoicing-implementation-roadmap/roadmap-for-e-invoicing-implementation)).
+  The legislation is not made yet and Invoicerr has no Peppol transport, so no `channelPolicy`
+  section is declared.
+- **Making Tax Digital.** VAT returns are not submitted by Invoicerr.
