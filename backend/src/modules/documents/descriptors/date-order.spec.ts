@@ -33,9 +33,9 @@ describe('dateOrderErrors on stored documents', () => {
 
   it('accepts inverted dates left unchanged, even stored as timestamps', () => {
     expect(dateOrderErrors(fields, inverted, inverted)).toEqual([]);
-    expect(
-      dateOrderErrors(fields, inverted, { ...inverted, dueDate: '2020-01-01T00:00:00.000Z' }),
-    ).toEqual([]);
+    expect(dateOrderErrors(fields, inverted, { ...inverted, dueDate: '2020-01-01T00:00:00.000Z' })).toEqual(
+      [],
+    );
   });
 
   it('refuses inverted dates introduced by the write, including timestamps', () => {
