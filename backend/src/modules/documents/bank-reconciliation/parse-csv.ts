@@ -101,11 +101,6 @@ function splitCsvLine(line: string, delimiter: string): string[] {
   return fields.map((field) => field.trim());
 }
 
-/** A signed decimal amount, in MAJOR units — `decimalSeparator` names which mark is the DECIMAL one;
- *  the other of `.`/`,`, when present, is treated as a thousands-grouping mark and stripped, along
- *  with whitespace/currency symbols a bank export sometimes appends (`"1 234,56 €"`). Throws (never
- *  guesses) on anything that still isn't a finite number once cleaned — the caller turns that into a
- *  named, row-numbered entry in `CsvParseResult.errors`. */
 /** `BankStatementLine.amountMinor` is a Postgres `Int`, so a value past 2^31-1 minor units cannot be
  *  stored -- about 21.4 million in a two-decimal currency. Without this bound a single oversized cell
  *  (a stray extra digit, a currency-unit mixup) parses to a perfectly finite number, passes every
@@ -133,19 +128,45 @@ export const MAX_STATEMENT_AMOUNT_MINOR = 2_147_483_647;
 export const MAX_STATEMENT_ROWS = 50_000;
 export const MAX_STATEMENT_LINE_LENGTH = 20_000;
 
-function parseCsvAmount(raw: string, decimalSeparator: CsvDecimalSeparator): number {
+const UNICODE_MINUS = /[\u2010-\u2015\u2212\uFE63\uFF0D]/g;
+/** Currency units `\p{Sc}` does not cover. */
+const CURRENCY_WORDS = /z\u0142|K\u010d|Fr\.|kr|Ft|lei/gi;
+
+/**
+ * A signed decimal amount, in MAJOR units. `decimalSeparator` names the decimal mark; the other of
+ * `.`/`,` groups thousands. A debit may be written with a minus (leading, trailing or typographic),
+ * parentheses or `DR`, a credit with `+` or `CR`. Only spaces, apostrophes and currency marks are
+ * ignored: anything else, or two signs that contradict each other, is refused rather than guessed.
+ */
+function parseCsvAmount(raw: string, decimalSeparator: CsvDecimalSeparator, currency: string): number {
+  const invalid = () => new Error(`"${raw}" is not a valid amount`);
+  let text = raw
+    .replace(UNICODE_MINUS, '-')
+    .replace(new RegExp(currency.replace(/[^a-z]/gi, '') || '(?!)', 'gi'), '')
+    .replace(CURRENCY_WORDS, '')
+    .replace(/[\s'\u2019\p{Sc}]/gu, '');
+
+  const signs: number[] = [];
+  // `keep` is what stays of the match: only the parentheses pattern has a group to keep.
+  const take = (pattern: RegExp, sign: number, keep = '') => {
+    if (!pattern.test(text)) return;
+    signs.push(sign);
+    text = text.replace(pattern, keep);
+  };
+  take(/^\((.*)\)$/, -1, '$1');
+  take(/^DR|DR$/i, -1);
+  take(/^CR|CR$/i, 1);
+  // "45.-" and "45,-" mean "no cents" (CH, DE, Nordics), not a debit: refused rather than guessed.
+  if (/[.,]-$/.test(text)) throw invalid();
+  take(/^-|-$/, -1);
+  take(/^\+|\+$/, 1);
+  if (new Set(signs).size > 1 || !/^[\d.,]+$/.test(text)) throw invalid();
+
   const thousandsSeparator = decimalSeparator === ',' ? '.' : ',';
-  const stripped = raw
-    .trim()
-    .replace(/[^\d,.\-+]/g, '')
-    .split(thousandsSeparator)
-    .join('');
-  const normalized = decimalSeparator === ',' ? stripped.replace(',', '.') : stripped;
-  const value = Number(normalized);
-  if (normalized === '' || !Number.isFinite(value)) {
-    throw new Error(`"${raw}" is not a valid amount`);
-  }
-  return value;
+  const stripped = text.split(thousandsSeparator).join('');
+  const value = Number(decimalSeparator === ',' ? stripped.replace(',', '.') : stripped);
+  if (stripped === '' || !Number.isFinite(value)) throw invalid();
+  return signs[0] === -1 ? -value : value;
 }
 
 /** A calendar date, read per `format` — resolved to UTC MIDNIGHT (this module's own
@@ -212,7 +233,7 @@ function parseStatementRow(
   });
 
   const date = parseCsvDate(row[mapping.dateColumn], mapping.dateFormat);
-  const amountMajor = parseCsvAmount(row[mapping.amountColumn], mapping.decimalSeparator);
+  const amountMajor = parseCsvAmount(row[mapping.amountColumn], mapping.decimalSeparator, currency);
   const label = row[mapping.labelColumn] ?? '';
   const reference = mapping.referenceColumn ? row[mapping.referenceColumn] || null : null;
   const amountMinor = toMinor(amountMajor, currency);
