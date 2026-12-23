@@ -93,6 +93,14 @@ export interface RunReminderSweepResult {
   skipped: number;
 }
 
+/** The company fields a reminder is written from. */
+interface ReminderCompany {
+  id: string;
+  name: string;
+  language: string | null;
+  documentLocale: string | null;
+}
+
 /** One company's own pass — see `runForCompany` below. */
 interface CompanyReminderResult {
   remindersSent: number;
@@ -144,9 +152,7 @@ export class ReminderSweepRunner {
         // Wrapped in `runWithCompanyId` — this sweep has no request of its own, and `runForCompany`
         // below (and the `mailService.sendForCompany` it calls) both write `Log` rows that need a
         // company to be scoped correctly.
-        result = await runWithCompanyId(company.id, () =>
-          this.runForCompany(company.id, company.name, company.language, now, company.documentLocale),
-        );
+        result = await runWithCompanyId(company.id, () => this.runForCompany(company, now));
       } catch (error) {
         // A whole company's own query blowing up (a transient DB hiccup, a data anomaly this
         // function's inner try/catches didn't anticipate) must not cost every OTHER opted-in
@@ -176,13 +182,8 @@ export class ReminderSweepRunner {
    * the rest of this company's own pass, mirroring `ConformitySweepRunner.runSweep`'s own per-candidate
    * loop.
    */
-  private async runForCompany(
-    companyId: string,
-    companyName: string,
-    companyLanguage: string | null,
-    now: Date,
-    documentLocale: string | null,
-  ): Promise<CompanyReminderResult> {
+  private async runForCompany(company: ReminderCompany, now: Date): Promise<CompanyReminderResult> {
+    const { id: companyId } = company;
     // "sent"/"imported": the same rule `client-statement.ts#resolveClientStatement` already
     // applies: a draft was never actually issued, and a cancelled invoice owes nothing. "imported"
     // added by issue #340's own decision: an invoice recorded from a previous tool was genuinely
@@ -210,14 +211,11 @@ export class ReminderSweepRunner {
 
     for (const { invoice, settlement } of balances) {
       const outcome = await this.remindInvoice(
-        companyId,
-        companyName,
-        companyLanguage,
+        company,
         now,
         invoice,
         settlement.outstandingMinor,
         sentTiersByDocument.get(invoice.id) ?? new Set<number>(),
-        documentLocale,
       );
       if (outcome === 'sent') remindersSent++;
       else if (outcome === 'skipped') skipped++;
@@ -228,15 +226,13 @@ export class ReminderSweepRunner {
 
   /** One invoice of `runForCompany`'s own loop. `'nothing-due'` counts neither as sent nor skipped. */
   private async remindInvoice(
-    companyId: string,
-    companyName: string,
-    companyLanguage: string | null,
+    company: ReminderCompany,
     now: Date,
     invoice: Awaited<ReturnType<typeof listAllDocuments>>[number],
     outstandingMinor: number,
     sentTiers: Set<number>,
-    documentLocale: string | null,
   ): Promise<'sent' | 'skipped' | 'nothing-due'> {
+    const { id: companyId, name: companyName, language: companyLanguage, documentLocale } = company;
     const data = (invoice.data ?? {}) as Record<string, unknown>;
     const dueDate = typeof data.dueDate === 'string' ? data.dueDate : null;
     const daysOverdue = wholeUtcDaysSince(dueDate, now);

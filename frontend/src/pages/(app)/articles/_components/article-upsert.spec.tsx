@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import i18n from "i18next"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import { ArticlesList } from "@/pages/(app)/articles/_components/article-list"
 import { ArticleUpsert } from "@/pages/(app)/articles/_components/article-upsert"
 import { ArticleType, type Article } from "@/types/article"
 
@@ -146,5 +147,39 @@ describe("<ArticleUpsert>", () => {
     // behind the Stock step the user was still looking at.
     expect(await screen.findByText("Name is required")).toBeInTheDocument()
     expect(screen.getByTestId("article-dialog-step-body-identity")).toBeInTheDocument()
+  })
+
+  it("names the tax a sales tax for a company that levies one", async () => {
+    installFetchMock({
+      "GET /api/company/info": () => ({ id: "company-1", currency: "USD", taxSystemKind: "SALES_TAX" }),
+    })
+
+    renderDialog(ARTICLE)
+
+    const pricingStep = await screen.findByTestId("article-dialog-step-pricing")
+    await waitFor(() => expect(pricingStep).toHaveTextContent("Price & sales tax"))
+    fireEvent.click(pricingStep)
+    expect(screen.getByText("Sales tax (%)")).toBeInTheDocument()
+
+    fireEvent.change(fieldInput("vatRate"), { target: { value: "" } })
+    fireEvent.click(screen.getByTestId("article-dialog-continue"))
+
+    expect(await screen.findByText("Sales tax rate is required")).toBeInTheDocument()
+  })
+
+  it("labels an article row's rate as sales tax for a company that levies one", async () => {
+    installFetchMock({
+      "GET /api/company/info": () => ({ id: "company-1", currency: "USD", taxSystemKind: "SALES_TAX" }),
+      "GET /api/articles": () => [ARTICLE],
+    })
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ArticlesList />
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByText("Sales tax (%): 20")).toBeInTheDocument()
   })
 })

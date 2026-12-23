@@ -20,7 +20,7 @@ Click **Add Article** and fill in:
 - **Name** (required): what the line Designation suggestions match, show and copy
 - **Description** (optional, multi-line): supports `**bold**` and `*italic*`; kept in the catalog, not copied onto a line
 - **Type** — Hour, Day, Deposit, Service, or Product
-- **Unit Price** and **VAT Rate**
+- **Unit Price** and **VAT Rate** (a company in a sales tax country reads "sales tax" instead of "VAT")
 - **Quantity** and **Low stock threshold** (both optional) - see **Stock tracking** below
 
 ## Stock tracking

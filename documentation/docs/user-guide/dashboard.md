@@ -67,6 +67,7 @@ month, a single tile shows 0.
   in each payment.
 
 The invoice tiles and the pending list say "incl. VAT" or "excl. VAT" under their title.
+A company in a sales tax country reads "sales tax" instead of "VAT" on these figures.
 
 ## Opening the list behind a tile
 
