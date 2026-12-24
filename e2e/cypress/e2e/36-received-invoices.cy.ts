@@ -270,6 +270,8 @@ describe("Receiving invoices", () => {
 
 	it("uploading a CII XML then approving through the screen moves the document to 'approved'", () => {
 		uploadAndOpenForm(CII_FIXTURE);
+		// Same supplier invoice as the Factur-X saved above, which is now refused as a duplicate (#1381).
+		cy.get('[data-cy="document-field-supplierNumber-input"]').clear().type("FIXTURE-INV-0001-CII");
 		confirmReceive();
 
 		listReceivedInvoices().then((instances) => {

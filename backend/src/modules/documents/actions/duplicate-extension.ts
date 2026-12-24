@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
 import { findOwnedDocument, upsertDocument } from '../persistence';
@@ -61,12 +62,17 @@ export interface DuplicateDateRecalc {
 
 export interface RegisterDuplicateExtensionOptions {
   dateRecalc?: DuplicateDateRecalc;
+  /** The statuses of this type that offer "duplicate". Defaults to draft and sent. */
+  availableWhen?: string[];
   /** Reshapes the copy made by a manual duplicate (no `occurrenceDate`), e.g. to date it today. */
   prepareManualCopy?: (
     companyId: string,
     sourceData: Record<string, unknown>,
   ) => Promise<Record<string, unknown>>;
 }
+
+// A cancelled document can be copied by hand, but must not keep a recurrence billing.
+const NO_RECURRENCE_FROM = ['cancelled'];
 
 /** Applies `dateRecalc` to a clone of `sourceData`, given the occurrence's own anchor value — pure,
  *  and exported for direct unit testing without going through the whole action machinery. No-op
@@ -105,13 +111,14 @@ export function registerDuplicateExtension(
   actions: ActionRegistry,
   options: RegisterDuplicateExtensionOptions = {},
 ): void {
-  const { dateRecalc, prepareManualCopy } = options;
+  const { dateRecalc, prepareManualCopy, availableWhen = ['draft', 'sent'] } = options;
 
   extensions.register(typeId, {
     id: 'duplicate',
     label: 'Duplicate',
     // A record has to exist and be persisted before there is anything to copy.
-    availableWhen: ['draft', 'sent'],
+    availableWhen,
+    noRecurrenceFrom: NO_RECURRENCE_FROM,
     params: [
       {
         key: 'occurrenceDate',
@@ -135,6 +142,9 @@ export function registerDuplicateExtension(
     const source = await findOwnedDocument(companyId, typeId, documentId);
     const sourceData = source.data as Record<string, unknown>;
     const occurrenceDate = typeof params.occurrenceDate === 'string' ? params.occurrenceDate : undefined;
+    if (occurrenceDate && NO_RECURRENCE_FROM.includes(source.status)) {
+      throw new ConflictException('A cancelled document cannot generate a scheduled occurrence.');
+    }
     let clonedData = sourceData;
     if (occurrenceDate && dateRecalc) clonedData = applyDateRecalc(sourceData, occurrenceDate, dateRecalc);
     else if (!occurrenceDate && prepareManualCopy)

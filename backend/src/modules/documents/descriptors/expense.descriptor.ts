@@ -141,6 +141,7 @@ export function buildExpenseDescriptor(): DocumentTypeDescriptor {
       {
         key: 'amount',
         kind: 'money',
+        currencyPrecision: true,
         label: 'Amount',
         required: true,
         min: 0,

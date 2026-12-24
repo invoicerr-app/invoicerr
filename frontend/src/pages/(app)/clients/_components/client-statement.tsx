@@ -168,7 +168,7 @@ export function ClientStatementDialog({ client, onOpenChange }: ClientStatementD
                         )}
                       </TableCell>
                       <TableCell dir="ltr" className="text-xs tabular-nums">
-                        {row.displayNumber ?? row.id.slice(0, 8)}
+                        {row.displayNumber ?? row.id.slice(-8)}
                       </TableCell>
                       <TableCell dir="ltr" className="tabular-nums">
                         {statementDate(row.issueDate)}

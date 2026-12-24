@@ -16,7 +16,7 @@ vi.mock('../contributions/currency-consolidation', () => ({
 
 const { listAllDocuments } = await import('../persistence');
 const { listPaymentsInRange } = await import('../settlement/payments');
-const { buildCashedRevenueReport } = await import('./revenue-report.service');
+const { buildCashedRevenueCsv, buildCashedRevenueReport } = await import('./revenue-report.service');
 
 const INVOICES = [
   { id: 'inv-sent', typeId: 'invoice', status: 'sent' },
@@ -51,5 +51,20 @@ describe('buildCashedRevenueReport', () => {
     expect(report.periods[0].byCurrency).toEqual([
       expect.objectContaining({ currency: 'EUR', totalMinor: 12500 }),
     ]);
+  });
+});
+
+describe('buildCashedRevenueCsv', () => {
+  it('writes the period as its key, not as an English month name', async () => {
+    const report = await buildCashedRevenueReport('company-1', {
+      granularity: 'monthly',
+      from: '2026-03-01',
+      to: '2026-03-31',
+    });
+
+    const csv = buildCashedRevenueCsv(report);
+
+    expect(csv).toContain('2026-03,2026-03-01,2026-03-31,EUR');
+    expect(csv).not.toContain('March 2026');
   });
 });
