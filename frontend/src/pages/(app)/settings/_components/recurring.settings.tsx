@@ -12,7 +12,7 @@ import {
   useReferenceResolve,
   useSetDocumentScheduleEnabled,
 } from "@/hooks/queries"
-import type { DocumentSchedule } from "@/components/documents/types"
+import type { DocumentSchedule } from "@/components/documents/schedule-types"
 
 import {
   SettingsList,
