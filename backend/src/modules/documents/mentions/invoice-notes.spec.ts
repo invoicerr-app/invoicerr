@@ -189,3 +189,30 @@ describe('data/all.ts -- the shipped catalog', () => {
     expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR', 'US']);
   });
 });
+
+describe('resolveInvoiceNotes -- France, mentions that depend on the seller profile', () => {
+  const group = "Membre d'un assujetti unique";
+  const debits = "Option pour le paiement de la taxe d'après les débits";
+  const texts = (date: string, seller: Record<string, string>) =>
+    resolveInvoiceNotes(fr, new Date(date), seller).map((n) => n.text);
+
+  it('prints neither for a seller who declared nothing', () => {
+    expect(texts('2027-10-01', {})).not.toContain(group);
+    expect(texts('2027-10-01', {})).not.toContain(debits);
+  });
+
+  it('prints the VAT group mention for a declared member only', () => {
+    expect(texts('2026-09-01', { vatGroupMember: 'MEMBER' })).toContain(group);
+    expect(texts('2026-09-01', { vatGroupMember: 'NOT_MEMBER' })).not.toContain(group);
+  });
+
+  it.each([
+    ['2026-08-31', { sizeCategory: 'LARGE' }, false],
+    ['2026-09-01', { sizeCategory: 'LARGE' }, true],
+    ['2027-08-31', { sizeCategory: 'SME', vatGroupMember: 'NOT_MEMBER' }, false],
+    ['2027-09-01', { sizeCategory: 'SME', vatGroupMember: 'NOT_MEMBER' }, true],
+    ['2026-09-01', { sizeCategory: 'MICRO', vatGroupMember: 'MEMBER' }, true],
+  ])('debits option on %s for %o: %s', (date, seller, printed) => {
+    expect(texts(date, { ...seller, vatDebitsOption: 'EXERCISED' }).includes(debits)).toBe(printed);
+  });
+});

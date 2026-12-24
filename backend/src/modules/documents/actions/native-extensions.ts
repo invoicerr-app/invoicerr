@@ -17,10 +17,13 @@ import { withDefaultDueDate } from './quote-to-invoice';
  */
 export function buildActionExtensionRegistry(actionRegistry: ActionRegistry): ActionExtensionRegistry {
   const registry = new ActionExtensionRegistry();
-  registerDuplicateExtension('quote', registry, actionRegistry);
+  registerDuplicateExtension('quote', registry, actionRegistry, {
+    availableWhen: ['draft', 'sent', 'send_failed', 'signed', 'accepted', 'refused'],
+  });
   const invoiceDateRecalc = { anchorField: 'issueDate', dependentFields: ['dueDate'] };
   registerDuplicateExtension('invoice', registry, actionRegistry, {
     dateRecalc: invoiceDateRecalc,
+    availableWhen: ['draft', 'validated', 'sent', 'send_failed', 'cancelled'],
     prepareManualCopy: async (companyId, sourceData) => {
       const today = new Date().toISOString().slice(0, 10);
       const redated = applyDateRecalc(sourceData, today, invoiceDateRecalc);

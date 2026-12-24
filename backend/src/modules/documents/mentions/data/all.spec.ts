@@ -18,10 +18,11 @@ describe('mentions/data -- the shipped FR catalog', () => {
     }
   });
 
-  it('FR declares PMT, PMD and AAB -- the three mentions of L441-9 I al. 5, none invented', () => {
+  it('FR declares PMT, PMD and AAB of L441-9 I al. 5, then the two conditional mentions', () => {
     const fr = ALL_MENTIONS_FILES.find((f) => f.countryCode === 'FR');
     const codes = (fr?.invoiceNotes ?? []).map((e) => e.value.subjectCode);
-    expect(codes).toEqual(['PMT', 'PMD', 'AAB']);
+    // The two conditional mentions of 242 nonies A carry no UNTDID 4451 subject code.
+    expect(codes).toEqual(['PMT', 'PMD', 'AAB', undefined, undefined]);
   });
 
   it('every FR mention is statutory -- none is a commercial choice this codebase would be inventing', () => {

@@ -18,6 +18,10 @@ the machine only ever proposes, you confirm.
    export and a German one's share no common layout.
 4. Click **Import**.
 
+In a CSV file, a debit can be written with a minus sign before or after the amount, in parentheses,
+or with `DR`; a credit with `+` or `CR`. Currency marks are ignored; a cell with any other text, or
+a "no cents" dash such as `45.-` or `45,-`, is reported as an error for that row and not imported.
+
 OFX files are read directly — both the older SGML-style and the modern XML-style exports — covering
 the transaction data every real statement export contains, though not the full OFX specification.
 
@@ -57,7 +61,8 @@ no invoice yet are all realistic reasons a line is never reconciled, not errors 
   take care not to re-upload one you've already reconciled.
 - **No live bank feed.** Statements are files you download from your bank and upload here; there is
   no automatic sync with your bank.
-- **Reconciling is final.** There is no button in this feature to undo a confirmed match.
+- **No undo button here.** There is no button in this feature to undo a confirmed match. Reversing
+  the payment on the invoice frees the bank line, which can then be reconciled again.
 
 ## First use
 

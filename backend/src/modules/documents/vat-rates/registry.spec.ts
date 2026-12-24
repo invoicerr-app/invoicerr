@@ -1,5 +1,10 @@
 import { CountryVatRatesFile } from './schema';
-import { resolveVatRatePercentage, VatRateCatalog, vatRateFieldOptions } from './registry';
+import {
+  defaultVatRateCatalog,
+  resolveVatRatePercentage,
+  VatRateCatalog,
+  vatRateFieldOptions,
+} from './registry';
 
 const FR_FILE: CountryVatRatesFile = {
   countryCode: 'FR',
@@ -141,5 +146,15 @@ describe('resolveVatRatePercentage', () => {
     const catalog = new VatRateCatalog([IT_FILE]);
     expect(resolveVatRatePercentage(catalog, 'IT', 'it-esente')).toBe(0);
     expect(resolveVatRatePercentage(catalog, 'IT', 'it-non-imponibile')).toBe(0);
+  });
+});
+
+describe('France -- overseas and Corsica rates, against the real shipped data', () => {
+  it.each([
+    ['fr-overseas-standard', 8.5],
+    ['fr-corsica-reduced', 13],
+    ['fr-corsica-particular', 0.9],
+  ])('%s resolves to %d', (id, rate) => {
+    expect(resolveVatRatePercentage(defaultVatRateCatalog, 'FR', id)).toBe(rate);
   });
 });

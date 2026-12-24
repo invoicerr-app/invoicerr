@@ -117,6 +117,13 @@ describe('ClientsService — Client.isSupplier', () => {
       expect(ids).toContain(ordinaryClientId);
     });
 
+    it('matches whatever the case typed', async () => {
+      for (const query of ['recherche', 'RECHERCHE']) {
+        const ids = (await service.searchClients(companyId, query)).map((c) => c.id);
+        expect(ids).toEqual(expect.arrayContaining([supplierClientId, ordinaryClientId]));
+      }
+    });
+
     it('the exclusion also applies to the empty-query ("browse") branch', async () => {
       const results = await service.searchClients(companyId, '', { excludeSuppliers: true });
       const ids = results.map((c) => c.id);
