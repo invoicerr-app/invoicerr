@@ -77,7 +77,8 @@ describe("A United States company is asked nothing about VAT", () => {
 			cy.selectCountry("onboarding-company-country-input", "United States");
 			cy.get('[data-cy="onboarding-country-next-btn"]').click();
 			cy.wait("@readiness");
-			cy.get('[data-cy="onboarding-legalid-input"]', { timeout: 10000 }).should("be.visible")
+			cy.get('[data-cy="onboarding-legalid-input"]', { timeout: 10000 })
+				.should("be.visible")
 				.and("be.enabled")
 				.type("12-3456789");
 			cy.get('[data-cy="onboarding-identifier-next-btn"]').click();
