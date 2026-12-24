@@ -11,8 +11,9 @@ import {
   type InvoiceIdentifiersMissingParams,
   invoiceIdentifiersMissingNotice,
 } from "@/components/documents/invoice-identifiers-missing"
+import { useSingleFlight } from "@/components/documents/use-single-flight"
 import { useResolveActionParamsDefaults, useRunDocumentAction } from "@/hooks/queries"
-import { ApiError, apiErrorCode, apiErrorMessage } from "@/hooks/use-api-query"
+import { apiErrorCode, apiErrorMessage, apiErrorParams } from "@/hooks/use-api-query"
 import {
   CLIENT_INCOMPLETE_CODE,
   DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE,
@@ -53,11 +54,6 @@ function deleteRefusalMessage(t: TFunction, error: unknown): string | undefined 
       : "",
     number: params.displayNumber ?? t("documents.form.deleteRefused.unnumbered"),
   })
-}
-
-function apiErrorParams<T>(error: unknown): T | undefined {
-  if (!(error instanceof ApiError)) return undefined
-  return (error.body as { params?: T } | undefined)?.params
 }
 
 interface UseDocumentActionRunnerOptions {
@@ -137,7 +133,7 @@ export function useDocumentActionRunner({
   const runAction = useRunDocumentAction()
   const resolveDefaults = useResolveActionParamsDefaults()
 
-  const executeAction = async (actionId: string, params: Record<string, unknown>) => {
+  const executeAction = useSingleFlight(async (actionId: string, params: Record<string, unknown>) => {
     try {
       const result = await runAction.mutateAsync({
         typeId,
@@ -237,7 +233,7 @@ export function useDocumentActionRunner({
       const message = apiErrorMessage(error, t("documents.form.messages.actionError"))
       toast.error(message)
     }
-  }
+  })
 
   // Everything `handleAction` used to do once past the lock check (below) — split out so the lock
   // confirmation's own "Confirm" button can resume exactly here, without re-running `validate()` a

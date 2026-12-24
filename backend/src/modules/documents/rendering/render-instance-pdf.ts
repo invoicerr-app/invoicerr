@@ -91,8 +91,14 @@ export function legalMentionsFor(
   companyCountry: string | null | undefined,
   data: Record<string, unknown>,
   seller: { reportingProfile?: unknown; exemptVat?: boolean } = {},
+  // A linked credit note takes the tax mentions (exemption certificate, reverse charge) of its invoice.
+  correctedInvoiceData: Record<string, unknown> = {},
 ): ResolvedInvoiceNote[] {
-  if (!descriptor.usesLegalMentions) return [];
+  const inherited = extractCrossBorderMentions(correctedInvoiceData).map((m) => ({
+    text: m.text,
+    legalRef: m.code,
+  }));
+  if (!descriptor.usesLegalMentions) return inherited;
 
   const countryMandated = ((): ResolvedInvoiceNote[] => {
     const rawIssueDate = data.issueDate;
@@ -113,7 +119,7 @@ export function legalMentionsFor(
     legalRef: m.code,
   }));
 
-  return [...countryMandated, ...crossBorder];
+  return [...countryMandated, ...crossBorder, ...inherited];
 }
 
 /**
@@ -330,6 +336,8 @@ export interface RenderedDocumentInstance {
   totals: DocumentTotals;
   /** REUSED the same way, for `recipientName` — see `buildEmailTemplateParts`. */
   referenceLabels: Record<string, string>;
+  /** `Company.documentLocale`, for the covering email's amounts. */
+  documentLocale?: string | null;
   /** REUSED for `companyName` — the exact name already fetched to put in the PDF's own header. */
   companyName: string;
   /** REUSED by the send path (`actions/send-document-email.ts`) to resolve the SAME language the PDF
@@ -433,11 +441,17 @@ export async function renderDocumentInstance(
 
   const instanceData = (instance.data as Record<string, unknown>) || {};
   const referenceLabels: Record<string, string> = {};
+  const linkedCreditNote = await findLinkedCreditNote(companyId, descriptor.id, instanceData);
+  // A linked credit note may store no client of its own: it is then its invoice's client.
+  const partyData =
+    linkedCreditNote && !instanceData.client
+      ? { ...instanceData, client: linkedCreditNote.pricingData.client }
+      : instanceData;
 
   for (const field of descriptor.fields) {
     if (field.kind !== 'reference' || (!field.entity && !field.entities)) continue;
 
-    const value = instanceData[field.key];
+    const value = partyData[field.key];
     if (!value) continue;
 
     let entityName: string | undefined;
@@ -479,7 +493,6 @@ export async function renderDocumentInstance(
   // (`totals/linked-credit-note.ts`, the one rule settlement and the XML export already read).
   // `computeDocumentTotals` over the note's own (empty) `lines` printed "Total 0.00" and a list of raw
   // row ids. A FREE credit note, and every other type, is priced exactly as before.
-  const linkedCreditNote = await findLinkedCreditNote(companyId, descriptor.id, instanceData);
   const totals = linkedCreditNote
     ? linkedCreditNoteTotals(linkedCreditNote, totalsOptions)
     : computeDocumentTotals(descriptor, instanceData, totalsOptions);
@@ -507,7 +520,7 @@ export async function renderDocumentInstance(
   const quoteCommonLineTotals = quoteOptionTotals
     ? computeCommonLineTotals(instanceData, totalsOptions)
     : null;
-  const liveRecipientClient = await recipientClientFor(companyId, descriptor, instanceData);
+  const liveRecipientClient = await recipientClientFor(companyId, descriptor, partyData);
   const recipientClient = liveRecipientClient && withIssuedBuyerIdentifiers(liveRecipientClient, instance);
   const language = resolveRecipientLanguage(recipientClient?.language, company.language);
   const paymentMethods = await paymentMethodsFor(
@@ -531,7 +544,13 @@ export async function renderDocumentInstance(
   // a printed `{token}`, once as an unexplained crash).
   let legalMentions: ResolvedInvoiceNote[];
   try {
-    legalMentions = legalMentionsFor(descriptor, company.country, instanceData, company);
+    legalMentions = legalMentionsFor(
+      descriptor,
+      company.country,
+      instanceData,
+      company,
+      linkedCreditNote?.invoice.data as Record<string, unknown> | undefined,
+    );
   } catch (error) {
     if (error instanceof UnresolvedInvoiceNotePlaceholderError) {
       throw new BadRequestException(error.message);
@@ -555,6 +574,15 @@ export async function renderDocumentInstance(
     details: company.companyLaw,
     identifiers: seller.identifiers,
   }).lines.filter((line) => includeMissingRequired || line.parts.every((part) => 'text' in part));
+
+  const taxKind = sellerTaxKind(seller.countryCode);
+  const buyerCountryCode = recipientClient ? invoiceBuyer(recipientClient).countryCode : undefined;
+  // A supplier is not the buyer, so its state never names the tax.
+  const recipientIsBuyer = findClientReferenceField(descriptor)?.entity === 'client';
+  const taxJurisdiction =
+    taxKind === 'SALES_TAX' && recipientIsBuyer && buyerCountryCode === seller.countryCode
+      ? recipientClient?.state?.trim().toUpperCase() || undefined
+      : undefined;
 
   const html = renderDocumentHtml({
     descriptor,
@@ -607,7 +635,8 @@ export async function renderDocumentInstance(
       : undefined,
     language,
     documentLocale: company.documentLocale,
-    taxKind: sellerTaxKind(seller.countryCode),
+    taxKind,
+    taxJurisdiction,
     // Printed on the invoice only: on a quote the due date is a proposal, not an agreed term yet.
     paymentTermDays: descriptor.usesLegalMentions ? paymentTermDays(instanceData) : undefined,
     legalMentions,
@@ -645,6 +674,7 @@ export async function renderDocumentInstance(
     pdf,
     totals,
     referenceLabels,
+    documentLocale: company.documentLocale,
     companyName: company.name,
     language,
     paymentMethods,

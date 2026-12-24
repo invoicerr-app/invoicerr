@@ -212,7 +212,8 @@ its source, and a period where nothing was cashed still shows as zero rather tha
 A payment recorded on an invoice imported from another tool counts here exactly as it does in the
 dashboard's **Collected** figure; a payment left on a cancelled invoice counts in neither.
 Export the whole thing as a CSV for your own records; the view and the export both say plainly that
-this is an aid, never your official declaration.
+this is an aid, never your official declaration. On screen, months are named in your interface
+language; the CSV identifies each period as `2026-08` or `2026-Q3`.
 
 ## Branding
 

@@ -240,7 +240,6 @@ export function createBlockedReasons(
  *  - "duplicate": ALSO the gate for offering a RECURRENCE (create-recurrence-dialog.tsx) — a
  *    plugin's own type gets it for free the moment it registers "duplicate" too; "then send" inside
  *    that dialog is offered only to a type that ALSO declares "send", never assumed.
- * Read in one place so the list row and the detail page's menu can never disagree.
  */
 export function extraActionGates(descriptor: DocumentTypeDescriptor, status: string) {
   const downloadXml = descriptor.actions.find((action) => action.id === "download-xml")
@@ -249,7 +248,8 @@ export function extraActionGates(descriptor: DocumentTypeDescriptor, status: str
   return {
     downloadXml: downloadXml && isActionAvailable(downloadXml, status) ? downloadXml : undefined,
     shareLink: shareLink && isActionAvailable(shareLink, status) ? shareLink : undefined,
-    recurrence: !!duplicate && isActionAvailable(duplicate, status),
+    recurrence:
+      !!duplicate && isActionAvailable(duplicate, status) && !duplicate.noRecurrenceFrom?.includes(status),
     offerThenSend: descriptor.actions.some((action) => action.id === "send"),
   }
 }
