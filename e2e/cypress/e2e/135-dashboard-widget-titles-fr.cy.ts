@@ -1,0 +1,50 @@
+import { FRENCH_BUYER_IDENTIFIERS } from "../fixtures/identifiers";
+
+/**
+ * Dashboard tile titles follow the UI language, per-currency tiles included (#1304). Leaves a viewport
+ * screenshot under `pr-screens/1304-*`, uploaded by `cypress.yml` as the `pr-screenshots-shard-*`
+ * artifact. One sent invoice gives the dashboard its per-currency tiles.
+ */
+const api = Cypress.env("apiUrl");
+const ACTIONS = `${api}/api/documents/types/invoice/actions`;
+
+describe("Dashboard tile titles in French", () => {
+	before(() => {
+		cy.resetAndSeed();
+		cy.login();
+		cy.request("POST", `${api}/api/clients`, {
+			name: "Client Français",
+			contactEmail: "facturation@example.com",
+			address: "1 Rue Quelconque",
+			postalCode: "75002",
+			city: "Paris",
+			country: "France",
+			currency: "EUR",
+			isActive: true,
+			identifiers: FRENCH_BUYER_IDENTIFIERS,
+		}).then(({ body: client }) => {
+			const issueDate = new Date().toISOString().slice(0, 10);
+			const line = { description: "Conseil", quantity: 1, unit: "day", unitPrice: 1000, vatRate: "20" };
+			const data = { client: client.id, issueDate, dueDate: issueDate, currency: "EUR", lines: [line] };
+			cy.request("POST", `${ACTIONS}/save-draft`, { data }).then(({ body }) => {
+				const documentId = body.document.id;
+				cy.request("POST", `${ACTIONS}/send`, { documentId, data });
+				cy.waitForDocumentStatus(`${api}/api/documents/${documentId}?typeId=invoice`, ["sent"]);
+			});
+		});
+	});
+
+	it("shows the dashboard with French tile titles", () => {
+		cy.login();
+		cy.viewport(1440, 1400);
+		cy.visit("/dashboard", {
+			onBeforeLoad(win) {
+				win.localStorage.setItem("vite-ui-theme", "light");
+				win.localStorage.setItem("i18nextLng", "fr");
+			},
+		});
+		cy.get('[data-cy="dashboard-widgets"][aria-busy="false"]', { timeout: 20000 }).should("exist");
+		cy.contains('[data-slot="card-title"]', "Factures en attente", { timeout: 15000 }).should("exist");
+		cy.screenshot("pr-screens/1304-dashboard-fr", { capture: "viewport" });
+	});
+});
