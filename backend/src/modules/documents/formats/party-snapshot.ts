@@ -27,6 +27,8 @@ export interface CompanyRowForFormat {
   iban?: string | null;
   partyIdentifiers: { scheme: string; value: string }[];
   exemptVat: boolean;
+  /** `Company.reportingProfile`: the declared company profile conditional mentions depend on. */
+  reportingProfile?: unknown;
   /** `Company.companyLaw`: the seller's company-law details, read by e-invoice formats (BT-33,
    *  FatturaPA IscrizioneREA). Absent when the caller's own query did not select it. */
   companyLaw?: unknown;
@@ -67,6 +69,8 @@ export function companyToFormatParty(company: CompanyRowForFormat): DocumentForm
     partyIdentifiers: company.partyIdentifiers,
     taxScheme: companyTaxScheme(company),
     companyLaw: company.companyLaw,
+    reportingProfile: company.reportingProfile,
+    exemptVat: company.exemptVat,
     language: company.language,
   };
 }

@@ -29,11 +29,11 @@ describe('vat-rates/data — the shipped DE/FR/IT/PL/PT catalog', () => {
     }
   });
 
-  it('FR declares the four rates plus the franchise-en-base exemption, each with a distinct value', () => {
+  it('FR declares the mainland, overseas and Corsica rates plus the franchise-en-base exemption', () => {
     const fr = ALL_VAT_RATE_FILES.find((f) => f.countryCode === 'FR');
     expect(fr).toBeDefined();
     const rates = (fr?.rates ?? []).map((r) => r.rate).sort((a, b) => a - b);
-    expect(rates).toEqual([0, 2.1, 5.5, 10, 20]);
+    expect(rates).toEqual([0, 0.9, 2.1, 5.5, 8.5, 10, 13, 20]);
   });
 
   it('every FR rate id is unique', () => {
@@ -53,12 +53,16 @@ describe('vat-rates/data — the shipped DE/FR/IT/PL/PT catalog', () => {
   it('every FR rate now claims "legal" provenance, each citing a distinct CGI article verbatim', () => {
     const fr = ALL_VAT_RATE_FILES.find((f) => f.countryCode === 'FR');
     const rates = fr?.rates ?? [];
-    expect(rates.length).toBe(5);
+    expect(rates.length).toBe(8);
+    // The overseas and Corsica rates were added and checked later than the other five.
+    const addedLater = ['fr-overseas-standard', 'fr-corsica-reduced', 'fr-corsica-particular'];
     for (const rate of rates) {
       expect(rate.provenance.kind).toBe('legal');
       if (rate.provenance.kind === 'legal') {
         expect(rate.provenance.sourceText.length).toBeGreaterThan(20);
-        expect(rate.provenance.sourceCheckedAt).toBe('2026-09-01');
+        expect(rate.provenance.sourceCheckedAt).toBe(
+          addedLater.includes(rate.id) ? '2026-12-22' : '2026-09-01',
+        );
       }
     }
   });
