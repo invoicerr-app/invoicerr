@@ -10,7 +10,7 @@ import { apiErrorMessage } from "@/hooks/use-api-query"
 import { todayCalendarDate } from "@/lib/calendar-date"
 import type { ClientStatementDocumentRow } from "@/types"
 
-export function StatementRowBadge({ row }: { row: ClientStatementDocumentRow }) {
+export function StatementRowBadge({ row }: Readonly<{ row: ClientStatementDocumentRow }>) {
   const { t } = useTranslation()
   // A credit note is never "paid" or "outstanding": it names itself instead of a payment status.
   if (row.typeId === "credit-note") {
@@ -44,7 +44,7 @@ export function StatementRowBadge({ row }: { row: ClientStatementDocumentRow }) 
  * SAME source of truth (`GET .../statement`) for the up-to-date balance, never trusting the redirect
  * itself as a signal.
  */
-export function PayButton({ row }: { row: ClientStatementDocumentRow }) {
+export function PayButton({ row }: Readonly<{ row: ClientStatementDocumentRow }>) {
   const { t } = useTranslation()
   const createSession = useCreatePortalCheckoutSession()
 
