@@ -160,7 +160,9 @@ export async function contactSearchWhere(
   const clientIds = new Set<string>();
   for (const contact of contacts) {
     const clear = decryptContact(contact);
-    if (CONTACT_COLUMNS.some((column) => clear[column]?.toLowerCase().includes(needle))) clientIds.add(contact.clientId);
+    if (CONTACT_COLUMNS.some((column) => clear[column]?.toLowerCase().includes(needle))) {
+      clientIds.add(contact.clientId);
+    }
   }
   return [{ id: { in: [...clientIds] } }];
 }

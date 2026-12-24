@@ -68,13 +68,14 @@ describe('client contact codec coverage', () => {
   const NO_CONTACT_ROW: Record<string, string> = {
     'modules/documents/formats/party-snapshot.ts': 'only takes rows the caller has already read',
   };
+  const CODEC = 'modules/clients/contacts/client-contact-codec.ts';
   const ACCESS = /\bcontacts\s*:\s*(?:true\b|\{|CONTACTS_INCLUDE)|\.clientContact\./;
 
   it('finds no contact access outside the codec', () => {
     const offenders = readdirSync(src, { recursive: true, encoding: 'utf8' })
       .filter((file) => file.endsWith('.ts') && !file.endsWith('.spec.ts') && !file.includes('__tests__'))
       .map((file) => relative(src, join(src, file)))
-      .filter((file) => !(file in NO_CONTACT_ROW))
+      .filter((file) => file !== CODEC && !(file in NO_CONTACT_ROW))
       .filter((file) => {
         const source = readFileSync(join(src, file), 'utf8');
         return ACCESS.test(source) && !source.includes('client-contact-codec');
