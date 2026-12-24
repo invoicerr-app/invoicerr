@@ -4,6 +4,8 @@
  * screenshot under `pr-screens/1380-*`, uploaded by `cypress.yml` as the `pr-screenshots-shard-*`
  * artifact.
  */
+export {}; // makes this spec a module, not a global script
+
 const api = Cypress.env("apiUrl");
 
 function emulateTimeZone(timezoneId: string) {
