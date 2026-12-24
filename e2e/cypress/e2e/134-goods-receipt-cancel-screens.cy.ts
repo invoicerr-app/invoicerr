@@ -3,6 +3,9 @@ export {};
 const api = Cypress.env("apiUrl");
 
 function prScreenshot(name: string) {
+	// Clicking "Actions" scrolls the header, and its status badge, out of the captured viewport.
+	cy.get('[data-cy="document-detail-page"]').scrollIntoView();
+	cy.get('[data-cy="document-detail-page"] [data-cy="document-status-badge"]').should("be.visible");
 	cy.screenshot(`pr-screens/${name}`, { capture: "viewport", overwrite: true });
 }
 
