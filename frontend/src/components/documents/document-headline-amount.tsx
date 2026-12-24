@@ -23,11 +23,11 @@ export function HeadlineAmount({
   descriptor,
   acceptedOption,
   derivedTotals,
-}: {
+}: Readonly<{
   descriptor: DocumentTypeDescriptor
   acceptedOption?: string | null
   derivedTotals?: DerivedDocumentTotals | null
-}) {
+}>) {
   const { t } = useTranslation()
   const optionTotals = useDocumentOptionTotals(descriptor)
   const liveTotals = useDocumentTotals(descriptor)
