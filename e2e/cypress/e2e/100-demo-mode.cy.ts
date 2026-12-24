@@ -100,6 +100,13 @@ describe("Demo mode (issue #533)", () => {
 		cy.get('[data-cy="auth-signup-link"]').should("not.exist");
 	});
 
+	it("disables invitation code creation", () => {
+		signInAsDemo();
+		cy.visit("/settings/invitations");
+		cy.get('[data-cy="invitations-create-button"]', { timeout: 20000 }).should("be.disabled");
+		cy.screenshot("pr-screens/1349-demo-invitations-after", { capture: "viewport" });
+	});
+
 	it("shows a pending invoice at the same VAT-inclusive amount on the dashboard and in the list", () => {
 		signInAsDemo();
 		cy.request<

@@ -1134,6 +1134,15 @@ jobs:
           name: frontend-logs-demo
           path: ${{ github.workspace }}/logs/frontend.log
 
+      - name: Upload pull request screenshots (demo lane)
+        if: always() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-screenshots-demo
+          path: ${{ github.workspace }}/e2e/cypress/screenshots/**/pr-screens/**
+          if-no-files-found: ignore
+
       - name: Upload Cypress videos and screenshots (demo lane)
         if: failure() && steps.scope.outputs.needed == 'true'
         continue-on-error: true
