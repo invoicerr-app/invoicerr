@@ -149,7 +149,7 @@ export async function validateRowSelections(params: {
   typeRegistry: DocumentTypeRegistry;
   data: Record<string, unknown>;
 }): Promise<ValidationError[]> {
-  const { companyId, descriptor, typeRegistry, data } = params;
+  const { descriptor, data } = params;
   const errors: ValidationError[] = [];
 
   for (const field of descriptor.fields) {

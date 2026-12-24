@@ -58,16 +58,12 @@ describe('vat-syntax — validateVat dispatcher', () => {
 });
 
 describe('vat-syntax: Spanish NIF, NIE and CIF control characters', () => {
-  it.each([
-    'ES12345678Z',
-    'ESX1234567L',
-    'ESA58818509',
-    'ESP5881850I',
-    'ESG58818509',
-    'ESG5881850I',
-  ])('accepts %s', (value) => {
-    expect(validateVat(value)).toMatchObject({ valid: true, checksumValidated: true });
-  });
+  it.each(['ES12345678Z', 'ESX1234567L', 'ESA58818509', 'ESP5881850I', 'ESG58818509', 'ESG5881850I'])(
+    'accepts %s',
+    (value) => {
+      expect(validateVat(value)).toMatchObject({ valid: true, checksumValidated: true });
+    },
+  );
 
   it.each([
     ['ES12345678A', 'ES NIF letter mismatch (expected Z)'],

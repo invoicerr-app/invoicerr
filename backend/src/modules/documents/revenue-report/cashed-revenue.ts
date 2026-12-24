@@ -191,7 +191,8 @@ function currenciesMissingARate(
   const foreign = payments.filter((p) => p.currency !== referenceCurrency);
   return [...new Set(foreign.map((p) => p.currency))].filter((currency) =>
     foreign.some(
-      (p) => p.currency === currency && resolveLatestRate(rates, currency, referenceCurrency, p.paidAt) === null,
+      (p) =>
+        p.currency === currency && resolveLatestRate(rates, currency, referenceCurrency, p.paidAt) === null,
     ),
   );
 }
