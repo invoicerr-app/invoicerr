@@ -38,6 +38,7 @@ import {
 } from "@/components/documents/action-presentation"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CreateRecurrenceDialog } from "@/components/documents/create-recurrence-dialog"
+import { DocumentCardTitle } from "@/components/documents/document-card-title"
 import { getDocumentCustomComponents } from "@/components/documents/custom-slots"
 import { DocumentDeleteConfirmDialog } from "@/components/documents/document-delete-confirm-dialog"
 import {
@@ -48,7 +49,7 @@ import {
   previewDocumentPdf,
 } from "@/components/documents/document-downloads"
 import { ShareLinkDialog } from "@/components/documents/share-link-dialog"
-import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
+import { DocumentFieldValue } from "@/components/documents/field-value"
 import { DocumentConformityListIndicator } from "@/components/documents/document-conformity-section"
 import {
   DocumentSettlementBadge,
@@ -61,7 +62,7 @@ import { RowAmountBasis } from "@/components/documents/row-amount-basis"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { type RowAmount, resolveInstanceAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
-import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { findCurrencyField } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { isActionAvailable, numberingDisplayState, statusLabel } from "@/components/documents/types"
@@ -118,37 +119,6 @@ function resolveClientFieldKey(descriptor: DocumentTypeDescriptor): string | und
 function resolveDateFieldKey(descriptor: DocumentTypeDescriptor): string | undefined {
   const byKey = (key: string) => descriptor.fields.find((field) => field.key === key && field.kind === "date")
   return (byKey("issueDate") ?? byKey("date"))?.key
-}
-
-interface DocumentCardTitleProps {
-  descriptor: DocumentTypeDescriptor
-  instance: DocumentInstance
-}
-
-/**
- * A row's heading — the field(s) the descriptor's own `listItem.titleFields` names (see types.ts),
- * rendered through the same by-KIND formatter every value in this app goes through
- * (field-value.tsx), never a bespoke "how do I stringify a client" per type. Falls back to a plain
- * "<type label> #<short id>" only when the descriptor names nothing, or the named field(s) are all
- * unset on THIS instance — a mismatch case (see listItem's own doc comment), not the routine path.
- */
-function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
-  const { t } = useTranslation()
-  const titleFields = useMemo(
-    () => resolveListFields(descriptor, descriptor.listItem?.titleFields),
-    [descriptor],
-  )
-  const hasTitle = hasAnyValue(titleFields, instance.data)
-
-  if (!hasTitle) {
-    return (
-      <span>
-        {t("documents.list.item.fallbackTitle", { label: descriptor.label, id: instance.id.slice(0, 8) })}
-      </span>
-    )
-  }
-
-  return <TitleFieldValues fields={titleFields} data={instance.data} />
 }
 
 interface DocumentCardNumberProps {
@@ -615,7 +585,7 @@ interface DocumentListRowProps {
  * onClick is invisible to both), and the one a middle-click opens in a new tab.
  */
 /** The initials of whatever the row is titled after (usually the client), tinted per name. */
-function DocumentRowAvatar({ descriptor, instance }: DocumentCardTitleProps) {
+function DocumentRowAvatar({ descriptor, instance }: Pick<DocumentListRowProps, "descriptor" | "instance">) {
   const field = useMemo(
     () => resolveListFields(descriptor, descriptor.listItem?.titleFields)[0],
     [descriptor],
