@@ -27,14 +27,14 @@ describe("Goods receipt cancellation", () => {
 					lines: [{ description: "Office chairs", quantity: 10, unitPrice: 25 }],
 				},
 			}).then((purchaseOrder) => {
-				runAction("goods-receipt", "save-draft", {
-					data: {
-						purchaseOrder,
-						receiptDate: "2026-09-02",
-						lines: [{ description: "Office chairs", quantityReceived: 10 }],
-					},
-				}).then((documentId) => {
-					runAction("goods-receipt", "record", { documentId, data: {} });
+				const data = {
+					purchaseOrder,
+					receiptDate: "2026-09-02",
+					lines: [{ description: "Office chairs", quantityReceived: 10 }],
+				};
+				runAction("goods-receipt", "save-draft", { data }).then((documentId) => {
+					// "record" validates the data it is sent, exactly as the form posts it.
+					runAction("goods-receipt", "record", { documentId, data });
 					cy.visit(`/documents/goods-receipt/${documentId}`);
 				});
 			});
