@@ -114,8 +114,13 @@ describe("Demo mode (issue #533)", () => {
 				},
 			});
 			cy.get('[data-cy="invitations-create-button"]', { timeout: 20000 })
-				.scrollIntoView()
-				.should("be.disabled");
+				.should("be.disabled")
+				.and("have.attr", "aria-describedby", "invitations-demo-reason");
+			// The offset keeps the reason and the button clear of the banner and the header in the capture.
+			cy.get('[data-cy="invitations-demo-reason"]')
+				.scrollIntoView({ offset: { top: -300, left: 0 } })
+				.should("be.visible")
+				.and("contain.text", "Disabled in this demo");
 			cy.get("html").should(theme === "dark" ? "have.class" : "not.have.class", "dark");
 			cy.screenshot(`pr-screens/1349-demo-invitations-after${suffix}`, { capture: "viewport" });
 		});

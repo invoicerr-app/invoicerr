@@ -14,7 +14,6 @@ import { NoFreeSeatNotice } from "@/components/no-free-seat-notice"
 import { useDemoMode } from "@/hooks/queries"
 import { authenticatedFetch, useGet, usePost } from "@/hooks/use-fetch"
 import { copyToClipboard } from "@/lib/clipboard"
-import { demoDisabledTooltip } from "@/lib/demo-actions"
 import type { CompanyRole } from "@/types"
 import {
   SettingsFormFooter,
@@ -119,11 +118,20 @@ export default function InvitationsSettings() {
         contentClassName="grid gap-4 sm:grid-cols-2"
         footer={
           <SettingsFormFooter>
+            {demoMode && (
+              <p
+                id="invitations-demo-reason"
+                className="text-xs text-muted-foreground"
+                data-cy="invitations-demo-reason"
+              >
+                {t("demo.disabledTooltip", "Disabled in this demo.")}
+              </p>
+            )}
             <Button
               onClick={createInvitation}
               loading={creating}
               disabled={demoMode}
-              tooltip={demoDisabledTooltip(t, demoMode)}
+              aria-describedby={demoMode ? "invitations-demo-reason" : undefined}
               data-cy="invitations-create-button"
             >
               <PlusIcon />
