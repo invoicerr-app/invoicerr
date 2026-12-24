@@ -1,21 +1,13 @@
 /**
- * A calendar date keeps its own day in a browser west of UTC (#1380). The browser time zone is
- * overridden through the DevTools protocol, so the runner itself stays in UTC. Leaves a viewport
+ * A calendar date keeps its own day in a browser west of UTC (#1380). CI runs Firefox, which has no
+ * DevTools time zone override, so `scripts/run-specs.sh` starts every `*west-of-utc*` spec with
+ * `TZ=America/Los_Angeles`. Leaves a viewport
  * screenshot under `pr-screens/1380-*`, uploaded by `cypress.yml` as the `pr-screenshots-shard-*`
  * artifact.
  */
 export {}; // makes this spec a module, not a global script
 
 const api = Cypress.env("apiUrl");
-
-function emulateTimeZone(timezoneId: string) {
-	return cy.wrap(null, { log: false }).then(() =>
-		Cypress.automation("remote:debugger:protocol", {
-			command: "Emulation.setTimezoneOverride",
-			params: { timezoneId },
-		}),
-	);
-}
 
 describe("Invoice dates in America/Los_Angeles", () => {
 	before(() => {
@@ -43,14 +35,8 @@ describe("Invoice dates in America/Los_Angeles", () => {
 		});
 	});
 
-	// The override lives in the browser, not in the test: clear it for the specs that follow.
-	after(() => {
-		emulateTimeZone("");
-	});
-
 	it("shows the issue date on its own day in the invoice list", () => {
 		cy.login();
-		emulateTimeZone("America/Los_Angeles");
 		cy.viewport(1440, 900);
 		cy.visit("/documents/invoice", {
 			onBeforeLoad(win) {

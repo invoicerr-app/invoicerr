@@ -8,6 +8,9 @@
 # over. A spec that ran any test is never retried, and a spec killed by the wall-clock limit is not
 # retried either.
 #
+# A `*west-of-utc*` spec gets its own time zone: the browser inherits TZ from the Cypress process, and
+# Firefox (the CI browser) has no way to override it from inside a test.
+#
 # Usage: run-specs.sh <spec,spec,...> [cypress args...]   (SPEC_TIMEOUT_MIN, default 15)
 set -uo pipefail
 
@@ -46,9 +49,11 @@ IFS=',' read -ra list <<< "$specs"
 for spec in "${list[@]}"; do
   echo "::group::$spec"
   attempt=1
+  zone=()
+  [[ "$spec" == *west-of-utc* ]] && zone=(env TZ=America/Los_Angeles)
   while :; do
     log="$(mktemp)"
-    timeout --kill-after=30 "${limit_min}m" $cypress_bin run "$@" --spec "$spec" 2>&1 | tee "$log"
+    ${zone[@]+"${zone[@]}"} timeout --kill-after=30 "${limit_min}m" $cypress_bin run "$@" --spec "$spec" 2>&1 | tee "$log"
     status=${PIPESTATUS[0]}
     if [[ "$attempt" -eq 1 && "$status" -ne 0 && "$status" -ne 124 && "$status" -ne 137 ]] \
       && browser_never_connected "$log" && no_test_ran "$log"; then
