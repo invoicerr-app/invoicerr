@@ -182,6 +182,27 @@ export function creditsForInvoiceFromNotes(
 }
 
 /**
+ * Which credit notes already credit one of `lineIds` on this invoice (issue #1276). A correction takes
+ * a whole line (`correctedLines` carries no quantity), so a second one on the same line can only
+ * credit more than was billed. Every ISSUED note counts, not only "sent" ones: one still "sending" or
+ * "send_failed" already holds a number and will reach "sent". A draft reserves nothing. `noteId` is
+ * the note being saved or sent, which never conflicts with itself.
+ */
+export function creditNotesAlreadyCrediting(
+  creditNotes: readonly DocumentInstanceResult[],
+  invoiceId: string,
+  lineIds: readonly unknown[],
+  noteId: string | undefined,
+): DocumentInstanceResult[] {
+  return creditNotes.filter((note) => {
+    if (note.id === noteId || note.status === 'draft') return false;
+    const noteData = (note.data ?? {}) as Record<string, unknown>;
+    if (noteData.invoice !== invoiceId || !Array.isArray(noteData.correctedLines)) return false;
+    return noteData.correctedLines.some((lineId) => lineIds.includes(lineId));
+  });
+}
+
+/**
  * The one entry point `documents.service.ts`'s `getSettlement` and `invoice-actions.ts`'s
  * "record-payment" both call — see this file's header for why "invoice" is, today, hardcoded as the
  * only correctable type: every OTHER document type simply has no credits, ever, the same way

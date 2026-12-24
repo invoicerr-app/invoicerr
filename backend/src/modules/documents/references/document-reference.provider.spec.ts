@@ -96,6 +96,28 @@ describe.each([
       expect(clientsService.getClientById).toHaveBeenCalledWith('company-1', 'supplier-1');
     });
 
+    it('tells two same-day documents of one client apart by their numbers', async () => {
+      listRecentDocuments.mockResolvedValue([
+        {
+          ...document('d1', { client: 'client-1', issueDate: '2026-12-02' }),
+          displayNumber: 'INVOICE-2026-0001',
+        },
+        {
+          ...document('d2', { client: 'client-1', issueDate: '2026-12-02' }),
+          displayNumber: 'INVOICE-2026-0002',
+        },
+      ]);
+      const clientsService = { getClientById: vi.fn().mockResolvedValue({ name: 'Acme Corp' }) };
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, clientsService as never);
+      const results = await provider.search('company-1', '');
+
+      expect(results).toEqual([
+        { id: 'd1', label: 'INVOICE-2026-0001 - Acme Corp - 2026-12-02' },
+        { id: 'd2', label: 'INVOICE-2026-0002 - Acme Corp - 2026-12-02' },
+      ]);
+    });
+
     it('falls back to a labeled id when the document has no client, or the client is gone', async () => {
       seedDocuments([document('d1', {})]);
       const clientsService = { getClientById: vi.fn() };

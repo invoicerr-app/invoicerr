@@ -9,6 +9,7 @@ import type { CompanyLawLine } from '../company-law/company-law';
 import type { TaxSystemKind } from '../tax/types';
 import { fontFaceCssFor, fontStackFor } from './branding/font-catalog';
 import { templateStyleBlock } from './branding/templates';
+import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
 import {
   documentHeading,
   documentStatus,
@@ -163,7 +164,14 @@ function renderDateValue(value: unknown, strings: RenderStrings): string {
 
 function renderSelectValue(field: DocumentFieldDescriptor, value: unknown): string {
   const option = field.options?.find((o) => o.value === String(value));
-  return escapeHtml(option?.label ?? String(value));
+  if (option) {
+    return escapeHtml(option.label);
+  }
+  // A PDF is rendered from the country-blind descriptor, whose VAT rate field has no options (only
+  // `descriptors/company-view.ts` fills them), while the stored value is the catalog id. Resolved here
+  // the same way `totals/compute-totals.ts` resolves it, so the line column and the totals agree.
+  const rate = field.usesVatRateCatalog ? findVatRateById(defaultVatRateCatalog, String(value)) : undefined;
+  return escapeHtml(rate ? `${rate.rate}%` : String(value));
 }
 
 function renderReferenceValue(

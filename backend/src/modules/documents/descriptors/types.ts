@@ -536,6 +536,9 @@ export interface DocumentFieldDescriptor {
   entities?: string[];
   /** 'array': the shape of one row. */
   fields?: DocumentFieldDescriptor[];
+  /** 'money': refuse more decimals than the currency has. For amounts actually paid or owed, never for
+   *  unit prices or rates, which can be finer than a cent. */
+  currencyPrecision?: boolean;
   min?: number;
   max?: number;
   /**
@@ -699,6 +702,8 @@ export interface DocumentActionDescriptor {
    * because nothing outside this file's own descriptors sets it.
    */
   lockedStatuses?: string[];
+  /** Statuses of a source record that may run this action by hand but cannot feed a recurrence. */
+  noRecurrenceFrom?: string[];
 }
 
 /** One entry of `DocumentActionDescriptor.transitions` — see that field's own comment, and

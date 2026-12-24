@@ -58,6 +58,7 @@ import {
   registerDeleteAction,
   registerRecordPaymentParamsDefaults,
 } from './generic-actions';
+import { assertRecordablePayment } from './payment-guards';
 
 export interface InvoiceActionDeps {
   transportRegistry: TransportRegistry;
@@ -1053,7 +1054,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
    * just inserted (settlement/document-settled.ts's own header explains why that needs no separate
    * "before" query).
    */
-  registry.register('invoice', 'record-payment', async ({ companyId, documentId, params }) => {
+  registry.register('invoice', 'record-payment', async ({ companyId, documentId, params, actor }) => {
     if (!documentId) {
       throw new Error('Cannot record a payment on an invoice that has not been saved yet.');
     }
@@ -1068,10 +1069,6 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     }
 
     const amount = params.amount as number; // already proven a finite number by the 'money' kind.
-    if (!(amount > 0)) {
-      throw new BadRequestException('The payment amount must be greater than zero.');
-    }
-
     const paymentCurrency = typeof params.currency === 'string' ? params.currency : documentCurrency;
     // The date this resolves the rate against — see convert-payment.ts's own header: the rate that
     // was true WHEN THE MONEY ARRIVED, never "now" (a payment entered late must not convert at
@@ -1081,6 +1078,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     // settlement/convert-payment.spec.ts's own pinned boundary tests.
     const paidAt = typeof params.paidAt === 'string' ? new Date(params.paidAt) : new Date();
     const paymentAmountMinor = toMinor(amount, paymentCurrency);
+    assertRecordablePayment(paymentAmountMinor, paidAt);
 
     // `loadRatesSafely` only actually queries Prisma when a conversion is genuinely needed — the
     // overwhelming majority of payments still match the invoice's own currency, and
@@ -1118,6 +1116,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
       method,
       paidAt,
       note,
+      refuseReplay: actor !== undefined,
     });
 
     const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, documentData, totalsRuleOf(document));
