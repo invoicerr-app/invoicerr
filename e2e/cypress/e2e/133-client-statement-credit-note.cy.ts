@@ -82,10 +82,13 @@ describe("Client account statement with a credit note", () => {
 					cy.wait("@clientsList", { timeout: 20000 });
 					cy.get(`[data-cy="client-row-menu-${CLIENT_EMAIL}"]`, { timeout: 15000 }).click();
 					cy.get(`[data-cy="statement-client-button-${CLIENT_EMAIL}"]`, { timeout: 15000 }).click();
+					// The type column names the credit note; the last column, its payment status, stays empty.
 					cy.get(`[data-cy="client-statement-row-${creditNote.id}"]`, { timeout: 15000 })
-						.should("contain.text", uiMoney(-144))
-						.find(`[data-cy="client-statement-credit-note-${creditNote.id}"]`)
-						.should("exist");
+						.should("contain.text", "Credit note")
+						.and("contain.text", uiMoney(-144))
+						.find("td")
+						.last()
+						.should("be.empty");
 					cy.get(`[data-cy="client-statement-row-${invoice.id}"]`).should("exist");
 
 					// The amounts use a web font: a screenshot taken before it loads shows blank cells.
