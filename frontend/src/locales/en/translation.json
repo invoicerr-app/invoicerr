@@ -2454,7 +2454,7 @@
           }
         },
         "exemptVat": {
-          "label": "TVA unapplicable",
+          "label": "VAT not applicable",
           "description": "Charge no VAT on future domestic invoices and display the small-business exemption notice your country's law requires (e.g. 'VAT not applicable, art. 293 B of the CGI' in France)."
         },
         "distanceSalesRegime": {
@@ -4030,6 +4030,7 @@
       "mechanisms": {
         "countryPolicy": "document rules",
         "vatRates": "VAT rates",
+        "salesTaxRates": "sales tax rates",
         "taxSystems": "tax system",
         "correctionRoutes": "correction routes",
         "countryIdentifiers": "identifier requirements",
