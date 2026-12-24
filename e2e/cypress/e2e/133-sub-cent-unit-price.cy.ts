@@ -39,7 +39,12 @@ describe("A unit price below one cent (issue #1275)", () => {
 				cy.visit(`/documents/invoice/${id}`);
 				// 4.00 net + 20% VAT.
 				cy.get('[data-cy="document-detail-amount"]', { timeout: 20000 }).should("contain.text", "4.80");
-				cy.contains("0.004").should("be.visible");
+				// Scoped to the preview beside the form: the first "0.004" in the page is the phone-only line
+				// summary, hidden at this width.
+				cy.get('[data-cy="document-detail-live-paper"]')
+					.contains("0.004")
+					.scrollIntoView({ offset: { top: -300, left: 0 } })
+					.should("be.visible");
 				// The figures use a web font: without it they are blank in the capture.
 				cy.document().its("fonts.status").should("eq", "loaded");
 				cy.screenshot("pr-screens/1275-after", { capture: "viewport" });
