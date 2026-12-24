@@ -245,8 +245,10 @@ The order of the content is the same for every company and every template, and c
 mentions and identifiers each country requires, and one fixed layout is what keeps that reliable. A
 document reads, from top to bottom:
 
-1. **Header**: your logo on the left; the document type, its number and its date on the right (with
-   the Atelier template, the logo sits above the large document title instead).
+1. **Header**: your logo on the left; the document type and its number on the right (with the
+   Atelier template, the logo sits above the large document title instead). The date you entered on
+   the document prints once, with its other fields. A document with no issue date shows its creation
+   date in the header.
 2. **Parties**: your company, its company-law mentions and its address on the left, the client (or the supplier, on a purchase
    order or a received invoice) and its address on the right, each followed by the identifiers filled
    in for it (see [Identifiers on the PDF](../billing/invoices.md#identifiers-on-the-pdf)).
