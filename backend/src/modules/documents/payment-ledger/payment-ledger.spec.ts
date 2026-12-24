@@ -221,6 +221,44 @@ describe('payment ledger: reversal', () => {
     expect((await verifyPaymentLedger(companyId)).valid).toBe(true);
   });
 
+  it('releases the bank statement line the reversed payment came from', async () => {
+    const { companyId, documentId } = await freshLedger();
+    const original = await pay(companyId, documentId, 1234);
+    const statement = await prisma.bankStatement.create({
+      data: {
+        companyId,
+        fileName: 'releve.csv',
+        format: 'CSV',
+        currency: 'EUR',
+        lines: {
+          create: {
+            companyId,
+            lineIndex: 0,
+            date: new Date('2026-03-01'),
+            amountMinor: 1234,
+            label: 'VIR',
+            raw: {},
+            status: 'RECONCILED',
+            reconciledDocumentId: documentId,
+            reconciledPaymentId: original.id,
+            reconciledAt: new Date(),
+          },
+        },
+      },
+      include: { lines: true },
+    });
+
+    await reversePayment(companyId, original.id, { reason: 'Wrong invoice' });
+
+    const line = await prisma.bankStatementLine.findUniqueOrThrow({ where: { id: statement.lines[0].id } });
+    expect(line).toMatchObject({
+      status: 'UNMATCHED',
+      reconciledDocumentId: null,
+      reconciledPaymentId: null,
+      reconciledAt: null,
+    });
+  });
+
   it('refuses a second reversal, the reversal of a reversal, and a missing reason', async () => {
     const { companyId, documentId } = await freshLedger();
     const original = await pay(companyId, documentId, 1000);

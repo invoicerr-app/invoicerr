@@ -93,8 +93,7 @@ export function TimeEntryList({ project }: TimeEntryListProps) {
       title={project.name}
       description={project.client.name}
       action={
-        // An archived project takes no new time; its entries stay listed.
-        !project.isArchived && (
+        project.isArchived ? undefined : (
           <Button
             onClick={() => setCreateOpen(true)}
             aria-label={t("timeTracking.entries.list.add")}
@@ -162,7 +161,7 @@ export function TimeEntryList({ project }: TimeEntryListProps) {
                       {entryHours(entry).toLocaleString(interfaceLocale(), HOURS)}
                     </TableCell>
                     <TableCell dir="ltr" className="amount text-right">
-                      {formatMajor(entryAmount(entry), currency ?? "")}
+                      {formatMajor(entryAmount(entry, currency ?? ""), currency ?? "")}
                     </TableCell>
                     <TableCell>
                       {entry.invoiceId ? (

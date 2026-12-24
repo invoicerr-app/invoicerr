@@ -168,6 +168,22 @@ describe('seedCountryCompany: invoice balances', () => {
   });
 });
 
+describe('seedCountryCompany: company currency', () => {
+  it.each([
+    ['DZ', 'DZD'],
+    ['FR', 'EUR'],
+    ['PL', 'PLN'],
+  ] as const)(
+    'a %s demo company accounts in %s, the currency it invoices in',
+    async (countryCode, currency) => {
+      vi.mocked(prisma.company.create).mockClear();
+      await seedWithFake(countryCode);
+
+      expect(vi.mocked(prisma.company.create).mock.calls[0][0].data.currency).toBe(currency);
+    },
+  );
+});
+
 describe('seedCountryCompany: company-law details', () => {
   it.each(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT'] as const)(
     'a %s demo company can issue an invoice: nothing its company law requires is missing',

@@ -31,6 +31,11 @@ export interface DocumentTypeDescriptor {
    */
   contributions?: WidgetLocation[];
   /**
+   * Key of the top-level `money` field holding the gross total stated by whoever issued the document.
+   * When it carries a value it IS the document's total, and wins over the sum of the lines.
+   */
+  statedTotalField?: string;
+  /**
    * The generic LIST screen's only per-type hint (document-list.tsx, frontend): which field KEYS
    * form this type's card heading, and which show as secondary info beneath it. This is what makes
    * "cards, not a bare table" possible without the frontend inventing a heuristic ("if it's an
@@ -531,6 +536,9 @@ export interface DocumentFieldDescriptor {
   entities?: string[];
   /** 'array': the shape of one row. */
   fields?: DocumentFieldDescriptor[];
+  /** 'money': refuse more decimals than the currency has. For amounts actually paid or owed, never for
+   *  unit prices or rates, which can be finer than a cent. */
+  currencyPrecision?: boolean;
   min?: number;
   max?: number;
   /**
@@ -694,6 +702,8 @@ export interface DocumentActionDescriptor {
    * because nothing outside this file's own descriptors sets it.
    */
   lockedStatuses?: string[];
+  /** Statuses of a source record that may run this action by hand but cannot feed a recurrence. */
+  noRecurrenceFrom?: string[];
 }
 
 /** One entry of `DocumentActionDescriptor.transitions` — see that field's own comment, and

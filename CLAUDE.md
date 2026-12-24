@@ -272,6 +272,11 @@ business rule carries its reason behind a red lock on the label, never as text u
 - Comments in this codebase carry decisions and their rationale (why a guard exists, why a module is
   split). Preserve them when refactoring; match that density when adding non-obvious code.
 
+## Code convention skills
+
+Load `.claude/skills/react-conventions` before writing or reviewing frontend code, and
+`.claude/skills/nestjs-conventions` before backend code. This file wins when they differ.
+
 ## Reference docs
 
 - `documentation/compliance/COMPLIANCE_ARCHITECTURE.md`, `COMPLIANCE_LIFECYCLE.md`,

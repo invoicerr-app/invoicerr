@@ -9,7 +9,9 @@ flagged as a supplier, and it is sent by email.
 
 ## Actions
 
-- **Save draft** - keep the order as a **Draft**, editable
+- **Save draft** - keep the order as a **Draft**, editable. No longer offered once the order is
+  being sent, **Sent** or **Cancelled**: cancel a sent order to withdraw it. A **Send failed** order
+  can still be corrected
 - **Send** - email the order to the supplier, its PDF attached. The recipient is pre-filled from the
   supplier's contact email and can be changed. Sending gives the order its number
 - **Cancel** - once **Sent** or **Send failed**, mark the order cancelled
@@ -22,9 +24,9 @@ permanently. The delete is refused while a goods receipt or a received invoice n
 delete that document, or remove its link to the order, first.
 
 :::info[Why a sent purchase order cannot be deleted]
-Sending a purchase order gives it a number, and a numbered order is never deleted, even if you edit it
-back into a draft afterwards: **Delete** is not offered, and the server refuses it even when asked
-directly through the API. Cancel the order instead.
+Sending a purchase order gives it a number, and a numbered order is never deleted, even if a failed
+send is edited back into a draft afterwards: **Delete** is not offered, and the server refuses it even
+when asked directly through the API. Cancel the order instead.
 :::
 
 ## Statuses

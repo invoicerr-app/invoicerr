@@ -41,6 +41,8 @@ export const SERVER_MESSAGES_EN = {
   'documents.messages.totals.nonNumericUnitPrice':
     'line {{line}} has a non-numeric unit price (received {{value}}), counted as 0',
   'documents.messages.totals.vatRateMissing': 'line {{line}} has no usable VAT rate, counted in net only',
+  'documents.messages.totals.salesTaxRateMissing':
+    'line {{line}} has no usable sales tax rate, counted in net only',
 
   'documents.messages.lineTotals.mismatchNet':
     "Line total mismatch (net / HT): the {{lines}} line(s) sum to {{computed}} but the document states {{stated}}, a difference of {{difference}}, beyond the {{tolerance}} rounding tolerance for this many line(s). Kept as entered: this is the supplier's own document, not recomputed.",

@@ -236,6 +236,9 @@ export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
+        // The supplier may hold the order from here on; "cancel-order" is the way out. A failed send
+        // reached nobody, so "send_failed" stays editable.
+        lockedStatuses: ['sending', 'sent', 'cancelled'],
       }),
       transitionAction({
         id: 'send',

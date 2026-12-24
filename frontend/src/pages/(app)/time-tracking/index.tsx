@@ -27,11 +27,14 @@ export default function TimeTrackingPage() {
   const projects = showArchived ? allProjects : allProjects.filter((project) => !project.isArchived)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
-  // Keeps the selected project's own data fresh after an edit (rate change, archive) without a
-  // second fetch — "read the live row back out of the list query" rather than a snapshot taken when
-  // the row was picked.
+  // Keeps the selected project's own data fresh after an edit (rate change, archive) without a second
+  // fetch: "read the live row back out of the list query" rather than a snapshot taken when the row was
+  // picked. A selected project that is gone from the list takes no new time.
   const liveSelectedProject = selectedProject
-    ? (allProjects.find((project) => project.id === selectedProject.id) ?? selectedProject)
+    ? (allProjects.find((project) => project.id === selectedProject.id) ?? {
+        ...selectedProject,
+        isArchived: true,
+      })
     : null
 
   return (
