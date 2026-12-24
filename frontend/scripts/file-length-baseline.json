@@ -53,5 +53,5 @@
   "src/pages/(app)/time-tracking/_components/time-entry-upsert.tsx": 333,
   "src/pages/auth/sign-in.tsx": 424,
   "src/pages/auth/sign-up.tsx": 425,
-  "src/pages/portal/index.tsx": 479
+  "src/pages/portal/index.tsx": 415
 }
