@@ -101,8 +101,8 @@ describe("Demo mode (issue #533)", () => {
 	});
 
 	for (const { name, theme, viewport, suffix } of [
-		{ name: "in the light theme", theme: "light", viewport: [1440, 900], suffix: "" },
-		{ name: "in the dark theme", theme: "dark", viewport: [1440, 900], suffix: "-dark" },
+		{ name: "in the light theme", theme: "light", viewport: [1280, 720], suffix: "" },
+		{ name: "in the dark theme", theme: "dark", viewport: [1280, 720], suffix: "-dark" },
 		{ name: "on a phone", theme: "light", viewport: [375, 812], suffix: "-phone" },
 	] as const) {
 		it(`disables invitation code creation ${name}`, () => {
