@@ -4628,6 +4628,13 @@
       "empty": "No document type is registered yet."
     },
     "descriptors": {
+      "document-schedule": {
+        "widgets": {
+          "document-schedule:upcoming": {
+            "label": "Upcoming recurrences"
+          }
+        }
+      },
       "invoice": {
         "label": "Invoice",
         "fields": {
@@ -4807,6 +4814,35 @@
           },
           "invoice:count": {
             "label": "Total invoices"
+          },
+          "invoice:overdue-total": {
+            "label": "Overdue invoices total",
+            "labelPerCurrency": "Overdue invoices total ({{currency}})"
+          },
+          "invoice:pending-total": {
+            "labelPerCurrency": "Pending invoices total ({{currency}})"
+          },
+          "invoice:issued-this-month": {
+            "label": "Invoiced this month",
+            "labelPerCurrency": "Invoiced this month ({{currency}})"
+          },
+          "invoice:issued-in-period": {
+            "label": "Invoiced in period",
+            "labelPerCurrency": "Invoiced in period ({{currency}})"
+          },
+          "invoice:collected-this-month": {
+            "label": "Collected this month",
+            "labelPerCurrency": "Collected this month ({{currency}})"
+          },
+          "invoice:collected-in-period": {
+            "label": "Collected in period",
+            "labelPerCurrency": "Collected in period ({{currency}})"
+          },
+          "invoice:collected:consolidated": {
+            "label": "Collected this month (consolidated, converted)"
+          },
+          "invoice:collected-in-period:consolidated": {
+            "label": "Collected in period (consolidated, converted)"
           }
         }
       },
@@ -4976,6 +5012,9 @@
           },
           "quote:sent-count": {
             "label": "Quotes sent"
+          },
+          "quote:open-count": {
+            "label": "Open quotes"
           }
         }
       },
@@ -5160,13 +5199,21 @@
         },
         "widgets": {
           "expense:this-month": {
-            "label": "Expenses this month"
+            "label": "Expenses this month",
+            "labelPerCurrency": "Expenses this month ({{currency}})"
           },
           "expense:this-month:consolidated": {
             "label": "Expenses this month (consolidated, converted)"
           },
           "expense:all": {
             "label": "All expenses"
+          },
+          "expense:in-period": {
+            "label": "Expenses in period",
+            "labelPerCurrency": "Expenses in period ({{currency}})"
+          },
+          "expense:in-period:consolidated": {
+            "label": "Expenses in period (consolidated, converted)"
           }
         }
       },
@@ -5309,6 +5356,9 @@
           },
           "received-invoice:pending-amount:consolidated": {
             "label": "Received invoices pending (consolidated, converted)"
+          },
+          "received-invoice:pending-amount": {
+            "labelPerCurrency": "Received invoices pending ({{currency}})"
           }
         }
       },
