@@ -1,3 +1,4 @@
+import { keepPreviousData } from "@tanstack/react-query"
 import { useApiQuery } from "@/hooks/use-api-query"
 import { usePost } from "@/hooks/use-fetch"
 import { queryKeys } from "@/lib/query-keys"
@@ -6,11 +7,28 @@ import type { Client, ClientDuplicateMatch, ClientStatement } from "@/types"
 
 export interface ClientsListResponse {
   pageCount: number
+  counts: { all: number; active: number; inactive: number; suppliers: number }
   clients: Client[]
 }
 
-export function useClients(page: number) {
-  return useApiQuery<ClientsListResponse>(queryKeys.clients.list(page), `/api/clients?page=${page}`)
+export interface ClientListFilters {
+  search?: string
+  status?: "active" | "inactive"
+  role?: "supplier"
+}
+
+/** Search and filters run on the server: the loaded page holds only 10 clients. */
+export function useClients(page: number, filters: ClientListFilters = {}) {
+  const params = new URLSearchParams({ page: String(page) })
+  if (filters.search) params.set("search", filters.search)
+  if (filters.status) params.set("status", filters.status)
+  if (filters.role) params.set("role", filters.role)
+  return useApiQuery<ClientsListResponse>(
+    queryKeys.clients.list(page, filters),
+    `/api/clients?${params}`,
+    // The previous rows stay on screen while the next result loads.
+    { placeholderData: keepPreviousData },
+  )
 }
 
 export function useClientSearch(query: string) {
