@@ -508,6 +508,9 @@ describe('buildInvoiceDashboardWidgets', () => {
     // different amounts (1000 vs 1) — a count, never a sum.
     expect(august.value).toBe(2);
     expect(july.value).toBe(1);
+    // The month key is what lets the screen name the month in the reader's language.
+    expect(august.key).toBe('2026-08');
+    expect(july.key).toBe('2026-07');
   });
 
   it('an invoice with no parseable issueDate is skipped by the curve rather than crashing it', async () => {

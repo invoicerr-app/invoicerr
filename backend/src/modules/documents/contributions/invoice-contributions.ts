@@ -297,7 +297,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     id: 'invoice:issued-per-month',
     kind: 'timeSeries',
     label: 'Invoices issued',
-    points: months.map(({ key, label }) => ({ label, value: countsByMonth.get(key) ?? 0 })),
+    points: months.map(({ key, label }) => ({ key, label, value: countsByMonth.get(key) ?? 0 })),
   };
 
   // "Issued this month" (no period set) / "Issued in period" (period set) - what was actually
