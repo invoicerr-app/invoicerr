@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import type { ImportBankStatementResult } from "@/types/bank-reconciliation"
 
 /** What the import did: lines imported, ignored and already known from an earlier statement. */
-export function ImportResultView({ result }: { result: ImportBankStatementResult }) {
+export function ImportResultView({ result }: Readonly<{ result: ImportBankStatementResult }>) {
   const { t } = useTranslation()
 
   return (
