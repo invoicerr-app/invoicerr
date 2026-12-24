@@ -76,7 +76,9 @@ function pdfText(typeId: string, id: string): Cypress.Chainable<string> {
  */
 function pickTexas(trigger: string) {
 	cy.get(`[data-cy="${trigger}"]`).click();
-	cy.focused().should("have.attr", "role", "listbox").type("Texas");
+	// Focus settles on the list or on one of its options; the typeahead listens to both.
+	cy.focused().should(($el) => expect($el.closest('[role="listbox"]')).to.have.length(1));
+	cy.focused().type("Texas");
 	cy.focused().should("have.attr", "data-cy", `${trigger}-TX`).type("{enter}");
 	cy.get(`[data-cy="${trigger}"]`).should("have.attr", "aria-expanded", "false").and("contain.text", "Texas");
 }
