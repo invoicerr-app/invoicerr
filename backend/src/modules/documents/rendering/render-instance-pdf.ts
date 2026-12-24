@@ -548,7 +548,7 @@ export async function renderDocumentInstance(
   try {
     legalMentions = legalMentionsFor(
       descriptor,
-      company.country,
+      company.countryCode || company.country,
       instanceData,
       company,
       linkedCreditNote?.invoice.data as Record<string, unknown> | undefined,

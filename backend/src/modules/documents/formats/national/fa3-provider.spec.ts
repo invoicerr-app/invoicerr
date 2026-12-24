@@ -351,6 +351,17 @@ describe('fa3-provider - buyer identification (Podmiot2)', () => {
     expect(podmiot2).not.toMatch(/<NIP>/);
   });
 
+  it('takes the address country from the stored code when the name is in another language', async () => {
+    const { result, podmiot2 } = await buildFor({
+      country: 'Deutschland',
+      countryCode: 'DE',
+      partyIdentifiers: [{ scheme: 'VAT', value: 'DE123456789' }],
+    });
+
+    expect(result.validation.errors).toEqual([]);
+    expect(extractTag(podmiot2, 'KodKraju')).toBe('DE');
+  });
+
   it('a buyer with no VAT number keeps BrakID', async () => {
     const { result, podmiot2 } = await buildFor({ partyIdentifiers: [] });
 
@@ -378,6 +389,14 @@ describe('fa3-provider - untaxed sales (P_12, P_13_x, P_18, P_19)', () => {
     ['intra-EU supply of goods', { __crossBorderCategory: 'K' }, GERMAN, '0 WDT', 'P_13_6_2', '2'],
     ['export of goods', { __crossBorderCategory: 'G' }, SWISS, '0 EX', 'P_13_6_3', '2'],
     ['EU service, reverse charge', { __crossBorderCategory: 'AE' }, GERMAN, 'np II', 'P_13_9', '1'],
+    [
+      'EU service, buyer country name in another language',
+      { __crossBorderCategory: 'AE' },
+      { ...GERMAN, country: 'Deutschland', countryCode: 'DE' },
+      'np II',
+      'P_13_9',
+      '1',
+    ],
     ['domestic reverse charge', { __crossBorderCategory: 'AE' }, {}, 'oo', 'P_13_10', '1'],
     ['service outside the EU', { __crossBorderCategory: 'O' }, SWISS, 'np I', 'P_13_8', '2'],
   ])('%s', async (_name, line, buyer, rateCode, summaryField, reverseCharge) => {
