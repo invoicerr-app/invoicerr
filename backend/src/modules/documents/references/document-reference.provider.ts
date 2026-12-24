@@ -68,6 +68,10 @@ async function readDocumentLocale(companyId: string): Promise<string | null | un
  * count. A document older than the cap is still perfectly reachable — `resolve` below goes through
  * an exact `findOwnedDocument`, never this list. Good enough for a picker; not a general-purpose
  * search.
+ *
+ * `options.statuses` narrows what `search` OFFERS, in the query itself so the cap applies to rows that
+ * can be picked. `resolve` and `getFields` ignore it: a record that already points at a document
+ * outside the list must keep showing its label.
  */
 
 /** How many options the picker offers. A display cap on a chooser, never an input to arithmetic —
@@ -77,21 +81,26 @@ export function buildDocumentReferenceProvider(
   typeId: string,
   typeLabel: string,
   clientsService: ClientsService,
+  options: { statuses?: string[] } = {},
 ): EntityReferenceProvider {
   return {
     async search(companyId, query): Promise<EntityReferenceOption[]> {
-      const documents = await listRecentDocuments(companyId, { typeId, take: PICKER_OPTION_LIMIT });
+      const documents = await listRecentDocuments(companyId, {
+        typeId,
+        ...(options.statuses ? { status: options.statuses } : {}),
+        take: PICKER_OPTION_LIMIT,
+      });
       const documentLocale = await readDocumentLocale(companyId);
-      const options = await Promise.all(
+      const choices = await Promise.all(
         documents.map(async (document) => ({
           id: document.id,
           label: await labelFor(clientsService, companyId, document, typeLabel, documentLocale),
         })),
       );
 
-      if (!query) return options;
+      if (!query) return choices;
       const needle = query.toLowerCase();
-      return options.filter((option) => option.label.toLowerCase().includes(needle));
+      return choices.filter((option) => option.label.toLowerCase().includes(needle));
     },
 
     async resolve(companyId, id): Promise<EntityReferenceOption | null> {
