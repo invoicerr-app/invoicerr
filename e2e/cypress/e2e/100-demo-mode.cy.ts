@@ -100,12 +100,26 @@ describe("Demo mode (issue #533)", () => {
 		cy.get('[data-cy="auth-signup-link"]').should("not.exist");
 	});
 
-	it("disables invitation code creation", () => {
-		signInAsDemo();
-		cy.visit("/settings/invitations");
-		cy.get('[data-cy="invitations-create-button"]', { timeout: 20000 }).should("be.disabled");
-		cy.screenshot("pr-screens/1349-demo-invitations-after", { capture: "viewport" });
-	});
+	for (const { name, theme, viewport, suffix } of [
+		{ name: "in the light theme", theme: "light", viewport: [1440, 900], suffix: "" },
+		{ name: "in the dark theme", theme: "dark", viewport: [1440, 900], suffix: "-dark" },
+		{ name: "on a phone", theme: "light", viewport: [375, 812], suffix: "-phone" },
+	] as const) {
+		it(`disables invitation code creation ${name}`, () => {
+			cy.viewport(viewport[0], viewport[1]);
+			signInAsDemo();
+			cy.visit("/settings/invitations", {
+				onBeforeLoad(win) {
+					win.localStorage.setItem("vite-ui-theme", theme);
+				},
+			});
+			cy.get('[data-cy="invitations-create-button"]', { timeout: 20000 })
+				.scrollIntoView()
+				.should("be.disabled");
+			cy.get("html").should(theme === "dark" ? "have.class" : "not.have.class", "dark");
+			cy.screenshot(`pr-screens/1349-demo-invitations-after${suffix}`, { capture: "viewport" });
+		});
+	}
 
 	it("shows a pending invoice at the same VAT-inclusive amount on the dashboard and in the list", () => {
 		signInAsDemo();
