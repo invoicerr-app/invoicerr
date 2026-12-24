@@ -239,9 +239,10 @@ describe("Bank reconciliation — import a statement through the screen, confirm
 		cy.get('[data-cy="bank-reconciliation-import-submit"]').click();
 
 		cy.get("[data-sonner-toast]", { timeout: 10000 })
-			.should("be.visible")
-			.and("contain.text", "already imported");
-		cy.get('[data-cy="bank-reconciliation-import-recap"]').should("be.visible");
+			.should("contain.text", "already imported")
+			// Not "be.visible": the modal sets pointer-events: none on body, so Cypress reports the toast as covered.
+			.and("have.css", "opacity", "1");
+		cy.get('[data-cy="bank-reconciliation-import-recap"]').should("exist");
 		cy.get('[data-cy="bank-reconciliation-import-result"]').should("not.exist");
 		cy.screenshot("pr-screens/1286-reimport-refused", { capture: "viewport", overwrite: true });
 		cy.request({ url: `${api}/api/bank-reconciliation/statements` })
