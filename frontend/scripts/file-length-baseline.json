@@ -30,7 +30,7 @@
   "src/lib/descriptor-i18n.ts": 375,
   "src/pages/(app)/_layout.tsx": 357,
   "src/pages/(app)/articles/_components/article-upsert.tsx": 445,
-  "src/pages/(app)/bank-reconciliation/_components/import-statement-dialog.tsx": 1005,
+  "src/pages/(app)/bank-reconciliation/_components/import-statement-dialog.tsx": 981,
   "src/pages/(app)/clients/_components/client-import-dialog.tsx": 428,
   "src/pages/(app)/clients/_components/client-upsert.tsx": 1792,
   "src/pages/(app)/clients/index.tsx": 426,

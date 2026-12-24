@@ -1886,6 +1886,7 @@
         "title": "Import complete",
         "imported": "Lines imported",
         "ignored": "Lines ignored",
+        "alreadyImported": "Already imported, skipped",
         "submitCount": "Import {{count}} line(s)"
       },
       "submit": "Import",
