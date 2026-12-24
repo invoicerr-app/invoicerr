@@ -32,7 +32,9 @@ import {
   flatten,
   type GlossaryTerm,
   type KeyContext,
+  mergeGlossaries,
   missingKeys,
+  parseGlossary,
   unflatten,
   uploadable,
   validateAnswer,
@@ -99,8 +101,17 @@ function glossary(): GlossaryTerm[] {
   return readJson<GlossaryTerm[]>(join(ROOT, "translate-glossary.json"))
 }
 
+function readGlossary(path: string): Record<string, string> {
+  const text = existsSync(path) ? readFileSync(path, "utf8") : undefined
+  return parseGlossary(relative(ROOT, path), text, console.warn)
+}
+
+function committedGlossary(locale: string): Record<string, string> {
+  return readGlossary(join(ROOT, "translate-glossaries", `${locale}.json`))
+}
+
 function localGlossary(locale: string): Record<string, string> {
-  return readJson<Record<string, string>>(join(STATE, locale, "glossary.json"), {})
+  return mergeGlossaries(committedGlossary(locale), readGlossary(join(STATE, locale, "glossary.json")))
 }
 
 function chunks<T>(items: T[], size: number): T[][] {
@@ -209,15 +220,19 @@ function glossaryInstructions(locale: string): string {
   ].join(" ")
 }
 
-/** Asks for each glossary term in each language, showing the strings a translator already wrote
+/** Asks each language for the glossary terms its committed file lacks, showing the strings a translator already wrote
  *  that use it, so the drafted glossary follows the existing human choices. Saved to
- *  `.translate/<locale>/glossary.json` for a speaker to correct before `submit`. */
+ *  `.translate/<locale>/glossary.json`. A speaker corrects a term by adding it to
+ *  `translate-glossaries/<locale>.json`, which wins over the draft. */
 async function draftGlossary(): Promise<void> {
   const source = catalogOf("en")
   const terms = glossary()
-  const requests: BatchRequest[] = targetLocales().map((locale) => {
+  const requests: BatchRequest[] = targetLocales().flatMap((locale) => {
+    const committed = committedGlossary(locale)
+    const lacking = terms.filter((entry) => !committed[entry.term])
+    if (!lacking.length) return []
     const target = catalogOf(locale)
-    const examples = terms.map((entry) => ({
+    const examples = lacking.map((entry) => ({
       ...entry,
       existing: [...source]
         .filter(([key, text]) => target.get(key) && text.toLowerCase().includes(entry.term.toLowerCase()))
@@ -305,7 +320,7 @@ async function collect(id: string | undefined): Promise<void> {
         join(STATE, locale, "glossary.json"),
         Object.fromEntries(answer.terms.map((entry) => [entry.term, entry.translation])),
       )
-      console.log(`${locale}: glossary drafted, review .translate/${locale}/glossary.json`)
+      console.log(`${locale}: glossary drafted, review it in translate-glossaries/${locale}.json`)
       continue
     }
     mergeTranslations(locale, JSON.parse(text) as { translations: { key: string; text: string }[] })

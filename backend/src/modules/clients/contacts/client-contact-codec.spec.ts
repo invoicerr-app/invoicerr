@@ -1,12 +1,21 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { enableTestEncryption as enable } from '@/lib/field-encryption/__tests__/test-encryption';
 import { resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
 import { FieldDecryptionError, isFieldCiphertext } from '@/lib/field-encryption/field-cipher';
 
-import { contactEmailWhere, decryptClient, decryptContact, newContactData } from './client-contact-codec';
+import {
+  contactEmailWhere,
+  contactSearchWhere,
+  decryptClient,
+  decryptContact,
+  newContactData,
+} from './client-contact-codec';
+
+const findMany = vi.hoisted(() => vi.fn());
+vi.mock('@/prisma/prisma.service', () => ({ default: { clientContact: { findMany } } }));
 
 const CONTACT = { firstName: 'Ada', lastName: 'Lovelace', email: 'ada@example.com', phone: null };
 
@@ -30,6 +39,12 @@ describe('client contact codec', () => {
     expect(newContactData('c1', { email: ' ADA@example.com' }).emailIdx).toBe(stored.emailIdx);
     expect(newContactData('c2', { email: 'ada@example.com' }).emailIdx).not.toBe(stored.emailIdx);
     expect(decryptClient({ contacts: [stored] }).contacts).toEqual([{ id: stored.id, ...CONTACT }]);
+  });
+
+  it('searches encrypted contacts case-insensitively', async () => {
+    await enable();
+    findMany.mockResolvedValue([{ ...newContactData('c1', CONTACT), clientId: 'client-1' }]);
+    expect(await contactSearchWhere('c1', 'LOVE')).toEqual([{ id: { in: ['client-1'] } }]);
   });
 
   it('rejects a value moved to another row, a stored ciphertext as input and plaintext', async () => {

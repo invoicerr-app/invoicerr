@@ -35,6 +35,7 @@ import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service
 import { dispatchWebhookSafely } from '../webhooks/dispatch-webhook-safely';
 import { WebhookEvent } from '../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
+import { revokeAllPortalTokens } from '@/modules/client-portal/portal-token.persistence';
 import prisma from '@/prisma/prisma.service';
 import { vatIsoOf } from '@/utils/country-name-to-iso';
 import { VatValidationPort } from '../documents/tax/vat-validation';
@@ -43,7 +44,11 @@ import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers
 import { deleteDroppedIdentifierSchemes } from '@/utils/party-identifiers';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
-import { assertClientCreatable, assertIndividualIdentity } from './client-validation';
+import {
+  assertClientCreatable,
+  assertClientValuesValid,
+  assertIndividualIdentity,
+} from './client-validation';
 import { DUPLICATE_CANDIDATE_SELECT, duplicateCandidateWhere, duplicateIdentityKey } from './duplicate-match';
 import { contactSearchWhere, decryptClient, decryptContact } from './contacts/client-contact-codec';
 import { CONTACTS_INCLUDE, writeClientContacts } from './contacts/client-contacts';
@@ -118,19 +123,20 @@ export class ClientsService {
       return clients.map((client) => withDerivedContactFields(decryptClient(client)));
     }
 
+    const match = { contains: query, mode: 'insensitive' as const };
     const results = await prisma.client.findMany({
       where: {
         companyId,
         isActive: true,
         ...supplierFilter,
         OR: [
-          { name: { contains: query } },
+          { name: match },
           // Contacts live on their own relation; any of them matches, not only the primary.
           ...(await contactSearchWhere(companyId, query)),
-          { address: { contains: query } },
-          { postalCode: { contains: query } },
-          { city: { contains: query } },
-          { country: { contains: query } },
+          { address: match },
+          { postalCode: match },
+          { city: match },
+          { country: match },
         ],
       },
       take: 10,
@@ -337,6 +343,7 @@ export class ClientsService {
 
     const { identifiers, contacts, ...dataFields } = editClientsDto;
     const data = { ...dataFields } as any;
+    assertClientValuesValid({ ...dataFields, contacts });
     // Prefer explicit type in payload, otherwise fall back to existing client's type
     const type = data.type || existingClient.type || 'COMPANY';
 
@@ -433,6 +440,8 @@ export class ClientsService {
       where: { id },
       data: { isActive: false },
     });
+    // Editing the client reactivates it, which must not bring old invites back to life.
+    await revokeAllPortalTokens(companyId, id);
 
     logger.info('Client deleted', { category: 'client', details: { clientId: id } });
 

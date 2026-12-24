@@ -68,7 +68,7 @@ function LinkedDocuments({ clientId }: { clientId?: string }) {
             data-cy={`client-view-document-${row.id}`}
           >
             <div className="min-w-0">
-              <span className="tabular-nums">{row.displayNumber ?? row.id.slice(0, 8)}</span>
+              <span className="tabular-nums">{row.displayNumber ?? row.id.slice(-8)}</span>
               <span className="ms-2 text-xs text-muted-foreground">{row.issueDate ?? "—"}</span>
             </div>
             <div className="flex shrink-0 items-center gap-2">

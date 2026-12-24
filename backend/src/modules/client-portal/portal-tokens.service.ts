@@ -1,5 +1,5 @@
 import { appOrigin } from '@/utils/app-origin';
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { MailService } from '@/mail/mail.service';
 import { logger } from '@/logger/logger.service';
@@ -70,14 +70,14 @@ export interface PortalAccessSummary {
   active: boolean;
 }
 
-function toSummary(record: PortalTokenRecord, now: Date): PortalAccessSummary {
+function toSummary(record: PortalTokenRecord, clientIsActive: boolean, now: Date): PortalAccessSummary {
   return {
     id: record.id,
     createdAt: record.createdAt,
     expiresAt: record.expiresAt,
     revokedAt: record.revokedAt,
     lastUsedAt: record.lastUsedAt,
-    active: isPortalTokenActive(record, now),
+    active: clientIsActive && isPortalTokenActive(record, now),
   };
 }
 
@@ -113,6 +113,9 @@ export class PortalTokensService {
    */
   async create(companyId: string, clientId: string): Promise<CreatedPortalAccess> {
     const client = await this.findOwnedClientOrThrow(companyId, clientId);
+    if (!client.isActive) {
+      throw new ConflictException('This client has been deleted and cannot be given portal access.');
+    }
     const company = await prisma.company.findUniqueOrThrow({
       where: { id: companyId },
       // `language` — the FALLBACK step of this invite's own recipient-language resolution below, for
@@ -150,10 +153,10 @@ export class PortalTokensService {
   }
 
   async list(companyId: string, clientId: string): Promise<PortalAccessSummary[]> {
-    await this.findOwnedClientOrThrow(companyId, clientId);
+    const client = await this.findOwnedClientOrThrow(companyId, clientId);
     const records = await listPortalTokens(companyId, clientId);
     const now = new Date();
-    return records.map((record) => toSummary(record, now));
+    return records.map((record) => toSummary(record, client.isActive, now));
   }
 
   async revoke(companyId: string, clientId: string, tokenId: string): Promise<{ revoked: true }> {

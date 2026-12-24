@@ -42,6 +42,17 @@ function metricTone(id: string, label: string): Tone {
   return "neutral"
 }
 
+/** A money figure carries its currency's decimals; anything else (a count) keeps the locale's own.
+ *  The unit may be followed by a note, as in "EUR (converted)". */
+function formatValue(value: number, unit?: string): string {
+  const currency = unit?.match(/^[A-Z]{3}\b/)?.[0]
+  const digits = currency ? decimalsFor(currency) : undefined
+  return value.toLocaleString(interfaceLocale(), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  })
+}
+
 interface VariationChipProps {
   value: number
   previousValue: number
@@ -65,7 +76,6 @@ function VariationChip({ value, previousValue, unit }: VariationChipProps) {
   }
 
   const isUp = diff > 0
-  const decimals = unit ? decimalsFor(unit) : 2
   const label =
     previousValue !== 0
       ? t("widgets.metric.variationPercent", {
@@ -74,7 +84,7 @@ function VariationChip({ value, previousValue, unit }: VariationChipProps) {
         })
       : t("widgets.metric.variationAbsolute", {
           sign: isUp ? "+" : "",
-          value: diff.toFixed(decimals),
+          value: formatValue(diff, unit),
           unit: unit ?? "",
         })
 
@@ -157,7 +167,7 @@ export function MetricWidgetRenderer({ widget }: WidgetRendererProps) {
           <p className="amount text-2xl leading-tight text-foreground sm:text-[34px]">
             <LtrValue>
               {metric.approx ? "≈ " : ""}
-              {metric.value.toLocaleString(interfaceLocale())}
+              {formatValue(metric.value, metric.unit)}
               {metric.unit ? (
                 <span className="ms-1 font-sans text-sm font-normal text-muted-foreground">
                   {metric.unit}

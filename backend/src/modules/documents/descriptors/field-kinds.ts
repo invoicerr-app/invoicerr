@@ -1,3 +1,4 @@
+import { decimalsFor } from '@/utils/financial';
 import { registerRowSelectionFieldKind } from '../row-selection/row-selection';
 import { DocumentFieldDescriptor, isMultiTargetReference } from './types';
 
@@ -73,8 +74,15 @@ export function registerCoreFieldKinds(registry: FieldKindRegistry): void {
     return numberRangeError(value, field);
   });
 
-  registry.register('money', (value, { field }) => {
+  registry.register('money', (value, { field, data }) => {
     if (!isFiniteNumber(value)) return 'must be a number.';
+    if (field.currencyPrecision) {
+      const currency = String((field.currencyField ? data[field.currencyField] : field.currency) ?? '');
+      const decimals = decimalsFor(currency);
+      // The tolerance absorbs binary noise (0.1 + 0.2), not a real extra decimal.
+      const scaled = value * 10 ** decimals;
+      if (Math.abs(scaled - Math.round(scaled)) > 1e-6) return `must have at most ${decimals} decimals.`;
+    }
     return numberRangeError(value, field);
   });
 
