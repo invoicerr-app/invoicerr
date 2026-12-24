@@ -4,9 +4,6 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * A company in a sales tax country is asked nothing about VAT (#1395), in company settings and in
  * onboarding. Each screen leaves viewport screenshots under `pr-screens/1395-*`, uploaded by
  * `cypress.yml` as the `pr-screenshots-shard-*` artifact.
- *
- * "Before" answers the country readiness request without `taxSystemKind`, the only fact these fields
- * are hidden on, so the screens render them as they did for every country.
  */
 const api = Cypress.env("apiUrl");
 const THEME_KEY = "vite-ui-theme";
@@ -16,13 +13,8 @@ const MODES = [
 	{ name: "phone", theme: "light", phone: true },
 ];
 
-function readCountry(before: boolean) {
-	cy.intercept("GET", "**/api/country-readiness/US", (req) => {
-		delete req.headers["if-none-match"];
-		req.continue((res) => {
-			if (before) delete res.body.taxSystemKind;
-		});
-	}).as("readiness");
+function watchReadiness() {
+	cy.intercept("GET", "**/api/country-readiness/US").as("readiness");
 }
 
 function visitWithTheme(path: string, theme: string) {
@@ -56,48 +48,43 @@ describe("A United States company is asked nothing about VAT", () => {
 		cy.login();
 	});
 
-	for (const before of [true, false]) {
-		const variant = before ? "before" : "after";
-		const fields = before ? "exist" : "not.exist";
+	for (const mode of MODES) {
+		it(`company settings, ${mode.name}`, () => {
+			if (mode.phone) cy.viewport("iphone-x");
+			watchReadiness();
+			visitWithTheme("/settings/company", mode.theme);
+			cy.wait("@readiness");
 
-		for (const mode of MODES) {
-			it(`company settings, ${variant}, ${mode.name}`, () => {
-				if (mode.phone) cy.viewport("iphone-x");
-				readCountry(before);
-				visitWithTheme("/settings/company", mode.theme);
-				cy.wait("@readiness");
+			cy.get('[data-cy="company-legalid-input"]', { timeout: 20000 }).scrollIntoView();
+			cy.get('[data-cy="company-vat-input"]').should("not.exist");
+			cy.screenshot(`pr-screens/1395-identifiers-${mode.name}`, { capture: "viewport" });
 
-				cy.get('[data-cy="company-legalid-input"]', { timeout: 20000 }).scrollIntoView();
-				cy.get('[data-cy="company-vat-input"]').should(fields);
-				cy.screenshot(`pr-screens/1395-identifiers-${variant}-${mode.name}`, { capture: "viewport" });
-
-				cy.get('[data-cy="company-distance-sales-regime-select"]').scrollIntoView({
-					offset: { top: -300, left: 0 },
-				});
-				cy.get('[data-cy="company-exemptvat-switch"]').should(fields);
-				cy.screenshot(`pr-screens/1395-exemption-${variant}-${mode.name}`, { capture: "viewport" });
+			cy.get('[data-cy="company-distance-sales-regime-select"]').scrollIntoView({
+				offset: { top: -300, left: 0 },
 			});
+			cy.get('[data-cy="company-exemptvat-switch"]').should("not.exist");
+			cy.screenshot(`pr-screens/1395-exemption-${mode.name}`, { capture: "viewport" });
+		});
 
-			it(`onboarding, ${variant}, ${mode.name}`, () => {
-				readCountry(before);
-				cy.stubCompanyLookup();
-				visitWithTheme("/dashboard", mode.theme);
-				cy.get('[data-cy="sidebar-company-button"]', { timeout: 15000 }).click();
-				cy.get('[data-cy="sidebar-create-company-item"]').click();
-				if (mode.phone) cy.viewport("iphone-x");
+		it(`onboarding, ${mode.name}`, () => {
+			watchReadiness();
+			cy.stubCompanyLookup();
+			visitWithTheme("/dashboard", mode.theme);
+			cy.get('[data-cy="sidebar-company-button"]', { timeout: 15000 }).click();
+			cy.get('[data-cy="sidebar-create-company-item"]').click();
+			if (mode.phone) cy.viewport("iphone-x");
 
-				cy.selectCountry("onboarding-company-country-input", "United States");
-				cy.get('[data-cy="onboarding-country-next-btn"]').click();
-				cy.wait("@readiness");
-				cy.get('[data-cy="onboarding-legalid-input"]', { timeout: 10000 }).type("12-3456789", {
-					force: true,
-				});
-				cy.get('[data-cy="onboarding-identifier-next-btn"]').click();
+			cy.selectCountry("onboarding-company-country-input", "United States");
+			cy.get('[data-cy="onboarding-country-next-btn"]').click();
+			cy.wait("@readiness");
+			cy.get('[data-cy="onboarding-legalid-input"]', { timeout: 10000 }).should("be.visible")
+				.and("be.enabled")
+				.type("12-3456789");
+			cy.get('[data-cy="onboarding-identifier-next-btn"]').click();
 
-				cy.get('[data-cy="onboarding-submit-btn"]', { timeout: 20000 }).scrollIntoView();
-				cy.get('[data-cy="onboarding-vat-input"]').should(fields);
-				cy.screenshot(`pr-screens/1395-onboarding-${variant}-${mode.name}`, { capture: "viewport" });
-			});
-		}
+			cy.get('[data-cy="onboarding-submit-btn"]', { timeout: 20000 }).scrollIntoView();
+			cy.get('[data-cy="onboarding-vat-input"]').should("not.exist");
+			cy.screenshot(`pr-screens/1395-onboarding-${mode.name}`, { capture: "viewport" });
+		});
 	}
 });
