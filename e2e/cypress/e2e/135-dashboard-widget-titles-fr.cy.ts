@@ -47,7 +47,10 @@ describe("Dashboard tile titles in French", () => {
 			},
 		});
 		cy.get('[data-cy="dashboard-widgets"][aria-busy="false"]', { timeout: 20000 }).should("exist");
-		cy.contains('[data-slot="card-title"]', "Factures en attente", { timeout: 15000 }).should("exist");
+		// The tiles sit below the fold: bring a translated one into the frame.
+		cy.contains('[data-slot="card-title"]', "Factures en attente", { timeout: 15000 })
+			.scrollIntoView({ offset: { top: -250, left: 0 } })
+			.should("be.visible");
 		cy.screenshot("pr-screens/1304-dashboard-fr", { capture: "viewport" });
 	});
 });
