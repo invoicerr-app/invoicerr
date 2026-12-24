@@ -13,7 +13,8 @@ describe("A unit price below one cent (issue #1275)", () => {
 	});
 
 	beforeEach(() => {
-		cy.viewport(1440, 900);
+		// CI's headless Firefox window is 1280x720: a larger viewport is captured cut off.
+		cy.viewport(1280, 720);
 		cy.login();
 	});
 
@@ -41,10 +42,10 @@ describe("A unit price below one cent (issue #1275)", () => {
 				cy.get('[data-cy="document-detail-amount"]', { timeout: 20000 }).should("contain.text", "4.80");
 				// Scoped to the preview beside the form: the first "0.004" in the page is the phone-only line
 				// summary, hidden at this width.
-				cy.get('[data-cy="document-detail-live-paper"]')
-					.contains("0.004")
-					.scrollIntoView({ offset: { top: -300, left: 0 } })
-					.should("be.visible");
+				cy.get('[data-cy="document-detail-live-paper"]').contains("0.004").should("be.visible");
+				cy.get('[data-cy="document-paper-gross"]').should("contain.text", "4.80");
+				// Keeps the header amount and the whole preview, line and totals, in one frame.
+				cy.get('[data-cy="document-detail-amount"]').scrollIntoView({ offset: { top: -30, left: 0 } });
 				// The figures use a web font: without it they are blank in the capture.
 				cy.document().its("fonts.status").should("eq", "loaded");
 				cy.screenshot("pr-screens/1275-after", { capture: "viewport" });
