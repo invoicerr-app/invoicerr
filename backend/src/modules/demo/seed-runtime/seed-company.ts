@@ -21,7 +21,7 @@ import { ClientsService } from '@/modules/clients/clients.service';
 import { EditClientsDto } from '@/modules/clients/dto/clients.dto';
 import prisma from '@/prisma/prisma.service';
 import { fromMinor } from '@/utils/financial';
-import { CompanyRole } from '../../../../prisma/generated/prisma/client';
+import { CompanyRole, Currency } from '../../../../prisma/generated/prisma/client';
 import { defaultCountryPolicyCatalog } from '@/modules/documents/country-policy/registry';
 import { resolveVatCurrencyRule } from '@/modules/documents/vat-currency/registry';
 import { demoCompanyLaw } from '@/modules/documents/company-law/company-law';
@@ -76,7 +76,7 @@ function standardVatPercent(countryCode: SupportedCountryCode): number {
 
 /** The currency of every domestic document below: the country's own domestic invoice currency when it
  *  declares one, else its national currency. The one cross-border quote stays in EUR on purpose. */
-export function domesticCurrencyFor(meta: Pick<CountryMeta, 'countryCode'>): string {
+export function domesticCurrencyFor(meta: Pick<CountryMeta, 'countryCode'>): Currency {
   const currency =
     defaultCountryPolicyCatalog.domesticInvoiceCurrencyFor(meta.countryCode)?.currency ??
     resolveVatCurrencyRule(meta.countryCode)?.nationalCurrency;
@@ -85,7 +85,7 @@ export function domesticCurrencyFor(meta: Pick<CountryMeta, 'countryCode'>): str
       `Demo seed: ${meta.countryCode} declares neither a domestic invoice currency nor a national currency.`,
     );
   }
-  return currency;
+  return currency as Currency;
 }
 
 /** `PartyIdentifier.validationSource` of a VAT number the demo seed declares verified without asking VIES. */
@@ -197,7 +197,8 @@ export async function seedCountryCompany(
       city,
       country: meta.countryName,
       countryCode: meta.countryCode,
-      currency: 'EUR',
+      // Dashboard totals only add up the company's own currency: it has to be the one billed in.
+      currency: domesticCurrency,
       foundedAt: daysFrom(now, -3650),
       phone: '+1 555 0100',
       email: `contact@${companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.example-demo.invoicerr.app`,

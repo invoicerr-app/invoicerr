@@ -174,6 +174,7 @@ import {
   UnresolvedInvoiceNotePlaceholderError,
 } from '../../mentions/invoice-notes';
 import { defaultMentionsCatalog } from '../../mentions/registry';
+import { mentionSellerProfile } from '../../mentions/seller-profile';
 import { resolveFrenchBusinessProcessCode } from './business-process';
 import { SupplyType } from './supply-type';
 import { unitCodeFor } from './unit-code';
@@ -181,6 +182,9 @@ import { unitCodeFor } from './unit-code';
 export class SemanticBuildError extends Error {}
 
 export interface SemanticPartyInput {
+  /** SELLER side only: the stored company profile and exemption, read by conditional mentions. */
+  reportingProfile?: unknown;
+  exemptVat?: boolean;
   name: string;
   address: string | null;
   addressLine2?: string | null;
@@ -666,6 +670,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
     legalMentionNotes = resolveInvoiceNotes(
       defaultMentionsCatalog.fileFor(sellerCountryCode),
       new Date(input.issueDate),
+      mentionSellerProfile(sellerCountryCode, input.seller),
     ).map(toUblNote);
   } catch (error) {
     if (error instanceof UnresolvedInvoiceNotePlaceholderError) {

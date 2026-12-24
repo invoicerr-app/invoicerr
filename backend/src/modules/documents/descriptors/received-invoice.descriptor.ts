@@ -215,7 +215,7 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
     // still applies honestly on a freshly-recorded plain-PDF record with neither filled in yet).
     listItem: {
       titleFields: ['supplier', 'supplierNumber'],
-      secondaryFields: ['issueDate', 'grossAmount'],
+      secondaryFields: ['issueDate', 'grossAmount', 'supplierClient'],
     },
     fields: [
       {
@@ -241,6 +241,7 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         label: 'Linked supplier',
         required: false,
         entity: 'supplier',
+        hideWhenEmpty: true,
         helpText:
           "This company's own record for the supplier. Matched automatically by VAT number or exact name when the uploaded file carries one; otherwise choose an existing one or create it from the Clients screen.",
       },

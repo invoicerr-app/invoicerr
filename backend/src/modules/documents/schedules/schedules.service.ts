@@ -3,7 +3,7 @@
  * (documents.controller.ts's `schedules/*` routes). The RUNTIME half (the sweep, an occurrence's own
  * execution) lives in schedule-sweep-runner.ts; this class never touches the queue at all.
  */
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { deriveAnchorDay, isScheduleCadence, toUtcMidnight } from './cadence';
 import { CreateDocumentScheduleDto, UpdateDocumentScheduleDto } from './schedule.dto';
@@ -36,12 +36,16 @@ export class DocumentSchedulesService {
   async create(companyId: string, input: CreateDocumentScheduleDto): Promise<DocumentScheduleRecord> {
     // 404s for an unknown type, the same way every other entry point into this module does.
     const descriptor = this.documentsService.getType(input.typeId);
-    if (!descriptor.actions.some((action) => action.id === input.actionId)) {
+    const action = descriptor.actions.find((candidate) => candidate.id === input.actionId);
+    if (!action) {
       throw new NotFoundException(`Document type "${input.typeId}" has no action "${input.actionId}".`);
     }
 
     // Tenant-scoped 404 for a source document that doesn't exist, or belongs to another company/type.
-    await this.documentsService.getDocument(companyId, input.typeId, input.sourceDocumentId);
+    const source = await this.documentsService.getDocument(companyId, input.typeId, input.sourceDocumentId);
+    if (action.noRecurrenceFrom?.includes(source.status)) {
+      throw new ConflictException(`A ${source.status} document cannot feed a recurrence.`);
+    }
 
     if (!isScheduleCadence(input.cadence)) {
       throw new BadRequestException(

@@ -4,15 +4,15 @@
   "src/components/documents/custom/import-document-csv-button.tsx": 381,
   "src/components/documents/custom/invoice-correction-routes-button.tsx": 485,
   "src/components/documents/custom/received-invoice-upload-button.tsx": 316,
-  "src/components/documents/document-create-dialog.tsx": 450,
+  "src/components/documents/document-create-dialog.tsx": 447,
   "src/components/documents/document-detail.tsx": 919,
-  "src/components/documents/document-list.tsx": 1321,
+  "src/components/documents/document-list.tsx": 1291,
   "src/components/documents/document-settlement.tsx": 340,
   "src/components/documents/document-totals.tsx": 441,
   "src/components/documents/field-renderers/array-field.tsx": 370,
   "src/components/documents/field-renderers/primitive-fields.tsx": 469,
   "src/components/documents/types.ts": 682,
-  "src/components/documents/use-document-action-runner.ts": 321,
+  "src/components/documents/use-document-action-runner.ts": 317,
   "src/components/documents/use-document-form.ts": 390,
   "src/components/onboarding.tsx": 756,
   "src/components/settings-section.tsx": 540,
@@ -53,5 +53,5 @@
   "src/pages/(app)/time-tracking/_components/time-entry-upsert.tsx": 333,
   "src/pages/auth/sign-in.tsx": 424,
   "src/pages/auth/sign-up.tsx": 425,
-  "src/pages/portal/index.tsx": 481
+  "src/pages/portal/index.tsx": 479
 }

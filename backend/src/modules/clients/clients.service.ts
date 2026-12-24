@@ -35,6 +35,7 @@ import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service
 import { dispatchWebhookSafely } from '../webhooks/dispatch-webhook-safely';
 import { WebhookEvent } from '../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
+import { revokeAllPortalTokens } from '@/modules/client-portal/portal-token.persistence';
 import prisma from '@/prisma/prisma.service';
 import { vatIsoOf } from '@/utils/country-name-to-iso';
 import { VatValidationPort } from '../documents/tax/vat-validation';
@@ -121,22 +122,23 @@ export class ClientsService {
       return clients.map(withDerivedContactFields);
     }
 
+    const match = { contains: query, mode: 'insensitive' as const };
     const results = await prisma.client.findMany({
       where: {
         companyId,
         isActive: true,
         ...supplierFilter,
         OR: [
-          { name: { contains: query } },
+          { name: match },
           // Contacts live on their own relation; `some` matches any of them, not only the primary.
-          { contacts: { some: { firstName: { contains: query } } } },
-          { contacts: { some: { lastName: { contains: query } } } },
-          { contacts: { some: { email: { contains: query } } } },
-          { contacts: { some: { phone: { contains: query } } } },
-          { address: { contains: query } },
-          { postalCode: { contains: query } },
-          { city: { contains: query } },
-          { country: { contains: query } },
+          { contacts: { some: { firstName: match } } },
+          { contacts: { some: { lastName: match } } },
+          { contacts: { some: { email: match } } },
+          { contacts: { some: { phone: match } } },
+          { address: match },
+          { postalCode: match },
+          { city: match },
+          { country: match },
         ],
       },
       take: 10,
@@ -432,6 +434,8 @@ export class ClientsService {
       where: { id },
       data: { isActive: false },
     });
+    // Editing the client reactivates it, which must not bring old invites back to life.
+    await revokeAllPortalTokens(companyId, id);
 
     logger.info('Client deleted', { category: 'client', details: { clientId: id } });
 

@@ -211,7 +211,7 @@ describe("Document PDF rendering", () => {
 			cy.openDocumentRowMenu(id);
 			cy.get(`[data-cy="document-pdf-download-button-${id}"]`).click();
 			expectPdfServed();
-			expectSavedPdf(`Quote Draft ${id.slice(0, 8)}.pdf`);
+			expectSavedPdf(`Quote Draft ${id.slice(-8)}.pdf`);
 			cy.get("@windowOpen").should("have.been.calledOnce");
 		});
 	});
