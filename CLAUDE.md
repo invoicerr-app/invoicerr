@@ -259,7 +259,7 @@ business rule carries its reason behind a red lock on the label, never as text u
 
 - **Biome is the only linter/formatter.** Backend: single quotes, semicolons always, 110 cols.
   Frontend: double quotes, semicolons as-needed, 110 cols. CI runs `biome ci .` (no writes).
-- **Frontend files stay under 300 lines.** CI (`node frontend/scripts/file-length-check.mjs <base-ref>`)
+- **Frontend files stay under 300 lines.** CI (`node frontend/scripts/file-length-check.mjs --dev`)
   fails on a new file over 300 lines and on any already-oversized file that is longer than on the base
   branch. There is no baseline file to update.
 - Tests are colocated `*.spec.ts` next to the code. `*.live.spec.ts` hit real external APIs and

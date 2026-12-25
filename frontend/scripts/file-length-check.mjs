@@ -11,8 +11,8 @@
  * src/lib/constants/currencies.tsx are NOT excluded: they cannot grow but are not exempt from a
  * future split.
  *
- * Usage: node frontend/scripts/file-length-check.mjs [base-ref]   (default HEAD^1, what CI uses)
- *        Locally: pass "$(git merge-base origin/dev HEAD)".
+ * Usage: node frontend/scripts/file-length-check.mjs         against HEAD^1, what CI uses
+ *        node frontend/scripts/file-length-check.mjs --dev   against origin/dev
  * Only Node's own modules and git: no install step needed.
  */
 import { execFileSync } from "node:child_process";
@@ -22,9 +22,11 @@ import { fileURLToPath } from "node:url";
 
 const MAX_LINES = 300;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const base = process.argv[2] ?? "HEAD^1";
+const base = process.argv.includes("--dev") ? "origin/dev" : "HEAD^1";
+// An absolute path, so that PATH cannot substitute another program.
+const GIT = "/usr/bin/git";
 
-const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const git = (...args) => execFileSync(GIT, args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
 const isSource = (p) =>
   /\.(ts|tsx|js|css)$/.test(p) && !p.endsWith(".d.ts") && !/\.(spec|test)\.[^/]+$/.test(p);
