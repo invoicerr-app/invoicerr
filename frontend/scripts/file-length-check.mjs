@@ -2,28 +2,31 @@
 /**
  * Frontend file-length guard: no frontend source file may be longer than MAX_LINES lines.
  *
- * Files that were already longer when the rule was introduced are listed in
- * `file-length-baseline.json` with their line count at that time. They may shrink but never grow,
- * and a file that falls to MAX_LINES or fewer must be removed from the baseline (the check says so),
- * so the list only ever gets shorter. Every other file must stay within MAX_LINES.
+ * A file already longer than that on the base branch may shrink but never grow (a rename keeps its
+ * allowance). Every other file must stay within MAX_LINES. There is no stored list of exceptions: the
+ * base branch is the reference, so the set of oversized files only ever gets shorter.
  *
  * Scope: frontend/src, *.ts / *.tsx / *.js / *.css, without tests (*.spec.*, *.test.*), the
  * translation catalogs (src/locales) and type declarations (*.d.ts). Data files such as
- * src/lib/constants/currencies.tsx are NOT excluded: they sit in the baseline, so they cannot grow
- * but are not exempt from a future split.
+ * src/lib/constants/currencies.tsx are NOT excluded: they cannot grow but are not exempt from a
+ * future split.
  *
- * Usage: node frontend/scripts/file-length-check.mjs            check (exit 1 on a violation)
- *        node frontend/scripts/file-length-check.mjs --update   rewrite the baseline (shrink only)
- * Only Node's own fs/path/url: no install step needed.
+ * Usage: node frontend/scripts/file-length-check.mjs         against HEAD^1, what CI uses
+ *        node frontend/scripts/file-length-check.mjs --dev   against origin/dev
+ * Only Node's own modules and git: no install step needed.
  */
-import { readdirSync, readFileSync, writeFileSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const MAX_LINES = 300;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const baselinePath = join(root, "scripts", "file-length-baseline.json");
-const update = process.argv.includes("--update");
+const base = process.argv.includes("--dev") ? "origin/dev" : "HEAD^1";
+// An absolute path, so that PATH cannot substitute another program.
+const GIT = "/usr/bin/git";
+
+const git = (...args) => execFileSync(GIT, args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
 const isSource = (p) =>
   /\.(ts|tsx|js|css)$/.test(p) && !p.endsWith(".d.ts") && !/\.(spec|test)\.[^/]+$/.test(p);
@@ -39,45 +42,39 @@ function walk(dir, out = []) {
   return out;
 }
 
-const countLines = (rel) => {
-  const text = readFileSync(join(root, rel), "utf8");
+const countLines = (text) => {
   if (text === "") return 0;
   return text.endsWith("\n") ? text.split("\n").length - 1 : text.split("\n").length;
 };
 
-// Plain code-unit order, identical to the default sort, so the baseline order does not change.
-const byCodeUnit = (a, b) => Number(a > b) - Number(a < b);
-
-const current = {};
-for (const rel of walk(join(root, "src")).sort(byCodeUnit)) current[rel] = countLines(rel);
-
-const baseline = JSON.parse(readFileSync(baselinePath, "utf8"));
-
-if (update) {
-  const next = {};
-  for (const [rel, n] of Object.entries(current)) {
-    if (n > MAX_LINES && baseline[rel] !== undefined) next[rel] = Math.min(n, baseline[rel]);
-  }
-  writeFileSync(baselinePath, JSON.stringify(next, null, 2) + "\n");
-  console.log(`Baseline rewritten: ${Object.keys(next).length} files.`);
-  process.exit(0);
-}
+// Fails loudly on an unknown ref, rather than reporting every oversized file as new.
+git("rev-parse", "--verify", `${base}^{commit}`);
+const baseFiles = new Set(git("ls-tree", "-r", "-z", "--name-only", base, "--", "src").split("\0"));
+const renamedFrom = new Map(
+  git("diff", "-M", "--name-status", "--diff-filter=R", "--relative", base, "--", "src")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.split("\t"))
+    .map(([, from, to]) => [to, from]),
+);
 
 const errors = [];
-for (const [rel, n] of Object.entries(current)) {
-  if (n <= MAX_LINES) continue;
-  const allowed = baseline[rel];
-  if (allowed === undefined) errors.push(`${rel}: ${n} lines, over the ${MAX_LINES}-line limit (new or newly oversized file). Split it.`);
-  else if (n > allowed) errors.push(`${rel}: ${n} lines, it was ${allowed} when the rule was introduced and may not grow. Move code out instead.`);
-}
-for (const [rel, allowed] of Object.entries(baseline)) {
-  if (current[rel] === undefined) errors.push(`${rel}: listed in file-length-baseline.json but gone. Remove it from the list.`);
-  else if (current[rel] <= MAX_LINES) errors.push(`${rel}: now ${current[rel]} lines, within the limit. Remove it from file-length-baseline.json (run with --update).`);
-  else if (current[rel] < allowed) errors.push(`${rel}: shrank from ${allowed} to ${current[rel]}. Lower the baseline (run with --update) so it cannot grow back.`);
+let oversized = 0;
+for (const rel of walk(join(root, "src"))) {
+  const lines = countLines(readFileSync(join(root, rel), "utf8"));
+  if (lines <= MAX_LINES) continue;
+  oversized += 1;
+  const origin = renamedFrom.get(rel) ?? rel;
+  const before = baseFiles.has(origin) ? countLines(git("show", `${base}:./${origin}`)) : 0;
+  if (before <= MAX_LINES) {
+    errors.push(`${rel}: ${lines} lines, over the ${MAX_LINES}-line limit (new or newly oversized file). Split it.`);
+  } else if (lines > before) {
+    errors.push(`${rel}: ${lines} lines, it is ${before} on the base branch and may not grow. Move code out instead.`);
+  }
 }
 
 if (errors.length) {
   console.error(`File-length check failed (limit ${MAX_LINES} lines):\n` + errors.map((e) => `  - ${e}`).join("\n"));
   process.exit(1);
 }
-console.log(`File-length check OK: ${Object.keys(baseline).length} oversized files held at or below their baseline, none new.`);
+console.log(`File-length check OK: ${oversized} oversized files, none grown and none new.`);

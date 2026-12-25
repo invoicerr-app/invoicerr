@@ -939,10 +939,10 @@ first place; it is read straight from the file on every request.
 A database records the catalog revision that last wrote these tables. A process carrying a lower
 revision (an older image restarting during a rollout) writes nothing and logs a warning.
 
-After any change under `countries/data/*.json`, edit
-`modules/documents/catalog-release/catalog-revision.ts`: increase `CATALOG_REVISION` by one and set
-`CATALOG_FINGERPRINT` to the value printed by the failing `catalog-release.spec.ts`. If another pull
-request took the same number first, take the next one.
+After any change under `countries/data/*.json`, add one file to
+`modules/documents/catalog-release/revisions/`, named `<date>-<short-description>.md`, with one line
+about the change. The revision is 5 plus the number of those files. CI fails a pull request that changes
+a country file without adding one, or that deletes one. To revert a change, add a new file.
 
 On a development database that already holds a higher revision (after switching to an older branch),
 run `npm run catalogs:release` to apply the files of the branch.

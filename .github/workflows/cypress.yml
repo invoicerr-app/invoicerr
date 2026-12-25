@@ -105,6 +105,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The two checks against the base branch compare with HEAD^1.
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -114,11 +117,16 @@ jobs:
       - name: Check i18n catalogs (used keys must exist in EN)
         run: node frontend/scripts/i18n-check.mjs
 
-      # No frontend source file over 300 lines: files already over it are held at their current size
-      # by frontend/scripts/file-length-baseline.json, every other file must stay within the limit.
-      # Lives in this job because it is cheap, needs no install, and is already a required check.
+      # The two checks below compare with HEAD^1, the base of a pull request or merge queue entry.
+      # They are skipped towards `main`, which only receives what already passed them on `dev`.
+      # They live in this job because they are cheap, need no install, and it is already required.
       - name: Check frontend file length (max 300 lines, oversized files may not grow)
+        if: github.event_name != 'push' && github.base_ref != 'main'
         run: node frontend/scripts/file-length-check.mjs
+
+      - name: Check that a country file change adds a catalog revision
+        if: github.event_name != 'push' && github.base_ref != 'main'
+        run: node backend/scripts/catalog-revision-check.mjs
 
       # Same guard, same algorithm (backend/scripts/i18n-check.mjs is a parameterized copy of the
       # frontend's own script — see that file's own header for why a copy and not a shared import),
