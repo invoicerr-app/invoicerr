@@ -1637,6 +1637,26 @@
           "sourceText": "Official schema of the VAT-UE(5) statement (http://crd.gov.pl/wzor/2020/07/03/9690/schemat.xsd): element KodUrzedu of the header, of type TKodUS (the code list KodyUrzedowSkarbowych_v6-0E.xsd), and the schema's own comment: \"Przez urząd skarbowy, do którego jest adresowana informacja, rozumie się urząd skarbowy, przy pomocy którego właściwy dla podatnika naczelnik urzędu skarbowego wykonuje swoje zadania.\"",
           "sourceCheckedAt": "2026-12-06"
         }
+      },
+      {
+        "key": "cashAccounting",
+        "label": "Cash method (metoda kasowa)",
+        "help": "Whether the company, as a small taxpayer, has opted for the cash method (art. 21 ust. 1 of the VAT act). If it has, its invoices carry \"metoda kasowa\" and FA(3) declares P_16, except an invoice made only of intra-Community supplies.",
+        "values": [
+          {
+            "value": "USED",
+            "label": "Cash method used"
+          },
+          {
+            "value": "NOT_USED",
+            "label": "Cash method not used"
+          }
+        ],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 16: \"w przypadku dostawy towarów lub świadczenia usług, w odniesieniu do których: a) obowiązek podatkowy powstaje zgodnie z art. 19a ust. 5 pkt 1 lub art. 21 ust. 1, lub b) w przepisach wydanych na podstawie art. 19a ust. 12 określono termin powstania obowiązku podatkowego z chwilą otrzymania całości lub części zapłaty – wyrazy „metoda kasowa”\"; art. 21 ust. 1: \"Mały podatnik może wybrać metodę rozliczeń polegającą na tym, że obowiązek podatkowy w odniesieniu do dokonywanych przez niego dostaw towarów i świadczenia usług powstaje: [...]\"; art. 21 ust. 6 pkt 2 lit. b: ust. 1 nie ma zastosowania do \"dostawy towarów, o której mowa w art. 20 ust. 1‒4\".",
+          "sourceCheckedAt": "2026-12-25"
+        }
       }
     ]
   },
@@ -2457,15 +2477,29 @@
         "rate": 0,
         "label": "Zwolnienie podmiotowe (do 240 000 zł)",
         "category": "EXEMPT",
+        "exemptionBasis": "art. 113 ust. 1 i 9 ustawy o VAT",
         "provenance": {
           "kind": "legal",
           "sourceText": "Art. 113. 1. Zwalnia się od podatku sprzedaż dokonywaną przez podatnika posiadającego siedzibę działalności gospodarczej na terytorium kraju, u którego wartość sprzedaży, z wyłączeniem podatku, nie przekroczyła w poprzednim ani bieżącym roku podatkowym kwoty 240 000 zł.",
           "sourceCheckedAt": "2026-12-22"
         },
         "notes": "Ustawa o VAT art. 113 ust. 1, consolidated text Dz.U. 2026 poz. 1263. The threshold rose from 200 000 zł to 240 000 zł on 2026-01-01 (Dz.U. 2025 poz. 896, art. 1 and 3). A turnover-based exemption scheme rather than a rate, listed because sellers pick it on an invoice line."
+      },
+      {
+        "id": "pl-exempt-other",
+        "rate": 0,
+        "label": "Zwolnienie przedmiotowe (art. 43 i inne)",
+        "category": "EXEMPT",
+        "exemptionBasisField": "exemptionBasis",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 19: \"w przypadku dostawy towarów lub świadczenia usług zwolnionych od podatku na podstawie art. 43 ust. 1, art. 113 ust. 1 i 9, art. 113a ust. 1 albo przepisów wydanych na podstawie art. 82 ust. 3 – wskazanie: a) przepisu ustawy albo aktu wydanego na podstawie ustawy, na podstawie którego podatnik stosuje zwolnienie od podatku, b) przepisu dyrektywy 2006/112/WE, który zwalnia od podatku taką dostawę towarów lub takie świadczenie usług, lub c) innej podstawy prawnej wskazującej na to, że dostawa towarów lub świadczenie usług korzysta ze zwolnienia\"",
+          "sourceCheckedAt": "2026-12-25"
+        },
+        "notes": "Exemption on another basis than art. 113 ust. 1 i 9. The seller states the provision on each line."
       }
     ],
-    "notes": "Poland (2026-09-13). Five entries, all 'legal', SOURCED FROM THE PRIMARY LEGAL TEXT: ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług, tekst jednolity Dz.U. 2025 poz. 775 (dziennikustaw.gov.pl, official PDF, `curl -L` + `pdftotext -layout` — isap.sejm.gov.pl returned an anti-bot blocking page, « Pardon Our Interruption », hence the choice of dziennikustaw.gov.pl as the source). THE RATES ENCODED ARE THOSE ACTUALLY APPLIED TODAY — 23%/8%/5% — NOT the base rates of art. 41 (22%/7%/5%): see each pl-standard/pl-reduced-8 entry's own note for the art. 146ef conditional raise mechanism (an annual test tied to defense spending/GDP), which has NO equivalent in this schema (no field for a condition or a formula — just `rate: number`). THE ZERO RATE (WDT/export, art. 41 ust. 3-4) IS DISTINCT from the subjective threshold exemption (art. 113) AND from the general exemption by transaction type (art. 43) — see pl-zero's own note. WHAT HAS NOT BEEN ESTABLISHED, documented honestly rather than guessed: (1) no direct search for the art. 146ef end-of-period obwieszczenie was done on monitorpolski.gov.pl — the continuation of 23%/8% beyond end-2026 is therefore NOT guaranteed by this research; (2) the exact date/instrument of the end of the domestic 0% rate on basic foodstuffs (2022-2024) was not traced to a primary source — see pl-zero; (3) no exhaustive check of amendments to the ustawa between 2025-05-21 (the date of the tekst jednolity used here) and today was done beyond the art. 113 amendment itself found and cited on pl-exempt-113 — a change to the rates within this 16-month window would go undetected by this research. This catalog does not model temporality (no validFrom/validTo field in schema.ts)."
+    "notes": "Poland (2026-09-13). Six entries, all 'legal', SOURCED FROM THE PRIMARY LEGAL TEXT: ustawa z dnia 11 marca 2004 r. o podatku od towarów i usług, tekst jednolity Dz.U. 2025 poz. 775 (dziennikustaw.gov.pl, official PDF, `curl -L` + `pdftotext -layout` - isap.sejm.gov.pl returned an anti-bot blocking page, « Pardon Our Interruption », hence the choice of dziennikustaw.gov.pl as the source). THE RATES ENCODED ARE THOSE ACTUALLY APPLIED TODAY - 23%/8%/5% - NOT the base rates of art. 41 (22%/7%/5%): see each pl-standard/pl-reduced-8 entry's own note for the art. 146ef conditional raise mechanism (an annual test tied to defense spending/GDP), which has NO equivalent in this schema (no field for a condition or a formula - just `rate: number`). THE ZERO RATE (WDT/export, art. 41 ust. 3-4) IS DISTINCT from the subjective threshold exemption (art. 113) AND from the general exemption by transaction type (art. 43) - see pl-zero's own note. WHAT HAS NOT BEEN ESTABLISHED, documented honestly rather than guessed: (1) no direct search for the art. 146ef end-of-period obwieszczenie was done on monitorpolski.gov.pl - the continuation of 23%/8% beyond end-2026 is therefore NOT guaranteed by this research; (2) the exact date/instrument of the end of the domestic 0% rate on basic foodstuffs (2022-2024) was not traced to a primary source - see pl-zero; (3) no exhaustive check of amendments to the ustawa between 2025-05-21 (the date of the tekst jednolity used here) and today was done beyond the art. 113 amendment itself found and cited on pl-exempt-113 - a change to the rates within this 16-month window would go undetected by this research. This catalog does not model temporality (no validFrom/validTo field in schema.ts)."
   },
   "taxSystem": {
     "countryCode": "PL",
@@ -2526,6 +2560,62 @@
     ],
     "notes": "A single text, but two distinct articles, and a period that is NOT anchored on the issuance date: see the rule's own note above for the full chain (ustawa o VAT art. 112 → Ordynacja podatkowa art. 70 § 1) and why the safe origin adopted deliberately differs from `issueDateYearEnd`. Established on 2026-09-13 with the coordinator's help (access via `api.sejm.gov.pl`, which bypasses `isap.sejm.gov.pl`'s Incapsula wall); every citation was re-checked by grep against its own retrieval before this file was written, per this module's own discipline. KSeF (art. 112aa ust. 1, Dz.U. 2026 poz. 1263): structured invoices sent to KSeF are kept IN KSeF for 10 years from the end of the year of issue, and art. 112 and 112a do not apply to them; ust. 2 makes the taxpayer keep them outside KSeF only if that period ends before the tax liability is time-barred. No 10-year rule is added here: rules apply to every archived document of a country, whatever its channel, and the statute places that duration on KSeF. The 5-year rule stays the minimum this product holds its own copy."
   },
+  "mentions": {
+    "countryCode": "PL",
+    "invoiceNotes": [
+      {
+        "validFrom": "1900-01-01",
+        "value": {
+          "key": "cashAccounting",
+          "text": "metoda kasowa",
+          "legalRef": "Ustawa o VAT art. 106e ust. 1 pkt 16",
+          "statutory": true,
+          "sellerMustDeclare": {
+            "cashAccounting": ["USED"]
+          },
+          "exceptWhenEveryLineCategory": ["K"],
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 16: \"w przypadku dostawy towarów lub świadczenia usług, w odniesieniu do których: a) obowiązek podatkowy powstaje zgodnie z art. 19a ust. 5 pkt 1 lub art. 21 ust. 1, lub b) w przepisach wydanych na podstawie art. 19a ust. 12 określono termin powstania obowiązku podatkowego z chwilą otrzymania całości lub części zapłaty – wyrazy „metoda kasowa”\"; art. 21 ust. 1: \"Mały podatnik może wybrać metodę rozliczeń polegającą na tym, że obowiązek podatkowy w odniesieniu do dokonywanych przez niego dostaw towarów i świadczenia usług powstaje: [...]\"; art. 21 ust. 6 pkt 2 lit. b: ust. 1 nie ma zastosowania do \"dostawy towarów, o której mowa w art. 20 ust. 1‒4\".",
+            "sourceCheckedAt": "2026-12-25"
+          }
+        }
+      },
+      {
+        "validFrom": "1900-01-01",
+        "value": {
+          "key": "splitPayment",
+          "text": "mechanizm podzielonej płatności",
+          "legalRef": "Ustawa o VAT art. 106e ust. 1 pkt 18a",
+          "statutory": true,
+          "documentFlag": "splitPayment",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 18a: \"w przypadku faktur, w których kwota należności ogółem przekracza kwotę 15 000 zł lub jej równowartość wyrażoną w walucie obcej, obejmujących dokonaną na rzecz podatnika dostawę towarów lub świadczenie usług, o których mowa w załączniku nr 15 do ustawy – wyrazy „mechanizm podzielonej płatności”, przy czym do przeliczania na złote kwot wyrażonych w walucie obcej stosuje się zasady przeliczania kwot stosowane w celu określenia podstawy opodatkowania\"",
+            "sourceCheckedAt": "2026-12-25"
+          }
+        }
+      },
+      {
+        "validFrom": "1900-01-01",
+        "value": {
+          "text": "Zwolnienie od podatku, podstawa prawna: {lineValue}",
+          "legalRef": "Ustawa o VAT art. 106e ust. 1 pkt 19",
+          "statutory": true,
+          "lineValue": {
+            "field": "exemptionBasis",
+            "vatRates": ["pl-exempt-other"]
+          },
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 19: \"w przypadku dostawy towarów lub świadczenia usług zwolnionych od podatku na podstawie art. 43 ust. 1, art. 113 ust. 1 i 9, art. 113a ust. 1 albo przepisów wydanych na podstawie art. 82 ust. 3 – wskazanie: a) przepisu ustawy albo aktu wydanego na podstawie ustawy, na podstawie którego podatnik stosuje zwolnienie od podatku, b) przepisu dyrektywy 2006/112/WE, który zwalnia od podatku taką dostawę towarów lub takie świadczenie usług, lub c) innej podstawy prawnej wskazującej na to, że dostawa towarów lub świadczenie usług korzysta ze zwolnienia\"",
+            "sourceCheckedAt": "2026-12-25"
+          },
+          "notes": "The statute requires the provision, not a sentence: the lead-in wording is ours."
+        }
+      }
+    ]
+  },
   "localizedMentions": {
     "countryCode": "PL",
     "situations": {
@@ -2564,6 +2654,25 @@
           },
           {
             "op": "add",
+            "path": "",
+            "field": {
+              "key": "splitPayment",
+              "kind": "boolean",
+              "label": "Split payment mechanism",
+              "labelKey": "documents.countryFields.splitPayment.label",
+              "required": false,
+              "notPrinted": true,
+              "helpText": "Tick when all three conditions hold: the invoice total exceeds PLN 15 000 (or its equivalent in a foreign currency), it covers goods or services listed in annex 15 to the VAT act, and they are supplied to a taxable person. Prints \"mechanizm podzielonej płatności\" and declares P_18A in FA(3). Invoicerr does not check the conditions.",
+              "helpTextKey": "documents.countryFields.splitPayment.helpText"
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 18a: \"w przypadku faktur, w których kwota należności ogółem przekracza kwotę 15 000 zł lub jej równowartość wyrażoną w walucie obcej, obejmujących dokonaną na rzecz podatnika dostawę towarów lub świadczenie usług, o których mowa w załączniku nr 15 do ustawy – wyrazy „mechanizm podzielonej płatności”, przy czym do przeliczania na złote kwot wyrażonych w walucie obcej stosuje się zasady przeliczania kwot stosowane w celu określenia podstawy opodatkowania\"",
+              "sourceCheckedAt": "2026-12-25"
+            }
+          },
+          {
+            "op": "add",
             "path": "lines",
             "field": {
               "key": "supplyType",
@@ -2585,6 +2694,26 @@
               ],
               "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
               "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          },
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "exemptionBasis",
+              "kind": "text",
+              "label": "Exemption legal basis",
+              "labelKey": "documents.countryFields.exemptionBasis.label",
+              "required": false,
+              "hideWhenEmpty": true,
+              "notPrinted": true,
+              "helpText": "For a line at the exempt rate other than art. 113: the provision of the VAT act, or of a regulation issued under it, that exempts the supply. Printed on the invoice and sent to KSeF as P_19A.",
+              "helpTextKey": "documents.countryFields.exemptionBasis.helpText"
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 19: \"w przypadku dostawy towarów lub świadczenia usług zwolnionych od podatku na podstawie art. 43 ust. 1, art. 113 ust. 1 i 9, art. 113a ust. 1 albo przepisów wydanych na podstawie art. 82 ust. 3 – wskazanie: a) przepisu ustawy albo aktu wydanego na podstawie ustawy, na podstawie którego podatnik stosuje zwolnienie od podatku, b) przepisu dyrektywy 2006/112/WE, który zwalnia od podatku taką dostawę towarów lub takie świadczenie usług, lub c) innej podstawy prawnej wskazującej na to, że dostawa towarów lub świadczenie usług korzysta ze zwolnienia\"",
+              "sourceCheckedAt": "2026-12-25"
             }
           }
         ]
@@ -2616,6 +2745,26 @@
               "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
               "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
             }
+          },
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "exemptionBasis",
+              "kind": "text",
+              "label": "Exemption legal basis",
+              "labelKey": "documents.countryFields.exemptionBasis.label",
+              "required": false,
+              "hideWhenEmpty": true,
+              "notPrinted": true,
+              "helpText": "For a line at the exempt rate other than art. 113: the provision of the VAT act, or of a regulation issued under it, that exempts the supply. Printed on the invoice and sent to KSeF as P_19A.",
+              "helpTextKey": "documents.countryFields.exemptionBasis.helpText"
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 19: \"w przypadku dostawy towarów lub świadczenia usług zwolnionych od podatku na podstawie art. 43 ust. 1, art. 113 ust. 1 i 9, art. 113a ust. 1 albo przepisów wydanych na podstawie art. 82 ust. 3 – wskazanie: a) przepisu ustawy albo aktu wydanego na podstawie ustawy, na podstawie którego podatnik stosuje zwolnienie od podatku, b) przepisu dyrektywy 2006/112/WE, który zwalnia od podatku taką dostawę towarów lub takie świadczenie usług, lub c) innej podstawy prawnej wskazującej na to, że dostawa towarów lub świadczenie usług korzysta ze zwolnienia\"",
+              "sourceCheckedAt": "2026-12-25"
+            }
           }
         ]
       },
@@ -2645,6 +2794,26 @@
               ],
               "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
               "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          },
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "exemptionBasis",
+              "kind": "text",
+              "label": "Exemption legal basis",
+              "labelKey": "documents.countryFields.exemptionBasis.label",
+              "required": false,
+              "hideWhenEmpty": true,
+              "notPrinted": true,
+              "helpText": "For a line at the exempt rate other than art. 113: the provision of the VAT act, or of a regulation issued under it, that exempts the supply. Printed on the invoice and sent to KSeF as P_19A.",
+              "helpTextKey": "documents.countryFields.exemptionBasis.helpText"
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 19: \"w przypadku dostawy towarów lub świadczenia usług zwolnionych od podatku na podstawie art. 43 ust. 1, art. 113 ust. 1 i 9, art. 113a ust. 1 albo przepisów wydanych na podstawie art. 82 ust. 3 – wskazanie: a) przepisu ustawy albo aktu wydanego na podstawie ustawy, na podstawie którego podatnik stosuje zwolnienie od podatku, b) przepisu dyrektywy 2006/112/WE, który zwalnia od podatku taką dostawę towarów lub takie świadczenie usług, lub c) innej podstawy prawnej wskazującej na to, że dostawa towarów lub świadczenie usług korzysta ze zwolnienia\"",
+              "sourceCheckedAt": "2026-12-25"
             }
           }
         ]
@@ -2676,6 +2845,26 @@
               "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
               "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
             }
+          },
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "exemptionBasis",
+              "kind": "text",
+              "label": "Exemption legal basis",
+              "labelKey": "documents.countryFields.exemptionBasis.label",
+              "required": false,
+              "hideWhenEmpty": true,
+              "notPrinted": true,
+              "helpText": "For a line at the exempt rate other than art. 113: the provision of the VAT act, or of a regulation issued under it, that exempts the supply. Printed on the invoice and sent to KSeF as P_19A.",
+              "helpTextKey": "documents.countryFields.exemptionBasis.helpText"
+            },
+            "provenance": {
+              "kind": "legal",
+              "sourceText": "Ustawa o VAT, consolidated text Dz.U. 2026 poz. 1263, art. 106e ust. 1 pkt 19: \"w przypadku dostawy towarów lub świadczenia usług zwolnionych od podatku na podstawie art. 43 ust. 1, art. 113 ust. 1 i 9, art. 113a ust. 1 albo przepisów wydanych na podstawie art. 82 ust. 3 – wskazanie: a) przepisu ustawy albo aktu wydanego na podstawie ustawy, na podstawie którego podatnik stosuje zwolnienie od podatku, b) przepisu dyrektywy 2006/112/WE, który zwalnia od podatku taką dostawę towarów lub takie świadczenie usług, lub c) innej podstawy prawnej wskazującej na to, że dostawa towarów lub świadczenie usług korzysta ze zwolnienia\"",
+              "sourceCheckedAt": "2026-12-25"
+            }
           }
         ]
       }
@@ -2698,7 +2887,7 @@
       "sourceText": "eInvoicing Country Factsheet — Poland (European Commission, Digital Building Blocks, eInvoicing space, page last updated 14 Aug 2025): \"Businesses will use KSeF for B2B e-Invoices, while B2G transactions can be processed through either KSeF or PEF\" — both platforms operate \"within the OpenPeppol network\". Separately, on the Polish Ministry of Finance's own KSeF portal (ksef.podatki.gov.pl/jednostki-samorzadu-terytorialnego-jst/, the page dedicated to local government units): \"Podatnicy krajowi posiadający NIP, odbierają faktury przy użyciu systemu (czyli elektronicznie)\" — domestic NIP-holding taxpayers, which includes JST public bodies, receive their invoices through KSeF. The same official page lists the phased mandatory rollout: \"1 lutego 2026\", \"1 kwietnia 2026\" (with a 10,000 PLN/month threshold exemption), the transitional period for certain exemptions (simplified invoices, cash-register receipts) ending \"31 grudnia 2026\", and full mandatory compliance from \"1 stycznia 2027\".",
       "sourceCheckedAt": "2026-09-02"
     },
-    "notes": "READ DIRECTLY on 2026-09-02, TWO CONVERGING SOURCES: (1) ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108896/eInvoicing+in+Poland (the European Commission's own official country factsheet); (2) ksef.podatki.gov.pl (the Polish Ministry of Finance's own KSeF portal), in particular its page dedicated to local government units (JST), ksef.podatki.gov.pl/jednostki-samorzadu-terytorialnego-jst/ — reached after two HTTP 301 redirects (podatki.gov.pl/ksef/ → podatki.gov.pl/ksef → ksef.podatki.gov.pl), all followed and read, never guessed. DECISION ON THE CHANNEL — SETTLED BY READING, NOT BY THE MOST OBVIOUS OPTION: the Commission's factsheet documents TWO possible Polish B2G channels, KSeF AND PEF (Platforma Elektronicznego Fakturowania) — PEF having \"adopted the Peppol BIS standard and incorporated Polish-specific requirements\" then \"developed additional extensions to the e-Invoicing standard... approved by OpenPeppol\". This rule deliberately chooses KSeF, NOT PEF/Peppol, for a reason of REAL DELIVERABILITY, not preference: PEF's Polish extension (the CIUS/Poland-specific Peppol extensions, approved by OpenPeppol but specific to it) is NOT vendored in this repository — no `formats/*-provider.ts` builds it — whereas KSeF AND its national FA(3) format (`formats/national/fa3-provider.ts`, judged against the official vendored XSD `vendored/pl/schemat_FA3.xsd`, never against an unsuited generic EN 16931 Schematron) are ALREADY implemented and PROVEN LIVE (see the session's own memory: \"KSeF channel proven end-to-end, real CLEARED + ksefNumber, 2026-06-28\") — sending generic Peppol BIS to PEF would contradict the rule as read (PEF requires the Polish-specific extensions, never bare Peppol BIS), exactly the case this task's own instructions ask to avoid; KSeF, conversely, IS a channel the same factsheet states is usable for B2G (\"B2G transactions can be processed through either KSeF or PEF\"), and its FA(3) format is the Polish national format itself, never a generic substitute. `transportId: \"ksef\"` and `formatSyntax: \"fa3\"` therefore reference building blocks that ACTUALLY exist and are already proven, not a bet. DISTINCTION FROM `channel-policy/data/pl.json` (pre-existing, not modified by this task): that file encodes a DIFFERENT axis — the mandate for the Polish SELLER's OWN country, for EVERY invoice it issues (`requirement: \"suggested\"`, provenance `unverified`, for lack of as clean a citation as this one at the time); THIS rule encodes the B2G axis — the government CLIENT's country, regardless of the seller's own country — and carries ITS OWN `legal` provenance, independently sourced today (two direct readings, never carried over from channel-policy/pl.json's own note, which itself remains unverified by this task). HONEST LIMIT ON THE TIMELINE: as of the reading date (2026-09-02), KSeF's mandatory rollout is under way but NOT COMPLETE (milestones read: 1 February 2026, 1 April 2026 with an exemption under 10,000 PLN/month, the transitional period for certain exemptions ending 31 December 2026, full compliance from 1 January 2027) — this rule asserts that KSeF IS the recognized Polish B2G channel, never that EVERY send through it is today legally forced for EVERY company size; unlike `channel-policy/schema.ts`, the `b2g-routing/schema.ts` format in any case has NO temporal field (`mandatedFrom`) to grade this — see `schema.ts`'s own header, a B2G rule is a single rule, not dated. NO `requiredDocumentFields` is added: FA(3) carries no B2G-specific field requirement beyond the NIP already covered by `requiredClientIdentifiers` above."
+    "notes": "READ DIRECTLY on 2026-09-02, TWO CONVERGING SOURCES: (1) ec.europa.eu/digital-building-blocks/sites/spaces/DIGITAL/pages/467108896/eInvoicing+in+Poland (the European Commission's own official country factsheet); (2) ksef.podatki.gov.pl (the Polish Ministry of Finance's own KSeF portal), in particular its page dedicated to local government units (JST), ksef.podatki.gov.pl/jednostki-samorzadu-terytorialnego-jst/ - reached after two HTTP 301 redirects (podatki.gov.pl/ksef/ → podatki.gov.pl/ksef → ksef.podatki.gov.pl), all followed and read, never guessed. DECISION ON THE CHANNEL - SETTLED BY READING, NOT BY THE MOST OBVIOUS OPTION: the Commission's factsheet documents TWO possible Polish B2G channels, KSeF AND PEF (Platforma Elektronicznego Fakturowania) - PEF having \"adopted the Peppol BIS standard and incorporated Polish-specific requirements\" then \"developed additional extensions to the e-Invoicing standard... approved by OpenPeppol\". This rule deliberately chooses KSeF, NOT PEF/Peppol, for a reason of REAL DELIVERABILITY, not preference: PEF's Polish extension (the CIUS/Poland-specific Peppol extensions, approved by OpenPeppol but specific to it) is NOT vendored in this repository - no `formats/*-provider.ts` builds it - whereas KSeF AND its national FA(3) format (`formats/national/fa3-provider.ts`, judged against the official vendored XSD `vendored/pl/schemat_FA3.xsd`, never against an unsuited generic EN 16931 Schematron) are ALREADY implemented and PROVEN LIVE (see the session's own memory: \"KSeF channel proven end-to-end, real CLEARED + ksefNumber, 2026-06-28\") - sending generic Peppol BIS to PEF would contradict the rule as read (PEF requires the Polish-specific extensions, never bare Peppol BIS), exactly the case this task's own instructions ask to avoid; KSeF, conversely, IS a channel the same factsheet states is usable for B2G (\"B2G transactions can be processed through either KSeF or PEF\"), and its FA(3) format is the Polish national format itself, never a generic substitute. `transportId: \"ksef\"` and `formatSyntax: \"fa3\"` therefore reference building blocks that ACTUALLY exist and are already proven, not a bet. DISTINCTION FROM `channel-policy/data/pl.json` (pre-existing, not modified by this task): that file encodes a DIFFERENT axis - the mandate for the Polish SELLER's OWN country, for EVERY invoice it issues (`requirement: \"mandated\"` from 2027-01-01, with its own `legal` provenance); THIS rule encodes the B2G axis - the government CLIENT's country, regardless of the seller's own country - and carries ITS OWN `legal` provenance, independently sourced today (two direct readings, never carried over from channel-policy/pl.json's own note). HONEST LIMIT ON THE TIMELINE: as of the reading date (2026-09-02), KSeF's mandatory rollout is under way but NOT COMPLETE (milestones read: 1 February 2026, 1 April 2026 with an exemption under 10,000 PLN/month, the transitional period for certain exemptions ending 31 December 2026, full compliance from 1 January 2027) - this rule asserts that KSeF IS the recognized Polish B2G channel, never that EVERY send through it is today legally forced for EVERY company size; unlike `channel-policy/schema.ts`, the `b2g-routing/schema.ts` format in any case has NO temporal field (`mandatedFrom`) to grade this - see `schema.ts`'s own header, a B2G rule is a single rule, not dated. NO `requiredDocumentFields` is added: FA(3) carries no B2G-specific field requirement beyond the NIP already covered by `requiredClientIdentifiers` above."
   },
   "companyLookup": {
     "countryCode": "PL",

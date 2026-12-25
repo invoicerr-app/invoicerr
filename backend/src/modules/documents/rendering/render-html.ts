@@ -207,7 +207,7 @@ function renderArrayValue(
     return `${EMPTY_FIELD_VALUE}${tail}`;
   }
   const subFields = (field.fields ?? [])
-    .filter((subField) => subField.kind !== 'hiddenReference')
+    .filter((subField) => subField.kind !== 'hiddenReference' && !subField.notPrinted)
     .filter(
       (subField) => !subField.hideWhenEmpty || rows.some((row) => !isEmptyFieldValue(row[subField.key])),
     );
@@ -1217,7 +1217,7 @@ ${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
   const trailingBlocks: string[] = [];
   for (const field of descriptor.fields) {
     // 'hiddenReference' never gets a row at all, set or not (see types.ts's own `entity` doc comment).
-    if (field.kind === 'hiddenReference') {
+    if (field.kind === 'hiddenReference' || field.notPrinted) {
       continue;
     }
     if (field.key === recipient?.fieldKey) {

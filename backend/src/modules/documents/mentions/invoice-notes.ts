@@ -37,6 +37,7 @@ import { pickByDate } from './temporal';
 const logger = new Logger('InvoiceNotes');
 
 export interface ResolvedInvoiceNote {
+  key?: string;
   /** BT-21, UNTDID 4451. */
   subjectCode?: string;
   /** BT-22, placeholders already substituted. */
@@ -150,6 +151,34 @@ function appliesToSeller(rule: InvoiceNoteRule, seller: CompanyProfileValues, at
   return !deferred || at >= new Date(deferred.until) || !declares(seller, deferred.seller);
 }
 
+function linesOf(document: Record<string, unknown>): Record<string, unknown>[] {
+  return Array.isArray(document.lines) ? (document.lines as Record<string, unknown>[]) : [];
+}
+
+function appliesToDocument(rule: InvoiceNoteRule, document: Record<string, unknown>): boolean {
+  if (rule.documentFlag && document[rule.documentFlag] !== true) return false;
+  const excluded = rule.exceptWhenEveryLineCategory;
+  const lines = linesOf(document);
+  if (!excluded || !lines.length) return true;
+  return !lines.every((line) => excluded.includes(line?.__crossBorderCategory as string));
+}
+
+/** The rule's text, or one text per distinct line value it declares. */
+function noteTexts(
+  rule: InvoiceNoteRule,
+  values: Record<string, TemporalValue[]> | undefined,
+  at: Date,
+  document: Record<string, unknown>,
+): string[] {
+  const { lineValue } = rule;
+  if (!lineValue) return [resolveNoteText(rule, values, at)];
+  const stated = linesOf(document)
+    .filter((line) => lineValue.vatRates.includes(line?.vatRate as string))
+    .map((line) => line[lineValue.field])
+    .map((value) => (typeof value === 'string' ? value.trim() : ''));
+  return [...new Set(stated.filter(Boolean))].map((value) => rule.text.replace('{lineValue}', () => value));
+}
+
 /**
  * The notes to put on a document issued on `at`.
  *
@@ -161,17 +190,21 @@ export function resolveInvoiceNotes(
   file: CountryMentionsFile | undefined,
   at: Date,
   seller: CompanyProfileValues = {},
+  document: Record<string, unknown> = {},
 ): ResolvedInvoiceNote[] {
   const rules = (file?.invoiceNotes ?? [])
     .filter((t) => new Date(t.validFrom) <= at && (!t.validTo || new Date(t.validTo) > at))
     .map((t) => t.value as InvoiceNoteRule)
-    .filter((r) => r.statutory && appliesToSeller(r, seller, at));
+    .filter((r) => r.statutory && appliesToSeller(r, seller, at) && appliesToDocument(r, document));
 
-  return rules.map((r) => ({
-    subjectCode: r.subjectCode,
-    text: resolveNoteText(r, file?.noteValues, at),
-    legalRef: r.legalRef,
-  }));
+  return rules.flatMap((r) =>
+    noteTexts(r, file?.noteValues, at, document).map((text) => ({
+      key: r.key,
+      subjectCode: r.subjectCode,
+      text,
+      legalRef: r.legalRef,
+    })),
+  );
 }
 
 /**

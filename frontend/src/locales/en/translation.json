@@ -6131,6 +6131,14 @@
           "helpText": "Whether this line is a delivery of goods or a supply of services: used to derive BT-23 (\"cadre de facturation\") on a French invoice. Optional: leave unset if unsure."
         }
       },
+      "splitPayment": {
+        "label": "Split payment mechanism",
+        "helpText": "Tick when all three conditions hold: the invoice total exceeds PLN 15 000 (or its equivalent in a foreign currency), it covers goods or services listed in annex 15 to the VAT act, and they are supplied to a taxable person. Prints \"mechanizm podzielonej płatności\" and declares P_18A in FA(3). Invoicerr does not check the conditions."
+      },
+      "exemptionBasis": {
+        "label": "Exemption legal basis",
+        "helpText": "For a line at the exempt rate other than art. 113: the provision of the VAT act, or of a regulation issued under it, that exempts the supply. Printed on the invoice and sent to KSeF as P_19A."
+      },
       "correctionReason": {
         "ksef": {
           "label": "Correction reason",

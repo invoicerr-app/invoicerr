@@ -58,6 +58,10 @@ export interface VatRateFact {
   label: string;
   category: VatRateCategory;
   provenance: VatRateProvenance;
+  /** An exempt rate's own legal basis, when the rate fixes it. */
+  exemptionBasis?: string;
+  /** The line field where the seller states the legal basis, when the rate does not fix it. */
+  exemptionBasisField?: string;
   /** Caveats, or — for an `unverified` entry — anything beyond what `resolutionNote` already says. */
   notes?: string;
 }

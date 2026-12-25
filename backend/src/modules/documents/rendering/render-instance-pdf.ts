@@ -112,6 +112,7 @@ export function legalMentionsFor(
       defaultMentionsCatalog.fileFor(countryCode),
       issueDate,
       mentionSellerProfile(countryCode, seller),
+      data,
     );
   })();
 
