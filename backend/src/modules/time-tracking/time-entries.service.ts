@@ -136,6 +136,10 @@ export class TimeEntriesService {
   async create(companyId: string, dto: CreateTimeEntryDto): Promise<TimeEntryWithRate> {
     this.assertValidDuration(dto.durationMinutes);
     const project = await this.findOwnedProject(companyId, dto.projectId);
+    // Only NEW time is refused: hours logged before the project was archived stay editable and billable.
+    if (project.isArchived) {
+      throw new ConflictException('This project is archived. Unarchive it to log new time.');
+    }
     const currency = await resolveCompanyCurrency(companyId);
 
     const entry = await prisma.timeEntry.create({
@@ -318,7 +322,7 @@ export class TimeEntriesService {
             status: 'draft',
             data: {
               client: dto.clientId,
-              issueDate: new Date().toISOString(),
+              issueDate: new Date().toISOString().slice(0, 10),
               currency,
               lines,
             } as Prisma.InputJsonValue,

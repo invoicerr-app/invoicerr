@@ -392,7 +392,7 @@ describe("A credit note created ON SCREEN follows the currency of the invoice it
 							quantity: 1,
 							unit: "day",
 							unitPrice: 500,
-							vatRate: "0",
+							vatRate: "20",
 						},
 					],
 				};
@@ -404,6 +404,40 @@ describe("A credit note created ON SCREEN follows the currency of the invoice it
 				}).then((saved) => {
 					const invoiceId = saved.body?.document?.id as string;
 					expect(invoiceId).to.be.a("string");
+
+					const draftCreditNote = {
+						invoice: invoiceId,
+						correctedLines: [saved.body.document.data.lines[0].$rowId],
+						issueDate: "2026-03-02",
+						currency: "USD",
+					};
+					const offeredInvoiceIds = () =>
+						cy
+							.request({ url: `${api}/api/documents/references/invoice/search` })
+							.its("body")
+							.then((options: { id: string }[]) => options.map((option) => option.id));
+
+					// Issue #1347: while the invoice is a draft it is neither offered nor accepted.
+					offeredInvoiceIds().should("not.include", invoiceId);
+					cy.request({
+						method: "POST",
+						url: `${api}/api/documents/types/credit-note/actions/save-draft`,
+						body: { data: draftCreditNote },
+						failOnStatusCode: false,
+					}).then((refused) => {
+						expect(refused.status, "a credit note on a draft invoice is refused").to.eq(400);
+						expect(JSON.stringify(refused.body)).to.contain("still a draft");
+					});
+
+					// Dated before the e-invoicing mandate, so "validate" numbers it without sending it.
+					cy.request({
+						method: "POST",
+						url: `${api}/api/documents/types/invoice/actions/validate`,
+						body: { documentId: invoiceId, data: saved.body.document.data },
+					})
+						.its("body.document.status")
+						.should("eq", "validated");
+					offeredInvoiceIds().should("include", invoiceId);
 
 					// THE SCREEN, from a blank "New credit note" — the exact flow a user follows.
 					cy.visit("/documents/credit-note");

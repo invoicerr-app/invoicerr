@@ -21,10 +21,11 @@ import { ClientsService } from '@/modules/clients/clients.service';
 import { EditClientsDto } from '@/modules/clients/dto/clients.dto';
 import prisma from '@/prisma/prisma.service';
 import { fromMinor } from '@/utils/financial';
-import { CompanyRole } from '../../../../prisma/generated/prisma/client';
+import { CompanyRole, Currency } from '../../../../prisma/generated/prisma/client';
 import { defaultCountryPolicyCatalog } from '@/modules/documents/country-policy/registry';
 import { resolveVatCurrencyRule } from '@/modules/documents/vat-currency/registry';
 import { demoCompanyLaw } from '@/modules/documents/company-law/company-law';
+import { defaultVatRateCatalog, findVatRateById } from '@/modules/documents/vat-rates/registry';
 
 import {
   CountryMeta,
@@ -67,9 +68,15 @@ function baseLine(rng: Rng, meta: CountryMeta, article: { name: string; unitPric
   };
 }
 
+function standardVatPercent(countryCode: SupportedCountryCode): number {
+  const rate = findVatRateById(defaultVatRateCatalog, standardVatRateId(countryCode));
+  if (!rate) throw new Error(`${countryCode} has no standard VAT rate on file`);
+  return rate.rate;
+}
+
 /** The currency of every domestic document below: the country's own domestic invoice currency when it
  *  declares one, else its national currency. The one cross-border quote stays in EUR on purpose. */
-export function domesticCurrencyFor(meta: Pick<CountryMeta, 'countryCode'>): string {
+export function domesticCurrencyFor(meta: Pick<CountryMeta, 'countryCode'>): Currency {
   const currency =
     defaultCountryPolicyCatalog.domesticInvoiceCurrencyFor(meta.countryCode)?.currency ??
     resolveVatCurrencyRule(meta.countryCode)?.nationalCurrency;
@@ -78,7 +85,7 @@ export function domesticCurrencyFor(meta: Pick<CountryMeta, 'countryCode'>): str
       `Demo seed: ${meta.countryCode} declares neither a domestic invoice currency nor a national currency.`,
     );
   }
-  return currency;
+  return currency as Currency;
 }
 
 /** `PartyIdentifier.validationSource` of a VAT number the demo seed declares verified without asking VIES. */
@@ -190,7 +197,8 @@ export async function seedCountryCompany(
       city,
       country: meta.countryName,
       countryCode: meta.countryCode,
-      currency: 'EUR',
+      // Dashboard totals only add up the company's own currency: it has to be the one billed in.
+      currency: domesticCurrency,
       foundedAt: daysFrom(now, -3650),
       phone: '+1 555 0100',
       email: `contact@${companyName.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.example-demo.invoicerr.app`,
@@ -448,6 +456,9 @@ export async function seedCountryCompany(
 
   // ── received-invoice ─────────────────────────────────────────────────────────────────────────
   if (typeIds.has('received-invoice')) {
+    // A received line has no VAT catalog of its own: its rate is the number the supplier printed.
+    const supplierRate = standardVatPercent(meta.countryCode);
+    const vatOn = (net: number) => Math.round(net * supplierRate) / 100;
     const netAmount = floatBetween(rng, 100, 2000, 2);
     await run('received-invoice', 'receive', {
       data: {
@@ -456,14 +467,14 @@ export async function seedCountryCompany(
         dueDate: isoDate(daysFrom(now, 15)),
         currency: domesticCurrency,
         netAmount,
-        vatAmount: Math.round(netAmount * 0.2 * 100) / 100,
-        grossAmount: Math.round(netAmount * 1.2 * 100) / 100,
+        vatAmount: vatOn(netAmount),
+        grossAmount: Math.round((netAmount + vatOn(netAmount)) * 100) / 100,
         lines: [
           {
             description: 'Supplier services',
             quantity: 1,
             unitPrice: netAmount,
-            vatRate: standardVatRateId(meta.countryCode),
+            vatRate: String(supplierRate),
           },
         ],
       },
@@ -477,8 +488,8 @@ export async function seedCountryCompany(
         issueDate: isoDate(daysFrom(now, -5)),
         currency: domesticCurrency,
         netAmount: netAmount2,
-        vatAmount: Math.round(netAmount2 * 0.2 * 100) / 100,
-        grossAmount: Math.round(netAmount2 * 1.2 * 100) / 100,
+        vatAmount: vatOn(netAmount2),
+        grossAmount: Math.round((netAmount2 + vatOn(netAmount2)) * 100) / 100,
       },
     });
     const doc2 = (received2 as { document: { id: string; data: unknown } }).document;

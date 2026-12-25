@@ -149,6 +149,8 @@ export function buildGoodsReceiptDescriptor(): DocumentTypeDescriptor {
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
+        // Recording is one-way: a recorded receipt counts towards the order's reconciliation.
+        lockedStatuses: ['recorded'],
       }),
       transitionAction({
         id: 'record',

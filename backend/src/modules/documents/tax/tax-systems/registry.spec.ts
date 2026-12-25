@@ -8,7 +8,7 @@ describe('TaxSystemRegistry', () => {
     expect(fr?.taxSystem.kind).toBe('VAT');
     if (fr?.taxSystem.kind === 'VAT') {
       expect(fr.taxSystem.standardRate).toBe(20);
-      expect(fr.taxSystem.reducedRates.sort((a, b) => b - a)).toEqual([10, 5.5, 2.1]);
+      expect(fr.taxSystem.reducedRates.sort((a, b) => b - a)).toEqual([13, 10, 5.5, 2.1, 0.9]);
       expect(fr.taxSystem.hasDomesticZeroRate).toBe(false);
     }
   });

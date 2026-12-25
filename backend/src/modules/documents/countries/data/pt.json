@@ -229,7 +229,7 @@
           "sourceText": "6 - As guias ou notas de devolução e outros documentos retificativos de faturas devem conter, além da data e numeração sequencial, os elementos a que se refere a alínea a) do número anterior, bem como a referência à fatura a que respeitam e as menções desta que são objeto de alterações",
           "sourceCheckedAt": "2026-09-27"
         },
-        "notes": "Issue #472. CIVA art. 36.º n.º 6, re-read on info.portaldasfinancas.gov.pt (civa_rep/Pages/iva36.aspx) on 2026-09-27, the text this file's own credit-note `numbering` fact already quotes. The EN 16931 export carries what it asks of a correcting document: its own date and number (BT-2, BT-1) and « a referência à fatura a que respeitam » (BG-3). Same scope as invoice.download-xml above: a voluntary EN 16931 export, not the format Portuguese law establishes. WHAT PORTUGAL NEEDS BEYOND THE EN 16931 EXPORT (issue #497): (1) in SAF-T (PT) a credit note is its own document type, `InvoiceType` NC: Portaria n.º 302/2016, field 4.1.4.8, « \"NC\" – Nota de crédito », now read first-hand on the AT's own copy of the Portaria (info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/diplomas_legislativos/Documents/Portaria_302_2016.pdf, 2026-09-28), replacing the GitHub mirror of SAFTPT1.04_01.xsd this note first cited; the AT's e-Fatura webservice manual (field 1.6.4, same portal) lists the same value. Invoicerr generates no SAF-T (PT) file, so NC is used where the product does need it: the series type an ATCUD is registered under (numbering/atcud.ts#SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID). (2) the ATCUD, now attached to a Portuguese credit note: see this file's `atcud-required` numbering fact for \"credit-note\"."
+        "notes": "Issue #472. CIVA art. 36.º n.º 6, re-read on info.portaldasfinancas.gov.pt (civa_rep/Pages/iva36.aspx) on 2026-09-27, the text this file's own credit-note `numbering` fact already quotes. The EN 16931 export carries what it asks of a correcting document: its own date and number (BT-2, BT-1) and « a referência à fatura a que respeitam » (BG-3). Same scope as invoice.download-xml above: a voluntary EN 16931 export, not the format Portuguese law establishes. WHAT PORTUGAL NEEDS BEYOND THE EN 16931 EXPORT (issue #497): (1) in SAF-T (PT) a credit note is its own document type, `InvoiceType` NC: Portaria n.º 302/2016, field 4.1.4.8, « \"NC\" – Nota de crédito », now read first-hand on the AT's own copy of the Portaria (info.portaldasfinancas.gov.pt/pt/informacao_fiscal/legislacao/diplomas_legislativos/Documents/Portaria_302_2016.pdf, 2026-09-28), replacing the GitHub mirror of SAFTPT1.04_01.xsd this note first cited; the AT's e-Fatura webservice manual (field 1.6.4, same portal) lists the same value. Invoicerr generates no SAF-T (PT) file, so NC is used where the product does need it: the series type an ATCUD is registered under (codeLists `ptSaftDocumentType`). (2) the ATCUD, now attached to a Portuguese credit note: see this file's `atcud-required` numbering fact for \"credit-note\"."
       },
       {
         "typeId": "credit-note",
@@ -896,6 +896,31 @@
   "codeLists": {
     "countryCode": "PT",
     "lists": [
+      {
+        "id": "ptSaftDocumentType",
+        "label": "SAF-T (PT) document type, used by the e-Fatura InvoiceType (field 1.6.4) and by ATCUD series registration",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Portaria n.º 302/2016, field 4.1.4.8 (InvoiceType): « \"FT\" – Fatura, emitida nos termos do artigo 36.º do Código do IVA » and « \"NC\" – Nota de crédito », info.portaldasfinancas.gov.pt, Portaria_302_2016.pdf.",
+          "sourceCheckedAt": "2026-09-28"
+        },
+        "entries": [
+          {
+            "code": "FT",
+            "label": "Fatura",
+            "when": {
+              "typeId": ["invoice"]
+            }
+          },
+          {
+            "code": "NC",
+            "label": "Nota de crédito",
+            "when": {
+              "typeId": ["credit-note"]
+            }
+          }
+        ]
+      },
       {
         "id": "ptAtTaxCode",
         "label": "e-Fatura TaxCode (field 1.6.14.7.3 of RegisterInvoiceRequest), looked up by the vatRates category of the rate one LineSummary group is declared at",

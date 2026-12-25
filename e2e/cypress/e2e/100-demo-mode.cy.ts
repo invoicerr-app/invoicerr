@@ -100,6 +100,32 @@ describe("Demo mode (issue #533)", () => {
 		cy.get('[data-cy="auth-signup-link"]').should("not.exist");
 	});
 
+	for (const { name, theme, viewport, suffix } of [
+		{ name: "in the light theme", theme: "light", viewport: [1280, 720], suffix: "" },
+		{ name: "in the dark theme", theme: "dark", viewport: [1280, 720], suffix: "-dark" },
+		{ name: "on a phone", theme: "light", viewport: [375, 812], suffix: "-phone" },
+	] as const) {
+		it(`disables invitation code creation ${name}`, () => {
+			cy.viewport(viewport[0], viewport[1]);
+			signInAsDemo();
+			cy.visit("/settings/invitations", {
+				onBeforeLoad(win) {
+					win.localStorage.setItem("vite-ui-theme", theme);
+				},
+			});
+			cy.get('[data-cy="invitations-create-button"]', { timeout: 20000 })
+				.should("be.disabled")
+				.and("have.attr", "aria-describedby", "invitations-demo-reason");
+			// The offset keeps the reason and the button clear of the banner and the header in the capture.
+			cy.get('[data-cy="invitations-demo-reason"]')
+				.scrollIntoView({ offset: { top: -300, left: 0 } })
+				.should("be.visible")
+				.and("contain.text", "Disabled in this demo");
+			cy.get("html").should(theme === "dark" ? "have.class" : "not.have.class", "dark");
+			cy.screenshot(`pr-screens/1349-demo-invitations-after${suffix}`, { capture: "viewport" });
+		});
+	}
+
 	it("shows a pending invoice at the same VAT-inclusive amount on the dashboard and in the list", () => {
 		signInAsDemo();
 		cy.request<

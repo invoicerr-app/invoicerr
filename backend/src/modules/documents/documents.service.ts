@@ -69,6 +69,7 @@ import {
   ActionTransmissionPreview,
   DocumentInstanceResult,
 } from './actions/action-registry';
+import { InFlightActions } from './actions/in-flight-actions';
 import { collectWidgets } from './contributions/collect-widgets';
 import { ContributionRegistry } from './contributions/contribution-registry';
 import { Widget } from './contributions/widgets';
@@ -128,6 +129,7 @@ import {
   WidgetLocation,
 } from './descriptors/types';
 import { dropEmptyRows, stripSidecarKeys, validateAgainstDescriptor } from './descriptors/validate';
+import { dateOrderErrors } from './descriptors/date-order';
 import { DashboardPeriod } from './dto/dashboard-query.dto';
 import { RunActionDto } from './dto/documents.dto';
 import { FormatProviderRegistry, UnknownFormatError } from './formats/format-registry';
@@ -161,6 +163,7 @@ import { loadDocumentSettlement } from './settlement/load-settlement';
 import { DocumentPaymentResult, listPaymentsInRange } from './settlement/payments';
 import {
   filterUnsettledInvoices,
+  isIssuedInvoice,
   isOverdueInvoice,
   resolveUnsettledInvoiceBalances,
 } from './settlement/unsettled-invoices';
@@ -598,10 +601,12 @@ export class DocumentsService implements OnModuleInit {
       this.typeRegistry.resolve('invoice'),
       invoices,
     );
-    const invoiceIds = new Set(invoices.map((invoice) => invoice.id));
+    // Same rule as the "Collected" tiles (invoice-contributions.ts): a payment left on an invoice that
+    // is no longer issued, a cancelled one above all, is not money collected (issue #1282).
+    const issuedInvoiceIds = new Set(invoices.filter(isIssuedInvoice).map((invoice) => invoice.id));
     const payments = (
       await listPaymentsInRange(companyId, new Date(`${today.slice(0, 4)}-01-01T00:00:00.000Z`), new Date())
-    ).filter((payment) => invoiceIds.has(payment.documentId));
+    ).filter((payment) => issuedInvoiceIds.has(payment.documentId));
     const clientIds = [
       ...balances.map(({ invoice }) => invoice),
       ...invoices.filter((invoice) => invoice.conformityRejectedAt),
@@ -1312,6 +1317,21 @@ export class DocumentsService implements OnModuleInit {
     return ids;
   }
 
+  private readonly inFlightCreations = new InFlightActions();
+
+  /**
+   * Every action goes through `executeAction`. A request from a user or an API key that creates a
+   * record (no `documentId` yet, or "duplicate") is additionally merged with an identical one still
+   * being processed, so a double-clicked button creates one document.
+   */
+  async runAction(...args: Parameters<DocumentsService['executeAction']>): Promise<ActionResult> {
+    const [companyId, typeId, actionId, payload, role, , actor] = args;
+    const creates = !payload.documentId || actionId === 'duplicate';
+    if (!actor || !creates) return this.executeAction(...args);
+    const key = JSON.stringify([companyId, typeId, actionId, actor.id, role, payload]);
+    return this.inFlightCreations.run(key, () => this.executeAction(...args));
+  }
+
   /**
    * Runs one declared action of one document type. Every way this can fail is deliberate and
    * distinct, so the caller (and the frontend) never has to guess which one happened:
@@ -1365,7 +1385,7 @@ export class DocumentsService implements OnModuleInit {
    * combination — a fresh call, a different action, a record not already "sending" — runs every gate
    * exactly as if this parameter were never passed at all.
    */
-  async runAction(
+  private async executeAction(
     companyId: string,
     typeId: string,
     actionId: string,
@@ -1393,9 +1413,8 @@ export class DocumentsService implements OnModuleInit {
     // longer has - the write itself must refuse (409), never silently rewrite an issued document that
     // moved on in between. Undefined when the type declares no `statuses` at all (an extension/plugin
     // type with no lifecycle) - keeps `upsertDocument`'s previous, unconditional behavior for that
-    // case, exactly as it was before this fix. For a type whose CURRENT action declares no
-    // `lockedStatuses` (every "save-draft" but the invoice's/credit-note's/quote's own), this is simply
-    // every declared status - still a real compare-and-swap, just not a NARROWING one.
+    // case, exactly as it was before this fix. When the CURRENT action declares no `lockedStatuses`,
+    // this is simply every declared status - still a real compare-and-swap, just not a NARROWING one.
     const allowedFromStatuses = computeAllowedFromStatuses(descriptor, action);
 
     // ONLY ever populated for `isQueuedReplay` — see this method's own header. A default call
@@ -1598,7 +1617,12 @@ export class DocumentsService implements OnModuleInit {
       // keep an `option` key on a type whose descriptor never declares one. Refused here, loudly,
       // before that data is ever persisted - see `rejectStrayOptionTag`'s own header.
       rejectStrayOptionTag(fields, payload.data ?? {});
-      const dataErrors = validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry);
+      const dataErrors = [
+        ...validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry),
+        // A due date before the issue date is refused here, except on a received invoice: its dates are
+        // the supplier's, and refusing them would only stop the company from recording what it got.
+        ...(typeId === 'received-invoice' ? [] : dateOrderErrors(fields, payload.data ?? {}, existingData)),
+      ];
       // Cross-document existence for every 'rowSelection' field — a no-op for a type that declares
       // none (the loop inside just finds nothing), never a DB round-trip for the quote or the invoice.
       // See row-selection/resolve-row-selection.ts's header for why this is a SEPARATE, async pass

@@ -1709,6 +1709,7 @@
     "projects": {
       "title": "Projects",
       "empty": "No projects yet",
+      "showArchived": "Show archived projects",
       "archivedBadge": "Archived",
       "list": {
         "add": "New project"
@@ -1886,6 +1887,7 @@
         "title": "Import complete",
         "imported": "Lines imported",
         "ignored": "Lines ignored",
+        "alreadyImported": "Already imported, skipped",
         "submitCount": "Import {{count}} line(s)"
       },
       "submit": "Import",
@@ -2452,7 +2454,7 @@
           }
         },
         "exemptVat": {
-          "label": "TVA unapplicable",
+          "label": "VAT not applicable",
           "description": "Charge no VAT on future domestic invoices and display the small-business exemption notice your country's law requires (e.g. 'VAT not applicable, art. 293 B of the CGI' in France)."
         },
         "distanceSalesRegime": {
@@ -4029,6 +4031,7 @@
       "mechanisms": {
         "countryPolicy": "document rules",
         "vatRates": "VAT rates",
+        "salesTaxRates": "sales tax rates",
         "taxSystems": "tax system",
         "correctionRoutes": "correction routes",
         "countryIdentifiers": "identifier requirements",
@@ -4103,6 +4106,14 @@
       "preview": "Preview"
     },
     "save": "Save"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "previousPage": "Go to previous page",
+    "nextPage": "Go to next page",
+    "morePages": "More pages"
   },
   "payments": {
     "breakdown": {
@@ -4569,6 +4580,7 @@
       "empty": "No invoices yet.",
       "totalOutstanding": "Outstanding",
       "due": "Due",
+      "creditNote": "Credit note",
       "paidSoFar": "{{amount}} paid so far",
       "downloadPdf": "Download PDF",
       "downloadError": "The PDF could not be downloaded.",
@@ -4618,6 +4630,13 @@
       "empty": "No document type is registered yet."
     },
     "descriptors": {
+      "document-schedule": {
+        "widgets": {
+          "document-schedule:upcoming": {
+            "label": "Upcoming recurrences"
+          }
+        }
+      },
       "invoice": {
         "label": "Invoice",
         "fields": {
@@ -4797,6 +4816,35 @@
           },
           "invoice:count": {
             "label": "Total invoices"
+          },
+          "invoice:overdue-total": {
+            "label": "Overdue invoices total",
+            "labelPerCurrency": "Overdue invoices total ({{currency}})"
+          },
+          "invoice:pending-total": {
+            "labelPerCurrency": "Pending invoices total ({{currency}})"
+          },
+          "invoice:issued-this-month": {
+            "label": "Invoiced this month",
+            "labelPerCurrency": "Invoiced this month ({{currency}})"
+          },
+          "invoice:issued-in-period": {
+            "label": "Invoiced in period",
+            "labelPerCurrency": "Invoiced in period ({{currency}})"
+          },
+          "invoice:collected-this-month": {
+            "label": "Collected this month",
+            "labelPerCurrency": "Collected this month ({{currency}})"
+          },
+          "invoice:collected-in-period": {
+            "label": "Collected in period",
+            "labelPerCurrency": "Collected in period ({{currency}})"
+          },
+          "invoice:collected:consolidated": {
+            "label": "Collected this month (consolidated, converted)"
+          },
+          "invoice:collected-in-period:consolidated": {
+            "label": "Collected in period (consolidated, converted)"
           }
         }
       },
@@ -4966,6 +5014,9 @@
           },
           "quote:sent-count": {
             "label": "Quotes sent"
+          },
+          "quote:open-count": {
+            "label": "Open quotes"
           }
         }
       },
@@ -5150,13 +5201,21 @@
         },
         "widgets": {
           "expense:this-month": {
-            "label": "Expenses this month"
+            "label": "Expenses this month",
+            "labelPerCurrency": "Expenses this month ({{currency}})"
           },
           "expense:this-month:consolidated": {
             "label": "Expenses this month (consolidated, converted)"
           },
           "expense:all": {
             "label": "All expenses"
+          },
+          "expense:in-period": {
+            "label": "Expenses in period",
+            "labelPerCurrency": "Expenses in period ({{currency}})"
+          },
+          "expense:in-period:consolidated": {
+            "label": "Expenses in period (consolidated, converted)"
           }
         }
       },
@@ -5299,6 +5358,9 @@
           },
           "received-invoice:pending-amount:consolidated": {
             "label": "Received invoices pending (consolidated, converted)"
+          },
+          "received-invoice:pending-amount": {
+            "labelPerCurrency": "Received invoices pending ({{currency}})"
           }
         }
       },
@@ -6069,6 +6131,14 @@
         "billingFramework": {
           "helpText": "Whether this line is a delivery of goods or a supply of services: used to derive BT-23 (\"cadre de facturation\") on a French invoice. Optional: leave unset if unsure."
         }
+      },
+      "splitPayment": {
+        "label": "Split payment mechanism",
+        "helpText": "Tick when all three conditions hold: the invoice total exceeds PLN 15 000 (or its equivalent in a foreign currency), it covers goods or services listed in annex 15 to the VAT act, and they are supplied to a taxable person. Prints \"mechanizm podzielonej płatności\" and declares P_18A in FA(3). Invoicerr does not check the conditions."
+      },
+      "exemptionBasis": {
+        "label": "Exemption legal basis",
+        "helpText": "For a line at the exempt rate other than art. 113: the provision of the VAT act, or of a regulation issued under it, that exempts the supply. Printed on the invoice and sent to KSeF as P_19A."
       },
       "correctionReason": {
         "ksef": {

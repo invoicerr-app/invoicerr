@@ -17,6 +17,8 @@ A linked credit note's **Currency** always matches the invoice it corrects and i
 Some countries give sellers no credit-note instrument of their own, only a corrective invoice (Poland, for example). In those countries **Save draft** and **Send** refuse a free credit note and name the rule, rather than letting you issue a document that has no legal basis there.
 :::
 
+On a client's account statement and in the client portal, a credit note is named as such and its amount is shown as a deduction (negative), with no payment status.
+
 ## Actions
 
 - **Add New** - start a credit note; set **Invoice** to the invoice it corrects, or leave it empty and choose a **Client** for a free one, before sending it
@@ -63,9 +65,11 @@ Before any number is spent, a credit note is refused rather than issued half-way
 | Situation | What you see |
 | --- | --- |
 | The invoice's channel has no lawful way to carry a credit note (for example a French domestic credit note by email after the e-invoicing mandate date) | Refused, naming the channel and the reason |
+| The invoice you're correcting is still a **Draft** | Not offered in **Invoice**, and refused on **Save draft** and **Send**: edit or delete the draft, or validate or send it first |
 | The invoice you're correcting has no number of its own | Refused: nothing to correct yet |
 | Your country gives sellers no credit-note instrument at all (Poland) | Refused: use a corrective invoice instead |
 | A linked credit note has no corrected lines selected | Refused: nothing to credit |
+| A corrected line is already on another issued credit note (**Sending**, **Sent** or **Send failed**) | Refused, naming that credit note: a line is credited once, so uncheck it |
 | A free credit note (no **Invoice**) with no **Client** | Refused: there is nobody to send it to |
 
 ## Statuses

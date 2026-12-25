@@ -83,25 +83,57 @@ export class ClientsService {
     return resolveClientStatement(companyId, id);
   }
 
-  async getClients(companyId: string, page: string) {
+  /**
+   * One page of the company's clients. Search and filters apply to the whole company, not to the
+   * returned page; `counts` ignores them, it feeds the list's filter chips.
+   */
+  async getClients(
+    companyId: string,
+    page: string,
+    filters: { search?: string; status?: string; role?: string } = {},
+  ) {
     const pageNumber = parseInt(page, 10) || 1;
     const pageSize = 10;
     const skip = (pageNumber - 1) * pageSize;
 
-    const clients = await prisma.client.findMany({
-      where: { companyId },
-      skip,
-      take: pageSize,
-      orderBy: {
-        name: 'asc',
-      },
-      include: CLIENT_READ_INCLUDE,
-    });
+    const term = filters.search?.trim();
+    const match = { contains: term, mode: 'insensitive' as const };
+    const where = {
+      companyId,
+      ...(filters.status === 'active' ? { isActive: true } : {}),
+      ...(filters.status === 'inactive' ? { isActive: false } : {}),
+      ...(filters.role === 'supplier' ? { isSupplier: true } : {}),
+      ...(term
+        ? {
+            OR: [
+              { name: match },
+              { contacts: { some: { firstName: match } } },
+              { contacts: { some: { lastName: match } } },
+              { contacts: { some: { email: match } } },
+            ],
+          }
+        : {}),
+    };
 
-    const totalClients = await prisma.client.count({ where: { companyId } });
+    const [clients, matching, all, active, suppliers] = await Promise.all([
+      prisma.client.findMany({
+        where,
+        skip,
+        take: pageSize,
+        orderBy: {
+          name: 'asc',
+        },
+        include: CLIENT_READ_INCLUDE,
+      }),
+      prisma.client.count({ where }),
+      prisma.client.count({ where: { companyId } }),
+      prisma.client.count({ where: { companyId, isActive: true } }),
+      prisma.client.count({ where: { companyId, isSupplier: true } }),
+    ]);
 
     return {
-      pageCount: Math.ceil(totalClients / pageSize),
+      pageCount: Math.ceil(matching / pageSize),
+      counts: { all, active, inactive: all - active, suppliers },
       clients: clients.map(withDerivedContactFields),
     };
   }
@@ -122,22 +154,23 @@ export class ClientsService {
       return clients.map(withDerivedContactFields);
     }
 
+    const match = { contains: query, mode: 'insensitive' as const };
     const results = await prisma.client.findMany({
       where: {
         companyId,
         isActive: true,
         ...supplierFilter,
         OR: [
-          { name: { contains: query } },
+          { name: match },
           // Contacts live on their own relation; `some` matches any of them, not only the primary.
-          { contacts: { some: { firstName: { contains: query } } } },
-          { contacts: { some: { lastName: { contains: query } } } },
-          { contacts: { some: { email: { contains: query } } } },
-          { contacts: { some: { phone: { contains: query } } } },
-          { address: { contains: query } },
-          { postalCode: { contains: query } },
-          { city: { contains: query } },
-          { country: { contains: query } },
+          { contacts: { some: { firstName: match } } },
+          { contacts: { some: { lastName: match } } },
+          { contacts: { some: { email: match } } },
+          { contacts: { some: { phone: match } } },
+          { address: match },
+          { postalCode: match },
+          { city: match },
+          { country: match },
         ],
       },
       take: 10,
