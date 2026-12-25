@@ -499,6 +499,17 @@ describe('SuperPDP e-reporting adapter  -  VAT regime sync', () => {
     });
   });
 
+  it('refuses the abolished simplified regime, sending nothing', async () => {
+    const updateCompanyVatRegime = vi.fn();
+    await expect(
+      adapter({ updateCompanyVatRegime }).syncCompanyProfile?.('company-1', {
+        vatRegime: 'SIMPLIFIED',
+        vatOnDebits: false,
+      }),
+    ).rejects.toThrow(/no published SuperPDP equivalent/);
+    expect(updateCompanyVatRegime).not.toHaveBeenCalled();
+  });
+
   it('refuses a regime with no published equivalent instead of leaving the platform on a wrong schedule', async () => {
     await expect(
       adapter({ updateCompanyVatRegime: vi.fn() }).syncCompanyProfile?.('company-1', {
