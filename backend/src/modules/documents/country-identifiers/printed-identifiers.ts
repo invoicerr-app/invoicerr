@@ -1,12 +1,14 @@
 import { byCodeUnit } from '@/lib/compare';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 
+import { extractSupplyType } from '../formats/semantic/supply-type';
 import { defaultTaxUnionRegistry } from '../tax/tax-unions/registry';
 import { defaultCountryIdentifierRequirementsCatalog as catalog } from './registry';
 import {
   BuyerEstablishment,
   InvoiceIdentifierCondition,
   InvoiceParty,
+  InvoiceSupplyType,
   PartyType,
   SellerVatRegime,
 } from './schema';
@@ -32,6 +34,8 @@ interface Party {
 export interface PrintedPartyIdentifiersInput {
   seller: Party & { vatRegime: SellerVatRegime };
   buyer?: Party & { type: PartyType; vatRegistered?: boolean };
+  /** The kinds of supply on the invoice's lines; absent when no invoice is at hand. */
+  supplyTypes?: readonly InvoiceSupplyType[];
   /** Whether identifiers the seller's country requires on this invoice are listed even when empty. */
   includeMissingRequired: boolean;
 }
@@ -46,6 +50,14 @@ interface InvoiceContext {
   buyerType?: PartyType;
   buyerEstablishment?: BuyerEstablishment;
   buyerVatRegistered?: boolean;
+  supplyTypes?: readonly InvoiceSupplyType[];
+}
+
+/** A line that declares nothing is a supply of services, as the tax engine reads it. */
+export function invoiceSupplyTypes(data: Record<string, unknown>): InvoiceSupplyType[] | undefined {
+  if (!Array.isArray(data.lines)) return undefined;
+  const lines = data.lines as ({ supplyType?: unknown } | null)[];
+  return lines.map((line) => extractSupplyType(line?.supplyType) ?? 'SERVICES');
 }
 
 const normalize = (countryCode: string | undefined) => countryCode?.trim().toUpperCase() || undefined;
@@ -70,7 +82,8 @@ function conditionHolds(condition: InvoiceIdentifierCondition | undefined, conte
     axisMatches(condition?.sellerVatRegime, context.sellerVatRegime) &&
     axisMatches(condition?.buyerType, context.buyerType) &&
     axisMatches(condition?.buyerEstablishment, context.buyerEstablishment) &&
-    axisMatches(condition?.buyerVatRegistered, context.buyerVatRegistered)
+    axisMatches(condition?.buyerVatRegistered, context.buyerVatRegistered) &&
+    (!condition?.supplyType || !!context.supplyTypes?.some((kind) => condition.supplyType?.includes(kind)))
   );
 }
 
@@ -124,6 +137,7 @@ export function printedPartyIdentifiers(input: PrintedPartyIdentifiersInput): Pr
     buyerType: input.buyer?.type,
     buyerEstablishment: buyerEstablishmentOf(sellerCountry, buyerCountry),
     buyerVatRegistered: input.buyer?.vatRegistered,
+    supplyTypes: input.supplyTypes,
   };
   const requiredFor = (party: InvoiceParty) =>
     input.includeMissingRequired ? requiredSchemes(sellerCountry, party, context) : new Set<string>();
@@ -176,8 +190,9 @@ export interface MissingInvoiceIdentifier {
 export function missingInvoiceIdentifiers(
   seller: PrintedPartyIdentifiersInput['seller'],
   buyer: PrintedPartyIdentifiersInput['buyer'],
+  supplyTypes?: PrintedPartyIdentifiersInput['supplyTypes'],
 ): MissingInvoiceIdentifier[] {
-  const printed = printedPartyIdentifiers({ seller, buyer, includeMissingRequired: true });
+  const printed = printedPartyIdentifiers({ seller, buyer, supplyTypes, includeMissingRequired: true });
   const missing = (party: InvoiceParty, identifiers: PrintedIdentifier[]) =>
     identifiers
       .filter((identifier) => identifier.value === null)

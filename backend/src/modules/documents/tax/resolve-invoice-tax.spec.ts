@@ -188,7 +188,7 @@ describe('resolveInvoiceCrossBorderTax — domestic seller under a non-STANDARD 
     expect(mentions.map((m) => m.text)).toContain('IVA - regime de isenção');
   });
 
-  it('DE→DE, seller taxScheme FRANCHISE_BASE: the GENERIC mention — no sourced German wording exists yet', () => {
+  it('DE→DE, seller taxScheme FRANCHISE_BASE: the § 19 UStG mention', () => {
     const data = dataWithLines([{ description: 'Consulting', quantity: 1, unitPrice: 500, vatRate: '19' }]);
     const result = resolveInvoiceCrossBorderTax({
       seller: { countryCode: 'DE', taxScheme: 'FRANCHISE_BASE' },
@@ -196,8 +196,10 @@ describe('resolveInvoiceCrossBorderTax — domestic seller under a non-STANDARD 
       data,
     });
     const mentions = result.data.__crossBorderMentions as { code: string; text: string }[];
-    expect(mentions.map((m) => m.code)).toContain('FRANCHISE');
-    expect(mentions.map((m) => m.text)).toContain('VAT exempt — small business scheme');
+    expect(mentions.map((m) => m.code)).toContain('DE_KLEINUNTERNEHMER');
+    expect(mentions.map((m) => m.text)).toContain(
+      'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG',
+    );
   });
 
   it('a seller country with NO known VAT/GST tax system (US) is left COMPLETELY untouched, with a named warning — never a silent guess', () => {

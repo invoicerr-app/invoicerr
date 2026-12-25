@@ -7,6 +7,7 @@ import {
   MissingInvoiceIdentifier,
   invoiceBuyer,
   invoiceSeller,
+  invoiceSupplyTypes,
   missingInvoiceIdentifiers,
 } from '../country-identifiers/printed-identifiers';
 
@@ -38,6 +39,7 @@ export interface InvoiceIdentifierGaps {
 export async function findMissingInvoiceIdentifiers(
   companyId: string,
   clientId: string | undefined,
+  data?: Record<string, unknown>,
 ): Promise<InvoiceIdentifierGaps> {
   const company = await prisma.company.findUnique({
     where: { id: companyId },
@@ -52,7 +54,11 @@ export async function findMissingInvoiceIdentifiers(
     : null;
 
   const seller = invoiceSeller(company);
-  const missing = missingInvoiceIdentifiers(seller, client ? invoiceBuyer(client) : undefined);
+  const missing = missingInvoiceIdentifiers(
+    seller,
+    client ? invoiceBuyer(client) : undefined,
+    data && invoiceSupplyTypes(data),
+  );
   const companyLaw = companyLawMentions({
     countryCode: seller.countryCode,
     documentTypeId: 'invoice',
@@ -72,8 +78,9 @@ export async function findMissingInvoiceIdentifiers(
 export async function assertInvoiceIdentifiersPresent(
   companyId: string,
   clientId: string | undefined,
+  data?: Record<string, unknown>,
 ): Promise<void> {
-  const { missing, clientFound } = await findMissingInvoiceIdentifiers(companyId, clientId);
+  const { missing, clientFound } = await findMissingInvoiceIdentifiers(companyId, clientId, data);
   if (missing.length === 0) return;
 
   const names = missing.map((identifier) => `${identifier.label} (${PARTY_NAMES[identifier.party]})`);

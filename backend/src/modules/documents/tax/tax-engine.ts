@@ -179,6 +179,11 @@ function intraUnionVat(
   const sCountry = supplier.countryCode.toUpperCase();
   const bCountry = buyer.countryCode.toUpperCase();
   if (buyer.role === 'B2B' && vat.hasValidVat(buyer)) {
+    // Directive 2006/112/EC art. 139(1): the intra-Community exemption of art. 138(1) does not apply
+    // to goods supplied by a small business, which stay under its own exemption.
+    if (line.supplyType === 'GOODS' && supplier.taxScheme === 'FRANCHISE_BASE') {
+      return domesticVat(line, sys, supplier);
+    }
     if (line.supplyType === 'GOODS') {
       return treatment(
         {
