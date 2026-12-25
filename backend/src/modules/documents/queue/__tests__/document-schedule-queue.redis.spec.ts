@@ -258,10 +258,10 @@ describeWithRedis('document-schedule sweep — real Redis, real Postgres, real M
     });
 
     const data = duplicate.data as Record<string, unknown>;
-    expect(data.issueDate).toBe('2026-02-28T00:00:00.000Z'); // the occurrence date, verbatim
+    expect(data.issueDate).toBe('2026-02-28'); // the occurrence's calendar day
     // 28 days after 28 Feb 2026 (not a leap year) is 28 Mar 2026 — the SOURCE's own delta (issueDate
     // 31 Jan -> dueDate 28 Feb is 28 days), preserved, never re-derived from a fixed day count.
-    expect(data.dueDate).toBe('2026-03-28T00:00:00.000Z');
+    expect(data.dueDate).toBe('2026-03-28');
     expect(duplicate.status).toBe('draft'); // thenSend was never set for this schedule
 
     const advanced = await prisma.documentSchedule.findUniqueOrThrow({ where: { id: schedule.id } });
@@ -368,7 +368,7 @@ describeWithRedis('document-schedule sweep — real Redis, real Postgres, real M
         where: { companyId, typeId: 'invoice', id: { not: sourceDocumentId } },
       });
       const thisOccurrence = rows.filter(
-        (row) => (row.data as Record<string, unknown>).issueDate === '2026-05-01T00:00:00.000Z',
+        (row) => (row.data as Record<string, unknown>).issueDate === '2026-05-01',
       );
       return thisOccurrence.length > 0 ? thisOccurrence : undefined;
     });
@@ -377,7 +377,7 @@ describeWithRedis('document-schedule sweep — real Redis, real Postgres, real M
       where: { companyId, typeId: 'invoice' },
     });
     const thisOccurrence = matching.filter(
-      (row) => (row.data as Record<string, unknown>).issueDate === '2026-05-01T00:00:00.000Z',
+      (row) => (row.data as Record<string, unknown>).issueDate === '2026-05-01',
     );
     expect(thisOccurrence).toHaveLength(1); // never two, however the race actually landed
 

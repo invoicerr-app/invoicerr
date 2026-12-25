@@ -64,7 +64,7 @@ its message under it. Fill in:
   see [Clients](../clients.md#completing-a-client-before-invoicing)
 - **Date** and **Due date** (both required). The due date is filled in as soon as you pick the date, from your [payment terms](../settings/payment-terms.md); you can still change it. The due date cannot be before the invoice date: an invoice with an earlier due date is refused when you save it
 - **Currency** (required)
-- **Origin document** and **Corrects invoice** (optional) — links back to the quote/invoice this one was raised from, or the invoice it corrects
+- **Origin document** and **Corrects invoice** (optional) - links back to the quote/invoice this one was raised from, or the invoice it corrects. Draft invoices are not offered
 - **Client reference / PO number** (optional) — the buyer's own reference, shown only once you fill it in
 - **Line items** — Designation, Quantity, Unit, Unit price, VAT rate, and a per-line **Discount %**; drag to reorder, or add a line straight from your [article catalog](../articles.md)
 - **Notes** (optional)

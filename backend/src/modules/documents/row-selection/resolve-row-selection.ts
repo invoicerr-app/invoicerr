@@ -149,7 +149,7 @@ export async function validateRowSelections(params: {
   typeRegistry: DocumentTypeRegistry;
   data: Record<string, unknown>;
 }): Promise<ValidationError[]> {
-  const { companyId, descriptor, typeRegistry, data } = params;
+  const { descriptor, data } = params;
   const errors: ValidationError[] = [];
 
   for (const field of descriptor.fields) {
@@ -160,65 +160,83 @@ export async function validateRowSelections(params: {
     if (!looksLikeSelection(value)) continue; // shape: validateRowSelectionShape's job.
     if (value.length === 0) continue; // nothing selected — nothing to cross-check against a source.
 
-    const resolved = resolveRowSelectionSource(field, descriptor, typeRegistry);
-    if (!resolved.ok) {
-      errors.push({ key: field.key, message: `"${field.label}" ${resolved.message}` });
-      continue;
-    }
-    const { sourceFieldDescriptor, sourceTypeId, sourceArrayFieldDescriptor } = resolved.value;
+    errors.push(...(await validateSelectionAgainstSource({ ...params, field, value })));
+  }
 
-    const reference = currentSourceReference(data[field.sourceField as string], sourceFieldDescriptor);
-    if (!reference) {
-      errors.push({
+  return errors;
+}
+
+/** The errors of one non-empty selection, checked against the document its `sourceField` points at. */
+async function validateSelectionAgainstSource(params: {
+  companyId: string;
+  descriptor: DocumentTypeDescriptor;
+  typeRegistry: DocumentTypeRegistry;
+  data: Record<string, unknown>;
+  field: DocumentFieldDescriptor;
+  value: string[];
+}): Promise<ValidationError[]> {
+  const { companyId, descriptor, typeRegistry, data, field, value } = params;
+
+  const resolved = resolveRowSelectionSource(field, descriptor, typeRegistry);
+  if (!resolved.ok) {
+    return [{ key: field.key, message: `"${field.label}" ${resolved.message}` }];
+  }
+  const { sourceFieldDescriptor, sourceTypeId, sourceArrayFieldDescriptor } = resolved.value;
+
+  const reference = currentSourceReference(data[field.sourceField as string], sourceFieldDescriptor);
+  if (!reference) {
+    return [
+      {
         key: field.key,
         message: `"${field.label}" needs "${sourceFieldDescriptor.label}" to be set first.`,
-      });
-      continue;
-    }
-    if (reference.entity !== sourceTypeId) {
-      errors.push({
+      },
+    ];
+  }
+  if (reference.entity !== sourceTypeId) {
+    return [
+      {
         key: field.key,
         message:
           `"${field.label}" expects "${sourceFieldDescriptor.label}" to reference a "${sourceTypeId}", ` +
           `but it currently references a "${reference.entity}".`,
-      });
-      continue;
-    }
+      },
+    ];
+  }
 
-    let sourceDocument: DocumentInstanceResult;
-    try {
-      sourceDocument = await findOwnedDocument(companyId, sourceTypeId, reference.id);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        errors.push({
+  let sourceDocument: DocumentInstanceResult;
+  try {
+    sourceDocument = await findOwnedDocument(companyId, sourceTypeId, reference.id);
+  } catch (error) {
+    if (error instanceof NotFoundException) {
+      return [
+        {
           key: field.key,
           message: `"${field.label}" references a "${sourceTypeId}" that no longer exists.`,
-        });
-        continue;
-      }
-      throw error;
+        },
+      ];
     }
+    throw error;
+  }
 
-    const sourceData = (sourceDocument.data ?? {}) as Record<string, unknown>;
-    const sourceRowsRaw = sourceData[sourceArrayFieldDescriptor.key];
-    const sourceRows = Array.isArray(sourceRowsRaw) ? sourceRowsRaw : [];
-    const validRowIds = new Set(
-      sourceRows.map((row) => rowIdOf(row)).filter((id): id is string => id !== undefined),
-    );
+  const sourceData = (sourceDocument.data ?? {}) as Record<string, unknown>;
+  const sourceRowsRaw = sourceData[sourceArrayFieldDescriptor.key];
+  const sourceRows = Array.isArray(sourceRowsRaw) ? sourceRowsRaw : [];
+  const validRowIds = new Set(
+    sourceRows.map((row) => rowIdOf(row)).filter((id): id is string => id !== undefined),
+  );
 
-    value.forEach((selectedId, index) => {
-      if (validRowIds.has(selectedId)) return;
-      errors.push({
+  return value.flatMap((selectedId, index) => {
+    if (validRowIds.has(selectedId)) return [];
+    return [
+      {
         key: `${field.key}[${index}]`,
         message:
           `"${field.label}" selects a row ("${selectedId}") that is no longer among ` +
           `"${sourceArrayFieldDescriptor.label}" on the referenced ${sourceTypeId} — it may have been ` +
           'removed, or the reference may have changed.',
-      });
-    });
-  }
-
-  return errors;
+      },
+    ];
+  });
 }
 
 export interface SelectableRow {

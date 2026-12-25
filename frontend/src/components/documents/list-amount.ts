@@ -17,11 +17,12 @@ export interface RowAmount {
 
 /**
  * The one figure a list row shows for a saved record — "what is this worth", right-aligned in the
- * mono face. Two generic sources, never a per-type rule:
+ * mono face. A total the record states itself (`statedTotalField`) wins; otherwise two generic
+ * sources, never a per-type rule:
  *  1. a type with line rows (invoice, quote, credit note, purchase order…) gets the gross total of
  *     those lines, through the exact same arithmetic the detail page's totals card uses;
- *  2. otherwise the first top-level `money` field that carries a value (an expense's `amount`, a
- *     received invoice's `grossAmount`), in its own declared currency.
+ *  2. otherwise the first top-level `money` field that carries a value (an expense's `amount`), in
+ *     its own declared currency.
  * Null when neither applies - the row simply shows no amount, it never invents one. Also null -  * issue #373 ("quotes with options") - for a quote offering 2+ options: summing every option's
  * lines together would be exactly the meaningless total this issue exists to stop printing, so the
  * row shows no amount at all rather than a wrong one (the same "never invents one" contract this
@@ -39,6 +40,9 @@ export function resolveRowAmount(
 ): RowAmount | null {
   if (derivedTotals?.currency) return { minor: derivedTotals.grossMinor, currency: derivedTotals.currency }
 
+  const stated = statedTotalAmount(descriptor, data)
+  if (stated) return stated
+
   const optionTotals = computeDocumentOptionTotals(descriptor, data)
   if (optionTotals) {
     const accepted = acceptedOptionTotals(optionTotals, acceptedOption)
@@ -53,6 +57,16 @@ export function resolveRowAmount(
   return firstMoneyFieldAmount(descriptor, data)
 }
 
+/** The gross the record states itself (`DocumentTypeDescriptor.statedTotalField`). Null when the
+ *  type declares no such field or the record leaves it empty. */
+export function statedTotalAmount(
+  descriptor: DocumentTypeDescriptor,
+  data: Record<string, unknown>,
+): RowAmount | null {
+  const field = descriptor.fields.find((f) => f.key === descriptor.statedTotalField)
+  return field ? moneyFieldAmount(descriptor, field, data) : null
+}
+
 /** Source 2 of `resolveRowAmount`: the first top-level `money` field that carries a value, in its
  *  own declared currency. Null when none does. */
 function firstMoneyFieldAmount(
@@ -60,16 +74,25 @@ function firstMoneyFieldAmount(
   data: Record<string, unknown>,
 ): RowAmount | null {
   for (const field of descriptor.fields) {
-    if (field.kind !== "money") continue
-    const raw = data[field.key]
-    const amount = typeof raw === "number" ? raw : Number(raw)
-    if (raw === undefined || raw === null || raw === "" || Number.isNaN(amount)) continue
-    const currency =
-      (field.currencyField ? (data[field.currencyField] as string | undefined) : field.currency) ??
-      extractCurrency(descriptor, data)
-    if (!currency) continue
-    return { minor: toMinor(amount, currency), currency, fieldKey: field.key }
+    const amount = moneyFieldAmount(descriptor, field, data)
+    if (amount) return amount
   }
 
   return null
+}
+
+function moneyFieldAmount(
+  descriptor: DocumentTypeDescriptor,
+  field: DocumentTypeDescriptor["fields"][number],
+  data: Record<string, unknown>,
+): RowAmount | null {
+  if (field.kind !== "money") return null
+  const raw = data[field.key]
+  const amount = typeof raw === "number" ? raw : Number(raw)
+  if (raw === undefined || raw === null || raw === "" || Number.isNaN(amount)) return null
+  const currency =
+    (field.currencyField ? (data[field.currencyField] as string | undefined) : field.currency) ??
+    extractCurrency(descriptor, data)
+  if (!currency) return null
+  return { minor: toMinor(amount, currency), currency, fieldKey: field.key }
 }

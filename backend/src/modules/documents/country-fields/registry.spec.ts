@@ -64,7 +64,19 @@ describe('CountryFieldOverlayCatalog', () => {
           requiredIfPresent: 'correctsInvoiceId',
         }),
       },
+      {
+        op: 'add',
+        path: '',
+        field: expect.objectContaining({ key: 'splitPayment', kind: 'boolean' }),
+        provenance: expect.anything(),
+      },
       supplyType,
+      {
+        op: 'add',
+        path: 'lines',
+        field: expect.objectContaining({ key: 'exemptionBasis', kind: 'text' }),
+        provenance: expect.anything(),
+      },
     ]);
     // A country with no file at all still resolves to an empty list, never a throw.
     expect(catalog.operationsFor('ES', 'invoice')).toEqual([]);

@@ -50,6 +50,7 @@ import { VatRateCatalog } from './vat-rates/registry';
 import { DocumentsService } from './documents.service';
 import { FieldKindRegistry, registerCoreFieldKinds } from './descriptors/field-kinds';
 import { DocumentTypeRegistry } from './descriptors/type-registry';
+import { buildInvoiceDescriptor } from './descriptors/invoice.descriptor';
 import { buildNativeDocumentTypeDescriptors } from './descriptors/native-types';
 import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from './queue/document-webhooks';
 import { DocumentEventsPublisher } from './queue/document-events-publisher';
@@ -607,7 +608,15 @@ function buildEntityReferenceRegistry(
   // once per typeId — see references/document-reference.provider.ts's own comment on why this used
   // to be one file hard-coded to "quote" and is now generic instead of duplicated.
   registry.register('quote', buildDocumentReferenceProvider('quote', 'Quote', clientsService));
-  registry.register('invoice', buildDocumentReferenceProvider('invoice', 'Invoice', clientsService));
+  // Drafts are not offered (issue #1347): the fields that target an invoice trace back to, or correct,
+  // an issued one.
+  const invoiceStatuses = (buildInvoiceDescriptor().statuses ?? []).map((status) => status.id);
+  registry.register(
+    'invoice',
+    buildDocumentReferenceProvider('invoice', 'Invoice', clientsService, {
+      statuses: invoiceStatuses.filter((status) => status !== 'draft'),
+    }),
+  );
   // Purchase orders & goods receipts, second pass (three-way match) — the
   // goods receipt's own "purchaseOrder" field AND the
   // received invoice's new "purchaseOrder" field (received-invoice.descriptor.ts) both target this:

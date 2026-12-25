@@ -31,9 +31,8 @@
  * `key: "zero"` - the platform maps the number onto its own key, never the reverse.
  */
 import { decimalsFor } from '@/utils/financial';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
 
-import { SemanticPartyInput } from '../../formats/semantic/build-semantic-invoice';
+import { resolvePartyCountryCode, SemanticPartyInput } from '../../formats/semantic/build-semantic-invoice';
 
 export const GOBL_INVOICE_SCHEMA = 'https://gobl.org/draft-0/bill/invoice';
 
@@ -201,7 +200,7 @@ function toGoblAddress(party: SemanticPartyInput, countryCode: string | undefine
  * be accurate.
  */
 function toGoblParty(party: SemanticPartyInput): Record<string, unknown> {
-  const countryCode = guessCountryCode(party.country ?? undefined);
+  const countryCode = resolvePartyCountryCode(party);
   const vat = vatIdentifier(party);
 
   const out: Record<string, unknown> = { name: party.name };

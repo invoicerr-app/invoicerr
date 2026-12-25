@@ -241,6 +241,7 @@ export function buildEuInvoiceForDocument(
     buyer: client,
     lines,
     totals,
+    documentData: data,
     sellerAdditionalLegalInformation: sellerAdditionalLegalInformation || undefined,
     additionalMentions: extractCrossBorderMentions(data),
     buyerReference: extractBuyerReference(data),

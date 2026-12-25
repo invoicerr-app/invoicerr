@@ -56,3 +56,22 @@ describe('vat-syntax — validateVat dispatcher', () => {
     expect(r.reason).toMatch(/not covered by offline checksum/);
   });
 });
+
+describe('vat-syntax: Spanish NIF, NIE and CIF control characters', () => {
+  it.each(['ES12345678Z', 'ESX1234567L', 'ESA58818509', 'ESP5881850I', 'ESG58818509', 'ESG5881850I'])(
+    'accepts %s',
+    (value) => {
+      expect(validateVat(value)).toMatchObject({ valid: true, checksumValidated: true });
+    },
+  );
+
+  it.each([
+    ['ES12345678A', 'ES NIF letter mismatch (expected Z)'],
+    ['ESX1234567A', 'ES NIE letter mismatch (expected L)'],
+    ['ESA5881850I', "ES CIF control char mismatch for org type A (expected digit '9', got 'I')"],
+    ['ESP58818509', "ES CIF control char mismatch for org type P (expected letter 'I', got '9')"],
+    ['ESG58818501', "ES CIF control char mismatch (expected '9' or 'I', got '1')"],
+  ])('rejects %s', (value, reason) => {
+    expect(validateVat(value)).toMatchObject({ valid: false, reason, checksumValidated: true });
+  });
+});

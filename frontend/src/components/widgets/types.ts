@@ -52,6 +52,8 @@ export interface MetricWidget extends WidgetBase {
 
 export interface TimeSeriesPoint {
   label: string
+  /** `YYYY-MM` when the point is a calendar month. */
+  key?: string
   value: number
 }
 

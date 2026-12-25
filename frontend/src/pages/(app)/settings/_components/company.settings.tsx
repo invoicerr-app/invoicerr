@@ -12,6 +12,7 @@ import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
 import { useDisabledSellerCountries } from "@/hooks/use-country-readiness"
 import CurrencySelect from "@/components/currency-select"
+import { ExemptVatField } from "./exempt-vat-field"
 import StateInput from "@/components/state-input"
 import DocumentLocaleSelect from "@/components/document-locale-select"
 import DocumentLanguageSelect from "@/components/document-language-select"
@@ -69,7 +70,7 @@ import { type LookupScheme, useCompanyLookup } from "@/hooks/use-company-lookup"
 import {
   identifierHelpText,
   useRequiredIdentifiers,
-  withVatIdentifier,
+  useVatIdentifier,
 } from "@/hooks/use-required-identifiers"
 import type { Company, ResolvedRevenueSettings } from "@/types"
 import { FieldLabel, fieldHelpId, fieldLockId } from "@/components/ui/field-help"
@@ -455,18 +456,17 @@ export default function CompanySettings() {
 
   const countryCodeValue = form.watch("countryCode")
   const { data: requiredIdentifiersResult } = useRequiredIdentifiers(countryCodeValue || undefined, "COMPANY")
-  // Always offer a VAT field — see withVatIdentifier's own header for why this is a format
-  // requirement, not a country one, and is never duplicated for a country whose catalog (FR/DE/PT
-  // today) already declares its own VAT scheme.
-  const requiredIdentifiers = withVatIdentifier(
+  // A VAT field, except in a sales tax country: see withVatIdentifier's own header.
+  const requiredIdentifiers = useVatIdentifier(
+    countryCodeValue,
     requiredIdentifiersResult?.requirements,
     t("settings.company.form.vat.label", "VAT Number"),
     t("settings.company.form.vat.description", "Your company's VAT identification number"),
   )
   // Present only when the country has NO identifier-requirements file at all — see
   // use-required-identifiers.ts's own RequiredIdentifiersResult. Still shown as a caption below the
-  // block above (which, thanks to withVatIdentifier, is never actually empty any more) — it remains
-  // true that this country's OWN catalog has nothing to add beyond the universal VAT field.
+  // block above: this country's OWN catalog has nothing to add beyond the universal VAT field, which
+  // a sales tax country does not get.
   const requiredIdentifiersReason = requiredIdentifiersResult?.reason
 
   useEffect(() => {
@@ -824,10 +824,8 @@ export default function CompanySettings() {
                   })}
                 </div>
                 {requiredIdentifiersReason && (
-                  // `requiredIdentifiers` is never actually empty any more (withVatIdentifier always
-                  // adds a VAT field), but this reason is still worth surfacing: it says the
-                  // country's OWN catalog has nothing else to add beyond that universal field, which
-                  // is why only VAT (and no country-specific scheme) appears above.
+                  // The country's OWN catalog declares nothing, so at most the universal VAT field
+                  // appears above (none in a sales tax country).
                   <p className="text-xs text-muted-foreground" data-cy="company-identifiers-unknown-country">
                     {t(
                       "settings.company.form.identifiers.unknownCountry",
@@ -1294,25 +1292,7 @@ export default function CompanySettings() {
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="exemptVat"
-              render={({ field }) => (
-                <FormItem className="flex flex-col space-y-3">
-                  <FormLabel description={t("settings.company.form.exemptVat.description")}>
-                    {t("settings.company.form.exemptVat.label")}
-                  </FormLabel>
-                  <FormControl>
-                    <Switch
-                      checked={!!field.value}
-                      onCheckedChange={(val) => field.onChange(val)}
-                      data-cy="company-exemptvat-switch"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <ExemptVatField countryCode={countryCodeValue} />
 
             <FormField
               control={form.control}

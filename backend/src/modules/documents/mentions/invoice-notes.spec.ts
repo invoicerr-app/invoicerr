@@ -185,8 +185,8 @@ describe('toUblNote', () => {
 });
 
 describe('data/all.ts -- the shipped catalog', () => {
-  it('loads France and the United States', () => {
-    expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR', 'US']);
+  it('loads France, Poland and the United States', () => {
+    expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR', 'PL', 'US']);
   });
 });
 

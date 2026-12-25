@@ -399,6 +399,8 @@ export interface DocumentFieldDescriptor {
    * this hint did.
    */
   hideWhenEmpty?: boolean;
+  /** Never printed as a field on the PDF: a mention prints it where it applies. */
+  notPrinted?: boolean;
   /**
    * 'text' only, and only inside an 'array' row's own `fields` (never a top-level field - there are
    * no "sibling rows" to suggest from outside one): opts THIS row subfield into a plain HTML5

@@ -98,4 +98,20 @@ describe("resolveRowAmount", () => {
       currency: "EUR",
     })
   })
+
+  it("shows the total the record states itself, over an earlier money field and over the lines", () => {
+    const received = {
+      ...descriptor([
+        { key: "currency", kind: "select", label: "Currency", options: [] },
+        { key: "netAmount", kind: "money", label: "Net", currencyField: "currency" },
+        { key: "grossAmount", kind: "money", label: "Gross", currencyField: "currency" },
+        ...withLines.fields.filter((field) => field.key === "lines"),
+      ] as DocumentTypeDescriptor["fields"]),
+      statedTotalField: "grossAmount",
+    }
+    const data = { currency: "EUR", netAmount: 100, grossAmount: 120 }
+    const stated = { minor: 12000, currency: "EUR", fieldKey: "grossAmount" }
+    expect(resolveRowAmount(received, data)).toEqual(stated)
+    expect(resolveRowAmount(received, { ...data, lines: [{ quantity: 1, unitPrice: 100 }] })).toEqual(stated)
+  })
 })
