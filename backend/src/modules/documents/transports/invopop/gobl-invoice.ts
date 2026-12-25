@@ -30,7 +30,7 @@
  * Confirmed live: `percent: "20.0%"` comes back resolved to `key: "standard"` for FR, `"0.0%"` to
  * `key: "zero"` - the platform maps the number onto its own key, never the reverse.
  */
-import { decimalsFor } from '@/utils/financial';
+import { decimalsFor, unitPriceDecimals } from '@/utils/financial';
 
 import { resolvePartyCountryCode, SemanticPartyInput } from '../../formats/semantic/build-semantic-invoice';
 

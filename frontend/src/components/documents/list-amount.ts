@@ -48,7 +48,9 @@ export function resolveRowAmount(
   const stated = statedTotalAmount(descriptor, data)
   if (stated) return stated
 
-  const optionTotals = computeDocumentOptionTotals(descriptor, data)
+  const optionTotals = computeDocumentOptionTotals(descriptor, data, undefined, undefined, undefined, {
+    priceRoundedFirst,
+  })
   if (optionTotals) {
     const accepted = acceptedOptionTotals(optionTotals, acceptedOption)
     return accepted?.currency ? { minor: accepted.grossMinor, currency: accepted.currency } : null
@@ -62,6 +64,15 @@ export function resolveRowAmount(
   }
 
   return firstMoneyFieldAmount(descriptor, data)
+}
+
+/** `resolveRowAmount` for a saved record, from everything the record says about its own figure. */
+export function resolveInstanceAmount(
+  descriptor: DocumentTypeDescriptor,
+  instance: DocumentInstance,
+): RowAmount | null {
+  const { data, acceptedOption, derivedTotals, linePriceRoundedFirst } = instance
+  return resolveRowAmount(descriptor, data, acceptedOption, derivedTotals, linePriceRoundedFirst)
 }
 
 /** The gross the record states itself (`DocumentTypeDescriptor.statedTotalField`). Null when the
