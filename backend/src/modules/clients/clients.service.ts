@@ -35,6 +35,7 @@ import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service
 import { dispatchWebhookSafely } from '../webhooks/dispatch-webhook-safely';
 import { WebhookEvent } from '../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
+import { revokeAllPortalTokens } from '@/modules/client-portal/portal-token.persistence';
 import prisma from '@/prisma/prisma.service';
 import { vatIsoOf } from '@/utils/country-name-to-iso';
 import { VatValidationPort } from '../documents/tax/vat-validation';
@@ -43,7 +44,11 @@ import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers
 import { deleteDroppedIdentifierSchemes } from '@/utils/party-identifiers';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
-import { assertClientCreatable, assertIndividualIdentity } from './client-validation';
+import {
+  assertClientCreatable,
+  assertClientValuesValid,
+  assertIndividualIdentity,
+} from './client-validation';
 import { DUPLICATE_CANDIDATE_SELECT, duplicateCandidateWhere, duplicateIdentityKey } from './duplicate-match';
 import { CONTACTS_INCLUDE, writeClientContacts } from './contacts/client-contacts';
 import { withDerivedContactFields } from './primary-contact';
@@ -78,25 +83,57 @@ export class ClientsService {
     return resolveClientStatement(companyId, id);
   }
 
-  async getClients(companyId: string, page: string) {
+  /**
+   * One page of the company's clients. Search and filters apply to the whole company, not to the
+   * returned page; `counts` ignores them, it feeds the list's filter chips.
+   */
+  async getClients(
+    companyId: string,
+    page: string,
+    filters: { search?: string; status?: string; role?: string } = {},
+  ) {
     const pageNumber = parseInt(page, 10) || 1;
     const pageSize = 10;
     const skip = (pageNumber - 1) * pageSize;
 
-    const clients = await prisma.client.findMany({
-      where: { companyId },
-      skip,
-      take: pageSize,
-      orderBy: {
-        name: 'asc',
-      },
-      include: CLIENT_READ_INCLUDE,
-    });
+    const term = filters.search?.trim();
+    const match = { contains: term, mode: 'insensitive' as const };
+    const where = {
+      companyId,
+      ...(filters.status === 'active' ? { isActive: true } : {}),
+      ...(filters.status === 'inactive' ? { isActive: false } : {}),
+      ...(filters.role === 'supplier' ? { isSupplier: true } : {}),
+      ...(term
+        ? {
+            OR: [
+              { name: match },
+              { contacts: { some: { firstName: match } } },
+              { contacts: { some: { lastName: match } } },
+              { contacts: { some: { email: match } } },
+            ],
+          }
+        : {}),
+    };
 
-    const totalClients = await prisma.client.count({ where: { companyId } });
+    const [clients, matching, all, active, suppliers] = await Promise.all([
+      prisma.client.findMany({
+        where,
+        skip,
+        take: pageSize,
+        orderBy: {
+          name: 'asc',
+        },
+        include: CLIENT_READ_INCLUDE,
+      }),
+      prisma.client.count({ where }),
+      prisma.client.count({ where: { companyId } }),
+      prisma.client.count({ where: { companyId, isActive: true } }),
+      prisma.client.count({ where: { companyId, isSupplier: true } }),
+    ]);
 
     return {
-      pageCount: Math.ceil(totalClients / pageSize),
+      pageCount: Math.ceil(matching / pageSize),
+      counts: { all, active, inactive: all - active, suppliers },
       clients: clients.map(withDerivedContactFields),
     };
   }
@@ -117,22 +154,23 @@ export class ClientsService {
       return clients.map(withDerivedContactFields);
     }
 
+    const match = { contains: query, mode: 'insensitive' as const };
     const results = await prisma.client.findMany({
       where: {
         companyId,
         isActive: true,
         ...supplierFilter,
         OR: [
-          { name: { contains: query } },
+          { name: match },
           // Contacts live on their own relation; `some` matches any of them, not only the primary.
-          { contacts: { some: { firstName: { contains: query } } } },
-          { contacts: { some: { lastName: { contains: query } } } },
-          { contacts: { some: { email: { contains: query } } } },
-          { contacts: { some: { phone: { contains: query } } } },
-          { address: { contains: query } },
-          { postalCode: { contains: query } },
-          { city: { contains: query } },
-          { country: { contains: query } },
+          { contacts: { some: { firstName: match } } },
+          { contacts: { some: { lastName: match } } },
+          { contacts: { some: { email: match } } },
+          { contacts: { some: { phone: match } } },
+          { address: match },
+          { postalCode: match },
+          { city: match },
+          { country: match },
         ],
       },
       take: 10,
@@ -332,6 +370,7 @@ export class ClientsService {
 
     const { identifiers, contacts, ...dataFields } = editClientsDto;
     const data = { ...dataFields } as any;
+    assertClientValuesValid({ ...dataFields, contacts });
     // Prefer explicit type in payload, otherwise fall back to existing client's type
     const type = data.type || existingClient.type || 'COMPANY';
 
@@ -427,6 +466,8 @@ export class ClientsService {
       where: { id },
       data: { isActive: false },
     });
+    // Editing the client reactivates it, which must not bring old invites back to life.
+    await revokeAllPortalTokens(companyId, id);
 
     logger.info('Client deleted', { category: 'client', details: { clientId: id } });
 

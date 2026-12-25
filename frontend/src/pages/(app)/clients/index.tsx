@@ -1,5 +1,5 @@
 import { CreditCard, FileText, Pencil, Plus, SearchX, Trash2, UserRoundCheck, Users } from "lucide-react"
-import { type ReactNode, useEffect, useMemo, useState } from "react"
+import { type ReactNode, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 
@@ -10,6 +10,7 @@ import { InitialsAvatar } from "@/components/ui/initials-avatar"
 import { DropdownMenuItem, DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useClient, useClients } from "@/hooks/queries"
+import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { usePageHeader } from "@/hooks/use-page-header"
 import type { Client } from "@/types"
 
@@ -164,7 +165,6 @@ function ClientRow({
 export default function Clients() {
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
-  const { data: clients, isLoading } = useClients(page)
   const [searchParams, setSearchParams] = useSearchParams()
 
   const [createClientDialog, setCreateClientDialog] = useState<boolean>(false)
@@ -215,30 +215,17 @@ export default function Clients() {
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>(undefined)
   const [roleFilter, setRoleFilter] = useState<RoleFilter>(undefined)
 
-  const allClients = useMemo(() => clients?.clients ?? [], [clients])
+  const search = useDebouncedValue(searchTerm.trim(), 300)
+  const { data: clients, isLoading } = useClients(page, {
+    search,
+    status: activeFilter,
+    role: roleFilter,
+  })
+  const shownClients = clients?.clients ?? []
+  const counts = clients?.counts
 
-  const filteredClients = useMemo(() => {
-    const term = searchTerm.trim().toLowerCase()
-    return allClients.filter(
-      (client) =>
-        (!term ||
-          client.name.toLowerCase().includes(term) ||
-          client.contactFirstname?.toLowerCase().includes(term) ||
-          client.contactLastname?.toLowerCase().includes(term) ||
-          client.contactEmail?.toLowerCase().includes(term)) &&
-        (!activeFilter ||
-          (activeFilter === "active" && client.isActive) ||
-          (activeFilter === "inactive" && !client.isActive)) &&
-        (!roleFilter || (roleFilter === "supplier" && client.isSupplier)),
-    )
-  }, [allClients, searchTerm, activeFilter, roleFilter])
-
-  const counts = {
-    active: allClients.filter((c) => c.isActive).length,
-    inactive: allClients.filter((c) => !c.isActive).length,
-    suppliers: allClients.filter((c) => c.isSupplier).length,
-  }
-  const hasActiveFilter = !!searchTerm || !!activeFilter || !!roleFilter
+  // Another search or filter starts again at its first page.
+  useEffect(() => setPage(1), [search, activeFilter, roleFilter])
 
   const clearFilters = () => {
     setSearchTerm("")
@@ -266,9 +253,11 @@ export default function Clients() {
   let body: ReactNode
   if (isLoading) {
     body = <ListSkeleton dataCy="clients-skeleton" />
-  } else if (filteredClients.length === 0) {
+  } else if (shownClients.length === 0) {
     // `secondary` on the empty-state CTA: the header's "Add client" stays the page's one filled button.
-    body = hasActiveFilter ? (
+    // Chosen from the company's total, not from the search box: the rows lag behind what is typed.
+    const hasClients = !!counts && counts.all > 0
+    body = hasClients ? (
       <EmptyState
         icon={SearchX}
         title={t("clients.emptyState.noResults")}
@@ -297,7 +286,7 @@ export default function Clients() {
   } else {
     body = (
       <div className="divide-y" data-cy="clients-list">
-        {filteredClients.map((client) => (
+        {shownClients.map((client) => (
           <ClientRow
             key={client.id}
             client={client}
@@ -339,11 +328,11 @@ export default function Clients() {
 
         {isLoading && <FilterChipSkeleton />}
 
-        {allClients.length > 0 && (
+        {counts && counts.all > 0 && (
           <FilterChipGroup label={t("clients.list.filters.ariaLabel")} dataCy="clients-filters">
             <FilterChip
               label={t("clients.list.filters.all")}
-              count={allClients.length}
+              count={counts.all}
               active={!activeFilter && !roleFilter}
               onClick={() => {
                 setActiveFilter(undefined)
@@ -381,7 +370,7 @@ export default function Clients() {
 
       <div className="overflow-hidden rounded-xl border bg-card shadow-sheet">{body}</div>
 
-      {!isLoading && filteredClients.length > 0 && (clients?.pageCount ?? 1) > 1 && (
+      {!isLoading && shownClients.length > 0 && (clients?.pageCount ?? 1) > 1 && (
         <BetterPagination pageCount={clients?.pageCount || 1} page={page} setPage={setPage} />
       )}
 

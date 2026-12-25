@@ -40,8 +40,12 @@ Each loop (`scenario.js`), per virtual user:
 2. lists: quotes, invoices, clients;
 3. a 5-line quote, converted to an invoice;
 4. the draft invoice's PDF (synchronous Chromium render in the api pod), then `send` — numbering,
-   Chromium render in a worker, archive, e-mail — polled until `sent`;
+   Chromium render in a worker, archive, e-mail — polled until `sent`, then the issued PDF downloaded
+   and, one loop in 5, the Factur-X exported (Schematron validation and a Chromium render in the api
+   pod);
 5. every 5th loop: a scanned supplier invoice uploaded for OCR (skipped with `--no-scan`).
+
+Results from before the Factur-X export was added are not directly comparable.
 
 Each virtual user has its own seeded user and company. Germany is used because its channel policy
 imposes no transmission channel, so `send` goes through the whole render path and ends in e-mail.
@@ -58,8 +62,9 @@ which both the k6 thresholds and the report read:
 
 | Request | p95 | p99 |
 |---|---|---|
-| every named request except the PDF | < 500 ms | < 1 s |
+| every named request except the two below | < 500 ms | < 1 s |
 | `invoice_pdf` (synchronous Chromium render, tracked separately) | < 2 s | < 4 s |
+| `invoice_facturx` (on-demand Factur-X: validation and render) | < 2 s | < 4 s |
 
 A breached target makes `k6 run scenario.js` exit with code 99 once the stage is over; the stage is
 not cut short. A step with no sample (the OCR steps when the run has no scan) is not judged.

@@ -18,7 +18,8 @@ import { insecureAppUrlWarning } from './lib/app-url-scheme';
 import { redactLogValue } from './logger/redaction';
 import { initErrorTracking } from './error-tracking/error-tracking';
 import { initFieldEncryption } from './lib/field-encryption/boot';
-import { countStoredCiphertext } from './lib/field-encryption/ciphertext-probe';
+import { countStoredCiphertext, listStoredCiphertextKeyIds } from './lib/field-encryption/ciphertext-probe';
+import { backfillCompanyBankDetails } from './modules/company/company-bank-backfill';
 
 async function bootstrap() {
   initErrorTracking('api');
@@ -46,7 +47,11 @@ async function bootstrap() {
     }
   }
 
-  await initFieldEncryption({ countCiphertext: countStoredCiphertext, log: new Logger('FieldEncryption') });
+  await initFieldEncryption({
+    countCiphertext: countStoredCiphertext,
+    listStoredKeyIds: listStoredCiphertextKeyIds,
+    log: new Logger('FieldEncryption'),
+  });
 
   const app = await createApp();
 
@@ -78,6 +83,13 @@ async function bootstrap() {
   });
 
   await app.listen(process.env.PORT || 3000);
+
+  // Encrypts what was stored before field encryption was enabled, or with an older data key, while the
+  // API already serves. No-op when encryption is off.
+  const encryptionLog = new Logger('FieldEncryption');
+  void backfillCompanyBankDetails(encryptionLog).catch((err) =>
+    encryptionLog.error(`Field encryption backfill failed: ${(err as Error).message}`),
+  );
 }
 // `NestFactory.create()` (inside `createApp()`, `./create-app.ts`) runs every `OnModuleInit` hook in
 // the graph, including `DocumentQueueRedisRequiredGuard`

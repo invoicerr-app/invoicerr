@@ -70,6 +70,17 @@ function creditNote(status: string, extra: Record<string, unknown> = {}) {
   };
 }
 
+/** The credit note under test, and the issued invoice it corrects. */
+function givenStoredCreditNote(status: string) {
+  (persistence.findOwnedDocument as Mock).mockImplementation((_companyId, typeId) =>
+    Promise.resolve(
+      typeId === 'invoice'
+        ? { ...creditNote('sent'), id: 'invoice-1', typeId: 'invoice', data: { currency: 'EUR' } }
+        : creditNote(status),
+    ),
+  );
+}
+
 function sendAction() {
   const registry = new ActionRegistry();
   const transportRegistry = new TransportRegistry();
@@ -96,7 +107,8 @@ describe('credit-note "send" - Portugal\'s ATCUD preflight and numbering-time at
   afterEach(() => vi.resetAllMocks());
 
   beforeEach(() => {
-    (persistence.findOwnedDocument as Mock).mockResolvedValue(creditNote('draft'));
+    givenStoredCreditNote('draft');
+    (persistence.listAllDocuments as Mock).mockResolvedValue([]);
     (getCompanyInvoiceTransportId as Mock).mockResolvedValue('email');
     (resolveCreditNoteDeliverySource as Mock).mockResolvedValue({
       descriptor: buildInvoiceDescriptor(),
@@ -177,7 +189,7 @@ describe('credit-note "send" - Portugal\'s ATCUD preflight and numbering-time at
   // strand it for a code it could not print anyway.
   it('does NOT gate a legacy unnumbered credit note retried from "send_failed" (it will never be numbered)', async () => {
     (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('PT');
-    (persistence.findOwnedDocument as Mock).mockResolvedValue(creditNote('send_failed'));
+    givenStoredCreditNote('send_failed');
     (persistence.upsertDocument as Mock).mockResolvedValue(creditNote('sending'));
     mockedPrisma.company.findUnique.mockResolvedValue({ countryCode: 'PT', numberFormats: null });
 

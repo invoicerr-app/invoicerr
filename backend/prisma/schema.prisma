@@ -2136,9 +2136,7 @@ enum BankStatementLineStatus {
   UNMATCHED
   // Exactly one `DocumentPayment` was created from this line — `reconciledDocumentId`/
   // `reconciledPaymentId`/`reconciledAt` are then all set together (`bank-reconciliation.service.ts`'s own atomic
-  // claim). Terminal: nothing in this module ever moves a line back out of this status (the payment
-  // it produced would have to be un-recorded first, which `settlement/payments.ts`'s own header
-  // already states this codebase never does for ANY payment, hand-entered or reconciled alike).
+  // claim). Reversing that payment (`payment-ledger/reverse.ts`) moves the line back to UNMATCHED.
   RECONCILED
 }
 
@@ -3180,6 +3178,12 @@ model B2gRoutingRule {
   updatedAt DateTime @updatedAt
 
   @@index([countryCode])
+}
+
+// Single row: the catalog revision last written to the three country catalog tables.
+model CatalogRelease {
+  id       Int @id
+  revision Int
 }
 
 // National transport channels — REPRISED from git tag `avant-refonte-documents`

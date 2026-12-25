@@ -37,6 +37,9 @@ archive:
 documents:
   inbound:
     storage: local
+  persistence:
+    # The default run has one node, so the 3 workers can share the volume.
+    singleNode: true
 
 postgresql:
   enabled: true

@@ -281,14 +281,13 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
 
   // The curve's own month list: the trailing `CURVE_MONTHS` window by default, or - once a period is
   // set (issue #418) - every calendar month the period spans instead (`monthsSpanning`'s own header).
-  // Either way `countsByMonth` below is built over EVERY invoice (never `periodInvoices`): the curve
-  // answers "how busy was each month", by issue date, whatever the invoice's status - restricting the
-  // candidate SET to the period would be redundant (the month list already only ever asks about
-  // months the period covers) and would complicate the "count by month key" arithmetic for no
-  // observable difference.
+  // Either way `countsByMonth` below is built over `invoices` rather than `periodInvoices` (the month
+  // list already only asks about months the period covers), keeping issued ones only, as the label
+  // says: a draft is not issued, and a cancelled or "send_failed" invoice never stood.
   const months = period ? monthsSpanning(period.dateFrom, period.dateTo) : recentMonths(new Date());
   const countsByMonth = new Map<string, number>();
   for (const invoice of invoices) {
+    if (!isIssuedInvoice(invoice)) continue;
     const key = monthKey((invoice.data as Record<string, unknown> | null)?.issueDate);
     if (!key) continue;
     countsByMonth.set(key, (countsByMonth.get(key) ?? 0) + 1);
@@ -298,7 +297,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     id: 'invoice:issued-per-month',
     kind: 'timeSeries',
     label: 'Invoices issued',
-    points: months.map(({ key, label }) => ({ label, value: countsByMonth.get(key) ?? 0 })),
+    points: months.map(({ key, label }) => ({ key, label, value: countsByMonth.get(key) ?? 0 })),
   };
 
   // "Issued this month" (no period set) / "Issued in period" (period set) - what was actually
@@ -307,9 +306,8 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // issued, a "send_failed" one never left, and a "cancelled" one is void (the same exclusion the
   // pending list applies above). An imported invoice lands in ITS OWN historical month (`monthKey`
   // reads its real `issueDate`, never today's), so importing history does not inflate THIS month's
-  // figure unless the import genuinely is dated this month. The curve just above deliberately keeps
-  // counting every invoice by date, whatever its status - it answers "how busy was each month", this
-  // answers "what did we invoice"; two questions, two widgets.
+  // figure unless the import genuinely is dated this month. The curve just above applies the
+  // same issued-only rule, as a count.
   //
   // Two entirely separate branches, not one parameterized over "which window": the UNSET path below
   // is untouched, byte-for-byte, from before issue #418 (a trailing "this month vs last month"

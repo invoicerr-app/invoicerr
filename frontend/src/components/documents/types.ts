@@ -188,13 +188,13 @@ export interface DocumentActionDescriptor {
   transitions?: DocumentActionTransition[]
   /**
    * Mirrors the backend's `DocumentActionDescriptor.lockedStatuses` (descriptors/types.ts, issue
-   * #468) - statuses of an EXISTING record from which the TYPE ITSELF refuses this action, no matter
-   * what any country policy says (e.g. "save-draft" on an issued invoice/credit-note, or a
-   * signed/accepted quote). A SEPARATE fact from `policyRestrictedToStatuses`: this one can never be
-   * widened by country data, so the screen must never offer the action, and must explain why, when
-   * this fires - see `document-detail.tsx`'s `document-save-locked-notice`.
+   * #468): statuses from which the TYPE ITSELF refuses this action (e.g. "save-draft" on an issued
+   * invoice, or on a signed or accepted quote). Country data can never widen it, so the screen must
+   * never offer the action and must say why: see `document-detail.tsx`'s `document-save-locked-notice`.
    */
   lockedStatuses?: string[]
+  /** Statuses of a source record that may run this action by hand but cannot feed a recurrence. */
+  noRecurrenceFrom?: string[]
 }
 
 /** One entry of `DocumentActionDescriptor.transitions` — see that field's own comment. */
@@ -245,6 +245,8 @@ export interface DocumentTypeDescriptor {
   fields: DocumentFieldDescriptor[]
   actions: DocumentActionDescriptor[]
   listItem?: DocumentListItemHint
+  /** Mirrors the backend's `DocumentTypeDescriptor.statedTotalField`. */
+  statedTotalField?: string
   /** The type's lifecycle — see the backend's `DocumentTypeDescriptor.statuses`/`initialStatus`.
    *  Absent for a type that never declared one (the backend's own opt-out). */
   statuses?: DocumentStatusDescriptor[]
@@ -651,32 +653,6 @@ export function resolveTransitionTarget(
     if (fromStatus !== undefined && transition.from.includes(fromStatus)) return transition.to
   }
   return undefined
-}
-
-/**
- * A RECURRENCE — mirrors the backend's `DocumentScheduleRecord`
- * (schedules/schedule.persistence.ts). "Replay `actionId` on `sourceDocumentId`, on this cadence" —
- * generic, the same way `DocumentInstance` names no document type: the invoice case (cadence ===
- * "monthly", actionId === "duplicate") is the FIRST consumer, never something this shape hard-codes.
- */
-export interface DocumentSchedule {
-  id: string
-  typeId: string
-  sourceDocumentId: string
-  actionId: string
-  /** One of "weekly" | "monthly" | "quarterly" | "yearly" — plain string, same convention as
-   *  `DocumentInstance.status`: closed at the backend's own cadence.ts, not typed as a union here. */
-  cadence: string
-  anchorDay: number | null
-  nextRunAt: string
-  lastRunAt: string | null
-  /** The most recent occurrence's failure, if any — VISIBLE, never a silent gap (see the backend's
-   *  `DocumentSchedule.lastError` schema comment). Cleared by the next SUCCESSFUL occurrence. */
-  lastError: string | null
-  enabled: boolean
-  /** Today, only `{ thenSend?: boolean }` — see the backend's duplicate-extension.ts. */
-  params: Record<string, unknown> | null
-  createdAt: string
 }
 
 /** One of the eleven canonical correction routes, as `GET .../correction-routes` hands it back for

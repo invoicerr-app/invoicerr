@@ -261,3 +261,28 @@ describe('FieldKindRegistry', () => {
     });
   });
 });
+
+describe("'money' with currencyPrecision", () => {
+  const registry = new FieldKindRegistry();
+  registerCoreFieldKinds(registry);
+  const field = {
+    key: 'amount',
+    kind: 'money',
+    label: 'Amount',
+    currencyField: 'currency',
+    currencyPrecision: true,
+  };
+  const errors = (amount: number, currency: string) =>
+    validateAgainstDescriptor([field], { amount, currency }, registry);
+
+  it('refuses more decimals than the currency has', () => {
+    expect(errors(12.345, 'EUR')).toHaveLength(1);
+    expect(errors(100.5, 'JPY')).toHaveLength(1);
+  });
+
+  it("accepts the currency's own decimals", () => {
+    expect(errors(12.34, 'EUR')).toEqual([]);
+    expect(errors(12.345, 'KWD')).toEqual([]);
+    expect(errors(0.1 + 0.2, 'EUR')).toEqual([]);
+  });
+});

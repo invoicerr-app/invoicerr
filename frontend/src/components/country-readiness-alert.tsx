@@ -20,7 +20,7 @@ function countryRuleIssueUrl(fields: Record<string, string>): string {
 
 // Keys into component.country-readiness-alert.mechanisms — one per CŒUR mechanism id the backend's
 // `CountryReadinessService` can name (see that file's own header). A mechanism id this component
-// doesn't recognize (should never happen — the 5 ids are a fixed, shared contract) falls back to
+// doesn't recognize (should never happen — the ids are a fixed, shared contract) falls back to
 // showing the raw id rather than crashing the alert.
 const MECHANISM_LABEL_KEYS: Record<string, string> = {
   "country-policy": "component.country-readiness-alert.mechanisms.countryPolicy",
@@ -28,6 +28,7 @@ const MECHANISM_LABEL_KEYS: Record<string, string> = {
   "tax-systems": "component.country-readiness-alert.mechanisms.taxSystems",
   "correction-routes": "component.country-readiness-alert.mechanisms.correctionRoutes",
   "country-identifiers": "component.country-readiness-alert.mechanisms.countryIdentifiers",
+  "channel-policy": "component.country-readiness-alert.mechanisms.channelPolicy",
 }
 
 interface CountryReadinessAlertProps {
@@ -43,7 +44,7 @@ interface CountryReadinessAlertProps {
 
 /**
  * A NEVER-BLOCKING warning shown under a country picker (onboarding wizard, company settings) when
- * the chosen country is missing one or more of the 5 CŒUR compliance mechanisms — see
+ * the chosen country is missing one or more of the CŒUR compliance mechanisms — see
  * `country-readiness.service.ts`'s own header for the exact definition of "complete". The user can
  * always continue; this only offers a pre-filled GitHub issue so the gap gets reported instead of
  * discovered later as a support ticket. The frontend never opens a network request to GitHub itself:
@@ -56,7 +57,13 @@ export default function CountryReadinessAlert({ countryCode, countryName }: Coun
   if (!readiness || readiness.complete) return null
 
   const displayName = countryName || readiness.countryCode
-  const labelFor = (mechanismId: string) => t(MECHANISM_LABEL_KEYS[mechanismId] ?? mechanismId, mechanismId)
+  const labelFor = (mechanismId: string) => {
+    const salesTax = mechanismId === "vat-rates" && readiness.taxSystemKind === "SALES_TAX"
+    const key = salesTax
+      ? "component.country-readiness-alert.mechanisms.salesTaxRates"
+      : (MECHANISM_LABEL_KEYS[mechanismId] ?? mechanismId)
+    return t(key, mechanismId)
+  }
   const missingLabels = readiness.missing.map(labelFor)
   const presentLabels = readiness.present.map(labelFor)
   const noneLabel = t("component.country-readiness-alert.issue.none", "none")

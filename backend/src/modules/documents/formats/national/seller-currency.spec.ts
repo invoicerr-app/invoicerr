@@ -17,6 +17,10 @@ describe('documentCurrencyOrSellerNational', () => {
     expect(documentCurrencyOrSellerNational(null, seller(country))).toBe(expected);
   });
 
+  it('reads the stored country code when the country name is in another language', () => {
+    expect(documentCurrencyOrSellerNational(null, { ...seller('Polska'), countryCode: 'PL' })).toBe('PLN');
+  });
+
   it('keeps the document currency when there is one', () => {
     expect(documentCurrencyOrSellerNational('USD', seller('Poland'))).toBe('USD');
   });

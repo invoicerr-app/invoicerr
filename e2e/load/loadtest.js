@@ -212,6 +212,13 @@ async function main() {
     // spreadAcrossNodesValues's own header. Regenerated every run into this run's own directory,
     // never committed, never reused across runs.
 
+    // On several nodes the pods cannot share the local volume: let the chart refuse the install.
+    // The dedicated OCR pool is not counted.
+    const appNodes = await run('kubectl', ['get', 'nodes', '-l', 'workload!=ocr', '--no-headers'], {
+      env: kube.env,
+    });
+    if (appNodes.stdout.trim().split('\n').length > 1) sets.push('--set', 'documents.persistence.singleNode=false');
+
     if (opts.objectStorage) {
       // Required for anything multi-node, not a preference: the documents PVC is ReadWriteOnce.
       // The credentials go to a git-ignored file in the run directory, NEVER into a values file

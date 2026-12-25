@@ -1,5 +1,7 @@
+import { ConflictException } from '@nestjs/common';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
+import { utcDayMs } from '../date-params';
 import { findOwnedDocument, upsertDocument } from '../persistence';
 
 /**
@@ -61,6 +63,8 @@ export interface DuplicateDateRecalc {
 
 export interface RegisterDuplicateExtensionOptions {
   dateRecalc?: DuplicateDateRecalc;
+  /** The statuses of this type that offer "duplicate". Defaults to draft and sent. */
+  availableWhen?: string[];
   /** Reshapes the copy made by a manual duplicate (no `occurrenceDate`), e.g. to date it today. */
   prepareManualCopy?: (
     companyId: string,
@@ -68,8 +72,13 @@ export interface RegisterDuplicateExtensionOptions {
   ) => Promise<Record<string, unknown>>;
 }
 
+// A cancelled document can be copied by hand, but must not keep a recurrence billing.
+const NO_RECURRENCE_FROM = ['cancelled'];
+
 /** Applies `dateRecalc` to a clone of `sourceData`, given the occurrence's own anchor value — pure,
- *  and exported for direct unit testing without going through the whole action machinery. No-op
+ *  and exported for direct unit testing without going through the whole action machinery. The dates
+ *  it writes are calendar dates (`YYYY-MM-DD`, read in UTC), even though the sweep hands over a full
+ *  ISO timestamp: a document stores, and a PDF prints, a day. No-op
  *  (returns `sourceData` verbatim) when `dateRecalc` is absent, or when the source itself doesn't
  *  carry a parseable value for `anchorField`. */
 export function applyDateRecalc(
@@ -88,13 +97,20 @@ export function applyDateRecalc(
     return sourceData;
   }
 
-  const result: Record<string, unknown> = { ...sourceData, [dateRecalc.anchorField]: occurrenceDate };
+  const toCalendarDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  // Whole days only: a stored time of day would make the offset lose one once sliced.
+  const anchorDayMs = utcDayMs(new Date(anchorMs));
+  const occurrenceDayMs = utcDayMs(new Date(occurrenceMs));
+  const result: Record<string, unknown> = {
+    ...sourceData,
+    [dateRecalc.anchorField]: toCalendarDate(occurrenceDayMs),
+  };
   for (const field of dateRecalc.dependentFields ?? []) {
     const dependentRaw = sourceData[field];
     const dependentMs = typeof dependentRaw === 'string' ? Date.parse(dependentRaw) : NaN;
     if (Number.isNaN(dependentMs)) continue; // e.g. the quote's optional dueDate, unset
-    const offsetMs = dependentMs - anchorMs;
-    result[field] = new Date(occurrenceMs + offsetMs).toISOString();
+    const offsetMs = utcDayMs(new Date(dependentMs)) - anchorDayMs;
+    result[field] = toCalendarDate(occurrenceDayMs + offsetMs);
   }
   return result;
 }
@@ -105,13 +121,14 @@ export function registerDuplicateExtension(
   actions: ActionRegistry,
   options: RegisterDuplicateExtensionOptions = {},
 ): void {
-  const { dateRecalc, prepareManualCopy } = options;
+  const { dateRecalc, prepareManualCopy, availableWhen = ['draft', 'sent'] } = options;
 
   extensions.register(typeId, {
     id: 'duplicate',
     label: 'Duplicate',
     // A record has to exist and be persisted before there is anything to copy.
-    availableWhen: ['draft', 'sent'],
+    availableWhen,
+    noRecurrenceFrom: NO_RECURRENCE_FROM,
     params: [
       {
         key: 'occurrenceDate',
@@ -135,6 +152,9 @@ export function registerDuplicateExtension(
     const source = await findOwnedDocument(companyId, typeId, documentId);
     const sourceData = source.data as Record<string, unknown>;
     const occurrenceDate = typeof params.occurrenceDate === 'string' ? params.occurrenceDate : undefined;
+    if (occurrenceDate && NO_RECURRENCE_FROM.includes(source.status)) {
+      throw new ConflictException('A cancelled document cannot generate a scheduled occurrence.');
+    }
     let clonedData = sourceData;
     if (occurrenceDate && dateRecalc) clonedData = applyDateRecalc(sourceData, occurrenceDate, dateRecalc);
     else if (!occurrenceDate && prepareManualCopy)

@@ -95,6 +95,20 @@ export interface ClientDocumentTotals {
   showVat: boolean
 }
 
+const VAT_RATE_WARNING_KEYS = {
+  blank: "documents.totals.warnings.noUsableVatRate",
+  unusable: "documents.totals.warnings.noUsableVatRate",
+}
+
+/** A sales tax invoice takes a blank rate from the buyer's state when it is sent; no other type does. */
+export function salesTaxRateWarningKeys(typeId: string): { blank: string; unusable: string } {
+  const unusable = "documents.totals.warnings.noUsableSalesTaxRate"
+  return {
+    blank: typeId === "invoice" ? "documents.totals.warnings.salesTaxRateSetOnSend" : unusable,
+    unusable,
+  }
+}
+
 /**
  * Compute totals from form data. Mirrors backend compute-totals.ts EXACTLY — any divergence here is
  * a total shown on screen that disagrees with the PDF/API, which is the one thing this file exists
@@ -135,6 +149,8 @@ export function computeTotals(
    *  every pre-existing test here) keeps computing net/vat/gross unchanged; only the derived
    *  `showVat` flag reads it. */
   sellerExemptVat?: boolean,
+  /** The `t` keys of the two missing-rate warnings, for a country whose tax is not a VAT. */
+  rateWarningKeys: { blank: string; unusable: string } = VAT_RATE_WARNING_KEYS,
 ): ClientDocumentTotals {
   const warnings: string[] = []
   const processedLines: Array<{
@@ -181,18 +197,17 @@ export function computeTotals(
     if (vatRateFieldKey) {
       const rateValue = line[vatRateFieldKey]
       const lineNumber = lineIndex + 1
-      const noUsableRateWarning =
-        t?.("documents.totals.warnings.noUsableVatRate", { line: lineNumber }) ??
-        `line ${lineNumber} has no usable VAT rate, counted in net only`
+      const rateWarning = (key: string) =>
+        t?.(key, { line: lineNumber }) ?? `line ${lineNumber} has no usable VAT rate, counted in net only`
       if (rateValue !== undefined && rateValue !== null && rateValue !== "") {
         const resolved = resolveVatRatePercent(String(rateValue), vatRateOptions)
         if (resolved !== null) {
           vatRatePercent = resolved
         } else {
-          warnings.push(noUsableRateWarning)
+          warnings.push(rateWarning(rateWarningKeys.unusable))
         }
       } else {
-        warnings.push(noUsableRateWarning)
+        warnings.push(rateWarning(rateWarningKeys.blank))
       }
     }
 

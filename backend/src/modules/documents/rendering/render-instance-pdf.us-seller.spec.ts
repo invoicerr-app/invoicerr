@@ -6,14 +6,18 @@ import { resolveDocumentCustomFieldDescriptors } from '../company-custom-fields/
 import { buildCreditNoteDescriptor } from '../descriptors/credit-note.descriptor';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
+import { buildReceivedInvoiceDescriptor } from '../descriptors/received-invoice.descriptor';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveEnabledPaymentMethodPresentations } from '../payment-methods/persistence';
+import { findOwnedDocument } from '../persistence';
 import { buildClientReferenceProvider } from '../references/client-reference.provider';
 import { EntityReferenceRegistry } from '../references/reference-registry';
+import { ROW_ID_KEY } from '../row-selection/row-selection';
 import { renderDocumentInstance } from './render-instance-pdf';
 import { renderPdf } from './render-pdf';
 
 vi.mock('./render-pdf');
+vi.mock('../persistence');
 vi.mock('../payment-methods/persistence');
 vi.mock('../company-custom-fields/persistence');
 vi.mock('@/prisma/prisma.service', () => ({
@@ -87,6 +91,7 @@ async function renderUsDocument(descriptor: DocumentTypeDescriptor, data: Record
   const referenceRegistry = new EntityReferenceRegistry();
   const clientsService = { getClientById: vi.fn().mockResolvedValue({ id: 'client-1', name: 'Buyer Corp' }) };
   referenceRegistry.register('client', buildClientReferenceProvider(clientsService as never));
+  referenceRegistry.register('supplier', buildClientReferenceProvider(clientsService as never));
 
   await renderDocumentInstance(
     { referenceRegistry },
@@ -125,7 +130,7 @@ describe('a US seller prints only US-relevant mentions', () => {
       const { text } = await render();
 
       expect(text).toContain('EIN: 12-3456789');
-      expect(text).toContain('Sales tax 6.25% on');
+      expect(text).toContain('Sales tax (TX) 6.25% on');
       expect(text).toContain('Payment terms: Net 30');
     });
 
@@ -186,6 +191,53 @@ describe('a US seller prints only US-relevant mentions', () => {
 
       for (const pattern of EU_WORDING) expect(text).not.toMatch(pattern);
     });
+  });
+});
+
+describe('a US sale: buyer state and linked credit memo', () => {
+  it('names the buyer state on the sales tax line of a domestic sale', async () => {
+    const { text } = await renderUsDocument(buildInvoiceDescriptor(), { issueDate: '2027-01-04' });
+
+    expect(text).toContain('Sales tax (TX) 6.25% on');
+  });
+
+  it("never takes the tax state from a supplier's address", async () => {
+    const { text } = await renderUsDocument(buildReceivedInvoiceDescriptor(), {
+      client: undefined,
+      supplierClient: 'client-1',
+      issueDate: '2027-01-04',
+    });
+
+    expect(text).toContain('1 Main St');
+    expect(text).toContain('Sales tax 6.25% on');
+    expect(text).not.toContain('Sales tax (TX)');
+  });
+
+  it("prints the invoice's client and exemption certificate on a linked credit memo", async () => {
+    (findOwnedDocument as Mock).mockResolvedValue({
+      id: 'inv-1',
+      displayNumber: 'INVOICE-2027-0001',
+      data: {
+        client: 'client-1',
+        issueDate: '2027-01-04',
+        currency: 'USD',
+        lines: [{ [ROW_ID_KEY]: 'line-1', ...LINES[0] }],
+        __crossBorderMentions: [{ code: 'EXEMPT', text: 'Exemption certificate TX-123' }],
+      },
+    });
+
+    const { text } = await renderUsDocument(buildCreditNoteDescriptor(), {
+      client: undefined,
+      lines: [],
+      invoice: 'inv-1',
+      correctedLines: ['line-1'],
+      issueDate: '2027-01-05',
+      reason: 'Refund',
+    });
+
+    expect(text).toContain('Buyer Corp');
+    expect(text).toContain('1 Main St');
+    expect(text).toContain('Exemption certificate TX-123');
   });
 });
 

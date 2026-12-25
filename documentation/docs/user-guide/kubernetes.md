@@ -69,6 +69,29 @@ describes for its two-container case. `s3` is the only mode that is safe at `rep
 of the box.
 :::
 
+:::warning[Two replicas or more need `s3` for both stores]
+Before setting `api.replicaCount` or `worker.replicaCount` above 1, set both `archive.storage` and
+`documents.inbound.storage` to `s3`. With a `local` store on a `ReadWriteOnce` volume (the default
+`documents.persistence.accessMode`) or a `ReadWriteOncePod` one, `helm install`, `helm upgrade` and
+`helm template` fail: the extra pods could be unable to attach the volume.
+
+**Upgrading a release that already runs several replicas on a single node:** set
+`documents.persistence.singleNode=true` and keep your storage settings. Your files stay where they
+are. The same setting suits any `ReadWriteOnce` install where every api and worker pod is guaranteed
+to run on one node. The chart does not check this: a pod scheduled on another node stays stuck. It
+has no effect with `ReadWriteOncePod`.
+
+Moving an existing release to `s3` is the alternative, with care:
+
+- Received invoices, attachments and logos: copy the files to the inbound bucket before switching,
+  each under the key `<companyId>/<sha256>.<ext>`, which is its path in the local directory. Nothing
+  copies them for you.
+- Archives already written with `archive.storage=local` are recorded with a `file://` address and are
+  always read from the volume. Copying them to the bucket does not change that. Setting both stores to
+  `s3` removes the volume claim from the release, which can delete the data: if you have local
+  archives, do not do it.
+:::
+
 ## 1. Create the cluster - OVHcloud Managed Kubernetes
 
 From the [OVHcloud Control Panel](https://www.ovh.com/manager/): **Public Cloud → Managed Kubernetes
@@ -505,6 +528,9 @@ cert-manager has issued the certificate (`kubectl get certificate`), the app is 
    catalog — every per-pod boot path only ever adds/updates rows for its own replicas, never purges,
    precisely so an old replica mid-rollout can never delete a country a newer one already seeded. A
    failed Job blocks the upgrade and is left in place (not auto-deleted) so its logs stay readable.
+   The database also records the catalog revision that last wrote these rows. A pod running an older
+   image (restarted mid-rollout, or after a `helm rollback`) leaves them as they are and logs a
+   warning. This protects releases that record a revision, not older ones.
 4. Watch the api pod's logs during the rollout too — migrations also run there automatically
    (`backend/src/prisma/sync-schema.ts`, redundantly-safe after step 3), same as every other
    Invoicerr upgrade.
