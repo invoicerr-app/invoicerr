@@ -329,7 +329,7 @@ export class ReportingRunner {
     if (ownObligations.length > 0 && !verdicts.some(({ verdict }) => verdict.status === 'in')) {
       const undetermined = verdicts.find(({ verdict }) => verdict.status === 'undetermined');
       const delivered = undetermined && isDeliveredCopy(undetermined.obligation, document.channelProviderId);
-      if (undetermined && undetermined.verdict.status === 'undetermined' && !delivered) {
+      if (undetermined?.verdict.status === 'undetermined' && !delivered) {
         const journaled = await this.journalSynthetic(
           data,
           REPORT_BLOCKED_STATUS_CODE,
