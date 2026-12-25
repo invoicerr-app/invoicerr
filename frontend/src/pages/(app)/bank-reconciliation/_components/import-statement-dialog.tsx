@@ -28,7 +28,7 @@ import type {
   CsvDecimalSeparator,
   ImportBankStatementResult,
 } from "@/types/bank-reconciliation"
-import { formatDate } from "@/lib/format"
+import { formatCalendarDate } from "@/lib/format"
 import { ImportResultView } from "./import-result-view"
 
 /** Client-side mirror of the backend's own `detectCsvDelimiter`/header split/row split
