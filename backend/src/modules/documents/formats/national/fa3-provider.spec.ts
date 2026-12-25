@@ -436,3 +436,95 @@ describe('fa3-provider - untaxed sales (P_12, P_13_x, P_18, P_19)', () => {
     await expect(buildLine({ vatRate: '19' })).rejects.toThrow(/no P_12 code/);
   });
 });
+
+describe('fa3-provider - declarations of the seller and of the invoice (P_16, P_18A, P_19A)', () => {
+  const CASH_SELLER: DocumentFormatParty = { ...SELLER, reportingProfile: { cashAccounting: 'USED' } };
+
+  async function build(data: Record<string, unknown>, seller = SELLER, companyId?: string) {
+    const result = await fa3FormatProvider.build(descriptor, document(data), seller, BUYER, companyId);
+    expect(result.validation.errors).toEqual([]);
+    return new TextDecoder().decode(result.bytes);
+  }
+
+  const lines = (...overrides: Record<string, unknown>[]) => ({
+    ...VALID_DATA,
+    lines: overrides.map((line) => ({
+      description: 'Item',
+      quantity: 1,
+      unit: 'szt',
+      unitPrice: 100,
+      vatRate: '23',
+      ...line,
+    })),
+  });
+
+  it('declares neither cash method nor split payment when nothing is declared', async () => {
+    const xml = await build(VALID_DATA);
+
+    expect(extractTag(xml, 'P_16')).toBe('2');
+    expect(extractTag(xml, 'P_18A')).toBe('2');
+  });
+
+  it('P_16 = 1 for a seller who declares the cash method', async () => {
+    expect(extractTag(await build(VALID_DATA, CASH_SELLER), 'P_16')).toBe('1');
+  });
+
+  it('P_16 = 2 for a seller who declares not using the cash method', async () => {
+    const seller = { ...SELLER, reportingProfile: { cashAccounting: 'NOT_USED' } };
+
+    expect(extractTag(await build(VALID_DATA, seller), 'P_16')).toBe('2');
+  });
+
+  it('P_16 = 2 for an invoice made only of intra-Community supplies', async () => {
+    const xml = await build(lines({ vatRate: '0', __crossBorderCategory: 'K' }), CASH_SELLER);
+
+    expect(extractTag(xml, 'P_16')).toBe('2');
+  });
+
+  it('P_16 = 1 when only some lines are intra-Community supplies', async () => {
+    const xml = await build(lines({ vatRate: '0', __crossBorderCategory: 'K' }, {}), CASH_SELLER);
+
+    expect(extractTag(xml, 'P_16')).toBe('1');
+  });
+
+  it('P_18A = 1 when the invoice declares split payment', async () => {
+    expect(extractTag(await build({ ...VALID_DATA, splitPayment: true }), 'P_18A')).toBe('1');
+  });
+
+  it('a KOR invoice carries the same flags', async () => {
+    findOwnedDocument.mockResolvedValue({
+      id: 'invoice-original',
+      displayNumber: 'FA-2026-0000',
+      data: { issueDate: '2026-09-01' },
+      channelProviderId: null,
+    });
+
+    const xml = await build(
+      { ...VALID_DATA, correctsInvoiceId: 'invoice-original', splitPayment: true },
+      CASH_SELLER,
+      'company-1',
+    );
+
+    expect(extractTag(xml, 'RodzajFaktury')).toBe('KOR');
+    expect(extractTag(xml, 'P_16')).toBe('1');
+    expect(extractTag(xml, 'P_18A')).toBe('1');
+  });
+
+  it('writes the stated basis of an exemption other than art. 113 to P_19A', async () => {
+    const xml = await build(
+      lines({ vatRate: 'pl-exempt-other', exemptionBasis: ' art. 43 ust. 1 pkt 26 ustawy o VAT ' }),
+    );
+
+    expect(extractTag(xml, 'P_12')).toBe('zw');
+    expect(extractTag(xml, 'P_19')).toBe('1');
+    expect(extractTag(xml, 'P_19A')).toBe('art. 43 ust. 1 pkt 26 ustawy o VAT');
+  });
+
+  it('writes no P_19A on an invoice with no exempt line', async () => {
+    expect(await build(VALID_DATA)).not.toMatch(/<P_19A>/);
+  });
+
+  it('refuses such a line without a basis and names the field', async () => {
+    await expect(build(lines({ vatRate: 'pl-exempt-other' }))).rejects.toThrow(/"Exemption legal basis"/);
+  });
+});

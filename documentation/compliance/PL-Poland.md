@@ -37,6 +37,20 @@ private client (client type Individual) stays outside KSeF. pkt 1, 2 and 6 conce
 seat in Poland and the art. 113a exemption; pkt 3 (special procedures) and pkt 5 (supplies listed by
 regulation) are not modelled.
 
+## Declarations on the invoice (art. 106e ust. 1)
+
+Text read in Dz.U. 2026 poz. 1263 on 2026-12-25 and quoted in `pl.json`.
+
+| Point | Mention | Declared by | FA(3) |
+| --- | --- | --- | --- |
+| pkt 16 | "metoda kasowa" | company profile `cashAccounting`; not on an invoice of intra-Community supplies only (art. 21 ust. 6 pkt 2 lit. b) | `P_16` |
+| pkt 18a | "mechanizm podzielonej płatności" | the invoice field `splitPayment` | `P_18A` |
+| pkt 19 | the legal basis of the exemption | the line field `exemptionBasis` on the rate `pl-exempt-other`; fixed for art. 113 | `P_19`, `P_19A` |
+| pkt 17 | "samofakturowanie" | never: the seller issues every invoice | `P_17 = 2` |
+
+Not modelled: the other supplies of art. 19a ust. 5 pkt 1 and of regulations under art. 19a ust. 12
+(pkt 16), a check of the annex 15 and PLN 15 000 conditions, and `P_19B` and `P_19C`.
+
 ## Proven live, every day
 
 `transports/ksef/ksef.live.spec.ts` is a real round-trip against `ksef-test.mf.gov.pl`: it builds an
