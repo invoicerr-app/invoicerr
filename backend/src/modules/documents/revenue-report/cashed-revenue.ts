@@ -172,6 +172,66 @@ function periodKeyForPayment(paidAt: Date, granularity: RevenueGranularity): str
   return periodKeyFor(paidAt, granularity);
 }
 
+function sumByCurrency(payments: readonly CashedPaymentLike[]): CashedRevenueCurrencyAmount[] {
+  const totals = new Map<string, number>();
+  for (const payment of payments) {
+    totals.set(payment.currency, (totals.get(payment.currency) ?? 0) + payment.amountMinor);
+  }
+  return [...totals.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([currency, totalMinor]) => ({ currency, totalMinor }));
+}
+
+/** The currencies among `payments` for which at least one payment has no rate to `referenceCurrency`. */
+function currenciesMissingARate(
+  payments: readonly CashedPaymentLike[],
+  referenceCurrency: string,
+  rates: readonly CurrencyRateLike[],
+): string[] {
+  const foreign = payments.filter((p) => p.currency !== referenceCurrency);
+  return [...new Set(foreign.map((p) => p.currency))].filter((currency) =>
+    foreign.some(
+      (p) =>
+        p.currency === currency && resolveLatestRate(rates, currency, referenceCurrency, p.paidAt) === null,
+    ),
+  );
+}
+
+/** One period's total in the reference currency, or a warning per currency that cannot be converted. */
+function consolidatePeriod(
+  payments: readonly CashedPaymentLike[],
+  referenceCurrency: string | null | undefined,
+  rates: readonly CurrencyRateLike[],
+): { consolidated: CashedRevenueConsolidated | null; warnings: string[] } {
+  if (!referenceCurrency || payments.length === 0) return { consolidated: null, warnings: [] };
+
+  const missing = currenciesMissingARate(payments, referenceCurrency, rates);
+  if (missing.length > 0) {
+    const warnings = missing.map(
+      (currency) => `No ${currency}→${referenceCurrency} rate is set, so the consolidated total is omitted.`,
+    );
+    return { consolidated: null, warnings };
+  }
+
+  let totalMinor = 0;
+  const notes = new Set<string>();
+  for (const payment of payments) {
+    if (payment.currency === referenceCurrency) {
+      totalMinor += payment.amountMinor;
+      continue;
+    }
+    // Non-null: every currency here already passed the `currenciesMissingARate` check above.
+    const rate = resolveLatestRate(rates, payment.currency, referenceCurrency, payment.paidAt)!;
+    totalMinor += convertMinor(payment.amountMinor, payment.currency, referenceCurrency, rate.rate);
+    notes.add(
+      `${payment.currency}→${referenceCurrency} @ ${rate.rate} (${rate.source}, ${rate.asOf
+        .toISOString()
+        .slice(0, 10)})`,
+    );
+  }
+  return { consolidated: { currency: referenceCurrency, totalMinor, notes: [...notes] }, warnings: [] };
+}
+
 /**
  * Builds one `CashedRevenuePeriod` per key in `[from, to]` (see `enumeratePeriodKeys`), from every
  * `payments` row whose own `paidAt` falls in that same range - `payments` is expected to already be
@@ -207,58 +267,8 @@ export function buildCashedRevenuePeriods(
     const bounds = periodBounds(key, granularity);
     const periodPayments = byPeriod.get(key) ?? [];
 
-    const byCurrencyMap = new Map<string, number>();
-    for (const payment of periodPayments) {
-      byCurrencyMap.set(payment.currency, (byCurrencyMap.get(payment.currency) ?? 0) + payment.amountMinor);
-    }
-    const byCurrency: CashedRevenueCurrencyAmount[] = [...byCurrencyMap.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([currency, totalMinor]) => ({ currency, totalMinor }));
-
-    let consolidated: CashedRevenueConsolidated | null = null;
-    const warnings: string[] = [];
-
-    if (referenceCurrency && periodPayments.length > 0) {
-      const missingCurrencies = new Set<string>();
-      const currenciesNeedingConversion = new Set(
-        periodPayments.filter((p) => p.currency !== referenceCurrency).map((p) => p.currency),
-      );
-      for (const currency of currenciesNeedingConversion) {
-        const hasEveryRate = periodPayments
-          .filter((p) => p.currency === currency)
-          .every((p) => resolveLatestRate(rates, currency, referenceCurrency, p.paidAt) !== null);
-        if (!hasEveryRate) missingCurrencies.add(currency);
-      }
-
-      if (missingCurrencies.size > 0) {
-        for (const currency of missingCurrencies) {
-          warnings.push(
-            `No ${currency}→${referenceCurrency} rate is set, so the consolidated total is omitted.`,
-          );
-        }
-      } else {
-        let totalMinor = 0;
-        const notes: string[] = [];
-        const seenNotes = new Set<string>();
-        for (const payment of periodPayments) {
-          if (payment.currency === referenceCurrency) {
-            totalMinor += payment.amountMinor;
-            continue;
-          }
-          // Non-null: every currency here already passed the `missingCurrencies` check above.
-          const rate = resolveLatestRate(rates, payment.currency, referenceCurrency, payment.paidAt)!;
-          totalMinor += convertMinor(payment.amountMinor, payment.currency, referenceCurrency, rate.rate);
-          const note = `${payment.currency}→${referenceCurrency} @ ${rate.rate} (${rate.source}, ${rate.asOf
-            .toISOString()
-            .slice(0, 10)})`;
-          if (!seenNotes.has(note)) {
-            seenNotes.add(note);
-            notes.push(note);
-          }
-        }
-        consolidated = { currency: referenceCurrency, totalMinor, notes };
-      }
-    }
+    const byCurrency = sumByCurrency(periodPayments);
+    const { consolidated, warnings } = consolidatePeriod(periodPayments, referenceCurrency, rates);
 
     return { key, label: periodLabelFor(key, granularity), ...bounds, byCurrency, consolidated, warnings };
   });

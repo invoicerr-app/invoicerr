@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next"
 import { Link } from "react-router"
 import { Area, ComposedChart, CartesianGrid, Line, XAxis, YAxis } from "recharts"
 
+import { isolatedDot } from "@/components/dashboard/isolated-dot"
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart"
 import { InitialsAvatar } from "@/components/ui/initials-avatar"
 import { LtrValue } from "@/components/ui/ltr-value"
@@ -92,7 +93,7 @@ function InvoicedCard({ overview }: { overview: InvoiceOverview }) {
               fill="var(--color-collected)"
               fillOpacity={0.14}
               connectNulls={false}
-              dot={false}
+              dot={isolatedDot(chartData, "collected", "var(--color-collected)")}
               isAnimationActive={false}
             />
             <Line
@@ -102,7 +103,7 @@ function InvoicedCard({ overview }: { overview: InvoiceOverview }) {
               strokeWidth={2}
               strokeDasharray="5 5"
               connectNulls={false}
-              dot={false}
+              dot={isolatedDot(chartData, "expected", "var(--color-expected)")}
               isAnimationActive={false}
             />
           </ComposedChart>

@@ -62,9 +62,9 @@ its message under it. Fill in:
 - **Client** (required): pick an existing client, or use **Create new client** to add one on the spot
   with just a name and a country. The client must be complete before the invoice is validated or sent;
   see [Clients](../clients.md#completing-a-client-before-invoicing)
-- **Date** and **Due date** (both required). The due date is filled in as soon as you pick the date, from your [payment terms](../settings/payment-terms.md); you can still change it
+- **Date** and **Due date** (both required). The due date is filled in as soon as you pick the date, from your [payment terms](../settings/payment-terms.md); you can still change it. The due date cannot be before the invoice date: an invoice with an earlier due date is refused when you save it
 - **Currency** (required)
-- **Origin document** and **Corrects invoice** (optional) — links back to the quote/invoice this one was raised from, or the invoice it corrects
+- **Origin document** and **Corrects invoice** (optional) - links back to the quote/invoice this one was raised from, or the invoice it corrects. Draft invoices are not offered
 - **Client reference / PO number** (optional) — the buyer's own reference, shown only once you fill it in
 - **Line items** — Designation, Quantity, Unit, Unit price, VAT rate, and a per-line **Discount %**; drag to reorder, or add a line straight from your [article catalog](../articles.md)
 - **Notes** (optional)
@@ -104,13 +104,19 @@ its due date is filled from your [payment terms](../settings/payment-terms.md), 
 quote's validity date. You can adjust everything before finalising.
 
 **Duplicate** on an invoice makes a new draft dated today, with its due date recalculated the same
-way.
+way. It is offered on draft, validated, sent, send failed and cancelled invoices, but not while an
+invoice is being sent, and not on an imported one. Quotes offer it on draft, sent, send failed, signed,
+accepted and refused.
 
 ### Recurring invoices
 
 There is no "recurring" choice at creation time. Once an invoice exists, its row menu offers a
 **duplicate/recurrence** action that schedules a fresh copy on a cadence you set (with an optional
 "then send" step) — see the row's own action menu on an existing invoice.
+
+A recurrence can be created from any status that offers **Duplicate**, except cancelled: a cancelled
+invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
+cancelled, its next occurrences are refused.
 
 ## Deleting a draft
 
@@ -157,6 +163,24 @@ A rejection does not cancel what your client owes you, so a rejected invoice sti
 
 The mark disappears on its own once the platform accepts the invoice, or accepts the credit note or corrective document issued for it.
 
+## The same supplier invoice twice
+
+Saving a received invoice is refused when the same supplier invoice is already on record, for example
+when you upload the UBL file and then the Factur-X of one invoice. Two records match when they have:
+
+- the same supplier invoice number,
+- the same supplier: the linked supplier when both records have one, the printed name otherwise,
+- an issue date in the same year, when both records have a date.
+
+Rejected records never block.
+
+An invoice deposited by your accredited platform (PDP) is never refused on arrival, because it was
+legally delivered. It is checked when you approve it, and approval is refused if the same invoice is
+already approved.
+
+When you are refused, open the record named in the message. Keep one of the two, and reject or delete
+the other.
+
 ## Statuses
 
 | Status | Meaning |
@@ -173,6 +197,9 @@ The mark disappears on its own once the platform accepts the invoice, or accepts
 something is still owed. An invoice can be paid in several instalments: each payment is listed in the
 invoice's settlement panel, and the settlement mark reads **Partially paid** (a half-filled circle) until
 the balance reaches zero.
+
+The same payment sent twice within a few seconds (for instance by a double-clicked **Confirm**) is recorded
+once: the second request is refused.
 
 An invoice with nothing paid yet whose due date has passed reads **Late**, with a triangle, in the list
 and on its page.

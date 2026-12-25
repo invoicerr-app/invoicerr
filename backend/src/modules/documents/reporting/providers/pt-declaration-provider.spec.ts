@@ -310,7 +310,7 @@ describe('buildPtAtDeclarationProvider — the full WS-Security → HTTP → Reg
     expect(stub.lastDecrypted?.password).toBe(CREDENTIALS.password);
     expect(stub.lastDecrypted?.created).toEqual(expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/));
     expect(stub.lastBody).toContain('<doc:RegisterInvoiceRequest');
-    // The seller's own NIF, WITHOUT the "PT" prefix (see stripPtNifPrefix's own header).
+    // The seller's own NIF, WITHOUT the "PT" prefix (see stripCountryPrefix's own header).
     expect(stub.lastBody).toContain('<doc:TaxRegistrationNumber>222222222</doc:TaxRegistrationNumber>');
     expect(stub.lastBody).toContain('<doc:CustomerTaxID>111111111</doc:CustomerTaxID>');
   });
@@ -402,8 +402,19 @@ describe('buildPtAtDeclarationProvider — the full WS-Security → HTTP → Reg
 // ATCUD series are keyed by (numbering/atcud.ts), sourced to Portaria n.º 302/2016, field 4.1.4.8.
 describe('ptAtInvoiceTypeFor (issue #497)', () => {
   it('maps the invoice to FT and the credit note to NC', () => {
-    expect(ptAtInvoiceTypeFor('invoice')).toBe('FT');
-    expect(ptAtInvoiceTypeFor('credit-note')).toBe('NC');
+    expect(ptAtInvoiceTypeFor('invoice', 'PT')).toBe('FT');
+    expect(ptAtInvoiceTypeFor('credit-note', 'PT')).toBe('NC');
+  });
+
+  it('refuses a type the country file has no code for', () => {
+    expect(() => ptAtInvoiceTypeFor('quote', 'PT')).toThrow(UnmappedCodeError);
+  });
+
+  it('refuses a document whose seller has no country', () => {
+    const seller = { ...FIXTURE_INVOICE.seller, countryCode: undefined };
+    expect(() => buildPtAtInvoiceRequestFields({ ...FIXTURE_INVOICE, seller })).toThrow(
+      PtAtUndeclarableDocumentError,
+    );
   });
 
   it('the request an invoice produces still says FT', () => {

@@ -81,9 +81,29 @@ to a private person are not concerned. Invoicerr cannot detect the other exclusi
 ust. 2 (special procedures, supplies exempted by regulation).
 :::
 
-:::note[What the FA(3) file does not declare]
-Split payment, cash accounting and self-billing are not recorded by Invoicerr, so their FA(3) flags
-and mentions are never set. An exempt line is only accepted for the art. 113 small-business exemption.
+:::info[Declarations to make yourself]
+Invoicerr cannot work these out from your invoice lines. Each one is printed on the PDF and written to
+the FA(3) file only when you declare it.
+
+- **Cash method.** In **Settings → Company**, answer "Cash method (metoda kasowa)". Invoices then
+  carry "metoda kasowa" and `P_16 = 1`, except an invoice made only of intra-Community supplies.
+- **Split payment.** Tick "Split payment mechanism" on the invoice when all three conditions of
+  art. 106e ust. 1 pkt 18a hold: the total exceeds PLN 15 000 (or its equivalent), it covers goods or
+  services of annex 15, and they are supplied to a taxable person. The invoice then carries
+  "mechanizm podzielonej płatności" and `P_18A = 1`. Invoicerr does not check the three conditions.
+- **Exemption other than art. 113.** Pick the rate "Zwolnienie przedmiotowe (art. 43 i inne)" on the
+  line and fill in "Exemption legal basis" with the provision of the VAT act, or of a regulation issued
+  under it. It is printed on the invoice and written to `P_19A`. KSeF sending refuses such a line
+  without a basis. A basis taken from Directive 2006/112/EC alone (`P_19B`) or from another source
+  (`P_19C`) is not supported.
+
+A corrective invoice carries the same declarations. It does not copy the split payment box from the
+invoice it corrects, so tick it again.
+
+Self-billing is not supported: you issue every invoice yourself, so `P_17` is always `2`.
+:::
+
+:::note[Retention]
 KSeF keeps the invoices it receives for 10 years (art. 112aa).
 :::
 

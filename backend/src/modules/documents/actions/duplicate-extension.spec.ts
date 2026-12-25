@@ -1,7 +1,9 @@
 import { vi, type Mock } from 'vitest';
+import { ConflictException } from '@nestjs/common';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
 import { applyDateRecalc, registerDuplicateExtension } from './duplicate-extension';
+import { buildActionExtensionRegistry } from './native-extensions';
 import * as persistence from '../persistence';
 
 vi.mock('../persistence');
@@ -19,11 +21,29 @@ describe('applyDateRecalc', () => {
       dependentFields: ['dueDate'],
     });
 
-    expect(result.issueDate).toBe('2026-02-15T00:00:00.000Z');
+    expect(result.issueDate).toBe('2026-02-15');
     // 15 days after 15 Feb 2026 is 2 Mar 2026 — the delta survives a month-length change, exactly
     // the reason this is millisecond arithmetic and never "add 15 to the day-of-month".
-    expect(result.dueDate).toBe('2026-03-02T00:00:00.000Z');
+    expect(result.dueDate).toBe('2026-03-02');
     expect(result.client).toBe('client-1'); // untouched fields pass through verbatim
+  });
+
+  it('writes calendar dates from the timestamp the schedule sweep passes, keeping a date-only source', () => {
+    const source = { issueDate: '2026-12-10', dueDate: '2026-12-24' };
+    const result = applyDateRecalc(source, '2026-10-31T00:00:00.000Z', {
+      anchorField: 'issueDate',
+      dependentFields: ['dueDate'],
+    });
+    expect(result).toEqual({ issueDate: '2026-10-31', dueDate: '2026-11-14' });
+  });
+
+  it('counts whole days when the source issueDate carries a time of day and the dueDate does not', () => {
+    const source = { issueDate: '2026-12-22T14:32:00.000Z', dueDate: '2027-01-21' };
+    const result = applyDateRecalc(source, '2027-01-31T00:00:00.000Z', {
+      anchorField: 'issueDate',
+      dependentFields: ['dueDate'],
+    });
+    expect(result).toEqual({ issueDate: '2027-01-31', dueDate: '2027-03-02' });
   });
 
   it('never mutates the source object', () => {
@@ -42,7 +62,7 @@ describe('applyDateRecalc', () => {
       anchorField: 'issueDate',
       dependentFields: ['dueDate'],
     });
-    expect(result.issueDate).toBe('2026-02-15T00:00:00.000Z');
+    expect(result.issueDate).toBe('2026-02-15');
     expect(result.dueDate).toBeUndefined();
   });
 
@@ -58,7 +78,7 @@ describe('applyDateRecalc', () => {
   it('only overrides the anchor field when dependentFields is absent', () => {
     const source = { issueDate: '2026-01-15T00:00:00.000Z', notes: 'kept' };
     const result = applyDateRecalc(source, '2026-02-15T00:00:00.000Z', { anchorField: 'issueDate' });
-    expect(result).toEqual({ issueDate: '2026-02-15T00:00:00.000Z', notes: 'kept' });
+    expect(result).toEqual({ issueDate: '2026-02-15', notes: 'kept' });
   });
 });
 
@@ -116,8 +136,8 @@ describe('registerDuplicateExtension — the handler', () => {
     });
 
     expect(persistence.upsertDocument).toHaveBeenCalledWith('company-1', 'invoice', undefined, 'draft', {
-      issueDate: '2026-02-15T00:00:00.000Z',
-      dueDate: '2026-03-02T00:00:00.000Z',
+      issueDate: '2026-02-15',
+      dueDate: '2026-03-02',
       client: 'c1',
     });
   });
@@ -181,5 +201,33 @@ describe('registerDuplicateExtension — the handler', () => {
       'draft',
       SOURCE.data,
     );
+  });
+
+  it('copies a cancelled document by hand but refuses a scheduled occurrence of it', async () => {
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({ ...SOURCE, status: 'cancelled' });
+    (persistence.upsertDocument as Mock).mockResolvedValue({ ...SOURCE, id: 'doc-2' });
+
+    const actions = new ActionRegistry();
+    registerDuplicateExtension('invoice', new ActionExtensionRegistry(), actions);
+    const handler = actions.resolve('invoice', 'duplicate')!;
+    const input = { companyId: 'company-1', typeId: 'invoice', documentId: 'doc-1', data: {} };
+
+    await expect(
+      handler({ ...input, params: { occurrenceDate: '2026-02-15T00:00:00.000Z' } }),
+    ).rejects.toThrow(ConflictException);
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+
+    await expect(handler({ ...input, params: {} })).resolves.toMatchObject({ changed: true });
+  });
+});
+
+describe('native "duplicate" availability', () => {
+  const extensions = buildActionExtensionRegistry(new ActionRegistry());
+  const statusesOf = (typeId: string) =>
+    extensions.listFor(typeId).find((action) => action.id === 'duplicate')?.availableWhen;
+
+  it('offers it on every issued or finished invoice and quote status', () => {
+    expect(statusesOf('invoice')).toEqual(['draft', 'validated', 'sent', 'send_failed', 'cancelled']);
+    expect(statusesOf('quote')).toEqual(['draft', 'sent', 'send_failed', 'signed', 'accepted', 'refused']);
   });
 });

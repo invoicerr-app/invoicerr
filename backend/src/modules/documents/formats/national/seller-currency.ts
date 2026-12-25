@@ -1,9 +1,8 @@
 import { BadRequestException } from '@nestjs/common';
 
-import { guessCountryCode } from '@/utils/country-name-to-iso';
-
 import { resolveVatCurrencyRule } from '../../vat-currency/registry';
 import { DocumentFormatParty } from '../format-provider';
+import { resolvePartyCountryCode } from '../semantic/build-semantic-invoice';
 
 /** The document's own currency, else the national currency of the seller's country. */
 export function documentCurrencyOrSellerNational(
@@ -11,7 +10,7 @@ export function documentCurrencyOrSellerNational(
   seller: DocumentFormatParty,
 ): string {
   if (documentCurrency) return documentCurrency;
-  const countryCode = guessCountryCode(seller.country);
+  const countryCode = resolvePartyCountryCode(seller);
   const nationalCurrency = countryCode ? resolveVatCurrencyRule(countryCode)?.nationalCurrency : undefined;
   if (!nationalCurrency) {
     throw new BadRequestException(

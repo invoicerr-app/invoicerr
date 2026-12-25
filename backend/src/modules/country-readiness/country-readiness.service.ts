@@ -8,6 +8,8 @@ import { ALL_VAT_RATE_FILES } from '@/modules/documents/vat-rates/data/all';
 import { ALL_CHANNEL_POLICY_FILES } from '@/modules/documents/transports/channel-policy/data/all';
 import { ALL_MENTIONS_FILES } from '@/modules/documents/mentions/data/all';
 import { CountryMentionsFile, TemporalValue } from '@/modules/documents/mentions/schema';
+import { defaultTaxSystemRegistry } from '@/modules/documents/tax/tax-systems/registry';
+import { TaxSystemKind } from '@/modules/documents/tax/types';
 import { byCodeUnit } from '@/lib/compare';
 import { DAY_MS } from '@/lib/time';
 
@@ -257,6 +259,9 @@ export interface CountryReadiness {
   present: string[];
   /** Core mechanism ids that do NOT have a file for this country — empty exactly when `complete`. */
   missing: string[];
+  /** The kind of tax the country levies, absent when unknown: the screens shown before a company
+   *  exists name the tax from it. */
+  taxSystemKind?: TaxSystemKind;
 }
 
 @Injectable()
@@ -275,7 +280,8 @@ export class CountryReadinessService {
     for (const mechanism of CORE_MECHANISMS) {
       (mechanism.countryCodes.has(code) ? present : missing).push(mechanism.id);
     }
-    return { countryCode: code, complete: missing.length === 0, present, missing };
+    const taxSystemKind = defaultTaxSystemRegistry.resolve(code)?.taxSystem.kind;
+    return { countryCode: code, complete: missing.length === 0, present, missing, taxSystemKind };
   }
 
   /**
