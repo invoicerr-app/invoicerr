@@ -1880,7 +1880,12 @@ function renderTaxSection(cc, locale, mark) {
   if (fact.stateRates) {
     out.push(
       `- **${S.taxStateRates}**: ${Object.entries(fact.stateRates)
-        .map(([k, v]) => `${k} ${formatPercent(v, locale)}`)
+        .map(([k, v]) => {
+          const changes = (fact.scheduledStateRates?.[k] ?? [])
+            .map((c) => `, ${formatPercent(c.rate, locale)} ${c.from}`)
+            .join('');
+          return `${k} ${formatPercent(v, locale)}${changes ? ` (→${changes.slice(1)})` : ''}`;
+        })
         .join(', ')}`,
     );
   }

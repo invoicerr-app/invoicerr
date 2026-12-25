@@ -488,7 +488,7 @@
         "helpText": "The number on the exemption or resale certificate this customer gave you. When set, domestic invoices to this customer carry no sales tax and print this number as the exemption reason.",
         "provenance": {
           "kind": "unverified",
-          "resolutionNote": "No single statute governs exemption certificates in the United States: each state sets its own form and its own retention rules. The two multistate forms most states accept were read on 2026-12-10: the Streamlined Sales and Use Tax Agreement Certificate of Exemption (form F0003, https://www.streamlinedsalestax.org/Certificate-of-Exemption) and the Multistate Tax Commission Uniform Sales & Use Tax Resale Certificate (https://www.mtc.gov/uniform-sales-use-tax-exemption-resale-certificate-multijurisdiction/). Both identify the purchaser by a certificate or registration number, which is what this field stores. What would settle it: each state's own exemption-certificate statute or regulation, read and cited per state."
+          "resolutionNote": "No single statute governs exemption certificates in the United States: each state sets its own form and its own retention rules. The two multistate forms most states accept were read on 2026-12-10: the Streamlined Sales and Use Tax Agreement Certificate of Exemption (form F0003, https://www.streamlinedsalestax.org/for-businesses/exemptions) and the Multistate Tax Commission Uniform Sales & Use Tax Resale Certificate (https://www.mtc.gov/uniform-sales-use-tax-exemption-resale-certificate-multijurisdiction/). Both identify the purchaser by a certificate or registration number, which is what this field stores. What would settle it: each state's own exemption-certificate statute or regulation, read and cited per state."
         },
         "notes": "Optional on purpose: most customers are taxable. Issue #1158."
       }
@@ -655,6 +655,19 @@
       "WI": 5,
       "WV": 6,
       "WY": 4
+    },
+    "scheduledStateRates": {
+      "SD": [
+        {
+          "from": "2027-07-01",
+          "rate": 4.5,
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Effective July 1, 2027 10-45-2. Tax on sale of tangible property. There is hereby imposed a tax upon the privilege of engaging in business as a retailer, a tax of four and one-half percent upon the gross receipts of all sales of tangible personal property consisting of goods, wares, or merchandise, except as otherwise provided in this chapter, sold at retail in the State of South Dakota to consumers or users. (SDCL 10-45-2, https://sdlegislature.gov/api/Statutes/Statute/10-45-2) / There is hereby imposed a tax at the same rate as that imposed upon sales of tangible personal property in this state upon the gross receipts of any person from the engaging or continuing in the practice of any business in which a service is rendered. (SDCL 10-45-4, https://sdlegislature.gov/api/Statutes/Statute/10-45-4)",
+            "sourceCheckedAt": "2026-12-22"
+          }
+        }
+      ]
     },
     "localRates": {
       "source": "SST_RATE_AND_BOUNDARY_FILES",

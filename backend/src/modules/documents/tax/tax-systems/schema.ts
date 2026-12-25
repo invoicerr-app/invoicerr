@@ -48,11 +48,20 @@ export interface CountryTaxSystemFact {
   schemes?: ('STANDARD' | 'FRANCHISE_BASE' | 'EXEMPT')[];
   /** SALES_TAX only (`kind: 'SALES_TAX'`, the United States today). */
   stateRates?: Record<string, number>;
+  /** SALES_TAX only: enacted changes to `stateRates`, keyed by the same subdivision codes. */
+  scheduledStateRates?: Record<string, ScheduledStateRate[]>;
   nexusSubdivisions?: string[];
   /** SALES_TAX only: where county, city and district rates come from, and which states it covers. */
   localRates?: LocalSalesTaxRatesFact;
   provenance: TaxSystemProvenance;
   notes?: string;
+}
+
+/** A new base rate a state has enacted, applying to invoices issued from `from` (YYYY-MM-DD). */
+export interface ScheduledStateRate {
+  from: string;
+  rate: number;
+  provenance: TaxSystemProvenance;
 }
 
 /** The published files a sales tax country's local rates are read from. `SST_RATE_AND_BOUNDARY_FILES`
@@ -89,6 +98,19 @@ export function assertValidTaxSystemProvenance(fact: CountryTaxSystemFact, conte
     throw new InvalidTaxSystemProvenanceError(
       TAX_SYSTEM_PROVENANCE_MESSAGES[problem](context, fact.countryCode),
     );
+  }
+  for (const [state, changes] of Object.entries(fact.scheduledStateRates ?? {})) {
+    for (const change of changes) {
+      const changeProblem = provenanceProblem(change.provenance);
+      if (changeProblem) {
+        throw new InvalidTaxSystemProvenanceError(
+          TAX_SYSTEM_PROVENANCE_MESSAGES[changeProblem](
+            `${context}.scheduledStateRates.${state}`,
+            fact.countryCode,
+          ),
+        );
+      }
+    }
   }
   if (fact.localRates) {
     const localProblem = provenanceProblem(fact.localRates.provenance);
