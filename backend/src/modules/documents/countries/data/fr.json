@@ -1261,7 +1261,7 @@
             }
           }
         ],
-        "timingNote": "One payment declaration per month under every réel regime (normal mensuel, normal trimestriel and simplifié), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
+        "timingNote": "One payment declaration per month under both réel normal regimes (mensuel and trimestriel), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
         "notes": "Payment data is only due when VAT is exigible on collection: the classifier answers out when the company exercised the option for VAT on debits, and out for a goods-only invoice. This fact declares domestic B2C service payments; the domestic B2B slice art. 290 A also covers is the next fact. A company under the franchise en base is not declared before legal counsel answers whether art. 290 A reaches it (open question on the issue), and its obligation starts 2027-09-01 anyway. The amount is split by VAT rate from the invoice's own lines, never recomputed."
       },
       {
@@ -1340,7 +1340,7 @@
             }
           }
         ],
-        "timingNote": "One payment declaration per month under every réel regime (normal mensuel, normal trimestriel and simplifié), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
+        "timingNote": "One payment declaration per month under both réel normal regimes (mensuel and trimestriel), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
         "notes": "Domestic B2B service payments under art. 290 A. The invoice itself went through the accredited platform as an e-invoice (art. 289 bis), so its payment data is not a separate e-reporting record: it is the invoice's own lifecycle status « payment received », code fr:212, which the platform attaches to the deposited invoice and forwards to the administration. The code is the one the platform's published API accepts for that status (SuperPDP OpenAPI 1.42.0.beta, status_code_create, read 2026-12-06). An invoice that was not delivered through the connected platform has no deposited invoice to carry the status: the declaration is blocked with that reason, never sent through the B2C payment route. Payment data is only due when VAT is exigible on collection: the classifier answers out under the option for VAT on debits, and out for a goods-only invoice. A company under the franchise en base sends no status before legal counsel answers whether art. 290 A reaches it. Each status reports the amount received, split by VAT rate from the invoice's own lines, never recomputed."
       },
       {
@@ -1496,7 +1496,7 @@
             }
           }
         ],
-        "timingNote": "One payment declaration per month under every réel regime (normal mensuel, normal trimestriel and simplifié), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
+        "timingNote": "One payment declaration per month under both réel normal regimes (mensuel and trimestriel), and one per two calendar months under the franchise en base: CGI ann. II art. 242 nonies P (payment fields and frequency), created by décret n° 2026-677 du 27 juillet 2026, and CGI ann. IV art. 41 septies P (payment XML and deadlines), arrêté du 27 juillet 2026.",
         "notes": "Payments of international B2B invoices under art. 290 A (flow 10.2 of the DGFiP external specifications), declared through SuperPDP's b2bint_payments route (OpenAPI 1.42.0.beta, read 2026-12-06) against the invoice number declared in flow 10.1. Payment data is only due when French VAT is exigible on collection and is not reverse charged: the classifier answers out under the option for VAT on debits, out for a goods-only invoice, and out for an invoice whose every line is at 0% (an operation taxed abroad, an export or a reverse-charged service carries no French VAT on collection); an invoice mixing 0% and taxed lines is blocked. A company under the franchise en base sends nothing before legal counsel answers whether art. 290 A reaches it. The amount received is split by VAT rate from the invoice's own lines, never recomputed."
       }
     ]
@@ -1985,7 +1985,7 @@
       {
         "key": "vatRegime",
         "label": "VAT regime",
-        "help": "The scheme under which the company files and pays VAT. The franchise in base exempts a company whose turnover stays under the ceilings of article 293 D; otherwise the regime decides how often VAT returns are filed, which is also the frequency the accredited platform declares at. A company formerly under the simplified regime picks quarterly returns, or monthly returns above the threshold.",
+        "help": "The scheme under which the company files and pays VAT. The franchise in base exempts a company whose turnover stays under the ceilings of article 293 D; otherwise the regime decides how often VAT returns are filed, which is also the frequency the accredited platform declares at. A company formerly under the simplified regime picks quarterly returns while its turnover, taxable acquisitions included, stays under €1,000,000 in the previous year and €1,100,000 in the current year, and monthly returns otherwise.",
         "values": [
           {
             "value": "FRANCHISE",

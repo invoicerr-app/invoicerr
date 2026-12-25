@@ -149,9 +149,10 @@ shows the declaration as blocked, with the question to answer.
 
 :::info[Formerly under the simplified regime]
 The simplified VAT regime (réel simplifié) is abolished. Companies that had selected it were moved to
-normal quarterly. If you are above the monthly threshold, switch to normal monthly in
-**Settings → Company**. Invoicerr sends the regime to SuperPDP when you save the settings, and again
-before every declaration.
+normal quarterly. Quarterly applies while turnover, taxable acquisitions included, stays under
+€1,000,000 in the previous year and €1,100,000 in the current year; otherwise, switch to normal
+monthly in **Settings → Company**. Invoicerr sends the regime to SuperPDP when you save the settings,
+and again before every declaration.
 :::
 
 **What is declared.** Sending an invoice to a private client in France declares its data.
