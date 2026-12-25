@@ -72,7 +72,13 @@ describe('the Italian copy obligation', () => {
       'sdi',
       'sdi-pec',
     ]);
-    expect(obligation.timing).toMatchObject({ deadline: { daysAfterTrigger: 12 } });
+    expect(obligation.timing).toMatchObject({
+      deadline: { daysAfterTrigger: 12 },
+      exceptions: [
+        { when: { buyerTaxUnion: 'EU' }, deadline: { monthsAfterTrigger: 1, dayOfMonth: 15 } },
+        { when: { onlyLineNature: 'service' }, deadline: { monthsAfterTrigger: 1, dayOfMonth: 15 } },
+      ],
+    });
   });
 
   it.each([
