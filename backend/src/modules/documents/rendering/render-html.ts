@@ -9,7 +9,10 @@ import type { CompanyLawLine } from '../company-law/company-law';
 import type { TaxSystemKind } from '../tax/types';
 import { fontFaceCssFor, fontStackFor } from './branding/font-catalog';
 import { templateStyleBlock } from './branding/templates';
+import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
 import {
+  documentHeading,
+  documentStatus,
   lineColumnHeader,
   pdfChromeStrings,
   PdfChromeStrings,
@@ -153,7 +156,14 @@ function renderDateValue(value: unknown, strings: RenderStrings): string {
 
 function renderSelectValue(field: DocumentFieldDescriptor, value: unknown): string {
   const option = field.options?.find((o) => o.value === String(value));
-  return escapeHtml(option?.label ?? String(value));
+  if (option) {
+    return escapeHtml(option.label);
+  }
+  // A PDF is rendered from the country-blind descriptor, whose VAT rate field has no options (only
+  // `descriptors/company-view.ts` fills them), while the stored value is the catalog id. Resolved here
+  // the same way `totals/compute-totals.ts` resolves it, so the line column and the totals agree.
+  const rate = field.usesVatRateCatalog ? findVatRateById(defaultVatRateCatalog, String(value)) : undefined;
+  return escapeHtml(rate ? `${rate.rate}%` : String(value));
 }
 
 function renderReferenceValue(
@@ -197,7 +207,7 @@ function renderArrayValue(
     return `${EMPTY_FIELD_VALUE}${tail}`;
   }
   const subFields = (field.fields ?? [])
-    .filter((subField) => subField.kind !== 'hiddenReference')
+    .filter((subField) => subField.kind !== 'hiddenReference' && !subField.notPrinted)
     .filter(
       (subField) => !subField.hideWhenEmpty || rows.some((row) => !isEmptyFieldValue(row[subField.key])),
     );
@@ -674,10 +684,10 @@ export interface RenderDocumentHtmlInput {
    * Absent defaults to `DEFAULT_RENDER_LANGUAGE` ('en') rather than being required: every pre-existing
    * caller of this function (dozens of specs, plus any third-party code built against this signature
    * before this feature existed) keeps producing byte-for-byte the same English chrome it always did,
-   * without having to learn about a language it never asked for. This does NOT extend to
-   * `descriptor.label`/`field.label`/`option.label` — those stay exactly what the descriptor wrote,
-   * whatever language that is (see `descriptors/types.ts`'s own comment on `label`: "plain data, not
-   * an i18n key").
+   * without having to learn about a language it never asked for. A shipped type's own English title
+   * and field headings are translated too (`documentHeading`); any other `descriptor.label`/
+   * `field.label`, and every `option.label`, stays exactly what the descriptor wrote (see
+   * `descriptors/types.ts`'s own comment on `label`: "plain data, not an i18n key").
    */
   language?: RenderLanguage;
   /**
@@ -692,6 +702,8 @@ export interface RenderDocumentHtmlInput {
    * header (`withTaxWording`). Absent keeps the VAT wording.
    */
   taxKind?: TaxSystemKind;
+  /** The buyer's state, named on each sales tax line of a domestic sale. */
+  taxJurisdiction?: string;
   /**
    * Calendar days from the issue date to the due date, resolved by the caller
    * (`tax-wording.ts#paymentTermDays`). Printed in the header as "Payment terms: Net 30", or "Due on
@@ -743,7 +755,11 @@ function paymentTermLabel(days: number, strings: PdfChromeStrings): string {
 export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   const { descriptor, instance, company, referenceLabels } = input;
   const strings: RenderStrings = {
-    ...withTaxWording(pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE), input.taxKind),
+    ...withTaxWording(
+      pdfChromeStrings(input.language ?? DEFAULT_RENDER_LANGUAGE),
+      input.taxKind,
+      input.taxJurisdiction,
+    ),
     documentLocale: input.documentLocale ?? null,
   };
   let paymentTermsHtml = '';
@@ -752,10 +768,15 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
     paymentTermsHtml = `\n          <div class="payment-terms"><strong>${escapeHtml(strings.paymentTerms)}:</strong> ${term}</div>`;
   }
 
-  const createdDate = formatDocumentDate(
-    new Date(instance.createdAt).toISOString().split('T')[0],
-    strings.documentLocale,
+  // A document that carries its own issue date prints it with its fields, so the header adds none.
+  const hasIssueDate = descriptor.fields.some(
+    (field) => field.key === 'issueDate' && !isEmptyFieldValue(instance.data.issueDate),
   );
+  const createdDateHtml = hasIssueDate
+    ? ''
+    : `<div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(
+        formatDocumentDate(new Date(instance.createdAt).toISOString().split('T')[0], strings.documentLocale),
+      )}</div>`;
   const correctedIssueDate = input.correctedInvoice?.issueDate
     ? formatDocumentDate(input.correctedInvoice.issueDate, strings.documentLocale)
     : '-';
@@ -777,8 +798,9 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
   // block's own splice point in the header markup below.
   const logoBlockHtml = logoDataUri ? `<img src="${escapeHtml(logoDataUri)}" alt="" class="logo">` : '';
   const recipient = input.recipient;
+  const heading = (label: string) => documentHeading(descriptor.id, label, strings);
   const recipientLabel = recipient
-    ? (descriptor.fields.find((field) => field.key === recipient.fieldKey)?.label ?? '')
+    ? heading(descriptor.fields.find((field) => field.key === recipient.fieldKey)?.label ?? '')
     : '';
 
   // Shares `numberingDisplayState` with the frontend so the PDF and the screen never disagree on an
@@ -793,7 +815,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
 <html>
 <head>
   <meta charset="UTF-8">
-  <title>${escapeHtml(descriptor.label)}</title>
+  <title>${escapeHtml(heading(descriptor.label))}</title>
   <style>
     * {
       margin: 0;
@@ -1132,7 +1154,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
     <div class="header">
       <div class="header-brand">${logoBlockHtml}</div>
       <div class="document-heading">
-        <div class="document-title">${escapeHtml(descriptor.label)}</div>
+        <div class="document-title">${escapeHtml(heading(descriptor.label))}</div>
         ${
           descriptor.numbering
             ? `<div class="document-number">${escapeHtml(instance.displayNumber ?? unnumberedLabel)}</div>`
@@ -1143,9 +1165,9 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
           ${
             input.printStatus === false
               ? ''
-              : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(instance.status)}</div>`
+              : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(documentStatus(descriptor.id, instance.status, strings))}</div>`
           }
-          <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${paymentTermsHtml}${
+          ${createdDateHtml}${paymentTermsHtml}${
             input.correctedInvoice
               ? `\n          <div class="corrected-invoice">${strings.correctsInvoice(
                   escapeHtml(input.correctedInvoice.displayNumber ?? strings.issuedWithoutNumber),
@@ -1195,7 +1217,7 @@ ${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
   const trailingBlocks: string[] = [];
   for (const field of descriptor.fields) {
     // 'hiddenReference' never gets a row at all, set or not (see types.ts's own `entity` doc comment).
-    if (field.kind === 'hiddenReference') {
+    if (field.kind === 'hiddenReference' || field.notPrinted) {
       continue;
     }
     if (field.key === recipient?.fieldKey) {
@@ -1240,7 +1262,7 @@ ${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
         : renderFieldValue(field, value, referenceLabels, instance.data, strings, tail);
     const renderRow = (tail?: string) => `
     <div class="field-row">
-      <div class="field-label">${escapeHtml(field.label)}</div>
+      <div class="field-label">${escapeHtml(heading(field.label))}</div>
       <div class="field-value">${renderValue(tail)}</div>
     </div>
 `;
@@ -1251,7 +1273,7 @@ ${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
     } else if (COMPACT_FIELD_KINDS.has(field.kind)) {
       compactItems.push(`
       <div class="meta-item">
-        <div class="field-label">${escapeHtml(field.label)}</div>
+        <div class="field-label">${escapeHtml(heading(field.label))}</div>
         <div class="field-value">${renderValue()}</div>
       </div>`);
     } else if (field.kind === 'longText') {

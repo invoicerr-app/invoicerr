@@ -18,6 +18,10 @@ the machine only ever proposes, you confirm.
    export and a German one's share no common layout.
 4. Click **Import**.
 
+In a CSV file, a debit can be written with a minus sign before or after the amount, in parentheses,
+or with `DR`; a credit with `+` or `CR`. Currency marks are ignored; a cell with any other text, or
+a "no cents" dash such as `45.-` or `45,-`, is reported as an error for that row and not imported.
+
 OFX files are read directly — both the older SGML-style and the modern XML-style exports — covering
 the transaction data every real statement export contains, though not the full OFX specification.
 
@@ -53,11 +57,17 @@ no invoice yet are all realistic reasons a line is never reconciled, not errors 
 - **No currency conversion.** A statement declares one currency for every line in it, and a
   suggestion only ever appears when that currency matches the invoice's own. A foreign-currency
   payment can still be reconciled by hand; it's just never suggested.
-- **No duplicate-import check.** Importing the same statement file twice creates two statements —
-  take care not to re-upload one you've already reconciled.
+- **Duplicate check, within limits.** A line already imported in the same currency is skipped, and
+  the import result says how many were. OFX lines are compared on the bank's transaction ID, date
+  and amount; CSV lines on date, amount, label and reference. A file with nothing new is refused.
+  The same transactions exported once as CSV and once as OFX may not be recognised, and two imports
+  run at the same moment can both go through.
+- **One bank account per currency.** Invoicerr does not tell accounts apart: a line identical to one
+  from another account in the same currency is skipped, and there is no way to force it in.
 - **No live bank feed.** Statements are files you download from your bank and upload here; there is
   no automatic sync with your bank.
-- **Reconciling is final.** There is no button in this feature to undo a confirmed match.
+- **No undo button here.** There is no button in this feature to undo a confirmed match. Reversing
+  the payment on the invoice frees the bank line, which can then be reconciled again.
 
 ## First use
 

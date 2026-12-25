@@ -12,7 +12,7 @@ import {
   useReferenceResolve,
   useSetDocumentScheduleEnabled,
 } from "@/hooks/queries"
-import type { DocumentSchedule } from "@/components/documents/types"
+import type { DocumentSchedule } from "@/components/documents/schedule-types"
 
 import {
   SettingsList,
@@ -33,7 +33,7 @@ import { formatCalendarDate } from "@/lib/format"
  *  quote/invoice today, both of which DO have one) — degrading honestly, never a crash. */
 function ScheduleSourceLabel({ typeId, sourceDocumentId }: { typeId: string; sourceDocumentId: string }) {
   const { data } = useReferenceResolve(typeId, sourceDocumentId)
-  return <span>{data?.label ?? `${sourceDocumentId.slice(0, 8)}…`}</span>
+  return <span>{data?.label ?? `…${sourceDocumentId.slice(-8)}`}</span>
 }
 
 function formatRunDate(iso: string | null): string {

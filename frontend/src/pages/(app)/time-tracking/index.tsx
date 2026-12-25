@@ -1,6 +1,8 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
 import { useProjects } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
 import type { Project } from "@/types"
@@ -19,18 +21,29 @@ export default function TimeTrackingPage() {
   const { t } = useTranslation()
   usePageHeader(t("sidebar.navigation.timeTracking"))
 
-  const { data: projects = [], isLoading } = useProjects()
+  const [showArchived, setShowArchived] = useState(false)
+  // Archived ones are always fetched: a project archived while selected must be known as such.
+  const { data: allProjects = [], isLoading } = useProjects({ includeArchived: true })
+  const projects = showArchived ? allProjects : allProjects.filter((project) => !project.isArchived)
   const [selectedProject, setSelectedProject] = useState<Project | null>(null)
 
-  // Keeps the selected project's own data fresh after an edit (rate change, archive) without a
-  // second fetch — "read the live row back out of the list query" rather than a snapshot taken when
-  // the row was picked.
+  // Keeps the selected project's own data fresh after an edit (rate change, archive) without a second
+  // fetch: "read the live row back out of the list query" rather than a snapshot taken when the row was
+  // picked. A selected project that is gone from the list takes no new time.
   const liveSelectedProject = selectedProject
-    ? (projects.find((project) => project.id === selectedProject.id) ?? selectedProject)
+    ? (allProjects.find((project) => project.id === selectedProject.id) ?? {
+        ...selectedProject,
+        isArchived: true,
+      })
     : null
 
   return (
     <div className="page-content space-y-8" data-cy="time-tracking-page">
+      <div className="flex items-center justify-end gap-2">
+        <Switch id="show-archived-projects" checked={showArchived} onCheckedChange={setShowArchived} />
+        <Label htmlFor="show-archived-projects">{t("timeTracking.projects.showArchived")}</Label>
+      </div>
+
       <ProjectList
         projects={projects}
         loading={isLoading}

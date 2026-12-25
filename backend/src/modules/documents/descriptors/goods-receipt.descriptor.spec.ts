@@ -1,5 +1,6 @@
 import { DocumentTypeRegistry } from './type-registry';
 import { buildGoodsReceiptDescriptor } from './goods-receipt.descriptor';
+import { isActionAvailable } from './types';
 
 /**
  * Purchase orders & goods receipts, second pass (three-way match) — the
@@ -51,6 +52,13 @@ describe('goods-receipt.descriptor — passes validateLifecycle and has the decl
   it('declares exactly three actions: save-draft, record, delete', () => {
     const descriptor = buildGoodsReceiptDescriptor();
     expect(descriptor.actions.map((a) => a.id).sort()).toEqual(['save-draft', 'record', 'delete'].sort());
+  });
+
+  it('"save-draft" cannot take a recorded receipt back to draft', () => {
+    const save = buildGoodsReceiptDescriptor().actions.find((a) => a.id === 'save-draft');
+    expect(save?.lockedStatuses).toEqual(['recorded']);
+    expect(save && isActionAvailable(save, 'recorded')).toBe(false);
+    expect(save && isActionAvailable(save, 'draft')).toBe(true);
   });
 
   it('"record" is only available from "draft", and flips to "recorded"', () => {

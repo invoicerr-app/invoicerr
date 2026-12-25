@@ -35,7 +35,7 @@ interface AtcudSeriesRow {
 /**
  * The document types that carry an ATCUD (issue #497), each with its SAF-T (PT) document type: the
  * type a series is registered under on the Portal das Finanças (Portaria n.º 195/2020, art. 2.º b)).
- * Mirrors `documents/numbering/atcud.ts#SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID`, the backend table that
+ * Mirrors `documents/numbering/atcud.ts#ATCUD_TYPE_IDS`, the backend list that
  * actually decides; this copy only labels the screen.
  */
 const ATCUD_DOCUMENT_TYPES = [

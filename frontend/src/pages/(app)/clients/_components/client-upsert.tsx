@@ -14,6 +14,7 @@ import {
 import { queryKeys } from "@/lib/query-keys"
 import { useQueryClient } from "@tanstack/react-query"
 import { DocumentField } from "@/components/documents/document-field"
+import { VatRegisteredField } from "./vat-registered-field"
 import { useClientDuplicates, useCompany, useResolvedCompanyCustomFields } from "@/hooks/queries"
 
 import { Button } from "@/components/ui/button"
@@ -487,28 +488,7 @@ function FiscalStep({
           )}
         />
 
-        {clientType === "COMPANY" ? (
-          <FormField
-            control={form.control}
-            name="vatRegistered"
-            render={({ field }) => (
-              <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 sm:col-span-2">
-                <div className="space-y-0.5">
-                  <FormLabel description={t("clients.upsert.fields.vatRegistered.description")}>
-                    {t("clients.upsert.fields.vatRegistered.label")}
-                  </FormLabel>
-                </div>
-                <FormControl>
-                  <Switch
-                    checked={field.value !== false}
-                    onCheckedChange={(value) => field.onChange(value)}
-                    data-cy="client-vat-registered-switch"
-                  />
-                </FormControl>
-              </FormItem>
-            )}
-          />
-        ) : null}
+        {clientType === "COMPANY" ? <VatRegisteredField form={form} /> : null}
 
         {isGovernment ? (
           <div

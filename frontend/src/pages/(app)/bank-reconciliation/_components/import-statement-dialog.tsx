@@ -17,7 +17,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { type SteppedDialogStep, SteppedDialog } from "@/components/ui/stepped-dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { detectDelimiter } from "@/lib/csv-parse"
+import { decodeOfxText, parseOfxAmount } from "@/lib/statement-ofx"
 import { fileToBase64 } from "@/lib/file-to-base64"
+import { parseStatementAmount } from "@/lib/statement-amount"
 import { cn } from "@/lib/utils"
 import { apiErrorMessage } from "@/hooks/use-api-query"
 import { useCompany, useImportBankStatement } from "@/hooks/queries"
@@ -26,7 +28,8 @@ import type {
   CsvDecimalSeparator,
   ImportBankStatementResult,
 } from "@/types/bank-reconciliation"
-import { formatCalendarDate } from "@/lib/format"
+import { formatDate } from "@/lib/format"
+import { ImportResultView } from "./import-result-view"
 
 /** Client-side mirror of the backend's own `detectCsvDelimiter`/header split/row split
  *  (`parse-csv.ts`) — used ONLY to drive this dialog's own screens (the mapping form's dropdowns, the
@@ -88,18 +91,6 @@ function looksLikeOfx(fileName: string, text: string): boolean {
   if (/\.(ofx|qfx)$/i.test(fileName)) return true
   if (/\.csv$/i.test(fileName)) return false
   return /<OFX>/i.test(text)
-}
-
-function parsePreviewAmount(raw: string, decimalSeparator: CsvDecimalSeparator): number | null {
-  const thousandsSeparator = decimalSeparator === "," ? "." : ","
-  const stripped = raw
-    .trim()
-    .replace(/[^\d,.\-+]/g, "")
-    .split(thousandsSeparator)
-    .join("")
-  const normalized = decimalSeparator === "," ? stripped.replace(",", ".") : stripped
-  const value = Number(normalized)
-  return normalized === "" || !Number.isFinite(value) ? null : value
 }
 
 function parsePreviewCsvDate(raw: string, format: CsvDateFormat): Date | null {
@@ -203,7 +194,11 @@ function buildCsvPreview(
 
   rows.forEach((row, index) => {
     const date = parsePreviewCsvDate(row[mapping.dateColumn] ?? "", mapping.dateFormat)
-    const amountMajor = parsePreviewAmount(row[mapping.amountColumn] ?? "", mapping.decimalSeparator)
+    const amountMajor = parseStatementAmount(
+      row[mapping.amountColumn] ?? "",
+      mapping.decimalSeparator,
+      currency,
+    )
     if (!date || amountMajor === null) {
       errorCount++
       return
@@ -228,16 +223,15 @@ function buildOfxPreview(text: string, currency: string): PreviewResult {
 
   blocks.forEach((block, index) => {
     const dtposted = extractOfxTag(block, "DTPOSTED")
-    const trnamt = extractOfxTag(block, "TRNAMT")
     const date = dtposted ? parsePreviewOfxDate(dtposted) : null
-    const amountMajor = trnamt ? Number(trnamt) : NaN
-    if (!date || !trnamt || !Number.isFinite(amountMajor)) {
+    const amountMajor = parseOfxAmount(extractOfxTag(block, "TRNAMT"))
+    if (!date || amountMajor === null) {
       errorCount++
       return
     }
     const amountMinor = toMinor(amountMajor, currency)
-    const label = extractOfxTag(block, "MEMO") || extractOfxTag(block, "NAME") || ""
-    const reference = extractOfxTag(block, "FITID")
+    const label = decodeOfxText(extractOfxTag(block, "MEMO") || extractOfxTag(block, "NAME") || "")
+    const reference = decodeOfxText(extractOfxTag(block, "FITID") ?? "") || null
     const signature = signatureOf(date, amountMinor, label, reference)
     const isDuplicate = seen.has(signature)
     seen.add(signature)
@@ -700,32 +694,7 @@ function ImportStep({
   const { t } = useTranslation()
   const duplicateCount = preview.lines.filter((line) => line.isDuplicate).length
 
-  if (result) {
-    return (
-      <div className="space-y-4" data-cy="bank-reconciliation-import-result">
-        <p className="text-sm font-medium">{t("bankReconciliation.import.result.title")}</p>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">{t("bankReconciliation.import.result.imported")}</span>
-          <span className="tabular-nums font-medium" data-cy="bank-reconciliation-import-result-imported">
-            {result.statement.lineCount}
-          </span>
-        </div>
-        <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">{t("bankReconciliation.import.result.ignored")}</span>
-          <span className="tabular-nums font-medium" data-cy="bank-reconciliation-import-result-ignored">
-            {result.errors.length}
-          </span>
-        </div>
-        {result.errors.length > 0 && (
-          <ul className="max-h-40 space-y-1 overflow-y-auto rounded-md bg-warning p-3 text-xs text-warning-foreground">
-            {result.errors.map((message) => (
-              <li key={message}>{message}</li>
-            ))}
-          </ul>
-        )}
-      </div>
-    )
-  }
+  if (result) return <ImportResultView result={result} />
 
   return (
     <div className="space-y-4" data-cy="bank-reconciliation-import-recap">

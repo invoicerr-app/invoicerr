@@ -70,7 +70,15 @@ général des impôts (CGI), read directly, 2026-09-01:
 | 10% | Reduced | art. 278 bis / art. 279 |
 | 5.5% | Super-reduced | art. 278-0 bis |
 | 2.1% | Super-reduced | art. 281 quater / 281 octies / 298 septies |
+| 13% | Reduced (Corsica, petroleum products) | art. 297 |
+| 8.5% | Standard (Guadeloupe, Martinique, La Réunion) | art. 296 |
+| 0.9% | Super-reduced (Corsica) | art. 297 |
 | 0% | Exempt — franchise en base | art. 293 B, I |
+
+The overseas and Corsican rates were added on 2026-12-22 (art. 296 read on codes.droit.org, the
+Corsican rates on Légifrance and BOFiP BOI-TVA-GEO-10-10). No territory filter exists: every French
+company is offered them. No rate is listed for Guyane and Mayotte, where VAT is provisionally not
+applicable (art. 294, 1). Art. 297 is repealed on 2027-01-01, so its references will need updating.
 
 A business under the franchise threshold charges no VAT at all (art. 293 B, I) and its VAT number is
 correspondingly not required on its invoices (CGI ann. II art. 242 nonies A, I, 2° and II — the same
@@ -122,7 +130,11 @@ transmission precondition.
 sections: action policy; identifiers; correction routes; B2G routing; channel policy; the tax
 system; the VAT rate ladder; VAT-currency conversion, VAT stated in euros on a foreign-currency
 invoice; mandatory mentions, the three C. com. art. L441-9 mentions carried on every invoice,
-including the late-payment rate's own `fallbackText`; content requirements, BT-23; and archive
+including the late-payment rate's own `fallbackText`, and two mentions of CGI ann. II art. 242 nonies
+A, I printed only for a company that declares the fact in its company profile: "Membre d'un assujetti
+unique" (5° bis) and "Option pour le paiement de la taxe d'après les débits" (11° bis, from
+2026-09-01, from 2027-09-01 for a PME or micro-enterprise outside a VAT group; the option itself is
+CGI art. 269, 2, c); content requirements, BT-23; and archive
 retention, **two
 simultaneous obligations**, six years fiscal from the document's own date (LPF art. L102 B) and ten
 years commercial from the close of the financial year (C. com. art. L123-22), the binding date being

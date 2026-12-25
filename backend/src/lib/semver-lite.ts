@@ -61,8 +61,10 @@ export function compareVersions(a: ParsedVersion, b: ParsedVersion): number {
   if (a.minor !== b.minor) return a.minor - b.minor;
   if (a.patch !== b.patch) return a.patch - b.patch;
 
-  const aPre = a.prerelease;
-  const bPre = b.prerelease;
+  return comparePrereleases(a.prerelease, b.prerelease);
+}
+
+function comparePrereleases(aPre: ParsedVersion['prerelease'], bPre: ParsedVersion['prerelease']): number {
   if (aPre.length === 0 && bPre.length === 0) return 0;
   if (aPre.length === 0) return 1; // a is a full release, b is a pre-release of the same core version
   if (bPre.length === 0) return -1;
@@ -73,16 +75,17 @@ export function compareVersions(a: ParsedVersion, b: ParsedVersion): number {
     const bi = bPre[i];
     if (ai === undefined) return -1; // a ran out first: fewer fields = lower precedence
     if (bi === undefined) return 1;
-    const aIsNumeric = /^\d+$/.test(ai);
-    const bIsNumeric = /^\d+$/.test(bi);
-    if (aIsNumeric && bIsNumeric) {
-      const diff = Number(ai) - Number(bi);
-      if (diff !== 0) return diff;
-    } else if (aIsNumeric !== bIsNumeric) {
-      return aIsNumeric ? -1 : 1;
-    } else if (ai !== bi) {
-      return ai < bi ? -1 : 1;
-    }
+    const order = compareIdentifiers(ai, bi);
+    if (order !== 0) return order;
   }
   return 0;
+}
+
+function compareIdentifiers(ai: string, bi: string): number {
+  const aIsNumeric = /^\d+$/.test(ai);
+  const bIsNumeric = /^\d+$/.test(bi);
+  if (aIsNumeric && bIsNumeric) return Number(ai) - Number(bi);
+  if (aIsNumeric !== bIsNumeric) return aIsNumeric ? -1 : 1;
+  if (ai === bi) return 0;
+  return ai < bi ? -1 : 1;
 }

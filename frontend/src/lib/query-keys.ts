@@ -1,6 +1,6 @@
 export const queryKeys = {
   clients: {
-    list: (page: number) => ["clients", "list", page] as const,
+    list: (page: number, filters: object = {}) => ["clients", "list", page, filters] as const,
     listsAll: () => ["clients", "list"] as const,
     search: (query: string) => ["clients", "search", query] as const,
     statement: (clientId: string) => ["clients", "statement", clientId] as const,

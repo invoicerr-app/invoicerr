@@ -54,7 +54,7 @@ export function registerConvertToInvoiceAction(registry: ActionRegistry): void {
       'convert',
       (quote, quoteData) => ({
         client: quoteData.client,
-        issueDate: new Date().toISOString(),
+        issueDate: new Date().toISOString().slice(0, 10),
         currency: quoteData.currency,
         notes: quoteData.notes,
         lines: resolveInvoiceableLines(quoteData, quote.acceptedOption, quote.displayNumber ?? quote.id),
