@@ -942,4 +942,64 @@ describe('fatturapa-provider - DatiBollo, the stamp duty declared by the country
     expect(above.result.validation.valid).toBe(true);
     expect(extractTag(above.xml, 'ImportoBollo')).toBe('2.00');
   }, 30_000);
+
+  const GERMAN_BUYER: DocumentFormatParty = {
+    ...BUYER,
+    country: 'Germany',
+    partyIdentifiers: [{ scheme: 'VAT', value: 'DE136695976' }],
+  };
+  const AMERICAN_BUYER: DocumentFormatParty = {
+    ...BUYER,
+    country: 'United States',
+    partyIdentifiers: [{ scheme: 'VAT', value: 'US123456789' }],
+  };
+
+  it.each([
+    ['an export of goods', 'N3.1', { country: 'United States', vat: 'US123456789' }, AMERICAN_BUYER],
+    ['an intra-Community supply', 'N3.2', { country: 'Germany', vat: 'DE136695976' }, GERMAN_BUYER],
+  ])(
+    '%s (%s) carries no duty above the threshold (issue #1310)',
+    async (_label, natura, client, buyer) => {
+      const data = sentData(lineAt('it-standard', 'GOODS'), {}, client);
+
+      const { result, xml } = await buildSent(data, SELLER, buyer);
+
+      expect(result.validation.valid).toBe(true);
+      expect(extractTag(xml, 'Natura')).toBe(natura);
+      expect(xml).not.toContain('<DatiBollo>');
+    },
+    30_000,
+  );
+
+  it('a service outside Italy (N2.1) above the threshold owes the duty', async () => {
+    const data = sentData(lineAt('it-standard', 'SERVICES'), {}, { country: 'Germany', vat: 'DE136695976' });
+
+    const { xml } = await buildSent(data, SELLER, GERMAN_BUYER);
+
+    expect(extractTag(xml, 'Natura')).toBe('N2.1');
+    expect(extractTag(xml, 'ImportoBollo')).toBe('2.00');
+  }, 30_000);
+
+  it('counts only the dutiable Natura codes towards the threshold', async () => {
+    const mixed = (exemptPrice: number) => ({
+      client: 'client-1',
+      issueDate: '2026-10-24',
+      currency: 'EUR',
+      lines: [
+        { description: 'Esente', quantity: 1, unit: 'unit', unitPrice: exemptPrice, vatRate: 'it-esente' },
+        { description: 'Export', quantity: 1, unit: 'unit', unitPrice: 500, vatRate: 'it-non-imponibile' },
+      ],
+    });
+
+    const below = await buildSent(mixed(50), SELLER, ITALIAN_BUYER);
+    const above = await buildSent(mixed(100), SELLER, ITALIAN_BUYER);
+
+    expect(below.result.validation.valid).toBe(true);
+    expect(below.xml).not.toContain('<DatiBollo>');
+    expect(extractTag(above.xml, 'ImportoBollo')).toBe('2.00');
+  }, 30_000);
+
+  it('declares exactly the codes of the Agenzia guide, so no N3.1 to N3.4 and no N6 code owes it', () => {
+    expect(einvoiceCodesFor('IT').stampDuty?.naturaCodes).toEqual(['N2.1', 'N2.2', 'N3.5', 'N3.6', 'N4']);
+  });
 });

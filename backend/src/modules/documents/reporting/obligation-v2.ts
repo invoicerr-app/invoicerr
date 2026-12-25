@@ -168,8 +168,27 @@ export type ObligationDeadline =
   | { daysAfterTrigger: number }
   | { monthsAfterTrigger: number; dayOfMonth: number };
 
-/** Exactly one of a deadline after the trigger, or the period a declaration covers. */
-export type ObligationTiming = { deadline: ObligationDeadline } | { period: ObligationPeriod };
+/** The facts of an operation that can move its deadline. Every declared one has to hold. */
+export interface ObligationDeadlineCondition {
+  buyerTaxUnion?: 'EU' | 'GCC';
+  /** Holds only when every line is of this nature; unclassified lines never match. */
+  onlyLineNature?: 'goods' | 'service';
+}
+
+/** Another deadline than the default one, for the operations its condition names. */
+export interface ObligationDeadlineException {
+  when: ObligationDeadlineCondition;
+  deadline: ObligationDeadline;
+  provenance: PolicyProvenance;
+}
+
+/**
+ * Exactly one of a deadline after the trigger, or the period a declaration covers. `exceptions` only
+ * go with a deadline, and the first one that matches the operation wins.
+ */
+export type ObligationTiming =
+  | { deadline: ObligationDeadline; exceptions?: ObligationDeadlineException[] }
+  | { period: ObligationPeriod };
 
 export interface ReportingObligation {
   id: string;
@@ -334,11 +353,16 @@ export function assertValidReportingObligation(obligation: ReportingObligation, 
   const timing = obligation.timing as Record<string, unknown> | undefined;
   if (timing !== undefined) {
     const keys = Object.keys(timing ?? {});
-    if (keys.length !== 1 || (keys[0] !== 'deadline' && keys[0] !== 'period')) {
+    const kinds = keys.filter((key) => key !== 'exceptions');
+    if (kinds.length !== 1 || (kinds[0] !== 'deadline' && kinds[0] !== 'period')) {
       fail(`${where} declares "timing" that is not exactly one of "deadline" or "period".`);
     }
-    if (keys[0] === 'deadline') {
+    if (kinds[0] === 'period' && keys.includes('exceptions')) {
+      fail(`${where} declares "timing.exceptions" without a "timing.deadline".`);
+    }
+    if (kinds[0] === 'deadline') {
       assertValidDeadline(timing.deadline, where);
+      if (timing.exceptions !== undefined) assertValidDeadlineExceptions(timing.exceptions, where);
     } else if (!PERIODS.includes(timing.period as ObligationPeriod)) {
       fail(
         `${where} has an unknown "timing.period" "${String(timing.period)}" (must be one of ${PERIODS.join(', ')}).`,
@@ -461,6 +485,27 @@ function assertValidAggregation(obligation: ReportingObligation, where: string):
 
 function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function assertValidDeadlineExceptions(exceptions: unknown, where: string): void {
+  if (!Array.isArray(exceptions) || exceptions.length === 0) {
+    fail(`${where} declares "timing.exceptions" that is not a non-empty array.`);
+  }
+  for (const exception of exceptions as ObligationDeadlineException[]) {
+    const when: ObligationDeadlineCondition = exception?.when ?? {};
+    const { buyerTaxUnion, onlyLineNature, ...rest } = when;
+    if (Object.keys(rest).length > 0 || (buyerTaxUnion === undefined && onlyLineNature === undefined)) {
+      fail(`${where} declares a deadline exception whose "when" names no known condition.`);
+    }
+    if (buyerTaxUnion !== undefined && !['EU', 'GCC'].includes(buyerTaxUnion)) {
+      fail(`${where} declares a deadline exception with an unknown "buyerTaxUnion".`);
+    }
+    if (onlyLineNature !== undefined && !['goods', 'service'].includes(onlyLineNature)) {
+      fail(`${where} declares a deadline exception with an unknown "onlyLineNature".`);
+    }
+    assertValidDeadline(exception.deadline, where);
+    assertValidProvenance(exception.provenance, `${where} deadline exception`, 'a deadline');
+  }
 }
 
 function assertValidDeadline(deadline: unknown, where: string): void {
