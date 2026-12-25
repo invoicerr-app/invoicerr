@@ -76,6 +76,31 @@ export interface LocalSalesTaxRatesFact {
 }
 
 export class InvalidTaxSystemProvenanceError extends Error {}
+export class InvalidScheduledStateRateError extends Error {}
+
+function isIsoDate(value: string): boolean {
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+/** A typo in a scheduled change would otherwise go unnoticed until its date arrives. */
+function assertValidScheduledStateRate(
+  fact: CountryTaxSystemFact,
+  state: string,
+  change: ScheduledStateRate,
+  context: string,
+): void {
+  const where = `${context}.scheduledStateRates.${state}: tax-system fact for "${fact.countryCode}"`;
+  if (fact.stateRates?.[state] === undefined) {
+    throw new InvalidScheduledStateRateError(`${where} schedules a state absent from stateRates.`);
+  }
+  if (!isIsoDate(change.from)) {
+    throw new InvalidScheduledStateRateError(`${where} has a "from" that is not a YYYY-MM-DD date.`);
+  }
+  if (!(change.rate >= 0 && change.rate <= 100)) {
+    throw new InvalidScheduledStateRateError(`${where} has a rate outside 0 to 100.`);
+  }
+}
 
 const TAX_SYSTEM_PROVENANCE_MESSAGES: ProvenanceMessages = {
   'no-kind': (context, countryCode) =>
@@ -101,6 +126,7 @@ export function assertValidTaxSystemProvenance(fact: CountryTaxSystemFact, conte
   }
   for (const [state, changes] of Object.entries(fact.scheduledStateRates ?? {})) {
     for (const change of changes) {
+      assertValidScheduledStateRate(fact, state, change, context);
       const changeProblem = provenanceProblem(change.provenance);
       if (changeProblem) {
         throw new InvalidTaxSystemProvenanceError(
