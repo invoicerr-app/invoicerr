@@ -247,6 +247,8 @@ export interface SemanticLineInput {
 }
 
 export interface SemanticInvoiceInput {
+  /** The document's own data, read by mentions that depend on it. */
+  documentData?: Record<string, unknown>;
   /** BT-1 — the instance's OWN `displayNumber`. Never called for an un-numbered document; the
    *  caller (`documents.service.ts`) refuses that earlier, at the 409 gate. */
   displayNumber: string;
@@ -671,6 +673,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       defaultMentionsCatalog.fileFor(sellerCountryCode),
       new Date(input.issueDate),
       mentionSellerProfile(sellerCountryCode, input.seller),
+      input.documentData,
     ).map(toUblNote);
   } catch (error) {
     if (error instanceof UnresolvedInvoiceNotePlaceholderError) {
