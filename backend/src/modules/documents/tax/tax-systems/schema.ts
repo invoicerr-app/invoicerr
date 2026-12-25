@@ -48,11 +48,20 @@ export interface CountryTaxSystemFact {
   schemes?: ('STANDARD' | 'FRANCHISE_BASE' | 'EXEMPT')[];
   /** SALES_TAX only (`kind: 'SALES_TAX'`, the United States today). */
   stateRates?: Record<string, number>;
+  /** SALES_TAX only: enacted changes to `stateRates`, keyed by the same subdivision codes. */
+  scheduledStateRates?: Record<string, ScheduledStateRate[]>;
   nexusSubdivisions?: string[];
   /** SALES_TAX only: where county, city and district rates come from, and which states it covers. */
   localRates?: LocalSalesTaxRatesFact;
   provenance: TaxSystemProvenance;
   notes?: string;
+}
+
+/** A new base rate a state has enacted, applying to invoices issued from `from` (YYYY-MM-DD). */
+export interface ScheduledStateRate {
+  from: string;
+  rate: number;
+  provenance: TaxSystemProvenance;
 }
 
 /** The published files a sales tax country's local rates are read from. `SST_RATE_AND_BOUNDARY_FILES`
@@ -67,6 +76,31 @@ export interface LocalSalesTaxRatesFact {
 }
 
 export class InvalidTaxSystemProvenanceError extends Error {}
+export class InvalidScheduledStateRateError extends Error {}
+
+function isIsoDate(value: string): boolean {
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+}
+
+/** A typo in a scheduled change would otherwise go unnoticed until its date arrives. */
+function assertValidScheduledStateRate(
+  fact: CountryTaxSystemFact,
+  state: string,
+  change: ScheduledStateRate,
+  context: string,
+): void {
+  const where = `${context}.scheduledStateRates.${state}: tax-system fact for "${fact.countryCode}"`;
+  if (fact.stateRates?.[state] === undefined) {
+    throw new InvalidScheduledStateRateError(`${where} schedules a state absent from stateRates.`);
+  }
+  if (!isIsoDate(change.from)) {
+    throw new InvalidScheduledStateRateError(`${where} has a "from" that is not a YYYY-MM-DD date.`);
+  }
+  if (!(change.rate >= 0 && change.rate <= 100)) {
+    throw new InvalidScheduledStateRateError(`${where} has a rate outside 0 to 100.`);
+  }
+}
 
 const TAX_SYSTEM_PROVENANCE_MESSAGES: ProvenanceMessages = {
   'no-kind': (context, countryCode) =>
@@ -89,6 +123,20 @@ export function assertValidTaxSystemProvenance(fact: CountryTaxSystemFact, conte
     throw new InvalidTaxSystemProvenanceError(
       TAX_SYSTEM_PROVENANCE_MESSAGES[problem](context, fact.countryCode),
     );
+  }
+  for (const [state, changes] of Object.entries(fact.scheduledStateRates ?? {})) {
+    for (const change of changes) {
+      assertValidScheduledStateRate(fact, state, change, context);
+      const changeProblem = provenanceProblem(change.provenance);
+      if (changeProblem) {
+        throw new InvalidTaxSystemProvenanceError(
+          TAX_SYSTEM_PROVENANCE_MESSAGES[changeProblem](
+            `${context}.scheduledStateRates.${state}`,
+            fact.countryCode,
+          ),
+        );
+      }
+    }
   }
   if (fact.localRates) {
     const localProblem = provenanceProblem(fact.localRates.provenance);

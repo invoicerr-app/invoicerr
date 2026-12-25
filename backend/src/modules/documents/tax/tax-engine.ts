@@ -124,6 +124,7 @@ export function determineLineTax(
   supplierProfile: CountryTaxSystemProfile,
   vat: VatValidator,
   buyerProfile?: CountryTaxSystemProfile,
+  issueDate?: Date,
 ): TaxTreatment {
   const sys = supplierProfile.taxSystem;
   const sCountry = supplier.countryCode.toUpperCase();
@@ -139,7 +140,7 @@ export function determineLineTax(
   }
 
   // 0. Supplier has no VAT system.
-  if (sys.kind === 'SALES_TAX') return salesTax(supplier, buyer, line, sys, buyerProfile);
+  if (sys.kind === 'SALES_TAX') return salesTax(supplier, buyer, line, sys, buyerProfile, issueDate);
   if (sys.kind === 'NONE') {
     return treatment(
       {
@@ -439,12 +440,27 @@ function ossDestinationVat(
   );
 }
 
+/** The state's base rate in force on the invoice's issue date. */
+function stateBaseRate(sys: SalesTaxSystemSpec, state: string, issueDate?: Date): number {
+  const day = issueDate?.toISOString().slice(0, 10);
+  let rate = sys.stateRates[state] ?? 0;
+  let since = '';
+  for (const change of sys.scheduledStateRates?.[state] ?? []) {
+    if (day && change.from <= day && change.from > since) {
+      rate = change.rate;
+      since = change.from;
+    }
+  }
+  return rate;
+}
+
 function salesTax(
   supplier: PartyTaxProfile,
   buyer: PartyTaxProfile,
   line: DocumentLine,
   sys: SalesTaxSystemSpec,
   buyerProfile?: CountryTaxSystemProfile,
+  issueDate?: Date,
 ): TaxTreatment {
   const sCountry = supplier.countryCode.toUpperCase();
   const bCountry = buyer.countryCode.toUpperCase();
@@ -537,7 +553,7 @@ function salesTax(
     );
   }
   // The combined state and local rate resolved from the sourcing address wins over the state base rate.
-  const rate = buyer.localSalesTaxRate ?? sys.stateRates[state] ?? 0;
+  const rate = buyer.localSalesTaxRate ?? stateBaseRate(sys, state, issueDate);
   return treatment(
     {
       taxSystem: 'SALES_TAX',
@@ -569,7 +585,15 @@ export function determineTax(
 ): DocumentTaxResult {
   const lines = ctx.lines.map((line) => ({
     lineId: line.id,
-    treatment: determineLineTax(ctx.supplier, ctx.buyer, line, supplierProfile, vat, buyerProfile),
+    treatment: determineLineTax(
+      ctx.supplier,
+      ctx.buyer,
+      line,
+      supplierProfile,
+      vat,
+      buyerProfile,
+      ctx.issueDate,
+    ),
   }));
 
   const flags = new Set<ReportingKind>();
