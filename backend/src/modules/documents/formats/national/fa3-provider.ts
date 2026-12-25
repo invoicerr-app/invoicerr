@@ -27,10 +27,13 @@
  * The XML SHAPE (element names, nesting, the FA(3) mandatory `JST`/`GV` "not applicable" markers) is
  * REPRISED, not invented — see fa-vat.ts's own header at the reference for its sourcing (the published
  * KSeF 2.0 schema, crd.gov.pl). The VAT-rate → P_13_x/P_14_x summary BUCKET mapping (23%→group 1,
- * 8%→group 2, 5%→group 3, 0%→group 7, anything else uncounted in the per-rate summary though still
- * counted in the P_15 grand total) is preserved VERBATIM from that same builder — a genuine, known
- * limitation for a rate outside {23,22,8,7,5,0} (e.g. a reduced rate this catalog doesn't carry for
- * Poland), not a new gap introduced here.
+ * 8%→group 2, 5%→group 3) comes from that same builder. The untaxed codes and their summary fields
+ * follow the vendored XSD's own documentation instead (see `untaxedRateCode`): 0 KR, 0 WDT, 0 EX, zw,
+ * np I, np II and oo, with P_13_6_1 to P_13_10. A rate outside {23,22,8,7,5,0} is refused, never
+ * declared as exempt.
+ *
+ * P_16 and P_18A follow the country's own mentions, so the file and the PDF always agree. P_17 is
+ * always "2": the seller issues every invoice here. An exemption basis goes to P_19A only.
  *
  * ## A credit note is refused here, never built (issue #472)
  *
@@ -65,7 +68,6 @@ import * as path from 'node:path';
 import { BadRequestException } from '@nestjs/common';
 
 import { getIdentifier } from '@/utils/entity-identifiers';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { fromMinor } from '@/utils/financial';
 
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
@@ -77,11 +79,16 @@ import {
   DocumentFormatParty,
   DocumentFormatProvider,
 } from '../format-provider';
+import { resolveInvoiceNotes } from '../../mentions/invoice-notes';
+import { defaultMentionsCatalog } from '../../mentions/registry';
+import { mentionSellerProfile } from '../../mentions/seller-profile';
 import { SemanticBuildError } from '../semantic/build-semantic-invoice';
 import { validateXsd } from '../vendored/validate-xsd';
 import { FaVatKorContext, resolveFaVatKorContext } from './fa3-kor';
+import { exemptionBasis, lineRateCode, summaryBucket, UNTAXED_SUMMARY_FIELDS } from './fa3-rates';
 import { extractNationalLines, NationalLine } from './national-lines';
 import { nationalFormatCountry } from './format-country';
+import { resolvePartyCountryCode } from '../semantic/build-semantic-invoice';
 import { documentCurrencyOrSellerNational } from './seller-currency';
 
 const fa3FormatId = 'fa3';
@@ -91,7 +98,7 @@ const FA3_XSD = 'pl/schemat_FA3.xsd';
 /** Same "not applicable" address builder fa-vat.ts used: an unresolvable country falls back to the
  *  format's own country. */
 function buildAddress(party: DocumentFormatParty, formatCountry: string) {
-  const cc = guessCountryCode(party.country) ?? formatCountry;
+  const cc = resolvePartyCountryCode(party) ?? formatCountry;
   const street = party.address || '';
   const cityLine = [party.postalCode, party.city].filter(Boolean).join(' ') || '';
   const addr: Record<string, string> = { KodKraju: cc, AdresL1: street || cityLine || '-' };
@@ -131,27 +138,7 @@ function fa3BuyerIdentification(
   return { ...(buyerCountry ? { KodKraju: buyerCountry } : {}), NrID: (vatId ?? '').trim() };
 }
 
-/** FA(3) rate-bucket grouping — VERBATIM from fa-vat.ts (see this file's own header on the limitation
- *  this carries forward unchanged, never a new one). */
-function summaryBucket(ratePercent: number): '23' | '8' | '5' | '0' | null {
-  if (ratePercent === 23 || ratePercent === 22) return '23';
-  if (ratePercent === 8 || ratePercent === 7) return '8';
-  if (ratePercent === 5) return '5';
-  if (ratePercent === 0) return '0';
-  return null;
-}
-
-/** FA(3) per-line `P_12` rate code — VERBATIM mapping from fa-vat.ts. */
-function lineRateCode(ratePercent: number | null): string {
-  if (ratePercent === 23) return '23';
-  if (ratePercent === 22) return '22';
-  if (ratePercent === 8) return '8';
-  if (ratePercent === 7) return '7';
-  if (ratePercent === 5) return '5';
-  return 'zw';
-}
-
-function buildFaWiersz(line: NationalLine, currency: string) {
+function buildFaWiersz(line: NationalLine, rateCode: string, currency: string) {
   return {
     NrWierszaFa: line.index + 1,
     P_7: line.description,
@@ -160,7 +147,7 @@ function buildFaWiersz(line: NationalLine, currency: string) {
     P_8B: Number(line.quantity.toFixed(6)),
     P_9A: Number(line.unitPrice.toFixed(8)),
     P_11: Number(fromMinor(line.netMinor, currency).toFixed(2)),
-    P_12: lineRateCode(line.vatRatePercent),
+    P_12: rateCode,
   };
 }
 
@@ -223,16 +210,15 @@ async function build(
   const sellerNip = (getIdentifier(company, 'VAT') || '').replace(/^[A-Z]{2}/, '');
   const buyerIdentification = fa3BuyerIdentification(
     getIdentifier(client, 'VAT') || undefined,
-    guessCountryCode(client.country),
+    resolvePartyCountryCode(client),
     formatCountry,
   );
 
   // ── P_13_x / P_14_x summary buckets — see this file's own header on the verbatim, bounded gap. ──
-  const bucketTotals: Record<'23' | '8' | '5' | '0', { netMinor: number; vatMinor: number }> = {
+  const bucketTotals: Record<'23' | '8' | '5', { netMinor: number; vatMinor: number }> = {
     '23': { netMinor: 0, vatMinor: 0 },
     '8': { netMinor: 0, vatMinor: 0 },
     '5': { netMinor: 0, vatMinor: 0 },
-    '0': { netMinor: 0, vatMinor: 0 },
   };
   for (const entry of totals.vatBreakdown) {
     const bucket = summaryBucket(entry.ratePercent);
@@ -253,9 +239,31 @@ async function build(
     faSummary.P_13_3 = fromMinor(bucketTotals['5'].netMinor, currency).toFixed(2);
     faSummary.P_14_3 = fromMinor(bucketTotals['5'].vatMinor, currency).toFixed(2);
   }
-  if (bucketTotals['0'].netMinor > 0) {
-    faSummary.P_13_7 = fromMinor(bucketTotals['0'].netMinor, currency).toFixed(2);
+  // 0 %, exempt, outside-Poland and reverse-charge sales are summed per line: one 0 rate covers them
+  // all in `totals.vatBreakdown`.
+  const buyerCountry = resolvePartyCountryCode(client) ?? formatCountry;
+  const rateCodes = lines.map((line) => lineRateCode(line, buyerCountry, formatCountry));
+  for (const [code, field] of UNTAXED_SUMMARY_FIELDS) {
+    const matching = lines.filter((_, i) => rateCodes[i] === code);
+    if (matching.length === 0) continue;
+    const netMinor = matching.reduce((sum, line) => sum + line.netMinor, 0);
+    faSummary[field] = fromMinor(netMinor, currency).toFixed(2);
   }
+  const reverseCharge = lines.some((line) => line.taxCategory === 'AE');
+  const rows = (data.lines ?? []) as Record<string, unknown>[];
+  const bases = lines.flatMap((line, i) =>
+    rateCodes[i] === 'zw' ? [exemptionBasis(line, rows[i] ?? {}, formatCountry)] : [],
+  );
+  const exemption = bases.length ? { P_19: '1', P_19A: [...new Set(bases)].join(', ') } : { P_19N: '1' };
+
+  const declared = new Set(
+    resolveInvoiceNotes(
+      defaultMentionsCatalog.fileFor(formatCountry),
+      new Date(issueDate),
+      mentionSellerProfile(formatCountry, company),
+      data,
+    ).map((note) => note.key),
+  );
 
   const podmiot2: Record<string, unknown> = {
     DaneIdentyfikacyjne: { ...buyerIdentification, Nazwa: client.name },
@@ -333,18 +341,18 @@ async function build(
         ...faSummary,
         P_15: Number(fromMinor(totals.grossMinor, currency).toFixed(2)),
         Adnotacje: {
-          P_16: '2',
+          P_16: declared.has('cashAccounting') ? '1' : '2',
           P_17: '2',
-          P_18: '2',
-          P_18A: '2',
-          Zwolnienie: { P_19N: '1' },
+          P_18: reverseCharge ? '1' : '2',
+          P_18A: declared.has('splitPayment') ? '1' : '2',
+          Zwolnienie: exemption,
           NoweSrodkiTransportu: { P_22N: '1' },
           P_23: '2',
           PMarzy: { P_PMarzyN: '1' },
         },
         RodzajFaktury: korContext ? 'KOR' : 'VAT',
         ...korFields,
-        FaWiersz: lines.map((line) => buildFaWiersz(line, currency)),
+        FaWiersz: lines.map((line, i) => buildFaWiersz(line, rateCodes[i], currency)),
       },
       Stopka: {
         Informacje: { StopkaFaktury: `Faktura ${invoiceNumber}` },

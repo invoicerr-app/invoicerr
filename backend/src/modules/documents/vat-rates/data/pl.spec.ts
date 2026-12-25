@@ -16,14 +16,18 @@ function loadPl(): CountryVatRatesFile {
 describe('PL — vat-rates/data/pl.json', () => {
   const pl = loadPl();
 
-  it('declares countryCode PL with exactly five rates — 23 / 8 / 5 / 0 / 0 — every one "legal"', () => {
+  it('declares countryCode PL with exactly six rates (23 / 8 / 5 / 0 / 0 / 0), every one "legal"', () => {
     expect(pl.countryCode).toBe('PL');
     const rates = pl.rates.map((r) => r.rate).sort((a, b) => a - b);
-    expect(rates).toEqual([0, 0, 5, 8, 23]);
+    expect(rates).toEqual([0, 0, 0, 5, 8, 23]);
     for (const rate of pl.rates) {
       expect(rate.provenance.kind).toBe('legal');
       if (rate.provenance.kind === 'legal') {
-        expect(rate.provenance.sourceCheckedAt).toBe('2026-09-13');
+        const checkedAt: Record<string, string> = {
+          'pl-exempt-113': '2026-12-22',
+          'pl-exempt-other': '2026-12-25',
+        };
+        expect(rate.provenance.sourceCheckedAt).toBe(checkedAt[rate.id] ?? '2026-09-13');
       }
     }
   });
@@ -83,10 +87,19 @@ describe('PL — vat-rates/data/pl.json', () => {
     const exempt = pl.rates.find((r) => r.id === 'pl-exempt-113')!;
     expect(exempt.category).toBe('EXEMPT');
     if (exempt.provenance.kind === 'legal') {
-      expect(exempt.provenance.sourceText).toMatch(/200 000 zł/);
+      expect(exempt.provenance.sourceText).toMatch(/240 000 zł/);
     }
     expect(exempt.notes).toMatch(/240 000 zł/);
     expect(exempt.notes).toMatch(/2026-01-01/);
+  });
+
+  it('says where the legal basis of each exempt rate comes from', () => {
+    const exempt = pl.rates.filter((r) => r.category === 'EXEMPT');
+
+    expect(exempt.map((r) => [r.id, r.exemptionBasis, r.exemptionBasisField])).toEqual([
+      ['pl-exempt-113', 'art. 113 ust. 1 i 9 ustawy o VAT', undefined],
+      ['pl-exempt-other', undefined, 'exemptionBasis'],
+    ]);
   });
 
   it('every rate id is unique', () => {

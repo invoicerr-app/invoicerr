@@ -38,7 +38,7 @@ function documentPdfFileName(
 ): string {
   const base =
     instance.displayNumber ||
-    `${descriptor.label} ${statusLabel(descriptor, instance.status)} ${instance.id.slice(0, 8)}`
+    `${descriptor.label} ${statusLabel(descriptor, instance.status)} ${instance.id.slice(-8)}`
   return `${base.replace(FILE_NAME_RESERVED, "-").trim()}.pdf`
 }
 

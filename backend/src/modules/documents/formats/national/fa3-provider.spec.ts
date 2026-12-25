@@ -351,10 +351,180 @@ describe('fa3-provider - buyer identification (Podmiot2)', () => {
     expect(podmiot2).not.toMatch(/<NIP>/);
   });
 
+  it('takes the address country from the stored code when the name is in another language', async () => {
+    const { result, podmiot2 } = await buildFor({
+      country: 'Deutschland',
+      countryCode: 'DE',
+      partyIdentifiers: [{ scheme: 'VAT', value: 'DE123456789' }],
+    });
+
+    expect(result.validation.errors).toEqual([]);
+    expect(extractTag(podmiot2, 'KodKraju')).toBe('DE');
+  });
+
   it('a buyer with no VAT number keeps BrakID', async () => {
     const { result, podmiot2 } = await buildFor({ partyIdentifiers: [] });
 
     expect(result.validation.errors).toEqual([]);
     expect(extractTag(podmiot2, 'BrakID')).toBe('1');
+  });
+});
+
+describe('fa3-provider - untaxed sales (P_12, P_13_x, P_18, P_19)', () => {
+  async function buildLine(line: Record<string, unknown>, buyer: Partial<DocumentFormatParty> = {}) {
+    const data = {
+      ...VALID_DATA,
+      lines: [{ description: 'Item', quantity: 1, unit: 'szt', unitPrice: 100, vatRate: '0', ...line }],
+    };
+    const result = await fa3FormatProvider.build(descriptor, document(data), SELLER, { ...BUYER, ...buyer });
+    expect(result.validation.errors).toEqual([]);
+    return new TextDecoder().decode(result.bytes);
+  }
+
+  const GERMAN = { country: 'Germany', partyIdentifiers: [{ scheme: 'VAT', value: 'DE123456789' }] };
+  const SWISS = { country: 'Switzerland', partyIdentifiers: [] };
+
+  it.each([
+    ['domestic 0 %', { vatRate: 'pl-zero' }, {}, '0 KR', 'P_13_6_1', '2'],
+    ['intra-EU supply of goods', { __crossBorderCategory: 'K' }, GERMAN, '0 WDT', 'P_13_6_2', '2'],
+    ['export of goods', { __crossBorderCategory: 'G' }, SWISS, '0 EX', 'P_13_6_3', '2'],
+    ['EU service, reverse charge', { __crossBorderCategory: 'AE' }, GERMAN, 'np II', 'P_13_9', '1'],
+    [
+      'EU service, buyer country name in another language',
+      { __crossBorderCategory: 'AE' },
+      { ...GERMAN, country: 'Deutschland', countryCode: 'DE' },
+      'np II',
+      'P_13_9',
+      '1',
+    ],
+    ['domestic reverse charge', { __crossBorderCategory: 'AE' }, {}, 'oo', 'P_13_10', '1'],
+    ['service outside the EU', { __crossBorderCategory: 'O' }, SWISS, 'np I', 'P_13_8', '2'],
+  ])('%s', async (_name, line, buyer, rateCode, summaryField, reverseCharge) => {
+    const xml = await buildLine(line, buyer);
+
+    expect(extractTag(xml, 'P_12')).toBe(rateCode);
+    expect(extractTag(xml, summaryField)).toBe('100.00');
+    expect(extractTag(xml, 'P_18')).toBe(reverseCharge);
+    expect(extractTag(xml, 'P_19N')).toBe('1');
+    expect(xml).not.toMatch(/<P_13_7>/);
+  });
+
+  it.each([
+    ['the art. 113 catalog entry', { vatRate: 'pl-exempt-113' }],
+    [
+      'an art. 113 seller resolved by the tax engine',
+      {
+        __crossBorderCategory: 'E',
+        __crossBorderExemptionReason: 'Zwolnienie od podatku na podstawie art. 113 ust. 1 i 9 ustawy o VAT',
+      },
+    ],
+  ])('exempt sale, %s: zw, P_13_7, P_19 and its legal basis', async (_name, line) => {
+    const xml = await buildLine(line);
+
+    expect(extractTag(xml, 'P_12')).toBe('zw');
+    expect(extractTag(xml, 'P_13_7')).toBe('100.00');
+    expect(extractTag(xml, 'P_19')).toBe('1');
+    expect(extractTag(xml, 'P_19A')).toBe('art. 113 ust. 1 i 9 ustawy o VAT');
+    expect(xml).not.toMatch(/<P_19N>/);
+  });
+
+  it('refuses an exempt line with no known legal basis', async () => {
+    await expect(buildLine({ __crossBorderCategory: 'E' })).rejects.toThrow(/legal basis/);
+  });
+
+  it('refuses a rate with no code instead of declaring it exempt', async () => {
+    await expect(buildLine({ vatRate: '19' })).rejects.toThrow(/no P_12 code/);
+  });
+});
+
+describe('fa3-provider - declarations of the seller and of the invoice (P_16, P_18A, P_19A)', () => {
+  const CASH_SELLER: DocumentFormatParty = { ...SELLER, reportingProfile: { cashAccounting: 'USED' } };
+
+  async function build(data: Record<string, unknown>, seller = SELLER, companyId?: string) {
+    const result = await fa3FormatProvider.build(descriptor, document(data), seller, BUYER, companyId);
+    expect(result.validation.errors).toEqual([]);
+    return new TextDecoder().decode(result.bytes);
+  }
+
+  const lines = (...overrides: Record<string, unknown>[]) => ({
+    ...VALID_DATA,
+    lines: overrides.map((line) => ({
+      description: 'Item',
+      quantity: 1,
+      unit: 'szt',
+      unitPrice: 100,
+      vatRate: '23',
+      ...line,
+    })),
+  });
+
+  it('declares neither cash method nor split payment when nothing is declared', async () => {
+    const xml = await build(VALID_DATA);
+
+    expect(extractTag(xml, 'P_16')).toBe('2');
+    expect(extractTag(xml, 'P_18A')).toBe('2');
+  });
+
+  it('P_16 = 1 for a seller who declares the cash method', async () => {
+    expect(extractTag(await build(VALID_DATA, CASH_SELLER), 'P_16')).toBe('1');
+  });
+
+  it('P_16 = 2 for a seller who declares not using the cash method', async () => {
+    const seller = { ...SELLER, reportingProfile: { cashAccounting: 'NOT_USED' } };
+
+    expect(extractTag(await build(VALID_DATA, seller), 'P_16')).toBe('2');
+  });
+
+  it('P_16 = 2 for an invoice made only of intra-Community supplies', async () => {
+    const xml = await build(lines({ vatRate: '0', __crossBorderCategory: 'K' }), CASH_SELLER);
+
+    expect(extractTag(xml, 'P_16')).toBe('2');
+  });
+
+  it('P_16 = 1 when only some lines are intra-Community supplies', async () => {
+    const xml = await build(lines({ vatRate: '0', __crossBorderCategory: 'K' }, {}), CASH_SELLER);
+
+    expect(extractTag(xml, 'P_16')).toBe('1');
+  });
+
+  it('P_18A = 1 when the invoice declares split payment', async () => {
+    expect(extractTag(await build({ ...VALID_DATA, splitPayment: true }), 'P_18A')).toBe('1');
+  });
+
+  it('a KOR invoice carries the same flags', async () => {
+    findOwnedDocument.mockResolvedValue({
+      id: 'invoice-original',
+      displayNumber: 'FA-2026-0000',
+      data: { issueDate: '2026-09-01' },
+      channelProviderId: null,
+    });
+
+    const xml = await build(
+      { ...VALID_DATA, correctsInvoiceId: 'invoice-original', splitPayment: true },
+      CASH_SELLER,
+      'company-1',
+    );
+
+    expect(extractTag(xml, 'RodzajFaktury')).toBe('KOR');
+    expect(extractTag(xml, 'P_16')).toBe('1');
+    expect(extractTag(xml, 'P_18A')).toBe('1');
+  });
+
+  it('writes the stated basis of an exemption other than art. 113 to P_19A', async () => {
+    const xml = await build(
+      lines({ vatRate: 'pl-exempt-other', exemptionBasis: ' art. 43 ust. 1 pkt 26 ustawy o VAT ' }),
+    );
+
+    expect(extractTag(xml, 'P_12')).toBe('zw');
+    expect(extractTag(xml, 'P_19')).toBe('1');
+    expect(extractTag(xml, 'P_19A')).toBe('art. 43 ust. 1 pkt 26 ustawy o VAT');
+  });
+
+  it('writes no P_19A on an invoice with no exempt line', async () => {
+    expect(await build(VALID_DATA)).not.toMatch(/<P_19A>/);
+  });
+
+  it('refuses such a line without a basis and names the field', async () => {
+    await expect(build(lines({ vatRate: 'pl-exempt-other' }))).rejects.toThrow(/"Exemption legal basis"/);
   });
 });

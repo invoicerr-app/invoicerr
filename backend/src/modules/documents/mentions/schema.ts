@@ -20,6 +20,8 @@
  * Declared as DATA, never as a branch on the country: `invoice-notes.ts#resolveInvoiceNotes` renders
  * whatever a country's file lists, and a country with no file lists nothing.
  */
+import { ProfileCondition } from '../company-profile/schema';
+import { assertValidPolicyProvenance, PolicyProvenance } from '../country-policy/schema';
 
 /** Every rule list here is temporal. `validTo` is EXCLUSIVE; absence means "open-ended" -- the exact
  *  convention `transports/channel-policy/schema.ts`'s own `mandatedFrom` half-open window follows,
@@ -80,6 +82,26 @@ export interface InvoiceNoteRule {
    * mention (were one ever added) is excluded by construction, not by a caller remembering to filter.
    */
   statutory: boolean;
+  /**
+   * The mention applies only to a seller whose company profile declares one of the listed values for
+   * every attribute named here. Strict: an undeclared attribute does not match, so a mention stating
+   * a fact about the seller (a VAT option, a VAT group) is never printed on their behalf.
+   */
+  sellerMustDeclare?: ProfileCondition;
+  /**
+   * Holds the mention back, for issue dates before `until`, from a seller whose profile declares a
+   * listed value for every attribute of `seller`. An undeclared attribute does not defer.
+   */
+  deferredFor?: { seller: ProfileCondition; until: string };
+  /** Stable name of the declaration this mention makes, for a format that writes it as a flag. */
+  key?: string;
+  /** Applies only to a document whose boolean field of this name is ticked. */
+  documentFlag?: string;
+  /** Left off a document whose every line has one of these EN 16931 VAT categories. */
+  exceptWhenEveryLineCategory?: string[];
+  /** One mention per distinct value of `field` on the lines at these VAT rates, as `{lineValue}`. */
+  lineValue?: { field: string; vatRates: string[] };
+  provenance?: PolicyProvenance;
   /** Free-form sourcing/maintenance note -- same convention as `country-policy/schema.ts`'s own
    *  per-rule `notes`. JSON carries no comments, so a maintenance instruction that would be a code
    *  comment on a TS file (e.g. "update this twice a year") lives here instead. */
@@ -137,6 +159,15 @@ export function assertValidRemitToBlock(fact: RemitToBlockFact, context: string)
   }
 }
 
+function assertValidProfileCondition(condition: ProfileCondition, context: string): void {
+  const entries = Object.entries(condition ?? {});
+  if (!entries.length || entries.some(([, values]) => !Array.isArray(values) || !values.length)) {
+    throw new InvalidMentionRuleError(
+      `${context}: a seller condition needs at least one value per attribute.`,
+    );
+  }
+}
+
 /**
  * The one gate a mention cannot get past without a real citation -- same role
  * `transports/channel-policy/schema.ts#assertValidChannelPolicyFact` plays for a channel mandate.
@@ -169,10 +200,47 @@ export function assertValidMentionRule(entry: Temporal<InvoiceNoteRule>, context
   if (!entry.validFrom?.trim()) {
     throw new InvalidMentionRuleError(`${context}: mention "${label}" has no "validFrom" date.`);
   }
+  if (rule.sellerMustDeclare !== undefined) {
+    assertValidProfileCondition(rule.sellerMustDeclare, `${context}: mention "${label}"`);
+  }
+  if (rule.deferredFor !== undefined) {
+    assertValidProfileCondition(rule.deferredFor.seller, `${context}: mention "${label}"`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rule.deferredFor.until ?? '')) {
+      throw new InvalidMentionRuleError(
+        `${context}: mention "${label}" has no ISO "deferredFor.until" date.`,
+      );
+    }
+  }
+  assertValidDocumentConditions(rule, `${context}: mention "${label}"`);
   if (rule.fallbackText !== undefined && !rule.fallbackText.trim()) {
     throw new InvalidMentionRuleError(
       `${context}: mention "${label}" declares a "fallbackText" that is empty -- either give it real ` +
         'wording or drop the field, never a blank fallback for a legally mandated mention.',
     );
+  }
+}
+
+function assertValidDocumentConditions(rule: InvoiceNoteRule, context: string): void {
+  const filled = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+  const list = (value: unknown) => Array.isArray(value) && value.length > 0 && value.every(filled);
+  const { documentFlag, exceptWhenEveryLineCategory, lineValue, provenance } = rule;
+  if (documentFlag !== undefined && !filled(documentFlag)) {
+    throw new InvalidMentionRuleError(`${context} has an empty "documentFlag".`);
+  }
+  if (exceptWhenEveryLineCategory !== undefined && !list(exceptWhenEveryLineCategory)) {
+    throw new InvalidMentionRuleError(`${context} has an empty "exceptWhenEveryLineCategory".`);
+  }
+  const usable = lineValue && filled(lineValue.field) && list(lineValue.vatRates);
+  if (lineValue && !(usable && rule.text.includes('{lineValue}'))) {
+    throw new InvalidMentionRuleError(
+      `${context}: "lineValue" needs a "field", "vatRates" and {lineValue} in the text.`,
+    );
+  }
+  if (provenance !== undefined) {
+    try {
+      assertValidPolicyProvenance(provenance, context, 'a mention');
+    } catch (error) {
+      throw new InvalidMentionRuleError((error as Error).message);
+    }
   }
 }

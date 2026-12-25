@@ -13,7 +13,7 @@ name: Tests
 #
 # `dev` used to be listed here too, and that cost a full duplicate battery on every single push: this
 # repository keeps a permanent `dev -> main` pull request open, so every commit that lands on `dev`
-# is already tested by that PR's own run. Two identical three-shard Cypress runs, on the same commit,
+# is already tested by that PR's own run. Two identical six-shard Cypress runs, on the same commit,
 # answering the same question. If that permanent PR is ever closed for good, put `dev` back on this
 # line in the same commit — otherwise `dev` silently stops being tested, which is the failure this
 # whole comment exists to prevent.
@@ -22,7 +22,7 @@ name: Tests
 # decides whether the change can exercise Cypress at all, and guard their EXPENSIVE steps on it. A pull
 # request that touches neither `backend/`, nor `frontend/`, nor `e2e/` -- docs, root config, a dependency
 # bump alone -- now reports those jobs green in about twenty seconds instead of building a stack and
-# booting three browsers. Measured on 43 sampled pull requests: 13 were in that case, 28 touched
+# booting the browser stacks. Measured on 43 sampled pull requests: 13 were in that case, 28 touched
 # `backend/` alone and still need the run. The guard is a STEP-level `if:`, never a job-level one, for the
 # reason `tests-green`'s own comment gives below: a skipped job is a failed required check. The job always
 # runs and always reports `success`; only its steps are skipped. `merge_group` is never filtered.
@@ -423,7 +423,7 @@ jobs:
           MIGRATION_FRESH_TESTS: '1'
         run: cd backend && ./node_modules/.bin/vitest run prisma/migration-multi-company-orphans.spec.ts
 
-  # Three shards, three COMPLETE stacks. This job used to run all 73 specs back to back in one runner:
+  # Six shards, six COMPLETE stacks. This job used to run all 73 specs back to back in one runner:
   # 55, 56, 71, 73 and 73 minutes over the five most recent green runs, while every other job in this
   # workflow finished inside 8 — the whole workflow's wall time was this job's alone. Nothing about
   # the suite forced that: each job here already builds its own backend, frontend, Postgres, Redis and
@@ -449,7 +449,7 @@ jobs:
       # reported and the next push re-runs the whole thing to learn what it already could have known.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       # `npm run start:test:built` loads backend/.env.test, which pins REDIS_URL to 6399 -- the port the
       # LOCAL dev container publishes. Nothing listens there on a runner, and the backend refuses to
@@ -501,7 +501,7 @@ jobs:
       - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
-      # still paid a full stack build plus three browser shards to answer a question no application
+      # still paid a full stack build plus the browser shards to answer a question no application
       # line had asked. The other 28 touched `backend/` alone and DO need the specs -- they drive real
       # HTTP against the Nest app -- so the filter is "neither side", never "not both".
       #
@@ -517,7 +517,7 @@ jobs:
       #
       # `merge_group` always runs: in the merge queue the diff base is the head of the queue, not the
       # pull request's base, and a wrong "nothing to test" there would put an unexercised merge on
-      # `dev`. The queue is serial, one run at a time -- cheaper than a false green.
+      # `dev`. A full run there is cheaper than a false green.
       #
       # Any doubt (unresolvable base, new branch, fetch failure) resolves to RUN: a missed run is
       # invisible, a wasted one is a log line.
@@ -553,7 +553,7 @@ jobs:
 
 
       # THE SPLIT RULE, and the one thing to know about it: sort every spec `e2e:run` would have run,
-      # number them from 1, and keep the ones whose number falls on this shard (`NR % 3 == shard % 3`).
+      # number them from 1, and keep the ones whose number falls on this shard (`NR % 6 == shard % 6`).
       # It is computed from the files ON DISK, at run time — so ADDING A SPEC REQUIRES NO CHANGE TO
       # THIS FILE. A hand-written list of spec names here would be the opposite: the day someone adds
       # a spec and does not think to edit CI, that spec silently stops being run by anything, and a
@@ -567,10 +567,10 @@ jobs:
       # with no `CYPRESS_scenario` set.
       #
       # Balance is a consequence of the rule, never a target: hand-tuning which spec lands where would
-      # reintroduce exactly the hand-written list this avoids. The only measured split is the six-shard
-      # one, run 35511926079 (73 specs then on disk, 48m38s of spec time serial): 6m20s–10m34s of spec
-      # time per shard, the long tail being 05-clients.cy.ts alone (4m52s). Those figures are the six-shard measurement; the three-shard split keeps the same
-      # modulo rule, so a spec still lands on the same shard from one run to the next.
+      # reintroduce exactly the hand-written list this avoids. Projected from the serial run
+      # 35511926079 (73 specs then on disk, 48m38s of spec time), six shards get 6m20s to 10m34s of
+      # spec time each, the long tail being 05-clients.cy.ts alone (4m52s). The same modulo rule means
+      # a spec lands on the same shard from one run to the next.
       # `LC_ALL=C sort` pins the ordering to bytes rather than to whatever locale the runner image
       # happens to ship, so a given spec lands on the same shard here and on a developer machine.
       - name: Select this shard's specs
@@ -591,17 +591,17 @@ jobs:
           # assumes an ORDINARY, non-demo instance): see the dedicated `cypress-run-demo` job below,
           # this workflow's own `cypress-run-saas` pattern for an identical isolated-mode lane.
           all=$(printf '%s\n' cypress/e2e/*.cy.ts | grep -v '^cypress/e2e/100-demo-mode\.cy\.ts$' | LC_ALL=C sort)
-          specs=$(echo "$all" | awk -v shard="$SHARD" 'NR % 3 == shard % 3')
-          # Empty is never legitimate here - the specs on disk split across three shards give dozens
+          specs=$(echo "$all" | awk -v shard="$SHARD" 'NR % 6 == shard % 6')
+          # Empty is never legitimate here - the specs on disk split across six shards give dozens
           # each - so it means the glob matched nothing and `--spec ""` would have made Cypress run the
           # config's own pattern instead: a shard quietly running the WHOLE suite, or nothing at all.
           if [ -z "$specs" ]; then
-            echo "::error::shard $SHARD/3 selected no spec out of $(echo "$all" | wc -l): the glob is wrong, not the suite"
+            echo "::error::shard $SHARD/6 selected no spec out of $(echo "$all" | wc -l): the glob is wrong, not the suite"
             exit 1
           fi
-          # Printed in full, every run: the three job logs side by side ARE the proof that the split
+          # Printed in full, every run: the six job logs side by side ARE the proof that the split
           # covers every spec exactly once, without anyone having to trust this awk.
-          echo "shard $SHARD/3: $(echo "$specs" | wc -l) of $(echo "$all" | wc -l) specs:"
+          echo "shard $SHARD/6: $(echo "$specs" | wc -l) of $(echo "$all" | wc -l) specs:"
           echo "$specs"
           echo "spec=$(echo "$specs" | paste -sd, -)" >> "$GITHUB_OUTPUT"
 
@@ -639,8 +639,8 @@ jobs:
       # `chromium.executablePath()` with no env var needed (see that file's own comment for why that
       # rule exists and why it is checked before the conventional system paths).
       #
-      # All three shards share ONE cache key, on purpose: they want the identical browser, and a
-      # per-shard key would store three copies of the same ~150 MB. On a cold key the three runners race
+      # All six shards share ONE cache key, on purpose: they want the identical browser, and a
+      # per-shard key would store six copies of the same ~150 MB. On a cold key the six runners race
       # to save it — `actions/cache` resolves that by itself (the losers log "Unable to reserve cache
       # … already exists" and carry on), so it is noise in a log, never a failed job.
       - name: Cache Playwright Chromium
@@ -715,8 +715,8 @@ jobs:
           (cd "$GITHUB_WORKSPACE/e2e" && scripts/run-specs.sh "$SPECS" --browser firefox --config trashAssetsBeforeRuns=false)
 
       # Artifact names carry the shard: `actions/upload-artifact@v4` REFUSES a name another job in the
-      # same run already uploaded (v3 merged them silently), so three shards uploading `backend-logs`
-      # would fail two of the three uploads - the same per-leg naming scenarios.yml already uses.
+      # same run already uploaded (v3 merged them silently), so six shards uploading `backend-logs`
+      # would fail five of the six uploads - the same per-leg naming scenarios.yml already uses.
       - name: Upload backend logs
         if: always() && steps.scope.outputs.needed == 'true'
         # Diagnostics only: an artifact storage outage must not turn green tests red.
@@ -814,7 +814,7 @@ jobs:
       - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
-      # still paid a full stack build plus three browser shards to answer a question no application
+      # still paid a full stack build plus the browser shards to answer a question no application
       # line had asked. The other 28 touched `backend/` alone and DO need the specs -- they drive real
       # HTTP against the Nest app -- so the filter is "neither side", never "not both".
       #
@@ -830,7 +830,7 @@ jobs:
       #
       # `merge_group` always runs: in the merge queue the diff base is the head of the queue, not the
       # pull request's base, and a wrong "nothing to test" there would put an unexercised merge on
-      # `dev`. The queue is serial, one run at a time -- cheaper than a false green.
+      # `dev`. A full run there is cheaper than a false green.
       #
       # Any doubt (unresolvable base, new branch, fetch failure) resolves to RUN: a missed run is
       # invisible, a wasted one is a log line.
@@ -1000,7 +1000,7 @@ jobs:
       - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
-      # still paid a full stack build plus three browser shards to answer a question no application
+      # still paid a full stack build plus the browser shards to answer a question no application
       # line had asked. The other 28 touched `backend/` alone and DO need the specs -- they drive real
       # HTTP against the Nest app -- so the filter is "neither side", never "not both".
       #
@@ -1016,7 +1016,7 @@ jobs:
       #
       # `merge_group` always runs: in the merge queue the diff base is the head of the queue, not the
       # pull request's base, and a wrong "nothing to test" there would put an unexercised merge on
-      # `dev`. The queue is serial, one run at a time -- cheaper than a false green.
+      # `dev`. A full run there is cheaper than a false green.
       #
       # Any doubt (unresolvable base, new branch, fetch failure) resolves to RUN: a missed run is
       # invisible, a wasted one is a log line.
@@ -1134,6 +1134,15 @@ jobs:
           name: frontend-logs-demo
           path: ${{ github.workspace }}/logs/frontend.log
 
+      - name: Upload pull request screenshots (demo lane)
+        if: always() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-screenshots-demo
+          path: ${{ github.workspace }}/e2e/cypress/screenshots/**/pr-screens/**
+          if-no-files-found: ignore
+
       - name: Upload Cypress videos and screenshots (demo lane)
         if: failure() && steps.scope.outputs.needed == 'true'
         continue-on-error: true
@@ -1179,7 +1188,7 @@ jobs:
           exit 1
 
   # Branch protection can only require a STABLE list of check names, and this workflow's own names
-  # are not stable: `cypress-run` fans out into `cypress-run (1)` .. `(3)` through its own matrix, and
+  # are not stable: `cypress-run` fans out into `cypress-run (1)` .. `(6)` through its own matrix, and
   # reshaping that matrix breaks protection either way -- shrinking it leaves required shards that
   # never report again, which blocks every PR forever on "Expected -- Waiting for status
   # to be reported"; growing it silently leaves the new shards unrequired. This job is

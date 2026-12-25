@@ -156,6 +156,14 @@ describe.each([['CII', ciiFormatProvider] as const, ['UBL', ublFormatProvider] a
       expect(xml).toContain('Escompte pour paiement anticipé : néant');
     }, 30_000);
 
+    it('a seller declaring VAT group membership carries that mention in the structured invoice', async () => {
+      const seller = { ...FRENCH_SELLER, reportingProfile: { vatGroupMember: 'MEMBER' } };
+      const result = await provider.build(descriptor, documentFor('2026-09-02'), seller, BUYER);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(Buffer.from(result.bytes).toString('utf-8')).toContain('assujetti unique');
+    }, 30_000);
+
     // THE MUTATION TARGET: an issue date before `lateFeeRate`'s own earliest catalog value used to mean
     // the XML shipped with the literal, un-interpolated "{lateFeeRate}" token baked into BT-22 — see
     // `mentions/invoice-notes.spec.ts` for the same fact proven at the resolver's own level. Here it

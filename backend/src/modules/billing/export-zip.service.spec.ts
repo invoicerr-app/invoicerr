@@ -1,11 +1,14 @@
+import { randomBytes } from 'node:crypto';
 import { vi, type Mock } from 'vitest';
 
 import JSZip = require('jszip');
 
 import { BillingExportService, ExportZipTimedOutError, ExportZipTooLargeError } from './export-zip.service';
 import { listAllDocuments } from '../documents/persistence';
+import { readInboundFile } from '../documents/received-invoices/storage';
 
 vi.mock('../documents/persistence');
+vi.mock('../documents/received-invoices/storage');
 
 const listAllDocumentsMock = listAllDocuments as Mock;
 
@@ -37,6 +40,101 @@ describe('BillingExportService.buildCompanyZip', () => {
     // previous shape passed a 1 000 000 row cap to stand in for "no cap", which is still a cap —
     // one nothing would ever report hitting on a company that crossed it.
     expect(listAllDocumentsMock).toHaveBeenCalledWith('company-1');
+  });
+
+  it('ships the original file of a received invoice, under its own folder (#1382)', async () => {
+    const data = { fileRef: 'a'.repeat(64), fileName: '../../supplier.xml', fileMime: 'application/xml' };
+    listAllDocumentsMock.mockResolvedValue([
+      { id: 'ri-1', typeId: 'received-invoice', number: null, status: 'received', data },
+    ]);
+    (readInboundFile as Mock).mockResolvedValue(Buffer.from('<Invoice/>'));
+    const render = vi.fn();
+    const service = new BillingExportService(fakeDocumentsService({ renderInstancePdf: render }));
+
+    const zip = await JSZip.loadAsync(await service.buildCompanyZip('company-1'));
+    const filenames = Object.keys(zip.files).filter((name) => !name.endsWith('/'));
+
+    expect(filenames.sort()).toEqual(['received-invoice/ri-1.json', 'received-invoice/ri-1/supplier.xml']);
+    expect(await zip.files['received-invoice/ri-1/supplier.xml'].async('string')).toBe('<Invoice/>');
+    expect(readInboundFile).toHaveBeenCalledWith('company-1', data.fileRef, 'application/xml');
+    expect(render).not.toHaveBeenCalled();
+  });
+
+  it('renders and lists the originals past the byte budget instead of failing the export', async () => {
+    const received = (id: string) => ({
+      id,
+      typeId: 'received-invoice',
+      number: null,
+      status: 'received',
+      data: { fileRef: id, fileName: `${id}.pdf`, fileMime: 'application/pdf' },
+    });
+    listAllDocumentsMock.mockResolvedValue([received('ri-1'), received('ri-2'), received('ri-3')]);
+    (readInboundFile as Mock).mockResolvedValue(Buffer.from('x'.repeat(100)));
+    const service = new BillingExportService(fakeDocumentsService());
+
+    const zip = await JSZip.loadAsync(await service.buildCompanyZip('company-1', { maxOriginalBytes: 150 }));
+    const filenames = Object.keys(zip.files).filter((name) => !name.endsWith('/'));
+
+    expect(filenames.sort()).toEqual([
+      'omitted-originals.txt',
+      'received-invoice/ri-1.json',
+      'received-invoice/ri-1/ri-1.pdf',
+      'received-invoice/ri-2.json',
+      'received-invoice/ri-2.pdf',
+      'received-invoice/ri-3.json',
+      'received-invoice/ri-3.pdf',
+    ]);
+    const listing = await zip.files['omitted-originals.txt'].async('string');
+    expect(listing).toContain('ri-2\tri-2.pdf');
+    expect(listing).toContain('ri-3\tri-3.pdf');
+    // The third file is never read: the budget is already spent.
+    expect(readInboundFile).toHaveBeenCalledTimes(2);
+  });
+
+  it('rebuilds without any original when they push the archive over its cap', async () => {
+    const received = (id: string) => ({
+      id,
+      typeId: 'received-invoice',
+      number: null,
+      status: 'received',
+      data: { fileRef: id, fileName: `${id}.pdf`, fileMime: 'application/pdf' },
+    });
+    listAllDocumentsMock.mockResolvedValue([received('ri-1'), received('ri-2')]);
+    // Random bytes do not compress: each original alone outweighs the archive cap below.
+    (readInboundFile as Mock).mockResolvedValue(randomBytes(5_000));
+    const service = new BillingExportService(fakeDocumentsService());
+
+    const zip = await JSZip.loadAsync(await service.buildCompanyZip('company-1', { maxBytes: 4_000 }));
+    const filenames = Object.keys(zip.files).filter((name) => !name.endsWith('/'));
+
+    expect(filenames.sort()).toEqual([
+      'omitted-originals.txt',
+      'received-invoice/ri-1.json',
+      'received-invoice/ri-1.pdf',
+      'received-invoice/ri-2.json',
+      'received-invoice/ri-2.pdf',
+    ]);
+    const listing = await zip.files['omitted-originals.txt'].async('string');
+    expect(listing).toContain('ri-1\tri-1.pdf');
+    expect(listing).toContain('ri-2\tri-2.pdf');
+    // The second build reads no original.
+    expect(readInboundFile).toHaveBeenCalledTimes(2);
+    // Still too large without them: the error surfaces.
+    await expect(service.buildCompanyZip('company-1', { maxBytes: 1 })).rejects.toBeInstanceOf(
+      ExportZipTooLargeError,
+    );
+  });
+
+  it.each(['.', '..'])('gives an original named "%s" a fixed entry name', async (fileName) => {
+    listAllDocumentsMock.mockResolvedValue([
+      { id: 'ri-1', typeId: 'received-invoice', number: null, data: { fileRef: 'ref', fileName } },
+    ]);
+    (readInboundFile as Mock).mockResolvedValue(Buffer.from('bytes'));
+    const service = new BillingExportService(fakeDocumentsService());
+
+    const zip = await JSZip.loadAsync(await service.buildCompanyZip('company-1'));
+
+    expect(Object.keys(zip.files)).toContain('received-invoice/ri-1/original');
   });
 
   it('writes one JSON + one PDF per renderable document', async () => {

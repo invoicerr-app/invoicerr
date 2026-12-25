@@ -15,20 +15,6 @@ import { RECORD_PAYMENT_PARAMS } from './payment-fields';
  *  - no partial-payment / balance tracking beyond "has the sum of payments reached the stated gross
  *    amount yet" (see that same handler) — enough to know when to push PDP's own "paid" buyer status,
  *    not a full ledger.
- *
- * KNOWN GAP, documented rather than silently shipped: registering this action also activates the
- * GENERIC settlement badge/endpoint (`documents.service.ts#getSettlement`, `document-list.tsx`'s own
- * `showSettlementBadge`) — which computes its own "gross total" via `totals/compute-totals.ts`, a
- * type-agnostic engine that sums ONLY from a `kind: 'array'` `lines` field, with NO knowledge of this
- * descriptor's own FLAT `grossAmount` field. For a PDP-sourced import (the ONLY reception source this
- * task adds), `lines` is populated by the SAME structural extraction that reads `grossAmount`, so the
- * two normally agree. For a MANUALLY-uploaded received invoice with genuinely no extractable lines (a
- * plain scanned PDF — the base case this type exists to still accept, see this file's own header),
- * `lines` stays empty and the GENERIC badge would compute a gross of ZERO, trivially "settled" before
- * any payment — a real, narrow UI-badge inaccuracy, NOT a data-integrity issue: the "paid" PDP push
- * threshold in `actions/received-invoice-actions.ts` reads `data.grossAmount` DIRECTLY, never this
- * generic engine, so it stays correct regardless. Revisit if a real need makes this badge's own
- * accuracy matter for a lines-less record specifically.
  */
 
 /**
@@ -223,12 +209,13 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
     // Dashboard only — see contributions/received-invoice-contributions.ts's own header for why
     // there is no 'statistics' entry yet.
     contributions: ['dashboard'],
+    statedTotalField: 'grossAmount',
     // See types.ts's own comment on `listItem`. `supplier` is the natural heading for "who is this
     // from" — `supplierNumber` joins it (both required: false, so the fallback "<label> #<id>" title
     // still applies honestly on a freshly-recorded plain-PDF record with neither filled in yet).
     listItem: {
       titleFields: ['supplier', 'supplierNumber'],
-      secondaryFields: ['issueDate', 'grossAmount'],
+      secondaryFields: ['issueDate', 'grossAmount', 'supplierClient'],
     },
     fields: [
       {
@@ -254,6 +241,7 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         label: 'Linked supplier',
         required: false,
         entity: 'supplier',
+        hideWhenEmpty: true,
         helpText:
           "This company's own record for the supplier. Matched automatically by VAT number or exact name when the uploaded file carries one; otherwise choose an existing one or create it from the Clients screen.",
       },

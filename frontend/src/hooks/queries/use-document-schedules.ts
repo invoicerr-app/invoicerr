@@ -1,6 +1,6 @@
 import { useApiMutation, useApiQuery } from "@/hooks/use-api-query"
 
-import type { DocumentSchedule } from "@/components/documents/types"
+import type { DocumentSchedule } from "@/components/documents/schedule-types"
 
 const SCHEDULES_KEY = ["document-schedules"] as const
 

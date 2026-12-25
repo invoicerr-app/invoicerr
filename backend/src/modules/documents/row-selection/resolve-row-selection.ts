@@ -33,6 +33,7 @@ import {
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
 import { ValidationError } from '../descriptors/validate';
 import { findOwnedDocument } from '../persistence';
+import { defaultVatRateCatalog, findVatRateById, vatRateLabel } from '../vat-rates/registry';
 import { ROW_ID_KEY, ROW_SELECTION_KIND, rowIdOf } from './row-selection';
 
 interface ResolvedRowSelectionSource {
@@ -148,7 +149,7 @@ export async function validateRowSelections(params: {
   typeRegistry: DocumentTypeRegistry;
   data: Record<string, unknown>;
 }): Promise<ValidationError[]> {
-  const { companyId, descriptor, typeRegistry, data } = params;
+  const { descriptor, data } = params;
   const errors: ValidationError[] = [];
 
   for (const field of descriptor.fields) {
@@ -159,71 +160,89 @@ export async function validateRowSelections(params: {
     if (!looksLikeSelection(value)) continue; // shape: validateRowSelectionShape's job.
     if (value.length === 0) continue; // nothing selected — nothing to cross-check against a source.
 
-    const resolved = resolveRowSelectionSource(field, descriptor, typeRegistry);
-    if (!resolved.ok) {
-      errors.push({ key: field.key, message: `"${field.label}" ${resolved.message}` });
-      continue;
-    }
-    const { sourceFieldDescriptor, sourceTypeId, sourceArrayFieldDescriptor } = resolved.value;
-
-    const reference = currentSourceReference(data[field.sourceField as string], sourceFieldDescriptor);
-    if (!reference) {
-      errors.push({
-        key: field.key,
-        message: `"${field.label}" needs "${sourceFieldDescriptor.label}" to be set first.`,
-      });
-      continue;
-    }
-    if (reference.entity !== sourceTypeId) {
-      errors.push({
-        key: field.key,
-        message:
-          `"${field.label}" expects "${sourceFieldDescriptor.label}" to reference a "${sourceTypeId}", ` +
-          `but it currently references a "${reference.entity}".`,
-      });
-      continue;
-    }
-
-    let sourceDocument: DocumentInstanceResult;
-    try {
-      sourceDocument = await findOwnedDocument(companyId, sourceTypeId, reference.id);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        errors.push({
-          key: field.key,
-          message: `"${field.label}" references a "${sourceTypeId}" that no longer exists.`,
-        });
-        continue;
-      }
-      throw error;
-    }
-
-    const sourceData = (sourceDocument.data ?? {}) as Record<string, unknown>;
-    const sourceRowsRaw = sourceData[sourceArrayFieldDescriptor.key];
-    const sourceRows = Array.isArray(sourceRowsRaw) ? sourceRowsRaw : [];
-    const validRowIds = new Set(
-      sourceRows.map((row) => rowIdOf(row)).filter((id): id is string => id !== undefined),
-    );
-
-    value.forEach((selectedId, index) => {
-      if (validRowIds.has(selectedId)) return;
-      errors.push({
-        key: `${field.key}[${index}]`,
-        message:
-          `"${field.label}" selects a row ("${selectedId}") that is no longer among ` +
-          `"${sourceArrayFieldDescriptor.label}" on the referenced ${sourceTypeId} — it may have been ` +
-          'removed, or the reference may have changed.',
-      });
-    });
+    errors.push(...(await validateSelectionAgainstSource({ ...params, field, value })));
   }
 
   return errors;
 }
 
+/** The errors of one non-empty selection, checked against the document its `sourceField` points at. */
+async function validateSelectionAgainstSource(params: {
+  companyId: string;
+  descriptor: DocumentTypeDescriptor;
+  typeRegistry: DocumentTypeRegistry;
+  data: Record<string, unknown>;
+  field: DocumentFieldDescriptor;
+  value: string[];
+}): Promise<ValidationError[]> {
+  const { companyId, descriptor, typeRegistry, data, field, value } = params;
+
+  const resolved = resolveRowSelectionSource(field, descriptor, typeRegistry);
+  if (!resolved.ok) {
+    return [{ key: field.key, message: `"${field.label}" ${resolved.message}` }];
+  }
+  const { sourceFieldDescriptor, sourceTypeId, sourceArrayFieldDescriptor } = resolved.value;
+
+  const reference = currentSourceReference(data[field.sourceField as string], sourceFieldDescriptor);
+  if (!reference) {
+    return [
+      {
+        key: field.key,
+        message: `"${field.label}" needs "${sourceFieldDescriptor.label}" to be set first.`,
+      },
+    ];
+  }
+  if (reference.entity !== sourceTypeId) {
+    return [
+      {
+        key: field.key,
+        message:
+          `"${field.label}" expects "${sourceFieldDescriptor.label}" to reference a "${sourceTypeId}", ` +
+          `but it currently references a "${reference.entity}".`,
+      },
+    ];
+  }
+
+  let sourceDocument: DocumentInstanceResult;
+  try {
+    sourceDocument = await findOwnedDocument(companyId, sourceTypeId, reference.id);
+  } catch (error) {
+    if (error instanceof NotFoundException) {
+      return [
+        {
+          key: field.key,
+          message: `"${field.label}" references a "${sourceTypeId}" that no longer exists.`,
+        },
+      ];
+    }
+    throw error;
+  }
+
+  const sourceData = (sourceDocument.data ?? {}) as Record<string, unknown>;
+  const sourceRowsRaw = sourceData[sourceArrayFieldDescriptor.key];
+  const sourceRows = Array.isArray(sourceRowsRaw) ? sourceRowsRaw : [];
+  const validRowIds = new Set(
+    sourceRows.map((row) => rowIdOf(row)).filter((id): id is string => id !== undefined),
+  );
+
+  return value.flatMap((selectedId, index) => {
+    if (validRowIds.has(selectedId)) return [];
+    return [
+      {
+        key: `${field.key}[${index}]`,
+        message:
+          `"${field.label}" selects a row ("${selectedId}") that is no longer among ` +
+          `"${sourceArrayFieldDescriptor.label}" on the referenced ${sourceTypeId} — it may have been ` +
+          'removed, or the reference may have changed.',
+      },
+    ];
+  });
+}
+
 export interface SelectableRow {
   id: string;
-  /** The row's own field values, exactly as stored — ROW_ID_KEY stripped, since the frontend renders
-   *  this against the source type's OWN row sub-fields and has no use for the internal identity key. */
+  /** The row's own field values as stored, ROW_ID_KEY stripped, except that a VAT rate catalog id is
+   *  given as its label (percentage and country term): the picker prints these values as they are. */
   data: Record<string, unknown>;
 }
 
@@ -231,6 +250,19 @@ export interface SelectableRowsResult {
   sourceTypeId: string;
   sourceArrayField: string;
   rows: SelectableRow[];
+}
+
+function withReadableVatRates(
+  row: Record<string, unknown>,
+  arrayField: DocumentFieldDescriptor,
+): Record<string, unknown> {
+  const readable = { ...row };
+  for (const sub of arrayField.fields ?? []) {
+    if (sub.kind !== 'select' || !sub.usesVatRateCatalog) continue;
+    const rate = findVatRateById(defaultVatRateCatalog, String(readable[sub.key]));
+    if (rate) readable[sub.key] = vatRateLabel(rate);
+  }
+  return readable;
 }
 
 /**
@@ -289,7 +321,7 @@ export async function listSourceRows(params: {
     // decision 1, on why that would be a ghost the moment the page is reloaded.
     if (!id) continue;
     const { [ROW_ID_KEY]: _rowId, ...rest } = row as Record<string, unknown>;
-    rows.push({ id, data: rest });
+    rows.push({ id, data: withReadableVatRates(rest, sourceArrayFieldDescriptor) });
   }
 
   return { sourceTypeId, sourceArrayField, rows };

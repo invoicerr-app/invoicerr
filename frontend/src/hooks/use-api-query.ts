@@ -28,6 +28,12 @@ export function apiErrorCode(error: unknown): string | undefined {
   return (error.body as { code?: string } | undefined)?.code
 }
 
+/** The `params` a coded backend refusal carries to fill in its translated message, if any. */
+export function apiErrorParams<T>(error: unknown): T | undefined {
+  if (!(error instanceof ApiError)) return undefined
+  return (error.body as { params?: T } | undefined)?.params
+}
+
 /** The backend's own message for an API refusal, or `fallback` for anything else (network failure,
  *  thrown bug). Keep the `t("…")` literal at the call site so the i18n check still sees the key. */
 export function apiErrorMessage(error: unknown, fallback: string): string {
