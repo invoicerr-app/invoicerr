@@ -36,10 +36,12 @@ import { logger } from '@/logger/logger.service';
 
 import { journalSyntheticEvent } from '../conformity/authority-events.persistence';
 import { resolveCompanyCountryCode } from '../country-policy/country-policy';
+import { findOwnedDocument } from '../persistence';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { classifyObligation, DeclarationOperation, needsOperationFacts } from './classify';
+import { isDeliveredCopy, TRANSPORT_COPY_PROVIDER_ID } from './delivered-copy';
 import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from './obligation-catalog';
-import { ObligationTrigger } from './obligation-v2';
+import { ObligationTrigger, ReportingObligation } from './obligation-v2';
 import { loadDeclarationOperation } from './operation-context';
 import { declarationSubjectKey, REPORT_BLOCKED_STATUS_CODE, REPORT_FAILED_STATUS_CODE } from './report-job';
 
@@ -87,7 +89,7 @@ export async function reportOnDocumentEvent(
   }
 
   let providerId: string | undefined;
-  let blocked: { providerId: string; reason: string } | undefined;
+  let blocked: { providerId: string; reason: string; obligation: ReportingObligation } | undefined;
   try {
     const countryCode = await resolveCompanyCountryCode(companyId);
     if (!countryCode) return;
@@ -124,8 +126,16 @@ export async function reportOnDocumentEvent(
       // A later obligation may still cover the operation: only the absence of ANY covering one makes
       // this a blocked declaration.
       if (verdict.status === 'undetermined' && !blocked) {
-        blocked = { providerId: candidate.providerId, reason: verdict.reason };
+        blocked = {
+          providerId: candidate.providerId,
+          reason: verdict.reason,
+          obligation: candidate.candidate,
+        };
       }
+    }
+    if (!providerId && blocked?.providerId === TRANSPORT_COPY_PROVIDER_ID) {
+      const { channelProviderId } = await findOwnedDocument(companyId, typeId, documentId);
+      if (isDeliveredCopy(blocked.obligation, channelProviderId)) providerId = blocked.providerId;
     }
   } catch (error) {
     logger.error(`Failed to resolve a reporting obligation after ${EVENT_LABEL[event]}`, {

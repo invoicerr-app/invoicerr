@@ -7,6 +7,7 @@ import { vi, type Mock } from 'vitest';
 
 import * as authorityEventsPersistence from '../conformity/authority-events.persistence';
 import * as countryPolicy from '../country-policy/country-policy';
+import * as persistence from '../persistence';
 import { DeclarationOperation } from './classify';
 import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from './obligation-catalog';
 import { ObligationTrigger, ReportingObligation } from './obligation-v2';
@@ -15,9 +16,11 @@ import * as operationContext from './operation-context';
 import { REPORT_BLOCKED_STATUS_CODE, REPORT_FAILED_STATUS_CODE } from './report-job';
 
 vi.mock('../country-policy/country-policy');
+vi.mock('../persistence');
 vi.mock('../conformity/authority-events.persistence');
 vi.mock('./operation-context');
 
+const mockedFindDocument = persistence.findOwnedDocument as Mock;
 const mockedResolveCountry = countryPolicy.resolveCompanyCountryCode as Mock;
 const mockedJournalSynthetic = authorityEventsPersistence.journalSyntheticEvent as Mock;
 const mockedLoadOperation = operationContext.loadDeclarationOperation as Mock;
@@ -210,6 +213,41 @@ describe('reportOnDocumentEvent', () => {
   });
 
   describe('the shipped country files', () => {
+    const sendAbroadUnanswered = async (channelProviderId: string) => {
+      mockedResolveCountry.mockResolvedValue('IT');
+      mockedLoadOperation.mockResolvedValue({
+        ...invoiceOperation,
+        sellerCountryCode: 'IT',
+        buyerCountryCode: 'DE',
+        documentIssueDate: '2027-03-01',
+      });
+      mockedFindDocument.mockResolvedValue({ channelProviderId });
+      return fire('sent', defaultReportingObligationCatalogV2);
+    };
+
+    it.each(['sdi', 'sdi-pec'])(
+      'a private invoice abroad delivered through "%s" counts before the profession is answered',
+      async (transportId) => {
+        expect(await sendAbroadUnanswered(transportId)).toHaveBeenCalledWith(
+          expect.objectContaining({ providerId: 'transport-copy' }),
+        );
+        expect(mockedJournalSynthetic).not.toHaveBeenCalled();
+      },
+    );
+
+    it('the same invoice sent by e-mail stays blocked until the profession is answered', async () => {
+      expect(await sendAbroadUnanswered('email')).not.toHaveBeenCalled();
+      expect(mockedJournalSynthetic).toHaveBeenCalledWith(
+        'company-1',
+        'doc-1',
+        'transport-copy',
+        REPORT_BLOCKED_STATUS_CODE,
+        expect.stringContaining('profession'),
+        undefined,
+        '',
+      );
+    });
+
     it('a Portuguese invoice validated and never sent is declared to the AT', async () => {
       mockedResolveCountry.mockResolvedValue('PT');
       const enqueueReport = await fire('issued', defaultReportingObligationCatalogV2);

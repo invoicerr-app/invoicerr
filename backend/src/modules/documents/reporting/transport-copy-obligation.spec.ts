@@ -10,15 +10,14 @@ import { ALL_REPORTING_OBLIGATION_FILES } from './data/all';
 import { ReportingObligationCatalogV2 } from './obligation-catalog';
 import { ReportingObligation } from './obligation-v2';
 
-function copyObligation(): ReportingObligation {
+function copyObligation(id: string): ReportingObligation {
   const file = ALL_REPORTING_OBLIGATION_FILES.find((candidate) => candidate.countryCode === 'IT');
-  const found = file?.obligations.find(
-    (candidate) => candidate.id === 'transport-copy:invoice:international',
-  );
-  if (!found) throw new Error('The Italian reporting file has no copy obligation.');
+  const found = file?.obligations.find((candidate) => candidate.id === id);
+  if (!found) throw new Error(`The Italian reporting file has no obligation "${id}".`);
   return found;
 }
-const obligation = copyObligation();
+const obligation = copyObligation('transport-copy:invoice:international');
+const individualObligation = copyObligation('transport-copy:invoice:international-individual');
 
 function operation(overrides: Partial<DeclarationOperation> = {}): DeclarationOperation {
   return {
@@ -72,5 +71,34 @@ describe('the Italian copy obligation', () => {
       'sdi-pec',
     ]);
     expect(obligation.timing).toEqual({ deadline: { daysAfterTrigger: 12 } });
+  });
+});
+
+describe('the Italian copy obligation for private buyers abroad', () => {
+  const sale = (overrides: Partial<DeclarationOperation> = {}) =>
+    operation({ buyerType: 'INDIVIDUAL', companyProfile: { profession: 'OTHER' }, ...overrides });
+
+  it('is in for a private person established abroad, and only this obligation covers it', () => {
+    expect(classifyObligation(individualObligation, sale()).status).toBe('in');
+    expect(classifyObligation(individualObligation, sale({ buyerCountryCode: 'US' })).status).toBe('in');
+    expect(classifyObligation(obligation, sale()).status).toBe('out');
+  });
+
+  it('is out for a domestic private buyer and for a business buyer', () => {
+    expect(classifyObligation(individualObligation, sale({ buyerCountryCode: 'IT' })).status).toBe('out');
+    expect(classifyObligation(individualObligation, sale({ buyerType: 'COMPANY' })).status).toBe('out');
+  });
+
+  it('sends nothing for a health professional', () => {
+    expect(
+      classifyObligation(individualObligation, sale({ companyProfile: { profession: 'HEALTH' } })).status,
+    ).toBe('out');
+  });
+
+  it('is blocked while the company has not said whether it is a health professional', () => {
+    expect(classifyObligation(individualObligation, sale({ companyProfile: {} }))).toMatchObject({
+      status: 'undetermined',
+      reason: expect.stringContaining('profession'),
+    });
   });
 });

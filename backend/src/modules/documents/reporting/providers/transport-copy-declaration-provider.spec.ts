@@ -44,7 +44,9 @@ const file: CountryReportingObligationFileV2 = {
 const catalog = new ReportingObligationCatalogV2([file]);
 
 function invoice(
-  { vatNumber, typeId }: { vatNumber?: string; typeId?: string } = { vatNumber: 'DE123456789' },
+  { vatNumber, legalId, typeId }: { vatNumber?: string; legalId?: string; typeId?: string } = {
+    vatNumber: 'DE123456789',
+  },
 ): DeclaredInvoice {
   return {
     documentId: 'doc-1',
@@ -53,7 +55,7 @@ function invoice(
     issueDate: '2027-03-01',
     currency: 'EUR',
     seller: {},
-    buyer: { countryCode: 'DE', vatNumber },
+    buyer: { countryCode: 'DE', vatNumber, legalId },
     lines: [],
     netTotal: 100,
     vatTotal: 0,
@@ -163,7 +165,22 @@ describe('buildTransportCopyDeclarationProvider', () => {
     await expect(provider.declare('company-1', invoice())).rejects.toBeInstanceOf(ChannelNotConnectedError);
   });
 
-  it('refuses a buyer with no VAT number rather than sending a copy the authority would reject', async () => {
+  it('deposits the copy for a buyer identified by its tax identifier only', async () => {
+    const { transports, send } = transportsWith('mail');
+    const provider = buildTransportCopyDeclarationProvider({
+      channelCredentials: channels([{ providerId: 'mail', isActive: true }]),
+      transports,
+      catalog,
+      loadDocument: vi.fn().mockResolvedValue(document()),
+    });
+
+    const result = await provider.declare('company-1', invoice({ legalId: 'ID-1' }));
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(result).toMatchObject({ statusCode: TRANSPORT_COPY_DEPOSITED });
+  });
+
+  it('refuses a buyer with no identifier rather than sending a copy the authority would reject', async () => {
     const { transports, send } = transportsWith('ws', 'mail');
     const provider = buildTransportCopyDeclarationProvider({
       channelCredentials: channels([{ providerId: 'mail', isActive: true }]),
