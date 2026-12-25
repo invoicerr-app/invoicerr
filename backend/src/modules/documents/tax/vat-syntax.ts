@@ -192,6 +192,7 @@ export function validateDeVat(value: string): IdentifierValidationResult {
 
 const ES_NIF_LETTERS = 'TRWAGMYFPDXBNJZSQVHLCKE';
 const CIF_CONTROL_LETTERS = 'JABCDEFGHI';
+const ES_NIE_PREFIX_DIGITS: Record<string, string> = { X: '0', Y: '1', Z: '2' };
 const CIF_DIGIT_ONLY_ORG = new Set(['A', 'B', 'E', 'H']);
 const CIF_LETTER_ONLY_ORG = new Set(['K', 'P', 'Q', 'S', 'W']);
 
@@ -219,53 +220,14 @@ function validateEsVat(value: string): IdentifierValidationResult {
   }
   const body = clean.slice(2);
   if (/^\d{8}[A-Z]$/.test(body)) {
-    const num = parseInt(body.slice(0, 8), 10);
-    const expected = ES_NIF_LETTERS[num % 23];
-    const valid = body[8] === expected;
-    return {
-      scheme: 'VAT',
-      value,
-      valid,
-      reason: valid ? undefined : `ES NIF letter mismatch (expected ${expected})`,
-      checksumValidated: true,
-    };
+    return checkEsLetter(value, body, parseInt(body.slice(0, 8), 10), 'NIF');
   }
   if (/^[XYZ]\d{7}[A-Z]$/.test(body)) {
-    const prefix = body[0] === 'X' ? '0' : body[0] === 'Y' ? '1' : '2';
-    const num = parseInt(prefix + body.slice(1, 8), 10);
-    const expected = ES_NIF_LETTERS[num % 23];
-    const valid = body[8] === expected;
-    return {
-      scheme: 'VAT',
-      value,
-      valid,
-      reason: valid ? undefined : `ES NIE letter mismatch (expected ${expected})`,
-      checksumValidated: true,
-    };
+    const prefix = ES_NIE_PREFIX_DIGITS[body[0]];
+    return checkEsLetter(value, body, parseInt(prefix + body.slice(1, 8), 10), 'NIE');
   }
   if (/^[A-Z]\d{7}[A-Z0-9]$/.test(body)) {
-    const orgType = body[0];
-    const digits = body.slice(1, 8);
-    const ctrl = body[8];
-    const ctrlDigit = cifControlDigit(digits);
-    const ctrlLetter = CIF_CONTROL_LETTERS[ctrlDigit];
-
-    let valid: boolean;
-    let reason: string | undefined;
-    if (CIF_DIGIT_ONLY_ORG.has(orgType)) {
-      valid = ctrl === String(ctrlDigit);
-      if (!valid)
-        reason = `ES CIF control char mismatch for org type ${orgType} (expected digit '${ctrlDigit}', got '${ctrl}')`;
-    } else if (CIF_LETTER_ONLY_ORG.has(orgType)) {
-      valid = ctrl === ctrlLetter;
-      if (!valid)
-        reason = `ES CIF control char mismatch for org type ${orgType} (expected letter '${ctrlLetter}', got '${ctrl}')`;
-    } else {
-      valid = ctrl === String(ctrlDigit) || ctrl === ctrlLetter;
-      if (!valid)
-        reason = `ES CIF control char mismatch (expected '${ctrlDigit}' or '${ctrlLetter}', got '${ctrl}')`;
-    }
-    return { scheme: 'VAT', value, valid, reason, checksumValidated: true };
+    return checkEsCif(value, body);
   }
   return {
     scheme: 'VAT',
@@ -274,6 +236,44 @@ function validateEsVat(value: string): IdentifierValidationResult {
     reason: 'Structural check only (unrecognised ES pattern)',
     checksumValidated: false,
   };
+}
+
+function checkEsLetter(
+  value: string,
+  body: string,
+  num: number,
+  label: 'NIF' | 'NIE',
+): IdentifierValidationResult {
+  const expected = ES_NIF_LETTERS[num % 23];
+  const valid = body[8] === expected;
+  return {
+    scheme: 'VAT',
+    value,
+    valid,
+    reason: valid ? undefined : `ES ${label} letter mismatch (expected ${expected})`,
+    checksumValidated: true,
+  };
+}
+
+function checkEsCif(value: string, body: string): IdentifierValidationResult {
+  const reason = esCifMismatch(body[0], body.slice(1, 8), body[8]);
+  return { scheme: 'VAT', value, valid: reason === undefined, reason, checksumValidated: true };
+}
+
+/** Why the CIF control character is wrong for this organisation type, or `undefined` when it is right. */
+function esCifMismatch(orgType: string, digits: string, ctrl: string): string | undefined {
+  const ctrlDigit = cifControlDigit(digits);
+  const ctrlLetter = CIF_CONTROL_LETTERS[ctrlDigit];
+  if (CIF_DIGIT_ONLY_ORG.has(orgType)) {
+    if (ctrl === String(ctrlDigit)) return undefined;
+    return `ES CIF control char mismatch for org type ${orgType} (expected digit '${ctrlDigit}', got '${ctrl}')`;
+  }
+  if (CIF_LETTER_ONLY_ORG.has(orgType)) {
+    if (ctrl === ctrlLetter) return undefined;
+    return `ES CIF control char mismatch for org type ${orgType} (expected letter '${ctrlLetter}', got '${ctrl}')`;
+  }
+  if (ctrl === String(ctrlDigit) || ctrl === ctrlLetter) return undefined;
+  return `ES CIF control char mismatch (expected '${ctrlDigit}' or '${ctrlLetter}', got '${ctrl}')`;
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

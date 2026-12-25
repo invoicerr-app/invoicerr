@@ -14,6 +14,7 @@ import { ClientBadges } from "./client-badges"
 import { clientDisplayName } from "./client-display"
 import { formatMinor } from "@/lib/money"
 import { withoutPeppolEndpoint } from "@/lib/peppol-endpoint"
+import { statementAmountMinor, statementDate } from "@/lib/statement-row"
 import { StatementRowBadge } from "./client-statement"
 
 interface ClientViewDialogProps {
@@ -69,10 +70,10 @@ function LinkedDocuments({ clientId }: { clientId?: string }) {
           >
             <div className="min-w-0">
               <span className="tabular-nums">{row.displayNumber ?? row.id.slice(-8)}</span>
-              <span className="ms-2 text-xs text-muted-foreground">{row.issueDate ?? "—"}</span>
+              <span className="ms-2 text-xs text-muted-foreground">{statementDate(row.issueDate)}</span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
-              <span className="amount text-sm">{formatMinor(row.amountMinor, row.currency)}</span>
+              <span className="amount text-sm">{formatMinor(statementAmountMinor(row), row.currency)}</span>
               <StatementRowBadge row={row} />
             </div>
           </Link>

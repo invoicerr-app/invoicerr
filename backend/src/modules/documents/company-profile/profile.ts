@@ -113,6 +113,55 @@ function describeAskedWhen(attribute: CompanyProfileAttribute): string {
     .join(' and ');
 }
 
+/** The stored values the country still declares and does not derive. */
+function keptDeclaredValues(
+  current: CompanyProfileValues,
+  attributes: CompanyProfileAttribute[],
+  sources: CompanyProfileSources,
+): CompanyProfileValues {
+  const kept: CompanyProfileValues = {};
+  for (const [key, value] of Object.entries(current)) {
+    const attribute = attributes.find((candidate) => candidate.key === key);
+    if (!attribute) continue;
+    if (attribute.derived && derivedProfileValue(attribute, sources) !== undefined) continue;
+    kept[key] = value;
+  }
+  return kept;
+}
+
+/** The attribute a write to `key` targets, refused when the country does not ask for it or derives it. */
+function writableAttribute(
+  key: string,
+  attributes: CompanyProfileAttribute[],
+  sources: CompanyProfileSources,
+): CompanyProfileAttribute {
+  const attribute = attributes.find((candidate) => candidate.key === key);
+  if (!attribute) {
+    throw new InvalidCompanyProfileValueError(
+      `reportingProfile.${key} is not an attribute this company's country asks for` +
+        (attributes.length
+          ? ` (expected one of ${attributes.map((candidate) => candidate.key).join(', ')}).`
+          : '; it asks for none.'),
+    );
+  }
+  if (attribute.derived && derivedProfileValue(attribute, sources) !== undefined) {
+    throw new InvalidCompanyProfileValueError(
+      `reportingProfile.${key} follows from the company's own settings and cannot be declared.`,
+    );
+  }
+  return attribute;
+}
+
+function listedValue(attribute: CompanyProfileAttribute, value: unknown): string {
+  if (typeof value !== 'string' || !attribute.values.some((entry) => entry.value === value)) {
+    throw new InvalidCompanyProfileValueError(
+      `reportingProfile.${attribute.key} must be one of ${attribute.values.map((entry) => entry.value).join(', ')}, ` +
+        `not ${JSON.stringify(value)}.`,
+    );
+  }
+  return value;
+}
+
 /**
  * Applies a write to the stored values. `null` or `""` for a key clears it back to undeclared; an
  * attribute the country does not declare, an attribute it derives, a value the attribute does not
@@ -129,40 +178,15 @@ export function applyCompanyProfileInput(
   if (typeof input !== 'object' || Array.isArray(input)) {
     throw new InvalidCompanyProfileValueError('reportingProfile must be an object of attribute values.');
   }
-  const declared: CompanyProfileValues = {};
+  const declared = keptDeclaredValues(current, attributes, sources);
   const touched = new Set<string>();
-  for (const [key, value] of Object.entries(current)) {
-    const attribute = attributes.find((candidate) => candidate.key === key);
-    if (!attribute) continue;
-    if (attribute.derived && derivedProfileValue(attribute, sources) !== undefined) continue;
-    declared[key] = value;
-  }
   for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
-    const attribute = attributes.find((candidate) => candidate.key === key);
-    if (!attribute) {
-      throw new InvalidCompanyProfileValueError(
-        `reportingProfile.${key} is not an attribute this company's country asks for` +
-          (attributes.length
-            ? ` (expected one of ${attributes.map((candidate) => candidate.key).join(', ')}).`
-            : '; it asks for none.'),
-      );
-    }
-    if (attribute.derived && derivedProfileValue(attribute, sources) !== undefined) {
-      throw new InvalidCompanyProfileValueError(
-        `reportingProfile.${key} follows from the company's own settings and cannot be declared.`,
-      );
-    }
+    const attribute = writableAttribute(key, attributes, sources);
     if (value === null || value === '') {
       delete declared[key];
       continue;
     }
-    if (typeof value !== 'string' || !attribute.values.some((entry) => entry.value === value)) {
-      throw new InvalidCompanyProfileValueError(
-        `reportingProfile.${key} must be one of ${attribute.values.map((entry) => entry.value).join(', ')}, ` +
-          `not ${JSON.stringify(value)}.`,
-      );
-    }
-    declared[key] = value;
+    declared[key] = listedValue(attribute, value);
     touched.add(key);
   }
   const next = carriedDeclaredValues(declared, attributes, sources);

@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
+import { utcDayMs } from '../date-params';
 import { findOwnedDocument, upsertDocument } from '../persistence';
 
 /**
@@ -75,7 +76,9 @@ export interface RegisterDuplicateExtensionOptions {
 const NO_RECURRENCE_FROM = ['cancelled'];
 
 /** Applies `dateRecalc` to a clone of `sourceData`, given the occurrence's own anchor value — pure,
- *  and exported for direct unit testing without going through the whole action machinery. No-op
+ *  and exported for direct unit testing without going through the whole action machinery. The dates
+ *  it writes are calendar dates (`YYYY-MM-DD`, read in UTC), even though the sweep hands over a full
+ *  ISO timestamp: a document stores, and a PDF prints, a day. No-op
  *  (returns `sourceData` verbatim) when `dateRecalc` is absent, or when the source itself doesn't
  *  carry a parseable value for `anchorField`. */
 export function applyDateRecalc(
@@ -94,13 +97,20 @@ export function applyDateRecalc(
     return sourceData;
   }
 
-  const result: Record<string, unknown> = { ...sourceData, [dateRecalc.anchorField]: occurrenceDate };
+  const toCalendarDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  // Whole days only: a stored time of day would make the offset lose one once sliced.
+  const anchorDayMs = utcDayMs(new Date(anchorMs));
+  const occurrenceDayMs = utcDayMs(new Date(occurrenceMs));
+  const result: Record<string, unknown> = {
+    ...sourceData,
+    [dateRecalc.anchorField]: toCalendarDate(occurrenceDayMs),
+  };
   for (const field of dateRecalc.dependentFields ?? []) {
     const dependentRaw = sourceData[field];
     const dependentMs = typeof dependentRaw === 'string' ? Date.parse(dependentRaw) : NaN;
     if (Number.isNaN(dependentMs)) continue; // e.g. the quote's optional dueDate, unset
-    const offsetMs = dependentMs - anchorMs;
-    result[field] = new Date(occurrenceMs + offsetMs).toISOString();
+    const offsetMs = utcDayMs(new Date(dependentMs)) - anchorDayMs;
+    result[field] = toCalendarDate(occurrenceDayMs + offsetMs);
   }
   return result;
 }
