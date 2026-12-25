@@ -30,10 +30,9 @@
  * Confirmed live: `percent: "20.0%"` comes back resolved to `key: "standard"` for FR, `"0.0%"` to
  * `key: "zero"` - the platform maps the number onto its own key, never the reverse.
  */
-import { decimalsFor, unitPriceDecimals } from '@/utils/financial';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
+import { decimalsFor } from '@/utils/financial';
 
-import { SemanticPartyInput } from '../../formats/semantic/build-semantic-invoice';
+import { resolvePartyCountryCode, SemanticPartyInput } from '../../formats/semantic/build-semantic-invoice';
 
 export const GOBL_INVOICE_SCHEMA = 'https://gobl.org/draft-0/bill/invoice';
 
@@ -208,7 +207,7 @@ function toGoblAddress(party: SemanticPartyInput, countryCode: string | undefine
  * be accurate.
  */
 function toGoblParty(party: SemanticPartyInput): Record<string, unknown> {
-  const countryCode = guessCountryCode(party.country ?? undefined);
+  const countryCode = resolvePartyCountryCode(party);
   const vat = vatIdentifier(party);
 
   const out: Record<string, unknown> = { name: party.name };

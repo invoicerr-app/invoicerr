@@ -22,11 +22,11 @@
  */
 import { getIdentifier } from '@/utils/entity-identifiers';
 import { fromMinor } from '@/utils/financial';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
 
 import { DeclaredInvoice, DeclaredInvoiceLine, DeclaredParty } from './declaration-provider';
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { DocumentTypeDescriptor } from '../descriptors/types';
+import { resolvePartyCountryCode } from '../formats/semantic/build-semantic-invoice';
 import { extractLines, toDateOnly } from '../formats/shared-build';
 import { DocumentFormatParty } from '../formats/format-provider';
 import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
@@ -46,7 +46,7 @@ export class UndeclarableDocumentError extends Error {}
 function toDeclaredParty(party: DocumentFormatParty): DeclaredParty {
   return {
     name: party.name,
-    countryCode: guessCountryCode(party.country ?? undefined),
+    countryCode: resolvePartyCountryCode(party),
     vatNumber: getIdentifier(party, 'VAT'),
     legalId: getIdentifier(party, 'LEGAL_ID'),
     address: party.address || '',

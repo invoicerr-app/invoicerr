@@ -18,19 +18,22 @@
  *    `targetArrayFor`, which throws a clear, named error for a path that does not resolve, rather
  *    than silently doing nothing.
  *
- * No operation carries its OWN provenance: unlike a country-policy rule or a VAT rate, "add/modify/
+ * An operation needs no provenance of its own: unlike a country-policy rule or a VAT rate, "add/modify/
  * remove this field" is a STRUCTURAL/product fact about what a document type's shape is for this
  * country, not itself a new legal claim — any legal weight lives in the DATA an operation might wire
  * in (e.g. a 'modify' that points a field at vat-rates/, whose own entries already carry their own
  * provenance) or is written out in this file's own `notes`, the same way a document type descriptor's
  * own header carries its reasoning in prose rather than a machine-checked field.
  */
+import { assertValidPolicyProvenance, PolicyProvenance } from '../country-policy/schema';
 import { DocumentFieldDescriptor } from '../descriptors/types';
 
 export interface AddFieldOperation {
   op: 'add';
   path: string;
   field: DocumentFieldDescriptor;
+  /** Set when the field records a legal fact. */
+  provenance?: PolicyProvenance;
 }
 
 export interface ModifyFieldOperation {
@@ -129,6 +132,9 @@ export function assertValidCountryFields(file: CountryFieldOverlayFile, context:
             throw new InvalidCountryFieldOverlayError(
               `${where} ("add"): field "${operation.field.key}" is missing a "kind".`,
             );
+          }
+          if (operation.provenance !== undefined) {
+            assertValidPolicyProvenance(operation.provenance, where, 'a country field');
           }
           break;
         case 'modify':

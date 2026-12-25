@@ -11,6 +11,7 @@ vi.mock("@/hooks/queries", () => ({
   useCompanies: () => ({ activeRole: "OWNER" }),
   useBillingStatus: () => ({ isSuccess: false }),
   useSeats: () => ({ data: undefined }),
+  useDemoMode: () => ({ demoMode: false, demo: null, isLoading: false }),
 }))
 
 import InvitationsSettings from "@/pages/(app)/settings/_components/invitations.settings"

@@ -21,11 +21,29 @@ describe('applyDateRecalc', () => {
       dependentFields: ['dueDate'],
     });
 
-    expect(result.issueDate).toBe('2026-02-15T00:00:00.000Z');
+    expect(result.issueDate).toBe('2026-02-15');
     // 15 days after 15 Feb 2026 is 2 Mar 2026 — the delta survives a month-length change, exactly
     // the reason this is millisecond arithmetic and never "add 15 to the day-of-month".
-    expect(result.dueDate).toBe('2026-03-02T00:00:00.000Z');
+    expect(result.dueDate).toBe('2026-03-02');
     expect(result.client).toBe('client-1'); // untouched fields pass through verbatim
+  });
+
+  it('writes calendar dates from the timestamp the schedule sweep passes, keeping a date-only source', () => {
+    const source = { issueDate: '2026-12-10', dueDate: '2026-12-24' };
+    const result = applyDateRecalc(source, '2026-10-31T00:00:00.000Z', {
+      anchorField: 'issueDate',
+      dependentFields: ['dueDate'],
+    });
+    expect(result).toEqual({ issueDate: '2026-10-31', dueDate: '2026-11-14' });
+  });
+
+  it('counts whole days when the source issueDate carries a time of day and the dueDate does not', () => {
+    const source = { issueDate: '2026-12-22T14:32:00.000Z', dueDate: '2027-01-21' };
+    const result = applyDateRecalc(source, '2027-01-31T00:00:00.000Z', {
+      anchorField: 'issueDate',
+      dependentFields: ['dueDate'],
+    });
+    expect(result).toEqual({ issueDate: '2027-01-31', dueDate: '2027-03-02' });
   });
 
   it('never mutates the source object', () => {
@@ -44,7 +62,7 @@ describe('applyDateRecalc', () => {
       anchorField: 'issueDate',
       dependentFields: ['dueDate'],
     });
-    expect(result.issueDate).toBe('2026-02-15T00:00:00.000Z');
+    expect(result.issueDate).toBe('2026-02-15');
     expect(result.dueDate).toBeUndefined();
   });
 
@@ -60,7 +78,7 @@ describe('applyDateRecalc', () => {
   it('only overrides the anchor field when dependentFields is absent', () => {
     const source = { issueDate: '2026-01-15T00:00:00.000Z', notes: 'kept' };
     const result = applyDateRecalc(source, '2026-02-15T00:00:00.000Z', { anchorField: 'issueDate' });
-    expect(result).toEqual({ issueDate: '2026-02-15T00:00:00.000Z', notes: 'kept' });
+    expect(result).toEqual({ issueDate: '2026-02-15', notes: 'kept' });
   });
 });
 
@@ -118,8 +136,8 @@ describe('registerDuplicateExtension — the handler', () => {
     });
 
     expect(persistence.upsertDocument).toHaveBeenCalledWith('company-1', 'invoice', undefined, 'draft', {
-      issueDate: '2026-02-15T00:00:00.000Z',
-      dueDate: '2026-03-02T00:00:00.000Z',
+      issueDate: '2026-02-15',
+      dueDate: '2026-03-02',
       client: 'c1',
     });
   });

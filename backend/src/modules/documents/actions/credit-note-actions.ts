@@ -317,6 +317,19 @@ function assertCreditNoteAmountSourceIsUnambiguous(data: Record<string, unknown>
 }
 
 /**
+ * A credit note corrects an ISSUED invoice (issue #1347). A draft has no number to refer to and can
+ * still be edited or deleted, so there is nothing to credit yet. Every other status has left "draft"
+ * and stays accepted, "imported" included.
+ */
+function assertCorrectedInvoiceIsIssued(invoice: DocumentInstanceResult): void {
+  if (invoice.status !== 'draft') return;
+  throw new BadRequestException(
+    'The invoice this credit note corrects is still a draft: there is nothing to credit yet. ' +
+      'Edit or delete the draft instead, or validate or send it first.',
+  );
+}
+
+/**
  * The currency a credit note declares has no business meaning independent of
  * the invoice it corrects: a credit note carries NO conversion of its own (settlement/
  * credits.ts credits whatever it declares directly against the invoice's own, un-converted balance —
@@ -361,6 +374,8 @@ async function assertCreditNoteCurrencyMatchesInvoice(
   if (!invoiceId) return;
 
   const invoice = await findOwnedDocument(companyId, 'invoice', invoiceId);
+  // Issue #1347: checked here because this is the one place both write paths already read the invoice.
+  assertCorrectedInvoiceIsIssued(invoice);
   const invoiceData = (invoice.data ?? {}) as Record<string, unknown>;
   const invoiceCurrency = invoiceData.currency;
   // The invoice itself has no currency yet (a country-less-safe DRAFT, per invoice.descriptor.ts's

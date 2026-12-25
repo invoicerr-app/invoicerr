@@ -215,7 +215,7 @@ function renderArrayValue(
     return `${EMPTY_FIELD_VALUE}${tail}`;
   }
   const subFields = (field.fields ?? [])
-    .filter((subField) => subField.kind !== 'hiddenReference')
+    .filter((subField) => subField.kind !== 'hiddenReference' && !subField.notPrinted)
     .filter(
       (subField) => !subField.hideWhenEmpty || rows.some((row) => !isEmptyFieldValue(row[subField.key])),
     );
@@ -776,10 +776,15 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
     paymentTermsHtml = `\n          <div class="payment-terms"><strong>${escapeHtml(strings.paymentTerms)}:</strong> ${term}</div>`;
   }
 
-  const createdDate = formatDocumentDate(
-    new Date(instance.createdAt).toISOString().split('T')[0],
-    strings.documentLocale,
+  // A document that carries its own issue date prints it with its fields, so the header adds none.
+  const hasIssueDate = descriptor.fields.some(
+    (field) => field.key === 'issueDate' && !isEmptyFieldValue(instance.data.issueDate),
   );
+  const createdDateHtml = hasIssueDate
+    ? ''
+    : `<div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(
+        formatDocumentDate(new Date(instance.createdAt).toISOString().split('T')[0], strings.documentLocale),
+      )}</div>`;
   const correctedIssueDate = input.correctedInvoice?.issueDate
     ? formatDocumentDate(input.correctedInvoice.issueDate, strings.documentLocale)
     : '-';
@@ -1170,7 +1175,7 @@ export function renderDocumentHtml(input: RenderDocumentHtmlInput): string {
               ? ''
               : `<div><strong>${escapeHtml(strings.status)}:</strong> ${escapeHtml(documentStatus(descriptor.id, instance.status, strings))}</div>`
           }
-          <div><strong>${escapeHtml(strings.date)}:</strong> ${escapeHtml(createdDate)}</div>${paymentTermsHtml}${
+          ${createdDateHtml}${paymentTermsHtml}${
             input.correctedInvoice
               ? `\n          <div class="corrected-invoice">${strings.correctsInvoice(
                   escapeHtml(input.correctedInvoice.displayNumber ?? strings.issuedWithoutNumber),
@@ -1220,7 +1225,7 @@ ${renderTotalsRows(input.totals, strings)}${vatNationalCurrencyHtml}
   const trailingBlocks: string[] = [];
   for (const field of descriptor.fields) {
     // 'hiddenReference' never gets a row at all, set or not (see types.ts's own `entity` doc comment).
-    if (field.kind === 'hiddenReference') {
+    if (field.kind === 'hiddenReference' || field.notPrinted) {
       continue;
     }
     if (field.key === recipient?.fieldKey) {

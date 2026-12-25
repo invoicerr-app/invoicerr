@@ -57,7 +57,13 @@ export default function CountryReadinessAlert({ countryCode, countryName }: Coun
   if (!readiness || readiness.complete) return null
 
   const displayName = countryName || readiness.countryCode
-  const labelFor = (mechanismId: string) => t(MECHANISM_LABEL_KEYS[mechanismId] ?? mechanismId, mechanismId)
+  const labelFor = (mechanismId: string) => {
+    const salesTax = mechanismId === "vat-rates" && readiness.taxSystemKind === "SALES_TAX"
+    const key = salesTax
+      ? "component.country-readiness-alert.mechanisms.salesTaxRates"
+      : (MECHANISM_LABEL_KEYS[mechanismId] ?? mechanismId)
+    return t(key, mechanismId)
+  }
   const missingLabels = readiness.missing.map(labelFor)
   const presentLabels = readiness.present.map(labelFor)
   const noneLabel = t("component.country-readiness-alert.issue.none", "none")

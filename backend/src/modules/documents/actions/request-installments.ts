@@ -385,7 +385,7 @@ export function registerRequestInstallmentsAction(registry: ActionRegistry): voi
       const entry = split[index];
       const invoiceData = {
         client: quoteData.client,
-        issueDate: new Date().toISOString(),
+        issueDate: new Date().toISOString().slice(0, 10),
         dueDate: entry.dueDate,
         currency,
         notes: quoteData.notes,
