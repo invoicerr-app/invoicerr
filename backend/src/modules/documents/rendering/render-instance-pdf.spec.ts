@@ -490,6 +490,42 @@ describe('renderDocumentInstance -- an unresolvable legal-mention placeholder be
     expect(html).not.toContain('{lateFeeRate}');
   });
 
+  it('prints the mentions for a stored country code whose country name is in another language', async () => {
+    mockedRenderPdf.mockClear();
+    mockedRenderPdf.mockResolvedValue(Buffer.from('pdf-bytes'));
+    (prisma.company.findUnique as Mock).mockResolvedValue({
+      name: 'Dupont Consulting',
+      address: '12 Rue de la Paix',
+      city: 'Paris',
+      postalCode: '75002',
+      country: 'Frankreich',
+      countryCode: 'FR',
+      iban: null,
+      language: null,
+      brandingAccentColor: null,
+      brandingFont: null,
+      brandingLogoId: null,
+    });
+
+    await renderDocumentInstance(
+      { referenceRegistry: new EntityReferenceRegistry() },
+      'company-1',
+      invoiceDescriptor,
+      {
+        id: 'doc-2027-3',
+        status: 'sent',
+        data: { issueDate: '2027-01-02', currency: 'EUR', lines: [] },
+        createdAt: new Date(),
+        displayNumber: 'INV-2027-0003',
+        atcud: null,
+      },
+      'on-demand',
+    );
+
+    const html = mockedRenderPdf.mock.calls[0][0];
+    expect(html).toContain('Banque centrale européenne');
+  });
+
   it('a French invoice dated 2027-07-02 renders successfully too -- the gap is not a one-off, it recurs every half-year', async () => {
     mockedRenderPdf.mockResolvedValue(Buffer.from('pdf-bytes'));
 
@@ -652,9 +688,10 @@ describe('renderDocumentInstance - the status line follows the render purpose (i
     const html = await htmlFor('sending', 'delivery');
     expect(html).not.toContain('>Status:<');
     expect(html).not.toContain('sending');
-    // The rest of the header is untouched: the number and the date still print.
+    // The number still prints, and the issue date prints once, among the fields.
     expect(html).toContain('Q-2026-0001');
-    expect(html).toContain('>Date:<');
+    expect(html).toContain('2026-06-30');
+    expect(html).not.toContain('>Date:<');
   });
 
   it('an on-demand render of a draft still prints "Status: draft", the working copy\'s warning', async () => {

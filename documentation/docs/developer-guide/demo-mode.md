@@ -59,6 +59,7 @@ While `DEMO_MODE` is on:
   (`backend/src/lib/registration-policy.ts#decideRegistration`), even with a valid invitation code and
   even for the very first user. The sign-in page also hides its "Sign up" link.
 - API keys cannot be created or revoked.
+- Invitation codes cannot be created.
 - SSO cannot be configured, and no domain can be claimed for it.
 
 Every one of these is enforced server-side; the frontend only hides or disables the corresponding

@@ -145,7 +145,7 @@ export function registerRequestDepositAction(registry: ActionRegistry): void {
 
         return {
           client: quoteData.client,
-          issueDate: new Date().toISOString(),
+          issueDate: new Date().toISOString().slice(0, 10),
           currency,
           notes: quoteData.notes,
           origin: { entity: 'quote', id: quote.id },

@@ -93,6 +93,9 @@ export interface TimeSeriesPoint {
   /** Plain text — e.g. "Jan 26" — not a machine-parseable date, since nothing downstream needs to
    *  re-derive one; the contribution already chose the bucketing (month, week, ...). */
   label: string;
+  /** `YYYY-MM` when the point is a calendar month, so the screen can name it in the reader's own
+   *  language; `label` stays the fallback. */
+  key?: string;
   value: number;
 }
 

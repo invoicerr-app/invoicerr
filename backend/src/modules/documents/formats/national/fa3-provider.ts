@@ -32,8 +32,8 @@
  * np I, np II and oo, with P_13_6_1 to P_13_10. A rate outside {23,22,8,7,5,0} is refused, never
  * declared as exempt.
  *
- * Not covered, because no field of the document says it: split payment (P_18A), cash accounting
- * (P_16), self-billing (P_17), and any exemption basis other than art. 113 ust. 1 i 9.
+ * P_16 and P_18A follow the country's own mentions, so the file and the PDF always agree. P_17 is
+ * always "2": the seller issues every invoice here. An exemption basis goes to P_19A only.
  *
  * ## A credit note is refused here, never built (issue #472)
  *
@@ -68,7 +68,6 @@ import * as path from 'node:path';
 import { BadRequestException } from '@nestjs/common';
 
 import { getIdentifier } from '@/utils/entity-identifiers';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { fromMinor } from '@/utils/financial';
 
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
@@ -80,12 +79,16 @@ import {
   DocumentFormatParty,
   DocumentFormatProvider,
 } from '../format-provider';
-import { localizedMention } from '../../tax/tax-engine';
+import { resolveInvoiceNotes } from '../../mentions/invoice-notes';
+import { defaultMentionsCatalog } from '../../mentions/registry';
+import { mentionSellerProfile } from '../../mentions/seller-profile';
 import { SemanticBuildError } from '../semantic/build-semantic-invoice';
 import { validateXsd } from '../vendored/validate-xsd';
 import { FaVatKorContext, resolveFaVatKorContext } from './fa3-kor';
+import { exemptionBasis, lineRateCode, summaryBucket, UNTAXED_SUMMARY_FIELDS } from './fa3-rates';
 import { extractNationalLines, NationalLine } from './national-lines';
 import { nationalFormatCountry } from './format-country';
+import { resolvePartyCountryCode } from '../semantic/build-semantic-invoice';
 import { documentCurrencyOrSellerNational } from './seller-currency';
 
 const fa3FormatId = 'fa3';
@@ -95,7 +98,7 @@ const FA3_XSD = 'pl/schemat_FA3.xsd';
 /** Same "not applicable" address builder fa-vat.ts used: an unresolvable country falls back to the
  *  format's own country. */
 function buildAddress(party: DocumentFormatParty, formatCountry: string) {
-  const cc = guessCountryCode(party.country) ?? formatCountry;
+  const cc = resolvePartyCountryCode(party) ?? formatCountry;
   const street = party.address || '';
   const cityLine = [party.postalCode, party.city].filter(Boolean).join(' ') || '';
   const addr: Record<string, string> = { KodKraju: cc, AdresL1: street || cityLine || '-' };
@@ -133,71 +136,6 @@ function fa3BuyerIdentification(
   }
   if (prefix && fa3EuVatPrefixes().has(prefix)) return { KodUE: prefix, NrVatUE: number };
   return { ...(buyerCountry ? { KodKraju: buyerCountry } : {}), NrID: (vatId ?? '').trim() };
-}
-
-/** FA(3) rate-bucket grouping — VERBATIM from fa-vat.ts (see this file's own header on the limitation
- *  this carries forward unchanged, never a new one). */
-function summaryBucket(ratePercent: number): '23' | '8' | '5' | null {
-  if (ratePercent === 23 || ratePercent === 22) return '23';
-  if (ratePercent === 8 || ratePercent === 7) return '8';
-  if (ratePercent === 5) return '5';
-  return null;
-}
-
-/** Summary field of each untaxed `P_12` code, in the order the XSD declares them. */
-const UNTAXED_SUMMARY_FIELDS = [
-  ['0 KR', 'P_13_6_1'],
-  ['0 WDT', 'P_13_6_2'],
-  ['0 EX', 'P_13_6_3'],
-  ['zw', 'P_13_7'],
-  ['np I', 'P_13_8'],
-  ['np II', 'P_13_9'],
-  ['oo', 'P_13_10'],
-] as const;
-
-/** The legal basis of the small-business exemption (art. 106e ust. 1 pkt 19 asks for the provision). */
-const ART_113_BASIS = 'art. 113 ust. 1 i 9 ustawy o VAT';
-
-/** `P_12` of a line with no VAT. The engine's category decides; without one the sale is domestic and
- *  the catalog entry tells an exemption from a 0 % rate. */
-function untaxedRateCode(line: NationalLine, buyerCountry: string): string {
-  switch (line.taxCategory) {
-    case 'K':
-      return '0 WDT';
-    case 'G':
-      return '0 EX';
-    case 'AE':
-      // "oo" is the domestic reverse charge; a service taxed where the foreign buyer is stays "np II".
-      return buyerCountry === 'PL' ? 'oo' : 'np II';
-    case 'O':
-      return 'np I';
-    case 'E':
-      return 'zw';
-    case 'Z':
-      return '0 KR';
-    default:
-      return line.rawVatRate === 'pl-exempt-113' ? 'zw' : '0 KR';
-  }
-}
-
-/** FA(3) per-line `P_12` rate code. */
-function lineRateCode(line: NationalLine, buyerCountry: string): string {
-  const rate = line.vatRatePercent;
-  if (rate === 0) return untaxedRateCode(line, buyerCountry);
-  if (rate !== null && summaryBucket(rate)) return String(rate);
-  throw new SemanticBuildError(
-    `FA(3) cannot declare line ${line.index + 1}: VAT rate "${rate ?? 'none'}" has no P_12 code here.`,
-  );
-}
-
-/** The provision an exempt line rests on. Refused when unknown: P_19 cannot be declared without it. */
-function exemptionBasis(line: NationalLine): string {
-  const smallBusiness =
-    line.rawVatRate === 'pl-exempt-113' || line.exemptionReason === localizedMention('franchise', 'PL').text;
-  if (smallBusiness) return ART_113_BASIS;
-  throw new SemanticBuildError(
-    `FA(3) cannot declare line ${line.index + 1} as exempt: the legal basis of the exemption is unknown.`,
-  );
 }
 
 function buildFaWiersz(line: NationalLine, rateCode: string, currency: string) {
@@ -272,7 +210,7 @@ async function build(
   const sellerNip = (getIdentifier(company, 'VAT') || '').replace(/^[A-Z]{2}/, '');
   const buyerIdentification = fa3BuyerIdentification(
     getIdentifier(client, 'VAT') || undefined,
-    guessCountryCode(client.country),
+    resolvePartyCountryCode(client),
     formatCountry,
   );
 
@@ -303,8 +241,8 @@ async function build(
   }
   // 0 %, exempt, outside-Poland and reverse-charge sales are summed per line: one 0 rate covers them
   // all in `totals.vatBreakdown`.
-  const buyerCountry = guessCountryCode(client.country) ?? formatCountry;
-  const rateCodes = lines.map((line) => lineRateCode(line, buyerCountry));
+  const buyerCountry = resolvePartyCountryCode(client) ?? formatCountry;
+  const rateCodes = lines.map((line) => lineRateCode(line, buyerCountry, formatCountry));
   for (const [code, field] of UNTAXED_SUMMARY_FIELDS) {
     const matching = lines.filter((_, i) => rateCodes[i] === code);
     if (matching.length === 0) continue;
@@ -312,10 +250,20 @@ async function build(
     faSummary[field] = fromMinor(netMinor, currency).toFixed(2);
   }
   const reverseCharge = lines.some((line) => line.taxCategory === 'AE');
-  const exemptLines = lines.filter((_, i) => rateCodes[i] === 'zw');
-  const exemption = exemptLines.length
-    ? { P_19: '1', P_19A: [...new Set(exemptLines.map(exemptionBasis))].join(', ') }
-    : { P_19N: '1' };
+  const rows = (data.lines ?? []) as Record<string, unknown>[];
+  const bases = lines.flatMap((line, i) =>
+    rateCodes[i] === 'zw' ? [exemptionBasis(line, rows[i] ?? {}, formatCountry)] : [],
+  );
+  const exemption = bases.length ? { P_19: '1', P_19A: [...new Set(bases)].join(', ') } : { P_19N: '1' };
+
+  const declared = new Set(
+    resolveInvoiceNotes(
+      defaultMentionsCatalog.fileFor(formatCountry),
+      new Date(issueDate),
+      mentionSellerProfile(formatCountry, company),
+      data,
+    ).map((note) => note.key),
+  );
 
   const podmiot2: Record<string, unknown> = {
     DaneIdentyfikacyjne: { ...buyerIdentification, Nazwa: client.name },
@@ -393,10 +341,10 @@ async function build(
         ...faSummary,
         P_15: Number(fromMinor(totals.grossMinor, currency).toFixed(2)),
         Adnotacje: {
-          P_16: '2',
+          P_16: declared.has('cashAccounting') ? '1' : '2',
           P_17: '2',
           P_18: reverseCharge ? '1' : '2',
-          P_18A: '2',
+          P_18A: declared.has('splitPayment') ? '1' : '2',
           Zwolnienie: exemption,
           NoweSrodkiTransportu: { P_22N: '1' },
           P_23: '2',

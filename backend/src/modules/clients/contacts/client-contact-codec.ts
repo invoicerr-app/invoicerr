@@ -140,15 +140,17 @@ export function contactEmailWhere(
 }
 
 /**
- * The client filter matching a case-insensitive substring of any contact value. Ciphertext cannot be searched in SQL, so
- * with encryption on the company's contacts are decrypted and filtered in memory.
+ * The client filter matching a case-insensitive substring of one of the contact `columns`.
+ * Ciphertext cannot be searched in SQL, so with encryption on the company's contacts are decrypted and
+ * filtered in memory.
  */
 export async function contactSearchWhere(
   companyId: string,
   query: string,
+  columns: readonly ContactColumn[] = CONTACT_COLUMNS,
 ): Promise<Prisma.ClientWhereInput[]> {
   if (!getFieldCipher()) {
-    return CONTACT_COLUMNS.map((column) => ({
+    return columns.map((column) => ({
       contacts: { some: { [column]: { contains: query, mode: 'insensitive' } } },
     }));
   }
@@ -160,7 +162,7 @@ export async function contactSearchWhere(
   const clientIds = new Set<string>();
   for (const contact of contacts) {
     const clear = decryptContact(contact);
-    if (CONTACT_COLUMNS.some((column) => clear[column]?.toLowerCase().includes(needle))) {
+    if (columns.some((column) => clear[column]?.toLowerCase().includes(needle))) {
       clientIds.add(contact.clientId);
     }
   }
