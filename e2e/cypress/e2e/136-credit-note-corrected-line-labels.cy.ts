@@ -8,6 +8,10 @@ const api = Cypress.env("apiUrl");
 describe("a credit note's corrected lines read like lines", () => {
 	before(() => {
 		cy.resetAndSeed();
+		cy.login();
+		cy.request({ method: "POST", url: `${api}/api/company/info`, body: { invoiceTransportId: "email" } })
+			.its("status")
+			.should("be.oneOf", [200, 201]);
 	});
 
 	it("labels the quantity, unit price and VAT rate of each invoice line", () => {
@@ -42,6 +46,13 @@ describe("a credit note's corrected lines read like lines", () => {
 				url: `${api}/api/documents/types/invoice/actions/save-draft`,
 				body: { data: invoice },
 			}).then((saved) => {
+				// A draft invoice cannot be corrected.
+				cy.request({
+					method: "POST",
+					url: `${api}/api/documents/types/invoice/actions/send`,
+					body: { documentId: saved.body.document.id, data: saved.body.document.data },
+				});
+				cy.waitForDocumentStatus(`${api}/api/documents/${saved.body.document.id}?typeId=invoice`, ["sent"]);
 				cy.request({
 					method: "POST",
 					url: `${api}/api/documents/types/credit-note/actions/save-draft`,
