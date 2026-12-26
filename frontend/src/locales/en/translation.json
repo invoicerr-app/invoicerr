@@ -6128,7 +6128,8 @@
           "selfConsumptionElectricity": "Self-consumption electricity (art. 2(1)(n))",
           "housingWorks": "Housing works, list I item 2.42 (art. 2(1)(j))"
         },
-        "helpText": "Set it when the buyer owes the VAT under the Portuguese domestic reverse charge: the line is sent at 0% with the reverse-charge mention. Check the legal conditions on you and your buyer first; they are not verified here."
+        "helpText": "Set it when the buyer owes the VAT under the Portuguese domestic reverse charge: the line is sent at 0% with the reverse-charge mention. Check the legal conditions on you and your buyer first; they are not verified here.",
+        "quoteHelpText": "Copied to the invoice when this quote is converted: the line is then sent at 0% with the reverse-charge mention. The quote itself keeps the VAT rate you type. Check the legal conditions on you and your buyer first; they are not verified here."
       },
       "supplyType": {
         "label": "Supply type",

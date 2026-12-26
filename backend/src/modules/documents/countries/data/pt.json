@@ -1295,8 +1295,8 @@
                   "labelKey": "documents.countryFields.domesticReverseChargeCategory.options.housingWorks"
                 }
               ],
-              "helpText": "Set it when the buyer owes the VAT under the Portuguese domestic reverse charge: the line is sent at 0% with the reverse-charge mention. Check the legal conditions on you and your buyer first; they are not verified here.",
-              "helpTextKey": "documents.countryFields.domesticReverseChargeCategory.helpText"
+              "helpText": "Copied to the invoice when this quote is converted: the line is then sent at 0% with the reverse-charge mention. The quote itself keeps the VAT rate you type. Check the legal conditions on you and your buyer first; they are not verified here.",
+              "helpTextKey": "documents.countryFields.domesticReverseChargeCategory.quoteHelpText"
             }
           }
         ]
@@ -1402,51 +1402,6 @@
               ],
               "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
               "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
-            }
-          },
-          {
-            "op": "add",
-            "path": "lines",
-            "field": {
-              "key": "domesticReverseChargeCategory",
-              "kind": "select",
-              "label": "Domestic reverse charge",
-              "labelKey": "documents.countryFields.domesticReverseChargeCategory.label",
-              "required": false,
-              "options": [
-                {
-                  "value": "waste-and-scrap-materials",
-                  "label": "Waste and scrap (art. 2(1)(i))",
-                  "labelKey": "documents.countryFields.domesticReverseChargeCategory.options.wasteAndScrap"
-                },
-                {
-                  "value": "construction-subcontracting",
-                  "label": "Construction works (art. 2(1)(j))",
-                  "labelKey": "documents.countryFields.domesticReverseChargeCategory.options.construction"
-                },
-                {
-                  "value": "greenhouse-gas-and-energy-certificates",
-                  "label": "Emission and energy certificates (art. 2(1)(l))",
-                  "labelKey": "documents.countryFields.domesticReverseChargeCategory.options.certificates"
-                },
-                {
-                  "value": "pt-cork-and-wood",
-                  "label": "Cork, wood, pine cones (art. 2(1)(m))",
-                  "labelKey": "documents.countryFields.domesticReverseChargeCategory.options.corkAndWood"
-                },
-                {
-                  "value": "pt-self-consumption-electricity",
-                  "label": "Self-consumption electricity (art. 2(1)(n))",
-                  "labelKey": "documents.countryFields.domesticReverseChargeCategory.options.selfConsumptionElectricity"
-                },
-                {
-                  "value": "pt-construction-list-i-item-2-42",
-                  "label": "Housing works, list I item 2.42 (art. 2(1)(j))",
-                  "labelKey": "documents.countryFields.domesticReverseChargeCategory.options.housingWorks"
-                }
-              ],
-              "helpText": "Set it when the buyer owes the VAT under the Portuguese domestic reverse charge: the line is sent at 0% with the reverse-charge mention. Check the legal conditions on you and your buyer first; they are not verified here.",
-              "helpTextKey": "documents.countryFields.domesticReverseChargeCategory.helpText"
             }
           }
         ]

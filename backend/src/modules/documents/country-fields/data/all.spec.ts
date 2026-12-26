@@ -47,14 +47,37 @@ function supplyTypeFieldOf(countryCode: string) {
 
 const LINE_DOCUMENT_TYPES = ['invoice', 'quote', 'credit-note', 'received-invoice'];
 
-/** Every non-invoice overlay adds exactly the invoice's own line operations, so a line keeps its fields
- *  from one document to the next. */
+const REVERSE_CHARGE_KEY = 'domesticReverseChargeCategory';
+
+type Operations = (typeof ALL_COUNTRY_FIELD_OVERLAY_FILES)[number]['overlays'][number]['operations'];
+
+function isReverseChargeAdd(op: Operations[number]) {
+  return op.op === 'add' && op.field.key === REVERSE_CHARGE_KEY;
+}
+
+/** The operations without the reverse charge's help text, which a quote words differently. */
+function withoutReverseChargeHelp(operations: Operations) {
+  return operations.map((op) =>
+    op.op === 'add' && isReverseChargeAdd(op)
+      ? { ...op, field: { ...op.field, helpText: undefined, helpTextKey: undefined } }
+      : op,
+  );
+}
+
+/** Every non-invoice overlay adds the invoice's own line operations, so a line keeps its fields from one
+ *  document to the next. A received invoice gets no reverse charge field: nothing reads it there. */
 function expectSameLineOverlays(file: (typeof ALL_COUNTRY_FIELD_OVERLAY_FILES)[number]) {
   const invoiceLineOps = file.overlays
     .find((o) => o.typeId === 'invoice')!
     .operations.filter((op) => op.path === 'lines');
   for (const overlay of file.overlays.filter((o) => o.typeId !== 'invoice')) {
-    expect(overlay.operations, overlay.typeId).toEqual(invoiceLineOps);
+    const expected =
+      overlay.typeId === 'received-invoice'
+        ? invoiceLineOps.filter((op) => !isReverseChargeAdd(op))
+        : invoiceLineOps;
+    expect(withoutReverseChargeHelp(overlay.operations), overlay.typeId).toEqual(
+      withoutReverseChargeHelp(expected),
+    );
   }
 }
 
@@ -94,6 +117,19 @@ describe('country-fields/data — five countries ship a real overlay', () => {
 
     expect(field.required).toBeFalsy();
     expect(field.options?.map((o) => o.value)).toEqual(defaultCatalog.categoriesFor('PT').map((c) => c.key));
+  });
+
+  it('PT offers the reverse charge on invoices, quotes and credit notes, not on received invoices', () => {
+    const file = ALL_COUNTRY_FIELD_OVERLAY_FILES.find((f) => f.countryCode === 'PT')!;
+    const carriers = file.overlays.filter((o) => o.operations.some(isReverseChargeAdd));
+    expect(carriers.map((o) => o.typeId)).toEqual(['invoice', 'quote', 'credit-note']);
+
+    const helpTextKeyOf = (typeId: string) => {
+      const op = carriers.find((o) => o.typeId === typeId)!.operations.find(isReverseChargeAdd)!;
+      return op.op === 'add' ? op.field.helpTextKey : undefined;
+    };
+    expect(helpTextKeyOf('quote')).toBe(`documents.countryFields.${REVERSE_CHARGE_KEY}.quoteHelpText`);
+    expect(helpTextKeyOf('credit-note')).toBe(helpTextKeyOf('invoice'));
   });
 
   it('the supply-type field is the SAME field in all five — only the help text may name a national consequence', () => {
