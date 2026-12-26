@@ -342,7 +342,7 @@ export class DocumentsController {
     summary: "List document types available for the active company's country",
     description:
       'Which document types the Documents sidebar group should show, id and label only — see ' +
-      "country-policy/country-policy.ts's resolveAvailableDocumentTypes. `reason` is present, and " +
+      "country-policy/country-policy.ts's resolveAvailableDocumentTypes. `code` and `reason` are present, and " +
       '`types` empty, when the country cannot be resolved or has no document-type policy declared ' +
       'at all — never a silently empty list.',
   })

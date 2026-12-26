@@ -140,12 +140,17 @@ describe('DocumentsService.listAvailableTypes', () => {
   it('passes the reason through untouched, and an empty types list, when the country has none declared', async () => {
     (countryPolicy.resolveAvailableDocumentTypes as Mock).mockResolvedValue({
       typeIds: [],
-      reason: 'No document types are declared for "DE"',
+      code: 'COUNTRY_NOT_SUPPORTED',
+      reason: 'The country "DE" is not supported yet',
     });
     const service = buildService([descriptor({ id: 'invoice', label: 'Invoice' })]);
 
     const result = await service.listAvailableTypes('company-1');
-    expect(result).toEqual({ types: [], reason: 'No document types are declared for "DE"' });
+    expect(result).toEqual({
+      types: [],
+      code: 'COUNTRY_NOT_SUPPORTED',
+      reason: 'The country "DE" is not supported yet',
+    });
   });
 
   it('silently drops a typeId the country file names but this build never registered — defensive, not a crash', async () => {

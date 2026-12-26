@@ -677,10 +677,10 @@ export class DocumentsService implements OnModuleInit {
    */
   async listAvailableTypes(
     companyId: string,
-  ): Promise<{ types: { id: string; label: string; icon?: string }[]; reason?: string }> {
+  ): Promise<{ types: { id: string; label: string; icon?: string }[]; reason?: string; code?: string }> {
     const decision = await resolveAvailableDocumentTypes(companyId);
     if (decision.typeIds.length === 0) {
-      return { types: [], reason: decision.reason };
+      return { types: [], reason: decision.reason, code: decision.code };
     }
 
     // A country file may name a typeId that isn't (or isn't yet) registered on this build — skipped

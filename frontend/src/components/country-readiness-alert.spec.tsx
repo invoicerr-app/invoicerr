@@ -102,3 +102,15 @@ describe("CountryReadinessAlert issue link", () => {
     expect(url.searchParams.get("rule")).toContain("Country: Belgique (BE)")
   })
 })
+
+describe("CountryReadinessAlert for a country with no document rules", () => {
+  beforeEach(() => useCountryReadiness.mockReset())
+
+  it("says that no document can be created", () => {
+    renderFor({ countryCode: "BE", present: [], missing: ["country-policy"] }, "Belgium")
+
+    expect(screen.getByTestId("company-country-incomplete-alert")).toHaveTextContent(
+      "you will not be able to create quotes, invoices or other documents",
+    )
+  })
+})
