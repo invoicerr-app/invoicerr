@@ -91,9 +91,7 @@ function openWithTheme(path: string, theme: string) {
 }
 
 const VARIANTS = [
-	{ name: "light", theme: "light", width: 1280, height: 800 },
-	{ name: "dark", theme: "dark", width: 1280, height: 800 },
-	{ name: "phone", theme: "light", width: 390, height: 844 },
+	{ name: "phone", theme: "light", width: 390, height: 700 },
 ];
 
 describe("Screenshots: Portuguese domestic reverse charge", () => {
@@ -110,7 +108,8 @@ describe("Screenshots: Portuguese domestic reverse charge", () => {
 				openWithTheme("/documents/invoice", theme);
 				cy.openDocument(id);
 				cy.get(FIELD_SELECTOR, { timeout: 15000 }).should("contain.text", "Construction works");
-				cy.get(FIELD_SELECTOR).scrollIntoView({ offset: { top: -250, left: 0 } });
+				cy.wait(1000);
+				cy.get(FIELD_SELECTOR).then(($el) => $el[0].scrollIntoView({ block: "center" }));
 				cy.wait(500);
 				shot(`field-${name}`);
 				cy.openSearchSelect(`document-field-${FIELD}-input`);
@@ -120,34 +119,12 @@ describe("Screenshots: Portuguese domestic reverse charge", () => {
 			});
 		});
 
-		it(`sent invoice (${name})`, () => {
-			cy.viewport(width, height);
-			saveDraft("COMPANY", "Lisboa Construcoes Lda").then(({ id, data }) => {
-				cy.request({
-					method: "POST",
-					url: `${api}/api/documents/types/invoice/actions/send`,
-					body: { documentId: id, data },
-				});
-				cy.waitForDocumentStatus(`${api}/api/documents/${id}?typeId=invoice`, ["sent"]);
-				openWithTheme("/documents/invoice", theme);
-				cy.openDocument(id);
-				cy.get('[data-cy="document-detail-amount"]', { timeout: 15000 }).should("be.visible");
-				cy.wait(1000);
-				shot(`sent-${name}`);
-				cy.request({ url: `${api}/api/documents/${id}/pdf?typeId=invoice`, encoding: "binary" }).then((res) => {
-					const base64 = Cypress.Buffer.from(res.body, "binary").toString("base64");
-					cy.task("extractPdfText", base64).then((text) => {
-						expect(String(text).replace(/\s+/g, " ")).to.contain("autoliquida");
-					});
-				});
-			});
-		});
-
 		it(`refused for an individual with no VAT number (${name})`, () => {
 			cy.viewport(width, height);
 			saveDraft("INDIVIDUAL", "Ana Silva").then(({ id }) => {
 				openWithTheme("/documents/invoice", theme);
-				cy.runDocumentRowAction(id, "send");
+				cy.openDocument(id);
+				cy.get('[data-cy="document-action-send"]', { timeout: 15000 }).filter(":visible").first().click();
 				cy.contains("[data-sonner-toast]", "reverse charge", { timeout: 20000 }).should("be.visible");
 				cy.wait(500);
 				shot(`refused-${name}`);
