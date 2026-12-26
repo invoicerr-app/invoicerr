@@ -139,7 +139,12 @@ async function importedCreditNoteRows(
       ? computeDocumentTotals(INVOICE_DESCRIPTOR, linkedCreditNotePricingData(data, invoiceData))
       : computeDocumentTotals(CREDIT_NOTE_DESCRIPTOR, data);
     const client = data.client ?? invoiceData.client;
-    return creditNoteRow(note, typeof client === 'string' ? client : '', totals.currency, totals.grossMinor);
+    return creditNoteRow(
+      note,
+      typeof client === 'string' ? client : '',
+      totals.currency ?? '',
+      totals.grossMinor,
+    );
   });
 }
 
