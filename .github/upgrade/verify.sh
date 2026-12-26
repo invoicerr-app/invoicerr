@@ -1,33 +1,43 @@
 #!/usr/bin/env bash
-# After the upgrade: the account created on the previous release still signs in, and no table that
-# exists on both sides of the upgrade lost rows. A table the new release dropped or renamed is listed,
-# not failed: its data moving elsewhere is the migration's business, and the e2e suite that follows
-# exercises the result.
+# After the upgrade: no table lost a row, and the quote, invoice and payment read back identically.
 #
 # Usage: verify.sh <base-url> <snapshot-file>    (DATABASE_URL, UPGRADE_EMAIL, UPGRADE_PASSWORD)
 set -euo pipefail
+shopt -s inherit_errexit
 
 base="${1:?base url}"
 before="${2:?snapshot file}"
+. "$(dirname "$0")/api.sh"
 
-curl -fsS -H 'Content-Type: application/json' -H "Origin: $base" \
-  -d "{\"email\":\"$UPGRADE_EMAIL\",\"password\":\"$UPGRADE_PASSWORD\"}" \
-  "$base/api/auth/sign-in/email" > /dev/null
-echo "the account created on the previous release signs in after the upgrade"
-
+# Counted before signing in, so the new session does not hide a lost one.
 after=$(mktemp)
 .github/upgrade/row-counts.sh > "$after"
 
 lost=0
+echo "table: before -> after"
 while read -r table rows; do
   now=$(awk -v t="$table" '$1 == t { print $2 }' "$after")
   if [ -z "$now" ]; then
-    echo "  $table: $rows rows before, table gone after the upgrade"
-  elif [ "$now" -lt "$rows" ]; then
-    echo "::error::$table had $rows rows before the upgrade and has $now after"
-    lost=1
+    echo "  $table: $rows -> table gone"
+    [ "$rows" -eq 0 ] || lost=1
   else
     echo "  $table: $rows -> $now"
+    if [ "$now" -lt "$rows" ]; then
+      echo "::error::$table had $rows rows before the upgrade and has $now after"
+      lost=1
+    fi
   fi
 done < "$before"
+
+sign_in
+echo "the account signs in after the upgrade"
+quote=$(jq -r 'select(.type == "quote") | .id' "$before.documents")
+invoice=$(jq -r 'select(.type == "invoice") | .id' "$before.documents")
+read_documents "$quote" "$invoice" > "$before.after"
+echo "read back after the upgrade:"
+cat "$before.after"
+if ! diff <(jq -cS . "$before.documents") <(jq -cS . "$before.after"); then
+  echo "::error::the documents do not read back identically after the upgrade"
+  lost=1
+fi
 exit "$lost"
