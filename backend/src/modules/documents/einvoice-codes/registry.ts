@@ -37,6 +37,11 @@ export function exemptionCodeFor(
   );
 }
 
+export function legalReferenceAt(fact: ExemptionCodeFact, issueDate: string): string {
+  const { successor } = fact;
+  return successor && issueDate >= successor.from ? successor.legalReference : fact.legalReference;
+}
+
 /**
  * The stamp duty this country's format declares for a seller under `sellerTaxScheme`, or
  * `undefined` when it declares none for it. The threshold itself is measured by the caller, on the

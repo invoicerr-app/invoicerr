@@ -77,10 +77,10 @@ declared profession and the buyer's type decide. A health professional's rare no
 a private person is not forced through SdI.
 :::
 
-:::info[Re-check before 2027-01-01]
+:::info[From 2027-01-01]
 Normattiva marks art. 10-bis repealed from 2027-01-01 by D.Lgs. 19 gennaio 2026, n. 10, the VAT
-consolidated text that also replaces D.Lgs. 127/2015 art. 1. The article carrying the prohibition
-forward was not read, so `it.json` does not cite it yet.
+consolidated text. Its art. 78 carries the prohibition forward, and D.L. 135/2018 art. 9-bis comma 2
+stays in force.
 :::
 
 ## Esterometro: sales to buyers abroad
@@ -314,3 +314,70 @@ names, not a distinct REA number. No second field is declared.
 Text read on 2026-10-31 at fatturapa.gov.it,
 https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Specifiche_tecniche_del_formato_FatturaPA_V1.4.pdf
 (§3.3.4, pages 42-43).
+
+## Legal references from 2027-01-01
+
+D.Lgs. 10/2026 (VAT), D.Lgs. 123/2025 (stamp duty) and D.Lgs. 141/2026 (assessment) replace the
+acts cited above and in `countries/data/it.json` for documents dated 2027-01-01 or later. Documents
+dated up to 2026-12-31 keep the old references. The quotes stored in the data file stay those of the
+text they were read in.
+
+A FatturaPA file prints the reference of its `Natura` code (`RiferimentoNormativo`) according to the
+invoice date: each entry of `einvoiceCodes.exemptionCodes` declares its `successor`.
+
+Read on Normattiva on 2026-12-26. "TU VAT" is D.Lgs. 10/2026.
+
+| Until 2026-12-31 | From 2027-01-01 |
+| --- | --- |
+| DPR 633/1972 art. 6 c. 5 | TU VAT art. 24 c. 5 |
+| DPR 633/1972 art. 7 to 7-septies | TU VAT art. 2, 15, 17 to 20, 22 |
+| DPR 633/1972 art. 7-octies | TU VAT art. 23 |
+| DPR 633/1972 art. 8, 8-bis, 9 | TU VAT art. 45, 48, 49 |
+| DPR 633/1972 art. 10 | TU VAT art. 37 |
+| DPR 633/1972 art. 13 c. 4 | TU VAT art. 27 c. 4 |
+| DPR 633/1972 art. 15 | TU VAT art. 29 |
+| DPR 633/1972 art. 16 c. 2, Tabella A | TU VAT art. 34 c. 2, Tabella A annexed to it |
+| DPR 633/1972 art. 17 c. 5 | TU VAT art. 64 c. 5 |
+| DPR 633/1972 art. 17 c. 6 lett. a, a-bis, a-ter, a-quinquies | TU VAT art. 64 c. 6 lett. a, b, c, d |
+| DPR 633/1972 art. 17 c. 6 lett. b, c, d-bis, d-ter, d-quater | TU VAT art. 64 c. 6 lett. e, f, g, h, i |
+| DPR 633/1972 art. 17 c. 8 | TU VAT art. 64 c. 8 |
+| DPR 633/1972 art. 21 c. 1, 2, 4 | TU VAT art. 72 c. 1, 2, 4 |
+| DPR 633/1972 art. 21 c. 6 lett. b | TU VAT art. 72 c. 6 lett. b |
+| DPR 633/1972 art. 21 c. 6-bis lett. a | TU VAT art. 72 c. 7 lett. a |
+| DPR 633/1972 art. 26 | TU VAT art. 92 |
+| DPR 633/1972 art. 34, 34-bis | TU VAT art. 133, 135 |
+| DPR 633/1972 art. 36-bis | TU VAT art. 94 |
+| DPR 633/1972 art. 74 c. 1, 6, 7, 8 | TU VAT art. 139 c. 1, 6, 7, 8 |
+| DPR 633/1972 art. 74-ter | TU VAT art. 141 |
+| DPR 633/1972 art. 74-sexies | TU VAT art. 150 |
+| DL 331/1993 art. 41 | TU VAT art. 39 |
+| DL 331/1993 art. 46 c. 2 | TU VAT art. 97 c. 2 |
+| DL 83/2012 art. 32-bis | TU VAT art. 132 |
+| DL 41/1995 art. 36, 40-bis | TU VAT art. 143, 148 |
+| D.Lgs. 127/2015 art. 1 c. 3, 3-bis, 6 (penalty) | TU VAT art. 77 c. 3, 4, 10 |
+| DL 119/2018 art. 10-bis | TU VAT art. 78 |
+| L. 7/2000 art. 3 c. 10 (silver) | TU VAT art. 67 c. 7, with art. 64 c. 5 |
+| L. 244/2007 art. 1 c. 209-214 (invoices to the public administration) | TU VAT art. 74 |
+| L. 190/2014 art. 1 c. 54-89 (flat-rate scheme, RF19) | D.Lgs. 117/2026, Parte II, Titolo I, Capo XXI (named by TU VAT art. 157) |
+| L. 244/2007 art. 1 c. 96-117 (minimum taxpayers, RF02) | repeal confirmed by D.Lgs. 117/2026 |
+| DPR 600/1973 art. 25-bis c. 6 (door-to-door sales, RF13) | D.Lgs. 33/2025 art. 39 c. 6 |
+| DPR 640/1972, tariff (RF10) | D.Lgs. 174/2024, allegato 2 (named by TU VAT art. 139 c. 6) |
+| DPR 600/1973 art. 22 | D.Lgs. 141/2026 art. 29 |
+| DPR 642/1972, Tariffa Parte I art. 13 | D.Lgs. 123/2025, Allegato 3, Tariffa Parte I art. 9 (see below) |
+| DPR 642/1972, Tabella art. 6, art. 15 | D.Lgs. 123/2025, Allegato 3, Tabella art. 6, art. 19 |
+
+Still in force on 2027-01-01: D.L. 135/2018 art. 9-bis, D.L. 43/2013 art. 7-bis and L. 413/1991
+art. 5.
+
+Open points, not guessed:
+
+- TU VAT art. 64 c. 8 applies c. 6 lett. e to i (Natura N6.5, N6.6, N6.8) until 2026-12-31 only.
+  As of 2026-12-26 no extension is published, but some are pending: Directive (EU) 2026/2653 allows
+  the reverse charge until 2030, the budget bill would apply it until then, and the draft
+  Milleproroghe decree is reported to extend it to 2027. None of these three texts was read here.
+  Re-check in early January 2027. The 2027 references stay: a January invoice for a December
+  operation still needs them. Nothing on an invoice selects these codes today.
+- The stamp duty tariff table is not readable as text on Normattiva or in the Gazzetta Ufficiale
+  PDF. Art. 9 is confirmed by cross-references to it, and the review of pull request #1364 reports
+  reading it in the Gazzetta Ufficiale (2,00 EUR, threshold 77,47 EUR).
+- DPR 633/1972 art. 17 c. 6 lett. a-quater (consortium members) has no counterpart in art. 64.
