@@ -186,9 +186,9 @@ function SellerAddress({ company }: { company: Company }) {
     : [postalCode, city].filter(Boolean).join(" ")
   const country = countryName(i18n.language, countryCode ?? undefined) || company.country
 
-  return [address, addressLine2, locality, country]
-    .filter(Boolean)
-    .map((line, index) => <p key={index}>{line}</p>)
+  return Object.entries({ address, addressLine2, locality, country })
+    .filter(([, line]) => line)
+    .map(([part, line]) => <p key={part}>{line}</p>)
 }
 
 /** Net, VAT breakdown and gross, for the whole sheet or for one option of a quote. */
