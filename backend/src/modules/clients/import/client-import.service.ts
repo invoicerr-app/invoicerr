@@ -209,6 +209,8 @@ export class ClientImportService {
             contactFirstname: row.contactFirstname,
             contactLastname: row.contactLastname,
             contactEmail: row.contactEmail,
+            postalCode: row.postalCode,
+            state: row.state,
             // Import cannot carry custom fields, so a required one honestly rejects the row.
             customFields: {},
           },

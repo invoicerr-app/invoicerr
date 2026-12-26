@@ -239,7 +239,7 @@ export class SubscriptionInvoiceIssuer {
       vatRegistered: identifiers.some((entry) => entry.scheme === 'VAT'),
       identifiers,
     };
-    const created = await this.clientsService.createClient(issuerId, client);
+    const created = await this.clientsService.createClient(issuerId, client, { trustAddress: true });
     // `createClient` reads back the row it has just written: only a concurrent delete leaves it null.
     return this.keepClient(row.id, issuerId, created!.id);
   }
