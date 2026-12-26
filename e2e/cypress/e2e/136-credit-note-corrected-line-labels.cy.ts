@@ -68,10 +68,7 @@ describe("a credit note's corrected lines read like lines", () => {
 				}).then((note) => {
 					cy.visit(`/documents/credit-note/${note.body.document.id}`);
 					cy.get('[data-cy="document-field-correctedLines"]', { timeout: 15000 })
-						.should("contain.text", "R3 Consulting")
-						.scrollIntoView();
-					cy.wait(1000);
-					cy.screenshot("pr-screens/1419-corrected-lines", { capture: "viewport", overwrite: true });
+						.should("contain.text", "R3 Consulting");
 					cy.get('[data-cy="document-field-correctedLines"] label')
 						.last()
 						.invoke("text")
@@ -79,6 +76,9 @@ describe("a credit note's corrected lines read like lines", () => {
 						.and("match", /Quantity\s*3/)
 						.and("include", uiMoney(33.33))
 						.and("match", /VAT rate\s*20/);
+					cy.get('[data-cy="document-field-correctedLines"]').screenshot("pr-screens/1419-corrected-lines", {
+						overwrite: true,
+					});
 				});
 			});
 		});

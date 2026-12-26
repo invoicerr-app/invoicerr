@@ -18,10 +18,10 @@ import type { FieldRendererProps } from "./registry"
 function SourceRow({
   subFields,
   data,
-}: {
+}: Readonly<{
   subFields: DocumentFieldDescriptor[]
   data: Record<string, unknown>
-}) {
+}>) {
   const shown = subFields.filter((sub) => {
     const value = data[sub.key]
     if (sub.kind === "hiddenReference" || isEmptyFieldValue(value)) return false
