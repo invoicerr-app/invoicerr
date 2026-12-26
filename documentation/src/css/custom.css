@@ -208,3 +208,11 @@
 .navbar__items--right [class^='navbarSearchContainer'] {
   order: -1;
 }
+
+/* The navbar is too crowded between the mobile breakpoint and wide desktop. These links stay in the
+   footer and the mobile menu. */
+@media (min-width: 997px) and (max-width: 1439px) {
+  .navbar__inner .navbar-wide-only {
+    display: none;
+  }
+}

@@ -242,11 +242,13 @@ const config: Config = {
           href: 'https://discord.gg/6sDwqXFqnK',
           label: 'Discord',
           position: 'right',
+          className: 'navbar-wide-only',
         },
         {
           href: 'https://github.com/sponsors/invoicerr-app',
           label: 'Sponsor',
           position: 'right',
+          className: 'navbar-wide-only',
         },
       ],
     },
