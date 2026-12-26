@@ -93,6 +93,27 @@ for "by the 5th of the following month". `dayOfMonth` runs from 1 to 28 so every
 `reporting/periods.ts#declarationDueDate` turns a deadline and the trigger date into the due date, in
 UTC calendar days, and answers nothing for a period obligation. Portugal's two obligations carry the
 5th-of-next-month deadline.
+
+A `deadline` may carry `timing.exceptions`, other deadlines for the operations they name:
+
+```json
+{
+  "deadline": { "daysAfterTrigger": 12 },
+  "exceptions": [
+    {
+      "when": { "buyerTaxUnion": "EU" },
+      "deadline": { "monthsAfterTrigger": 1, "dayOfMonth": 15 },
+      "provenance": { "kind": "legal", "sourceText": "...", "sourceCheckedAt": "2026-12-22" }
+    }
+  ]
+}
+```
+
+`when` names `buyerTaxUnion` (`EU` or `GCC`), `onlyLineNature` (`goods` or `service`, holds only
+when every line is of that nature), or both, and then both must hold. The first matching exception
+wins. An unknown fact never matches, which leaves the default deadline. Each exception requires its
+own `provenance`, and `exceptions` cannot be combined with `period`.
+
 A channel may carry `platformId` when two channels are the same legal entity seen from two registries:
 France's accredited platform (PA) is both the `pdp` transport, for a B2B-domestic invoice, and the
 `fr-pa` declaration provider, for B2C, international and payment data. Both channels carry
@@ -110,7 +131,9 @@ error whose message names the file and the obligation:
 - every date a real `YYYY-MM-DD` date, and every end after its start;
 - a provenance on the legal basis and on each window (`legal` with its source text and check date,
   or `unverified` with a resolution note);
-- `timing` holds exactly one of `deadline` or `period`, and a deadline is a whole number of days;
+- `timing` holds exactly one of `deadline` or `period`, and a deadline has one of the two forms above;
+- `timing.exceptions`, when present, is a non-empty list, goes with a `deadline` and never with a
+  `period`, and each entry has a known `when` condition, a valid `deadline` and a `provenance`;
 - a `period` channel needs `timing.period`, and a `period-end` trigger accepts only `period` channels.
 
 ## Catalog API
