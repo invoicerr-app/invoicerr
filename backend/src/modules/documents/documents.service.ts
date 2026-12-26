@@ -209,6 +209,7 @@ import {
   VAT_RATE_CATALOG_REGISTRY,
 } from './tokens';
 import { decryptCompany } from '@/modules/company/company-codec';
+import { decryptClient } from '../clients/contacts/client-contact-codec';
 
 /** One action, as `describeTypeForCompany` hands it to the frontend — the plain declared shape PLUS
  *  an optional, country-policy-derived reason it is currently blocked. See that method's own doc
@@ -2221,14 +2222,12 @@ export class DocumentsService implements OnModuleInit {
     const instance = await findOwnedDocument(companyId, typeId, id);
 
     if (!isActionAvailable(action, instance.status)) {
-      // A dedicated message, not `runAction`'s generic one: "download-xml" refuses for exactly ONE
-      // structural reason (no number yet — see invoice.descriptor.ts's own comment), so the 409 says
-      // so directly rather than making the caller cross-reference `availableWhen` themselves. This IS
-      // the "a draft with no number refuses, and says so" behavior.
+      const reason = instance.displayNumber
+        ? ''
+        : ' An EN 16931 invoice requires a definitive invoice number (BT-1), assigned when it is ' +
+          'validated or sent.';
       throw new ConflictException(
-        `Cannot download a normalized XML export of a document with status "${instance.status}" — an ` +
-          'EN 16931 invoice requires a definitive invoice number (BT-1), only assigned once sending ' +
-          'actually starts.',
+        `Cannot download a normalized XML export of a document with status "${instance.status}".${reason}`,
       );
     }
     assertPolicyAllowsStatus(policyDecision, typeId, 'download-xml', instance.status);
@@ -2305,7 +2304,7 @@ export class DocumentsService implements OnModuleInit {
         'Cannot build a normalized XML export: this invoice has no valid client on file.',
       );
     }
-    const client = withIssuedBuyerIdentifiers(liveClient, instance);
+    const client = withIssuedBuyerIdentifiers(decryptClient(liveClient), instance);
 
     // Cross-border tax — invoice-only: the download is otherwise a generic
     // export shared by any future document type's own `download-xml`-style action. Reuses the

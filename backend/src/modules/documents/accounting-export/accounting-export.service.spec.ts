@@ -166,6 +166,19 @@ describe('buildAccountingExport — invoices', () => {
     expect(csv).toBe(HEADER);
   });
 
+  it.each(['validated', 'sending', 'send_failed'])(
+    'an issued invoice in status "%s" appears, although it has not been delivered',
+    async (status) => {
+      seedDocuments([invoice({ status, data: invoiceData() })]);
+
+      const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+      expect(csv.split('\n')[1]).toBe(
+        'invoice,INV-2026-0001,2026-03-15,client-1,EUR,150.00,30.00,180.00,,,outstanding',
+      );
+    },
+  );
+
   it('a DRAFT invoice never appears — never issued, nothing real to export yet', async () => {
     seedDocuments([
       invoice({ id: 'draft-1', status: 'draft', data: invoiceData({ issueDate: '2026-03-15' }) }),
@@ -241,7 +254,27 @@ describe('buildAccountingExport — credit notes', () => {
     expect(lines).toHaveLength(2); // header + the credit note only, never the (out-of-period) invoice
     // 50 EUR net, 20% VAT -> 60.00 gross for the ONE selected line — settlement/credits.ts's own
     // `computeCreditedAmountMinor`, never re-derived here.
-    expect(lines[1]).toBe('credit-note,CN-2026-0001,2026-03-10,client-1,EUR,,,60.00,,,settled');
+    expect(lines[1]).toBe('credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled');
+  });
+
+  it('a credit note follows the line rounding rule of the invoice it corrects', async () => {
+    const lines = [
+      { [ROW_ID_KEY]: 'line-1', description: 'Widget', quantity: 3, unitPrice: 0.334, vatRate: '20' },
+    ];
+    seedDocuments([
+      invoice({ linePriceRoundedFirst: true, data: invoiceData({ issueDate: '2026-02-01', lines }) }),
+    ]);
+    listCreditNotes.mockResolvedValue([
+      creditNote({
+        data: { invoice: 'inv-1', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-1'] },
+      }),
+    ]);
+
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+    expect(csv.split('\n')[1]).toBe(
+      'credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-0.99,-0.20,-1.19,,,settled',
+    );
   });
 
   it('a credit note pointing at an unresolvable invoice contributes nothing — skipped, no crash', async () => {
@@ -301,7 +334,10 @@ describe('buildAccountingExport — scoping', () => {
   it('scopes every read by the given companyId', async () => {
     await buildAccountingExport('company-42', '2026-03-01', '2026-03-31');
 
-    expect(listAllDocuments).toHaveBeenCalledWith('company-42', { typeId: 'invoice', status: ['sent'] });
+    expect(listAllDocuments).toHaveBeenCalledWith('company-42', {
+      typeId: 'invoice',
+      status: ['validated', 'sending', 'sent', 'send_failed'],
+    });
     expect(listCreditNotes).toHaveBeenCalledWith('company-42');
     expect(sumPaidMinorByDocument).toHaveBeenCalledWith('company-42', []);
     expect(listPaymentsInRange).toHaveBeenCalledWith('company-42', expect.any(Date), expect.any(Date));

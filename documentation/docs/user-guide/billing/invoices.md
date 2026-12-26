@@ -118,6 +118,9 @@ A recurrence can be created from any status that offers **Duplicate**, except ca
 invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
 cancelled, its next occurrences are refused.
 
+Each occurrence is dated on its own day, with the due date moved by the same delay. The work date of
+the source lines is not copied: it describes a service already billed.
+
 ## Deleting a draft
 
 A draft invoice has no number yet, so you can delete it: choose **Delete** in the row's menu or on the
@@ -227,6 +230,8 @@ then shows the amount paid on top as an **Excess**, so you can refund it or issu
 | **FatturaPA** | Italian SdI national schema |
 | **Peppol BIS Billing 3.0** | Pan-European Peppol network format |
 | **XRechnung** | German public-sector e-invoicing (KoSIT) |
+
+The XML formats are available once the invoice has its number: validated, sending, sent or send failed.
 
 ### PDF file name
 
