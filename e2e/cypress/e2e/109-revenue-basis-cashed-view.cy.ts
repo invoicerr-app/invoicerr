@@ -202,7 +202,7 @@ describe("Issue #516 - dated consolidation, revenue basis, cashed-revenue view",
 	});
 
 	// DIAGNOSTIC (to be reverted): what closes the menu right after it opens?
-	it("diagnostic: trace what closes the revenue-basis menu", () => {
+	it("diagnostic: trace what closes the revenue-basis menu", { defaultCommandTimeout: 30000 }, () => {
 		const trace: string[] = [];
 		cy.on("window:before:load", (win) => {
 			const log = (what: string) =>
@@ -237,7 +237,6 @@ describe("Issue #516 - dated consolidation, revenue basis, cashed-revenue view",
 			"**/api/documents/required-identifiers*",
 			"**/api/company/number-formats*",
 			"**/api/documents/transports*",
-			"**/api/auth/get-session*",
 		];
 		for (const pattern of held) {
 			let release: () => void = () => {};
