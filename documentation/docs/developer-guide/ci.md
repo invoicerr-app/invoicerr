@@ -124,6 +124,16 @@ the existing ones:
   and connection strings carry no password. The database is reachable only from the runner and is
   thrown away with the job.
 
+## How the specs are split across shards
+
+`cypress-run` has six shards. `e2e/scripts/shard-specs.sh` spreads the specs found on disk by
+duration: longest first, each onto the least loaded shard. The job fails if the split misses or
+repeats a spec.
+
+Durations are in `e2e/spec-durations.txt`. A new spec needs no entry: it runs with a default duration.
+When shard times drift apart, refresh the file from the shard logs of recent runs (the time between a
+spec's `##[group]` and `##[endgroup]` lines).
+
 ## External services in the required e2e lane
 
 The `cypress-run` shards gate every merge, so a spec there never waits on a public server it does not
