@@ -377,10 +377,7 @@ describe('BT-80 (Deliver to country) — required, and only required, for an Int
  * `SemanticLineInput` object — the strongest form this file's own "master proof" already holds
  * everything else to.
  */
-describe('issue #145 — a line `date` never leaks into a generated EN 16931 payload', () => {
-  // A value with no plausible collision against anything else this fixture's DOCUMENT_DATA already
-  // contains (no issueDate/dueDate, no amount, no description word) — so `.not.toContain` here is a
-  // real assertion about `date` specifically, not a coincidence of some OTHER field's own text.
+describe('a line `date` in a generated EN 16931 payload', () => {
   const LINE_WORK_DATE = '2019-11-05';
   const DOCUMENT_WITH_LINE_DATE = {
     ...DOCUMENT,
@@ -390,21 +387,19 @@ describe('issue #145 — a line `date` never leaks into a generated EN 16931 pay
     },
   };
 
-  describe.each([['CII', ciiFormatProvider] as const, ['UBL', ublFormatProvider] as const])(
-    '%s',
-    (_label, provider) => {
-      it('the generated XML does not contain the line date anywhere, and still validates exactly as without it', async () => {
-        const result = await provider.build(descriptor, DOCUMENT_WITH_LINE_DATE, SELLER, BUYER);
-        const xml = Buffer.from(result.bytes).toString('utf-8');
+  describe.each([
+    ['CII', ciiFormatProvider, '20191105'] as const,
+    ['UBL', ublFormatProvider, '2019-11-05'] as const,
+  ])('%s', (_label, provider, written) => {
+    it('carries the line date, and still validates', async () => {
+      const result = await provider.build(descriptor, DOCUMENT_WITH_LINE_DATE, SELLER, BUYER);
+      const xml = Buffer.from(result.bytes).toString('utf-8');
 
-        expect(xml).not.toContain(LINE_WORK_DATE);
-        // Not merely absent by accident — the document must still be exactly as valid as the master
-        // proof's own fixture (same lines, same totals, one extra unmapped key).
-        expect(result.validation.errors).toEqual([]);
-        expect(result.validation.valid).toBe(true);
-      }, 30_000);
-    },
-  );
+      expect(xml).toContain(written);
+      expect(result.validation.errors).toEqual([]);
+      expect(result.validation.valid).toBe(true);
+    }, 30_000);
+  });
 });
 
 describe('line unit: a picked code is exported as is, free text as C62', () => {

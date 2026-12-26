@@ -12,7 +12,7 @@
 import { extractLines } from './shared-build';
 
 describe('extractLines — the EN 16931 line whitelist', () => {
-  it('drops an unmapped `date` key entirely — issue #145 must not leak into a generated EN 16931 payload unless deliberately mapped', () => {
+  it('maps the line `date` onto the delivery date, and passes no other unmapped key through', () => {
     const lines = extractLines({
       lines: [{ description: 'Consulting', quantity: 1, unit: 'day', unitPrice: 1000, date: '2026-05-01' }],
     });
@@ -27,7 +27,9 @@ describe('extractLines — the EN 16931 line whitelist', () => {
       'supplyType',
       'vatCategory',
       'exemptionReason',
+      'deliveryDate',
     ]);
+    expect(lines[0].deliveryDate).toBe('2026-05-01');
   });
 
   it('still extracts every field it DOES map, on the exact same row', () => {
