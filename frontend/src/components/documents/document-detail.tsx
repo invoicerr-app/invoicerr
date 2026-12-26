@@ -86,6 +86,7 @@ import { useDemoMode } from "@/hooks/queries"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { DocumentPaper } from "@/components/documents/document-paper"
+import { useLinkedLines } from "@/components/documents/use-linked-lines"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import {
@@ -877,10 +878,16 @@ function DraftLivePaper({
 }) {
   const { t } = useTranslation()
   const values = useWatch() as Record<string, unknown>
+  const linkedLines = useLinkedLines(descriptor, values)
   return (
     <section aria-label={t("documents.form.editor.previewLabel")} data-cy="document-detail-live-paper">
       <p className="mb-3 text-[14px] font-semibold text-ink-2">{t("documents.form.editor.previewLabel")}</p>
-      <DocumentPaper descriptor={descriptor} data={values} displayNumber={displayNumber} />
+      <DocumentPaper
+        descriptor={descriptor}
+        data={values}
+        displayNumber={displayNumber}
+        linkedLines={linkedLines}
+      />
     </section>
   )
 }

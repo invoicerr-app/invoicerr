@@ -9,6 +9,7 @@ import { actionAssignsNumber } from "@/components/documents/action-presentation"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { DocumentField } from "@/components/documents/document-field"
 import { DocumentPaper } from "@/components/documents/document-paper"
+import { useLinkedLines } from "@/components/documents/use-linked-lines"
 import { BlockedActionReason, LineTotalWarnings } from "@/components/documents/document-form"
 import {
   DocumentTotals,
@@ -143,8 +144,20 @@ function FieldsSection({
 /** The running total in the footer on a phone. A quote with options has no single total to show. */
 function DocumentFooterTotal({ descriptor }: { descriptor: DocumentTypeDescriptor }) {
   const { t } = useTranslation()
-  const totals = useDocumentTotals(descriptor)
+  const ownTotals = useDocumentTotals(descriptor)
   const optionTotals = useDocumentOptionTotals(descriptor)
+  const linkedLines = useLinkedLines(descriptor, useWatch() as Record<string, unknown>)
+  const { data: company } = useCompany()
+  const isSalesTax = useIsSalesTax()
+  const totals = linkedLines
+    ? computeDocumentTotals(
+        linkedLines.descriptor,
+        linkedLines.data,
+        undefined,
+        company?.exemptVat,
+        isSalesTax,
+      )
+    : ownTotals
   if (!totals || optionTotals) return null
   return (
     <div data-cy="document-create-footer-total">
@@ -161,6 +174,7 @@ function DocumentLivePreview({ descriptor }: { descriptor: DocumentTypeDescripto
   const totals = useDocumentTotals(descriptor)
   // Scoped to this component so a keystroke re-renders the preview, never the whole dialog.
   const values = useWatch() as Record<string, unknown>
+  const linkedLines = useLinkedLines(descriptor, values)
 
   const clientField = findClientReferenceField(descriptor)
   const clientId = clientField ? (values[clientField.key] as string | undefined) : undefined
@@ -183,11 +197,18 @@ function DocumentLivePreview({ descriptor }: { descriptor: DocumentTypeDescripto
     lineFields.length > 0 ? (
       <p className="text-sm text-muted-foreground">{t("documents.form.stepped.recap.noTotals")}</p>
     ) : undefined
-  const previewTotals = totals ? <DocumentTotals descriptor={descriptor} /> : noTotalsHint
+  const formTotals = totals ? <DocumentTotals descriptor={descriptor} /> : noTotalsHint
+  // Linked lines are totalled by the sheet itself.
+  const previewTotals = linkedLines ? undefined : formTotals
 
   return (
     <div className="space-y-5">
-      <DocumentPaper descriptor={descriptor} data={values} totals={previewTotals} />
+      <DocumentPaper
+        descriptor={descriptor}
+        data={values}
+        totals={previewTotals}
+        linkedLines={linkedLines}
+      />
       <dl className="space-y-2 text-sm" data-cy="document-create-recap">
         {clientField && (
           <div className="flex items-center justify-between gap-4">
