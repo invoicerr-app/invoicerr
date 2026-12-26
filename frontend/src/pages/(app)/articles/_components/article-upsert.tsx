@@ -1,10 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod"
-import type { TFunction } from "i18next"
 import { useEffect, useMemo, useRef } from "react"
 import { type Control, type FieldValues, useForm, type UseFormReturn } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 import { toast } from "sonner"
-import { z } from "zod"
 import { useQueryClient } from "@tanstack/react-query"
 
 import { BetterInput } from "@/components/better-input"
@@ -24,60 +23,7 @@ import { queryKeys } from "@/lib/query-keys"
 import { applyZodIssues } from "@/lib/form-errors"
 import { type Article, ArticleType } from "@/types"
 
-// Basic stock management ("gestion de stock basique") — `number | null` on BOTH sides (never
-// `.optional()`, and no `z.preprocess`/`z.coerce`): the two inputs below convert an emptied box to
-// `null` themselves (see their own `onChange`), so this schema's INPUT and OUTPUT types are
-// identical, which is what keeps `useForm<ArticleForm>` a single, ordinary generic instead of
-// needing react-hook-form's separate input/output type parameters. `null` (never `undefined`)
-// matters at submit time too: unlike `undefined` (which JSON.stringify DROPS from the request body,
-// read by the backend as "field omitted, leave whatever the article already had"), an explicit
-// `null` is what EditArticleDto reads as "un-track stock" / "clear the alert threshold" — see
-// articles.service.ts's `update` and its own `!== undefined` comment. So leaving either input blank
-// on an EDIT is how a user turns stock tracking (or the alert) back off, not a no-op.
-const nullableNonNegativeInt = (error: string) => z.number().int().min(0, { error }).nullable()
-
-/** `unitPrice`/`vatRate` are, unlike stock's `quantity`/`lowStockThreshold` above, genuinely REQUIRED
- *  on the `Article` model (`unitPrice Float @default(0)`, `vatRate Float @default(0)` —
- *  backend/prisma/schema.prisma — neither column is nullable), so an emptied box here has to become a
- *  VALIDATION ERROR, never a stored value. `NaN`, not `undefined`, is the two inputs' own "the box is
- *  empty" sentinel below: `typeof NaN === "number"`, so it stays assignable through
- *  `Control<ArticleForm>`'s strictly-typed `onChange` without widening either field's inferred type to
- *  `number | undefined` (the generic document-field renderers can use `undefined` for exactly this
- *  reason instead — their `Control` is untyped `FieldValues`). `z.number()` treats `NaN` exactly like
- *  `undefined` (the same `invalid_type` issue) — the reason this used to slip
- *  through was `z.coerce.number()`, which reads `Number("") === 0` as a perfectly valid price. */
-const requiredAmount = (requiredMessage: string, rangeMessage: string) =>
-  z.number({ error: requiredMessage }).min(0, { error: rangeMessage })
-
-/** The article type options, in display order; literal keys so `scripts/i18n-check.mjs` sees them. */
-function articleTypeOptions(t: TFunction) {
-  return [
-    [ArticleType.HOUR, t("articles.fields.type.hour")],
-    [ArticleType.DAY, t("articles.fields.type.day")],
-    [ArticleType.DEPOSIT, t("articles.fields.type.deposit")],
-    [ArticleType.SERVICE, t("articles.fields.type.service")],
-    [ArticleType.PRODUCT, t("articles.fields.type.product")],
-  ] as const
-}
-
-const buildArticleSchema = (t: TFunction) =>
-  z.object({
-    name: z.string().min(1, { error: t("articles.upsert.errors.nameRequired") }),
-    description: z.string().optional(),
-    type: z.enum(ArticleType),
-    unitPrice: requiredAmount(
-      t("articles.upsert.errors.priceRequired"),
-      t("articles.upsert.errors.priceMin"),
-    ),
-    vatRate: requiredAmount(
-      t("articles.upsert.errors.vatRateRequired"),
-      t("articles.upsert.errors.vatRateMin"),
-    ),
-    quantity: nullableNonNegativeInt(t("articles.upsert.errors.nonNegative")),
-    lowStockThreshold: nullableNonNegativeInt(t("articles.upsert.errors.nonNegative")),
-  })
-
-type ArticleForm = z.infer<ReturnType<typeof buildArticleSchema>>
+import { type ArticleForm, articleTypeOptions, buildArticleSchema } from "./article-schema"
 
 interface ArticleUpsertProps {
   article?: Article | null
@@ -141,6 +87,7 @@ function PricingStep({
   currencySymbol?: string
 }) {
   const { t } = useTranslation()
+  const isSalesTax = useIsSalesTax()
   return (
     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4" data-cy="article-form">
       <FormField
@@ -205,7 +152,9 @@ function PricingStep({
         control={control}
         render={({ field }) => (
           <FormItem>
-            <FormLabel required>{t("articles.fields.vatRate.label")}</FormLabel>
+            <FormLabel required>
+              {t(isSalesTax ? "articles.fields.salesTaxRate.label" : "articles.fields.vatRate.label")}
+            </FormLabel>
             <FormControl>
               <BetterInput
                 name={field.name}
@@ -301,7 +250,8 @@ function StockStep({ control }: { control: Control<ArticleForm> }) {
  */
 export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProps) {
   const { t } = useTranslation()
-  const articleSchema = useMemo(() => buildArticleSchema(t), [t])
+  const isSalesTax = useIsSalesTax()
+  const articleSchema = useMemo(() => buildArticleSchema(t, isSalesTax), [t, isSalesTax])
   const isEdit = !!article
   const queryClient = useQueryClient()
   const currencySymbol = useCompanyCurrencySymbol()
@@ -361,7 +311,7 @@ export function ArticleUpsert({ article, open, onOpenChange }: ArticleUpsertProp
     },
     {
       id: "pricing",
-      label: t("articles.upsert.steps.pricing"),
+      label: t(isSalesTax ? "articles.upsert.steps.pricingSalesTax" : "articles.upsert.steps.pricing"),
       fields: ["type", "unitPrice", "vatRate"],
       render: () => <PricingStep control={form.control} currencySymbol={currencySymbol} />,
     },

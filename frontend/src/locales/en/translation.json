@@ -1530,6 +1530,7 @@
     "overview": {
       "invoicedIn": "Invoiced in {{month}}",
       "exclVat": "excl. VAT",
+      "exclSalesTax": "excl. sales tax",
       "comparisonMore": "{{amount}} more than in {{month}}.",
       "comparisonLess": "{{amount}} less than in {{month}}.",
       "comparisonSame": "The same as in {{month}}.",
@@ -1575,7 +1576,9 @@
     "unsupportedKind": "Widget \"{{label}}\" has kind \"{{kind}}\", which no renderer is registered for.",
     "basis": {
       "inclVat": "incl. VAT",
-      "exclVat": "excl. VAT"
+      "exclVat": "excl. VAT",
+      "inclSalesTax": "incl. sales tax",
+      "exclSalesTax": "excl. sales tax"
     },
     "shortList": {
       "empty": "Nothing to show."
@@ -1646,6 +1649,9 @@
       "vatRate": {
         "label": "VAT (%)"
       },
+      "salesTaxRate": {
+        "label": "Sales tax (%)"
+      },
       "quantity": {
         "label": "Stock quantity",
         "placeholder": "Not tracked",
@@ -1668,6 +1674,7 @@
       "steps": {
         "identity": "Identity",
         "pricing": "Price & VAT",
+        "pricingSalesTax": "Price & sales tax",
         "stock": "Stock"
       },
       "messages": {
@@ -1685,6 +1692,8 @@
         "priceMin": "Price must be >= 0",
         "vatRateRequired": "VAT rate is required",
         "vatRateMin": "VAT must be >= 0",
+        "salesTaxRateRequired": "Sales tax rate is required",
+        "salesTaxRateMin": "Sales tax must be >= 0",
         "nonNegative": "Must be >= 0"
       }
     },
