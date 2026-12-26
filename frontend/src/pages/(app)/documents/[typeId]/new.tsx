@@ -1,12 +1,12 @@
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useLocation, useNavigate, useParams } from "react-router"
+import { Navigate, useLocation, useNavigate, useParams } from "react-router"
 
 import { DocumentCreateDialog } from "@/components/documents/document-create-dialog"
 import { DocumentTypeIcon } from "@/components/documents/document-type-icon"
 import { UnknownDocumentType } from "@/components/documents/document-load-state"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useDocumentType, useDocumentTypeSummary } from "@/hooks/queries"
+import { useAvailableDocumentTypes, useDocumentType, useDocumentTypeSummary } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
 
 /**
@@ -20,6 +20,7 @@ export default function NewDocumentPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { data: descriptor, isLoading, error, refetch } = useDocumentType(typeId)
+  const { data: available } = useAvailableDocumentTypes()
   // Read once: the seed belongs to the visit that brought it, not to later re-renders.
   const [initialData] = useState(
     () => (location.state as { initialData?: Record<string, unknown> } | null)?.initialData,
@@ -31,6 +32,9 @@ export default function NewDocumentPage() {
     label ? t("documents.form.newTitle", { label }) : "",
     <DocumentTypeIcon icon={descriptor?.icon ?? summary?.icon} />,
   )
+
+  // A country with no document type at all: `/documents` says why, a form could never be saved.
+  if (available?.types.length === 0) return <Navigate to="/documents" replace />
 
   if (isLoading) {
     return (
