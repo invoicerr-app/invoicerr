@@ -227,21 +227,52 @@ describe("Issue #516 - dated consolidation, revenue basis, cashed-revenue view",
 				}).observe(win.document.body, { childList: true, subtree: true });
 			});
 		});
-		cy.on("fail", (err) => {
-			err.message = `TRACE\n${trace.slice(-60).join("\n")}\n${err.message}`;
-			throw err;
-		});
-		for (let i = 0; i < 10; i++) {
+		// Hold one response, open the menu, release it, and see whether the menu survives.
+		const report: string[] = [];
+		const held = [
+			"**/api/company/info",
+			"**/api/companies*",
+			"**/api/company/revenue-settings",
+			"**/api/documents/company-law*",
+			"**/api/documents/required-identifiers*",
+			"**/api/company/number-formats*",
+			"**/api/documents/transports*",
+			"**/api/auth/get-session*",
+		];
+		for (const pattern of held) {
+			let release: () => void = () => {};
+			let hits = 0;
+			cy.then(() => {
+				const gate = new Promise<void>((resolve) => {
+					release = resolve;
+				});
+				cy.intercept("GET", pattern, (req) => {
+					hits++;
+					return gate.then(() => {
+						req.continue();
+					});
+				});
+			});
 			cy.visit("/settings/company");
-			cy.get('[data-cy="company-name-input"]', { timeout: 15000 }).should("be.visible");
-			cy.get('[data-cy="company-revenue-basis-select"]').scrollIntoView();
-			cy.get('[data-cy="company-revenue-basis-reason"]', { timeout: 10000 }).should("contain.text", "urssaf");
-			cy.screenshot(`diag-${i}`);
-			cy.openSelect(
-				'[data-cy="company-revenue-basis-select"]',
-				'[data-cy="company-revenue-basis-option-invoiced"]',
-			);
+			cy.get('[data-cy="company-revenue-basis-select"]', { timeout: 15000 }).scrollIntoView();
+			cy.wait(1500);
+			cy.get('[data-cy="company-revenue-basis-select"]').click();
+			cy.get('[data-cy="company-revenue-basis-option-invoiced"]').should("be.visible");
+			cy.then(() => {
+				trace.push(`--- release ${pattern} (hits=${hits})`);
+				release();
+			});
+			cy.wait(2500);
+			cy.get("body").then(($body) => {
+				const open = $body.find('[data-cy="company-revenue-basis-option-invoiced"]:visible').length > 0;
+				report.push(`${pattern} hits=${hits} menuStillOpen=${open}`);
+				if (!open) report.push(...trace.slice(-25));
+				trace.length = 0;
+			});
 		}
+		cy.then(() => {
+			throw new Error(`REPORT\n${report.join("\n")}`);
+		});
 	});
 
 	it("the revenue-basis setting shows the FR default (cashed, URSSAF) and is genuinely editable", () => {
