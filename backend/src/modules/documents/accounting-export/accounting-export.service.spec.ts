@@ -166,6 +166,19 @@ describe('buildAccountingExport — invoices', () => {
     expect(csv).toBe(HEADER);
   });
 
+  it.each(['validated', 'sending', 'send_failed'])(
+    'an issued invoice in status "%s" appears, although it has not been delivered',
+    async (status) => {
+      seedDocuments([invoice({ status, data: invoiceData() })]);
+
+      const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+      expect(csv.split('\n')[1]).toBe(
+        'invoice,INV-2026-0001,2026-03-15,client-1,EUR,150.00,30.00,180.00,,,outstanding',
+      );
+    },
+  );
+
   it('a DRAFT invoice never appears — never issued, nothing real to export yet', async () => {
     seedDocuments([
       invoice({ id: 'draft-1', status: 'draft', data: invoiceData({ issueDate: '2026-03-15' }) }),
@@ -301,7 +314,10 @@ describe('buildAccountingExport — scoping', () => {
   it('scopes every read by the given companyId', async () => {
     await buildAccountingExport('company-42', '2026-03-01', '2026-03-31');
 
-    expect(listAllDocuments).toHaveBeenCalledWith('company-42', { typeId: 'invoice', status: ['sent'] });
+    expect(listAllDocuments).toHaveBeenCalledWith('company-42', {
+      typeId: 'invoice',
+      status: ['validated', 'sending', 'sent', 'send_failed'],
+    });
     expect(listCreditNotes).toHaveBeenCalledWith('company-42');
     expect(sumPaidMinorByDocument).toHaveBeenCalledWith('company-42', []);
     expect(listPaymentsInRange).toHaveBeenCalledWith('company-42', expect.any(Date), expect.any(Date));

@@ -44,6 +44,9 @@ import { resolveClientLabels } from './client-labels';
  *  import is fine here: this file only ever computes totals for "invoice" instances. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
+/** Every status an issued, numbered invoice can be in, whatever happened to its delivery. */
+const EXPORTED_INVOICE_STATUSES = ['validated', 'sending', 'sent', 'send_failed'];
+
 /** Parses+validates one `from`/`to` query param — a 400 naming which one and why, never a silent
  *  fallback (this module's own "never guess" discipline, same posture `resolveAgingBucket` holds for
  *  a document's own malformed date, just surfaced as a client error here instead of a silent
@@ -69,8 +72,8 @@ function isoDatePart(value: unknown): string {
 }
 
 /**
- * One "sent" invoice, resolved ONCE — its own totals, settlement (payments AND credits already netted
- * in), the credit notes that correct it, and its own client id. Resolved for EVERY sent invoice this
+ * One issued invoice, resolved ONCE: its own totals, settlement (payments AND credits already netted
+ * in), the credit notes that correct it, and its own client id. Resolved for EVERY issued invoice this
  * company has (up to the read cap), regardless of whether the INVOICE ITSELF falls in the requested
  * period: a credit note issued DURING the period can correct an invoice issued BEFORE it, and credit
  * notes are filtered by their OWN `issueDate` below, never their invoice's.
@@ -102,20 +105,15 @@ export async function buildAccountingExport(
     throw new BadRequestException('"from" must not be after "to".');
   }
 
-  // === Resolve EVERY "sent" invoice's totals/settlement/credits/client — see this file's own header,
-  //     `ResolvedInvoice`, on why this runs regardless of the invoice's own date. "sent" only, never
-  //     "draft" (not yet actually issued) or "cancelled" (nothing is owed on
-  //     a document that no longer legally exists) — the exact filter `client-statement.ts` already
-  //     applies for the identical reason. ===
-  // Paged until every sent invoice of the company has been read, with "sent" pushed into SQL. A
-  // capped read here was the worst shape this defect took: the cap kept the most recently TOUCHED
-  // invoices, and the period filter below then discarded almost all of them, so asking for a quarter
-  // of last year produced a CSV that opened cleanly, carried no warning and no truncation marker, and
-  // was simply missing invoices. An export of a period must cover that period, not the tail of an
-  // unrelated ordering.
-  const sentInvoices = await listAllDocuments(companyId, { typeId: 'invoice', status: ['sent'] });
+  // === Every issued invoice is resolved whatever its own date: a credit note dated inside the period
+  //     can correct an invoice issued before it. ===
+  // Paged until exhausted: a capped read would silently drop older invoices from the period.
+  const issuedInvoices = await listAllDocuments(companyId, {
+    typeId: 'invoice',
+    status: EXPORTED_INVOICE_STATUSES,
+  });
   const creditNotes = await listCreditNotes(companyId);
-  const balances = await resolveInvoiceBalances(companyId, INVOICE_DESCRIPTOR, sentInvoices, creditNotes);
+  const balances = await resolveInvoiceBalances(companyId, INVOICE_DESCRIPTOR, issuedInvoices, creditNotes);
 
   const resolvedInvoices = new Map<string, ResolvedInvoice>();
   for (const { invoice, totals, credits, settlement } of balances) {
@@ -188,9 +186,8 @@ export async function buildAccountingExport(
 
   // === Payment rows: `paidAt` is a real column — filtered in SQL (`listPaymentsInRange`), never in
   //     memory. Resolved through an UNCAPPED, exact-id lookup (`findOwnedDocumentsByIds`), never the
-  //     `sentInvoices` list above: a payment's own `documentId` can (in principle — see
-  //     `DocumentPayment.documentId`'s own schema comment) reference a document that isn't "sent" at
-  //     all, which that list deliberately excludes. ===
+  //     `issuedInvoices` list above: a payment's own `documentId` can, in principle, reference
+  //     a document that was never issued, which that list deliberately excludes. ===
   const fromDate = new Date(`${from}T00:00:00.000Z`);
   const toDate = new Date(`${to}T23:59:59.999Z`);
   const payments = await listPaymentsInRange(companyId, fromDate, toDate);

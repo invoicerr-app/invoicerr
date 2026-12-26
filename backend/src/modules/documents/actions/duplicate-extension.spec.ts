@@ -232,6 +232,16 @@ describe('native "duplicate" availability', () => {
   });
 });
 
+describe('the manual duplicate action', () => {
+  it.each(['quote', 'invoice'])('asks the user nothing on a %s', (typeId) => {
+    const registry = buildActionExtensionRegistry(new ActionRegistry());
+    const duplicate = registry.listFor(typeId).find((action) => action.id === 'duplicate');
+
+    expect(duplicate).toBeDefined();
+    expect(duplicate?.params).toBeUndefined();
+  });
+});
+
 describe('duplicating a document in a currency that is not in force', () => {
   afterEach(() => vi.resetAllMocks());
 

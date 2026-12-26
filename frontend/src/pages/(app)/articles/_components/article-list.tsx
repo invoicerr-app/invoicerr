@@ -1,6 +1,7 @@
 import { Package, Pencil, Plus, SearchX, Trash2, TriangleAlert } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 
 import { FilterChip, FilterChipGroup } from "@/components/filter-chips"
 import { Badge } from "@/components/ui/badge"
@@ -31,6 +32,7 @@ function ArticleRow({
   onDelete: (article: Article) => void
 }) {
   const { t } = useTranslation()
+  const isSalesTax = useIsSalesTax()
   const price = formatMajor(article.unitPrice, currency ?? "")
   return (
     <ListRow
@@ -62,7 +64,8 @@ function ArticleRow({
         <div className="text-end text-sm">
           <div className="amount text-[15px]">{price}</div>
           <div className="text-xs text-muted-foreground">
-            {t("articles.fields.vatRate.label")}: {article.vatRate}
+            {t(isSalesTax ? "articles.fields.salesTaxRate.label" : "articles.fields.vatRate.label")}:{" "}
+            {article.vatRate}
           </div>
           {article.quantity != null && (
             <div className="text-xs text-muted-foreground">
