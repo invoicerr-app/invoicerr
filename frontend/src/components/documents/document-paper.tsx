@@ -16,6 +16,7 @@ import { paperLineGroups } from "@/components/documents/paper-line-groups"
 import type { ClientDocumentTotals } from "@/components/documents/totals-calculator"
 import { findLineArrayFields } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
+import type { LinkedLines } from "@/components/documents/use-linked-lines"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { useCompany } from "@/hooks/queries"
 import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
@@ -27,6 +28,8 @@ interface DocumentPaperProps {
   derivedTotals?: DocumentInstance["derivedTotals"]
   /** Replaces the sheet's own totals block, for a caller that already shows live totals. */
   totals?: React.ReactNode
+  /** Where the lines and their totals come from, when not from `data` (see useLinkedLines). */
+  linkedLines?: LinkedLines | null
 }
 
 /**
@@ -41,6 +44,7 @@ export function DocumentPaper({
   displayNumber,
   derivedTotals,
   totals: totalsSlot,
+  linkedLines,
 }: DocumentPaperProps) {
   const { t } = useTranslation()
   const { data: company } = useCompany()
@@ -49,9 +53,13 @@ export function DocumentPaper({
   const secondaryFields = resolveListFields(descriptor, descriptor.listItem?.secondaryFields).filter(
     (field) => !isEmptyFieldValue(data[field.key]),
   )
-  const lineField = findLineArrayFields(descriptor)[0]
+  const lineDescriptor = linkedLines?.descriptor ?? descriptor
+  const lineData = linkedLines?.data ?? data
+  const lineField = findLineArrayFields(lineDescriptor)[0]
   const rows =
-    lineField && Array.isArray(data[lineField.key]) ? (data[lineField.key] as Record<string, unknown>[]) : []
+    lineField && Array.isArray(lineData[lineField.key])
+      ? (lineData[lineField.key] as Record<string, unknown>[])
+      : []
   const describe =
     lineField?.fields?.find((field) => field.key === "description") ??
     lineField?.fields?.find((field) => field.kind === "text" || field.kind === "longText")
@@ -60,10 +68,19 @@ export function DocumentPaper({
   )
   const unitPrice = lineField?.fields?.find((field) => field.kind === "money")
 
-  const totals = useMemo(
-    () => (derivedTotals ? fromDerivedTotals(derivedTotals, t) : computeDocumentTotals(descriptor, data)),
-    [descriptor, data, derivedTotals, t],
-  )
+  const isSalesTax = useIsSalesTax()
+  const totals = useMemo(() => {
+    if (linkedLines) {
+      return computeDocumentTotals(
+        linkedLines.descriptor,
+        linkedLines.data,
+        t,
+        company?.exemptVat,
+        isSalesTax,
+      )
+    }
+    return derivedTotals ? fromDerivedTotals(derivedTotals, t) : computeDocumentTotals(descriptor, data)
+  }, [descriptor, data, derivedTotals, linkedLines, t, company?.exemptVat, isSalesTax])
   const currency = totals?.currency || ""
   // A quote with 2+ options is never summed across them: one group, and one total, per option.
   const optionTotals: DocumentOptionTotals[] | null = useMemo(

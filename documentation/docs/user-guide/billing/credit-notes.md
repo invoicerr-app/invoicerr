@@ -13,6 +13,8 @@ The **Credit notes** page is where you correct an invoice you already sent. A cr
 
 A linked credit note's **Currency** always matches the invoice it corrects and isn't editable independently. Its **Client** is filled from that invoice and locked to it, so a linked credit note can never name a different recipient. Its PDF prints that client's name and address, and repeats the invoice's tax mentions, such as an exemption certificate.
 
+While you create or edit a linked credit note, the preview lists the corrected lines you have ticked, with their net, VAT and total, before anything is saved.
+
 :::info[Free credit notes are not legal everywhere]
 Some countries give sellers no credit-note instrument of their own, only a corrective invoice (Poland, for example). In those countries **Save draft** and **Send** refuse a free credit note and name the rule, rather than letting you issue a document that has no legal basis there.
 :::
