@@ -499,4 +499,15 @@ describe("Demo mode (issue #533)", () => {
 					);
 			});
 	});
+
+	it("shows the whole banner message at 1280px", () => {
+		cy.viewport(1280, 720);
+		signInAsDemo();
+		cy.visit("/documents/invoice");
+		cy.get('[data-cy="demo-banner"] p', { timeout: 20000 })
+			.should("contain.text", "only simulated")
+			.and(($p) => {
+				expect($p[0].scrollWidth, "banner text width").to.be.at.most($p[0].clientWidth);
+			});
+	});
 });
