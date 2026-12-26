@@ -36,6 +36,12 @@ describe("PR screenshots: payment on a validated invoice", () => {
 		cy.openDocumentActionsMenu();
 	}
 
+	it("after", () => {
+		openActions();
+		cy.get('[data-cy="document-action-record-payment"]').should("be.visible");
+		cy.screenshot("pr-screens/1354-after", { capture: "viewport" });
+	});
+
 	it("before: the descriptor stubbed with dev's availableWhen", () => {
 		cy.intercept("GET", /\/api\/documents\/types\/invoice(\?.*)?$/, (req) => {
 			delete req.headers["if-none-match"];
@@ -50,11 +56,5 @@ describe("PR screenshots: payment on a validated invoice", () => {
 		openActions();
 		cy.get('[data-cy="document-action-record-payment"]').should("not.exist");
 		cy.screenshot("pr-screens/1354-before", { capture: "viewport" });
-	});
-
-	it("after", () => {
-		openActions();
-		cy.get('[data-cy="document-action-record-payment"]').should("be.visible");
-		cy.screenshot("pr-screens/1354-after", { capture: "viewport" });
 	});
 });
