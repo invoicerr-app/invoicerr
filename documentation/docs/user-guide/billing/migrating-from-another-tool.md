@@ -107,11 +107,8 @@ An imported document gets its own status, **Imported**:
   no credit note against it can be sent (a free credit note can be drafted, but not sent: see
   [Credit notes](credit-notes.md)).
 - **It is excluded from the accounting export by default**: your previous tool's own export already
-  has it; re-exporting it from Invoicerr would count it twice. Tick **Include imported documents** in
-  **Settings → Accounting export** to list it anyway. The CSV then holds the imported invoices and
-  imported credit notes dated in the range, and the credit notes issued on imported invoices. Payments
-  are listed once, whether the box is ticked or not. Through the API, add `includeImported=true` to
-  `GET /api/accounting-export`.
+  has it; re-exporting it from Invoicerr would count it twice. You can
+  [include it](accounting-export.md#imported-documents) when you need the full ledger.
 
 ### The original file is your legal archive
 
