@@ -241,7 +241,7 @@ describe('buildAccountingExport — credit notes', () => {
     expect(lines).toHaveLength(2); // header + the credit note only, never the (out-of-period) invoice
     // 50 EUR net, 20% VAT -> 60.00 gross for the ONE selected line — settlement/credits.ts's own
     // `computeCreditedAmountMinor`, never re-derived here.
-    expect(lines[1]).toBe('credit-note,CN-2026-0001,2026-03-10,client-1,EUR,,,60.00,,,settled');
+    expect(lines[1]).toBe('credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled');
   });
 
   it('a credit note pointing at an unresolvable invoice contributes nothing — skipped, no crash', async () => {
