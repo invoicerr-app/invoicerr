@@ -37,6 +37,7 @@ describe("<WebhooksSettings>", () => {
   })
 
   it("asks for a URL and an event instead of sending nothing", async () => {
+    await screen.findByTestId("webhook-row-wh-1")
     fireEvent.click(screen.getByTestId("webhook-create-submit"))
 
     expect(await screen.findByText("Enter the URL to call.")).toBeInTheDocument()

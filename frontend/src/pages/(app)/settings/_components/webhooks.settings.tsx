@@ -52,7 +52,8 @@ export default function WebhooksSettings() {
 
   useEffect(() => {
     if (options?.types && options.types.length) {
-      form.reset({ ...form.getValues(), type: options.types[0] })
+      // Not `reset`: the options can arrive after a first submit, whose messages must stay.
+      form.setValue("type", options.types[0])
     }
   }, [options])
 
