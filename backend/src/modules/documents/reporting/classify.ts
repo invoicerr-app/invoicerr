@@ -247,7 +247,7 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
           status: 'undetermined',
           reason:
             'At least one invoice line has no article and no supply type, so it cannot be classified as ' +
-              'goods or services.',
+            'goods or services.',
         };
       }
       if (!operation.lineNatures.includes('service')) {
