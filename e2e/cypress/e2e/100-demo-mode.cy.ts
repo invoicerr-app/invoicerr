@@ -499,4 +499,29 @@ describe("Demo mode (issue #533)", () => {
 					);
 			});
 	});
+
+	// TEMPORARY (#1278): "After" screenshots for the pull request, removed once CI has produced them.
+	it("captures the pull request screenshots", () => {
+		const light = {
+			onBeforeLoad(win: Window) {
+				win.localStorage.setItem("vite-ui-theme", "light");
+			},
+		};
+		cy.viewport(1280, 720);
+		signInAsDemo();
+		cy.visit("/documents/invoice", light);
+		cy.get('[data-cy="demo-banner"]', { timeout: 20000 }).should("contain.text", "only simulated");
+		cy.get('[data-cy="document-status-badge"]', { timeout: 20000 }).should("contain.text", "Sent");
+		cy.screenshot("pr-screens/1278-demo-invoice-list-after", { capture: "viewport" });
+
+		cy.request<{ items: Array<{ id: string; status: string }> }>(
+			`${api}/api/documents?typeId=invoice&page=1&pageSize=50`,
+		).then(({ body }) => {
+			const validated = body.items.find((item) => item.status === "validated");
+			expect(validated, "a validated invoice").to.exist;
+			cy.visit(`/documents/invoice/${validated!.id}`, light);
+			cy.get('[data-cy="document-demo-note-send"]', { timeout: 20000 }).should("be.visible");
+			cy.screenshot("pr-screens/1278-demo-invoice-send-after", { capture: "viewport" });
+		});
+	});
 });
