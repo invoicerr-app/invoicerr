@@ -510,4 +510,53 @@ describe("Demo mode (issue #533)", () => {
 				expect($p[0].scrollWidth, "banner text width").to.be.at.most($p[0].clientWidth);
 			});
 	});
+
+	// TEMPORARY (#1278): "After" screenshots for the pull request, removed once CI has produced them.
+	it("captures the pull request screenshots", () => {
+		const light = {
+			onBeforeLoad(win: Window) {
+				win.localStorage.setItem("vite-ui-theme", "light");
+			},
+		};
+		cy.viewport(1280, 720);
+		signInAsDemo();
+		// A validated, not yet sent invoice, so that "Send" is on screen.
+		cy.request<Array<{ id: string }>>(`${api}/api/documents/references/client/search`).then(({ body: clients }) => {
+			cy.request(`${api}/api/documents/types/invoice`).then(({ body: type }) => {
+				const vatRate = type.fields
+					.find((f: { key: string }) => f.key === "lines")
+					.fields.find((f: { key: string }) => f.key === "vatRate").options[0].value;
+				const today = new Date().toISOString().slice(0, 10);
+				const data = {
+					client: clients[0].id,
+					issueDate: today,
+					dueDate: today,
+					currency: "EUR",
+					lines: [{ description: "Consulting day", quantity: 1, unit: "unit", unitPrice: 200, vatRate }],
+				};
+				cy.request("POST", `${api}/api/documents/types/invoice/actions/save-draft`, { data }).then(({ body }) => {
+					const id = body.document.id as string;
+					cy.request("POST", `${api}/api/documents/types/invoice/actions/validate`, { documentId: id, data });
+					cy.waitForDocumentStatus(`${api}/api/documents/${id}?typeId=invoice`, ["validated"]);
+
+					cy.visit("/documents/invoice", light);
+					cy.get('[data-cy="demo-banner"]', { timeout: 20000 }).should("contain.text", "only simulated");
+					cy.get(`[data-cy="document-row-action-send-${id}"]`, { timeout: 20000 }).should("not.be.disabled");
+					cy.wait(4000); // client names resolve after the rows
+					cy.screenshot("pr-screens/1278-demo-invoice-list-after", { capture: "viewport" });
+
+					cy.visit(`/documents/invoice/${id}`, light);
+					cy.get('[data-cy="document-demo-note-send"]', { timeout: 20000 }).should("be.visible");
+					cy.wait(4000);
+					cy.screenshot("pr-screens/1278-demo-invoice-send-after", { capture: "viewport" });
+
+					cy.viewport(390, 844);
+					cy.visit("/documents/invoice", light);
+					cy.get('[data-cy="demo-banner"]', { timeout: 20000 }).should("contain.text", "only simulated");
+					cy.wait(4000);
+					cy.screenshot("pr-screens/1278-demo-banner-phone", { capture: "viewport" });
+				});
+			});
+		});
+	});
 });
