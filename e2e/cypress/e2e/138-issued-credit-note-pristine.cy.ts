@@ -4,29 +4,40 @@ import { FRENCH_BUYER_IDENTIFIERS } from "../fixtures/identifiers";
 
 const api = Cypress.env("apiUrl");
 
-function issue(typeId: string, data: Record<string, unknown>) {
+/** Waits for every late load to settle, and expects no pending change. */
+function expectPristine(shot: string) {
+	cy.get('[data-cy="document-form"]', { timeout: 15000 }).should("exist");
+	cy.wait(3000);
+	cy.screenshot(`pr-screens/${shot}`, { capture: "viewport", overwrite: true });
+	cy.contains("Unsaved changes").should("not.exist");
+}
+
+/** Issues the invoice through the API: only the credit note's own path is under test. */
+function issueInvoice(clientId: string) {
 	return cy
-		.request({ method: "POST", url: `${api}/api/documents/types/${typeId}/actions/save-draft`, body: { data } })
+		.request({
+			method: "POST",
+			url: `${api}/api/documents/types/invoice/actions/save-draft`,
+			body: {
+				data: {
+					client: clientId,
+					// Before the French e-invoicing mandate, so "send" goes over email.
+					issueDate: "2026-08-30",
+					dueDate: "2026-09-30",
+					currency: "EUR",
+					lines: [{ description: "Conseil", quantity: 1, unit: "unit", unitPrice: 100, vatRate: "20" }],
+				},
+			},
+		})
 		.then((saved) => {
 			const id = saved.body.document.id as string;
 			cy.request({
 				method: "POST",
-				url: `${api}/api/documents/types/${typeId}/actions/send`,
+				url: `${api}/api/documents/types/invoice/actions/send`,
 				body: { documentId: id, data: saved.body.document.data },
 			});
-			cy.waitForDocumentStatus(`${api}/api/documents/${id}?typeId=${typeId}`, ["sent"]);
-			return cy.request(`${api}/api/documents/${id}?typeId=${typeId}`).its("body");
+			cy.waitForDocumentStatus(`${api}/api/documents/${id}?typeId=invoice`, ["sent"]);
 		});
-}
-
-/** Opens the record, waits for every late load to settle, and expects no pending change. */
-function expectPristine(id: string, shot: string) {
-	cy.visit(`/documents/credit-note/${id}`);
-	cy.get('[data-cy="document-form"]', { timeout: 15000 }).should("exist");
-	cy.get('[data-cy="document-field-correctedLines"]', { timeout: 15000 }).should("exist");
-	cy.wait(3000);
-	cy.screenshot(`pr-screens/${shot}`, { capture: "viewport", overwrite: true });
-	cy.contains("Unsaved changes").should("not.exist");
 }
 
 describe("an issued credit note opens with no unsaved change", () => {
@@ -38,12 +49,9 @@ describe("an issued credit note opens with no unsaved change", () => {
 			.should("be.oneOf", [200, 201]);
 	});
 
-	beforeEach(() => {
+	it("after being created, saved and sent on screen", () => {
 		cy.login();
 		cy.viewport(1280, 900);
-	});
-
-	it("shows no unsaved changes bar, whether or not the empty lines table was stored", () => {
 		cy.request({
 			method: "POST",
 			url: `${api}/api/clients`,
@@ -60,34 +68,25 @@ describe("an issued credit note opens with no unsaved change", () => {
 				type: "COMPANY",
 				identifiers: FRENCH_BUYER_IDENTIFIERS,
 			},
-		}).then((client) => {
-			issue("invoice", {
-				client: client.body.id,
-				// Before the French e-invoicing mandate, so "send" goes over email.
-				issueDate: "2026-08-30",
-				dueDate: "2026-09-30",
-				currency: "EUR",
-				lines: [
-					{ description: "Conseil", quantity: 1, unit: "unit", unitPrice: 100, vatRate: "20" },
-					{ description: "Formation", quantity: 1, unit: "unit", unitPrice: 200, vatRate: "20" },
-				],
-			}).then((invoice) => {
-				const note = {
-					invoice: invoice.id,
-					client: client.body.id,
-					issueDate: "2026-08-31",
-					currency: "EUR",
-				};
-				// The shape the create dialog stores: the free "lines" table present and empty.
-				issue("credit-note", { ...note, correctedLines: [invoice.data.lines[0].$rowId], lines: [] }).then((saved) => {
-					cy.log(JSON.stringify(saved.data));
-					expectPristine(saved.id, "1414-issued-from-dialog");
-				});
-				// The shape an API client stores: no "lines" key at all.
-				issue("credit-note", { ...note, correctedLines: [invoice.data.lines[1].$rowId] }).then((saved) => {
-					expectPristine(saved.id, "1414-issued-without-lines");
-				});
-			});
-		});
+		}).then((client) => issueInvoice(client.body.id));
+
+		cy.visit("/documents/credit-note");
+		cy.get('[data-cy="document-create-button"]', { timeout: 15000 }).click();
+		cy.pickDocumentClient();
+		cy.pickDocumentFieldOption("invoice");
+		cy.pickDate('[data-cy="document-field-issueDate-input"]', "2026-08-31");
+		cy.get('[data-cy="document-action-save-draft"]').click();
+		cy.get('[data-cy="document-detail-page"]', { timeout: 15000 }).should("exist");
+		cy.runDocumentAction("send");
+		cy.get('[data-cy="document-status-badge"]', { timeout: 30000 }).should("contain.text", "Sent");
+
+		// Opened from its list, as a reader does.
+		cy.visit("/documents/credit-note");
+		cy.get('[data-cy^="document-open-link-"]', { timeout: 15000 }).first().click();
+		expectPristine("1414-desktop");
+
+		cy.viewport(360, 800);
+		cy.reload();
+		expectPristine("1414-phone");
 	});
 });
