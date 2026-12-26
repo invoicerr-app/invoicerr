@@ -38,7 +38,7 @@
   "src/pages/(app)/settings/_components/atcud.settings.tsx": 349,
   "src/pages/(app)/settings/_components/branding.settings.tsx": 436,
   "src/pages/(app)/settings/_components/channels.settings.tsx": 805,
-  "src/pages/(app)/settings/_components/company.settings.tsx": 1766,
+  "src/pages/(app)/settings/_components/company.settings.tsx": 1713,
   "src/pages/(app)/settings/_components/custom-fields.settings.tsx": 624,
   "src/pages/(app)/settings/_components/danger.settings.tsx": 359,
   "src/pages/(app)/settings/_components/mail.settings.tsx": 741,

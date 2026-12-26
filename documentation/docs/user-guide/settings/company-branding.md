@@ -15,7 +15,6 @@ Your business identity — this information appears on every document you issue.
 - **Address** — Street, Address Line 2, Postal Code, City, State / Province, Country
 - **Email** and **Phone**
 - **Currency** — default currency for new documents
-- **Date Format**
 - **Default document language** — the language a document (PDF and email) renders in for any client
   who hasn't set one of their own; see [Document Language](../document-language.md)
 

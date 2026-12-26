@@ -2443,16 +2443,6 @@
             "min": "Approval threshold must be zero or greater"
           }
         },
-        "dateFormat": {
-          "label": "Date Format",
-          "placeholder": "Select date format",
-          "description": "Choose how dates will be displayed in quotes and invoices",
-          "errors": {
-            "required": "Date format is required",
-            "format": "Invalid date format",
-            "maxLength": "Date format must be 50 characters or fewer"
-          }
-        },
         "exemptVat": {
           "label": "VAT not applicable",
           "description": "Charge no VAT on future domestic invoices and display the small-business exemption notice your country's law requires (e.g. 'VAT not applicable, art. 293 B of the CGI' in France)."
