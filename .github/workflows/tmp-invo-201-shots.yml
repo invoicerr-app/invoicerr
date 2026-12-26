@@ -1,0 +1,58 @@
+name: tmp doc screenshots (INVO-201)
+on:
+  push:
+    branches: [tmp/invo-201-shots2]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version-file: .nvmrc }
+      - name: Build and serve
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cd documentation && npm ci --ignore-scripts && npm run build
+          npx docusaurus serve --no-open --port 3002 &
+          sleep 10
+      - name: Screenshots
+        run: |
+          mkdir shot out && cd shot && npm i playwright@1 && npx playwright install --with-deps chromium
+          cat > s.js <<'JS'
+          const {chromium} = require('playwright');
+          (async () => {
+            const b = await chromium.launch();
+            for (const w of [1440, 1439, 1366, 1280, 1200, 1100, 997, 390]) {
+              const p = await b.newPage({viewport: {width: w, height: 844}});
+              await p.goto('http://localhost:3002/docs/developer-guide/mcp-server', {waitUntil: 'networkidle'});
+              await p.locator('nav.navbar').screenshot({path: `../out/after-header-${w}.png`});
+              if (w > 996) console.log('MEASURE', w, JSON.stringify(await p.evaluate(() => {
+                const sides = [...document.querySelectorAll('.navbar__inner > .navbar__items')];
+                const shown = sides.flatMap(s => [...s.children]).filter(e => e.getBoundingClientRect().width > 0);
+                const right = shown.filter(e => e.closest('.navbar__items--right')).map(e => e.textContent.trim() || e.className);
+                const wrapped = shown.filter(e => e.classList.contains('navbar__link') && e.getBoundingClientRect().height > 40).map(e => e.textContent.trim());
+                // width each element needs on a single line, without shrinking
+                for (const e of [...sides, ...shown]) { e.style.whiteSpace = 'nowrap'; e.style.flex = '0 0 auto'; }
+                const need = sides.reduce((n, s) => n + s.getBoundingClientRect().width, 0);
+                const inner = document.querySelector('.navbar__inner').getBoundingClientRect().width;
+                return {available: Math.round(inner), needed: Math.round(need), missing: Math.max(0, Math.round(need - inner)), wrapped, right};
+              })));
+              if (w === 390) {
+                await p.locator('button.navbar__toggle').click();
+                await p.waitForTimeout(800);
+                await p.locator('.navbar-sidebar__back').click();
+                await p.waitForTimeout(800);
+                await p.screenshot({path: '../out/after-menu-390.png'});
+              }
+              await p.close();
+            }
+            await b.close();
+          })().catch(e => { console.error(e); process.exit(1); });
+          JS
+          node s.js
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: shots, path: out }
