@@ -11,7 +11,10 @@ export function assertValidAddressFormat(section: CountryAddressFormatFile, cont
   if (!pattern?.startsWith('^') || !pattern.endsWith('$') || !example?.trim()) {
     throw new Error(`${context}: "postalCode" needs an anchored "pattern" and an "example".`);
   }
-  new RegExp(pattern);
+  const rule = new RegExp(pattern);
+  if (!example.split(',').every((value) => rule.test(value.trim()))) {
+    throw new Error(`${context}: an "example" does not match "pattern".`);
+  }
   if (!Array.isArray(section.subdivisions) || section.subdivisions.length === 0) {
     throw new Error(`${context}: "subdivisions" must be a non-empty array.`);
   }
