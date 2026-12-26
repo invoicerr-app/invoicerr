@@ -14,6 +14,7 @@ import { companyLawMentions } from '../company-law/company-law';
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveRecipientLanguage } from '../rendering/language/resolve-recipient-language';
 import { computeDocumentTotals } from '../totals/compute-totals';
+import { CachedSchemaInvoiceService } from './eu-invoice-service';
 import { CorrectedInvoiceReference, DocumentFormatParty, DocumentFormatProvider } from './format-provider';
 import {
   buildSemanticInvoice,
@@ -43,7 +44,7 @@ const EU_LOGGER = {
 };
 
 export function newEuInvoiceService(): EuInvoiceService {
-  return new EuInvoiceService(EU_LOGGER);
+  return new CachedSchemaInvoiceService(EU_LOGGER);
 }
 
 /**
