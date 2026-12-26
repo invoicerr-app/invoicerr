@@ -169,7 +169,7 @@ export function DocumentDetail({ descriptor, instance }: DocumentDetailProps) {
       // action with no `transitions` (record a payment, export) leaves the record's data alone, and
       // resetting the form to that untouched data would throw away what is still being typed.
       const action = descriptor.actions.find((candidate) => candidate.id === actionId)
-      if (!hasUnsavedChanges(state.form.getValues(), snapshot) || action?.transitions) {
+      if (!hasUnsavedChanges(state.form.getValues(), snapshot, descriptor.fields) || action?.transitions) {
         setSnapshot(result.data)
       }
     },
@@ -209,7 +209,7 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
   // Never a whole-form `useWatch` here (issue #488): this component is the page body, and
   // re-rendering it on every keystroke re-rendered every field under it. `useUnsavedChanges`
   // re-renders it only when the answer flips, see that hook's own header.
-  const isDirty = useUnsavedChanges(state.form, baseline)
+  const isDirty = useUnsavedChanges(state.form, baseline, state.effectiveDescriptor.fields)
   const { currentStatus, currentDisplayNumber, availableActions, showSettlement } = state
 
   // "sending" is the generic queue-processing status the async "send" mechanism introduces
