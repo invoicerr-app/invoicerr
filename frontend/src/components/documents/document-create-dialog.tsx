@@ -13,6 +13,7 @@ import { useLinkedLines } from "@/components/documents/use-linked-lines"
 import { BlockedActionReason, LineTotalWarnings } from "@/components/documents/document-form"
 import {
   DocumentTotals,
+  computeDocumentTotals,
   formatTotal,
   useDocumentOptionTotals,
   useDocumentTotals,
@@ -30,6 +31,7 @@ import { type FormPageSection, FormPageDialog } from "@/components/ui/form-page-
 import { cn } from "@/lib/utils"
 import { useClient, useCompany, useDemoMode, useReferenceResolve } from "@/hooks/queries"
 import { useDomesticInvoiceCurrencyRule } from "@/hooks/use-domestic-invoice-currency"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 import { isDemoBlockedAction } from "@/lib/demo-actions"
 
 interface DocumentCreateDialogProps {
@@ -203,12 +205,7 @@ function DocumentLivePreview({ descriptor }: { descriptor: DocumentTypeDescripto
 
   return (
     <div className="space-y-5">
-      <DocumentPaper
-        descriptor={descriptor}
-        data={values}
-        totals={previewTotals}
-        linkedLines={linkedLines}
-      />
+      <DocumentPaper descriptor={descriptor} data={values} totals={previewTotals} linkedLines={linkedLines} />
       <dl className="space-y-2 text-sm" data-cy="document-create-recap">
         {clientField && (
           <div className="flex items-center justify-between gap-4">
