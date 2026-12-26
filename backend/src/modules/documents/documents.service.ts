@@ -204,6 +204,7 @@ import {
   VAT_RATE_CATALOG_REGISTRY,
 } from './tokens';
 import { decryptCompany } from '@/modules/company/company-codec';
+import { decryptClient } from '../clients/contacts/client-contact-codec';
 
 /** One action, as `describeTypeForCompany` hands it to the frontend — the plain declared shape PLUS
  *  an optional, country-policy-derived reason it is currently blocked. See that method's own doc
@@ -2300,7 +2301,7 @@ export class DocumentsService implements OnModuleInit {
         'Cannot build a normalized XML export: this invoice has no valid client on file.',
       );
     }
-    const client = withIssuedBuyerIdentifiers(liveClient, instance);
+    const client = withIssuedBuyerIdentifiers(decryptClient(liveClient), instance);
 
     // Cross-border tax — invoice-only: the download is otherwise a generic
     // export shared by any future document type's own `download-xml`-style action. Reuses the

@@ -4,6 +4,7 @@ import prisma from '@/prisma/prisma.service';
 
 import { DocumentTransportContext } from './transport-registry';
 import { decryptCompany } from '@/modules/company/company-codec';
+import { decryptClient } from '../../clients/contacts/client-contact-codec';
 
 /**
  * Loads the sending company and the document's client for a transport's `send()`, refusing when
@@ -39,5 +40,5 @@ export async function loadSenderAndBuyer(
       `${refusalPrefix}: the ${ctx.label.toLowerCase()} has no valid client on file.`,
     );
   }
-  return { company: decryptCompany(ctx.companyId, company), client };
+  return { company: decryptCompany(ctx.companyId, company), client: decryptClient(client) };
 }

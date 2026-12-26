@@ -10,6 +10,7 @@
  */
 import { Prisma } from '../../../../prisma/generated/prisma/client';
 import { ClientContactDto } from '../dto/clients.dto';
+import { encryptContact, newContactData } from './client-contact-codec';
 import { isBlankContact, normalizeClientContacts } from './normalize-contacts';
 
 /** Primary first, then position: the order every client read expects. */
@@ -29,6 +30,7 @@ function blankToNull(value: string | null | undefined): string | null {
 
 export async function writeClientContacts(
   tx: Prisma.TransactionClient,
+  companyId: string,
   clientId: string,
   rawPayload: Record<string, unknown>,
   contacts: ClientContactDto[] | undefined,
@@ -48,7 +50,7 @@ export async function writeClientContacts(
 
     for (const [index, entry] of nonBlankContacts.entries()) {
       await tx.clientContact.create({
-        data: {
+        data: newContactData(companyId, {
           clientId,
           firstName: blankToNull(entry.firstName),
           lastName: blankToNull(entry.lastName),
@@ -57,7 +59,7 @@ export async function writeClientContacts(
           phone: blankToNull(entry.phone),
           isPrimary: entry === primary,
           position: index,
-        },
+        }),
       });
     }
     return;
@@ -76,12 +78,12 @@ export async function writeClientContacts(
     // An absent key leaves the column untouched; a present key, even "", overwrites.
     const merged = await tx.clientContact.update({
       where: { id: existingPrimary.id },
-      data: {
+      data: encryptContact(companyId, existingPrimary.id, {
         firstName: 'contactFirstname' in rawPayload ? blankToNull(legacy.contactFirstname) : undefined,
         lastName: 'contactLastname' in rawPayload ? blankToNull(legacy.contactLastname) : undefined,
         email: 'contactEmail' in rawPayload ? blankToNull(legacy.contactEmail) : undefined,
         phone: 'contactPhone' in rawPayload ? blankToNull(legacy.contactPhone) : undefined,
-      },
+      }),
     });
 
     // The merge emptied the primary: delete it, then promote the next row.
@@ -109,7 +111,7 @@ export async function writeClientContacts(
   }
 
   await tx.clientContact.create({
-    data: {
+    data: newContactData(companyId, {
       clientId,
       firstName: blankToNull(legacy.contactFirstname),
       lastName: blankToNull(legacy.contactLastname),
@@ -117,6 +119,6 @@ export async function writeClientContacts(
       phone: blankToNull(legacy.contactPhone),
       isPrimary: true,
       position: 0,
-    },
+    }),
   });
 }

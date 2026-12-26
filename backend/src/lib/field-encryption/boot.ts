@@ -11,6 +11,10 @@ export interface EncryptedColumn {
 export const ENCRYPTED_COLUMNS: readonly EncryptedColumn[] = [
   { table: 'Company', column: 'iban' },
   { table: 'Company', column: 'bic' },
+  { table: 'ClientContact', column: 'firstName' },
+  { table: 'ClientContact', column: 'lastName' },
+  { table: 'ClientContact', column: 'email' },
+  { table: 'ClientContact', column: 'phone' },
 ];
 
 export class FieldEncryptionBootError extends Error {
@@ -18,6 +22,11 @@ export class FieldEncryptionBootError extends Error {
     super(message);
     this.name = 'FieldEncryptionBootError';
   }
+}
+
+export interface PlaintextCount {
+  table: string;
+  count: number;
 }
 
 export interface KeyUnwrapper {
@@ -33,6 +42,11 @@ export interface FieldEncryptionBootDeps {
   encryptedColumns?: readonly EncryptedColumn[];
   /** Data key ids of the stored ciphertext. Only called when field encryption is on. */
   listStoredKeyIds?: (columns: readonly EncryptedColumn[]) => Promise<string[]>;
+  /**
+   * Counts the non-empty values still in clear text, per table. Only called when field encryption is on
+   * and `ALLOW_PLAINTEXT_READ` is not.
+   */
+  countPlaintext?: (columns: readonly EncryptedColumn[]) => Promise<PlaintextCount[]>;
   log?: { log(message: string): void; warn(message: string): void };
 }
 
@@ -66,7 +80,8 @@ export function resetFieldEncryptionForTests(): void {
 /**
  * Applies the field encryption contract at boot. Off: no KMS call, but refuse to start while stored
  * ciphertext exists unless `FIELD_ENCRYPTION_FORCE_PLAINTEXT=true`. On: unwrap every key through the KMS
- * or refuse to start. Never returns in a state that would write plaintext while encryption is requested.
+ * or refuse to start, as it does when clear text is stored that no read would accept. Never returns in a
+ * state that would write plaintext while encryption is requested.
  */
 export async function initFieldEncryption(deps: FieldEncryptionBootDeps = {}): Promise<FieldEncryptionState> {
   const env = deps.env ?? process.env;
@@ -115,6 +130,7 @@ export async function initFieldEncryption(deps: FieldEncryptionBootDeps = {}): P
 
   try {
     await assertStoredKeysLoaded(ids, deps);
+    if (!config.allowPlaintextRead) await assertNoStoredPlaintext(deps);
   } catch (err) {
     cipher.destroy();
     throw err;
@@ -140,6 +156,19 @@ async function assertStoredKeysLoaded(loaded: string[], deps: FieldEncryptionBoo
       `The database holds values encrypted with data key(s) "${missing.join('", "')}", which FIELD_KEYS does not list. Those values could not be read. Add the key(s) back to FIELD_KEYS. Refusing to start.`,
     );
   }
+}
+
+/** Every read of a clear text value fails without `ALLOW_PLAINTEXT_READ`, so serving would be broken. */
+async function assertNoStoredPlaintext(deps: FieldEncryptionBootDeps): Promise<void> {
+  const columns = deps.encryptedColumns ?? ENCRYPTED_COLUMNS;
+  if (columns.length === 0 || !deps.countPlaintext) return;
+  const found = (await deps.countPlaintext(columns)).filter(({ count }) => count > 0);
+  if (found.length === 0) return;
+  const total = found.reduce((sum, { count }) => sum + count, 0);
+  const tables = found.map(({ table, count }) => `${table}: ${count}`).join(', ');
+  throw new FieldEncryptionBootError(
+    `Field encryption is enabled but ${total} value(s) are still stored in clear text (${tables}), and they could not be read. Set ALLOW_PLAINTEXT_READ=true, restart, remove it once the backfill has finished. Refusing to start.`,
+  );
 }
 
 async function assertNoStoredCiphertext(
@@ -189,4 +218,14 @@ export function ciphertextKeyIdsSql(columns: readonly EncryptedColumn[]): string
       return `SELECT split_part("${column}", '.', 2) AS key_id FROM "${table}" WHERE "${column}" LIKE 'v1.%'`;
     })
     .join(' UNION ');
+}
+
+/** Builds the clear text probe, one row per column. NULL and empty values are not counted. */
+export function plaintextCountSql(columns: readonly EncryptedColumn[]): string {
+  return columns
+    .map(({ table, column }) => {
+      assertSqlIdentifiers(table, column);
+      return `SELECT '${table}' AS table_name, count(*)::int AS count FROM "${table}" WHERE "${column}" <> '' AND "${column}" NOT LIKE 'v1.%'`;
+    })
+    .join(' UNION ALL ');
 }

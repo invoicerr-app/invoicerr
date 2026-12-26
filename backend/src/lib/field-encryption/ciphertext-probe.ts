@@ -1,6 +1,12 @@
 import prisma from '@/prisma/prisma.service';
 
-import { ciphertextCountSql, ciphertextKeyIdsSql, type EncryptedColumn } from './boot';
+import {
+  ciphertextCountSql,
+  ciphertextKeyIdsSql,
+  type EncryptedColumn,
+  type PlaintextCount,
+  plaintextCountSql,
+} from './boot';
 
 /**
  * A column that does not exist yet (a worker started before the API ran the migrations of a new database)
@@ -27,4 +33,18 @@ export async function listStoredCiphertextKeyIds(columns: readonly EncryptedColu
   if (probed.length === 0) return [];
   const rows = await prisma.$queryRawUnsafe<{ key_id: string }[]>(ciphertextKeyIdsSql(probed));
   return rows.map((row) => row.key_id).sort();
+}
+
+/** Counts the values of the given columns still in clear text, per table. */
+export async function countStoredPlaintext(columns: readonly EncryptedColumn[]): Promise<PlaintextCount[]> {
+  const probed = await existingColumns(columns);
+  if (probed.length === 0) return [];
+  const rows = await prisma.$queryRawUnsafe<{ table_name: string; count: number }[]>(
+    plaintextCountSql(probed),
+  );
+  const perTable = new Map<string, number>();
+  for (const { table_name, count } of rows) {
+    perTable.set(table_name, (perTable.get(table_name) ?? 0) + Number(count));
+  }
+  return [...perTable].map(([table, count]) => ({ table, count }));
 }

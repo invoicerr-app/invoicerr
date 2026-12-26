@@ -7,6 +7,7 @@ import {
   getFieldCipher,
   initFieldEncryption,
   isPlaintextReadAllowed,
+  plaintextCountSql,
   resetFieldEncryptionForTests,
 } from './boot';
 import { FieldEncryptionConfigError } from './config';
@@ -55,6 +56,10 @@ describe('initFieldEncryption, off', () => {
     expect(countCiphertext).toHaveBeenCalledWith([
       { table: 'Company', column: 'iban' },
       { table: 'Company', column: 'bic' },
+      { table: 'ClientContact', column: 'firstName' },
+      { table: 'ClientContact', column: 'lastName' },
+      { table: 'ClientContact', column: 'email' },
+      { table: 'ClientContact', column: 'phone' },
     ]);
     expect(quiet.warn).not.toHaveBeenCalled();
   });
@@ -187,6 +192,49 @@ describe('initFieldEncryption, stored key ids', () => {
 
   it('starts when every stored key id is listed', async () => {
     await expect(init(['k2'])).resolves.toMatchObject({ allowPlaintextRead: false });
+  });
+});
+
+describe('initFieldEncryption, stored plaintext', () => {
+  const init = (count: number, extra: Record<string, string> = {}) => {
+    const countPlaintext = vi.fn(async () => [{ table: 'ClientContact', count }]);
+    const boot = initFieldEncryption({
+      env: { ...enabledEnv, ...extra },
+      fileExists: () => true,
+      createKms: fakeKms().createKms,
+      countPlaintext,
+      log: quiet,
+    });
+    return { boot, countPlaintext };
+  };
+
+  it('refuses to start while clear text is stored, naming the count, the table and the way out', async () => {
+    const error = await init(3).boot.catch((err) => err);
+    expect(error).toBeInstanceOf(FieldEncryptionBootError);
+    expect(error.message).toContain('3 value(s) are still stored in clear text (ClientContact: 3)');
+    expect(error.message).toContain(
+      'Set ALLOW_PLAINTEXT_READ=true, restart, remove it once the backfill has finished',
+    );
+    expect(getFieldCipher()).toBeNull();
+  });
+
+  it('starts with ALLOW_PLAINTEXT_READ=true, without probing', async () => {
+    const { boot, countPlaintext } = init(3, { ALLOW_PLAINTEXT_READ: 'true' });
+    await expect(boot).resolves.toMatchObject({ allowPlaintextRead: true });
+    expect(countPlaintext).not.toHaveBeenCalled();
+  });
+
+  it('starts when no clear text is left', async () => {
+    await expect(init(0).boot).resolves.toMatchObject({ allowPlaintextRead: false });
+  });
+});
+
+describe('plaintextCountSql', () => {
+  it('leaves out empty values and ciphertext, and refuses unsafe identifiers', () => {
+    expect(plaintextCountSql(columns)).toBe(
+      `SELECT 'ClientContact' AS table_name, count(*)::int AS count FROM "ClientContact" WHERE "email" <> '' AND "email" NOT LIKE 'v1.%'`,
+    );
+    expect(() => plaintextCountSql([{ table: "User'", column: 'email' }])).toThrow(/Invalid/);
   });
 });
 
