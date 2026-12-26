@@ -109,7 +109,7 @@ export function BlockedActionReason({
 }>) {
   const { t } = useTranslation()
   // A demo refusal is a short, unconditional status: it stays visible under the button, because a
-  // disabled button is neither hoverable nor focusable, so a tooltip or a `?` would never open.
+  // tooltip or a `?` on a disabled button is out of reach on a touch screen.
   if (demoBlocked) {
     return (
       <p
@@ -174,9 +174,9 @@ export function DocumentActionButton({
         variant={variant}
         loading={runner.isRunning && runner.pendingAction === undefined}
         disabled={!!action.policyBlockedReason || demoBlocked}
-        // No tooltip for the demo refusal: a disabled button never receives the hover or focus a
-        // tooltip needs, so the reason is rendered as visible text below it instead (and named on
-        // the button by `aria-describedby`).
+        // No tooltip for the demo refusal: a touch screen never opens one, so the reason is
+        // rendered as visible text below the button instead (and named on it by
+        // `aria-describedby`).
         tooltip={
           action.policyBlockedReason
             ? t("documents.form.actionBlockedTitle")

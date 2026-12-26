@@ -69,6 +69,9 @@ function ButtonWithoutTooltip({
   )
 }
 
+/** The sizing classes a wrapper must repeat for the button to keep its place in the parent's layout. */
+const SIZING_CLASS = /^(?:[a-z-]+:)*(?:w-|flex-|grow|shrink|self-)/
+
 function Button({
   loading,
   disabled,
@@ -101,19 +104,36 @@ function Button({
     )
   }
 
+  const button = (
+    <ButtonWithoutTooltip
+      loading={loading}
+      className={className}
+      variant={variant}
+      size={size}
+      asChild={asChild}
+      disabled={disabled || loading}
+      data-cy={dataCy}
+      {...props}
+    />
+  )
+
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <ButtonWithoutTooltip
-          loading={loading}
-          className={className}
-          variant={variant}
-          size={size}
-          asChild={asChild}
-          disabled={disabled || loading}
-          data-cy={dataCy}
-          {...props}
-        />
+        {/* A disabled button gets neither hover nor focus, so a wrapper carries the tooltip for it. */}
+        {disabled ? (
+          <span
+            tabIndex={0}
+            className={cn(
+              "focus-ring inline-flex rounded-md",
+              className?.split(" ").filter((name) => SIZING_CLASS.test(name)),
+            )}
+          >
+            {button}
+          </span>
+        ) : (
+          button
+        )}
       </TooltipTrigger>
       <TooltipContent>
         <span className="text-xs">{tooltip}</span>
