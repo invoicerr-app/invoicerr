@@ -83,6 +83,7 @@ import { computeDocumentTotals } from '../../totals/compute-totals';
 import {
   einvoiceCodesFor,
   exemptionCodeFor,
+  legalReferenceAt,
   stampDutyFor,
   taxRegimeCodeFor,
 } from '../../einvoice-codes/registry';
@@ -443,7 +444,7 @@ async function build(
       ImponibileImporto: fmtAmount(fromMinor(entry.baseMinor, currency), 2),
       Imposta: fmtAmount(fromMinor(entry.vatMinor, currency), 2),
       EsigibilitaIVA: 'I' as const,
-      ...(natura ? { RiferimentoNormativo: natura.legalReference } : {}),
+      ...(natura ? { RiferimentoNormativo: legalReferenceAt(natura, issueDate) } : {}),
     };
   });
 

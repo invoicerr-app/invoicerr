@@ -1288,6 +1288,15 @@
       {
         "code": "N1",
         "legalReference": "Escluse art. 15 DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Escluse art. 29 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 29 D.Lgs. 19 gennaio 2026, n. 10, «Esclusioni dal computo della base imponibile», che riproduce l'articolo 15 del D.P.R. 633/1972. Art. 171: le disposizioni si applicano dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Escluse ex. art. 15 del D.P.R. 633/1972",
@@ -1298,6 +1307,15 @@
       {
         "code": "N2.1",
         "legalReference": "Non soggette artt. da 7 a 7-septies DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Non soggette artt. 2, 15, 17-20 e 22 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 72 c. 7 D.Lgs. 10/2026: «quando non sono soggette all'imposta ai sensi degli articoli 2, 15, 17, 18, 19, 20 e 22». Art. 171: dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "appliesTo": {
           "exemptionReasons": ["VATEX-EU-AE", "VATEX-EU-O"]
         },
@@ -1323,6 +1341,15 @@
       {
         "code": "N2.2",
         "legalReference": "Regime forfettario art. 1 c. 54-89 L. 190/2014",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Regime forfettario art. 157 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 157 c. 1 D.Lgs. 10/2026, «Regime nazionale di franchigia»: applicano, ai fini IVA, il regime di cui alla parte II, titolo I, capo XXI, del testo unico delle imposte sui redditi (D.Lgs. 117/2026). Art. 171: dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "appliesTo": {
           "sellerTaxSchemes": ["FRANCHISE_BASE"]
         },
@@ -1336,6 +1363,15 @@
       {
         "code": "N3.1",
         "legalReference": "Non imponibile art. 8 DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Non imponibile art. 45 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 45 D.Lgs. 19 gennaio 2026, n. 10, «Cessioni all'esportazione», che riproduce l'articolo 8 del D.P.R. 633/1972. Art. 171: le disposizioni si applicano dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "appliesTo": {
           "exemptionReasons": ["VATEX-EU-G"],
           "vatRateIds": ["it-non-imponibile"]
@@ -1350,6 +1386,15 @@
       {
         "code": "N3.2",
         "legalReference": "Non imponibile art. 41 DL 331/93",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Non imponibile art. 39 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 39 D.Lgs. 19 gennaio 2026, n. 10, «Cessioni intraunionali non imponibili», che riproduce l'articolo 41 del D.L. 331/1993. Art. 171: le disposizioni si applicano dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "appliesTo": {
           "exemptionReasons": ["VATEX-EU-IC"]
         },
@@ -1373,6 +1418,15 @@
       {
         "code": "N3.4",
         "legalReference": "Non imponibile artt. 8-bis e 9 DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Non imponibile artt. 48 e 49 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 48, «Operazioni assimilate alle cessioni all'esportazione» (art. 8-bis D.P.R. 633/1972), e art. 49, «Servizi internazionali» (art. 9), del D.Lgs. 10/2026. Art. 171: dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N3.4 va adoperato nel caso di fattura trasmessa via SDI per le operazioni assimilate alle cessioni all'esportazione quali quelle di cui all'articolo 8-bis del decreto IVA (p.e. cessioni di navi adibite alla navigazione in alto mare e destinate all'esercizio dell'attività commerciale o di pesca), per i servizi internazionali o connessi agli scambi internazionali di cui all'articolo 9 del decreto IVA",
@@ -1403,6 +1457,15 @@
       {
         "code": "N4",
         "legalReference": "Esente art. 10 DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Esente art. 37 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 37 D.Lgs. 19 gennaio 2026, n. 10, «Operazioni esenti dall'imposta», che riproduce l'articolo 10 del D.P.R. 633/1972. Art. 171: le disposizioni si applicano dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "appliesTo": {
           "vatRateIds": ["it-esente"]
         },
@@ -1426,6 +1489,15 @@
       {
         "code": "N6.1",
         "legalReference": "Inversione contabile art. 74 c. 7 e 8 DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Inversione contabile art. 139 c. 7 e 8 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 139 D.Lgs. 19 gennaio 2026, n. 10, «Disposizioni relative a particolari settori», che riproduce l'articolo 74 del D.P.R. 633/1972 (commi 7 e 8: rottami e metalli). Art. 171: le disposizioni si applicano dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N6.1 va adoperato nel caso di fattura trasmessa via SDI per cessioni all'interno dello Stato di rottami ed altri materiali di recupero di cui all'articolo 74, commi 7 e 8, del decreto IVA.",
@@ -1436,6 +1508,15 @@
       {
         "code": "N6.2",
         "legalReference": "Inversione contabile L. 7/2000",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Inversione contabile art. 64 c. 5 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 64 c. 5 D.Lgs. 10/2026: cessioni di oro da investimento, materiale d'oro e semilavorati, imposta a carico del cessionario. Art. 170 abroga l'art. 3 c. 10 della L. 7/2000. Art. 171: dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N6.2 va adoperato nel caso di fattura trasmessa via SDI per cessioni di oro e argento ai sensi della legge 17 gennaio 2000, n. 7, nonché di oreficeria usata ad operatori professionali in oro.",
@@ -1446,6 +1527,15 @@
       {
         "code": "N6.3",
         "legalReference": "Inversione contabile art. 17 c. 6 lett. a) DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Inversione contabile art. 64 c. 6 lett. a) D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 64 c. 6 lett. a) D.Lgs. 10/2026 (subappalto edile). Art. 171: dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N6.3 va adoperato nel caso di fattura trasmessa via SDI per prestazioni di servizi rese nel settore edile da subappaltatori senza addebito d'imposta ai sensi dell'articolo 17, sesto comma, lettera a), del decreto IVA.",
@@ -1456,6 +1546,15 @@
       {
         "code": "N6.4",
         "legalReference": "Inversione contabile art. 17 c. 6 lett. a-bis) DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Inversione contabile art. 64 c. 6 lett. b) D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 64 c. 6 lett. b) D.Lgs. 10/2026 (cessioni di fabbricati). Art. 171: dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N6.4 va adoperato nel caso di fattura trasmessa via SDI per cessioni di fabbricati o porzioni di fabbricato per le quali l'imposta è dovuta dal cessionario, ai sensi dell'articolo 17, sesto comma, lettera a-bis), del decreto IVA.",
@@ -1466,6 +1565,15 @@
       {
         "code": "N6.5",
         "legalReference": "Inversione contabile art. 17 c. 6 lett. b) DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Inversione contabile art. 64 c. 6 lett. e) D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 64 c. 6 lett. e) D.Lgs. 10/2026 (telefoni cellulari). Art. 171: dal 1° gennaio 2027. Art. 64 c. 8: queste lettere si applicano fino al 31 dicembre 2026.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N6.5 va adoperato nel caso di fattura trasmessa via SDI per cessioni di telefoni cellulari per le quali l'imposta è dovuta dal cessionario, ai sensi dell'articolo 17, sesto comma, lettera b), del decreto IVA.",
@@ -1476,6 +1584,15 @@
       {
         "code": "N6.6",
         "legalReference": "Inversione contabile art. 17 c. 6 lett. c) DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Inversione contabile art. 64 c. 6 lett. f) D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 64 c. 6 lett. f) D.Lgs. 10/2026 (console, tablet, laptop e microprocessori). Art. 171: dal 1° gennaio 2027. Art. 64 c. 8: queste lettere si applicano fino al 31 dicembre 2026.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N6.6 va adoperato nel caso di fattura trasmessa via SDI per cessioni di console da gioco, tablet, PC e laptop, nonché di dispositivi a circuito integrato, quali microprocessori e unità centrali di elaborazione prima della loro installazione in prodotti destinati a consumatori finali per le quali l'imposta è dovuta dal cessionario, ai sensi dell'articolo 17, sesto comma, lettera c), del decreto IVA.",
@@ -1486,6 +1603,15 @@
       {
         "code": "N6.7",
         "legalReference": "Inversione contabile art. 17 c. 6 lett. a-ter) DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Inversione contabile art. 64 c. 6 lett. c) D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 64 c. 6 lett. c) D.Lgs. 10/2026 (pulizia, demolizione, installazione e completamento di edifici). Art. 171: dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N6.7 va adoperato nel caso di fattura trasmessa via SDI per prestazioni di servizi di pulizia, di demolizione, di installazione di impianti e di completamento relative a edifici per le quali l'imposta è dovuta dal cessionario, ai sensi dell'articolo 17, sesto comma, lettera a-ter), del decreto IVA.",
@@ -1496,6 +1622,15 @@
       {
         "code": "N6.8",
         "legalReference": "Inversione contabile art. 17 c. 6 lett. d-bis), d-ter), d-quater)",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "Inversione contabile art. 64 c. 6 lett. g), h), i) D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 64 c. 6 lett. g), h), i) D.Lgs. 10/2026 (settore energetico). Art. 171: dal 1° gennaio 2027. Art. 64 c. 8: queste lettere si applicano fino al 31 dicembre 2026.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "Il codice N6.8 va adoperato nel caso di fattura trasmessa via SDI per operazioni del settore energetico per le quali l'imposta è dovuta dal cessionario, ai sensi dell'articolo 17, sesto comma, lettere d-bis), d-ter) e d-quater), del decreto IVA.",
@@ -1516,6 +1651,15 @@
       {
         "code": "N7",
         "legalReference": "IVA assolta in altro stato UE artt. 7-octies e 74-sexies DPR 633/72",
+        "successor": {
+          "from": "2027-01-01",
+          "legalReference": "IVA assolta in altro stato UE artt. 23 e 150 D.Lgs. 10/2026",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Art. 23 (art. 7-octies D.P.R. 633/1972) e art. 150 (art. 74-sexies) del D.Lgs. 10/2026. Art. 171: dal 1° gennaio 2027.",
+            "sourceCheckedAt": "2026-12-26"
+          }
+        },
         "provenance": {
           "kind": "legal",
           "sourceText": "IVA assolta in altro stato UE (prestazione di servizi di telecomunicazioni, tele-radiodiffusione ed elettronici ex art. 7-octies lett. a, b, art. 74-sexies DPR 633/72)",
@@ -1569,9 +1713,9 @@
         "sourceText": "Tariffa, Parte I, art. 13, comma 1: «Fatture, note, conti e simili, anche se non soggetti a registrazione (...) per ogni foglio: euro 2,00»; nota 2 dello stesso articolo: l'imposta è esclusa «quando la somma non supera L. 150.000» (77,47 euro). Tabella, Allegato B, art. 6: sono esenti i documenti «riguardanti il pagamento di corrispettivi di operazioni assoggettate ad imposta sul valore aggiunto».",
         "sourceCheckedAt": "2026-11-20"
       },
-      "notes": "Quoted from D.P.R. 26 ottobre 1972 n. 642 as reproduced by SamBooks, \"Imposta di bollo sulle fatture senza IVA\" (updated 2026-09-06, checked on Normattiva): https://www.sambooks.ai/risorse/imposta-bollo-fatture-documenti-commerciali-art-13-dpr-642-1972, cross-checked against https://www.leggeinchiaro.it/imposta-bollo-fattura-quando-si-applica-2-euro/. The 2,00 euro amount is the one set by art. 7-bis, comma 3, D.L. 43/2013. The threshold is measured on the invoice's components that carry NO VAT, never on the document total (Agenzia delle Entrate, risposta a interpello n. 45/2024, which recalls risoluzione n. 98/E of 2001). Scoped by the seller's own tax scheme (`appliesTo.sellerTaxSchemes`), which every Italian seller has; what decides the duty is the invoice's non-VAT base, whatever Natura produced it (N2.1 to N4 are the codes the source lists for a stamp-duty invoice). Invoices to a public administration are not excluded here yet, pending a sourced answer on who bears the duty in that case; a non-euro invoice is left alone because the 2,00 euro amount would need a conversion."
+      "notes": "Quoted from D.P.R. 26 ottobre 1972 n. 642 as reproduced by SamBooks, \"Imposta di bollo sulle fatture senza IVA\" (updated 2026-09-06, checked on Normattiva): https://www.sambooks.ai/risorse/imposta-bollo-fatture-documenti-commerciali-art-13-dpr-642-1972, cross-checked against https://www.leggeinchiaro.it/imposta-bollo-fattura-quando-si-applica-2-euro/. The 2,00 euro amount is the one set by art. 7-bis, comma 3, D.L. 43/2013. The threshold is measured on the invoice's components that carry NO VAT, never on the document total (Agenzia delle Entrate, risposta a interpello n. 45/2024, which recalls risoluzione n. 98/E of 2001). Scoped by the seller's own tax scheme (`appliesTo.sellerTaxSchemes`), which every Italian seller has; what decides the duty is the invoice's non-VAT base, whatever Natura produced it (N2.1 to N4 are the codes the source lists for a stamp-duty invoice). Invoices to a public administration are not excluded here yet, pending a sourced answer on who bears the duty in that case; a non-euro invoice is left alone because the 2,00 euro amount would need a conversion. From 2027-01-01 D.P.R. 642/1972 is replaced by D.Lgs. 123/2025, Allegato 3: Tariffa Parte I art. 9, Tabella art. 6, and Tabella art. 19 for export invoices."
     },
-    "notes": "FatturaPA codes for an Italian seller. Since 2021-01-01 the SdI refuses the generic Natura codes N2, N3 and N6 (error 00445, Agenzia delle Entrate, SdI technical specifications, Allegato A version 1.9.1: https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1), so only the detailed codes are declared. Every code accepted by the official schema 1.2.3 is listed; the ones without appliesTo cannot be selected from an invoice yet."
+    "notes": "FatturaPA codes for an Italian seller. Since 2021-01-01 the SdI refuses the generic Natura codes N2, N3 and N6 (error 00445, Agenzia delle Entrate, SdI technical specifications, Allegato A version 1.9.1: https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1), so only the detailed codes are declared. Every code accepted by the official schema 1.2.3 is listed; the ones without appliesTo cannot be selected from an invoice yet. A successor reference is the one a document dated 2027-01-01 or later cites (testi unici, Normattiva, checked 2026-12-26). The mapping of every other reference of this file is in documentation/docs/developer-guide/countries/italy.md."
   },
   "companyLaw": {
     "countryCode": "IT",
