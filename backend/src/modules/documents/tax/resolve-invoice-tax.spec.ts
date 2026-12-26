@@ -197,9 +197,7 @@ describe('resolveInvoiceCrossBorderTax — domestic seller under a non-STANDARD 
     });
     const mentions = result.data.__crossBorderMentions as { code: string; text: string }[];
     expect(mentions.map((m) => m.code)).toContain('DE_KLEINUNTERNEHMER');
-    expect(mentions.map((m) => m.text)).toContain(
-      'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG',
-    );
+    expect(mentions.map((m) => m.text)).toContain('Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG');
   });
 
   it('a seller country with NO known VAT/GST tax system (US) is left COMPLETELY untouched, with a named warning — never a silent guess', () => {
