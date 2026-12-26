@@ -398,7 +398,7 @@ export function DocumentCreateDialog({
         submitDataCy={primaryAction ? `document-action-${primaryAction.id}` : undefined}
         submitting={state.runner.isRunning && state.runner.pendingAction === undefined}
         submitDisabled={!primaryAction || primaryDemoBlocked}
-        // No submit tooltip: a disabled button cannot be hovered or focused, so the reason is the
+        // No submit tooltip: a touch screen never opens one, so the reason is the
         // visible BlockedActionReason above instead (demo refusal or country policy, same as the
         // secondary actions).
         onSubmit={() => {
