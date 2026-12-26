@@ -46,17 +46,14 @@ describe('downloadXmlAction keeps each descriptor action unchanged', () => {
   });
 
   it('builds the credit note action, without FA(3) (issue #472)', () => {
-    const expected = expectedAction(
-      ISSUED,
-      [
-        CII,
-        UBL,
-        FACTURX,
-        { value: 'fatturapa', label: 'FatturaPA - Italian SdI national schema' },
-        PEPPOL_BIS,
-        XRECHNUNG,
-      ],
-    );
+    const expected = expectedAction(ISSUED, [
+      CII,
+      UBL,
+      FACTURX,
+      { value: 'fatturapa', label: 'FatturaPA - Italian SdI national schema' },
+      PEPPOL_BIS,
+      XRECHNUNG,
+    ]);
     expect(downloadXml(buildCreditNoteDescriptor())).toStrictEqual(expected);
   });
 
