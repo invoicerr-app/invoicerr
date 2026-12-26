@@ -682,7 +682,9 @@ against a real cluster:
 
   :::warning[Upgrading from one job per pod]
   The chart used to default to one job and a pool of 3. Each worker replica can now open three more
-  Postgres connections, so check the total against `max_connections` before upgrading.
+  Postgres connections, so check the total against `max_connections` before upgrading. If your values
+  set `worker.databasePoolMax`, raise it to at least 6 or set `worker.documentActionConcurrency` back
+  to `1`. If you lowered `worker.resources.limits.memory`, review it too.
   :::
 - **`documents.persistence` is ReadWriteOnce, and that is a scheduling limit before it is a data
   one.** The `/data` PVC is rendered whenever *either* `archive.storage` or
