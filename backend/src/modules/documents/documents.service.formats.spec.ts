@@ -172,6 +172,25 @@ describe('DocumentsService#downloadDocumentFormat — the four gates, un-mocked 
     );
   });
 
+  it.each(['cii', 'ubl'])(
+    'serves %s for a validated invoice, which is already numbered',
+    async (syntax) => {
+      mockDocument({ status: 'validated' });
+      const { service } = buildService();
+      const file = await service.downloadDocumentFormat('company-1', 'invoice', 'doc-1', syntax);
+      expect(Buffer.from(file.bytes).toString('utf-8')).toContain('INV-2026-0001');
+    },
+    30_000,
+  );
+
+  it('gate 2 (409): a numbered document in another status names that status, not a missing number', async () => {
+    mockDocument({ status: 'cancelled' });
+    const { service } = buildService();
+    await expect(service.downloadDocumentFormat('company-1', 'invoice', 'doc-1', 'cii')).rejects.toThrow(
+      'Cannot download a normalized XML export of a document with status "cancelled".',
+    );
+  });
+
   it('gate 3 (501): an unknown/unimplemented syntax refuses, naming the known ones', async () => {
     mockDocument({});
     const { service } = buildService();
