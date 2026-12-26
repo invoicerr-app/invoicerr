@@ -43,9 +43,7 @@ no_test_ran() {
 }
 
 IFS=',' read -ra list <<< "$specs"
-# DIAGNOSTIC (to be reverted): run spec 109 only.
-[[ ",$specs," == *109-revenue* ]] && list=(cypress/e2e/109-revenue-basis-cashed-view.cy.ts) || list=()
-for spec in ${list[@]+"${list[@]}"}; do
+for spec in "${list[@]}"; do
   echo "::group::$spec"
   attempt=1
   while :; do

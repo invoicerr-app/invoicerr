@@ -201,83 +201,15 @@ describe("Issue #516 - dated consolidation, revenue basis, cashed-revenue view",
 		cy.screenshot("516-dashboard-closed-period-after");
 	});
 
-	// DIAGNOSTIC (to be reverted): what closes the menu right after it opens?
-	it("diagnostic: trace what closes the revenue-basis menu", { defaultCommandTimeout: 30000 }, () => {
-		const trace: string[] = [];
-		cy.on("window:before:load", (win) => {
-			const log = (what: string) =>
-				trace.push(`${Math.round(win.performance.now())} ${what} ${win.innerWidth}x${win.innerHeight}`);
-			const name = (t: EventTarget | null) => {
-				const el = t as Element | null;
-				return el?.tagName ? `${el.tagName}[${el.getAttribute("data-cy") ?? el.getAttribute("role") ?? ""}]` : "window";
-			};
-			for (const type of ["resize", "blur", "focus", "keydown", "pointerdown", "pointerup", "focusin", "scroll"]) {
-				win.addEventListener(type, (e) => log(`${type} ${name(e.target)} trusted=${e.isTrusted}`), true);
-			}
-			win.document.addEventListener("DOMContentLoaded", () => {
-				new win.MutationObserver((records) => {
-					for (const r of records) {
-						for (const [verb, nodes] of [["added", r.addedNodes], ["removed", r.removedNodes]] as const) {
-							nodes.forEach((n) => {
-								const el = n as Element;
-								if (el.querySelector?.('[role="listbox"]')) log(`listbox ${verb}`);
-							});
-						}
-					}
-				}).observe(win.document.body, { childList: true, subtree: true });
-			});
-		});
-		// Hold one response, open the menu, release it, and see whether the menu survives.
-		const report: string[] = [];
-		const held = [
-			"**/api/company/info",
-			"**/api/companies*",
-			"**/api/company/revenue-settings",
-			"**/api/documents/company-law*",
-			"**/api/documents/required-identifiers*",
-			"**/api/company/number-formats*",
-			"**/api/documents/transports*",
-		];
-		for (const pattern of held) {
-			let release: () => void = () => {};
-			let hits = 0;
-			cy.then(() => {
-				const gate = new Promise<void>((resolve) => {
-					release = resolve;
-				});
-				cy.intercept("GET", pattern, (req) => {
-					hits++;
-					return gate.then(() => {
-						req.continue();
-					});
-				});
-			});
-			cy.visit("/settings/company");
-			cy.get('[data-cy="company-revenue-basis-select"]', { timeout: 15000 }).scrollIntoView();
-			cy.wait(1500);
-			cy.get('[data-cy="company-revenue-basis-select"]').click();
-			cy.get('[data-cy="company-revenue-basis-option-invoiced"]').should("be.visible");
-			cy.then(() => {
-				trace.push(`--- release ${pattern} (hits=${hits})`);
-				release();
-			});
-			cy.wait(2500);
-			cy.get("body").then(($body) => {
-				const open = $body.find('[data-cy="company-revenue-basis-option-invoiced"]:visible').length > 0;
-				report.push(`${pattern} hits=${hits} menuStillOpen=${open}`);
-				if (!open) report.push(...trace.slice(-25));
-				trace.length = 0;
-			});
-		}
-		cy.then(() => {
-			throw new Error(`REPORT\n${report.join("\n")}`);
-		});
-	});
-
 	it("the revenue-basis setting shows the FR default (cashed, URSSAF) and is genuinely editable", () => {
 		setLightTheme();
+		cy.intercept("GET", "**/api/documents/company-law*").as("companyLaw");
+		cy.intercept("GET", "**/api/documents/required-identifiers*").as("identifiers");
 		cy.visit("/settings/company");
-		cy.get('[data-cy="company-name-input"]', { timeout: 15000 }).should("be.visible");
+		// The inputs are visible while still empty. These two requests only start once the company row
+		// has arrived, and each adds content above this section: wait for them before touching it.
+		cy.wait(["@companyLaw", "@identifiers"], { timeout: 15000 });
+		cy.get('[data-cy="company-name-input"]').should("not.have.value", "");
 
 		cy.get('[data-cy="company-revenue-basis-select"]').scrollIntoView();
 		cy.get('[data-cy="company-revenue-basis-select"]').should("contain.text", "Use the default");
