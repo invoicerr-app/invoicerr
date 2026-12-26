@@ -15,9 +15,7 @@ describe("toastUploadError", () => {
   it("translates a refusal that carries a serverMessage", () => {
     const body = { serverMessage: { key: "documents.messages.receivedInvoices.alreadyReceived" } }
     toastUploadError(new ApiError(409, "English, with a hash", body), t, "fallback")
-    expect(toast.error).toHaveBeenCalledWith(
-      "translated:documents.messages.receivedInvoices.alreadyReceived",
-    )
+    expect(toast.error).toHaveBeenCalledWith("translated:documents.messages.receivedInvoices.alreadyReceived")
   })
 
   it("shows the API message when there is no serverMessage", () => {
