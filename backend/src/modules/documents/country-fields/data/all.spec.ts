@@ -65,16 +65,14 @@ function withoutReverseChargeHelp(operations: Operations) {
 }
 
 /** Every non-invoice overlay adds the invoice's own line operations, so a line keeps its fields from one
- *  document to the next. A received invoice gets no reverse charge field: nothing reads it there. */
+ *  document to the next. The reverse charge is the exception: only an invoice and a quote offer it. */
 function expectSameLineOverlays(file: (typeof ALL_COUNTRY_FIELD_OVERLAY_FILES)[number]) {
   const invoiceLineOps = file.overlays
     .find((o) => o.typeId === 'invoice')!
     .operations.filter((op) => op.path === 'lines');
   for (const overlay of file.overlays.filter((o) => o.typeId !== 'invoice')) {
     const expected =
-      overlay.typeId === 'received-invoice'
-        ? invoiceLineOps.filter((op) => !isReverseChargeAdd(op))
-        : invoiceLineOps;
+      overlay.typeId === 'quote' ? invoiceLineOps : invoiceLineOps.filter((op) => !isReverseChargeAdd(op));
     expect(withoutReverseChargeHelp(overlay.operations), overlay.typeId).toEqual(
       withoutReverseChargeHelp(expected),
     );
@@ -119,17 +117,16 @@ describe('country-fields/data — five countries ship a real overlay', () => {
     expect(field.options?.map((o) => o.value)).toEqual(defaultCatalog.categoriesFor('PT').map((c) => c.key));
   });
 
-  it('PT offers the reverse charge on invoices, quotes and credit notes, not on received invoices', () => {
+  it('PT offers the reverse charge on invoices and quotes only', () => {
     const file = ALL_COUNTRY_FIELD_OVERLAY_FILES.find((f) => f.countryCode === 'PT')!;
     const carriers = file.overlays.filter((o) => o.operations.some(isReverseChargeAdd));
-    expect(carriers.map((o) => o.typeId)).toEqual(['invoice', 'quote', 'credit-note']);
+    expect(carriers.map((o) => o.typeId)).toEqual(['invoice', 'quote']);
 
     const helpTextKeyOf = (typeId: string) => {
       const op = carriers.find((o) => o.typeId === typeId)!.operations.find(isReverseChargeAdd)!;
       return op.op === 'add' ? op.field.helpTextKey : undefined;
     };
     expect(helpTextKeyOf('quote')).toBe(`documents.countryFields.${REVERSE_CHARGE_KEY}.quoteHelpText`);
-    expect(helpTextKeyOf('credit-note')).toBe(helpTextKeyOf('invoice'));
   });
 
   it('the supply-type field is the SAME field in all five — only the help text may name a national consequence', () => {

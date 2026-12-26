@@ -166,7 +166,8 @@ alíneas i), j), l), m), n)). On send the line goes out at 0% with "IVA - autoli
 declaration carries M30 to M35. M35 is refused on an invoice issued before 2 July 2026.
 
 On a quote the choice is copied to the invoice when the quote is converted; the quote itself keeps the
-VAT rate you type. A deposit invoice does not copy it. Received invoices do not offer the field.
+VAT rate you type. Deposit and installment invoices do not copy it. A credit note takes the treatment
+of the invoice it corrects. Credit notes and received invoices do not offer the field.
 
 A client recorded as an individual is accepted only with a VAT number on the client record: that is
 how the product tells a sole trader (a taxable person) from a private individual. Without one, the
