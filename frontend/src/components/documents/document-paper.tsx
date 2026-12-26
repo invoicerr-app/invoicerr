@@ -11,6 +11,7 @@ import {
   fromDerivedTotals,
 } from "@/components/documents/document-totals"
 import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { countryName } from "@/lib/display-names"
 import { toMinor } from "@/lib/money"
 import { paperLineGroups } from "@/components/documents/paper-line-groups"
 import type { ClientDocumentTotals } from "@/components/documents/totals-calculator"
@@ -19,6 +20,7 @@ import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/docu
 import { LtrValue } from "@/components/ui/ltr-value"
 import { useCompany } from "@/hooks/queries"
 import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
+import type { Company } from "@/types"
 
 interface DocumentPaperProps {
   descriptor: DocumentTypeDescriptor
@@ -87,10 +89,7 @@ export function DocumentPaper({
         {company && (
           <div className="text-muted-foreground sm:text-end">
             <p className="font-semibold text-foreground">{company.name}</p>
-            {company.address && <p>{company.address}</p>}
-            {(company.postalCode || company.city) && (
-              <p>{[company.postalCode, company.city].filter(Boolean).join(" ")}</p>
-            )}
+            <SellerAddress company={company} />
           </div>
         )}
       </header>
@@ -176,6 +175,20 @@ export function DocumentPaper({
       {!totalsSlot && !optionTotals && totals && <PaperTotals totals={totals} />}
     </article>
   )
+}
+
+/** The same lines and locality order as the PDF's `renderPartyAddress`. */
+function SellerAddress({ company }: { company: Company }) {
+  const { i18n } = useTranslation()
+  const { address, addressLine2, postalCode, city, state, countryCode } = company
+  const locality = state
+    ? [[city, state].filter(Boolean).join(", "), postalCode].filter(Boolean).join(" ")
+    : [postalCode, city].filter(Boolean).join(" ")
+  const country = countryName(i18n.language, countryCode ?? undefined) || company.country
+
+  return [address, addressLine2, locality, country]
+    .filter(Boolean)
+    .map((line, index) => <p key={index}>{line}</p>)
 }
 
 /** Net, VAT breakdown and gross, for the whole sheet or for one option of a quote. */

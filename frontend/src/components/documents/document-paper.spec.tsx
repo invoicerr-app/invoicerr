@@ -1,11 +1,13 @@
 import { render, screen, within } from "@testing-library/react"
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 import { DocumentPaper } from "./document-paper"
 import type { DocumentTypeDescriptor } from "./types"
 
+const seller = vi.hoisted(() => ({ company: undefined as Record<string, unknown> | undefined }))
+
 vi.mock("@/hooks/queries", () => ({
-  useCompany: () => ({ data: undefined }),
+  useCompany: () => ({ data: seller.company }),
   useReferenceResolve: () => ({ data: undefined, isLoading: false }),
   downloadAttachment: vi.fn(),
 }))
@@ -61,5 +63,39 @@ describe("<DocumentPaper> on a quote with options", () => {
     expect(within(optionA as HTMLElement).getByText("Premium")).toBeInTheDocument()
     expect(grossTexts()[0]).toContain("476")
     expect(screen.getAllByText("Total (including common lines)")).toHaveLength(2)
+  })
+})
+
+describe("<DocumentPaper> seller address", () => {
+  afterEach(() => {
+    seller.company = undefined
+  })
+
+  const paragraphs = () =>
+    Array.from(screen.getByTestId("document-paper").querySelectorAll("header p"), (p) => p.textContent)
+
+  it("prints city, state and ZIP like the PDF, with the second line and the country", () => {
+    seller.company = {
+      name: "Acme",
+      address: "1 Main Ave",
+      addressLine2: "Suite 2",
+      postalCode: "57104",
+      city: "Sioux Falls",
+      state: "SD",
+      country: "United States",
+      countryCode: "US",
+    }
+    render(<DocumentPaper descriptor={descriptor} data={{}} />)
+
+    expect(paragraphs()).toEqual(
+      expect.arrayContaining(["1 Main Ave", "Suite 2", "Sioux Falls, SD 57104", "United States"]),
+    )
+  })
+
+  it("keeps the postal code first when there is no state", () => {
+    seller.company = { name: "Acme", address: "1 rue X", postalCode: "75001", city: "Paris", country: "France" }
+    render(<DocumentPaper descriptor={descriptor} data={{}} />)
+
+    expect(paragraphs()).toEqual(expect.arrayContaining(["75001 Paris", "France"]))
   })
 })
