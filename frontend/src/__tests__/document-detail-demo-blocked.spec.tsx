@@ -10,10 +10,8 @@ import DocumentDetailPage from "@/pages/(app)/documents/[typeId]/[id]"
 import { jsonResponse } from "@/test/json-response"
 
 /**
- * Issue #858 review (one blocking finding): in demo mode the "send" refusal was only passed to a
- * DISABLED button's tooltip. `button.tsx` sets `disabled:pointer-events-none`, so the Radix tooltip
- * never opens, and a disabled button is not focusable, so no keyboard or screen-reader user could
- * reach the reason. The record page must print it as visible text and name it on the button.
+ * Issue #1278: in demo mode "send" is simulated. The button stays usable and the record page says,
+ * as visible text named on the button, that nothing is really sent.
  */
 
 // The real page, not a stand-in; only the demo-mode flag is pinned, because this spec is about the
@@ -92,19 +90,16 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe("Demo mode - the record page explains a disabled action", () => {
-  it("prints 'Disabled in this demo.' under the send button and describes the button with it", async () => {
+describe("Demo mode - the record page says a send is simulated", () => {
+  it("keeps the send button usable and prints that nothing is really sent", async () => {
     installFetchMock()
     renderDetailPage()
 
     await screen.findByTestId("document-detail-page")
     const button = await screen.findByTestId("document-action-send")
 
-    await waitFor(() => expect(button).toBeDisabled())
-    // Visible: a plain paragraph in the page, reachable without a hover or a click.
-    expect(screen.getByTestId("document-blocked-reason-send")).toHaveTextContent("Disabled in this demo.")
-    expect(screen.getByText("Disabled in this demo.")).toBeVisible()
-    // Accessible: the disabled button's own description names the same text.
-    expect(button).toHaveAccessibleDescription("Disabled in this demo.")
+    await waitFor(() => expect(button).toHaveAccessibleDescription("Demo: nothing is really sent."))
+    expect(button).toBeEnabled()
+    expect(screen.getByTestId("document-demo-note-send")).toBeVisible()
   })
 })

@@ -114,6 +114,8 @@ export const SERVER_MESSAGES_EN = {
 
   'documents.messages.receivedInvoices.alreadyReceived':
     'This exact file has already been received. Uploading it again is refused as a duplicate.',
+
+  'documents.messages.widgets.draftNoNumber': 'Draft, no number yet',
 } as const;
 
 export type ServerMessageKey = keyof typeof SERVER_MESSAGES_EN;

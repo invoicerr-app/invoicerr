@@ -10,6 +10,7 @@ import { LtrValue } from "@/components/ui/ltr-value"
 import { Skeleton } from "@/components/ui/skeleton"
 import { buildMetricLinkHref } from "@/components/widgets/metric-link"
 import { useInvoiceOverview, type InvoiceOverview } from "@/hooks/queries"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 import { formatMajor } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { interfaceLocale } from "@/lib/interface-locale"
@@ -38,6 +39,7 @@ function previousMonthKey(key: string): string {
 function InvoicedCard({ overview }: { overview: InvoiceOverview }) {
   const { t } = useTranslation()
   const format = useFormat()
+  const isSalesTax = useIsSalesTax()
   const diff = overview.invoicedThisMonth - overview.invoicedLastMonth
   const lastMonth = format.monthName(previousMonthKey(overview.month))
   const comparison =
@@ -60,7 +62,9 @@ function InvoicedCard({ overview }: { overview: InvoiceOverview }) {
     <section className={cn(PANEL, "p-5 sm:p-7")} data-cy="dashboard-overview-invoiced">
       <p className="text-[14px] font-semibold text-ink-2">
         {t("dashboard.overview.invoicedIn", { month: format.monthName(overview.month) })}
-        <span className="ms-2 font-normal text-muted-foreground">{t("dashboard.overview.exclVat")}</span>
+        <span className="ms-2 font-normal text-muted-foreground">
+          {t(isSalesTax ? "dashboard.overview.exclSalesTax" : "dashboard.overview.exclVat")}
+        </span>
       </p>
       <p className="amount mt-1 text-[44px] leading-none text-foreground sm:text-[56px]">
         <LtrValue data-cy="dashboard-overview-invoiced-amount">

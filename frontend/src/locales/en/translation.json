@@ -1530,6 +1530,7 @@
     "overview": {
       "invoicedIn": "Invoiced in {{month}}",
       "exclVat": "excl. VAT",
+      "exclSalesTax": "excl. sales tax",
       "comparisonMore": "{{amount}} more than in {{month}}.",
       "comparisonLess": "{{amount}} less than in {{month}}.",
       "comparisonSame": "The same as in {{month}}.",
@@ -1575,7 +1576,9 @@
     "unsupportedKind": "Widget \"{{label}}\" has kind \"{{kind}}\", which no renderer is registered for.",
     "basis": {
       "inclVat": "incl. VAT",
-      "exclVat": "excl. VAT"
+      "exclVat": "excl. VAT",
+      "inclSalesTax": "incl. sales tax",
+      "exclSalesTax": "excl. sales tax"
     },
     "shortList": {
       "empty": "Nothing to show."
@@ -1646,6 +1649,9 @@
       "vatRate": {
         "label": "VAT (%)"
       },
+      "salesTaxRate": {
+        "label": "Sales tax (%)"
+      },
       "quantity": {
         "label": "Stock quantity",
         "placeholder": "Not tracked",
@@ -1668,6 +1674,7 @@
       "steps": {
         "identity": "Identity",
         "pricing": "Price & VAT",
+        "pricingSalesTax": "Price & sales tax",
         "stock": "Stock"
       },
       "messages": {
@@ -1685,6 +1692,8 @@
         "priceMin": "Price must be >= 0",
         "vatRateRequired": "VAT rate is required",
         "vatRateMin": "VAT must be >= 0",
+        "salesTaxRateRequired": "Sales tax rate is required",
+        "salesTaxRateMin": "Sales tax must be >= 0",
         "nonNegative": "Must be >= 0"
       }
     },
@@ -2441,16 +2450,6 @@
           "description": "In your company's default currency. A member cannot send a document whose total is above this amount — an admin or owner must send it instead. Leave empty to never require approval.",
           "errors": {
             "min": "Approval threshold must be zero or greater"
-          }
-        },
-        "dateFormat": {
-          "label": "Date Format",
-          "placeholder": "Select date format",
-          "description": "Choose how dates will be displayed in quotes and invoices",
-          "errors": {
-            "required": "Date format is required",
-            "format": "Invalid date format",
-            "maxLength": "Date format must be 50 characters or fewer"
           }
         },
         "exemptVat": {
@@ -3952,7 +3951,7 @@
     "banner": {
       "title": "Demo: data resets every {{count}} hours",
       "title_one": "Demo: data resets every hour",
-      "description": "Nothing you enter is kept or sent. Sending documents, e-invoicing declarations and card and online payments are disabled in this demo."
+      "simulatedDescription": "Nothing you enter is kept or sent. Sending documents is only simulated: nothing really goes out. E-invoicing declarations and card and online payments are disabled."
     },
     "signIn": {
       "title": "This is a public demo",
@@ -3964,7 +3963,8 @@
       "copied": "Copied",
       "tryButton": "Try it without an account"
     },
-    "disabledTooltip": "Disabled in this demo."
+    "disabledTooltip": "Disabled in this demo.",
+    "simulatedSend": "Demo: nothing is really sent."
   },
   "unavailable": {
     "title": "Unavailable on Mobile/Tablet",
@@ -4779,13 +4779,7 @@
             "label": "Delete"
           },
           "duplicate": {
-            "label": "Duplicate",
-            "params": {
-              "occurrenceDate": {
-                "helpText": "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-                "label": "Occurrence date"
-              }
-            }
+            "label": "Duplicate"
           },
           "validate": {
             "label": "Validate"
@@ -4811,7 +4805,15 @@
             "label": "Pending invoices total (consolidated, converted)"
           },
           "invoice:all": {
-            "label": "All invoices"
+            "label": "All invoices",
+            "columns": {
+              "issueDate": "Issue date",
+              "dueDate": "Due date",
+              "status": "Status",
+              "currency": "Currency",
+              "total": "Total",
+              "outstanding": "Outstanding"
+            }
           },
           "invoice:count": {
             "label": "Total invoices"
@@ -4986,13 +4988,7 @@
             "label": "Delete"
           },
           "duplicate": {
-            "label": "Duplicate",
-            "params": {
-              "occurrenceDate": {
-                "helpText": "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-                "label": "Occurrence date"
-              }
-            }
+            "label": "Duplicate"
           }
         },
         "statuses": {
@@ -5009,7 +5005,14 @@
             "label": "Draft quotes"
           },
           "quote:all": {
-            "label": "All quotes"
+            "label": "All quotes",
+            "columns": {
+              "issueDate": "Issue date",
+              "dueDate": "Due date",
+              "status": "Status",
+              "currency": "Currency",
+              "total": "Total (incl. VAT)"
+            }
           },
           "quote:sent-count": {
             "label": "Quotes sent"
@@ -5137,7 +5140,12 @@
         },
         "widgets": {
           "credit-note:all": {
-            "label": "All credit notes"
+            "label": "All credit notes",
+            "columns": {
+              "issueDate": "Issue date",
+              "invoice": "Invoice",
+              "currency": "Currency"
+            }
           }
         }
       },
@@ -5207,7 +5215,14 @@
             "label": "Expenses this month (consolidated, converted)"
           },
           "expense:all": {
-            "label": "All expenses"
+            "label": "All expenses",
+            "columns": {
+              "date": "Date",
+              "description": "Description",
+              "category": "Category",
+              "amount": "Amount",
+              "currency": "Currency"
+            }
           },
           "expense:in-period": {
             "label": "Expenses in period",
@@ -6195,7 +6210,8 @@
         "quotesCapped": "Showing the {{shown}} most recently updated quotes of {{total}}.",
         "expensesCapped": "Showing the {{shown}} most recently updated expenses of {{total}}.",
         "creditNotesCapped": "Showing the {{shown}} most recently updated credit notes of {{total}}.",
-        "schedulesPeriodIgnored": "The selected period does not apply to this list: it always shows the next scheduled runs, regardless of the active period."
+        "schedulesPeriodIgnored": "The selected period does not apply to this list: it always shows the next scheduled runs, regardless of the active period.",
+        "draftNoNumber": "Draft, no number yet"
       },
       "retention": {
         "single": "{{rule}}.",
