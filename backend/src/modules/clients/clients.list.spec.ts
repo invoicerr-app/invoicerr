@@ -6,11 +6,14 @@ vi.mock('../webhooks/webhook-dispatcher.service', () => ({
   WebhookDispatcherService: vi.fn(),
 }));
 
+import { enableTestEncryption } from '@/lib/field-encryption/__tests__/test-encryption';
+import { resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
 import prisma from '@/prisma/prisma.service';
 
 import { VatValidationPort } from '../documents/tax/vat-validation';
 import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service';
 import { ClientsService } from './clients.service';
+import { newContactData } from './contacts/client-contact-codec';
 
 describe('ClientsService#getClients - search, filters and counts cover every page', () => {
   let companyId: string;
@@ -65,5 +68,42 @@ describe('ClientsService#getClients - search, filters and counts cover every pag
     expect(inactive.clients.map((c) => c.name)).toEqual(['Zulu']);
     const suppliers = await service.getClients(companyId, '1', { role: 'supplier' });
     expect(suppliers.clients.map((c) => c.name)).toEqual(['Zeta München']);
+  });
+
+  it.each([
+    ['off', false],
+    ['on', true],
+  ])('searches contacts by name and email, not phone, with encryption %s', async (_label, encrypted) => {
+    if (encrypted) await enableTestEncryption();
+    const contact = {
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@engines.test',
+      phone: '+33612345678',
+    };
+    const client = await prisma.client.create({
+      data: {
+        companyId,
+        name: 'Zz Contact Search',
+        country: 'France',
+        contacts: { create: newContactData(companyId, { ...contact, isPrimary: true }) },
+      },
+    });
+    try {
+      const stored = await prisma.clientContact.findFirstOrThrow({ where: { clientId: client.id } });
+      expect(stored.lastName === contact.lastName).toBe(!encrypted);
+
+      for (const search of ['ADA', 'lovel', 'ENGINES.test']) {
+        const result = await service.getClients(companyId, '1', { search });
+        expect(result.clients.map((c) => c.id)).toEqual([client.id]);
+        expect(result.clients[0].contacts[0]).toMatchObject(contact);
+        expect(result.pageCount).toBe(1);
+      }
+      const byPhone = await service.getClients(companyId, '1', { search: '612345' });
+      expect(byPhone.clients).toEqual([]);
+    } finally {
+      await prisma.client.delete({ where: { id: client.id } });
+      resetFieldEncryptionForTests();
+    }
   });
 });
