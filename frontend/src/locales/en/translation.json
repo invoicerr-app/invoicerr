@@ -4027,7 +4027,7 @@
       "title": "{{country}} is not fully supported yet",
       "description": "The following isn't available for this country yet: {{list}}. You can still continue — some compliance features may not work correctly until this is addressed.",
       "openIssue": "Open a GitHub issue",
-      "noDocuments": "Invoicerr does not support this country yet. You can create the company, but you will not be able to create quotes, invoices or other documents.",
+      "noDocuments": "Invoicerr does not support this country yet: you will not be able to create quotes, invoices or other documents.",
       "mechanisms": {
         "countryPolicy": "document rules",
         "vatRates": "VAT rates",

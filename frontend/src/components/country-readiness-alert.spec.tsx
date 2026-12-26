@@ -110,7 +110,7 @@ describe("CountryReadinessAlert for a country with no document rules", () => {
     renderFor({ countryCode: "BE", present: [], missing: ["country-policy"] }, "Belgium")
 
     expect(screen.getByTestId("company-country-incomplete-alert")).toHaveTextContent(
-      "you will not be able to create quotes, invoices or other documents",
+      "Invoicerr does not support this country yet: you will not be able to create quotes, invoices or other documents.",
     )
   })
 })
