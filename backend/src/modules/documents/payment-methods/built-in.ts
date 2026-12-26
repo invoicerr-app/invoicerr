@@ -2,6 +2,7 @@ import { bankTransferPaymentMethod } from './bank-transfer.descriptor';
 import { cashPaymentMethod } from './cash.descriptor';
 import { chequePaymentMethod } from './cheque.descriptor';
 import { molliePaymentMethod } from './mollie.descriptor';
+import { nanoPaymentMethod } from './nano.descriptor';
 import { paypalPaymentMethod } from './paypal.descriptor';
 import { stripePaymentMethod } from './stripe.descriptor';
 import { PaymentMethodDescriptor } from './types';
@@ -35,4 +36,5 @@ export const BUILT_IN_PAYMENT_METHODS: PaymentMethodDescriptor[] = [
   chequePaymentMethod,
   stripePaymentMethod,
   molliePaymentMethod,
+  nanoPaymentMethod,
 ];

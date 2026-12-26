@@ -148,6 +148,7 @@ describe('payment-methods/persistence', () => {
         'cheque',
         'stripe',
         'mollie',
+        'nano',
       ]);
       expect(views.every((v) => v.enabled === false)).toBe(true);
       expect(views.find((v) => v.id === 'cash')?.config).toEqual({});

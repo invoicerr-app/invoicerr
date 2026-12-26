@@ -18,6 +18,8 @@ payment methods, each shown as one row of a single list:
 - **Cheque** — the payee name a cheque should be made out to
 - **Stripe** — turns on card payments through your connected Stripe account (Settings → Payments)
 - **Mollie** — turns on payments through your connected Mollie account (Settings → Payments)
+- **Nano (XNO)** — the receiving `nano_` address; XNO invoices also get a `nano:` payment link that
+  Nano wallets open with the address and amount filled in
 
 ## Turning a method on
 
@@ -37,15 +39,15 @@ nothing to fill in.
 Every method's preview, the same "field: value" lines your invoices print, appears under its
 name, so what you see here is exactly what a client sees. **Cash**, **Stripe**, and **Mollie**
 show nothing beyond their own label; **Bank transfer** shows the IBAN/BIC you set; **PayPal** shows
-the account e-mail.
+the account e-mail; **Nano (XNO)** shows the address.
 
 ## What this page doesn't do
 
-- **No adding or removing methods.** The set of six is fixed; a method you don't use simply stays off.
+- **No adding or removing methods.** The set of seven is fixed; a method you don't use simply stays off.
 - **No per-document choice.** A quote or invoice doesn't ask "which payment method" — every method
   you've turned on appears on every document that shows payment methods (invoices). You can still
  narrow this per **client** - see [Restricting payment methods for a client](../clients.md#restricting-payment-methods-for-a-client).
-- **No search or filter.** There are only ever six rows.
+- **No search or filter.** There are only ever seven rows.
 
 ## First use
 

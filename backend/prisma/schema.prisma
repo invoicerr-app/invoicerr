@@ -172,6 +172,7 @@ enum Currency {
   XAU
   XCD
   XDR
+  XNO
   XOF
   XPD
   XPF
