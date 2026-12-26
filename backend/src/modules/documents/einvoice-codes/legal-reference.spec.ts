@@ -16,4 +16,11 @@ describe('einvoice-codes legal references', () => {
       expect(reference.length).toBeLessThanOrEqual(100);
     }
   });
+
+  it('names both the gold and the silver article for N6.2 from 2027-01-01', () => {
+    const gold = codes.find((code) => code.code === 'N6.2');
+    expect(gold && legalReferenceAt(gold, '2027-01-01')).toBe(
+      'Inversione contabile artt. 64 c. 5 e 67 c. 7 D.Lgs. 10/2026',
+    );
+  });
 });
