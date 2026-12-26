@@ -6,7 +6,7 @@
   "src/components/documents/custom/received-invoice-upload-button.tsx": 316,
   "src/components/documents/document-create-dialog.tsx": 447,
   "src/components/documents/document-detail.tsx": 919,
-  "src/components/documents/document-list.tsx": 1291,
+  "src/components/documents/document-list.tsx": 1273,
   "src/components/documents/document-settlement.tsx": 340,
   "src/components/documents/document-totals.tsx": 441,
   "src/components/documents/field-renderers/array-field.tsx": 370,
