@@ -1,4 +1,4 @@
-import { TicketIcon, UserX } from "lucide-react"
+import { UserX } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useNavigate, useSearchParams } from "react-router"
@@ -7,11 +7,12 @@ import { toast } from "sonner"
 import { AuthLink, AuthShell } from "@/pages/auth/_components/auth-shell"
 import { PasswordInput } from "@/pages/auth/_components/password-input"
 import { PasswordStrength } from "@/pages/auth/_components/password-strength"
+import { SignUpUnavailable } from "@/pages/auth/_components/sign-up-unavailable"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import { FieldLabel, fieldHelpId } from "@/components/ui/field-help"
+import { InvitationCodeField } from "@/pages/auth/_components/invitation-code-field"
 import { Label } from "@/components/ui/label"
 import { LegalLinks } from "@/components/legal-links"
 import { ServerUnavailableBanner } from "@/components/server-unavailable-banner"
@@ -42,6 +43,8 @@ export default function SignupPage() {
   // up front instead of letting them fill the whole form before finding out.
   const [openSignupAllowed, setOpenSignupAllowed] = useState<boolean | null>(null)
   const [checkingRegistrationStatus, setCheckingRegistrationStatus] = useState(true)
+  // Closed to everyone, invitation codes included.
+  const [signupClosed, setSignupClosed] = useState(false)
   const backendHealth = useBackendHealth()
   const backendUnavailable = backendHealth === "unavailable"
 
@@ -88,6 +91,7 @@ export default function SignupPage() {
         }
         const data = await response.json()
         setOpenSignupAllowed(!!data.allowed)
+        setSignupClosed(!data.allowed && data.requiresCode === false)
       } catch (error) {
         console.error("Error checking registration status:", error)
         setOpenSignupAllowed(null)
@@ -210,25 +214,33 @@ export default function SignupPage() {
   // instead of rendering a form that cannot succeed.
   if (oidcOnly) {
     return (
-      <AuthShell
+      <SignUpUnavailable
         title={t("auth.signup.oidcOnly.title", "Single sign-on only")}
         description={t(
           "auth.signup.oidcOnly.description",
           "This instance does not use passwords. Sign in with your organisation's identity provider.",
         )}
-        footer={
-          <AuthLink href="/auth/sign-in" dataCy="auth-signin-link">
-            {t("auth.signup.oidcOnly.backToSignIn", "Back to sign in")}
-          </AuthLink>
-        }
-        dataCy="auth-card"
+        dataCy="auth-signup-oidc-only"
       >
         {envProviderId && (
           <Button className="w-full" onClick={handleOIDCLogin} data-cy="auth-oidc-btn">
             {t("auth.login.oidcLink")}
           </Button>
         )}
-      </AuthShell>
+      </SignUpUnavailable>
+    )
+  }
+
+  if (signupClosed) {
+    return (
+      <SignUpUnavailable
+        title={t("auth.signup.closed.title", "Sign-ups are closed")}
+        description={t(
+          "auth.signup.closed.description",
+          "This is a public demo, so no new account can be created. Sign in with the demo account.",
+        )}
+        dataCy="auth-signup-closed"
+      />
     )
   }
 
@@ -331,58 +343,14 @@ export default function SignupPage() {
           )}
         </div>
 
-        {/* A code only ever serves to join an existing company (see
-            backend/src/lib/registration-policy.ts): leaving it blank creates a brand-new account
-            that lands on the company-creation onboarding. Hidden behind a discreet toggle by
-            default so a visitor creating their own company never has to read about invitations;
-            forced open (and required) when this instance has closed open sign-up, since the code
-            is then the only way forward rather than an optional extra. */}
-        {!showInvitationField ? (
-          <div>
-            <Button
-              type="button"
-              variant="link"
-              className="h-auto p-0 text-sm text-muted-foreground"
-              onClick={() => setInvitationRevealed(true)}
-              aria-expanded={false}
-              data-cy="auth-invitation-toggle"
-            >
-              {t("auth.signup.form.invitationCode.toggle")}
-            </Button>
-          </div>
-        ) : (
-          <div className="space-y-1.5">
-            <FieldLabel
-              htmlFor="invitationCode"
-              required={invitationOnly}
-              description={
-                invitationOnly
-                  ? t("auth.signup.form.invitationCode.requiredHint")
-                  : t("auth.signup.form.invitationCode.hint")
-              }
-              helpDataCy={invitationOnly ? "auth-invitation-required-hint" : undefined}
-            >
-              {invitationOnly
-                ? t("auth.signup.form.invitationCode.label")
-                : t("auth.signup.form.invitationCode.labelOptional")}
-            </FieldLabel>
-            <div className="relative">
-              <TicketIcon className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="invitationCode"
-                name="invitationCode"
-                placeholder={t("auth.signup.form.invitationCode.placeholder")}
-                disabled={loading}
-                required={invitationOnly}
-                aria-describedby={fieldHelpId("invitationCode")}
-                defaultValue={codeFromUrl ?? undefined}
-                className="ps-9 font-mono uppercase placeholder:font-sans placeholder:normal-case"
-                data-cy="auth-invitation-code-input"
-              />
-            </div>
-            {errors.invitationCode && <p className="text-sm text-destructive">{errors.invitationCode[0]}</p>}
-          </div>
-        )}
+        <InvitationCodeField
+          shown={showInvitationField}
+          required={invitationOnly}
+          disabled={loading}
+          defaultValue={codeFromUrl ?? undefined}
+          error={errors.invitationCode?.[0]}
+          onReveal={() => setInvitationRevealed(true)}
+        />
 
         {/* SaaS mode only (`saasMode`, mirroring the backend's own `WARNING__ENABLE_BILLING_FOR_USERS__WARNING`)
             — a self-hosted instance has nothing to accept, so this never renders there at all rather
