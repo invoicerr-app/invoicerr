@@ -551,6 +551,14 @@ describe('fatturapa-provider - accepted by the SdI, not only by the XSD', () => 
       expect(extractTag(xml, 'RiferimentoNormativo')).toBe(reference);
     }
 
+    it.each([
+      ['2026-12-31', 'Non imponibile art. 41 DL 331/93'],
+      ['2027-01-01', 'Non imponibile art. 39 D.Lgs. 10/2026'],
+    ])('cites the text in force on the invoice date, %s', async (issueDate, reference) => {
+      const data = sentData(lineAt('it-standard', 'GOODS'), {}, { country: 'Germany', vat: 'DE136695976' });
+      await expectNatura({ ...data, issueDate }, SELLER, GERMAN_BUSINESS, 'N3.2', reference);
+    });
+
     it('a forfettario line is N2.2', async () => {
       const data = sentData(lineAt('it-standard'), { taxScheme: 'FRANCHISE_BASE' }, { country: 'Italy' });
       await expectNatura(
