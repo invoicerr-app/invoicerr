@@ -1,5 +1,5 @@
 import { DocumentTypeRegistry } from './type-registry';
-import { buildPurchaseOrderDescriptor } from './purchase-order.descriptor';
+import { buildPurchaseOrderDescriptor, PURCHASE_ORDER_PICKABLE_STATUSES } from './purchase-order.descriptor';
 import { isActionAvailable } from './types';
 
 /**
@@ -55,6 +55,11 @@ describe('purchase-order.descriptor — passes validateLifecycle and has the dec
 
   it('numbers at "sending" — same async-send shape as quote/invoice', () => {
     expect(buildPurchaseOrderDescriptor().numbering).toEqual({ onEnterStatus: 'sending' });
+  });
+
+  it('offers every status but "cancelled" to a picker', () => {
+    const statuses = (buildPurchaseOrderDescriptor().statuses ?? []).map((status) => status.id);
+    expect(PURCHASE_ORDER_PICKABLE_STATUSES).toEqual(statuses.filter((status) => status !== 'cancelled'));
   });
 
   it('declares exactly four actions: save-draft, send, cancel-order, delete, and deliberately NOT "cancel"', () => {
