@@ -10,7 +10,8 @@ import { DocumentSettlement } from '../settlement/compute-settlement';
 import { DocumentCreditResult, listCreditNotes } from '../settlement/credits';
 import { listPaymentsInRange } from '../settlement/payments';
 import { resolveInvoiceBalances } from '../settlement/unsettled-invoices';
-import { DocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, DocumentTotals } from '../totals/compute-totals';
+import { linkedCreditNotePricingData } from '../totals/linked-credit-note';
 import { AccountingLedgerRow, buildAccountingCsv } from './build-accounting-csv';
 import { resolveClientLabels } from './client-labels';
 
@@ -166,18 +167,21 @@ export async function buildAccountingExport(
     const credit = resolved.credits.find((candidate) => candidate.id === note.id);
     if (!credit) continue;
 
+    const totals = computeDocumentTotals(
+      INVOICE_DESCRIPTOR,
+      linkedCreditNotePricingData(noteData, resolved.data),
+    );
+
     rows.push({
       type: 'credit-note',
       reference: note.displayNumber ?? note.id,
       date: isoDatePart(noteData.issueDate),
       client: resolved.clientId ?? '',
       currency: credit.currency,
-      // A credit note has no independent net/vat breakdown of its own — its credited amount is the
-      // GROSS/TTC of the invoice lines it corrects (settlement/credits.ts's own
-      // `computeCreditedAmountMinor` header explains why NET/VAT never appears here separately).
-      net: '',
-      vat: '',
-      gross: formatMinorFixed(credit.amountMinor, credit.currency),
+      // Negative, so that summing a column over the ledger gives the revenue and VAT of the period.
+      net: formatMinorFixed(-totals.netMinor, credit.currency),
+      vat: formatMinorFixed(-totals.vatMinor, credit.currency),
+      gross: formatMinorFixed(-credit.amountMinor, credit.currency),
       paid: '',
       method: '',
       // Always "settled" — a SENT credit note carries no independent balance of its own; see
