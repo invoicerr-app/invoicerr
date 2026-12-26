@@ -57,7 +57,8 @@ While `DEMO_MODE` is on:
 - The company cannot be deleted.
 - Sign-up is closed outright, refused server-side
   (`backend/src/lib/registration-policy.ts#decideRegistration`), even with a valid invitation code and
-  even for the very first user. The sign-in page also hides its "Sign up" link.
+  even for the very first user. The sign-in page hides its "Sign up" link, and the sign-up page says
+  sign-ups are closed and sends the visitor to sign-in, with no form and no invitation code field.
 - API keys cannot be created or revoked.
 - Invitation codes cannot be created.
 - SSO cannot be configured, and no domain can be claimed for it.

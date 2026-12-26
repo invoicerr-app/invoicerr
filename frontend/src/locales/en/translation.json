@@ -3919,6 +3919,10 @@
       },
       "hasAccount": "Already have an account?",
       "signInLink": "Sign in",
+      "closed": {
+        "title": "Sign-ups are closed",
+        "description": "This is a public demo, so no new account can be created. Sign in with the demo account."
+      },
       "closedBanner": {
         "title": "Open sign-up is disabled",
         "description": "This instance only accepts new accounts with an invitation code from an existing member. Enter one below, or ask an administrator to invite you."
