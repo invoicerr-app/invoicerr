@@ -383,7 +383,7 @@ describe('the shipped reporting files', () => {
       ['fr-pa:invoice:payments-b2b-international', [true]],
     ]);
     const payments = shipped.FR.obligations.find((o) => o.id === 'fr-pa:invoice:payments');
-    expect(payments?.timingNote).toMatch(/^One payment declaration per month under every réel regime/);
+    expect(payments?.timingNote).toMatch(/^One payment declaration per month under both réel normal regimes/);
     // Every accredited-platform obligation starts on size-tiered dates read from the company profile.
     const platform = shipped.FR.obligations.filter((o) => o.channels[0].dischargedBy === 'provider');
     for (const obligation of platform) {
