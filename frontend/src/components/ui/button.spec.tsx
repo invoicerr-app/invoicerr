@@ -21,6 +21,21 @@ describe("Button tooltip", () => {
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Disabled in demo mode")
   })
 
+  it("moves a floating button's placement to the wrapper, leaving nothing behind in the flow", () => {
+    render(
+      <Button disabled tooltip="Locked" className="max-md:fixed max-md:end-4 max-md:z-30 max-md:rounded-full">
+        New
+      </Button>,
+    )
+    const button = screen.getByRole("button", { name: "New" })
+    const wrapper = button.parentElement as HTMLElement
+
+    expect(wrapper).toHaveClass("max-md:fixed", "max-md:end-4", "max-md:z-30", "max-md:rounded-full")
+    expect(button).not.toHaveClass("max-md:fixed")
+    expect(button).not.toHaveClass("max-md:end-4")
+    expect(button).toHaveClass("max-md:rounded-full")
+  })
+
   it("adds no wrapper to an enabled button", () => {
     const { container } = render(<Button tooltip="Save">Save</Button>)
 

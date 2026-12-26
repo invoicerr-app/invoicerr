@@ -71,6 +71,21 @@ function ButtonWithoutTooltip({
 
 /** The sizing classes a wrapper must repeat for the button to keep its place in the parent's layout. */
 const SIZING_CLASS = /^(?:[a-z-]+:)*(?:w-|flex-|grow|shrink|self-)/
+/** A floating button hands these to the wrapper, which would otherwise stay behind, empty, in the flow. */
+const PLACEMENT_CLASS = /^(?:[a-z-]+:)*(?:fixed|absolute|sticky|(?:z|inset|top|bottom|start|end|left|right)-)/
+const FLOATING_CLASS = /(?:^|:)(?:fixed|absolute|sticky)$/
+
+/** Splits a disabled button's classes between itself and the wrapper that carries its tooltip. */
+function splitForWrapper(className = "") {
+  const names = className.split(" ")
+  const floating = names.some((name) => FLOATING_CLASS.test(name))
+  const moved = (name: string) => floating && PLACEMENT_CLASS.test(name)
+  return {
+    button: names.filter((name) => !moved(name)).join(" "),
+    // The radius is copied too, so the focus ring follows a pill-shaped button.
+    wrapper: names.filter((name) => moved(name) || SIZING_CLASS.test(name) || /(?:^|:)rounded-/.test(name)),
+  }
+}
 
 function Button({
   loading,
@@ -104,10 +119,11 @@ function Button({
     )
   }
 
+  const split = disabled ? splitForWrapper(className) : undefined
   const button = (
     <ButtonWithoutTooltip
       loading={loading}
-      className={className}
+      className={split ? split.button : className}
       variant={variant}
       size={size}
       asChild={asChild}
@@ -121,14 +137,8 @@ function Button({
     <Tooltip>
       <TooltipTrigger asChild>
         {/* A disabled button gets neither hover nor focus, so a wrapper carries the tooltip for it. */}
-        {disabled ? (
-          <span
-            tabIndex={0}
-            className={cn(
-              "focus-ring inline-flex rounded-md",
-              className?.split(" ").filter((name) => SIZING_CLASS.test(name)),
-            )}
-          >
+        {split ? (
+          <span tabIndex={0} className={cn("focus-ring inline-flex rounded-md", split.wrapper)}>
             {button}
           </span>
         ) : (
