@@ -228,6 +228,8 @@ then shows the amount paid on top as an **Excess**, so you can refund it or issu
 | **Peppol BIS Billing 3.0** | Pan-European Peppol network format |
 | **XRechnung** | German public-sector e-invoicing (KoSIT) |
 
+The XML formats are available once the invoice has its number: validated, sending, sent or send failed.
+
 ### PDF file name
 
 **Download PDF** saves the file under the document's number, for example `INVOICE-2026-0001.pdf`. A
