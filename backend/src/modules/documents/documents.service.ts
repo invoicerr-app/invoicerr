@@ -128,6 +128,7 @@ import {
   targetEntitiesOf,
   WidgetLocation,
 } from './descriptors/types';
+import { acceptCurrencies, keptCurrencies } from './descriptors/kept-currencies';
 import { dropEmptyRows, stripSidecarKeys, validateAgainstDescriptor } from './descriptors/validate';
 import { dateOrderErrors } from './descriptors/date-order';
 import { DashboardPeriod } from './dto/dashboard-query.dto';
@@ -1442,8 +1443,10 @@ export class DocumentsService implements OnModuleInit {
     let existingData: Record<string, unknown> | undefined = earlyReplayFetch
       ? ((earlyReplayFetch.data ?? {}) as Record<string, unknown>)
       : undefined;
+    let existingRecord: Awaited<ReturnType<typeof findOwnedDocument>> | undefined;
     if (!earlyReplayFetch && payload.documentId) {
       const existing = await findOwnedDocument(companyId, typeId, payload.documentId);
+      existingRecord = existing;
       currentStatus = existing.status;
       existingData = (existing.data ?? {}) as Record<string, unknown>;
     }
@@ -1617,8 +1620,20 @@ export class DocumentsService implements OnModuleInit {
       // keep an `option` key on a type whose descriptor never declares one. Refused here, loudly,
       // before that data is ever persisted - see `rejectStrayOptionTag`'s own header.
       rejectStrayOptionTag(fields, payload.data ?? {});
+      const kept = await keptCurrencies({
+        fields,
+        data: payload.data ?? {},
+        numbered: descriptor.numbering !== undefined,
+        existing: existingRecord,
+        findReferenced: (referencedTypeId, id) =>
+          prisma.documentInstance.findFirst({ where: { id, companyId, typeId: referencedTypeId } }),
+      });
       const dataErrors = [
-        ...validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry),
+        ...validateAgainstDescriptor(
+          acceptCurrencies(fields, kept),
+          payload.data ?? {},
+          this.fieldKindRegistry,
+        ),
         // A due date before the issue date is refused here, except on a received invoice: its dates are
         // the supplier's, and refusing them would only stop the company from recording what it got.
         ...(typeId === 'received-invoice' ? [] : dateOrderErrors(fields, payload.data ?? {}, existingData)),
@@ -1648,7 +1663,11 @@ export class DocumentsService implements OnModuleInit {
         existingData,
       });
       const paramErrors = action.params
-        ? validateAgainstDescriptor(action.params, payload.params ?? {}, this.fieldKindRegistry)
+        ? validateAgainstDescriptor(
+            acceptCurrencies(action.params, kept),
+            payload.params ?? {},
+            this.fieldKindRegistry,
+          )
         : [];
       if (
         dataErrors.length > 0 ||

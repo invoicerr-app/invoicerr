@@ -163,6 +163,10 @@ Either way, your counter still continues at last + 1: only the series **identifi
 the numbering itself. Register the identifier the result names with the tax authority (in **Settings →
 ATCUD**) before your first Invoicerr document of that type.
 
+## Documents in a withdrawn currency
+
+A past invoice or credit note in a currency ISO 4217 has since withdrawn (HRK or BGN, for example) can be imported from a CSV file or pre-filled from a structured e-invoice. The manual form does not offer those codes. BTC, GGP, IMP and JEP were never ISO 4217 codes and cannot be imported. See [Supported currencies](../settings/company-branding.md#supported-currencies).
+
 ## What v1 does not cover yet
 
 Importing directly from the official original your previous tool produced now covers Factur-X, CII

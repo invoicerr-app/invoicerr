@@ -59,11 +59,13 @@ import {
 import { assertIdentifiersMatchPatterns } from '@/modules/documents/country-identifiers/validate-identifier-value';
 import { deleteDroppedIdentifierSchemes } from '@/utils/party-identifiers';
 import {
+  CompanyLawDetails,
   InvalidCompanyLawDetailsError,
   normalizeCompanyLawDetails,
 } from '@/modules/documents/company-law/company-law';
 import { ensureDefaultExpenseCategoriesSeeded } from '@/modules/documents/expense-categories/persistence';
 import { withSeatReservation } from '@/modules/billing/seat-sync';
+import { assertCurrencyInForce } from '@/utils/currencies';
 import prisma from '@/prisma/prisma.service';
 import { sessionCache } from '@/lib/session-cache';
 import { companyMemberIds } from '@/modules/company/company-member-ids';
@@ -290,6 +292,22 @@ export function pickCompanyInput(
   };
 }
 
+/** Refuses a currency outside ISO 4217 in force, unless the company already stores it. */
+function assertCompanyCurrencies(
+  picked: ReturnType<typeof pickCompanyInput>,
+  stored?: { currency: string; referenceCurrency: string | null; companyLaw: unknown },
+): void {
+  assertCurrencyInForce(picked.currency, stored?.currency);
+  assertCurrencyInForce(picked.referenceCurrency, stored?.referenceCurrency);
+  const before = (stored?.companyLaw as CompanyLawDetails | null | undefined)?.values ?? {};
+  const after = (picked.companyLaw as unknown as CompanyLawDetails | undefined)?.values ?? {};
+  for (const [key, value] of Object.entries(after)) {
+    if (typeof value === 'string') continue;
+    const previous = before[key];
+    assertCurrencyInForce(value.currency, typeof previous === 'object' ? previous.currency : undefined);
+  }
+}
+
 /**
  * Inserts a company. Its IBAN ciphertext is bound to the row id, which only exists after the insert, so
  * with field encryption on the IBAN is written in a second statement of the same transaction.
@@ -420,10 +438,12 @@ export class CompanyService {
     // caller JSON. Spreading it would let a caller write any Company column by name, including
     // `numberFormats`, whose running series must never be written again. Every writable field is named
     // once, in `pickCompanyInput`, shared with `createCompany`.
+    const picked = pickCompanyInput(rest);
+    assertCompanyCurrencies(picked, existingCompany);
     const storedCompany = await prisma.company.update({
       where: { id: companyId },
       data: {
-        ...encryptCompanyBankDetails(companyId, pickCompanyInput(rest)),
+        ...encryptCompanyBankDetails(companyId, picked),
         reportingProfile: nextReportingProfile(existingCompany, rest),
       },
     });
@@ -735,6 +755,7 @@ export class CompanyService {
     // user, so an unchecked spread would let a caller create an ACTIVE subscription with no customer
     // behind it or connect another tenant's row. See `pickCompanyInput`.
     const picked = pickCompanyInput(data);
+    assertCompanyCurrencies(picked);
     const newCompany = await createCompanyRow({
       ...picked,
       foundedAt: picked.foundedAt ?? new Date(),

@@ -496,7 +496,7 @@
     "currency": "EUR"
   },
   "SL": {
-    "currency": "SLL"
+    "currency": "SLE"
   },
   "SM": {
     "currency": "EUR",
@@ -617,6 +617,6 @@
     "currency": "ZMW"
   },
   "ZW": {
-    "currency": "ZWL"
+    "currency": "ZWG"
   }
 }

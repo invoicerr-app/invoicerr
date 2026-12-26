@@ -62,6 +62,12 @@ export function legacyOptionLabels(field: FieldRendererProps["field"]): { value:
     .filter((option): option is { value: string; label: string } => option !== null)
 }
 
+/** Names a stored currency code that is no longer offered, so the trigger does not render blank. */
+function withStoredCode(options: { value: string; label: string }[], value: unknown) {
+  if (typeof value !== "string" || !value || options.some((option) => option.value === value)) return options
+  return [...options, { value, label: value }]
+}
+
 /** `requiredIfPresent` (DocumentFieldDescriptor, backend types.ts): this field is required only once
  *  a named SIBLING field is itself set — e.g. a Polish correction invoice's own `correctionReason`,
  *  required the moment `correctsInvoiceId` resolves (countries/data/pl.json (section "countryFields")). Watches a dummy,
@@ -454,7 +460,7 @@ export function SelectField({ field, name }: FieldRendererProps) {
         >
           <SearchSelect
             options={filtered}
-            allOptions={labelOptions}
+            allOptions={field.isCurrency ? withStoredCode(labelOptions, rhfField.value) : labelOptions}
             value={rhfField.value ?? ""}
             onValueChange={(value) => rhfField.onChange(value)}
             onSearchChange={setSearch}

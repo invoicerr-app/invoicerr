@@ -44,3 +44,23 @@ describe("buildZodSchema — 'select' with legacyOptions", () => {
     expect(schema.safeParse({ custom: "anything" }).success).toBe(true)
   })
 })
+
+describe("buildZodSchema: a currency 'select'", () => {
+  const currencyField: DocumentFieldDescriptor = {
+    key: "currency",
+    kind: "select",
+    label: "Currency",
+    isCurrency: true,
+    options: [{ value: "EUR", label: "EUR" }],
+  }
+
+  it("leaves a stored code that is no longer offered to the server", () => {
+    const schema = buildZodSchema([currencyField])
+    expect(schema.safeParse({ currency: "HRK" }).success).toBe(true)
+  })
+
+  it("still rejects an empty value", () => {
+    const schema = buildZodSchema([currencyField])
+    expect(schema.safeParse({ currency: "" }).success).toBe(false)
+  })
+})

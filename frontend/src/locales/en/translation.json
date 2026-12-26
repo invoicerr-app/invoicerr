@@ -3994,7 +3994,8 @@
     "currency-select": {
       "placeholder": "Select your currency",
       "searchPlaceholder": "Search currencies...",
-      "noResults": "No currencies found"
+      "noResults": "No currencies found",
+      "retired": "{{code}} is not a currency in force (ISO 4217). Choose another one: new documents in it are refused."
     },
     "date-picker": {
       "today": "Today",

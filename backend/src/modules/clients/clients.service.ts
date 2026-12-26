@@ -370,7 +370,7 @@ export class ClientsService {
 
     const { identifiers, contacts, ...dataFields } = editClientsDto;
     const data = { ...dataFields } as any;
-    assertClientValuesValid({ ...dataFields, contacts });
+    assertClientValuesValid({ ...dataFields, contacts }, existingClient.currency);
     // Prefer explicit type in payload, otherwise fall back to existing client's type
     const type = data.type || existingClient.type || 'COMPANY';
 

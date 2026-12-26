@@ -76,6 +76,9 @@ for `select`, `entity`/`entities` for `reference`, `fields`/`min`/`max` for `arr
 see `types.ts` itself for the full, richly-commented list; a type only sets the hints its own
 fields' kinds actually use.
 
+A currency field is a `select` with `options: CURRENCY_OPTIONS` and `isCurrency: true`. The codes come
+from `backend/src/utils/currencies.ts`, which a test holds to ISO 4217 and to the frontend's own list.
+
 An **action** (`DocumentActionDescriptor`) is `{ id, label, availableWhen, params?, transitions? }`.
 `availableWhen` is either `'always'` or an array of statuses the action is offered from.
 `transitions` — when the action actually changes the acted-upon record's own status — is the

@@ -171,6 +171,21 @@ invoice or credit note continues from there instead of restarting at 1, usable o
 with [importing your past invoices](../billing/migrating-from-another-tool.md). It can only be used
 once per document type, before that type's first Invoicerr document.
 
+### Supported currencies
+
+Invoicerr works with the currencies [ISO 4217](https://www.six-group.com/en/products-services/financial-information/data-standards.html) has in force. Withdrawn codes (ANG, BGN, BYR, CUC, EEK, HRK, LTL, LVL, MRO, MTL, SLL, STD, VEF, ZMK, ZWL) and codes that were never part of it (BTC, GGP, IMP, JEP) cannot be chosen for a company, a client, a new document, an exchange rate or a CSV client import, through the screen or the API.
+
+What happens to data that already uses one:
+
+- **Issued documents** stay readable and downloadable as PDF. Nothing is converted. You can still act on them (record a payment, resend, credit) in their own currency.
+- **Drafts** must be moved to a currency in force before they can be saved or sent. No number is taken until then.
+- **Companies and clients** keep their stored currency, and the screen asks you to choose another one. Nothing is replaced for you, and saving other fields still works.
+- **Past documents from another tool** can still be imported in a withdrawn code, from a CSV file or a structured e-invoice.
+
+:::info[Precious metals, funds and STN]
+CLF, XAG, XAU, XDR, XPD and XPT are part of ISO 4217 and remain available on documents and through the API. They are meant for metals, funds and units of account, so check that your buyer and your tax authority accept them before invoicing in one. STN (São Tomé and Príncipe) is in force but missing from the code list of the EN 16931 validation rules Invoicerr ships, so a structured e-invoice in STN fails validation.
+:::
+
 ### Multi-currency
 
 The **Multi-currency** section's **Reference currency** field turns on one consolidated dashboard total, in the currency you pick, alongside your existing per-currency figures. Leave it empty to keep every total grouped by currency, unchanged.

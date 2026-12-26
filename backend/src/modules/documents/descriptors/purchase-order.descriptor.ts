@@ -178,6 +178,7 @@ export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
         label: 'Currency',
         required: true,
         options: CURRENCY_OPTIONS,
+        isCurrency: true,
       },
       // This company's OWN internal reference for the order (a project code, a cost-centre note) —
       // the mirror image of the quote's/invoice's own `clientReference` (the BUYER's reference,

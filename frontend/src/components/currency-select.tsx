@@ -1,5 +1,5 @@
 import SearchSelect from "@/components/search-input"
-import { currencies } from "@/lib/constants/currencies"
+import { currencies, retiredCurrencyCodes } from "@/lib/constants/currencies"
 import { useEffect } from "react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -28,6 +28,7 @@ export default function CurrencySelect({
   >([])
 
   const { t } = useTranslation()
+  const retired = value && retiredCurrencyCodes.includes(value) ? value : undefined
 
   useEffect(() => {
     if (currencies && currencySearch.length < 1) {
@@ -70,23 +71,32 @@ export default function CurrencySelect({
     setSearchedCurrencies(filteredCurrencies)
   }
 
+  const allOptions = Object.entries(currencies).map(([code, { name, symbol }]) => ({
+    label: `${name} (${symbol})`,
+    value: code,
+  }))
+
   return (
-    <SearchSelect
-      options={searchedCurrencies}
-      allOptions={Object.entries(currencies).map(([code, { name, symbol }]) => ({
-        label: `${name} (${symbol})`,
-        value: code,
-      }))}
-      value={value || undefined}
-      multiple={false}
-      onValueChange={onChange}
-      onSearchChange={handleSearchChange}
-      placeholder={t("component.currency-select.placeholder")}
-      searchPlaceholder={t("component.currency-select.searchPlaceholder")}
-      noResultsText={t("component.currency-select.noResults")}
-      className="w-full"
-      data-cy={dataCyValue}
-      {...aria}
-    />
+    <>
+      <SearchSelect
+        options={searchedCurrencies}
+        allOptions={retired ? [...allOptions, { label: retired, value: retired }] : allOptions}
+        value={value || undefined}
+        multiple={false}
+        onValueChange={onChange}
+        onSearchChange={handleSearchChange}
+        placeholder={t("component.currency-select.placeholder")}
+        searchPlaceholder={t("component.currency-select.searchPlaceholder")}
+        noResultsText={t("component.currency-select.noResults")}
+        className="w-full"
+        data-cy={dataCyValue}
+        {...aria}
+      />
+      {retired && (
+        <p className="text-sm text-destructive" data-cy="currency-select-retired">
+          {t("component.currency-select.retired", { code: retired })}
+        </p>
+      )}
+    </>
   )
 }
