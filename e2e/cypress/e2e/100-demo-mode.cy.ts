@@ -510,4 +510,31 @@ describe("Demo mode (issue #533)", () => {
 				expect($p[0].scrollWidth, "banner text width").to.be.at.most($p[0].clientWidth);
 			});
 	});
+
+	it("temporary PR screenshot: a French domestic invoice is sent in the demo", () => {
+		cy.viewport(1280, 720);
+		signInAsDemo();
+		cy.request(`${api}/api/auth/get-session`).then(({ body }) => {
+			cy.wrap(body.companies).each((company: { id: string }) => {
+				cy.request("POST", `${api}/api/companies/switch`, { companyId: company.id });
+				cy.request(`${api}/api/company/info`).then(({ body: info }) => {
+					if (info.countryCode !== "FR") return;
+					cy.request(`${api}/api/documents?typeId=invoice&page=1&pageSize=50`).then(({ body: list }) => {
+						const sent = list.items.find((item: { status: string }) => item.status === "sent");
+						cy.request(`${api}/api/documents/${sent.id}?typeId=invoice`).then(({ body: doc }) => {
+							const data = { ...doc.data, issueDate: new Date().toISOString().slice(0, 10), dueDate: "2027-01-31" };
+							cy.request("POST", `${api}/api/documents/types/invoice/actions/save-draft`, { data }).then((saved) => {
+								const id = saved.body.document.id;
+								cy.visit("/documents/invoice");
+								cy.runDocumentRowAction(id, "send");
+								cy.get("[data-sonner-toast]", { timeout: 15000 }).should("be.visible");
+								cy.wait(500);
+								cy.screenshot("pr-screens/1376-after", { capture: "viewport" });
+							});
+						});
+					});
+				});
+			});
+		});
+	});
 });
