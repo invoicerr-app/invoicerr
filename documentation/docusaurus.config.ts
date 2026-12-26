@@ -109,7 +109,7 @@ const config: Config = {
       {
         title: 'Invoicerr',
         description:
-          'Open-source invoicing software (AGPL-3.0): quotes, invoices, payments and country e-invoicing for France, Germany, Italy, Poland and Portugal. Self-hosted with Docker, or hosted.',
+          'Open-source invoicing software (AGPL-3.0): quotes, invoices, payments and country e-invoicing for France, Germany, Italy, Poland and Portugal. Self-hosted with Docker or Helm. A hosted version is coming soon.',
         ignoreFiles: ['legal/*.{fr,de,it,pl,pt}.md'],
         includeOrder: ['user-guide/**', 'developer-guide/**', 'legal/**'],
         excludeImports: true,
@@ -229,6 +229,11 @@ const config: Config = {
           position: 'left',
         },
         {
+          href: 'https://invoicerr.app/',
+          label: 'invoicerr.app',
+          position: 'right',
+        },
+        {
           href: 'https://github.com/invoicerr-app/invoicerr',
           label: 'GitHub',
           position: 'right',
@@ -285,6 +290,10 @@ const config: Config = {
         {
           title: 'More',
           items: [
+            {
+              label: 'invoicerr.app',
+              href: 'https://invoicerr.app/',
+            },
             {
               label: 'Website privacy',
               to: '/website-privacy',
