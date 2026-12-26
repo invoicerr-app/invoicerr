@@ -27,15 +27,12 @@ describe('assertAddressFormat', () => {
   });
 
   it('refuses an unanchored pattern or an empty subdivision list', () => {
-    const postalCode = { pattern: '^x$', example: 'x' };
-    expect(() =>
-      assertValidAddressFormat(
-        { countryCode: 'ZZ', postalCode: { pattern: 'x', example: 'x' }, subdivisions: ['A'] },
-        'zz',
-      ),
-    ).toThrow('anchored');
-    expect(() => assertValidAddressFormat({ countryCode: 'ZZ', postalCode, subdivisions: [] }, 'zz')).toThrow(
-      'subdivisions',
-    );
+    function load(pattern: string, subdivisions: string[]) {
+      const postalCode = { pattern, example: 'x' };
+      return () => assertValidAddressFormat({ countryCode: 'ZZ', postalCode, subdivisions }, 'zz');
+    }
+
+    expect(load('x', ['A'])).toThrow('anchored');
+    expect(load('^x$', [])).toThrow('subdivisions');
   });
 });

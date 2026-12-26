@@ -154,7 +154,15 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'companyLaw',
         'codeLists',
       ],
-      US: ['policy', 'identifiers', 'correctionRoutes', 'taxSystem', 'mentions', 'companyLookup', 'addressFormat'],
+      US: [
+        'policy',
+        'identifiers',
+        'correctionRoutes',
+        'taxSystem',
+        'mentions',
+        'companyLookup',
+        'addressFormat',
+      ],
     });
   });
 

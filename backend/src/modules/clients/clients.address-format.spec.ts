@@ -53,56 +53,45 @@ describe('ClientsService: US ZIP code and state', () => {
     await prisma.company.delete({ where: { id: companyId } }).catch(() => undefined);
   });
 
-  it.each([
-    { postalCode: 'ABCDE' },
-    { state: 'ZZ' },
-  ])('refuses to create a client with %o', async (bad) => {
-    await expect(service.createClient(companyId, { ...usClient, ...bad } as never)).rejects.toThrow(
-      BadRequestException,
-    );
+  const create = (change: object) => service.createClient(companyId, { ...usClient, ...change } as never);
+
+  it('refuses to create a client with a bad ZIP code or state', async () => {
+    await expect(create({ postalCode: 'ABCDE' })).rejects.toThrow('postal code');
+    await expect(create({ state: 'ZZ' })).rejects.toThrow('state');
   });
 
   it('keeps a stored bad value editable but refuses a new one', async () => {
-    const created = await service.createClient(companyId, usClient as never);
+    const created = await create({});
     const id = created!.id;
-    await prisma.client.update({ where: { id }, data: { postalCode: '1', state: 'Narnia' } });
-    const stored = { ...usClient, id, postalCode: '1', state: 'Narnia' };
+    const bad = { postalCode: '1', state: 'Narnia' };
+    await prisma.client.update({ where: { id }, data: bad });
+    const edit = (change: object) =>
+      service.editClientsInfo(companyId, { ...usClient, ...bad, id, ...change } as never);
 
-    await expect(service.editClientsInfo(companyId, { ...stored, name: 'Renamed' } as never)).resolves.toEqual(
-      expect.objectContaining({ name: 'Renamed' }),
-    );
-    await expect(service.editClientsInfo(companyId, { ...stored, state: 'ZZ' } as never)).rejects.toThrow(
-      'state',
-    );
-    await expect(service.editClientsInfo(companyId, { ...stored, postalCode: '2' } as never)).rejects.toThrow(
-      'postal code',
-    );
+    const renamed = await edit({ name: 'Renamed' });
+    expect(renamed!.name).toBe('Renamed');
+    await expect(edit({ state: 'ZZ' })).rejects.toThrow('state');
+    await expect(edit({ postalCode: '2' })).rejects.toThrow('postal code');
   });
 
   it('checks the stored address when the country changes to the United States', async () => {
-    const created = await service.createClient(companyId, {
-      ...usClient,
+    const created = await create({
       name: 'Moving Client',
       postalCode: '75000',
       state: 'IDF',
       country: 'France',
       countryCode: 'FR',
-    } as never);
+    });
+    const move = { id: created!.id, name: 'Moving Client', country: 'United States', countryCode: 'US' };
 
-    await expect(
-      service.editClientsInfo(companyId, {
-        id: created!.id,
-        name: 'Moving Client',
-        country: 'United States',
-        countryCode: 'US',
-      } as never),
-    ).rejects.toThrow(BadRequestException);
+    await expect(service.editClientsInfo(companyId, move as never)).rejects.toThrow(BadRequestException);
   });
 
   it('rejects the row in the CSV import', async () => {
-    const preview = await new ClientImportService(webhooks, vat).preview(companyId, [
-      { ...usClient, name: 'Imported', rowNumber: 2, state: 'Narnia' },
-    ]);
+    const importer = new ClientImportService(webhooks, vat);
+    const row = { ...usClient, name: 'Imported', rowNumber: 2, state: 'Narnia' };
+    const preview = await importer.preview(companyId, [row]);
+
     expect(preview.rows[0]).toEqual(expect.objectContaining({ status: 'rejected' }));
   });
 });
