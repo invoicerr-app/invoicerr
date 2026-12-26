@@ -69,6 +69,19 @@ jobs:
             must_pass $s3 $oncepod --set $role.replicaCount=2
           done
 
+      - name: Check the worker's default concurrency and database pool
+        run: |
+          python3 - <<'PY'
+          import yaml
+          docs = [d for d in yaml.safe_load_all(open("rendered.yaml")) if d]
+          worker = next(d for d in docs if d["kind"] == "Deployment" and d["metadata"]["name"] == "smoke-invoicerr-worker")
+          env = {e["name"]: e.get("value") for e in worker["spec"]["template"]["spec"]["containers"][0]["env"]}
+          concurrency, pool = env["DOCUMENT_ACTION_CONCURRENCY"], env["DATABASE_POOL_MAX"]
+          assert concurrency == "4", f"DOCUMENT_ACTION_CONCURRENCY={concurrency}, expected 4"
+          assert int(pool) >= int(concurrency) + 2, f"DATABASE_POOL_MAX={pool} is below concurrency {concurrency} + 2"
+          print(f"worker: DOCUMENT_ACTION_CONCURRENCY={concurrency}, DATABASE_POOL_MAX={pool}")
+          PY
+
       - name: Check the api and worker security contexts and the api grace period
         run: |
           python3 - <<'PY'

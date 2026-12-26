@@ -673,13 +673,19 @@ against a real cluster:
     dedicated renderer on before scaling `api` out to many small pods, so Chromium runs only in
     the renderer pods. Whether your hosting can run those renderer pods is a choice for that
     hosting, outside this chart.
-- **Worker concurrency.** Each `worker` pod runs one document job (a send, a transmission, a
-  scheduled document, a background sweep) at a time by default. `worker.documentActionConcurrency`
-  (`DOCUMENT_ACTION_CONCURRENCY`) raises that per pod, so `worker.replicaCount` times this value is
-  the fleet's ceiling. It helps when sends mostly wait on the mail server or an e-invoicing platform.
-  Raise `worker.databasePoolMax` with it (at least this value plus two), and check the pod's memory
-  limit before going past 4: PDF renders in flight still stop at `PDF_RENDER_CONCURRENCY`, but every
-  one of them holds a Chromium page.
+- **Worker concurrency.** Each `worker` pod runs up to four document jobs (a send, a transmission,
+  a scheduled document, a background sweep) at once. `worker.documentActionConcurrency`
+  (`DOCUMENT_ACTION_CONCURRENCY`) sets that number per pod, so `worker.replicaCount` times this value
+  is the fleet's ceiling. Keep `worker.databasePoolMax` (6 by default) at least this value plus two,
+  and check the pod's memory limit: PDF renders in flight stop at `PDF_RENDER_CONCURRENCY`, but every
+  one of them holds a Chromium page. Set the value to `1` to run one job at a time.
+
+  :::warning[Upgrading from one job per pod]
+  The chart used to default to one job and a pool of 3. Each worker replica can now open three more
+  Postgres connections, so check the total against `max_connections` before upgrading. If your values
+  set `worker.databasePoolMax`, raise it to at least 6 or set `worker.documentActionConcurrency` back
+  to `1`. If you lowered `worker.resources.limits.memory`, review it too.
+  :::
 - **`documents.persistence` is ReadWriteOnce, and that is a scheduling limit before it is a data
   one.** The `/data` PVC is rendered whenever *either* `archive.storage` or
   `documents.inbound.storage` is still `local` (`invoicerr.documentsVolumeNeeded`,
