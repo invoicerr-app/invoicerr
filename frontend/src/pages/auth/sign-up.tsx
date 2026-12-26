@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import { AuthLink, AuthShell } from "@/pages/auth/_components/auth-shell"
 import { PasswordInput } from "@/pages/auth/_components/password-input"
 import { PasswordStrength } from "@/pages/auth/_components/password-strength"
-import { SignUpUnavailable } from "@/pages/auth/_components/sign-up-unavailable"
+import { SignUpClosed } from "@/pages/auth/_components/sign-up-closed"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -214,35 +214,29 @@ export default function SignupPage() {
   // instead of rendering a form that cannot succeed.
   if (oidcOnly) {
     return (
-      <SignUpUnavailable
+      <AuthShell
         title={t("auth.signup.oidcOnly.title", "Single sign-on only")}
         description={t(
           "auth.signup.oidcOnly.description",
           "This instance does not use passwords. Sign in with your organisation's identity provider.",
         )}
-        dataCy="auth-signup-oidc-only"
+        footer={
+          <AuthLink href="/auth/sign-in" dataCy="auth-signin-link">
+            {t("auth.signup.oidcOnly.backToSignIn", "Back to sign in")}
+          </AuthLink>
+        }
+        dataCy="auth-card"
       >
         {envProviderId && (
           <Button className="w-full" onClick={handleOIDCLogin} data-cy="auth-oidc-btn">
             {t("auth.login.oidcLink")}
           </Button>
         )}
-      </SignUpUnavailable>
+      </AuthShell>
     )
   }
 
-  if (signupClosed) {
-    return (
-      <SignUpUnavailable
-        title={t("auth.signup.closed.title", "Sign-ups are closed")}
-        description={t(
-          "auth.signup.closed.description",
-          "This is a public demo, so no new account can be created. Sign in with the demo account.",
-        )}
-        dataCy="auth-signup-closed"
-      />
-    )
-  }
+  if (signupClosed) return <SignUpClosed />
 
   return (
     <AuthShell
