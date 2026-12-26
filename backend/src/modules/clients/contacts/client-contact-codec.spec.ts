@@ -47,6 +47,15 @@ describe('client contact codec', () => {
     expect(await contactSearchWhere('c1', 'LOVE')).toEqual([{ id: { in: ['client-1'] } }]);
   });
 
+  it('searches only the requested columns of encrypted contacts', async () => {
+    await enable();
+    const contact = { ...CONTACT, phone: '+33612345678' };
+    findMany.mockResolvedValue([{ ...newContactData('c1', contact), clientId: 'client-1' }]);
+    const columns = ['firstName', 'lastName', 'email'] as const;
+    expect(await contactSearchWhere('c1', 'lovelace', columns)).toEqual([{ id: { in: ['client-1'] } }]);
+    expect(await contactSearchWhere('c1', '612345', columns)).toEqual([{ id: { in: [] } }]);
+  });
+
   it('rejects a value moved to another row, a stored ciphertext as input and plaintext', async () => {
     await enable();
     const stored = newContactData('c1', CONTACT);
