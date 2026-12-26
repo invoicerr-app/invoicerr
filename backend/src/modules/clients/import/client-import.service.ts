@@ -13,7 +13,7 @@ import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
 import { guessCountryCode, vatIsoOf } from '@/utils/country-name-to-iso';
 
-import { CURRENCY_CODES } from '../../../utils/currencies';
+import { CURRENCY_CODES, notInForceMessage, RETIRED_CURRENCY_CODES } from '../../../utils/currencies';
 import { ClientKind, ClientType, Currency, WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { resolveRequiredIdentifiers } from '../../documents/country-identifiers/country-identifiers';
 import { PartyType } from '../../documents/country-identifiers/schema';
@@ -193,7 +193,12 @@ export class ClientImportService {
         errors.push(`Unknown kind: "${row.kind}" (column "kind", expected BUSINESS or GOVERNMENT).`);
       }
       if (row.currency && !VALID_CURRENCIES.has(row.currency.toUpperCase())) {
-        errors.push(`Unknown currency: "${row.currency}" (column "currency", expected an ISO 4217 code).`);
+        const code = row.currency.toUpperCase();
+        errors.push(
+          (RETIRED_CURRENCY_CODES as readonly string[]).includes(code)
+            ? `Column "currency": ${notInForceMessage(code)}`
+            : `Unknown currency: "${row.currency}" (column "currency", expected an ISO 4217 code).`,
+        );
       }
       if (row.foundedAt && !FOUNDED_AT_PATTERN.test(row.foundedAt)) {
         errors.push(`Invalid date: "${row.foundedAt}" (column "foundedAt", expected YYYY-MM-DD).`);

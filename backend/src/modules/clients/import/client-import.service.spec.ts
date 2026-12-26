@@ -261,7 +261,7 @@ describe('ClientImportService', () => {
     it('rejects a currency that is no longer in force', async () => {
       const result = await service.preview(companyId, [frRow({ currency: 'HRK' })]);
       expect(result.rows[0].status).toBe('rejected');
-      expect(result.rows[0].errors?.some((m) => m.includes('Unknown currency: "HRK"'))).toBe(true);
+      expect(result.rows[0].errors?.some((m) => m.includes('"HRK" is not a currency in force'))).toBe(true);
     });
 
     it('leaves currency unset (never a silent EUR default) when the cell is empty', async () => {

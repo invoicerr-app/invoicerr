@@ -5,6 +5,7 @@ import { fromMinor } from '@/utils/financial';
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
 import { deriveQuoteOptions } from '../options/quote-options';
 import { findOwnedDocument, upsertDocument } from '../persistence';
+import { assertCurrencyInForce } from '../../../utils/currencies';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { ActionRegistry, DocumentInstanceResult } from './action-registry';
 import { assertOnlyDepositRaised, invoicesRaisedFromQuote } from './quote-invoicing-guard';
@@ -355,6 +356,7 @@ export function registerRequestInstallmentsAction(registry: ActionRegistry): voi
         `Quote "${quote.id}" has no currency recorded — cannot split it into installments.`,
       );
     }
+    assertCurrencyInForce(currency);
 
     const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, quoteData);
 

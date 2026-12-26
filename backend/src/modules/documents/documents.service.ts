@@ -129,6 +129,7 @@ import {
   WidgetLocation,
 } from './descriptors/types';
 import { acceptCurrencies, keptCurrencies } from './descriptors/kept-currencies';
+import { WITHDRAWN_CURRENCY_CODES } from '../../utils/currencies';
 import { dropEmptyRows, stripSidecarKeys, validateAgainstDescriptor } from './descriptors/validate';
 import { dateOrderErrors } from './descriptors/date-order';
 import { DashboardPeriod } from './dto/dashboard-query.dto';
@@ -1624,10 +1625,12 @@ export class DocumentsService implements OnModuleInit {
         fields,
         data: payload.data ?? {},
         numbered: descriptor.numbering !== undefined,
-        existing: existingRecord,
+        existing: earlyReplayFetch ?? existingRecord,
         findReferenced: (referencedTypeId, id) =>
           prisma.documentInstance.findFirst({ where: { id, companyId, typeId: referencedTypeId } }),
       });
+      // A supplier's invoice records what was received, so a withdrawn code on it is not refused.
+      if (typeId === 'received-invoice') kept.push(...WITHDRAWN_CURRENCY_CODES);
       const dataErrors = [
         ...validateAgainstDescriptor(
           acceptCurrencies(fields, kept),

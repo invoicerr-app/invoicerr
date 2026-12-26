@@ -1,6 +1,6 @@
 import SearchSelect from "@/components/search-input"
 import { currencies, retiredCurrencyCodes } from "@/lib/constants/currencies"
-import { useEffect } from "react"
+import { useEffect, useId } from "react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
@@ -29,6 +29,8 @@ export default function CurrencySelect({
 
   const { t } = useTranslation()
   const retired = value && retiredCurrencyCodes.includes(value) ? value : undefined
+  const warningId = useId()
+  const describedBy = [aria["aria-describedby"], retired && warningId].filter(Boolean).join(" ")
 
   useEffect(() => {
     if (currencies && currencySearch.length < 1) {
@@ -91,9 +93,10 @@ export default function CurrencySelect({
         className="w-full"
         data-cy={dataCyValue}
         {...aria}
+        aria-describedby={describedBy || undefined}
       />
       {retired && (
-        <p className="text-sm text-destructive" data-cy="currency-select-retired">
+        <p id={warningId} className="text-sm text-destructive" data-cy="currency-select-retired">
           {t("component.currency-select.retired", { code: retired })}
         </p>
       )}

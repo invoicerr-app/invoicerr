@@ -44,6 +44,19 @@ describe("Only currencies in force", () => {
 		});
 	}
 
+	it("links the warning to the field it is about", () => {
+		openCompanySettings("light");
+
+		cy.get('[data-cy="currency-select-retired"]')
+			.invoke("attr", "id")
+			.then((id) => {
+				cy.get('[data-cy="company-currency-select"] button')
+					.first()
+					.invoke("attr", "aria-describedby")
+					.should("contain", id);
+			});
+	});
+
 	it("does not offer a withdrawn currency", () => {
 		openCompanySettings("light");
 		cy.openSearchSelect("company-currency-select");

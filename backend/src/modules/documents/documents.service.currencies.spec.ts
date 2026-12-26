@@ -8,9 +8,13 @@ import { registerInvoiceActions } from './actions/invoice-actions';
 import { ContributionRegistry } from './contributions/contribution-registry';
 import * as countryPolicy from './country-policy/country-policy';
 import { FieldKindRegistry, registerCoreFieldKinds } from './descriptors/field-kinds';
+import { buildCreditNoteDescriptor } from './descriptors/credit-note.descriptor';
 import { buildInvoiceDescriptor } from './descriptors/invoice.descriptor';
+import { buildNativeDocumentTypeDescriptors } from './descriptors/native-types';
+import { buildReceivedInvoiceDescriptor } from './descriptors/received-invoice.descriptor';
 import { acceptCurrencies, keptCurrencies } from './descriptors/kept-currencies';
 import { DocumentTypeRegistry } from './descriptors/type-registry';
+import { DocumentTypeDescriptor } from './descriptors/types';
 import { validateAgainstDescriptor } from './descriptors/validate';
 import { DocumentsService } from './documents.service';
 import * as takeNumber from './numbering/take-number';
@@ -48,6 +52,25 @@ function buildService() {
     transportRegistry,
     new ContributionRegistry(),
   );
+}
+
+/** A real descriptor with a handler that only records that the gates let the action through. */
+function serviceWithHandler(type: DocumentTypeDescriptor, actionId: string) {
+  const typeRegistry = new DocumentTypeRegistry();
+  typeRegistry.register(type);
+  const handler = vi.fn(async () => ({ changed: true }));
+  const actionRegistry = new ActionRegistry();
+  actionRegistry.register(type.id, actionId, handler);
+  const service = new DocumentsService(
+    typeRegistry,
+    fieldKinds(),
+    actionRegistry,
+    new ActionExtensionRegistry(),
+    new EntityReferenceRegistry(),
+    new TransportRegistry(),
+    new ContributionRegistry(),
+  );
+  return { service, handler };
 }
 
 const invoice = (currency: string) => ({
@@ -132,16 +155,7 @@ describe('keptCurrencies', () => {
 
   it('keeps the currency inherited from the issued invoice a credit note is locked to', async () => {
     const kept = await keptCurrencies({
-      fields: [
-        {
-          key: 'currency',
-          kind: 'select',
-          label: 'Currency',
-          required: true,
-          isCurrency: true,
-          lockedFromReference: { field: 'invoice', entity: 'invoice', sourceKey: 'currency' },
-        },
-      ],
+      fields: buildCreditNoteDescriptor().fields,
       data: { invoice: 'inv-1', currency: 'HRK' },
       numbered: true,
       findReferenced: vi.fn().mockResolvedValue({ number: 1, data: { currency: 'HRK' } }),
@@ -157,5 +171,57 @@ describe('keptCurrencies', () => {
     expect(validateAgainstDescriptor(fields, invoice('BTC'), fieldKinds())).toEqual([
       { key: 'currency', message: currencyMessage('BTC') },
     ]);
+  });
+});
+
+describe('actions that must still accept a code that is no longer offered', () => {
+  beforeEach(() => {
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+  });
+  afterEach(() => vi.resetAllMocks());
+
+  it('records the full payment of an issued invoice in its own withdrawn currency', async () => {
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'invoice',
+      status: 'sent',
+      number: 4,
+      data: invoice('HRK'),
+    });
+    const { service, handler } = serviceWithHandler(buildInvoiceDescriptor(), 'record-payment');
+
+    await service.runAction('company-1', 'invoice', 'record-payment', {
+      documentId: 'doc-1',
+      data: invoice('HRK'),
+      params: { amount: 23.76, currency: 'HRK', paidAt: '2026-02-01' },
+    });
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('records a supplier invoice in a withdrawn currency, not in a code ISO never had', async () => {
+    const { service, handler } = serviceWithHandler(buildReceivedInvoiceDescriptor(), 'receive');
+
+    await service.runAction('company-1', 'received-invoice', 'receive', { data: { currency: 'BGN' } });
+    expect(handler).toHaveBeenCalledTimes(1);
+
+    const response = await refusal(
+      service.runAction('company-1', 'received-invoice', 'receive', { data: { currency: 'BTC' } }),
+    );
+    expect(response).toMatchObject({ errors: [{ key: 'currency', message: currencyMessage('BTC') }] });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('currency fields', () => {
+  it('all carry isCurrency, so that a stored code reaches the server', () => {
+    const currencyFields = buildNativeDocumentTypeDescriptors().flatMap((type) =>
+      [...type.fields, ...type.actions.flatMap((action) => action.params ?? [])].filter(
+        (field) => field.key === 'currency',
+      ),
+    );
+
+    expect(currencyFields.length).toBeGreaterThanOrEqual(7);
+    expect(currencyFields.filter((field) => !field.isCurrency)).toEqual([]);
   });
 });

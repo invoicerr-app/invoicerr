@@ -293,7 +293,7 @@ export function pickCompanyInput(
 }
 
 /** Refuses a currency outside ISO 4217 in force, unless the company already stores it. */
-function assertCompanyCurrencies(
+export function assertCompanyCurrencies(
   picked: ReturnType<typeof pickCompanyInput>,
   stored?: { currency: string; referenceCurrency: string | null; companyLaw: unknown },
 ): void {

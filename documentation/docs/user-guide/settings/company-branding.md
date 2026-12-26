@@ -173,18 +173,28 @@ once per document type, before that type's first Invoicerr document.
 
 ### Supported currencies
 
-Invoicerr works with the currencies [ISO 4217](https://www.six-group.com/en/products-services/financial-information/data-standards.html) has in force. Withdrawn codes (ANG, BGN, BYR, CUC, EEK, HRK, LTL, LVL, MRO, MTL, SLL, STD, VEF, ZMK, ZWL) and codes that were never part of it (BTC, GGP, IMP, JEP) cannot be chosen for a company, a client, a new document, an exchange rate or a CSV client import, through the screen or the API.
+Invoicerr works with the currencies [ISO 4217](https://www.six-group.com/en/products-services/financial-information/data-standards.html) has in force. Withdrawn codes (ANG, BGN, BYR, CUC, EEK, HRK, LTL, LVL, MRO, MTL, SLL, STD, VEF, ZMK, ZWL) and codes that were never part of it (BTC, GGP, IMP, JEP) cannot be chosen for a company, a client, a new document, an exchange rate or a CSV client import, through the screen or the API. The same applies to a document created from another one (a duplicate, a recurring occurrence, a quote conversion, a deposit or an installment plan) and to an invoice generated from tracked time: it is refused before anything is written, and a recurrence records the reason.
 
 What happens to data that already uses one:
 
-- **Issued documents** stay readable and downloadable as PDF. Nothing is converted. You can still act on them (record a payment, resend, credit) in their own currency.
+- **Issued documents** stay readable and downloadable as PDF. Nothing is converted. You can still record a payment, resend them or credit them in their own currency. Recording a payment in another currency needs a rate that already exists, because a new rate in a withdrawn code is refused.
+- **Structured e-invoices** are not guaranteed for these documents: the PDF export always works, but a format whose code list no longer has the currency rejects the file.
+- **Supplier invoices** you receive keep the currency printed on them, including a withdrawn one sent through the API or a connected platform. The form does not offer withdrawn codes.
 - **Drafts** must be moved to a currency in force before they can be saved or sent. No number is taken until then.
 - **Companies and clients** keep their stored currency, and the screen asks you to choose another one. Nothing is replaced for you, and saving other fields still works.
 - **Past documents from another tool** can still be imported in a withdrawn code, from a CSV file or a structured e-invoice.
 
-:::info[Precious metals, funds and STN]
-CLF, XAG, XAU, XDR, XPD and XPT are part of ISO 4217 and remain available on documents and through the API. They are meant for metals, funds and units of account, so check that your buyer and your tax authority accept them before invoicing in one. STN (São Tomé and Príncipe) is in force but missing from the code list of the EN 16931 validation rules Invoicerr ships, so a structured e-invoice in STN fails validation.
+:::info[Precious metals and funds]
+CLF, XAG, XAU, XDR, XPD and XPT are part of ISO 4217 and remain available on documents and through the API. They are meant for metals, funds and units of account, so check that your buyer and your tax authority accept them before invoicing in one.
 :::
+
+Some currencies in force are missing from the code list of an e-invoice format as Invoicerr ships it today. You can choose them and issue a PDF, but the structured file fails validation, possibly after the document has taken its number:
+
+| Format | Currencies in force it rejects |
+| --- | --- |
+| EN 16931 (UBL, CII) | STN |
+| Peppol BIS | STN, XCG |
+| KSeF FA(3) | SLE, VED, ZWG |
 
 ### Multi-currency
 

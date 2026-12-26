@@ -27,7 +27,10 @@ const screenSource = readFileSync(
   'utf8',
 );
 const [screenMap, screenRetired] = screenSource.split('export const retiredCurrencyCodes');
-const screenCodes = [...screenMap.matchAll(/^ {2}"?([A-Z]{3})"?: \{/gm)].map((match) => match[1]);
+// Every key of the map, whatever its shape: the screen offers all of them.
+const screenCodes = [...screenMap.matchAll(/^ {2}(?:"([^"]+)"|([^\s:"]+)): \{/gm)].map(
+  (match) => match[1] ?? match[2],
+);
 const screenRetiredCodes = [...screenRetired.matchAll(/"([A-Z]{3})"/g)].map((match) => match[1]);
 
 describe('currencies', () => {

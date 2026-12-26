@@ -277,6 +277,17 @@ function runInstallments(percents: number[]) {
 describe('request-installments', () => {
   afterEach(() => vi.resetAllMocks());
 
+  it('writes no invoice from a quote in a currency that is not in force', async () => {
+    mockNoInvoiceRaisedYet();
+    mockQuote({
+      currency: 'HRK',
+      lines: [{ description: 'Service', quantity: 1, unitPrice: 250, vatRate: '20' }],
+    });
+
+    await expect(runInstallments([50, 50])).rejects.toThrow('"HRK" is not a currency in force');
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+  });
+
   it.each([
     [
       'a conversion',

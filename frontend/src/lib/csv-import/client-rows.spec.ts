@@ -86,6 +86,12 @@ describe("mapRow - currency", () => {
   it("accepts a known ISO 4217 code case-insensitively", () => {
     expect(row({ currency: "eur" }).wire.currency).toBe("EUR")
   })
+  it("says that a retired code is no longer in force", () => {
+    const { shapeErrors } = row({ currency: "hrk" })
+    expect(shapeErrors).toEqual([
+      'Column "currency": "HRK" is not a currency in force (ISO 4217). Choose another one.',
+    ])
+  })
   it("rejects an unknown code", () => {
     const { shapeErrors } = row({ currency: "ZZZ" })
     expect(shapeErrors).toEqual(['Unknown currency: "ZZZ" (column "currency", expected an ISO 4217 code).'])

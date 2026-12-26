@@ -9,7 +9,7 @@
  */
 import { buildClientSchema, type ClientSchemaIdentifierRequirement } from "@/lib/client-schema"
 import { authenticatedFetch } from "@/hooks/use-fetch"
-import { currencies } from "@/lib/constants/currencies"
+import { currencies, retiredCurrencyCodes } from "@/lib/constants/currencies"
 import type { TFunction } from "i18next"
 
 /** The same closed set `CurrencySelect` offers - checked here so an unrecognised `currency` cell is a
@@ -135,7 +135,12 @@ export function mapRow(
 
   const rawCurrency = get("currency")
   if (rawCurrency && !VALID_CURRENCIES.has(rawCurrency.toUpperCase())) {
-    shapeErrors.push(`Unknown currency: "${rawCurrency}" (column "currency", expected an ISO 4217 code).`)
+    const code = rawCurrency.toUpperCase()
+    shapeErrors.push(
+      retiredCurrencyCodes.includes(code)
+        ? `Column "currency": "${code}" is not a currency in force (ISO 4217). Choose another one.`
+        : `Unknown currency: "${rawCurrency}" (column "currency", expected an ISO 4217 code).`,
+    )
   }
 
   const rawFoundedAt = get("foundedAt")

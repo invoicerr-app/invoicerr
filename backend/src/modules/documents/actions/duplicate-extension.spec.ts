@@ -231,3 +231,29 @@ describe('native "duplicate" availability', () => {
     expect(statusesOf('quote')).toEqual(['draft', 'sent', 'send_failed', 'signed', 'accepted', 'refused']);
   });
 });
+
+describe('duplicating a document in a currency that is not in force', () => {
+  afterEach(() => vi.resetAllMocks());
+
+  it.each([
+    ['by hand', {}],
+    ['as a scheduled occurrence', { occurrenceDate: '2026-02-15T00:00:00.000Z' }],
+  ])('writes no draft %s', async (_label, params) => {
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'invoice',
+      status: 'sent',
+      data: { issueDate: '2026-01-15', currency: 'HRK' },
+    });
+    const actions = new ActionRegistry();
+    registerDuplicateExtension('invoice', new ActionExtensionRegistry(), actions, {
+      dateRecalc: { anchorField: 'issueDate' },
+    });
+    const handler = actions.resolve('invoice', 'duplicate')!;
+
+    await expect(
+      handler({ companyId: 'company-1', typeId: 'invoice', documentId: 'doc-1', data: {}, params }),
+    ).rejects.toThrow('"HRK" is not a currency in force');
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+  });
+});
