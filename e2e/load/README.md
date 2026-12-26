@@ -137,13 +137,14 @@ grows on the node's disk for the whole campaign, and the node then slows everyth
   ```
 
   With no body, this deletes every message. Inside the harness's cluster, reach it with
-  `kubectl -n invoicerr port-forward svc/mailpit 8025:8025` first (the run directory holds its `kubeconfig`).
+  `kubectl -n invoicerr port-forward svc/mailpit 8025:8025` first, with the same `KUBECONFIG` as the run.
 - **Cap its mailbox or give it a volume.** Mailpit keeps at most `MP_MAX_MESSAGES` messages (500
   by default, pruned every minute); `0` means no limit. Never run a series with `0` and no volume,
   and with a volume, size it for the messages the series will send.
 
-The Mailpit this harness deploys (`lib/k8s.js`) keeps the default cap and no volume. Each run gets a
-fresh cluster, but the stages of one run share the same Mailpit. An install outside this harness
+The Mailpit this harness deploys (`lib/k8s.js`) keeps the default cap and no volume. A second run against
+the same cluster reuses it, so empty Mailpit between runs; the stages of one run share it too. An install
+outside this harness
 (its manifests live with that hosting, not in this repository) needs both rules applied there.
 
 ## What a run directory holds
