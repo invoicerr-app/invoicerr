@@ -546,7 +546,7 @@ async function runInvoiceIssuancePreflight(
   // First: it spends nothing, and a client that cannot be put on an issued invoice must refuse before
   // any of the number-adjacent checks below run.
   await assertClientReadyForInvoice(companyId, clientId);
-  await assertInvoiceIdentifiersPresent(companyId, clientId);
+  await assertInvoiceIdentifiersPresent(companyId, clientId, data);
   // Portugal's ATCUD - see `runAtcudPreflight`'s own header. A no-op for every other
   // country; for Portugal, the LOAD-BEARING check (before a number below can ever spend
   // a sequence number this codebase can never hand back - numbering/sequence.ts's own header).

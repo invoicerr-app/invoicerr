@@ -1,4 +1,4 @@
-import { buyerEstablishmentOf, printedPartyIdentifiers } from './printed-identifiers';
+import { buyerEstablishmentOf, invoiceSupplyTypes, printedPartyIdentifiers } from './printed-identifiers';
 
 const seller = {
   countryCode: 'FR',
@@ -90,5 +90,37 @@ describe('where the buyer is established, seen from the seller', () => {
 
     expect(printed.seller.map((identifier) => identifier.scheme)).toEqual(['LEGAL_ID', 'VAT']);
     expect(printed.buyer).toEqual([]);
+  });
+});
+
+describe('the VAT numbers a German invoice to another member state needs', () => {
+  function asked(vatRegime: 'STANDARD' | 'FRANCHISE_BASE', supplyTypes: ('GOODS' | 'SERVICES')[]) {
+    const printed = printedPartyIdentifiers({
+      seller: { countryCode: 'DE', vatRegime, identifiers: [] },
+      buyer: { countryCode: 'FR', type: 'COMPANY', vatRegistered: true, identifiers: [] },
+      supplyTypes,
+      includeMissingRequired: true,
+    });
+    return {
+      seller: printed.seller.map((identifier) => identifier.scheme),
+      buyer: printed.buyer.map((identifier) => identifier.scheme),
+    };
+  }
+
+  it('asks a regular seller for both, goods or services', () => {
+    expect(asked('STANDARD', ['GOODS'])).toEqual({ seller: ['VAT'], buyer: ['VAT'] });
+    expect(asked('STANDARD', ['SERVICES'])).toEqual({ seller: ['VAT'], buyer: ['VAT'] });
+  });
+
+  it('asks a small business selling goods for neither', () => {
+    expect(asked('FRANCHISE_BASE', ['GOODS'])).toEqual({ seller: [], buyer: [] });
+  });
+
+  it('still asks a small business for both once a line is a service', () => {
+    expect(asked('FRANCHISE_BASE', ['GOODS', 'SERVICES'])).toEqual({ seller: ['VAT'], buyer: ['VAT'] });
+  });
+
+  it('reads a line that declares nothing as a service', () => {
+    expect(invoiceSupplyTypes({ lines: [{}, { supplyType: 'GOODS' }] })).toEqual(['SERVICES', 'GOODS']);
   });
 });

@@ -112,6 +112,8 @@ export type BuyerEstablishment = 'DOMESTIC' | 'OTHER_UNION_MEMBER' | 'NON_UNION'
 
 export type SellerVatRegime = 'STANDARD' | 'FRANCHISE_BASE';
 
+export type InvoiceSupplyType = 'GOODS' | 'SERVICES';
+
 /** Every listed axis must match; an absent axis matches anything. */
 export interface InvoiceIdentifierCondition {
   sellerVatRegime?: SellerVatRegime[];
@@ -119,6 +121,8 @@ export interface InvoiceIdentifierCondition {
   buyerEstablishment?: BuyerEstablishment[];
   /** Whether the buyer is a VAT-registered business, read off the client's own flag. */
   buyerVatRegistered?: boolean[];
+  /** Matches when at least one line of the invoice is of a listed kind. */
+  supplyType?: InvoiceSupplyType[];
 }
 
 /**
@@ -269,6 +273,7 @@ const CONDITION_VALUES: Record<keyof InvoiceIdentifierCondition, readonly unknow
   buyerType: ['COMPANY', 'INDIVIDUAL'],
   buyerEstablishment: ['DOMESTIC', 'OTHER_UNION_MEMBER', 'NON_UNION'],
   buyerVatRegistered: [true, false],
+  supplyType: ['GOODS', 'SERVICES'],
 };
 
 /** A condition the resolver cannot evaluate would silently never match, so it is refused at load time. */
@@ -304,6 +309,7 @@ function partyTypesAlwaysBound(rule: InvoiceIdentifierRequirement): PartyType[] 
   const when = rule.when ?? {};
   if (!coversEveryValue(when.sellerVatRegime, 'sellerVatRegime')) return [];
   if (!coversEveryValue(when.buyerVatRegistered, 'buyerVatRegistered')) return [];
+  if (!coversEveryValue(when.supplyType, 'supplyType')) return [];
   if (rule.party === 'SELLER') {
     const everyBuyer = coversEveryValue(when.buyerType, 'buyerType') && !when.buyerEstablishment;
     return everyBuyer ? [SELLER_FORM_PARTY_TYPE] : [];
