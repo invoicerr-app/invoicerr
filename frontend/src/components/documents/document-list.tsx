@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react"
 import { type ReactNode, useMemo, useState } from "react"
-import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
 
 // Side-effect only: makes whatever is registered in custom-slots.ts available. This is the exact
@@ -38,7 +37,7 @@ import {
 } from "@/components/documents/action-presentation"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CreateRecurrenceDialog } from "@/components/documents/create-recurrence-dialog"
-import { DocumentCardTitle } from "@/components/documents/document-card-title"
+import { DocumentRowTitle } from "@/components/documents/document-row-title"
 import { getDocumentCustomComponents } from "@/components/documents/custom-slots"
 import { DocumentDeleteConfirmDialog } from "@/components/documents/document-delete-confirm-dialog"
 import {
@@ -621,24 +620,7 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
             <div className="order-1 flex min-w-0 items-center gap-3.5 max-sm:row-span-2">
               <DocumentRowAvatar descriptor={descriptor} instance={instance} />
               <div className="min-w-0">
-                <h3
-                  className="min-w-0 truncate font-sans text-[15px] leading-snug font-semibold text-foreground"
-                  data-cy={`document-list-title-${instance.id}`}
-                >
-                  {/* `block truncate` on the link itself, not only on the heading: an inline link
-                      keeps the width of its full text, so a long title clipped by the heading left
-                      the link's box (and its centre) outside the visible column, over the row grid.
-                      The clickable box now matches what is shown. */}
-                  <Link
-                    to={`/documents/${descriptor.id}/${instance.id}`}
-                    className="focus-ring block truncate rounded-sm outline-none hover:underline"
-                    title={t("documents.list.tooltips.open")}
-                    onClick={(event) => event.stopPropagation()}
-                    data-cy={`document-open-link-${instance.id}`}
-                  >
-                    <DocumentCardTitle descriptor={descriptor} instance={instance} />
-                  </Link>
-                </h3>
+                <DocumentRowTitle descriptor={descriptor} instance={instance} />
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13.5px] text-muted-foreground">
                   <DocumentCardNumber descriptor={descriptor} instance={instance} />
                   <span className="contents max-sm:hidden">
