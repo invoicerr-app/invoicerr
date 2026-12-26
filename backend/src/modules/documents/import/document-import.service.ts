@@ -48,6 +48,8 @@ import { createImportOriginalArchive } from '../archive/import-original';
 import { applyFieldOverlay } from '../country-fields/apply-overlay';
 import { FieldKindRegistry } from '../descriptors/field-kinds';
 import { DocumentTypeRegistry } from '../descriptors/type-registry';
+import { WITHDRAWN_CURRENCY_CODES } from '../../../utils/currencies';
+import { acceptCurrencies } from '../descriptors/kept-currencies';
 import {
   dropEmptyRows,
   stripSidecarKeys,
@@ -142,9 +144,13 @@ export class DocumentImportService {
     // originally recorded, by simply never filling `options` in the first place (the descriptor's own
     // `allowCustomValue: true` then opens the escape). `applyFieldOverlay` clones internally
     // (apply-overlay.ts's own `cloneFields`) - never mutates the descriptor's own shared array.
-    const companyFields = applyFieldOverlay(
-      descriptor.fields ?? [],
-      countryCode ? this.countryFieldOverlayCatalog.operationsFor(countryCode, typeId) : [],
+    // History issued before a currency was withdrawn stays importable.
+    const companyFields = acceptCurrencies(
+      applyFieldOverlay(
+        descriptor.fields ?? [],
+        countryCode ? this.countryFieldOverlayCatalog.operationsFor(countryCode, typeId) : [],
+      ),
+      WITHDRAWN_CURRENCY_CODES,
     );
 
     // SAME order `documents.service.ts#runAction` uses: strip caller sidecars, drop empty rows,

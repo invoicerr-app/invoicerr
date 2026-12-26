@@ -1041,6 +1041,31 @@ export default defineConfig({
           }
         },
 
+        /** Stores a currency the API now refuses, the state a company created before that is in. */
+        async setCompanyStoredCurrency({ email, currency }: { email: string; currency: string }) {
+          const client = new Client({
+            connectionString:
+              process.env.DATABASE_URL ||
+              "postgresql://invoicerr:invoicerr@localhost:5433/invoicerr_db?schema=public",
+          });
+          await client.connect();
+          try {
+            const { rowCount } = await client.query(
+              `UPDATE "Company" SET currency = $2::"Currency"
+               WHERE id IN (
+                 SELECT uc."companyId" FROM "user_company" uc
+                 JOIN "user" u ON u.id = uc."userId"
+                 WHERE u.email = $1 AND uc.role = 'OWNER'
+               )`,
+              [email, currency],
+            );
+            if (!rowCount) throw new Error(`setCompanyStoredCurrency: no company found for ${email}`);
+            return null;
+          } finally {
+            await client.end();
+          }
+        },
+
         /**
          * `99-quote-option-changed-while-signing.cy.ts`'s ONE piece of Node-side help: renames one
          * option tag across every quote line that carries it, on a "sent" quote, WITHOUT going through

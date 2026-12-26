@@ -69,6 +69,8 @@ export interface DocumentFieldDescriptor {
    *  the matching index) — never by a field renderer, which only ever iterates `options`. Absent for
    *  every field that never needed this migration. */
   legacyOptions?: DocumentFieldOption[]
+  /** 'select' only: a currency choice. A stored code may lie outside `options`; the server decides. */
+  isCurrency?: boolean
   /** 'select' only: whether a value NOT among `options` is still accepted — but ONLY when `options`
    *  is itself EMPTY (no known catalog for this field at all, e.g. no VAT rate list for the active
    *  company's country — see the backend's vat-rates/). A select with zero options is a dead

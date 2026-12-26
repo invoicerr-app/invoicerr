@@ -67,6 +67,7 @@ export const RECORD_PAYMENT_PARAMS: DocumentFieldDescriptor[] = [
     label: 'Currency',
     required: true,
     options: CURRENCY_OPTIONS,
+    isCurrency: true,
   },
   {
     key: 'paidAt',

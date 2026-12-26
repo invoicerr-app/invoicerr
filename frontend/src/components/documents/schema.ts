@@ -43,6 +43,7 @@ function baseSchemaFor(field: DocumentFieldDescriptor): FieldSchema {
       // configured" tolerance this schema already had); a NON-empty list is enforced regardless of
       // `allowCustomValue`, which only ever opens the escape hatch for an EMPTY list — `legacyOptions`
       // is a THIRD, independent way in, not gated on `allowCustomValue` either, same as the backend.
+      if (field.isCurrency) return z.string().min(1)
       return values.length > 0
         ? z.string().refine((v) => values.includes(v) || legacyValues.includes(v))
         : z.string()
