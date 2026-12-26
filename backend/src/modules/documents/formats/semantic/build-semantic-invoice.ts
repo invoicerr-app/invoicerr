@@ -789,8 +789,10 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
   // BT-80 (below, on `cac:Delivery`) is required the moment ANY line is category 'K' — tracked here,
   // while each line's category is resolved anyway, instead of re-deriving it a second time later.
   let hasIntraCommunitySupplyLine = false;
-  // Undated lines count as the issue date. Differing dates give a billing period (BG-14, BG-26).
-  const lineDates = input.lines.map((line) => line.deliveryDate ?? input.issueDate);
+  // Undated lines count as the invoice date, which for a linked credit note is the corrected invoice's.
+  // Differing dates give a billing period (BG-14, BG-26).
+  const invoiceDate = input.creditNote?.correctedInvoice?.issueDate ?? input.issueDate;
+  const lineDates = input.lines.map((line) => line.deliveryDate ?? invoiceDate);
   const distinctDates = [...new Set(lineDates)].sort((a, b) => a.localeCompare(b));
   const hasBillingPeriod = distinctDates.length > 1;
   const invoiceLines = input.lines.map((line, index) => {
@@ -950,7 +952,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       // address distinct from the buyer's own billing address, BT-80 must be re-derived from THAT
       // country instead of the buyer's.
       'cac:Delivery': {
-        ...(hasBillingPeriod ? {} : { 'cbc:ActualDeliveryDate': distinctDates[0] ?? input.issueDate }),
+        ...(hasBillingPeriod ? {} : { 'cbc:ActualDeliveryDate': distinctDates[0] ?? invoiceDate }),
         // The country also keeps CII's mandatory delivery wrapper when there is no BT-72.
         ...(hasIntraCommunitySupplyLine || hasBillingPeriod
           ? {

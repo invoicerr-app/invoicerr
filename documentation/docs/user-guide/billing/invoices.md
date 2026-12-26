@@ -106,6 +106,9 @@ Peppol files:
 - the dates differ: the file states an invoicing period from the earliest to the latest, and each
   line its own date. A line without a date counts as the invoice date.
 
+A credit note linked to an invoice keeps the work dates of the lines it corrects. There, a line
+without a date counts as the corrected invoice's date, never the credit note's.
+
 FatturaPA and KSeF FA(3) files do not carry the work date yet.
 
 ### Creating from a quote
