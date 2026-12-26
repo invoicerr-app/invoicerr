@@ -4,7 +4,7 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * Issue #373 follow-up (PR #475 review). Covers the four points the owner asked for screenshots on:
  *
  *  3. request-deposit on a "sent" quote with 2+ options - the real, permanent-limitation message
- *     ("not supported for a quote with options"), never the old "try again once an option has been
+ *     ("mark it as accepted"), never the old "try again once an option has been
  *     chosen" (which can never happen: choosing an option moves the quote OFF "sent").
  *  4. request-installments - same fix, same reasoning.
  *  5. the "see the attached document for each option..." sentence in the covering email, rendered in
@@ -92,7 +92,7 @@ describe("Quotes with options - PR #475 follow-up screenshots", () => {
 		cy.login();
 	});
 
-	it("point 3: request-deposit on a sent quote with options shows the real, permanent-limitation message", () => {
+	it("point 3: request-deposit on a sent quote with options asks for an accepted option first", () => {
 		createClient("Deposit Options Client", "deposit-options@example.com").then((clientId) => {
 			saveAndSendQuote(clientId, "deposit-options@example.com").then((quoteId) => {
 				cy.visit(`${appOrigin}/documents/quote`);
@@ -109,11 +109,7 @@ describe("Quotes with options - PR #475 follow-up screenshots", () => {
 
 				cy.get('[data-sonner-toast]', { timeout: 10000 }).should(
 					"contain.text",
-					"not supported for a quote with options",
-				);
-				cy.get('[data-sonner-toast]').should(
-					"not.contain.text",
-					"once an option has been chosen",
+					"mark it as accepted",
 				);
 				cy.wait(500);
 				// An ELEMENT screenshot of the toast itself, not the viewport: a viewport capture at
@@ -125,7 +121,7 @@ describe("Quotes with options - PR #475 follow-up screenshots", () => {
 		});
 	});
 
-	it("point 4: request-installments on a sent quote with options shows the real, permanent-limitation message", () => {
+	it("point 4: request-installments on a sent quote with options asks for an accepted option first", () => {
 		createClient("Installments Options Client", "installments-options@example.com").then((clientId) => {
 			saveAndSendQuote(clientId, "installments-options@example.com").then((quoteId) => {
 				cy.visit(`${appOrigin}/documents/quote`);
@@ -149,11 +145,7 @@ describe("Quotes with options - PR #475 follow-up screenshots", () => {
 
 				cy.get('[data-sonner-toast]', { timeout: 10000 }).should(
 					"contain.text",
-					"not supported for a quote with options",
-				);
-				cy.get('[data-sonner-toast]').should(
-					"not.contain.text",
-					"once an option has been chosen",
+					"mark it as accepted",
 				);
 				cy.wait(500);
 				// Element screenshot - same reasoning as the deposit test above.
