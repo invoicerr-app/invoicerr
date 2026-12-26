@@ -107,6 +107,8 @@ describe("Screenshots: Portuguese domestic reverse charge", () => {
 			saveDraft("COMPANY", "Lisboa Construcoes Lda").then(({ id }) => {
 				openWithTheme("/documents/invoice", theme);
 				cy.openDocument(id);
+				// On a phone a line row is collapsed to its summary until tapped.
+				cy.get('[data-cy="document-field-lines-row-0-summary"]', { timeout: 15000 }).click();
 				cy.get(FIELD_SELECTOR, { timeout: 15000 }).should("contain.text", "Construction works");
 				cy.wait(1000);
 				cy.get(FIELD_SELECTOR).then(($el) => $el[0].scrollIntoView({ block: "center" }));
@@ -125,6 +127,7 @@ describe("Screenshots: Portuguese domestic reverse charge", () => {
 				openWithTheme("/documents/invoice", theme);
 				cy.openDocument(id);
 				cy.get('[data-cy="document-action-send"]', { timeout: 15000 }).filter(":visible").first().click();
+				cy.get('[data-cy="document-detail-lock-confirm-confirm"]', { timeout: 10000 }).click();
 				cy.contains("[data-sonner-toast]", "reverse charge", { timeout: 20000 }).should("be.visible");
 				cy.wait(500);
 				shot(`refused-${name}`);
