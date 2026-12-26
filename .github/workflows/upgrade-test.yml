@@ -65,7 +65,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE: ${{ inputs.candidate || github.ref_name }}
-          PREVIOUS: ${{ inputs.previous }}
+          PREVIOUS: ${{ inputs.previous || '26.12.0-beta.3' }}
         run: |
           set -euo pipefail
           if [ -n "$PREVIOUS" ]; then
