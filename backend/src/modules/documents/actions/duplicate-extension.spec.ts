@@ -231,3 +231,13 @@ describe('native "duplicate" availability', () => {
     expect(statusesOf('quote')).toEqual(['draft', 'sent', 'send_failed', 'signed', 'accepted', 'refused']);
   });
 });
+
+describe('the manual duplicate action', () => {
+  it.each(['quote', 'invoice'])('asks the user nothing on a %s', (typeId) => {
+    const registry = buildActionExtensionRegistry(new ActionRegistry());
+    const duplicate = registry.listFor(typeId).find((action) => action.id === 'duplicate');
+
+    expect(duplicate).toBeDefined();
+    expect(duplicate?.params).toBeUndefined();
+  });
+});

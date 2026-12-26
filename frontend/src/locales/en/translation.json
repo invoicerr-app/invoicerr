@@ -4779,13 +4779,7 @@
             "label": "Delete"
           },
           "duplicate": {
-            "label": "Duplicate",
-            "params": {
-              "occurrenceDate": {
-                "helpText": "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-                "label": "Occurrence date"
-              }
-            }
+            "label": "Duplicate"
           },
           "validate": {
             "label": "Validate"
@@ -4986,13 +4980,7 @@
             "label": "Delete"
           },
           "duplicate": {
-            "label": "Duplicate",
-            "params": {
-              "occurrenceDate": {
-                "helpText": "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-                "label": "Occurrence date"
-              }
-            }
+            "label": "Duplicate"
           }
         },
         "statuses": {
