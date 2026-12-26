@@ -1,18 +1,13 @@
 import { Trash2, Webhook as WebhookIcon } from "lucide-react"
 import { useEffect, useState } from "react"
-import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { Input } from "@/components/ui/input"
-import { MultiSelect } from "@/components/ui/multi-select"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Form } from "@/components/ui/form"
 import { authenticatedFetch, useGet, usePost } from "@/hooks/use-fetch"
-import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 
 import {
   SettingsFormFooter,
@@ -25,6 +20,10 @@ import {
   SettingsSection,
   useSavedFlash,
 } from "@/components/settings-section"
+
+import { WebhookEditDialog } from "./webhook-edit-dialog"
+import { WebhookFields, type WebhookOptions } from "./webhook-fields"
+import { useWebhookForm, webhookSaveError } from "./webhook-form"
 
 interface Webhook {
   id: string
@@ -42,19 +41,14 @@ export default function WebhooksSettings() {
     error: webhooksError,
     mutate,
   } = useGet<Webhook[]>("/api/webhooks")
-  const { trigger: createWebhook, loading: creating } = useMutationWithToast(
-    usePost("/api/webhooks"),
-    t("settings.webhooks.messages.createError", "Failed to create webhook"),
-  )
-  const { data: options } = useGet<{ types: string[]; events: string[] }>("/api/webhooks/options")
+  const { trigger: createWebhook, loading: creating, lastError } = usePost("/api/webhooks")
+  const { data: options } = useGet<WebhookOptions>("/api/webhooks/options")
   const [saved, flash] = useSavedFlash()
 
   const [createdSecret, setCreatedSecret] = useState<string | null>(null)
   const [multiResetKey, setMultiResetKey] = useState(0)
   const [deletingId, setDeletingId] = useState<string | null>(null)
-  const [editingId, setEditingId] = useState<string | null>(null)
-
-  // options.events will be populated from the backend
+  const [editing, setEditing] = useState<Webhook | null>(null)
 
   useEffect(() => {
     if (options?.types && options.types.length) {
@@ -62,15 +56,11 @@ export default function WebhooksSettings() {
     }
   }, [options])
 
-  const form = useForm<{ url: string; type: string; events: string[] }>({
-    defaultValues: { url: "", type: options?.types?.[0] ?? "GENERIC", events: [] },
-  })
+  const form = useWebhookForm({ url: "", type: options?.types?.[0] ?? "GENERIC", events: [] })
 
   const handleCreate = form.handleSubmit(async (values) => {
-    if (!values.url?.trim()) return
     const res = await createWebhook(values)
-    if (!res) return // error already toasted by the wrapper
-    if ((res as any).success) {
+    if ((res as any)?.success) {
       const secret = (res as any).data?.secret
       if (secret) setCreatedSecret(secret)
       form.reset({ url: "", type: options?.types?.[0] ?? "GENERIC", events: [] })
@@ -79,7 +69,8 @@ export default function WebhooksSettings() {
       flash()
       mutate()
     } else {
-      toast.error(t("settings.webhooks.messages.createError", "Failed to create webhook"))
+      const fallback = t("settings.webhooks.messages.createError", "Failed to create webhook")
+      toast.error(webhookSaveError(t, lastError.current, fallback))
     }
   })
 
@@ -97,29 +88,6 @@ export default function WebhooksSettings() {
       toast.error(t("settings.webhooks.messages.deleteError", "Failed to delete webhook"))
     } finally {
       setDeletingId(null)
-    }
-  }
-
-  const handleEdit = async (id: string, currentUrl: string) => {
-    const newUrl = window.prompt(t("settings.webhooks.card.editPrompt"), currentUrl)
-    if (!newUrl) return
-    setEditingId(id)
-    try {
-      const res = await authenticatedFetch(`/api/webhooks/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: newUrl }),
-      })
-      const json = res.ok ? await res.json() : null
-      if (json && json.success) {
-        mutate()
-      } else {
-        toast.error(t("settings.webhooks.messages.updateError", "Failed to update webhook"))
-      }
-    } catch {
-      toast.error(t("settings.webhooks.messages.updateError", "Failed to update webhook"))
-    } finally {
-      setEditingId(null)
     }
   }
 
@@ -166,24 +134,30 @@ export default function WebhooksSettings() {
                   // One line per event rather than a comma-joined string: a webhook subscribed to a
                   // dozen events used to render as a single row the browser then truncated, so the
                   // tail of the list was simply unreadable.
-                  <>
-                    <span>{t("settings.webhooks.card.events")}</span>
-                    <ul className="mt-1 list-inside list-disc space-y-0.5">
-                      {wh.events.map((event) => (
-                        <li key={event} className="break-all">
-                          {event}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                  wh.events.length === 0 ? (
+                    <span className="text-destructive-soft-foreground">
+                      {t("settings.webhooks.card.noEvents")}
+                    </span>
+                  ) : (
+                    <>
+                      <span>{t("settings.webhooks.card.events")}</span>
+                      <ul className="mt-1 list-inside list-disc space-y-0.5">
+                        {wh.events.map((event) => (
+                          <li key={event} className="break-all">
+                            {event}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )
                 }
                 primary={
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => handleEdit(wh.id, wh.url)}
-                    loading={editingId === wh.id}
+                    onClick={() => setEditing(wh)}
+                    dataCy={`webhook-edit-${wh.id}`}
                   >
                     {t("settings.webhooks.card.edit")}
                   </Button>
@@ -230,67 +204,19 @@ export default function WebhooksSettings() {
               </SettingsFormFooter>
             }
           >
-            <FormField
-              name="url"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem className="sm:col-span-2">
-                  <FormLabel>{t("settings.webhooks.create.url")}</FormLabel>
-                  <FormControl>
-                    <Input data-cy="webhook-url-input" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              name="type"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("settings.webhooks.create.type")}</FormLabel>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <FormControl>
-                      <SelectTrigger className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {(options?.types || []).map((type) => (
-                        <SelectItem key={type} value={type}>
-                          {type}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              name="events"
-              control={form.control}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("settings.webhooks.create.events")}</FormLabel>
-                  <FormControl>
-                    <MultiSelect
-                      data-cy="webhook-events-select"
-                      key={multiResetKey}
-                      defaultValue={field.value || []}
-                      options={(options?.events || []).map((event) => ({ label: event, value: event }))}
-                      onValueChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <WebhookFields options={options} dataCy="webhook" eventsKey={multiResetKey} />
           </SettingsSection>
         </form>
       </Form>
+
+      {editing && (
+        <WebhookEditDialog
+          webhook={editing}
+          options={options}
+          onClose={() => setEditing(null)}
+          onSaved={mutate}
+        />
+      )}
     </SettingsPage>
   )
 }
