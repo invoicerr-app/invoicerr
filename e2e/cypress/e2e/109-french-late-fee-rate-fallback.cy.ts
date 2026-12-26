@@ -132,37 +132,24 @@ describe("French late-payment mention keeps invoices sendable past the rate tabl
 		cy.login();
 	});
 
-	it("a baseline French invoice (issueDate inside the table) still sends and prints the plain computed rate", () => {
-		cy.request({ url: `${api}/api/documents/references/client/search` })
-			.its("body")
-			.then((clients: { id: string }[]) => {
-				createDraftInvoice(clients[0].id, { issueDate: "2026-08-30" }).then(({ id, data }) => {
+	for (const { issueDate, dueDate, rate } of [
+		{ issueDate: "2026-08-30", dueDate: "2026-09-30", rate: "12,40 %" },
+		{ issueDate: "2027-01-02", dueDate: "2027-02-01", rate: "12,90 %" },
+	]) {
+		it(`a French invoice dated ${issueDate} prints the ${rate} rate of its half-year`, () => {
+			createGermanClient().then((clientId) => {
+				createDraftInvoice(clientId, { issueDate, dueDate }).then(({ id, data }) => {
 					sendInvoice(id, data).then((sent) => {
 						expect(sent.status, "send status").to.be.oneOf([200, 201]);
 					});
 					pdfTextFor(id).then((text) => {
-						expect(text).to.contain("12,40 %");
+						expect(text).to.contain(rate);
 						expect(text).not.to.contain("Banque centrale européenne");
 					});
 				});
 			});
-	});
-
-	it("a French invoice dated 2027-01-02 prints the first-half 2027 rate", () => {
-		createGermanClient().then((clientId) => {
-			createDraftInvoice(clientId, { issueDate: "2027-01-02", dueDate: "2027-02-01" }).then(
-				({ id, data }) => {
-					sendInvoice(id, data).then((sent) => {
-						expect(sent.status, "send status").to.be.oneOf([200, 201]);
-					});
-					pdfTextFor(id).then((text) => {
-						expect(text).to.contain("12,90 %");
-						expect(text).not.to.contain("Banque centrale européenne");
-					});
-				},
-			);
 		});
-	});
+	}
 
 	it("a French invoice dated 2027-07-02 (day after the table's last window ends) sends -- PMD falls back to the statutory rule wording", () => {
 		createGermanClient().then((clientId) => {
