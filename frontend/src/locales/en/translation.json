@@ -5735,6 +5735,7 @@
         "formTitle": "Import {{label}}",
         "formDescription": "Original file: {{fileName}}",
         "originalNumber": "Original number (as the previous tool printed it)",
+        "originalNumberRequired": "Enter the original number.",
         "transmissionTitle": "Transmission evidence",
         "transmissionHint": "Did the previous tool actually transmit this document? Leave blank if you are not sure: the import is still accepted, with a visible warning that it must be regularised.",
         "transmissionSdiId": "SdI id (Italy)",

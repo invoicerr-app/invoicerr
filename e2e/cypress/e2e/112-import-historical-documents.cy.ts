@@ -373,4 +373,74 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 			);
 		});
 	});
+
+	// The three tests below click the dialog's own "Import" button: the request body must be the
+	// form's, not one written by the spec.
+	it("imports a Factur-X invoice through the form's own Import button, with its transmission evidence", () => {
+		createClient("Acme Buyer GmbH", "acme-buyer@example.com").then(() => {
+			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importInvoiceRequest");
+			cy.visit(`${appOrigin}/documents/invoice`);
+			cy.get('[data-cy="import-document-button-invoice"]').click();
+			cy.get('[data-cy="import-document-file-input"]').selectFile(
+				"cypress/fixtures/received-invoices/supplier-invoice-facturx.pdf",
+				{ force: true },
+			);
+			cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).should(
+				"have.value",
+				"FIXTURE-INV-0001",
+			);
+			// The fixture states no due date.
+			cy.pickDate('[data-cy="document-field-dueDate-input"]', "2026-09-20");
+			cy.get('[data-cy="import-document-transmission-pa-reference"]').type("PA-IMPORT-0001");
+			cy.screenshot("pr-screens/import-invoice-filled", { capture: "viewport" });
+			cy.get('[data-cy="import-document-confirm"]').click();
+
+			cy.wait("@importInvoiceRequest").then(({ request, response }) => {
+				expect(response?.statusCode, JSON.stringify(response?.body)).to.be.oneOf([200, 201]);
+				expect(request.body.originalNumber).to.eq("FIXTURE-INV-0001");
+				expect(request.body.transmissionEvidence.paReference).to.eq("PA-IMPORT-0001");
+				expect(response?.body.status).to.eq("imported");
+				expect(response?.body.displayNumber).to.eq("FIXTURE-INV-0001");
+				cy.location("pathname").should("eq", `/documents/invoice/${response?.body.id}`);
+			});
+			cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
+			cy.get('[data-cy="document-import-not-transmitted"]').should("not.exist");
+			cy.screenshot("pr-screens/import-invoice-imported", { capture: "viewport" });
+		});
+	});
+
+	it("imports a credit note typed by hand through the form's own Import button", () => {
+		cy.intercept("POST", `${api}/api/documents/types/credit-note/import`).as("importCreditNoteRequest");
+		cy.visit(`${appOrigin}/documents/credit-note`);
+		cy.get('[data-cy="import-document-button-credit-note"]').click();
+		cy.get('[data-cy="import-document-file-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, { force: true });
+		cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).type("OLD-CN-2024-0007");
+		cy.pickDate('[data-cy="document-field-issueDate-input"]', "2024-04-10");
+		cy.pickDocumentFieldOption("currency", "eur");
+		cy.get('[data-cy="document-field-reason-input"]').type("Goods returned");
+		cy.get('[data-cy="import-document-confirm"]').click();
+
+		cy.wait("@importCreditNoteRequest").then(({ request, response }) => {
+			expect(response?.statusCode, JSON.stringify(response?.body)).to.be.oneOf([200, 201]);
+			expect(request.body.originalNumber).to.eq("OLD-CN-2024-0007");
+			expect(response?.body.status).to.eq("imported");
+			expect(response?.body.displayNumber).to.eq("OLD-CN-2024-0007");
+		});
+		cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
+	});
+
+	it("reports an empty original number under the field, without calling the server", () => {
+		cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("refusedImportRequest");
+		cy.visit(`${appOrigin}/documents/invoice`);
+		cy.get('[data-cy="import-document-button-invoice"]').click();
+		cy.get('[data-cy="import-document-file-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, { force: true });
+		cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).type("   ");
+		cy.get('[data-cy="import-document-confirm"]').click();
+
+		cy.contains('[data-cy="import-document-form-dialog"]', "Enter the original number.")
+			.scrollIntoView()
+			.should("be.visible");
+		cy.get("@refusedImportRequest.all").should("have.length", 0);
+		cy.screenshot("pr-screens/import-empty-number", { capture: "viewport" });
+	});
 });
