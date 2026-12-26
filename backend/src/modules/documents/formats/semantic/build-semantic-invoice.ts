@@ -244,6 +244,8 @@ export interface SemanticLineInput {
    *  reason yet) but threaded through so a future E/O path
    *  does not need to touch this interface again. */
   exemptionReason?: string;
+  /** Key in the seller country's domestic reverse-charge catalogue, read by declarations only. */
+  domesticReverseChargeCategory?: string;
 }
 
 export interface SemanticInvoiceInput {

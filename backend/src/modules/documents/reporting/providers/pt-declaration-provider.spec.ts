@@ -583,6 +583,19 @@ describe('ptAtTaxExemptionCodeFor: field 1.6.14.8 on every group declared at 0%'
     expect(ptAtTaxExemptionCodeFor(zeroLine(category, reason), 'PT')).toBe(code);
   });
 
+  // Issue #1311: AE alone is not enough, each domestic reverse-charge case has its own code.
+  it.each([
+    ['waste-and-scrap-materials', 'M30'],
+    ['construction-subcontracting', 'M31'],
+    ['greenhouse-gas-and-energy-certificates', 'M32'],
+    ['pt-cork-and-wood', 'M33'],
+    ['pt-self-consumption-electricity', 'M34'],
+    ['pt-construction-list-i-item-2-42', 'M35'],
+  ])('declares the domestic reverse charge %s under %s', (domesticReverseChargeCategory, code) => {
+    const line = { ...zeroLine('AE', 'VATEX-EU-AE'), domesticReverseChargeCategory };
+    expect(ptAtTaxExemptionCodeFor(line, 'PT')).toBe(code);
+  });
+
   it('declares a domestic line at the catalogue art. 9.º option under M07', () => {
     expect(ptAtTaxExemptionCodeFor(zeroLine(), 'PT')).toBe('M07');
   });

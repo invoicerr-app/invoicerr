@@ -308,6 +308,22 @@ function domesticVat(line: DocumentLine, sys: VatSystemSpec, supplier: PartyTaxP
       [],
     );
   }
+  // After the scheme checks above: a franchise or exempt seller charges no VAT for the buyer to owe.
+  if (line.domesticReverseCharge) {
+    return treatment(
+      {
+        taxSystem: sys.kind,
+        name: 'VAT',
+        category: 'AE',
+        rate: 0,
+        jurisdiction: supplier.countryCode,
+        reason: 'VATEX-EU-AE',
+      },
+      true,
+      [],
+      [localizedMention('reverseCharge', supplier.countryCode)],
+    );
+  }
   const rate = zeroByHint(line) ? 0 : (line.taxRateHint ?? sys.standardRate);
   const category = line.taxCategoryHint ?? domesticCategoryFor(rate, sys);
   return treatment(

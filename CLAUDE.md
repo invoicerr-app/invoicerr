@@ -186,11 +186,11 @@ concern), its own loader, and mostly its own DB mirror + boot-reseed service:
   never declared on a guess.
 - `domestic-reverse-charge/` — the statutory categories in which the BUYER, not the seller, owes the
   VAT on a purely domestic supply (construction subcontracting, waste, scrap, greenhouse-gas
-  allowances, gas and electricity to a reseller…). DE/FR/IT/PT, 32 sourced categories; Poland has none
-  today. **Read by nothing yet, deliberately**: the tax engine has no domestic reverse-charge branch,
-  and wiring one is its own piece of work. `DESIGN.md` next to the schema states what the catalog does
-  NOT model (buyer-status tests, thresholds, Italy's "contraente generale" carve-out) and — important,
-  dated — that it has **no temporal axis** while five Italian categories expire 2026-12-31.
+  allowances, gas and electricity to a reseller…). DE/FR/IT/PT, 33 sourced categories; Poland has none
+  today. Read by `tax/resolve-invoice-tax.ts`: a line naming a category goes out at 0% with the
+  reverse-charge mention, and only Portugal offers that line field today. `DESIGN.md` next to the
+  schema states what is NOT modelled (buyer-status tests, thresholds, Italy's "contraente generale"
+  carve-out). A category may carry `validFrom`/`validUntil`; five Italian ones expire 2026-12-31.
 
 Every fact in these catalogs carries its own provenance (`kind: 'legal'`, quoting the exact source
 text, or `kind: 'unverified'`, with a `resolutionNote`), enforced both when a data file loads and
