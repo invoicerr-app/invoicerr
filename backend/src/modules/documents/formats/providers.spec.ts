@@ -368,15 +368,6 @@ describe('BT-80 (Deliver to country) — required, and only required, for an Int
   });
 });
 
-/**
- * Issue #145 — an optional per-line `date` ("when the work was done"). The real risk this repo cares
- * about most (see invoice.descriptor.ts's own "The line shape" bullet on `date`, and
- * `shared-build.spec.ts`/`national/national-lines.spec.ts` for the same proof at the extraction
- * choke-point, unit-level): a new line field must never silently reach a document this repository
- * sends to a tax authority. Proven here against REAL generated XML, not merely the intermediate
- * `SemanticLineInput` object — the strongest form this file's own "master proof" already holds
- * everything else to.
- */
 describe('a line `date` in a generated EN 16931 payload', () => {
   const LINE_WORK_DATE = '2019-11-05';
   const DOCUMENT_WITH_LINE_DATE = {
