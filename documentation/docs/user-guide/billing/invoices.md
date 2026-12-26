@@ -118,6 +118,9 @@ A recurrence can be created from any status that offers **Duplicate**, except ca
 invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
 cancelled, its next occurrences are refused.
 
+Each occurrence is dated on its own day, with the due date moved by the same delay. The work date of
+the source lines is not copied: it describes a service already billed.
+
 ## Deleting a draft
 
 A draft invoice has no number yet, so you can delete it: choose **Delete** in the row's menu or on the
