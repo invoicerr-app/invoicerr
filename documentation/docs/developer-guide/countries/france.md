@@ -63,6 +63,43 @@ and the successor of art. 290 is L. 215-39 with the second paragraph of L. 216-4
 L. 216-56) and the last paragraph of L. 216-47 (formerly L. 216-55). The CGI articles themselves
 stay in force until 2026-12-31, so the citations above remain the ones in force today.
 
+## CIBS references from 2027-01-01
+
+Ordonnance n° 2025-1247, as amended by ordonnance n° 2026-671, moves the legislative VAT rules from
+the CGI to the code des impositions sur les biens et services (CIBS) on 2027-01-01. Successors of the
+articles `countries/data/fr.json` relies on, read on 2026-12-26 in the concordance links of the
+[DILA LEGI open data](https://echanges.dila.gouv.fr/OPENDATA/LEGI/) (CIBS, `LEGITEXT000044595989`,
+archives up to `LEGI_20261225-201430`):
+
+| Subject | CGI until 2026-12-31 | CIBS from 2027-01-01 |
+| --- | --- | --- |
+| Rates 20, 10, 5.5, 2.1 %, and 8.5 and 2.1 % in Guadeloupe, Martinique and La Réunion | art. 278 to 279, 296 | L. 213-151 (location: L. 213-152) |
+| Corsica, 13 % on petroleum products | art. 297 | L. 213-190, L. 213-194 |
+| Corsica, 0.9 % | art. 297 | L. 213-167, L. 213-230 |
+| Small-business exemption (franchise en base) | art. 293 B | L. 233-21 (ceilings: L. 233-9) |
+| Single taxable person (assujetti unique) | art. 256 C | L. 234-2 |
+| Invoicing | art. 289 | L. 216-30 to L. 216-36 |
+| Electronic invoicing through a platform | art. 289 bis | L. 216-36, L. 216-37 |
+| E-reporting of transactions | art. 290 | L. 216-47 |
+| E-reporting of payments | art. 290 A | L. 216-48 |
+
+Nothing printed on a document changes on 2027-01-01. The administration's ruling
+[BOI-RES-TVA-000253](https://bofip.impots.gouv.fr/bofip/14901-PGP.html/identifiant=BOI-RES-TVA-000253-20261007)
+of 2026-10-07, section 3.1, accepts CGI references in invoice mentions until 2028-06-30
+(ordonnance n° 2025-1247, art. 46, II), so "TVA non applicable, art. 293 B du CGI" stays. The
+decree provisions (CGI annexes II and IV) are not moved by this ordinance and no regulatory CIBS
+part for VAT was found in the same archives.
+
+## Line data from 2027-09-01
+
+CGI annexe IV art. 41 septies D, II (version in force since 2026-07-29, `LEGIARTI000054606114` in
+the DILA LEGI open data) adds, for electronic invoices issued from 2027-09-01, these data in
+structured form: price reductions; price increases (fees and charges); the precise name of each good
+or service; the quantity; the price excluding tax of each good or service; the delivery address when
+it differs from the client's; the date of the corrected invoice on a corrective invoice; the discount
+mention; and the eco-contribution (code de l'environnement, art. L. 541-10). The application has not
+been checked against this list.
+
 ## E-reporting (CGI art. 290 and 290 A)
 
 E-reporting is the seller's own declaration of data to the tax administration, separate from

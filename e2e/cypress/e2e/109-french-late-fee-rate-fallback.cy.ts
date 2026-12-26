@@ -2,7 +2,7 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
 
 /**
  * Issue #519 -- "French invoices dated 2027 or later cannot be sent". `countries/data/fr.json (section "mentions")`'s own
- * `noteValues.lateFeeRate` table ends 2027-01-01 (the next scheduled semi-annual ECB check, C. com.
+ * `noteValues.lateFeeRate` table ended 2027-01-01 (the next scheduled semi-annual ECB check, C. com.
  * art. L441-10 II); before the fix, EVERY French invoice issued on or after that date refused to
  * send at all -- `UnresolvedInvoiceNotePlaceholderError` out of `legalMentionsFor`, surfaced as a 400
  * from `POST .../actions/send` (the PDF is rendered and attached as part of sending -- see
@@ -12,9 +12,9 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * out -- a send is never blocked by a table nobody has updated yet.
  *
  * Proven at THREE dates the issue itself names or that a real un-maintained table produces:
- *   - 2026-08-30 (baseline, table covers it) -- unaffected, still the plain computed rate.
- *   - 2027-01-02 -- the day after the table's last window ends (first half of 2027).
- *   - 2027-07-02 -- still uncovered (second half of 2027) -- the gap recurs every six months, not a
+ *   - 2026-08-30 and 2027-01-02 (the table covers them) -- the plain computed rate.
+ *   - 2027-07-02 -- the day after the table's last window ends (second half of 2027).
+ *   - 2028-01-02 -- still uncovered (first half of 2028) -- the gap recurs every six months, not a
  *     one-off the first fix date happens to paper over.
  *
  * Text is read out of the REAL rendered PDF (`cy.task("extractPdfText", ...)`, `pdf-parse` in the
@@ -148,9 +148,25 @@ describe("French late-payment mention keeps invoices sendable past the rate tabl
 			});
 	});
 
-	it("a French invoice dated 2027-01-02 (day after the table's last window ends) sends -- PMD falls back to the statutory rule wording", () => {
+	it("a French invoice dated 2027-01-02 prints the first-half 2027 rate", () => {
 		createGermanClient().then((clientId) => {
 			createDraftInvoice(clientId, { issueDate: "2027-01-02", dueDate: "2027-02-01" }).then(
+				({ id, data }) => {
+					sendInvoice(id, data).then((sent) => {
+						expect(sent.status, "send status").to.be.oneOf([200, 201]);
+					});
+					pdfTextFor(id).then((text) => {
+						expect(text).to.contain("12,90 %");
+						expect(text).not.to.contain("Banque centrale européenne");
+					});
+				},
+			);
+		});
+	});
+
+	it("a French invoice dated 2027-07-02 (day after the table's last window ends) sends -- PMD falls back to the statutory rule wording", () => {
+		createGermanClient().then((clientId) => {
+			createDraftInvoice(clientId, { issueDate: "2027-07-02", dueDate: "2027-08-01" }).then(
 				({ id, data }) => {
 					sendInvoice(id, data).then((sent) => {
 						expect(
@@ -172,9 +188,9 @@ describe("French late-payment mention keeps invoices sendable past the rate tabl
 		});
 	});
 
-	it("a French invoice dated 2027-07-02 (second half of 2027, still uncovered) sends too -- the gap recurs every six months", () => {
+	it("a French invoice dated 2028-01-02 (first half of 2028, still uncovered) sends too -- the gap recurs every six months", () => {
 		createGermanClient().then((clientId) => {
-			createDraftInvoice(clientId, { issueDate: "2027-07-02", dueDate: "2027-08-01" }).then(
+			createDraftInvoice(clientId, { issueDate: "2028-01-02", dueDate: "2028-02-01" }).then(
 				({ id, data }) => {
 					sendInvoice(id, data).then((sent) => {
 						expect(
@@ -197,7 +213,7 @@ describe("French late-payment mention keeps invoices sendable past the rate tabl
 	// with this fix reverted.
 	it("the document list's own PDF button downloads a 2027 French invoice without error", () => {
 		createGermanClient().then((clientId) => {
-			createDraftInvoice(clientId, { issueDate: "2027-01-02", dueDate: "2027-02-01" }).then(
+			createDraftInvoice(clientId, { issueDate: "2027-07-02", dueDate: "2027-08-01" }).then(
 				({ id, data }) => {
 					sendInvoice(id, data).then((sent) => {
 						expect(sent.status).to.be.oneOf([200, 201]);
@@ -214,7 +230,7 @@ describe("French late-payment mention keeps invoices sendable past the rate tabl
 					});
 					cy.get("@windowOpen").its("callCount").should("eq", 1);
 
-					cy.screenshot(`519-after-invoice-list-2027-01-02-pdf-downloaded`);
+					cy.screenshot(`519-after-invoice-list-2027-07-02-pdf-downloaded`);
 				},
 			);
 		});
