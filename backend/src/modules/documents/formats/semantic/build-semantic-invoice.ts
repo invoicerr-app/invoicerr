@@ -951,13 +951,19 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       // worse defect than the one being fixed). If this descriptor ever grows a genuine ship-to
       // address distinct from the buyer's own billing address, BT-80 must be re-derived from THAT
       // country instead of the buyer's.
+      //
+      // XRechnung (BR-DE-10, BR-DE-11) wants a city and a post code as soon as the address is there.
       'cac:Delivery': {
         ...(hasBillingPeriod ? {} : { 'cbc:ActualDeliveryDate': distinctDates[0] ?? invoiceDate }),
         // The country also keeps CII's mandatory delivery wrapper when there is no BT-72.
         ...(hasIntraCommunitySupplyLine || hasBillingPeriod
           ? {
               'cac:DeliveryLocation': {
-                'cac:Address': { 'cac:Country': { 'cbc:IdentificationCode': buyerCountryCode } },
+                'cac:Address': {
+                  ...(input.buyer.city ? { 'cbc:CityName': input.buyer.city } : {}),
+                  ...(input.buyer.postalCode ? { 'cbc:PostalZone': input.buyer.postalCode } : {}),
+                  'cac:Country': { 'cbc:IdentificationCode': buyerCountryCode },
+                },
               },
             }
           : {}),
