@@ -14,7 +14,7 @@ import { useDemoMode } from "@/hooks/queries"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { ProseHelp } from "@/components/ui/prose-help"
-import { isDemoBlockedAction } from "@/lib/demo-actions"
+import { demoSimulatedNote, isDemoSimulatedAction } from "@/lib/demo-actions"
 import { formatServerMessage } from "@/lib/server-message"
 
 /**
@@ -97,28 +97,26 @@ export function LineTotalWarnings({ warnings }: Readonly<{ warnings?: LineTotalW
 // Not prefixed "document-action-": 17-document-descriptor.cy.ts reads that prefix as an action id.
 export function BlockedActionReason({
   action,
-  demoBlocked = false,
+  demoSimulated = false,
   className,
   id,
 }: Readonly<{
   action: DocumentActionDescriptor
-  demoBlocked?: boolean
+  demoSimulated?: boolean
   className?: string
   /** Referenced by the disabled button's `aria-describedby`; the demo branch only. */
   id?: string
 }>) {
   const { t } = useTranslation()
-  // A demo refusal is a short, unconditional status: it stays visible under the button, because a
-  // disabled button is neither hoverable nor focusable, so a tooltip or a `?` would never open.
-  if (demoBlocked) {
+  // A simulated send is a short, unconditional status: it stays visible under the button.
+  if (demoSimulated) {
     return (
       <p
         id={id}
         className={`text-xs text-muted-foreground ${className ?? ""}`}
-        data-cy={`document-blocked-reason-${action.id}`}
-        data-slot="demo-blocked-reason"
+        data-cy={`document-demo-note-${action.id}`}
       >
-        {t("demo.disabledTooltip", "Disabled in this demo.")}
+        {demoSimulatedNote(t, true)}
       </p>
     )
   }
@@ -140,8 +138,8 @@ interface DocumentActionButtonProps {
   state: DocumentFormState
   variant: "default" | "outline" | "secondary"
   /** Whether to print the transition caption UNDER the button. The create dialog's footer and the
-   *  detail page's primary header do. A demo-blocked reason is always printed under the button,
-   *  captions or not: it must stay reachable without hovering an unfocusable disabled control. */
+   *  detail page's primary header do. The demo note is always printed under the button,
+   *  captions or not. */
   captions?: boolean
   className?: string
 }
@@ -164,7 +162,7 @@ export function DocumentActionButton({
   const { currentStatus, runner } = state
   const { demoMode } = useDemoMode()
   const hint = transitionHint(t, descriptor, action, currentStatus)
-  const demoBlocked = isDemoBlockedAction(action.id, demoMode)
+  const demoSimulated = isDemoSimulatedAction(action.id, demoMode)
   const demoReasonId = useId()
 
   return (
@@ -173,18 +171,15 @@ export function DocumentActionButton({
         type="button"
         variant={variant}
         loading={runner.isRunning && runner.pendingAction === undefined}
-        disabled={!!action.policyBlockedReason || demoBlocked}
-        // No tooltip for the demo refusal: a disabled button never receives the hover or focus a
-        // tooltip needs, so the reason is rendered as visible text below it instead (and named on
-        // the button by `aria-describedby`).
+        disabled={!!action.policyBlockedReason}
         tooltip={
           action.policyBlockedReason
             ? t("documents.form.actionBlockedTitle")
-            : captions || demoBlocked
+            : captions || demoSimulated
               ? undefined
               : hint
         }
-        aria-describedby={demoBlocked ? demoReasonId : undefined}
+        aria-describedby={demoSimulated ? demoReasonId : undefined}
         onClick={() => runner.handleAction(action)}
         dataCy={`document-action-${action.id}`}
       >
@@ -199,8 +194,8 @@ export function DocumentActionButton({
           {hint}
         </p>
       )}
-      {demoBlocked && (
-        <BlockedActionReason action={action} demoBlocked id={demoReasonId} className="mt-1 max-w-xs" />
+      {demoSimulated && (
+        <BlockedActionReason action={action} demoSimulated id={demoReasonId} className="mt-1 max-w-xs" />
       )}
       {action.policyBlockedReason && <BlockedActionReason action={action} className="mt-1 max-w-xs" />}
     </div>
