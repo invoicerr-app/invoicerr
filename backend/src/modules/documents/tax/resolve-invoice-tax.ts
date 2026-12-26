@@ -632,7 +632,10 @@ function applyDomesticReverseCharge(
     sellerProfile,
     deps.vatValidator,
   );
-  const applied = applyTaxResult(flagged.map(({ row }) => row), result);
+  const applied = applyTaxResult(
+    flagged.map(({ row }) => row),
+    result,
+  );
   const clonedRows = [...rows];
   flagged.forEach(({ index, category }, position) => {
     clonedRows[index] = { ...applied.rows[position], __domesticReverseChargeCategory: category.key };
