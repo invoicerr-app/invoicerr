@@ -76,10 +76,8 @@ describe("a credit note's corrected lines read like lines", () => {
 						.and("match", /Quantity\s*3/)
 						.and("include", uiMoney(33.33))
 						.and("match", /VAT rate\s*20/);
-					// The row sits low in the form: bring it to the middle before the capture.
-					cy.get('[data-cy="document-field-correctedLines"] label')
-						.last()
-						.scrollIntoView({ offset: { top: -300, left: 0 } });
+					// The row sits low in the form: a taller viewport fits it in the capture.
+					cy.viewport(1280, 1200);
 					cy.screenshot("pr-screens/1419-corrected-lines", { capture: "viewport", overwrite: true });
 				});
 			});
