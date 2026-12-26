@@ -33,7 +33,11 @@ import { resolvePaymentConversion } from '../settlement/convert-payment';
 import { resolveCreditsForDocument, toSettlementCreditInputs } from '../settlement/credits';
 import { crossedIntoSettled, emitDocumentSettled } from '../settlement/document-settled';
 import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settlement/payments';
-import { applyStockOnIssuance, decrementsStockOnIssuance } from '../stock/apply-stock-on-issuance';
+import {
+  applyStockOnIssuance,
+  decrementsStockOnIssuance,
+  restoreStockOnCancellation,
+} from '../stock/apply-stock-on-issuance';
 import { isInvoiceTaxBlockError } from '../tax/resolve-invoice-tax';
 import { resolveInvoiceCrossBorderTaxForCompany } from '../tax/load-and-resolve';
 import { computeDocumentTotals } from '../totals/compute-totals';
@@ -997,6 +1001,8 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     const document = await updateDocumentStatus(companyId, 'invoice', documentId, 'cancelled', {
       fromStatuses: INVOICE_CANCELLABLE_FROM,
     });
+
+    await restoreStockOnCancellation(companyId, documentId);
 
     await dispatchDocumentWebhookSafely(
       deps.webhooks,

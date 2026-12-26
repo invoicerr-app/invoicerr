@@ -31,13 +31,18 @@ starts tracking stock from that number; **Low stock threshold** then controls wh
 low stock on the Articles page (leave it blank for no alert at all).
 
 :::info[Which documents move stock]
-Only **sending an invoice** decrements stock, by the quantity on every line that references a
-tracked article. Sending a quote, sending a credit note, and sending a purchase order never change
-stock, even when their own lines reference the same article: a quote is not a commitment to
-deliver, and a credit note corrects an invoice without moving goods a second time. Converting an
-accepted quote into an invoice and sending that invoice decrements stock exactly once, at the
-invoice's own send - never at the quote's.
+Only an **invoice** decrements stock, once, when it is issued: by validating it or by sending it,
+whichever comes first. The quantity of every line that references a tracked article is taken.
+Sending a quote, sending a credit note, and sending a purchase order never change stock, even when
+their own lines reference the same article: a quote is not a commitment to deliver, and a credit note
+corrects an invoice without moving goods a second time. Converting an accepted quote into an invoice
+decrements stock exactly once, when that invoice is issued, never at the quote's send.
 :::
+
+**Cancelling an invoice** puts back the quantities it took. If the goods really left and no
+replacement invoice follows, correct the **Quantity** of the article by hand. An invoice issued before
+stock was recorded per invoice gives nothing back when cancelled: correct its articles by hand too. A
+validated invoice that was never sent cannot be cancelled.
 
 ## Using an article in a line
 

@@ -53,6 +53,7 @@ export const INSTANCE_RESET_TABLES: readonly string[] = [
   'DocumentInstance',
   'DocumentSchedule',
   'DocumentPayment',
+  'DocumentStockMovement',
   'PaymentLedgerClosure',
   'PaymentLedgerArchive',
   'PaymentCheckoutSession',
