@@ -3,7 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { fromMinor } from '@/utils/financial';
 
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
-import { deriveQuoteOptions } from '../options/quote-options';
+import { deriveQuoteOptions, resolveInvoiceableLines } from '../options/quote-options';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { ActionRegistry } from './action-registry';
 import { createDraftInvoiceFromQuote } from './quote-to-invoice';
@@ -54,10 +54,9 @@ const QUOTE_DESCRIPTOR = buildQuoteDescriptor();
  * could be N% of the gross of a quote that mixes rates and simultaneously a valid net line, which is
  * one more face of the very question this handler declines to answer.
  *
- * Only available once the quote is 'sent' (see quote.descriptor.ts) — which is also the quote's own
- * `numbering.onEnterStatus`, so by the time this action can run at all the quote is guaranteed to
- * already carry a `displayNumber` (the `?? quote.id` fallback below is only ever exercised by a
- * quote whose numbering somehow failed to take, never by the ordinary path).
+ * Available from "sent" on (see quote.descriptor.ts), so the quote already carries a `displayNumber`
+ * (the `?? quote.id` fallback below is only for a numbering that somehow failed to take). A quote with
+ * options needs an accepted one first; the deposit is then taken on that option's lines.
  *
  * ## The VAT rate question this handler deliberately does NOT answer
  *
@@ -98,28 +97,19 @@ export function registerRequestDepositAction(registry: ActionRegistry): void {
       documentId,
       'request a deposit on',
       (quote, quoteData) => {
-        // Issue #373 ("quotes with options") - "N% of which total?" has no honest answer for a quote
-        // offering 2+ options: this action is only ever `availableWhen: ['sent']` (quote.descriptor.ts),
-        // a status neither acceptance path has reached yet by definition, so NO option can possibly be
-        // accepted at this point - there is no "wait for the choice, then take N% of it" path available
-        // here the way there is for `convert-to-invoice` (which also runs from "signed"/"accepted").
-        // Refused outright, always, for a multi-option quote, rather than silently picking one option
-        // (the first typed, the largest) to take a percentage of - exactly the invented-answer failure
-        // mode this module's own header already refuses for the VAT-rate question just below.
+        // "N% of which total?" has no answer until an option is accepted.
         const options = deriveQuoteOptions(quoteData);
-        if (options.length >= 2) {
-          // The message used to say "request it again once an option has been chosen" - which can
-          // never actually happen: this action is only `availableWhen: ['sent']` (quote.descriptor.ts),
-          // and choosing an option is exactly what moves the quote OFF "sent" (to "signed" or
-          // "accepted"). Stated as the real, permanent limitation instead - a deposit on an
-          // already-accepted quote would be a genuinely new flow (billing a chosen option's own
-          // partial total), out of scope for this fix.
+        if (options.length >= 2 && !quote.acceptedOption) {
           throw new BadRequestException(
             `Quote "${quote.displayNumber ?? quote.id}" offers ${options.length} options ` +
-              `(${options.join(', ')}) - a deposit percentage has no single total to apply to. ` +
-              'Requesting a deposit is not supported for a quote with options.',
+              `(${options.join(', ')}) - mark it as accepted with one of them before requesting a deposit.`,
           );
         }
+        const lines = resolveInvoiceableLines(
+          quoteData,
+          quote.acceptedOption,
+          quote.displayNumber ?? quote.id,
+        );
 
         const currency = typeof quoteData.currency === 'string' ? quoteData.currency : undefined;
         if (!currency) {
@@ -128,7 +118,7 @@ export function registerRequestDepositAction(registry: ActionRegistry): void {
           );
         }
 
-        const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, quoteData);
+        const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, { ...quoteData, lines });
         ratesFoundOnQuote = quoteTotals.vatBreakdown.length;
         // N% of the quote's NET, in minor units, one single rounding at the end — the line this feeds
         // is a NET slot the document's own VAT is then computed on top of. See this file's own header,

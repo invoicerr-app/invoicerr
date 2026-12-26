@@ -10,6 +10,7 @@ import {
   raisedInvoiceRow,
 } from '../__tests__/quote-action-fixtures';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
+import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
 import * as persistence from '../persistence';
 import { computeDocumentTotals } from '../totals/compute-totals';
 
@@ -183,10 +184,7 @@ describe('request-deposit', () => {
     expect(persistence.upsertDocument).not.toHaveBeenCalled();
   });
 
-  // Issue #373 ("quotes with options") - this action is only ever `availableWhen: ['sent']`
-  // (quote.descriptor.ts), a status neither acceptance path has reached yet, so a 2+-option quote can
-  // never have a chosen total to take a percentage of at the point this action is reachable at all.
-  it('refuses outright for a quote offering 2+ options - there is no single total to take a percentage of', async () => {
+  it('refuses a quote with 2+ options while none is accepted - there is no total to take a percentage of', async () => {
     mockQuote({
       lines: [
         { description: 'Basic', quantity: 1, unitPrice: 100, vatRate: '20', option: 'Basic' },
@@ -203,13 +201,34 @@ describe('request-deposit', () => {
       params: { percent: 30 },
     });
     await expect(action).rejects.toBeInstanceOf(BadRequestException);
-    // Issue #373 follow-up, points 3/4 - the message used to say "request it again once an option
-    // has been chosen", which can never happen: this action is only available at "sent", and
-    // choosing an option is exactly what moves the quote off "sent". It must state the real,
-    // permanent limitation instead, never a retry that can never succeed.
-    await expect(action).rejects.toThrow('not supported for a quote with options');
-    await expect(action).rejects.not.toThrow(/once an option has been chosen/);
+    await expect(action).rejects.toThrow('mark it as accepted');
     expect(persistence.upsertDocument).not.toHaveBeenCalled();
+  });
+
+  it('takes the deposit on the accepted option and the common lines only', async () => {
+    mockQuote({
+      status: 'accepted',
+      acceptedOption: 'Premium',
+      lines: [
+        { description: 'Setup', quantity: 1, unitPrice: 100, vatRate: '20' },
+        { description: 'Basic', quantity: 1, unitPrice: 100, vatRate: '20', option: 'Basic' },
+        { description: 'Premium', quantity: 1, unitPrice: 200, vatRate: '20', option: 'Premium' },
+      ],
+    });
+    (persistence.upsertDocument as Mock).mockResolvedValue({ id: 'invoice-1', typeId: 'invoice' });
+
+    const handler = buildRegistry().resolve('quote', 'request-deposit')!;
+    await handler({
+      companyId: 'company-1',
+      typeId: 'quote',
+      documentId: 'quote-1',
+      data: {},
+      params: { percent: 30 },
+    });
+
+    expect((persistence.upsertDocument as Mock).mock.calls[0][4].lines).toEqual([
+      expect.objectContaining({ unitPrice: 90, vatRate: '20' }),
+    ]);
   });
 
   it('refuses (409) a second invoice for a quote that already carries one: deposit after conversion, deposit after deposit (issue #953)', async () => {
@@ -351,5 +370,13 @@ describe('request-deposit — the amount the client is actually asked to pay', (
 
     expect(totals.netMinor).toBe(10000);
     expect(totals.grossMinor).toBe(10000); // no rate on the line yet, so nothing is added
+  });
+});
+
+describe('quote billing actions after acceptance', () => {
+  it.each(['request-deposit', 'request-installments'])('offers "%s" on signed and accepted quotes', (id) => {
+    const action = buildQuoteDescriptor().actions.find((candidate) => candidate.id === id);
+
+    expect(action?.availableWhen).toEqual(['sent', 'signed', 'accepted']);
   });
 });
