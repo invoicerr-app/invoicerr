@@ -137,6 +137,7 @@ export function extractLines(data: Record<string, unknown>): SemanticLineInput[]
     vatCategory: extractCrossBorderCategory(row.__crossBorderCategory),
     exemptionReason:
       typeof row.__crossBorderExemptionReason === 'string' ? row.__crossBorderExemptionReason : undefined,
+    deliveryDate: typeof row.date === 'string' && row.date ? toDateOnly(row.date) : undefined,
   }));
 }
 

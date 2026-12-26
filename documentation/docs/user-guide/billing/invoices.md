@@ -96,6 +96,18 @@ running, and the list says so when nothing in the catalog matches.
 
 There is no per-document "Payment Method" field: every enabled [payment method](../billing/payment-methods.md) your company has turned on is printed on the invoice automatically - unless the client has its own [restriction](../clients.md#restricting-payment-methods-for-a-client), in which case only the methods you allowed for that client are printed. The one actually used is only recorded afterwards, when you record the payment.
 
+### Work date and delivery date
+
+A line's work date is printed on the PDF and carried into the CII, UBL, Factur-X, XRechnung and
+Peppol files:
+
+- no line is dated: the delivery date is the invoice date;
+- every line has the same date: that date is the delivery date;
+- the dates differ: the file states an invoicing period from the earliest to the latest, and each
+  line its own date. A line without a date counts as the invoice date.
+
+FatturaPA and KSeF FA(3) files do not carry the work date yet.
+
 ### Creating from a quote
 
 Once a quote is **Signed**, click **Create invoice** on the quote. The client, currency, notes and

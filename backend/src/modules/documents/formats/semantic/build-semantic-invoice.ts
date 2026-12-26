@@ -181,6 +181,10 @@ import { unitCodeFor } from './unit-code';
 
 export class SemanticBuildError extends Error {}
 
+function periodOf(start: string, end: string) {
+  return { 'cbc:StartDate': start, 'cbc:EndDate': end };
+}
+
 export interface SemanticPartyInput {
   /** SELLER side only: the stored company profile and exemption, read by conditional mentions. */
   reportingProfile?: unknown;
@@ -244,6 +248,8 @@ export interface SemanticLineInput {
    *  reason yet) but threaded through so a future E/O path
    *  does not need to touch this interface again. */
   exemptionReason?: string;
+  /** The line's own service date, "yyyy-mm-dd". */
+  deliveryDate?: string;
 }
 
 export interface SemanticInvoiceInput {
@@ -783,6 +789,10 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
   // BT-80 (below, on `cac:Delivery`) is required the moment ANY line is category 'K' — tracked here,
   // while each line's category is resolved anyway, instead of re-deriving it a second time later.
   let hasIntraCommunitySupplyLine = false;
+  // Undated lines count as the issue date. Differing dates give a billing period (BG-14, BG-26).
+  const lineDates = input.lines.map((line) => line.deliveryDate ?? input.issueDate);
+  const distinctDates = [...new Set(lineDates)].sort((a, b) => a.localeCompare(b));
+  const hasBillingPeriod = distinctDates.length > 1;
   const invoiceLines = input.lines.map((line, index) => {
     const computed = input.totals.lines[index];
     // A RESOLVED cross-border category (AE/K/G/O/E) always wins over the naive
@@ -799,6 +809,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       'cbc:InvoicedQuantity@unitCode': unitCodeFor(line.unit),
       'cbc:LineExtensionAmount': fmt2(computed.netMinor, currency),
       'cbc:LineExtensionAmount@currencyID': currency,
+      ...(hasBillingPeriod ? { 'cac:InvoicePeriod': periodOf(lineDates[index], lineDates[index]) } : {}),
       'cac:Item': {
         'cbc:Name': line.description,
         'cac:ClassifiedTaxCategory': {
@@ -889,6 +900,9 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       // BT-10 — see `SemanticInvoiceInput.buyerReference`'s own header. Absent entirely when not
       // supplied, exactly the pre-existing behaviour for every syntax that never sets it.
       ...(input.buyerReference ? { 'cbc:BuyerReference': input.buyerReference } : {}),
+      ...(hasBillingPeriod
+        ? { 'cac:InvoicePeriod': periodOf(distinctDates[0], distinctDates[distinctDates.length - 1]) }
+        : {}),
       // BG-3 - see this file's own header. Absent for every invoice, and for a FREE credit note.
       ...(input.creditNote?.correctedInvoice
         ? {
@@ -936,8 +950,9 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       // address distinct from the buyer's own billing address, BT-80 must be re-derived from THAT
       // country instead of the buyer's.
       'cac:Delivery': {
-        'cbc:ActualDeliveryDate': input.issueDate,
-        ...(hasIntraCommunitySupplyLine
+        ...(hasBillingPeriod ? {} : { 'cbc:ActualDeliveryDate': distinctDates[0] ?? input.issueDate }),
+        // The country also keeps CII's mandatory delivery wrapper when there is no BT-72.
+        ...(hasIntraCommunitySupplyLine || hasBillingPeriod
           ? {
               'cac:DeliveryLocation': {
                 'cac:Address': { 'cac:Country': { 'cbc:IdentificationCode': buyerCountryCode } },
