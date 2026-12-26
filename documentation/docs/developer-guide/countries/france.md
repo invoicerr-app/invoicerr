@@ -161,7 +161,7 @@ guess. The classifier judges the window against the invoice's own issue date, ne
 (`reporting/classify.ts`).
 
 The frequency is the platform's own: three transmissions per month for the réel normal mensuel
-regime, one per month for the réel normal trimestriel and réel simplifié regimes, and one per two
+regime, one per month for the réel normal trimestriel regime, and one per two
 calendar months under the franchise en base (CGI ann. II art. 242 nonies O and P, created by décret
 n° 2026-677 du 27 juillet 2026). The company settings therefore ask the VAT regime and the option for
 VAT on debits. A change to either answer is pushed to the platform when the settings are saved, and

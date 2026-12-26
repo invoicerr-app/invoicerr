@@ -259,10 +259,9 @@ describe('CompanyService - the company profile its country asks for', () => {
         'FRANCHISE',
         'REAL_MONTHLY',
         'REAL_QUARTERLY',
-        'SIMPLIFIED',
       ]);
       expect(attributes[2].askedWhen).toEqual({
-        vatRegime: ['REAL_MONTHLY', 'REAL_QUARTERLY', 'SIMPLIFIED'],
+        vatRegime: ['REAL_MONTHLY', 'REAL_QUARTERLY'],
       });
       expect(attributes[3].values.map((value) => value.value)).toEqual(['MEMBER', 'NOT_MEMBER']);
       expect(attributes[3].labelKey).toBe('settings.company.profile.attributes.vatGroupMember.label');
@@ -273,6 +272,17 @@ describe('CompanyService - the company profile its country asks for', () => {
       ]);
       // The three non-exempt regimes are a choice the company must make; nothing is derived for it.
       expect(info?.companyProfileValues).toEqual({});
+    });
+  });
+
+  it('refuses the simplified VAT regime for a French company, and stores nothing', async () => {
+    await withCompany(async (companyId) => {
+      const write = edit(companyId, { reportingProfile: { vatRegime: 'SIMPLIFIED' } });
+
+      await expect(write).rejects.toBeInstanceOf(BadRequestException);
+      await expect(write).rejects.toThrow(/reportingProfile.vatRegime must be one of/);
+      const stored = await prisma.company.findUniqueOrThrow({ where: { id: companyId } });
+      expect(stored.reportingProfile).toBeNull();
     });
   });
 
