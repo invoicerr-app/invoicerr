@@ -37,7 +37,9 @@ describe("Only currencies in force", () => {
 			if (mode.phone) cy.viewport("iphone-x");
 			openCompanySettings(mode.theme);
 
-			cy.get('[data-cy="currency-select-retired"]').should("contain", "HRK").scrollIntoView();
+			cy.get('[data-cy="currency-select-retired"]').should("contain", "HRK");
+			// Offset so the select stays in the frame above its warning.
+			cy.get('[data-cy="company-currency-select"]').scrollIntoView({ offset: { top: -200, left: 0 } });
 			cy.screenshot(`pr-screens/currencies-retired-${mode.name}`, { capture: "viewport" });
 		});
 	}

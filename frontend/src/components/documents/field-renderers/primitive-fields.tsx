@@ -14,7 +14,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useReferenceFields } from "@/hooks/queries"
 import { fromCalendarDate, toCalendarDate } from "@/lib/calendar-date"
 
-import { isPresentValue } from "../schema"
+import { isPresentValue, withStoredCode } from "../schema"
 import type { FieldRendererProps } from "./registry"
 
 function FieldChrome({
@@ -60,12 +60,6 @@ export function legacyOptionLabels(field: FieldRendererProps["field"]): { value:
   return legacyOptions
     .map((legacy, index) => (options[index] ? { value: legacy.value, label: options[index].label } : null))
     .filter((option): option is { value: string; label: string } => option !== null)
-}
-
-/** Names a stored currency code that is no longer offered, so the trigger does not render blank. */
-function withStoredCode(options: { value: string; label: string }[], value: unknown) {
-  if (typeof value !== "string" || !value || options.some((option) => option.value === value)) return options
-  return [...options, { value, label: value }]
 }
 
 /** `requiredIfPresent` (DocumentFieldDescriptor, backend types.ts): this field is required only once

@@ -156,3 +156,9 @@ export function defaultValuesFor(fields: DocumentFieldDescriptor[]): Record<stri
   }
   return defaults
 }
+
+/** Names a stored currency code that is no longer offered, so a select does not render blank. */
+export function withStoredCode(options: { value: string; label: string }[], value: unknown) {
+  if (typeof value !== "string" || !value || options.some((option) => option.value === value)) return options
+  return [...options, { value, label: value }]
+}

@@ -62,7 +62,7 @@ const currencyMessage = (code: string) =>
   `"Currency" "${code}" is not a currency in force (ISO 4217). Choose another one.`;
 
 async function refusal(run: Promise<unknown>) {
-  const error = await run.then(() => undefined, (reason: unknown) => reason);
+  const error = await run.catch((reason: unknown) => reason);
   expect(error).toBeInstanceOf(BadRequestException);
   return (error as BadRequestException).getResponse();
 }
