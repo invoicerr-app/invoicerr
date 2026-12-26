@@ -250,12 +250,9 @@ describe("Demo mode (issue #533)", () => {
 		cy.get('[data-cy="account-danger-delete-button"]').should("be.disabled");
 	});
 
-	// The one behaviour this spec BREAKS and RESTORES for real (see the PR body / CLOUD_PROMPT
-	// report for the actual break-and-restore command output): a draft invoice's "Send" is
-	// refused by the backend at the transport chokepoint (`TransportRegistry.register`,
-	// `modules/demo/demo-blocked.ts`), surfacing as "Send failed" with a named reason, never a
-	// silent success.
-	it('pre-warns that Send is disabled, then the server still refuses it with the demo reason', () => {
+	// Sending is simulated in demo mode (#1278): the transport registry answers in place of the
+	// transport (`TransportRegistry.register`), so nothing leaves and the journey goes on.
+	it("says nothing is really sent, then simulates the invoice's send", () => {
 		signInAsDemo();
 		cy.request<{ items: Array<{ id: string; status: string }> }>(
 			`${api}/api/documents?typeId=invoice&page=1&pageSize=50`,
@@ -267,36 +264,29 @@ describe("Demo mode (issue #533)", () => {
 				const id = draft!.id;
 
 				cy.visit("/documents/invoice");
-				// Issue #592: the disabled state and its reason are on screen BEFORE any click, the same
-				// pre-warning account deletion, password change and API keys already show.
-				cy.get(`[data-cy="document-row-action-send-${id}"]`, { timeout: 15000 }).should("be.disabled");
-				cy.get(`[data-cy="document-row-blocked-reason-send-${id}"]`).should(
-					"contain.text",
-					"Disabled in this demo",
+				cy.get('[data-cy="demo-banner"]').should("contain.text", "only simulated");
+				cy.get(`[data-cy="document-row-action-send-${id}"]`, { timeout: 15000 }).should(
+					"not.be.disabled",
 				);
 				cy.get(`[data-cy="document-list-row-${id}"]`)
 					.find('[data-cy="document-status-badge"]')
 					.should("contain.text", "Draft");
 
-				// The UI disabling is a warning, never the enforcement: send is still accepted by the
-				// async queue, then the worker's own demo chokepoint makes it fail.
 				sendDocument("invoice", id).then((res) => {
 					expect(res.status, "send accepted by the queue").to.be.oneOf([200, 201]);
 				});
-				cy.waitForDocumentStatus(`${api}/api/documents/${id}?typeId=invoice`, ["send_failed"]);
+				cy.waitForDocumentStatus(`${api}/api/documents/${id}?typeId=invoice`, ["sent"]);
 
 				cy.reload();
 				cy.get(`[data-cy="document-list-row-${id}"]`, { timeout: 20000 })
 					.find('[data-cy="document-status-badge"]')
-					.should("contain.text", "Send failed");
-				cy.get(`[data-cy="document-row-last-error-${id}"]`)
-					.should("exist")
-					.and("contain.text", "is disabled in this demo");
+					.should("contain.text", "Sent");
+				cy.get(`[data-cy="document-row-last-error-${id}"]`).should("not.exist");
 				cy.contains(/no transport is configured/i).should("not.exist");
 			});
 	});
 
-	it('refuses to send the seeded draft credit note: it ends "Send failed" with the demo reason, never "Sent"', () => {
+	it("simulates the send of the seeded draft credit note", () => {
 		signInAsDemo();
 		cy.request<{ items: Array<{ id: string; status: string }> }>(
 			`${api}/api/documents?typeId=credit-note&page=1&pageSize=50`,
@@ -309,20 +299,19 @@ describe("Demo mode (issue #533)", () => {
 
 				cy.visit("/documents/credit-note");
 				cy.get(`[data-cy="document-row-action-send-${id}"]`, { timeout: 15000 }).should(
-					"be.disabled",
+					"not.be.disabled",
 				);
 				sendDocument("credit-note", id);
+				cy.waitForDocumentStatus(`${api}/api/documents/${id}?typeId=credit-note`, ["sent"]);
 				cy.reload();
 
 				cy.get(`[data-cy="document-list-row-${id}"]`, { timeout: 20000 })
 					.find('[data-cy="document-status-badge"]', { timeout: 20000 })
-					.should("contain.text", "Send failed");
-				cy.get(`[data-cy="document-row-last-error-${id}"]`)
-					.should("exist")
-					.and("contain.text", "is disabled in this demo");
+					.should("contain.text", "Sent");
+				cy.get(`[data-cy="document-row-last-error-${id}"]`).should("not.exist");
 				cy.request(`${api}/api/documents/${id}?typeId=credit-note`)
 					.its("body.status")
-					.should("eq", "send_failed");
+					.should("eq", "sent");
 			});
 	});
 
@@ -366,7 +355,7 @@ describe("Demo mode (issue #533)", () => {
 
 						cy.visit("/documents/credit-note");
 						cy.get(`[data-cy="document-row-action-send-${id}"]`, { timeout: 15000 }).should(
-							"be.disabled",
+							"not.be.disabled",
 						);
 						sendDocument("credit-note", id).then((res) => {
 							expect(res.status, "send refused").to.eq(400);
@@ -395,7 +384,7 @@ describe("Demo mode (issue #533)", () => {
 	// before ANY shipped mandate's own threshold (France's own, the earliest, starts 2026-09-01) so
 	// this test proves the ORDINARY branch, never the mandated one 118-invoice-validate.cy.ts already
 	// covers in full against a real (non-demo) stack.
-	it("Validate succeeds in demo mode while Send is still refused - numbering is a Postgres write, never an outbound chokepoint", () => {
+	it("Validate succeeds in demo mode and Send is then simulated - neither reaches anything outbound", () => {
 		signInAsDemo();
 
 		cy.request({ url: `${api}/api/documents/references/client/search` })
@@ -483,28 +472,23 @@ describe("Demo mode (issue #533)", () => {
 										);
 									});
 
-								// "Send" on this SAME, now-validated invoice is still refused - the exact
-								// same chokepoint the test above already proves, now reached from
-								// "validated" rather than "draft" (SEND_TRANSITIONS's own widened `from`,
-								// issue #581).
+								// "Send" on this SAME, now-validated invoice is simulated too (issue #581's widened `from`).
 								cy.get(`[data-cy="document-row-action-send-${invoiceId}"]`).should(
-									"be.disabled",
+									"not.be.disabled",
 								);
 								sendDocument("invoice", invoiceId);
 								cy.waitForDocumentStatus(`${api}/api/documents/${invoiceId}?typeId=invoice`, [
-									"send_failed",
+									"sent",
 								]);
 								cy.reload();
 								cy.get(`[data-cy="document-list-row-${invoiceId}"]`, {
 									timeout: 20000,
 								})
 									.find('[data-cy="document-status-badge"]', { timeout: 20000 })
-									.should("contain.text", "Send failed");
-								cy.get(`[data-cy="document-row-last-error-${invoiceId}"]`)
-									.should("exist")
-									.and("contain.text", "is disabled in this demo");
+									.should("contain.text", "Sent");
+								cy.get(`[data-cy="document-row-last-error-${invoiceId}"]`).should("not.exist");
 
-								// Never re-numbered by the refused send attempt.
+								// Never re-numbered by the send.
 								cy.request({
 									url: `${api}/api/documents/${invoiceId}?typeId=invoice`,
 								})
@@ -513,6 +497,17 @@ describe("Demo mode (issue #533)", () => {
 							});
 						},
 					);
+			});
+	});
+
+	it("shows the whole banner message at 1280px", () => {
+		cy.viewport(1280, 720);
+		signInAsDemo();
+		cy.visit("/documents/invoice");
+		cy.get('[data-cy="demo-banner"] p', { timeout: 20000 })
+			.should("contain.text", "only simulated")
+			.and(($p) => {
+				expect($p[0].scrollWidth, "banner text width").to.be.at.most($p[0].clientWidth);
 			});
 	});
 });
