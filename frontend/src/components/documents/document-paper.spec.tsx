@@ -93,7 +93,13 @@ describe("<DocumentPaper> seller address", () => {
   })
 
   it("keeps the postal code first when there is no state", () => {
-    seller.company = { name: "Acme", address: "1 rue X", postalCode: "75001", city: "Paris", country: "France" }
+    seller.company = {
+      name: "Acme",
+      address: "1 rue X",
+      postalCode: "75001",
+      city: "Paris",
+      country: "France",
+    }
     render(<DocumentPaper descriptor={descriptor} data={{}} />)
 
     expect(paragraphs()).toEqual(expect.arrayContaining(["75001 Paris", "France"]))
