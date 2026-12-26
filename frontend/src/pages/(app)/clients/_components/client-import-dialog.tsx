@@ -14,7 +14,6 @@
  */
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import type { TFunction } from "i18next"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 import { Download, FileUp, Upload } from "lucide-react"
@@ -48,6 +47,7 @@ import {
   type ClientImportRowWire,
 } from "@/lib/csv-import/client-rows"
 import { apiErrorMessage } from "@/hooks/use-api-query"
+import { ClientImportDetail } from "./client-import-detail"
 
 /** Client-side mirror of `MAX_IMPORT_ROWS`/the byte-size reasoning in
  *  `backend/.../import/client-import.types.ts` - checked here FIRST so a human picking an obviously
@@ -59,28 +59,11 @@ const MAX_IMPORT_ROWS = 1000
 
 type Stage = "pick" | "preview" | "result"
 
-/** The Detail column's own text for a `duplicate` row - names WHICH rule matched (email vs
- *  name+country) and WHERE the match is (an existing, already-saved client, or an earlier row of
- *  this same file), rather than the previous "Matches X" wording, which told a reader THAT a row
- *  collided but not with what kind of record or on what basis. Four i18n keys, one per
- *  (kind, matchedOn) pair - see `clients.import.preview.duplicateOf*` in the EN locale. */
-function duplicateDetail(t: TFunction, duplicateOf: ClientImportDuplicateMatchWire | undefined): string {
-  if (!duplicateOf) return ""
-  if (duplicateOf.kind === "file") {
-    return duplicateOf.matchedOn === "email"
-      ? t("clients.import.preview.duplicateOfFileEmail", { row: duplicateOf.rowNumber })
-      : t("clients.import.preview.duplicateOfFileNameCountry", { row: duplicateOf.rowNumber })
-  }
-  const name = duplicateOf.name || duplicateOf.contactEmail || ""
-  return duplicateOf.matchedOn === "email"
-    ? t("clients.import.preview.duplicateOfExistingEmail", { name })
-    : t("clients.import.preview.duplicateOfExistingNameCountry", { name })
-}
-
 interface MergedRow {
   rowNumber: number
   status: "valid" | "duplicate" | "rejected"
   errors?: string[]
+  errorMessages?: ClientImportRowResultWire["errorMessages"]
   duplicateOf?: ClientImportDuplicateMatchWire
   wire: ClientImportRowWire
   /** Whether this row's verdict came from the shared zod schema running IN THE BROWSER (never sent
@@ -207,6 +190,7 @@ export function ClientImportDialog() {
           rowNumber: v.rowNumber,
           status: serverResult?.status ?? "rejected",
           errors: serverResult?.errors,
+          errorMessages: serverResult?.errorMessages,
           duplicateOf: serverResult?.duplicateOf,
           wire: v.wire,
           source: "server",
@@ -366,8 +350,7 @@ export function ClientImportDialog() {
                             wraps onto as many lines as it needs rather than being clipped at the
                             column edge (see this component's own header for why). */}
                         <TableCell className="whitespace-normal break-words align-top text-sm text-muted-foreground">
-                          {row.status === "rejected" && (row.errors ?? []).join("; ")}
-                          {row.status === "duplicate" && duplicateDetail(t, row.duplicateOf)}
+                          <ClientImportDetail {...row} />
                         </TableCell>
                       </TableRow>
                     ))}

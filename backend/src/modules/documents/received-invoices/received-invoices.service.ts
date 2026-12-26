@@ -24,6 +24,7 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
 import { computeArtifactHash } from '../archive/hashing';
+import { serverMessage } from '../messages/server-message';
 import { findOwnedDocument, listAllDocuments } from '../persistence';
 import {
   ReceivedInvoiceOcrDispatcher,
@@ -130,10 +131,14 @@ export class ReceivedInvoicesService {
       dataEquals: { fileRef },
     });
     if (duplicate) {
-      throw new ConflictException(
-        `This exact file has already been received (document "${duplicate.id}", ` +
-          `SHA-256 ${fileRef}) — re-uploading the same bytes is refused as a duplicate.`,
-      );
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        message:
+          `This exact file has already been received (document "${duplicate.id}", ` +
+          `SHA-256 ${fileRef}); re-uploading the same bytes is refused as a duplicate.`,
+        serverMessage: serverMessage('documents.messages.receivedInvoices.alreadyReceived'),
+      });
     }
 
     await persistInboundFile(companyId, fileRef, input.mime, bytes);

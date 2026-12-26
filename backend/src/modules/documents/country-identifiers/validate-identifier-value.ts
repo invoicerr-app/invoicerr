@@ -55,6 +55,7 @@
 import { BadRequestException } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
+import { serverMessage, withServerMessage } from '../messages/server-message';
 
 /** DECISION 4 above — the trimmed value tried first, a whitespace/dash-stripped one only as a
  *  fallback. Never mutates `value`; only decides whether it PASSES, the same contract this function
@@ -113,8 +114,16 @@ export async function assertIdentifierValueMatchesPattern({
   // guarantees `helpText` exists whenever `pattern` does), and the value actually received — shown
   // TRIMMED (not `value` raw) so a genuine refusal is never visually indistinguishable from what the
   // user believes they typed, now that surrounding whitespace alone is never the reason for it.
-  throw new BadRequestException(
-    `Invalid ${fact.label} (${scheme}): expected ${fact.helpText} — received "${trimmed}".`,
+  throw withServerMessage(
+    new BadRequestException(
+      `Invalid ${fact.label} (${scheme}): expected ${fact.helpText}; received "${trimmed}".`,
+    ),
+    serverMessage('documents.messages.clientImport.invalidIdentifier', {
+      label: fact.label,
+      scheme,
+      expected: fact.helpText ?? '',
+      value: trimmed,
+    }),
   );
 }
 

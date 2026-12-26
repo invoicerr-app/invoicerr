@@ -20,6 +20,11 @@ export function serverMessage(
   return params ? { key, params } : { key };
 }
 
+/** Lets a refusal keep its English `message` while carrying the key a screen can translate. */
+export function withServerMessage<T extends Error>(error: T, message: ServerMessage) {
+  return Object.assign(error, { serverMessage: message });
+}
+
 const PLACEHOLDER = /\{\{(\w+)\}\}/g;
 
 /**
