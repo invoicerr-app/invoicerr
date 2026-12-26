@@ -3952,7 +3952,7 @@
     "banner": {
       "title": "Demo: data resets every {{count}} hours",
       "title_one": "Demo: data resets every hour",
-      "description": "Nothing you enter is kept or sent. Sending documents, e-invoicing declarations and card and online payments are disabled in this demo."
+      "simulatedDescription": "Nothing you enter is kept or sent. Sending documents is only simulated: nothing really goes out. E-invoicing declarations and card and online payments are disabled."
     },
     "signIn": {
       "title": "This is a public demo",
@@ -3964,7 +3964,8 @@
       "copied": "Copied",
       "tryButton": "Try it without an account"
     },
-    "disabledTooltip": "Disabled in this demo."
+    "disabledTooltip": "Disabled in this demo.",
+    "simulatedSend": "Demo: nothing is really sent."
   },
   "unavailable": {
     "title": "Unavailable on Mobile/Tablet",
