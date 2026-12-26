@@ -23,7 +23,7 @@ import {
   SettingsRowMenu,
   SettingsSection,
 } from "@/components/settings-section"
-import { formatDate } from "@/lib/format"
+import { formatCalendarDate } from "@/lib/format"
 
 /** The source document's own human-facing label — via the SAME generic 'reference' resolve endpoint
  *  a `DocumentFieldDescriptor` of kind 'reference' already uses (document reference providers are
@@ -38,7 +38,7 @@ function ScheduleSourceLabel({ typeId, sourceDocumentId }: { typeId: string; sou
 
 function formatRunDate(iso: string | null): string {
   if (!iso) return "—"
-  return formatDate(iso)
+  return formatCalendarDate(iso)
 }
 
 interface ScheduleRowProps {

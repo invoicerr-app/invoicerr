@@ -28,7 +28,7 @@ import type {
   CsvDecimalSeparator,
   ImportBankStatementResult,
 } from "@/types/bank-reconciliation"
-import { formatDate } from "@/lib/format"
+import { formatCalendarDate } from "@/lib/format"
 import { ImportResultView } from "./import-result-view"
 
 /** Client-side mirror of the backend's own `detectCsvDelimiter`/header split/row split
@@ -594,7 +594,7 @@ function PreviewStep({ currency, preview }: { currency: string; preview: Preview
             {preview.lines.map((line, index) => (
               <TableRow key={line.key} data-cy={`bank-reconciliation-import-preview-row-${index}`}>
                 <TableCell dir="ltr" className="tabular-nums whitespace-nowrap">
-                  {line.date ? formatDate(line.date) : null}
+                  {line.date ? formatCalendarDate(line.date) : null}
                 </TableCell>
                 <TableCell className="max-w-xs truncate" title={line.label}>
                   {line.label}
@@ -635,7 +635,7 @@ function PreviewStep({ currency, preview }: { currency: string; preview: Preview
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-sm tabular-nums text-muted-foreground">
-                {line.date ? formatDate(line.date) : null}
+                {line.date ? formatCalendarDate(line.date) : null}
               </span>
               <span
                 className={cn(
