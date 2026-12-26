@@ -2839,6 +2839,16 @@
     "webhooks": {
       "title": "Webhook Settings",
       "description": "Manage outgoing webhooks for events in your application",
+      "edit": {
+        "title": "Edit webhook",
+        "save": "Save"
+      },
+      "form": {
+        "errors": {
+          "url": "Enter the URL to call.",
+          "events": "Select at least one event."
+        }
+      },
       "create": {
         "title": "Create Webhook",
         "description": "Create a new webhook to receive events",
@@ -2851,7 +2861,7 @@
         "events": "Listening to events:",
         "edit": "Edit",
         "delete": "Delete",
-        "editPrompt": "Enter new webhook URL"
+        "noEvents": "No event: this webhook is never called."
       },
       "list": {
         "title": "Configured webhooks",
@@ -2862,7 +2872,8 @@
       "messages": {
         "createError": "Failed to create webhook",
         "deleteError": "Failed to delete webhook",
-        "updateError": "Failed to update webhook"
+        "updateError": "Failed to update webhook",
+        "urlRefused": "This URL is not allowed: it must be a public http or https address."
       }
     },
     "apiKeys": {

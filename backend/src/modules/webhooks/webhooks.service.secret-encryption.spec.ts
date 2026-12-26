@@ -59,7 +59,11 @@ describe('WebhooksService — secret encryption', () => {
         makeWebhook({ secret: data.secret }),
       );
 
-      await service.create(COMPANY_ID, { url: 'https://8.8.8.8/hook', secret: 'my-hmac-secret' });
+      await service.create(COMPANY_ID, {
+        url: 'https://8.8.8.8/hook',
+        events: [WebhookEvent.WEBHOOK_CREATED],
+        secret: 'my-hmac-secret',
+      });
 
       const persisted = mockedPrisma.webhook.create.mock.calls[0][0].data.secret;
       expect(persisted).not.toBe('my-hmac-secret');
@@ -75,6 +79,7 @@ describe('WebhooksService — secret encryption', () => {
 
       const { webhook } = await service.create(COMPANY_ID, {
         url: 'https://8.8.8.8/hook',
+        events: [WebhookEvent.WEBHOOK_CREATED],
         secret: 'my-hmac-secret',
       });
 
@@ -87,7 +92,10 @@ describe('WebhooksService — secret encryption', () => {
         makeWebhook({ secret: data.secret }),
       );
 
-      await service.create(COMPANY_ID, { url: 'https://8.8.8.8/hook' });
+      await service.create(COMPANY_ID, {
+        url: 'https://8.8.8.8/hook',
+        events: [WebhookEvent.WEBHOOK_CREATED],
+      });
 
       expect(mockedPrisma.webhook.create.mock.calls[0][0].data.secret).toBe('');
     });

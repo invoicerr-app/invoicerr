@@ -75,10 +75,44 @@ describe('WebhooksService — SSRF guard wired into create/update/send', () => {
       mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(COMPANY_ROW);
       mockedPrisma.webhook.create.mockResolvedValue(makeWebhook());
 
-      const { webhook } = await service.create(COMPANY_ID, { url: 'https://8.8.8.8/hook' });
+      const { webhook } = await service.create(COMPANY_ID, {
+        url: 'https://8.8.8.8/hook',
+        events: [WebhookEvent.WEBHOOK_CREATED],
+      });
 
       expect(webhook.url).toBe('https://8.8.8.8/hook');
       expect(mockedPrisma.webhook.create).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('events', () => {
+    const url = 'https://8.8.8.8/hook';
+
+    it.each([[undefined], [[]], [['NOT_AN_EVENT']]])(
+      'refuses to create a webhook with events %j',
+      async (events) => {
+        await expect(
+          service.create(COMPANY_ID, { url, events: events as WebhookEvent[] | undefined }),
+        ).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
+        expect(mockedPrisma.webhook.create).not.toHaveBeenCalled();
+      },
+    );
+
+    it('refuses to empty the events of an existing webhook', async () => {
+      mockedPrisma.webhook.findFirst.mockResolvedValue(makeWebhook());
+
+      await expect(service.update(COMPANY_ID, 'wh-1', { events: [] })).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+      });
+      expect(mockedPrisma.webhook.update).not.toHaveBeenCalled();
+    });
+
+    it('keeps a webhook saved without events editable on its other fields', async () => {
+      mockedPrisma.webhook.findFirst.mockResolvedValue(makeWebhook({ events: [] }));
+      mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(COMPANY_ROW);
+      mockedPrisma.webhook.update.mockResolvedValue(makeWebhook({ events: [] }));
+
+      await expect(service.update(COMPANY_ID, 'wh-1', { url })).resolves.toBeDefined();
     });
   });
 

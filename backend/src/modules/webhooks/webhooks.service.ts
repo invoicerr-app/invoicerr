@@ -1,4 +1,4 @@
-import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { Webhook, WebhookEvent, WebhookType } from '../../../prisma/generated/prisma/client';
 
 import { DiscordDriver } from './drivers/discord.driver';
@@ -17,7 +17,7 @@ import { isEncryptedWebhookSecret } from './webhook-secret-format';
 import { assertDemoSendingAllowed } from '@/modules/demo/demo-blocked';
 import { decryptCompany } from '@/modules/company/company-codec';
 
-/** HTTP body for creating a webhook (route contract: only `url` is required). */
+/** HTTP body for creating a webhook (route contract: `url` and a non-empty `events` are required). */
 export interface WebhookCreateInput {
   url: string;
   type?: WebhookType;
@@ -45,6 +45,14 @@ function withoutSecret<T extends { secret: string | null }>(
   return { ...webhook, secret: undefined };
 }
 
+/** The dispatcher selects with `events: { has }`: a webhook subscribed to nothing is never called. */
+function assertSubscribedEvents(events: unknown): void {
+  const known = new Set<unknown>(Object.values(WebhookEvent));
+  if (!Array.isArray(events) || events.length === 0 || !events.every((event) => known.has(event))) {
+    throw new BadRequestException('events must list at least one known webhook event');
+  }
+}
+
 @Injectable()
 export class WebhooksService {
   private readonly logger = new Logger(WebhooksService.name);
@@ -62,7 +70,10 @@ export class WebhooksService {
         // Never the reason: it is exactly the "which private range" detail that would turn this
         // endpoint into a scanner. The line exists only to separate this from an unrelated 400.
         this.logger.warn('Rejected webhook URL at write time — failed the outbound-URL SSRF guard');
-        throw new HttpException('webhook URL must be a public http(s) endpoint', HttpStatus.BAD_REQUEST);
+        throw new BadRequestException({
+          code: 'WEBHOOK_URL_REFUSED',
+          message: 'webhook URL must be a public http(s) endpoint',
+        });
       }
       throw err;
     }
@@ -134,6 +145,7 @@ export class WebhooksService {
    */
   async create(companyId: string, body: WebhookCreateInput) {
     await this.validateWebhookUrl(body.url);
+    assertSubscribedEvents(body.events);
 
     const company = decryptCompany(
       companyId,
@@ -147,7 +159,7 @@ export class WebhooksService {
       data: {
         url: body.url,
         type: body.type ?? WebhookType.GENERIC,
-        events: body.events ?? [],
+        events: body.events,
         secret: storedSecret,
         companyId,
       },
@@ -162,6 +174,8 @@ export class WebhooksService {
     if (!existing) throw new HttpException('Webhook not found', HttpStatus.NOT_FOUND);
 
     if (body.url) await this.validateWebhookUrl(body.url);
+    // Absent keeps what is stored, so a row saved without events stays editable.
+    if (body.events !== undefined) assertSubscribedEvents(body.events);
 
     const company = decryptCompany(
       companyId,

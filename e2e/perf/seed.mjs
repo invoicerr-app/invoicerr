@@ -118,7 +118,7 @@ export async function seedCompany(base) {
       description: `Work ${n}`,
     });
   }
-  const webhook = await call('POST', '/api/webhooks', { url: 'http://127.0.0.1:9/perf', events: [] });
+  const webhook = await call('POST', '/api/webhooks', { url: 'http://127.0.0.1:9/perf', events: ['COMPANY_CREATED'] });
   const logo = new FormData();
   logo.append('file', new Blob([readFileSync(LOGO)], { type: 'image/png' }), 'logo.png');
   await call('POST', '/api/company/branding/logo', logo);
