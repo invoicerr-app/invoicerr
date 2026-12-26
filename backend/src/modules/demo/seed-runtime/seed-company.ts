@@ -205,8 +205,8 @@ export async function seedCountryCompany(
       language: meta.language,
       // The built-in "email" transport: without a chosen transport, a real "send" click refuses
       // with the ORDINARY "no transport configured" message (`invoice-actions.ts`) before ever
-      // reaching `TransportRegistry.register`'s own demo-mode guard. A visitor clicking "Send" on
-      // a demo invoice should see THIS feature's refusal, not an unrelated configuration gap.
+      // reaching `TransportRegistry.register`'s own demo-mode wrapper. A visitor clicking "Send" on
+      // a demo invoice should see it simulated, not an unrelated configuration gap.
       invoiceTransportId: 'email',
       companyLaw: demoCompanyLaw(meta.countryCode, companyName, city),
     },

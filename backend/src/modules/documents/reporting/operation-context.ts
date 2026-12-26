@@ -9,6 +9,7 @@ import prisma from '@/prisma/prisma.service';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 
 import { resolveCompanyCountryCode, resolveCompanyProfile } from '../country-policy/country-policy';
+import { extractSupplyType } from '../formats/semantic/supply-type';
 import { findOwnedDocument } from '../persistence';
 import { resolveLinkedCreditNote } from '../totals/linked-credit-note';
 import { DeclarationOperation, isFranchiseSeller, LineNature } from './classify';
@@ -21,6 +22,12 @@ export function natureOfArticle(type: string | undefined): LineNature | undefine
   return undefined;
 }
 
+function natureOfSupplyType(value: unknown): LineNature | undefined {
+  const supplyType = extractSupplyType(value);
+  if (!supplyType) return undefined;
+  return supplyType === 'GOODS' ? 'goods' : 'service';
+}
+
 function issueDateOf(data: Record<string, unknown>): string {
   const raw = data.issueDate;
   if (typeof raw === 'string' && raw.trim()) return raw.slice(0, 10);
@@ -30,8 +37,8 @@ function issueDateOf(data: Record<string, unknown>): string {
 
 /**
  * The nature of every line, in order, or `undefined` when there is no line or when any line cannot be
- * resolved. A line with no article, or an article this company no longer owns, leaves the invoice's
- * nature unknown. Never default it to goods: a payment declaration on a service invoice would then be
+ * resolved. The line's article decides, else the supply type declared on the line; with neither, the
+ * invoice's nature is unknown. Never default it to goods: a payment declaration on a service invoice would then be
  * silently skipped.
  */
 export function lineNaturesOf(
@@ -42,7 +49,8 @@ export function lineNaturesOf(
   const natures: LineNature[] = [];
   for (const line of lineRows) {
     const articleId = typeof line?.articleId === 'string' ? line.articleId : undefined;
-    const nature = articleId ? articleNature.get(articleId) : undefined;
+    const nature =
+      (articleId ? articleNature.get(articleId) : undefined) ?? natureOfSupplyType(line?.supplyType);
     if (!nature) return undefined;
     natures.push(nature);
   }
