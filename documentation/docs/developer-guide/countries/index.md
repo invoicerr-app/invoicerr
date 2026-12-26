@@ -52,6 +52,13 @@ No country policy, no identifiers, no tax system, no transmission channel — no
 the local system, the authority, the format family and the platform it would route through, and
 lists the catalogue files someone would have to write.
 
+For a company in one of these countries, `GET /api/documents/available-types` returns an empty `types` list, a `reason` in English, and a `code` that a client can word in its own language:
+
+| `code` | Meaning |
+|---|---|
+| `COUNTRY_NOT_SUPPORTED` | The country is recognized but declares no document type. |
+| `COUNTRY_UNRESOLVED` | The company's country does not match any ISO 3166-1 country. |
+
 ### Europe (37)
 
 | Country | Local system |
