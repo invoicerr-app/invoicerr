@@ -130,9 +130,11 @@ country, Germany and Poland among the shipped ones, the declaration stays blocke
 
 The seller condition on private buyers exists because a health professional must not send health
 service invoices for natural persons through SdI (see [Health professionals](#health-professionals)).
-Whether that ban reaches this data transmission for a patient abroad is not settled, so nothing is
-sent for a company that declared itself a health professional. A company that has not answered gets a
-blocked declaration that names the missing answer.
+The Agenzia delle Entrate's [Risposta n. 327/2019](https://www.agenziaentrate.gov.it/portale/documents/20143/1756196/Risposta+all'interpello+n.+327.pdf/3753cef7-dc6a-6033-cc58-7efa8cb8a7b2)
+says the ban also covers this data transmission, for patients resident or not (the answer predates the
+1 July 2022 move of this transmission to SdI). So nothing is sent for a company that declared itself
+a health professional. A company that has not answered gets a blocked declaration that names the
+missing answer.
 
 :::info[Not covered yet]
 A health professional's sales to private individuals abroad, a free credit note that corrects no
