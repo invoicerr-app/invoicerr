@@ -364,8 +364,10 @@ describe('resolveAvailableDocumentTypes', () => {
     const decision = await resolveAvailableDocumentTypes('company-1');
 
     expect(decision.typeIds).toEqual([]);
-    expect(decision.reason).toMatch(/"JP"/);
-    expect(decision.reason).toMatch(/documentTypes/);
+    expect(decision.code).toBe('COUNTRY_NOT_SUPPORTED');
+    expect(decision.reason).toMatch(/"JP" is not supported yet/);
+    // Shown to a user: no file path, no field name of the data files.
+    expect(decision.reason).not.toMatch(/documentTypes|\.json|backend\//);
   });
 
   it('blocks with a distinct message when the country cannot even be resolved to an ISO code', async () => {
@@ -374,8 +376,8 @@ describe('resolveAvailableDocumentTypes', () => {
     const decision = await resolveAvailableDocumentTypes('company-1');
 
     expect(decision.typeIds).toEqual([]);
-    expect(decision.reason).toMatch(/Atlantis/);
-    expect(decision.reason).toMatch(/does not resolve to a recognized ISO/);
+    expect(decision.code).toBe('COUNTRY_UNRESOLVED');
+    expect(decision.reason).toMatch(/Atlantis.*is not recognized/);
   });
 
   it('falls back to guessing the ISO code from the free-text country when countryCode is not set', async () => {

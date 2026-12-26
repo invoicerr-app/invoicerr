@@ -104,11 +104,9 @@ export default function CountryReadinessAlert({ countryCode, countryName }: Coun
       </AlertTitle>
       <AlertDescription>
         <p>
-          {t(
-            "component.country-readiness-alert.description",
-            "The following isn't available for this country yet: {{list}}. You can still continue — some compliance features may not work correctly until this is addressed.",
-            { list: missingLabels.join(", ") },
-          )}
+          {readiness.missing.includes("country-policy")
+            ? t("component.country-readiness-alert.noDocuments")
+            : t("component.country-readiness-alert.description", { list: missingLabels.join(", ") })}
         </p>
         <a
           href={issueUrl}

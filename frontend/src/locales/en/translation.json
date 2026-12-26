@@ -4027,6 +4027,7 @@
       "title": "{{country}} is not fully supported yet",
       "description": "The following isn't available for this country yet: {{list}}. You can still continue — some compliance features may not work correctly until this is addressed.",
       "openIssue": "Open a GitHub issue",
+      "noDocuments": "Invoicerr does not support this country yet: you will not be able to create quotes, invoices or other documents.",
       "mechanisms": {
         "countryPolicy": "document rules",
         "vatRates": "VAT rates",
@@ -4623,6 +4624,10 @@
     "poweredBy": "Powered by"
   },
   "documents": {
+    "unavailable": {
+      "countryNotSupported": "Invoicerr does not support your company's country yet, so no document can be created.",
+      "countryUnresolved": "Your company's country is not recognized. Choose it in the company settings to create documents."
+    },
     "index": {
       "title": "Documents",
       "description": "Every document type registered on the backend, rendered here without any type-specific code.",
