@@ -2,6 +2,7 @@ import { BadRequestException, NotImplementedException } from '@nestjs/common';
 
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
+import { isDemoModeEnabled } from '@/modules/demo/demo-flag';
 import { decimalsFor, toMinor } from '@/utils/financial';
 
 import {
@@ -257,6 +258,8 @@ export interface ResolvedInvoiceTransport {
    *  note's "send", for a channel that cannot carry a credit note) can name it. */
   transportId: string;
   formatOverride?: string;
+  /** The mandated channel a demo instance let this send skip. */
+  demoSkippedProviderId?: string;
 }
 
 function resolveB2gInvoiceTransport(
@@ -398,7 +401,10 @@ export async function resolveInvoiceTransport(
     !!activeMandate &&
     (transportId === activeMandate.mandate.providerId ||
       (!!transportId && (activeMandate.mandate.equivalentProviderIds?.includes(transportId) ?? false)));
-  if (activeMandate && !mandateSatisfied) {
+  // A demo only simulates sends, so requiring a mandated channel would block the journey for nothing.
+  const demoSkippedProviderId =
+    activeMandate && !mandateSatisfied && isDemoModeEnabled() ? activeMandate.mandate.providerId : undefined;
+  if (activeMandate && !mandateSatisfied && !demoSkippedProviderId) {
     logger.warn('Invoice "send" blocked: overridden by a country channel mandate', {
       category: 'documents',
       details: {
@@ -428,7 +434,7 @@ export async function resolveInvoiceTransport(
     // No `formatOverride` on this path — neither the seller-country mandate nor the company's own
     // free choice carries a per-invoice format decision the way a B2G rule does (see
     // `ResolvedInvoiceTransport`'s own header).
-    return { transport: transportRegistry.resolve(transportId), transportId };
+    return { transport: transportRegistry.resolve(transportId), transportId, demoSkippedProviderId };
   } catch (error) {
     if (error instanceof UnknownTransportError) {
       throw new NotImplementedException(
@@ -724,7 +730,8 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
   // ever see `rawData`, means neither fact can ever reach persistence, rendering, or the transmitted
   // format from a caller that never legitimately reached the tax engine in the first place.
   const data = currentStatus === 'sending' ? rawData : stripSidecarKeys(INVOICE_DESCRIPTOR.fields, rawData);
-  return runAsyncSendAction({
+  let demoSkippedProviderId: string | undefined;
+  const result = await runAsyncSendAction({
     companyId,
     typeId: 'invoice',
     documentId,
@@ -753,7 +760,13 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
     preflight: async () => {
       const issueDate = typeof data.issueDate === 'string' ? data.issueDate : undefined;
       const clientId = typeof data.client === 'string' ? data.client : undefined;
-      await runInvoiceSendPreflight(deps.transportRegistry, companyId, issueDate, clientId, data);
+      ({ demoSkippedProviderId } = await runInvoiceSendPreflight(
+        deps.transportRegistry,
+        companyId,
+        issueDate,
+        clientId,
+        data,
+      ));
       return runInvoiceIssuancePreflight(companyId, clientId, data);
     },
     // Portugal's ATCUD, and issue #517's VAT-national-currency conversion, both computed and
@@ -821,6 +834,9 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
       });
     },
   });
+  if (!demoSkippedProviderId) return result;
+  const notice = `Demo: a real instance would require the "${demoSkippedProviderId}" channel for this invoice.`;
+  return { ...result, message: [result.message, notice].filter(Boolean).join(' ') };
 }
 
 /**
