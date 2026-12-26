@@ -465,8 +465,6 @@ Cypress.Commands.add('openSelect', (triggerSelector: string, optionSelector: str
             openWithRetries(attempt + 1);
         });
     };
-    // Same "wait before the click" as `openDatePicker`'s own OPEN-side guard, so a menu that just
-    // closed has a chance to detach its stale listener before this trigger's click can race it.
     // Spec 109 has seen this menu close by itself before the option click, cause unknown. Record the
     // events that can dismiss a Radix `Select`, and print them only if this command fails.
     const trace: string[] = [];
@@ -484,6 +482,8 @@ Cypress.Commands.add('openSelect', (triggerSelector: string, optionSelector: str
     cy.window({ log: false }).then((win) => {
         for (const type of TRACED) win.addEventListener(type, record, true);
     });
+    // Same "wait before the click" as `openDatePicker`'s own OPEN-side guard, so a menu that just
+    // closed has a chance to detach its stale listener before this trigger's click can race it.
     cy.wait(50);
     openWithRetries(1);
     const isExpanded = () =>
