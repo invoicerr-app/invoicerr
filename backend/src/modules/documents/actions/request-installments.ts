@@ -3,7 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { fromMinor } from '@/utils/financial';
 
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
-import { deriveQuoteOptions } from '../options/quote-options';
+import { deriveQuoteOptions, resolveInvoiceableLines } from '../options/quote-options';
 import { findOwnedDocument, upsertDocument } from '../persistence';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { ActionRegistry, DocumentInstanceResult } from './action-registry';
@@ -341,13 +341,13 @@ export function registerRequestInstallmentsAction(registry: ActionRegistry): voi
     // request-deposit.ts's own identical fix for the full reasoning; installments after acceptance
     // would be a separate feature, out of scope here).
     const options = deriveQuoteOptions(quoteData);
-    if (options.length >= 2) {
+    if (options.length >= 2 && !quote.acceptedOption) {
       throw new BadRequestException(
-        `Quote "${quote.displayNumber ?? quote.id}" offers ${options.length} options ` +
-          `(${options.join(', ')}) - installments have no single total to split. Generating ` +
-          'installments is not supported for a quote with options.',
+        `Quote "${quoteLabel}" offers ${options.length} options (${options.join(', ')}) - mark it as ` +
+          'accepted with one of them before generating installments.',
       );
     }
+    const lines = resolveInvoiceableLines(quoteData, quote.acceptedOption, quoteLabel);
 
     const currency = typeof quoteData.currency === 'string' ? quoteData.currency : undefined;
     if (!currency) {
@@ -356,7 +356,7 @@ export function registerRequestInstallmentsAction(registry: ActionRegistry): voi
       );
     }
 
-    const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, quoteData);
+    const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, { ...quoteData, lines });
 
     // See this file's own header, "The single-VAT-rate constraint" — the honest refusal a per-
     // milestone unknown rate would otherwise force on us.
