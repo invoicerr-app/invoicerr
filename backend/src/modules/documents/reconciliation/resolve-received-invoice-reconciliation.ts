@@ -56,7 +56,7 @@ function extractRows(data: unknown): Record<string, unknown>[] {
 }
 
 /** `goods-receipt.descriptor.ts`'s own `lines` shape: `description`/`quantityReceived`. */
-function extractGoodsReceiptLines(data: unknown): GoodsReceiptLineInput[] {
+export function extractGoodsReceiptLines(data: unknown): GoodsReceiptLineInput[] {
   return extractRows(data)
     .map((row) => ({
       description: toText(row.description).trim(),
@@ -72,7 +72,7 @@ function extractGoodsReceiptLines(data: unknown): GoodsReceiptLineInput[] {
  *  crash" posture `types.ts`'s own `listItem` resolution already documents for a descriptor/data
  *  mismatch. `PurchaseOrderLineInput` and `ReceivedInvoiceLineInput` have the same shape, so one
  *  extractor serves both. */
-function extractPricedLines(data: unknown): ReceivedInvoiceLineInput[] {
+export function extractPricedLines(data: unknown): ReceivedInvoiceLineInput[] {
   return extractRows(data)
     .map((row) => ({
       description: toText(row.description).trim(),

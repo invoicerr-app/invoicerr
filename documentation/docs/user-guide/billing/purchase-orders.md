@@ -38,3 +38,14 @@ when asked directly through the API. Cancel the order instead.
 | **Sent** | Emailed to the supplier |
 | **Send failed** | The last delivery attempt failed |
 | **Cancelled** | Cancelled after it was sent |
+
+## Receiving an order
+
+A goods receipt names one purchase order and can be recorded against any order that is not
+**Cancelled**, including a **Draft**, which covers an order placed by phone and never emailed. A
+cancelled order is not offered in the order field, of a goods receipt or of a received invoice, and
+recording a receipt against it is refused.
+
+Receiving more than ordered is allowed. When all the recorded receipts of an order exceed the ordered
+quantity of a line by more than your reconciliation tolerance, recording the receipt says so, and the
+reconciliation of a received invoice marks that line **to review**.

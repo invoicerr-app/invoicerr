@@ -2,10 +2,12 @@ import { vi, type Mock } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 
 import * as persistence from '../persistence';
+import * as settings from '../reconciliation/reconciliation-settings';
 import { ActionRegistry } from './action-registry';
 import { registerGoodsReceiptActions } from './goods-receipt-actions';
 
 vi.mock('../persistence');
+vi.mock('../reconciliation/reconciliation-settings');
 
 /**
  * Purchase orders & goods receipts, second pass (three-way match) — proves
@@ -18,6 +20,32 @@ describe('registerGoodsReceiptActions', () => {
   // this file (no `clearMocks`/`resetMocks` in the jest config) — the concurrency test below counts
   // calls, so a leftover call from an earlier test would read as a phantom duplicate write.
   afterEach(() => vi.resetAllMocks());
+
+  const orderedLines = [{ description: 'Widget', quantity: 10, unitPrice: 25 }];
+
+  /** The stored receipt names order "po1", which is in `orderStatus`. */
+  function seedOrder(orderStatus: string, receivedSoFar: number[] = []) {
+    (persistence.findOwnedDocument as Mock).mockImplementation(async (_companyId: string, typeId: string) =>
+      typeId === 'purchase-order'
+        ? { id: 'po1', status: orderStatus, data: { lines: orderedLines } }
+        : { id: 'gr1', status: 'draft', data: { purchaseOrder: 'po1' } },
+    );
+    (persistence.listAllDocuments as Mock).mockResolvedValue(
+      receivedSoFar.map((quantityReceived) => ({
+        data: { lines: [{ description: 'Widget', quantityReceived }] },
+      })),
+    );
+    (settings.getReconciliationSettings as Mock).mockResolvedValue({ tolerancePercent: 2 });
+  }
+
+  const record = () =>
+    buildRegistry().resolve('goods-receipt', 'record')!({
+      companyId: 'c1',
+      typeId: 'goods-receipt',
+      documentId: 'gr1',
+      data: {},
+      params: {},
+    });
 
   function buildRegistry() {
     const registry = new ActionRegistry();
@@ -41,7 +69,46 @@ describe('registerGoodsReceiptActions', () => {
       ).rejects.toThrow(/has not been saved yet/);
     });
 
+    it('refuses a cancelled purchase order with a 409 naming its status, writing nothing', async () => {
+      seedOrder('cancelled');
+
+      await expect(record()).rejects.toThrow(ConflictException);
+      await expect(record()).rejects.toThrow(/cancelled/);
+      expect(persistence.updateDocumentStatus).not.toHaveBeenCalled();
+    });
+
+    it.each(['draft', 'sending', 'sent', 'send_failed'])('accepts a "%s" purchase order', async (status) => {
+      seedOrder(status, [10]);
+      (persistence.updateDocumentStatus as Mock).mockResolvedValue({ id: 'gr1', status: 'recorded' });
+
+      await expect(record()).resolves.toMatchObject({ changed: true, message: 'Recorded.' });
+    });
+
+    it('warns, without blocking, when all recorded receipts exceed what was ordered', async () => {
+      seedOrder('sent', [500, 10]);
+      (persistence.updateDocumentStatus as Mock).mockResolvedValue({ id: 'gr1', status: 'recorded' });
+
+      await expect(record()).resolves.toMatchObject({
+        changed: true,
+        message: 'Recorded. More received than ordered: Widget (510 for 10).',
+      });
+      expect(persistence.listAllDocuments).toHaveBeenCalledWith('c1', {
+        typeId: 'goods-receipt',
+        status: ['recorded'],
+        dataEquals: { purchaseOrder: 'po1' },
+      });
+    });
+
+    it('stays recorded when the over-receipt check itself fails', async () => {
+      seedOrder('sent');
+      (persistence.listAllDocuments as Mock).mockRejectedValue(new Error('too many rows'));
+      (persistence.updateDocumentStatus as Mock).mockResolvedValue({ id: 'gr1', status: 'recorded' });
+
+      await expect(record()).resolves.toMatchObject({ changed: true, message: 'Recorded.' });
+    });
+
     it('flips the status to "recorded" via a plain status-only write, no data rewrite', async () => {
+      seedOrder('sent');
       const updateDocumentStatus = persistence.updateDocumentStatus as Mock;
       updateDocumentStatus.mockResolvedValue({ id: 'gr1', status: 'recorded' });
 
@@ -63,6 +130,7 @@ describe('registerGoodsReceiptActions', () => {
     });
 
     it('two concurrent "record" calls on the same draft: the loser gets the 409 persistence.ts raises on a lost compare-and-swap', async () => {
+      seedOrder('sent');
       let calls = 0;
       (persistence.updateDocumentStatus as Mock).mockImplementation(async () => {
         calls += 1;
