@@ -165,6 +165,7 @@ describe('issuing the pending subscription invoices', () => {
         vatRegistered: true,
         identifiers: subscriber.partyIdentifiers,
       }),
+      { trustAddress: true },
     );
     expect(documents.runAction).toHaveBeenNthCalledWith(1, ISSUER, 'invoice', 'save-draft', {
       data: {

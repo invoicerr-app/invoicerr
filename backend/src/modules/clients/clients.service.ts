@@ -38,6 +38,7 @@ import { logger } from '@/logger/logger.service';
 import { revokeAllPortalTokens } from '@/modules/client-portal/portal-token.persistence';
 import prisma from '@/prisma/prisma.service';
 import { vatIsoOf } from '@/utils/country-name-to-iso';
+import { assertEditedAddressFormat } from '../documents/address-format/address-format';
 import { VatValidationPort } from '../documents/tax/vat-validation';
 import { validateVat } from '../documents/tax/vat-syntax';
 import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
@@ -291,7 +292,12 @@ export class ClientsService {
     }
   }
 
-  async createClient(companyId: string, editClientsDto: EditClientsDto) {
+  /** `trustAddress`: the address was copied from a stored record, so its format must not block. */
+  async createClient(
+    companyId: string,
+    editClientsDto: EditClientsDto,
+    options: { trustAddress?: boolean } = {},
+  ) {
     // `contacts` is a relation, written only by `writeClientContacts` inside this transaction.
     const { id, identifiers, contacts, ...data } = editClientsDto;
 
@@ -311,7 +317,8 @@ export class ClientsService {
         companyId,
         { ...data, contacts },
         identifiers,
-        data.countryCode ?? data.country,
+        data.countryCode || data.country,
+        options,
       );
     } catch (error) {
       logger.error('Client rejected by pre-create checks', { category: 'client', details: { error } });
@@ -371,6 +378,7 @@ export class ClientsService {
     const { identifiers, contacts, ...dataFields } = editClientsDto;
     const data = { ...dataFields } as any;
     assertClientValuesValid({ ...dataFields, contacts });
+    assertEditedAddressFormat(dataFields, existingClient);
     // Prefer explicit type in payload, otherwise fall back to existing client's type
     const type = data.type || existingClient.type || 'COMPANY';
 
