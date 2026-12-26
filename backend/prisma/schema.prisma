@@ -629,6 +629,7 @@ model Company {
   // Ownership transfer requests targeting this company (product decision 2026-09-17,
   // `modules/company/transfer/`) — see CompanyOwnershipTransfer below for the full state machine.
   ownershipTransfers      CompanyOwnershipTransfer[]
+  documentStockMovements  DocumentStockMovement[]
 }
 
 // Hosted-billing offer (product decision 2026-09-15) — ONE row per company, created lazily. See
@@ -1845,6 +1846,8 @@ model DocumentInstance {
   // "sent on a pollable channel, not yet resolved" before Postgres ever has to look at transportRef or
   // join authorityEvents.
   @@index([status, channelProviderId, conformityResolvedAt], map: "document_instance_conformity_sweep_idx")
+
+  stockMovements DocumentStockMovement[]
 }
 
 // A RECURRENCE: "replay ACTION on SOURCE DOCUMENT, on this cadence" — generic on
@@ -1926,6 +1929,19 @@ model DocumentSchedule {
   @@index([companyId, typeId])
   // What the sweep itself actually queries by — see schedule.persistence.ts's listDueSchedules.
   @@index([enabled, nextRunAt])
+}
+
+model DocumentStockMovement {
+  company    Company          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId  String
+  document   DocumentInstance @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  documentId String
+  // No relation: deleting an article must not be blocked by, or rewrite, an issuance record.
+  articleId  String
+  quantity   Int
+
+  @@id([documentId, articleId])
+  @@index([companyId])
 }
 
 // One PAYMENT recorded against a document instance (the invoice, today — see the "record-payment"
