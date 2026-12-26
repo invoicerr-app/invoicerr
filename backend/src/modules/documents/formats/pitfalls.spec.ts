@@ -7,8 +7,11 @@
  */
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { computeDocumentTotals } from '../totals/compute-totals';
+import { ciiFormatProvider } from './cii-provider';
+import { DocumentFormatParty } from './format-provider';
 import { buildSemanticInvoice, SemanticBuildError } from './semantic/build-semantic-invoice';
 import { newEuInvoiceService } from './shared-build';
+import { ublFormatProvider } from './ubl-provider';
 import { validateSchematron, EN16931_UBL_SCH } from './vendored/validate-schematron';
 
 const descriptor = buildInvoiceDescriptor();
@@ -337,4 +340,61 @@ describe("today's bridge limitation, stated rather than hidden — an unresolvab
   it("MUTATION TARGET (task's own mutation #2) — a NORMAL, resolvable FR seller is completely unaffected", () => {
     expect(() => buildSemanticInvoice(inputWith('France'))).not.toThrow();
   });
+});
+
+describe('domestic reverse charge to a buyer identified only by a legal id (BR-AE-02)', () => {
+  const seller: DocumentFormatParty = {
+    name: 'Construtora Exemplo Lda',
+    address: 'Rua Augusta 1',
+    city: 'Lisboa',
+    postalCode: '1100-048',
+    country: 'Portugal',
+    email: 'seller@example.pt',
+    partyIdentifiers: [
+      { scheme: 'VAT', value: 'PT501442600' },
+      { scheme: 'LEGAL_ID', value: '501442600' },
+    ],
+  };
+  const buyer: DocumentFormatParty = {
+    name: 'Cliente Exemplo Lda',
+    address: 'Rua de Santa Catarina 2',
+    city: 'Porto',
+    postalCode: '4000-442',
+    country: 'Portugal',
+    email: 'buyer@example.pt',
+    partyIdentifiers: [{ scheme: 'LEGAL_ID', value: '503504564' }],
+  };
+  // The sidecar fields are what the tax engine writes on an accepted reverse-charge line.
+  const document = {
+    id: 'doc-pt-ae',
+    status: 'sent',
+    displayNumber: 'INV-2026-0003',
+    data: {
+      client: 'client-1',
+      issueDate: '2026-12-15',
+      dueDate: '2027-01-14',
+      currency: 'EUR',
+      lines: [
+        {
+          description: 'Obras de remodelação',
+          quantity: 1,
+          unit: 'unit',
+          unitPrice: 1000,
+          vatRate: '0',
+          __crossBorderCategory: 'AE',
+          __crossBorderExemptionReason: 'IVA - autoliquidação',
+        },
+      ],
+    },
+  };
+
+  it.each([
+    ['UBL', ublFormatProvider],
+    ['CII', ciiFormatProvider],
+  ])('%s export is valid with no buyer VAT number', async (_syntax, provider) => {
+    const result = await provider.build(buildInvoiceDescriptor(), document, seller, buyer);
+
+    expect(result.validation.errors).toEqual([]);
+    expect(Buffer.from(result.bytes).toString('utf-8')).toContain('503504564');
+  }, 30_000);
 });
