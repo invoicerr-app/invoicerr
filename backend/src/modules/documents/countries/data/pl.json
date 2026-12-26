@@ -2137,6 +2137,15 @@
       },
       {
         "typeId": "goods-receipt",
+        "actionId": "cancel-receipt",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Cancelling a goods receipt recorded by mistake changes only its status: the receipt keeps its number and stays on file, and it is never sent to anyone. No text identified governs this internal correction. Research not specifically conducted for this type/action (2026-12-22), to be revisited if a real need arises."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
         "actionId": "delete",
         "allowed": true,
         "provenance": {

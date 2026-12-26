@@ -25,11 +25,30 @@ describe('registerGoodsReceiptActions', () => {
     return registry;
   }
 
-  it('registers save-draft, record, and delete', () => {
+  it('registers save-draft, record, cancel-receipt, and delete', () => {
     const registry = buildRegistry();
     expect(registry.resolve('goods-receipt', 'save-draft')).toBeDefined();
     expect(registry.resolve('goods-receipt', 'record')).toBeDefined();
     expect(registry.resolve('goods-receipt', 'delete')).toBeDefined();
+  });
+
+  it('"cancel-receipt" flips a recorded receipt to "cancelled" via a status-only write', async () => {
+    const updateDocumentStatus = persistence.updateDocumentStatus as Mock;
+    updateDocumentStatus.mockResolvedValue({ id: 'gr1', status: 'cancelled' });
+
+    const handler = buildRegistry().resolve('goods-receipt', 'cancel-receipt')!;
+    const result = await handler({
+      companyId: 'c1',
+      typeId: 'goods-receipt',
+      documentId: 'gr1',
+      data: {},
+      params: {},
+    });
+
+    expect(updateDocumentStatus).toHaveBeenCalledWith('c1', 'goods-receipt', 'gr1', 'cancelled', {
+      fromStatuses: ['recorded'],
+    });
+    expect(result.document).toEqual({ id: 'gr1', status: 'cancelled' });
   });
 
   describe('record', () => {

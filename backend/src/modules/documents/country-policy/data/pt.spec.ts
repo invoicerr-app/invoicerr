@@ -48,7 +48,7 @@ describe('PT — country-policy/data/pt.json', () => {
     }
   });
 
-  it('declares exactly the same 38 typeId::actionId pairs as the FR reference file, no duplicates', () => {
+  it('declares exactly the same 39 typeId::actionId pairs as the FR reference file, no duplicates', () => {
     const declared = pt.rules.map((r) => `${r.typeId}::${r.actionId}`).sort();
     expect(declared).toEqual(
       [
@@ -103,13 +103,14 @@ describe('PT — country-policy/data/pt.json', () => {
         // see goods-receipt.descriptor.ts's own header.
         'goods-receipt::save-draft',
         'goods-receipt::record',
+        'goods-receipt::cancel-receipt',
         'goods-receipt::delete',
       ].sort(),
     );
-    expect(new Set(declared).size).toBe(38);
+    expect(new Set(declared).size).toBe(39);
   });
 
-  it('allows every one of its 38 rules - PT never itself needs an unblock', () => {
+  it('allows every one of its 39 rules - PT never itself needs an unblock', () => {
     expect(pt.rules.filter((r) => !r.allowed)).toEqual([]);
   });
 

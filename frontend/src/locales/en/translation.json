@@ -5429,6 +5429,9 @@
       },
       "goods-receipt": {
         "actions": {
+          "cancel-receipt": {
+            "label": "Cancel"
+          },
           "delete": {
             "label": "Delete"
           },
@@ -5465,7 +5468,8 @@
         "label": "Goods receipt",
         "statuses": {
           "draft": "Draft",
-          "recorded": "Recorded"
+          "recorded": "Recorded",
+          "cancelled": "Cancelled"
         }
       }
     },
