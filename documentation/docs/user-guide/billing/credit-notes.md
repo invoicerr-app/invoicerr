@@ -46,6 +46,12 @@ deleted, through the screen or the API; a mistake is corrected by a new document
 this one.
 :::
 
+## In the accounting export
+
+A sent, linked credit note is one `credit-note` row of **Settings → Accounting export**, with the
+net, VAT and gross of the invoice lines it corrects. All three are **negative**, so adding up a column
+over invoices and credit notes gives the revenue and VAT of the period.
+
 ## Delivery
 
 A linked credit note is delivered exactly the way the invoice it corrects would be delivered to the same client: by email with its own PDF attached, or through the connected e-invoicing channel (PDP, SdI, Chorus Pro, and so on), evaluated against the **credit note's own issue date** rather than the invoice's. On an e-invoicing channel it is built in that channel's own credit-note form (for example Factur-X 381, FatturaPA TD04) and names the invoice it corrects.

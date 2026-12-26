@@ -94,7 +94,7 @@ function creditNoteRow(
   note: DocumentInstanceResult,
   client: string,
   currency: string,
-  amountMinor: number,
+  totals: Pick<DocumentTotals, 'netMinor' | 'vatMinor' | 'grossMinor'>,
 ): AccountingLedgerRow {
   const data = (note.data ?? {}) as Record<string, unknown>;
   return {
@@ -103,11 +103,10 @@ function creditNoteRow(
     date: isoDatePart(data.issueDate),
     client,
     currency,
-    // A credit note has no independent net/vat breakdown of its own: its credited amount is the
-    // GROSS/TTC of the lines it corrects (settlement/credits.ts).
-    net: '',
-    vat: '',
-    gross: formatMinorFixed(amountMinor, currency),
+    // Negative, so that summing a column over the ledger gives the revenue and VAT of the period.
+    net: formatMinorFixed(-totals.netMinor, currency),
+    vat: formatMinorFixed(-totals.vatMinor, currency),
+    gross: formatMinorFixed(-totals.grossMinor, currency),
     paid: '',
     method: '',
     // Always "settled": a credit note carries no independent balance of its own.
@@ -139,12 +138,7 @@ async function importedCreditNoteRows(
       ? computeDocumentTotals(INVOICE_DESCRIPTOR, linkedCreditNotePricingData(data, invoiceData))
       : computeDocumentTotals(CREDIT_NOTE_DESCRIPTOR, data);
     const client = data.client ?? invoiceData.client;
-    return creditNoteRow(
-      note,
-      typeof client === 'string' ? client : '',
-      totals.currency ?? '',
-      totals.grossMinor,
-    );
+    return creditNoteRow(note, typeof client === 'string' ? client : '', totals.currency ?? '', totals);
   });
 }
 
@@ -231,7 +225,16 @@ export async function buildAccountingExport(
     const credit = resolved.credits.find((candidate) => candidate.id === note.id);
     if (!credit) continue;
 
-    rows.push(creditNoteRow(note, resolved.clientId ?? '', credit.currency, credit.amountMinor));
+    const totals = computeDocumentTotals(
+      INVOICE_DESCRIPTOR,
+      linkedCreditNotePricingData(noteData, resolved.data),
+    );
+    rows.push(
+      creditNoteRow(note, resolved.clientId ?? '', credit.currency, {
+        ...totals,
+        grossMinor: credit.amountMinor,
+      }),
+    );
   }
 
   if (includeImported) {
