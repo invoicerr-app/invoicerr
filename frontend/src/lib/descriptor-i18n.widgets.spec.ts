@@ -2,7 +2,8 @@ import { createInstance } from "i18next"
 import { describe, expect, it } from "vitest"
 
 import en from "@/locales/en/translation.json"
-import { descriptorWidgetLabel } from "./descriptor-i18n"
+import type { TableWidget } from "@/components/widgets/types"
+import { descriptorWidgetLabel, translateWidget } from "./descriptor-i18n"
 
 // A real i18next instance with its default separators: a fake `t` cannot see that the ":" of a
 // widget id is read as a namespace separator (issue #1304).
@@ -57,5 +58,50 @@ describe("descriptorWidgetLabel with a real i18next instance", () => {
       label,
     )
     expect(result).toBe(label)
+  })
+})
+
+describe("translateWidget on a table", () => {
+  it.each([
+    [
+      "invoice:all",
+      {
+        issueDate: "Issue date",
+        dueDate: "Due date",
+        status: "Status",
+        currency: "Currency",
+        total: "Total",
+        outstanding: "Outstanding",
+      },
+    ],
+    [
+      "quote:all",
+      {
+        issueDate: "Issue date",
+        dueDate: "Due date",
+        status: "Status",
+        currency: "Currency",
+        total: "Total (incl. VAT)",
+      },
+    ],
+    [
+      "expense:all",
+      {
+        date: "Date",
+        description: "Description",
+        category: "Category",
+        amount: "Amount",
+        currency: "Currency",
+      },
+    ],
+    ["credit-note:all", { issueDate: "Issue date", invoice: "Invoice", currency: "Currency" }],
+  ])("has an English key for every column of %s", async (id, labels) => {
+    const t = await translator("en")
+    const columns = Object.keys(labels).map((key) => ({ key, label: "raw" }))
+    const widget = { id, kind: "table", label: "raw", columns, rows: [] } as TableWidget
+
+    const table = translateWidget(t, widget) as TableWidget
+
+    expect(Object.fromEntries(table.columns.map((column) => [column.key, column.label]))).toEqual(labels)
   })
 })

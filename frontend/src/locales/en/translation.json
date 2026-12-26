@@ -4811,7 +4811,15 @@
             "label": "Pending invoices total (consolidated, converted)"
           },
           "invoice:all": {
-            "label": "All invoices"
+            "label": "All invoices",
+            "columns": {
+              "issueDate": "Issue date",
+              "dueDate": "Due date",
+              "status": "Status",
+              "currency": "Currency",
+              "total": "Total",
+              "outstanding": "Outstanding"
+            }
           },
           "invoice:count": {
             "label": "Total invoices"
@@ -5009,7 +5017,14 @@
             "label": "Draft quotes"
           },
           "quote:all": {
-            "label": "All quotes"
+            "label": "All quotes",
+            "columns": {
+              "issueDate": "Issue date",
+              "dueDate": "Due date",
+              "status": "Status",
+              "currency": "Currency",
+              "total": "Total (incl. VAT)"
+            }
           },
           "quote:sent-count": {
             "label": "Quotes sent"
@@ -5137,7 +5152,12 @@
         },
         "widgets": {
           "credit-note:all": {
-            "label": "All credit notes"
+            "label": "All credit notes",
+            "columns": {
+              "issueDate": "Issue date",
+              "invoice": "Invoice",
+              "currency": "Currency"
+            }
           }
         }
       },
@@ -5207,7 +5227,14 @@
             "label": "Expenses this month (consolidated, converted)"
           },
           "expense:all": {
-            "label": "All expenses"
+            "label": "All expenses",
+            "columns": {
+              "date": "Date",
+              "description": "Description",
+              "category": "Category",
+              "amount": "Amount",
+              "currency": "Currency"
+            }
           },
           "expense:in-period": {
             "label": "Expenses in period",
@@ -6195,7 +6222,8 @@
         "quotesCapped": "Showing the {{shown}} most recently updated quotes of {{total}}.",
         "expensesCapped": "Showing the {{shown}} most recently updated expenses of {{total}}.",
         "creditNotesCapped": "Showing the {{shown}} most recently updated credit notes of {{total}}.",
-        "schedulesPeriodIgnored": "The selected period does not apply to this list: it always shows the next scheduled runs, regardless of the active period."
+        "schedulesPeriodIgnored": "The selected period does not apply to this list: it always shows the next scheduled runs, regardless of the active period.",
+        "draftNoNumber": "Draft, no number yet"
       },
       "retention": {
         "single": "{{rule}}.",
