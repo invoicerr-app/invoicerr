@@ -391,10 +391,14 @@ describe('domestic reverse charge to a buyer identified only by a legal id (BR-A
   it.each([
     ['UBL', ublFormatProvider],
     ['CII', ciiFormatProvider],
-  ])('%s export is valid with no buyer VAT number', async (_syntax, provider) => {
-    const result = await provider.build(buildInvoiceDescriptor(), document, seller, buyer);
+  ])(
+    '%s export is valid with no buyer VAT number',
+    async (_syntax, provider) => {
+      const result = await provider.build(buildInvoiceDescriptor(), document, seller, buyer);
 
-    expect(result.validation.errors).toEqual([]);
-    expect(Buffer.from(result.bytes).toString('utf-8')).toContain('503504564');
-  }, 30_000);
+      expect(result.validation.errors).toEqual([]);
+      expect(Buffer.from(result.bytes).toString('utf-8')).toContain('503504564');
+    },
+    30_000,
+  );
 });
