@@ -60,7 +60,7 @@ import { DocumentStatusBadge } from "@/components/documents/document-status-badg
 import { formatTotal } from "@/components/documents/document-totals"
 import { RowAmountBasis } from "@/components/documents/row-amount-basis"
 import { LtrValue } from "@/components/ui/ltr-value"
-import { type RowAmount, resolveRowAmount } from "@/components/documents/list-amount"
+import { type RowAmount, resolveInstanceAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
 import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { findCurrencyField } from "@/components/documents/totals-shape"
@@ -996,11 +996,7 @@ export function DocumentList({
   // moved server-side — the one thing worth naming explicitly given that move.
   const amounts = useMemo(() => {
     const byId = new Map<string, RowAmount | null>()
-    for (const instance of items)
-      byId.set(
-        instance.id,
-        resolveRowAmount(descriptor, instance.data, instance.acceptedOption, instance.derivedTotals),
-      )
+    for (const instance of items) byId.set(instance.id, resolveInstanceAmount(descriptor, instance))
     return byId
   }, [descriptor, items])
 

@@ -98,7 +98,12 @@ describe('persistence — upsertDocument', () => {
 
     expect(update).toHaveBeenCalledWith({
       where: { id: 'exp-1' },
-      data: { status: 'draft', data: { description: 'Taxi', amount: 42 }, lastActionError: null },
+      data: {
+        status: 'draft',
+        data: { description: 'Taxi', amount: 42 },
+        lastActionError: null,
+        linePriceRoundedFirst: false,
+      },
     });
     expect(result.data).not.toHaveProperty('attachment');
   });

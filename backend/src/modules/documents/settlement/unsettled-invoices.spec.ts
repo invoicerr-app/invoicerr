@@ -126,3 +126,45 @@ describe('isOverdueInvoice', () => {
     expect(isOverdueInvoice(inv, '2026-01-01')).toBe(false);
   });
 });
+
+// Issue #1275: 3 x 0.334 was issued as 0.99 while the price was rounded first, and is 1.00 since.
+describe('line rounding of an already issued invoice', () => {
+  const data = {
+    currency: 'EUR',
+    lines: [{ description: 'work', quantity: 3, unitPrice: 0.334, unit: 'unit', vatRate: '0' }],
+  };
+
+  beforeEach(() => {
+    sumPaidMinorByDocument.mockResolvedValue(new Map([['inv-1', 99]]));
+    listCreditNotes.mockResolvedValue([]);
+  });
+  afterEach(() => vi.resetAllMocks());
+
+  it('stays settled, so no reminder goes out', async () => {
+    const issued = invoice({ status: 'sent', linePriceRoundedFirst: true, data });
+    expect(await filterUnsettledInvoices('c1', INVOICE_DESCRIPTOR, [issued])).toEqual([]);
+  });
+
+  it('owes the remaining cent under the current rule', async () => {
+    const current = invoice({ status: 'sent', data });
+    expect(await filterUnsettledInvoices('c1', INVOICE_DESCRIPTOR, [current])).toEqual([current]);
+  });
+
+  it('is credited in full by a linked credit note, to exactly zero', () => {
+    const note = invoice({
+      id: 'cn-1',
+      typeId: 'credit-note',
+      status: 'sent',
+      data: { currency: 'EUR', invoice: 'inv-1', correctedLines: ['l1'] },
+    });
+    const invoiceData = { ...data, lines: [{ ...data.lines[0], $rowId: 'l1' }] };
+    const { credits } = settlementCredits.creditsForInvoiceFromNotes(
+      [note],
+      'inv-1',
+      INVOICE_DESCRIPTOR,
+      invoiceData,
+      { roundUnitPriceFirst: true },
+    );
+    expect(credits[0].amountMinor).toBe(99);
+  });
+});

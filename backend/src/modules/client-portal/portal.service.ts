@@ -13,7 +13,7 @@ import {
 import { logoDataUriFor } from '../documents/rendering/branding/logo-storage';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
 import { SignaturesService } from '../documents/signatures/signatures.service';
-import { computeDocumentTotals } from '../documents/totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../documents/totals/compute-totals';
 import { acceptedOptionTotals, deriveQuoteOptions } from '../documents/options/quote-options';
 import {
   DIRECT_CLIENT_FIELD_KEY,
@@ -152,7 +152,7 @@ export class PortalService {
       // Issue #373 ("quotes with options") - see `PortalQuoteRow.amountMinor`'s own header. Issue
       // #479: once an option is accepted, that option's own total is the quote's amount again.
       const options = deriveQuoteOptions(data);
-      const accepted = acceptedOptionTotals(data, quote.acceptedOption);
+      const accepted = acceptedOptionTotals(data, quote.acceptedOption, totalsRuleOf(quote));
       const showsOptionCount = options.length >= 2 && !accepted;
 
       rows.push({
@@ -165,7 +165,7 @@ export class PortalService {
           ? accepted.grossMinor
           : showsOptionCount
             ? null
-            : computeDocumentTotals(descriptor, data).grossMinor,
+            : computeDocumentTotals(descriptor, data, totalsRuleOf(quote)).grossMinor,
         optionCount: showsOptionCount ? options.length : 0,
         canRespond: quote.status === 'sent',
       });

@@ -5,7 +5,11 @@ import {
 } from "@/components/documents/document-totals"
 import { toMinor } from "@/lib/money"
 import { extractCurrency } from "@/components/documents/totals-shape"
-import type { DerivedDocumentTotals, DocumentTypeDescriptor } from "@/components/documents/types"
+import type {
+  DerivedDocumentTotals,
+  DocumentInstance,
+  DocumentTypeDescriptor,
+} from "@/components/documents/types"
 
 export interface RowAmount {
   minor: number
@@ -37,24 +41,38 @@ export function resolveRowAmount(
   data: Record<string, unknown>,
   acceptedOption?: string | null,
   derivedTotals?: DerivedDocumentTotals | null,
+  priceRoundedFirst?: boolean,
 ): RowAmount | null {
   if (derivedTotals?.currency) return { minor: derivedTotals.grossMinor, currency: derivedTotals.currency }
 
   const stated = statedTotalAmount(descriptor, data)
   if (stated) return stated
 
-  const optionTotals = computeDocumentOptionTotals(descriptor, data)
+  const optionTotals = computeDocumentOptionTotals(descriptor, data, undefined, undefined, undefined, {
+    priceRoundedFirst,
+  })
   if (optionTotals) {
     const accepted = acceptedOptionTotals(optionTotals, acceptedOption)
     return accepted?.currency ? { minor: accepted.grossMinor, currency: accepted.currency } : null
   }
 
-  const totals = computeDocumentTotals(descriptor, data)
+  const totals = computeDocumentTotals(descriptor, data, undefined, undefined, undefined, {
+    priceRoundedFirst,
+  })
   if (totals && totals.currency) {
     return { minor: totals.grossMinor, currency: totals.currency }
   }
 
   return firstMoneyFieldAmount(descriptor, data)
+}
+
+/** `resolveRowAmount` for a saved record, from everything the record says about its own figure. */
+export function resolveInstanceAmount(
+  descriptor: DocumentTypeDescriptor,
+  instance: DocumentInstance,
+): RowAmount | null {
+  const { data, acceptedOption, derivedTotals, linePriceRoundedFirst } = instance
+  return resolveRowAmount(descriptor, data, acceptedOption, derivedTotals, linePriceRoundedFirst)
 }
 
 /** The gross the record states itself (`DocumentTypeDescriptor.statedTotalField`). Null when the

@@ -1,9 +1,10 @@
 import type { TFunction } from "i18next"
-import { useMemo } from "react"
+import { useContext, useMemo } from "react"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import type { DerivedDocumentTotals, DocumentTypeDescriptor } from "@/components/documents/types"
+import { LineRoundingContext, type LineRoundingOptions } from "@/components/documents/line-rounding"
 import {
   type ClientDocumentTotals,
   type VatRateFieldOptions,
@@ -36,9 +37,11 @@ export function useDocumentTotals(descriptor: DocumentTypeDescriptor) {
   // in flight (or on a company with none set); `sellerExemptVat` then stays undefined too, the exact
   // same "show" default `computeTotals` already holds for every caller that never passes it.
   const { data: company } = useCompany()
+  const priceRoundedFirst = useContext(LineRoundingContext)
   return useMemo(
-    () => computeDocumentTotals(descriptor, formValues, t, company?.exemptVat, isSalesTax),
-    [formValues, descriptor, t, company?.exemptVat, isSalesTax],
+    () =>
+      computeDocumentTotals(descriptor, formValues, t, company?.exemptVat, isSalesTax, { priceRoundedFirst }),
+    [formValues, descriptor, t, company?.exemptVat, isSalesTax, priceRoundedFirst],
   )
 }
 
@@ -53,9 +56,13 @@ export function useDocumentOptionTotals(descriptor: DocumentTypeDescriptor) {
   const isSalesTax = useIsSalesTax()
   const formValues = useWatch()
   const { data: company } = useCompany()
+  const priceRoundedFirst = useContext(LineRoundingContext)
   return useMemo(
-    () => computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat, isSalesTax),
-    [formValues, descriptor, t, company?.exemptVat, isSalesTax],
+    () =>
+      computeDocumentOptionTotals(descriptor, formValues, t, company?.exemptVat, isSalesTax, {
+        priceRoundedFirst,
+      }),
+    [formValues, descriptor, t, company?.exemptVat, isSalesTax, priceRoundedFirst],
   )
 }
 
@@ -77,6 +84,7 @@ export function computeDocumentTotals(
    *  the gross figure) doesn't need a company lookup just to call this. */
   sellerExemptVat?: boolean,
   isSalesTax?: boolean,
+  options?: LineRoundingOptions,
 ): ClientDocumentTotals | null {
   const arrayFields = findLineArrayFields(descriptor)
   if (!values || arrayFields.length === 0) return null
@@ -134,6 +142,7 @@ export function computeDocumentTotals(
     vatRateOptions,
     sellerExemptVat,
     isSalesTax ? salesTaxRateWarningKeys(descriptor.id) : undefined,
+    options?.priceRoundedFirst,
   )
 }
 
@@ -163,14 +172,15 @@ export function computeDocumentOptionTotals(
   t?: TFunction,
   sellerExemptVat?: boolean,
   isSalesTax?: boolean,
+  options?: LineRoundingOptions,
 ): DocumentOptionTotals[] | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
   const { firstArrayField, rows } = lineRows
-  const options = deriveQuoteOptions(rows)
-  if (options.length < 2) return null
+  const quoteOptions = deriveQuoteOptions(rows)
+  if (quoteOptions.length < 2) return null
 
-  return options.map((option) => {
+  return quoteOptions.map((option) => {
     const optionRows = linesForOption(rows, option)
     const totals = computeDocumentTotals(
       descriptor,
@@ -178,6 +188,7 @@ export function computeDocumentOptionTotals(
       t,
       sellerExemptVat,
       isSalesTax,
+      options,
     )
     // Unreachable in practice - `optionRows` is never empty by construction (it is exactly how
     // `option` was derived in the first place) - but `computeDocumentTotals` returns null on genuinely
@@ -227,6 +238,7 @@ export function computeCommonLineTotals(
   values: Record<string, unknown> | undefined,
   t?: TFunction,
   sellerExemptVat?: boolean,
+  options?: LineRoundingOptions,
 ): ClientDocumentTotals | null {
   const lineRows = optionLineRows(descriptor, values)
   if (!lineRows) return null
@@ -241,6 +253,8 @@ export function computeCommonLineTotals(
     { ...values, [firstArrayField.key]: commonRows },
     t,
     sellerExemptVat,
+    undefined,
+    options,
   )
 }
 

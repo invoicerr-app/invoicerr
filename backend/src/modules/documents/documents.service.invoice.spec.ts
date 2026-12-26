@@ -769,6 +769,7 @@ describe('DocumentsService — the invoice type, the SECOND descriptor-only type
         'doc-1',
         expect.anything(),
         validInvoiceData,
+        {},
       );
     });
 

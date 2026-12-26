@@ -1,5 +1,5 @@
 import { DocumentTypeDescriptor, DocumentFieldDescriptor } from '../descriptors/types';
-import { toMinor } from '@/utils/financial';
+import { productToMinor, toMinor } from '@/utils/financial';
 import { defaultVatRateCatalog, findVatRateById } from '../vat-rates/registry';
 import { ServerMessage, serverMessage } from '../messages/server-message';
 import { TaxSystemKind } from '../tax/types';
@@ -55,6 +55,9 @@ export interface DocumentTotals {
    * `render-html.ts` treats an absent value as "show", the same as an explicit `true`.
    */
   showVat?: boolean;
+  /** Present only under `ComputeTotalsOptions.roundUnitPriceFirst`, so a renderer or an XML builder
+   *  writes the unit price the way these totals used it. */
+  unitPriceRounded?: true;
 }
 
 export interface ComputeTotalsOptions {
@@ -63,8 +66,17 @@ export interface ComputeTotalsOptions {
    *  typed, the same arithmetic as any other company, so a caller that omits this keeps getting
    *  byte-for-byte the same net/vat/gross numbers it always did. */
   sellerExemptVat?: boolean;
+  /** The rule a document already issued before the line net was rounded once keeps: unit price
+   *  rounded to the currency first, then multiplied. Never set by hand, see `totalsRuleOf`. */
+  roundUnitPriceFirst?: boolean;
   /** The kind of tax of the seller's country: a `SALES_TAX` one words the missing-rate warning. */
   taxKind?: TaxSystemKind;
+}
+
+/** The arithmetic a stored document is totalled with (`DocumentInstance.linePriceRoundedFirst`). Its
+ *  payments, VAT declaration and archived file were all produced with that figure. */
+export function totalsRuleOf(document: { linePriceRoundedFirst?: boolean | null }): ComputeTotalsOptions {
+  return document.linePriceRoundedFirst ? { roundUnitPriceFirst: true } : {};
 }
 
 /**
@@ -72,7 +84,8 @@ export interface ComputeTotalsOptions {
  *
  * ## Arithmetic
  * - All amounts are in MINOR units (e.g., cents) to avoid floating-point rounding errors.
- * - Line net = round(toMinor(unitPrice, currency) * quantity * (1 - discountPercent / 100))
+ * - Line net = round(unitPrice * quantity * (1 - discountPercent / 100)), in minor units. The unit price
+ *   is NOT rounded first: it may carry more decimals than the currency.
  * - The discount is applied to the net BEFORE VAT: the DISCOUNTED net is what VAT is computed on,
  *   never the sticker price. This is universal invoicing arithmetic (a discounted sale is taxed on
  *   what was actually charged, not on a price nobody paid) — not a rule any one country's tax code
@@ -205,10 +218,10 @@ export function computeDocumentTotals(
 
       // Extract unit price — same "absent stays silent, present-but-unusable is warned" distinction
       // as quantity just above.
-      let unitPriceMinor = 0;
+      let unitPrice = 0;
       const priceValue = row[moneyField.key];
       if (typeof priceValue === 'number' && Number.isFinite(priceValue)) {
-        unitPriceMinor = toMinor(priceValue, currency || 'EUR');
+        unitPrice = priceValue;
       } else if (priceValue !== undefined && priceValue !== null && priceValue !== '') {
         warnings.push(
           serverMessage('documents.messages.totals.nonNumericUnitPrice', {
@@ -230,7 +243,9 @@ export function computeDocumentTotals(
       // Calculate net for this line — the discount is applied HERE, before VAT ever sees this
       // number: see this file's own header on why that ordering is universal arithmetic, not a
       // national rule, and why no separate clamp is needed for a `discountPercent` already in [0,100].
-      const netMinor = Math.round(unitPriceMinor * quantity * (1 - discountPercent / 100));
+      const netMinor = options?.roundUnitPriceFirst
+        ? Math.round(toMinor(unitPrice, currency || 'EUR') * quantity * (1 - discountPercent / 100))
+        : productToMinor(unitPrice, quantity * (1 - discountPercent / 100), currency || 'EUR');
 
       // Find VAT rate
       const vatRatePercent = extractVatRate(
@@ -308,6 +323,7 @@ export function computeDocumentTotals(
     vatBreakdown,
     warnings,
     showVat,
+    ...(options?.roundUnitPriceFirst ? { unitPriceRounded: true as const } : {}),
   };
 }
 

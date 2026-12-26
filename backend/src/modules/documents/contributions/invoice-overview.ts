@@ -13,7 +13,7 @@ import { DAY_MS } from '@/lib/time';
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { isIssuedInvoice } from '../settlement/unsettled-invoices';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 const WEEK_DAYS = 7;
@@ -123,7 +123,7 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
     if (data.currency !== currency) continue;
     const issued = dateOnly(data.issueDate).slice(0, 7);
     if (issued !== month && issued !== lastMonth) continue;
-    const net = computeDocumentTotals(INVOICE_DESCRIPTOR, data).netMinor;
+    const net = computeDocumentTotals(INVOICE_DESCRIPTOR, data, totalsRuleOf(invoice)).netMinor;
     if (issued === month) invoicedThisMonthMinor += net;
     else invoicedLastMonthMinor += net;
   }

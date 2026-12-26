@@ -79,7 +79,7 @@ import {
 } from '../../company-law/company-law';
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { TaxScheme } from '../../tax/types';
-import { computeDocumentTotals } from '../../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../../totals/compute-totals';
 import {
   einvoiceCodesFor,
   exemptionCodeFor,
@@ -306,7 +306,10 @@ function datiBolloFor(
 
 async function build(
   descriptor: DocumentTypeDescriptor,
-  document: Pick<DocumentInstanceResult, 'id' | 'data' | 'displayNumber' | 'status'>,
+  document: Pick<
+    DocumentInstanceResult,
+    'id' | 'data' | 'displayNumber' | 'status' | 'linePriceRoundedFirst'
+  >,
   company: DocumentFormatParty,
   client: DocumentFormatParty,
   _companyId?: string,
@@ -315,7 +318,7 @@ async function build(
   const { fpa2xml } = await import('@digitalia/fatturapa');
 
   const data = (document.data ?? {}) as Record<string, unknown>;
-  const totals = computeDocumentTotals(descriptor, data);
+  const totals = computeDocumentTotals(descriptor, data, totalsRuleOf(document));
   const lines = extractNationalLines(data, totals);
   const currency = documentCurrencyOrSellerNational(totals.currency, company);
 

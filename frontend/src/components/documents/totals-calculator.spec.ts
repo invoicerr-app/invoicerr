@@ -106,3 +106,35 @@ describe("computeTotals — showVat", () => {
     expect(totals.grossMinor).toBe(12000)
   })
 })
+
+describe("computeTotals, line rounding", () => {
+  const netOf = (unitPrice: number, quantity: number, priceRoundedFirst?: boolean) =>
+    computeTotals(
+      [{ quantity, unitPrice }],
+      "EUR",
+      "unitPrice",
+      "quantity",
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      priceRoundedFirst,
+    ).netMinor
+
+  // Same four cases as the backend's own.
+  it.each([
+    [0.004, 1000, 400],
+    [0.335, 3, 101],
+    [1.005, 1, 101],
+    [19.99, 3, 5997],
+  ])("rounds the line net, not the unit price: %d x %d", (unitPrice, quantity, netMinor) => {
+    expect(netOf(unitPrice, quantity)).toBe(netMinor)
+  })
+
+  it("keeps the rule a document was issued with", () => {
+    expect(netOf(0.334, 3, true)).toBe(99)
+    expect(netOf(0.334, 3)).toBe(100)
+  })
+})

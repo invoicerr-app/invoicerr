@@ -46,6 +46,9 @@ export interface CreditNoteFormatSource {
    * credit note's OWN issue date, currency and notes. In memory only, never persisted.
    */
   pricingData: Record<string, unknown>;
+  /** The line arithmetic `pricingData` is totalled with: the corrected invoice's for a linked note,
+   *  the note's own for a free one. */
+  linePriceRoundedFirst: boolean;
   /** The date cross-border tax is resolved against (`documents.service.ts#downloadDocumentFormat`):
    *  the corrected invoice's own issue date for a linked note (a reduction follows the tax treatment
    *  of the supply it reduces), the note's own date for a free one. */
@@ -62,7 +65,7 @@ export interface CreditNoteFormatSource {
  */
 export async function resolveCreditNoteFormatSource(
   companyId: string,
-  creditNote: Pick<DocumentInstanceResult, 'data'>,
+  creditNote: Pick<DocumentInstanceResult, 'data' | 'linePriceRoundedFirst'>,
 ): Promise<CreditNoteFormatSource> {
   const data = (creditNote.data ?? {}) as Record<string, unknown>;
   const linked = await resolveLinkedCreditNote(companyId, data);
@@ -71,6 +74,7 @@ export async function resolveCreditNoteFormatSource(
     return {
       pricingDescriptor: buildCreditNoteDescriptor(),
       pricingData: data,
+      linePriceRoundedFirst: Boolean(creditNote.linePriceRoundedFirst),
       correctedInvoiceIssueDate: data.issueDate,
     };
   }
@@ -93,6 +97,7 @@ export async function resolveCreditNoteFormatSource(
   return {
     pricingDescriptor: linked.pricingDescriptor,
     pricingData: linked.pricingData,
+    linePriceRoundedFirst: Boolean(linked.invoice.linePriceRoundedFirst),
     correctedInvoiceIssueDate: linked.invoiceIssueDate,
     correctedInvoice: {
       displayNumber: linked.invoice.displayNumber,
@@ -134,7 +139,11 @@ export async function resolveCreditNoteDeliverySource(
   }
   return {
     descriptor: source.pricingDescriptor,
-    document: { ...creditNote, data: { ...resolvedData, issueDate: source.pricingData.issueDate } },
+    document: {
+      ...creditNote,
+      linePriceRoundedFirst: source.linePriceRoundedFirst,
+      data: { ...resolvedData, issueDate: source.pricingData.issueDate },
+    },
     options: {
       creditNote: source.correctedInvoice ? { correctedInvoice: source.correctedInvoice } : {},
       humanReadable: { descriptor: creditNoteDescriptor, document: creditNote },

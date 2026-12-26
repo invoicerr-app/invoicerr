@@ -17,7 +17,12 @@ import { signRenderedPdfIfConfigured } from './signing/sign-instance-pdf';
 import { isArchivedPdfServable } from './rendering/archived-pdf-policy';
 import { renderDocumentInstance } from './rendering/render-instance-pdf';
 import { sellerTaxKind } from './rendering/tax-wording';
-import { computeDocumentTotals, DocumentTotals, ComputeTotalsOptions } from './totals/compute-totals';
+import {
+  computeDocumentTotals,
+  DocumentTotals,
+  ComputeTotalsOptions,
+  totalsRuleOf,
+} from './totals/compute-totals';
 import { ServerMessage } from './messages/server-message';
 import { DocumentTotalsView, resolveDocumentTotalsView } from './totals/document-totals-view';
 import { computeQuoteOptionTotals, isQuoteWithOptions, rejectStrayOptionTag } from './options/quote-options';
@@ -1887,7 +1892,7 @@ export class DocumentsService implements OnModuleInit {
       descriptor,
       instance.data as Record<string, unknown>,
       instance.acceptedOption,
-      await this.totalsWording(companyId),
+      { ...totalsRuleOf(instance), ...(await this.totalsWording(companyId)) },
     );
   }
 
@@ -2335,7 +2340,11 @@ export class DocumentsService implements OnModuleInit {
         throw error;
       }
     }
-    const instanceForBuild = dataForBuild === instance.data ? instance : { ...instance, data: dataForBuild };
+    const sourceInstance = creditNoteSource
+      ? { ...instance, linePriceRoundedFirst: creditNoteSource.linePriceRoundedFirst }
+      : instance;
+    const instanceForBuild =
+      dataForBuild === instance.data ? sourceInstance : { ...sourceInstance, data: dataForBuild };
 
     let buildResult: DocumentFormatBuildResult;
     try {

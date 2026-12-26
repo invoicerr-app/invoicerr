@@ -28,7 +28,7 @@
  *
  * ## Rounding tolerance — decided, not measured
  *
- * Each line's own net (`compute-totals.ts`'s `Math.round(unitPriceMinor * quantity)`) is independently
+ * Each line's own net (`compute-totals.ts`'s `productToMinor(unitPrice, quantity)`) is independently
  * rounded to the nearest minor unit (cent); a total arrived at some OTHER way (the supplier's own
  * software, or a human typing what the printed total says) can therefore differ from the SUM of those
  * independently-rounded lines by up to half a minor unit PER LINE in the worst case. The tolerance

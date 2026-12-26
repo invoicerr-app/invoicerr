@@ -54,6 +54,7 @@ import {
   recordFailedAttempt,
   SignatureRecord,
 } from './signature.persistence';
+import { totalsRuleOf, ComputeTotalsOptions } from '../totals/compute-totals';
 
 /**
  * The hardened, dynamic replacement for the removed `modules/signatures/` module (git tag
@@ -261,7 +262,8 @@ export class SignaturesService {
     // "quote" in practice, but this method never trusted that alone anywhere else in this class either
     // (see `resolveActiveOrThrow`'s own header) - `isQuoteWithOptions` makes the gate explicit rather
     // than implicit in how the row was created.
-    const perOption = isQuoteWithOptions(row.typeId, data) ? computeQuoteOptionTotals(data) : null;
+    const rule = totalsRuleOf(document ?? {});
+    const perOption = isQuoteWithOptions(row.typeId, data) ? computeQuoteOptionTotals(data, rule) : null;
     return {
       typeId: row.typeId,
       displayNumber: document?.displayNumber ?? null,
@@ -480,7 +482,13 @@ export class SignaturesService {
     });
     // The archive-side twin of the SAME fact - see `Signature.chosenOption`'s own schema comment.
     const signed = await markSignatureSigned(row.id, chosenOption);
-    await this.archiveESignatureAcceptance(row, signed.signedAt ?? new Date(), boundData, chosenOption);
+    await this.archiveESignatureAcceptance(
+      row,
+      signed.signedAt ?? new Date(),
+      boundData,
+      chosenOption,
+      totalsRuleOf(current),
+    );
 
     await dispatchDocumentWebhookSafely(
       this.webhooks,
@@ -510,13 +518,14 @@ export class SignaturesService {
     signedAt: Date,
     boundData: Record<string, unknown>,
     chosenOption: string | undefined,
+    rule: ComputeTotalsOptions,
   ): Promise<void> {
     try {
       if (!row.deliveryArchiveId || !row.deliveryContentHash || !row.documentDataHash) {
         throw new Error('the signature request is not bound to a delivered version');
       }
       const optionTotals = chosenOption
-        ? (computeQuoteOptionTotals(boundData) ?? []).find((entry) => entry.option === chosenOption)
+        ? (computeQuoteOptionTotals(boundData, rule) ?? []).find((entry) => entry.option === chosenOption)
         : undefined;
       const manifest: ESignatureAcceptanceManifest = {
         kind: 'e-signature',
