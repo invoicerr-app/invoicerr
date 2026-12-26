@@ -1,4 +1,4 @@
-import type { Widget } from "@/components/widgets/types"
+import type { TableWidget, Widget } from "@/components/widgets/types"
 import type { DescriptorTranslator } from "./descriptor-i18n"
 
 // Widget labels of lib/descriptor-i18n.ts (see its header), which re-exports both functions.
@@ -31,10 +31,17 @@ export function descriptorWidgetLabel(t: DescriptorTranslator, widgetId: string,
   })
 }
 
-/** What `useDashboardWidgets`/`useStatisticsWidgets` call for each widget a contribution returned -
- *  only `label` changes; `columns[].label` (TableWidget) and `points[].label` (TimeSeriesWidget) stay
- *  raw, same convention as the rest of this app's "titles get translated, per-row/-column data does
- *  not" split (see e.g. DocumentFieldValue never translating a document's own stored values either). */
+/** What `useDashboardWidgets`/`useStatisticsWidgets` call for each widget a contribution returned:
+ *  `label` and a table's column headers change. Rows and `points[].label` stay raw, same convention
+ *  as the rest of this app's "titles get translated, data does not" split. */
 export function translateWidget(t: DescriptorTranslator, widget: Widget): Widget {
-  return { ...widget, label: descriptorWidgetLabel(t, widget.id, widget.label) }
+  const translated = { ...widget, label: descriptorWidgetLabel(t, widget.id, widget.label) }
+  if (translated.kind !== "table") return translated
+  const table = translated as TableWidget
+  const prefix = `documents.descriptors.${widget.id.split(":")[0]}.widgets.${widget.id}.columns`
+  const columns = table.columns.map((column) => ({
+    ...column,
+    label: t(`${prefix}.${column.key}`, { defaultValue: column.label, nsSeparator: false }),
+  }))
+  return { ...table, columns }
 }

@@ -82,6 +82,8 @@ export const SERVER_MESSAGES_EN = {
     'No retention rule declared for this country, so no duration is invented.',
   'documents.messages.retention.noneForCountry':
     'No retention rule declared for {{country}}, so no duration is invented.',
+
+  'documents.messages.widgets.draftNoNumber': 'Draft, no number yet',
 } as const;
 
 export type ServerMessageKey = keyof typeof SERVER_MESSAGES_EN;
