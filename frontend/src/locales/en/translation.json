@@ -2230,7 +2230,7 @@
           },
           "profession": {
             "label": "Health professional",
-            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional.",
+            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional for domestic invoices to private individuals only: copies of invoices to private individuals abroad wait for the answer.",
             "options": {
               "HEALTH": "Health professional",
               "OTHER": "Not a health professional"
@@ -2931,7 +2931,7 @@
           "label": "French accredited platform (PA)"
         },
         "sdi": {
-          "explanation": "Each invoice to a business established outside Italy must also reach the SdI (the \"esterometro\"). Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
+          "explanation": "Each invoice to a buyer established outside Italy must also reach the SdI (the \"esterometro\"), except a health professional's invoices to private individuals. Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
           "label": "Italian exchange system (SdI)"
         },
         "pdp": {

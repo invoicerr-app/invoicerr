@@ -118,24 +118,31 @@ When the client has none of them:
 
 ## Invoices to clients abroad (esterometro)
 
-An invoice to a business established outside Italy does not have to go through SDI to reach your
-client: you can send it by e-mail. Italian law still asks you to send the invoice data to SDI within
+An invoice to a business or a private person established outside Italy does not have to go through
+SDI to reach your client: you can send it by e-mail. Italian law still asks you to send the invoice data to SDI within
 12 days (the "esterometro"). Invoicerr does it for you:
 
 - if the invoice goes through your SDI channel, that delivery already counts;
 - if you send it by e-mail, Invoicerr also deposits a copy through your connected SDI channel (web
-  service or PEC), with the code `XXXXXXX` and your client's VAT number.
+  service or PEC), with the code `XXXXXXX` and your client's VAT number or tax identifier.
 
 A credit note that corrects such an invoice is handled the same way: SDI receives it as a nota di
 credito (`TD04`) for the client of the invoice it corrects.
 
 The invoice's history shows the deposit, then SDI's receipt or rejection when it reaches your PEC
-mailbox. Your client must have a VAT number on file, and an SDI channel must be connected; otherwise
-the invoice shows that the declaration is blocked and why.
+mailbox. Your client must have a VAT number or a tax identifier on file, and an SDI channel must be
+connected; otherwise the invoice shows that the declaration is blocked and why. The client form has no
+tax identifier field for a private person in some countries (Germany and Poland, for instance), so the
+declaration for such a client stays blocked.
+
+For a private person abroad, answer **Health professional** in your company settings first. Invoicerr
+deposits no copy until you do (an invoice delivered through your SDI channel is recorded as sent either
+way), and sends nothing if you are a health professional, because Italian law keeps health service
+invoices to patients out of SDI.
 
 :::info[What is not handled yet]
-Invoices to private individuals abroad, credit notes that correct no invoice, and purchases from
-foreign suppliers are not sent to SDI by Invoicerr. Declare them yourself, or through your accountant.
+A health professional's invoices to private individuals abroad, credit notes that correct no
+invoice, and purchases from foreign suppliers are not sent to SDI by Invoicerr. Declare them yourself, or through your accountant.
 :::
 
 ---

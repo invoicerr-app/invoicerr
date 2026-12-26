@@ -20,9 +20,10 @@ import { resolveCreditNoteDeliverySource } from '../../formats/credit-note-sourc
 import { findOwnedDocument } from '../../persistence';
 import type { TransportRegistry } from '../../transports/transport-registry';
 import { DeclarationProvider, DeclarationResult, DeclaredInvoice } from '../declaration-provider';
+import { TRANSPORT_COPY_PROVIDER_ID } from '../delivered-copy';
 import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from '../obligation-catalog';
 
-export const TRANSPORT_COPY_PROVIDER_ID = 'transport-copy';
+export { TRANSPORT_COPY_PROVIDER_ID };
 
 /** Journaled when the copy was handed to the transport; the authority's own receipts follow it. */
 export const TRANSPORT_COPY_DEPOSITED = 'copy:deposited';
@@ -93,11 +94,12 @@ export function buildTransportCopyDeclarationProvider(
             `Connect one of: ${transportIds.join(', ') || '(none listed)'} in company settings (Channels).`,
         );
       }
-      if (!invoice.buyer.vatNumber?.trim()) {
+      if (!invoice.buyer.vatNumber?.trim() && !invoice.buyer.legalId?.trim()) {
         throw new ChannelNotConnectedError(
           TRANSPORT_COPY_PROVIDER_ID,
-          `The client has no VAT number, which the copy sent through "${transportId}" must carry to ` +
-            'identify a foreign buyer. Add it to the client, then retry the declaration.',
+          `The client has neither a VAT number nor a tax identifier, one of which the copy sent through ` +
+            `"${transportId}" must carry to identify a foreign buyer. Add it to the client, then retry ` +
+            'the declaration.',
         );
       }
 
