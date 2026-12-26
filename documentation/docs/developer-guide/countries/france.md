@@ -60,8 +60,8 @@ country with no mandate: no PDP is needed, and Validate only numbers and locks i
 Ordonnance n° 2026-671 renumbers these provisions in the CIBS book II, with effect from 2027-01-01: the successor of
 CGI art. 289 bis is L. 215-39 together with the first paragraph of L. 216-36 (formerly L. 216-44),
 and the successor of art. 290 is L. 215-39 with the second paragraph of L. 216-48 (formerly
-L. 216-56) and the last paragraph of L. 216-47 (formerly L. 216-55). The CGI articles themselves
-stay in force until 2026-12-31, so the citations above remain the ones in force today.
+L. 216-56) and the last paragraph of L. 216-47 (formerly L. 216-55). For these rules the CGI
+articles remain the reference after 2027-01-01 (see the next section), so the citations above stand.
 
 ## CIBS references from 2027-01-01
 
@@ -78,15 +78,23 @@ archives up to `LEGI_20261225-201430`):
 | Corsica, 0.9 % | art. 297 | L. 213-167, L. 213-230 |
 | Small-business exemption (franchise en base) | art. 293 B | L. 233-21 (ceilings: L. 233-9) |
 | Single taxable person (assujetti unique) | art. 256 C | L. 234-2 |
+
+Invoicing and data transmission are different: the rules on the invoice format and on electronic
+data transmission remain governed by the CGI after 2027-01-01, until they are taken into the
+regulatory part of the CIBS
+([BOI-RES-TVA-000253](https://bofip.impots.gouv.fr/bofip/14901-PGP.html/identifiant=BOI-RES-TVA-000253-20261007)
+of 2026-10-07, sections 2.3 and 3.1). Keep citing the CGI for them; the CIBS numbers are the
+concordance.
+
+| Subject | CGI, still the reference after 2027-01-01 | CIBS concordance |
+| --- | --- | --- |
 | Invoicing | art. 289 | L. 216-30 to L. 216-36 |
 | Electronic invoicing through a platform | art. 289 bis | L. 216-36, L. 216-37 |
 | E-reporting of transactions | art. 290 | L. 216-47 |
 | E-reporting of payments | art. 290 A | L. 216-48 |
 
-Nothing printed on a document changes on 2027-01-01. The administration's ruling
-[BOI-RES-TVA-000253](https://bofip.impots.gouv.fr/bofip/14901-PGP.html/identifiant=BOI-RES-TVA-000253-20261007)
-of 2026-10-07, section 3.1, accepts CGI references in invoice mentions until 2028-06-30
-(ordonnance n° 2025-1247, art. 46, II), so "TVA non applicable, art. 293 B du CGI" stays. The
+Nothing printed on a document changes on 2027-01-01. The same ruling, section 3.1, accepts CGI
+references in invoice mentions until 2028-06-30 (ordonnance n° 2025-1247, art. 46, II), so "TVA non applicable, art. 293 B du CGI" stays. The
 decree provisions (CGI annexes II and IV) are not moved by this ordinance and no regulatory CIBS
 part for VAT was found in the same archives.
 
