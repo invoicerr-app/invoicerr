@@ -88,12 +88,15 @@ describe('WebhooksService — SSRF guard wired into create/update/send', () => {
   describe('events', () => {
     const url = 'https://8.8.8.8/hook';
 
-    it.each([[undefined], [[]], [['NOT_AN_EVENT']]])('refuses to create a webhook with events %j', async (events) => {
-      await expect(
-        service.create(COMPANY_ID, { url, events: events as WebhookEvent[] | undefined }),
-      ).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
-      expect(mockedPrisma.webhook.create).not.toHaveBeenCalled();
-    });
+    it.each([[undefined], [[]], [['NOT_AN_EVENT']]])(
+      'refuses to create a webhook with events %j',
+      async (events) => {
+        await expect(
+          service.create(COMPANY_ID, { url, events: events as WebhookEvent[] | undefined }),
+        ).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
+        expect(mockedPrisma.webhook.create).not.toHaveBeenCalled();
+      },
+    );
 
     it('refuses to empty the events of an existing webhook', async () => {
       mockedPrisma.webhook.findFirst.mockResolvedValue(makeWebhook());
