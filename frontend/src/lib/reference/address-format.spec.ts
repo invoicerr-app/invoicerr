@@ -16,7 +16,9 @@ describe("address formats the API enforces", () => {
   it("are the ones the forms enforce", () => {
     const files = readdirSync(BACKEND_COUNTRIES_DIR)
       .filter((name) => name.endsWith(".json"))
-      .map((name) => JSON.parse(readFileSync(join(BACKEND_COUNTRIES_DIR, name), "utf8")) as BackendCountryFile)
+      .map(
+        (name) => JSON.parse(readFileSync(join(BACKEND_COUNTRIES_DIR, name), "utf8")) as BackendCountryFile,
+      )
     for (const { countryCode, addressFormat } of files) {
       if (!addressFormat) continue
       expect(addressFormat.postalCode, countryCode).toEqual(postalCodeRuleForCountry(countryCode))
