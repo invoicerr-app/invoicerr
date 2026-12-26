@@ -110,6 +110,10 @@ describe('ClientImportService', () => {
       const result = await service.preview(companyId, [frRow({ contactEmail: 'not-an-email' })]);
       expect(result.rows[0].status).toBe('rejected');
       expect(result.rows[0].errors?.some((m) => /Invalid email address/.test(m))).toBe(true);
+      expect(result.rows[0].errorMessages).toContainEqual({
+        key: 'documents.messages.clientImport.invalidEmail',
+        params: { value: 'not-an-email' },
+      });
     });
   });
 
@@ -256,6 +260,10 @@ describe('ClientImportService', () => {
       const result = await service.preview(companyId, [row]);
       expect(result.rows[0].status).toBe('rejected');
       expect(result.rows[0].errors?.some((m) => m.includes('Unknown currency: "ZZZ"'))).toBe(true);
+      expect(result.rows[0].errorMessages).toContainEqual({
+        key: 'documents.messages.clientImport.unknownCurrency',
+        params: { value: 'ZZZ' },
+      });
     });
 
     it('leaves currency unset (never a silent EUR default) when the cell is empty', async () => {

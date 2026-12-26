@@ -6204,6 +6204,29 @@
         "unresolved": "{{country}} declares {{count}} retention rule(s) ({{rules}}) but none could be resolved: the document's own issue date is missing or unparseable, and no declared rule here runs from the archiving instant alone.",
         "none": "No retention rule declared for this country, so no duration is invented.",
         "noneForCountry": "No retention rule declared for {{country}}, so no duration is invented."
+      },
+      "clientImport": {
+        "countryRequired": "Country is required (column \"country\" or \"countryCode\").",
+        "unknownCountryCode": "Unknown country code: \"{{value}}\" (column \"countryCode\").",
+        "unknownCountry": "Unknown country: \"{{value}}\" (column \"country\").",
+        "countryMismatch": "Country \"{{name}}\" (column \"country\") and country code \"{{code}}\" (column \"countryCode\") do not match.",
+        "unknownType": "Unknown type: \"{{value}}\" (column \"type\", expected COMPANY or INDIVIDUAL).",
+        "unknownKind": "Unknown kind: \"{{value}}\" (column \"kind\", expected BUSINESS or GOVERNMENT).",
+        "unknownBoolean": "Unknown value: \"{{value}}\" (column \"isSupplier\", expected true or false).",
+        "unknownCurrency": "Unknown currency: \"{{value}}\" (column \"currency\", expected an ISO 4217 code).",
+        "invalidDate": "Invalid date: \"{{value}}\" (column \"foundedAt\", expected YYYY-MM-DD).",
+        "invalidCalendarDay": "Invalid date: \"{{value}}\" (column \"foundedAt\") is not a real calendar day.",
+        "invalidEmail": "Invalid email address: \"{{value}}\".",
+        "firstNameRequired": "First name is required for individual clients",
+        "lastNameRequired": "Last name is required for individual clients",
+        "companyNameRequired": "Company name is required for company clients",
+        "identifierRequired": "{{label}} is required",
+        "invalidIdentifier": "Invalid {{label}} ({{scheme}}): expected {{expected}}; received \"{{value}}\".",
+        "invalidCustomFields": "Invalid custom field data",
+        "other": "This row was refused: {{detail}}"
+      },
+      "receivedInvoices": {
+        "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate."
       }
     },
     "fields": {

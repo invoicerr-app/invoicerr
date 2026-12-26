@@ -16,6 +16,7 @@ import { guessCountryCode, vatIsoOf } from '@/utils/country-name-to-iso';
 import { ClientKind, ClientType, Currency, WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { resolveRequiredIdentifiers } from '../../documents/country-identifiers/country-identifiers';
 import { PartyType } from '../../documents/country-identifiers/schema';
+import { formatServerMessages, ServerMessage, serverMessage } from '../../documents/messages/server-message';
 import { validateVat } from '../../documents/tax/vat-syntax';
 import { VatValidationPort } from '../../documents/tax/vat-validation';
 import { WebhookDispatcherService } from '../../webhooks/webhook-dispatcher.service';
@@ -54,25 +55,28 @@ const FOUNDED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 function resolveCountryIso(row: {
   country?: string;
   countryCode?: string;
-}): { iso: string } | { error: string } {
+}): { iso: string } | { error: ServerMessage } {
   const rawCode = row.countryCode?.trim();
   const rawName = row.country?.trim();
   if (!rawCode && !rawName) {
-    return { error: 'Country is required (column "country" or "countryCode").' };
+    return { error: serverMessage('documents.messages.clientImport.countryRequired') };
   }
   const isoFromCode = rawCode ? guessCountryCode(rawCode) : undefined;
   const isoFromName = rawName ? guessCountryCode(rawName) : undefined;
   if (rawCode && !isoFromCode) {
-    return { error: `Unknown country code: "${rawCode}" (column "countryCode").` };
+    return { error: serverMessage('documents.messages.clientImport.unknownCountryCode', { value: rawCode }) };
   }
   if (rawName && !isoFromName) {
-    return { error: `Unknown country: "${rawName}" (column "country").` };
+    return {
+      error: serverMessage('documents.messages.clientImport.unknownCountry', { value: rawName as string }),
+    };
   }
   if (isoFromCode && isoFromName && isoFromCode !== isoFromName) {
     return {
-      error:
-        `Country "${rawName}" (column "country") and country code "${rawCode}" (column ` +
-        `"countryCode") do not match.`,
+      error: serverMessage('documents.messages.clientImport.countryMismatch', {
+        name: rawName as string,
+        code: rawCode as string,
+      }),
     };
   }
   return { iso: (isoFromCode ?? isoFromName) as string };
@@ -106,6 +110,13 @@ function rowIdentity(row: ClientImportRow): {
     email,
     nameCountry: name && country ? { name, country, key: duplicateIdentityKey(name, country) } : undefined,
   };
+}
+
+/** A validator's own key when it has one, otherwise its raw text inside a translated sentence. */
+function refusalOf(error: unknown): ServerMessage {
+  const known = (error as { serverMessage?: ServerMessage }).serverMessage;
+  const detail = error instanceof Error ? error.message : String(error);
+  return known ?? serverMessage('documents.messages.clientImport.other', { detail });
 }
 
 interface RowVerdict {
@@ -175,7 +186,7 @@ export class ClientImportService {
 
     const verdicts: RowVerdict[] = [];
     for (const row of rows) {
-      const errors: string[] = [];
+      const errors: ServerMessage[] = [];
       const partyType: PartyType = row.type === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'COMPANY';
 
       // Resolve the country first and reject a missing/mismatched pair, rather than checking against
@@ -186,18 +197,22 @@ export class ClientImportService {
 
       // Closed-set columns: empty defaults, any other value is rejected, never coerced.
       if (row.type !== undefined && !VALID_TYPES.has(row.type)) {
-        errors.push(`Unknown type: "${row.type}" (column "type", expected COMPANY or INDIVIDUAL).`);
+        errors.push(serverMessage('documents.messages.clientImport.unknownType', { value: row.type }));
       }
       if (row.kind !== undefined && !VALID_KINDS.has(row.kind)) {
-        errors.push(`Unknown kind: "${row.kind}" (column "kind", expected BUSINESS or GOVERNMENT).`);
+        errors.push(serverMessage('documents.messages.clientImport.unknownKind', { value: row.kind }));
       }
       if (row.currency && !VALID_CURRENCIES.has(row.currency.toUpperCase())) {
-        errors.push(`Unknown currency: "${row.currency}" (column "currency", expected an ISO 4217 code).`);
+        errors.push(
+          serverMessage('documents.messages.clientImport.unknownCurrency', { value: row.currency }),
+        );
       }
       if (row.foundedAt && !FOUNDED_AT_PATTERN.test(row.foundedAt)) {
-        errors.push(`Invalid date: "${row.foundedAt}" (column "foundedAt", expected YYYY-MM-DD).`);
+        errors.push(serverMessage('documents.messages.clientImport.invalidDate', { value: row.foundedAt }));
       } else if (row.foundedAt && Number.isNaN(new Date(row.foundedAt).getTime())) {
-        errors.push(`Invalid date: "${row.foundedAt}" (column "foundedAt") is not a real calendar day.`);
+        errors.push(
+          serverMessage('documents.messages.clientImport.invalidCalendarDay', { value: row.foundedAt }),
+        );
       }
 
       try {
@@ -216,7 +231,7 @@ export class ClientImportService {
           resolvedCountryIso,
         );
       } catch (error) {
-        errors.push(error instanceof Error ? error.message : String(error));
+        errors.push(refusalOf(error));
       }
 
       if (resolvedCountryIso) {
@@ -226,7 +241,9 @@ export class ClientImportService {
           const value = row.identifiers?.find((i) => i.scheme === req.scheme)?.value;
           if (!value || value.trim() === '') {
             // Same wording as the wizard's own validation.
-            errors.push(`${req.label} is required`);
+            errors.push(
+              serverMessage('documents.messages.clientImport.identifierRequired', { label: req.label }),
+            );
           }
         }
       }
@@ -235,7 +252,12 @@ export class ClientImportService {
         verdicts.push({
           row,
           resolvedCountryIso,
-          result: { rowNumber: row.rowNumber, status: 'rejected', errors },
+          result: {
+            rowNumber: row.rowNumber,
+            status: 'rejected',
+            errors: formatServerMessages(errors),
+            errorMessages: errors,
+          },
         });
         continue;
       }

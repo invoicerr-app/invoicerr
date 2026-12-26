@@ -10,6 +10,7 @@
 import { buildClientSchema, type ClientSchemaIdentifierRequirement } from "@/lib/client-schema"
 import { authenticatedFetch } from "@/hooks/use-fetch"
 import { currencies } from "@/lib/constants/currencies"
+import { formatServerMessages, type ServerMessage } from "@/lib/server-message"
 import type { TFunction } from "i18next"
 
 /** The same closed set `CurrencySelect` offers - checked here so an unrecognised `currency` cell is a
@@ -65,6 +66,12 @@ const FALSE_SPELLINGS = new Set(["false", "0", "no", "non", "faux"])
  *  `25/09/2020` used to either throw away the date or, worse, misread it as some other day). */
 const FOUNDED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 
+/** Same keys as the server's own refusals, so one translation covers both passes. */
+const rowError = (key: string, value: string): ServerMessage => ({
+  key: `documents.messages.clientImport.${key}`,
+  params: { value },
+})
+
 /** One row (headers + one data row's cells) mapped onto the wire shape, PLUS every closed-set column
  *  value checked against what it may actually contain. An EMPTY cell always takes the same default
  *  the wizard itself uses (COMPANY / BUSINESS / not a supplier / no founding date); any OTHER value
@@ -78,7 +85,7 @@ export function mapRow(
   headers: string[],
   cells: string[],
   rowNumber: number,
-): { wire: ClientImportRowWire; shapeErrors: string[] } {
+): { wire: ClientImportRowWire; shapeErrors: ServerMessage[] } {
   const byHeader = new Map<string, string>()
   headers.forEach((h, i) => {
     byHeader.set(h, cells[i] ?? "")
@@ -94,7 +101,7 @@ export function mapRow(
     identifiers.push({ scheme: header.slice("identifier:".length).trim().toUpperCase(), value })
   }
 
-  const shapeErrors: string[] = []
+  const shapeErrors: ServerMessage[] = []
 
   const rawType = get("type")
   let type: "COMPANY" | "INDIVIDUAL" | undefined
@@ -105,7 +112,7 @@ export function mapRow(
   } else if (rawType.toUpperCase() === "INDIVIDUAL") {
     type = "INDIVIDUAL"
   } else {
-    shapeErrors.push(`Unknown type: "${rawType}" (column "type", expected COMPANY or INDIVIDUAL).`)
+    shapeErrors.push(rowError("unknownType", rawType))
   }
 
   const rawKind = get("kind")
@@ -117,7 +124,7 @@ export function mapRow(
   } else if (rawKind.toUpperCase() === "GOVERNMENT") {
     kind = "GOVERNMENT"
   } else {
-    shapeErrors.push(`Unknown kind: "${rawKind}" (column "kind", expected BUSINESS or GOVERNMENT).`)
+    shapeErrors.push(rowError("unknownKind", rawKind))
   }
 
   const rawSupplier = get("isSupplier")
@@ -129,13 +136,13 @@ export function mapRow(
     } else if (FALSE_SPELLINGS.has(lowered)) {
       isSupplier = false
     } else {
-      shapeErrors.push(`Unknown value: "${rawSupplier}" (column "isSupplier", expected true or false).`)
+      shapeErrors.push(rowError("unknownBoolean", rawSupplier))
     }
   }
 
   const rawCurrency = get("currency")
   if (rawCurrency && !VALID_CURRENCIES.has(rawCurrency.toUpperCase())) {
-    shapeErrors.push(`Unknown currency: "${rawCurrency}" (column "currency", expected an ISO 4217 code).`)
+    shapeErrors.push(rowError("unknownCurrency", rawCurrency))
   }
 
   const rawFoundedAt = get("foundedAt")
@@ -145,7 +152,7 @@ export function mapRow(
     if (validDate) {
       foundedAt = rawFoundedAt
     } else {
-      shapeErrors.push(`Invalid date: "${rawFoundedAt}" (column "foundedAt", expected YYYY-MM-DD).`)
+      shapeErrors.push(rowError("invalidDate", rawFoundedAt))
     }
   }
 
@@ -214,11 +221,11 @@ export async function fetchRequiredIdentifiers(
 export function validateRow(
   t: TFunction,
   wire: ClientImportRowWire,
-  shapeErrors: string[],
+  shapeErrors: ServerMessage[],
   requiredIdentifiers: ClientSchemaIdentifierRequirement[],
 ): ValidatedClientRow {
   if (shapeErrors.length > 0) {
-    return { rowNumber: wire.rowNumber, wire, localErrors: shapeErrors }
+    return { rowNumber: wire.rowNumber, wire, localErrors: formatServerMessages(t, shapeErrors) }
   }
   const schema = buildClientSchema(t, requiredIdentifiers, new Map())
   const candidate = {

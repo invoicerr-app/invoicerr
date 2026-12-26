@@ -3,6 +3,7 @@
  * server re-validates every row and is the authority on what is stored.
  */
 import { ClientKind, ClientType } from '../../../../prisma/generated/prisma/client';
+import { ServerMessage } from '../../documents/messages/server-message';
 import { IdentifierEntry } from '../dto/clients.dto';
 
 /** One parsed row. `rowNumber` is 1-based including the header, so errors name the line a user sees. */
@@ -53,6 +54,8 @@ export interface ClientImportRowResult {
   status: ClientImportRowStatus;
   /** Rejected rows: one message per failed check, in the create-wizard's own wording. */
   errors?: string[];
+  /** The same refusals as keys plus values, for a screen to translate. */
+  errorMessages?: ServerMessage[];
   /** Duplicate rows: the existing client or the earlier row this one matches. */
   duplicateOf?: ClientImportDuplicateMatch;
 }

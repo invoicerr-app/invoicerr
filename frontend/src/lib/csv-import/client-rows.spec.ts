@@ -30,7 +30,7 @@ describe("mapRow - type", () => {
     const { wire, shapeErrors } = row({ type: "Individuel" })
     expect(wire.type).toBeUndefined()
     expect(shapeErrors).toEqual([
-      'Unknown type: "Individuel" (column "type", expected COMPANY or INDIVIDUAL).',
+      { key: "documents.messages.clientImport.unknownType", params: { value: "Individuel" } },
     ])
   })
 })
@@ -41,7 +41,9 @@ describe("mapRow - kind", () => {
   })
   it("rejects an unrecognised value", () => {
     const { shapeErrors } = row({ kind: "Public" })
-    expect(shapeErrors).toEqual(['Unknown kind: "Public" (column "kind", expected BUSINESS or GOVERNMENT).'])
+    expect(shapeErrors).toEqual([
+      { key: "documents.messages.clientImport.unknownKind", params: { value: "Public" } },
+    ])
   })
 })
 
@@ -57,7 +59,9 @@ describe("mapRow - isSupplier", () => {
   })
   it("rejects an unrecognised value", () => {
     const { shapeErrors } = row({ isSupplier: "maybe" })
-    expect(shapeErrors).toEqual(['Unknown value: "maybe" (column "isSupplier", expected true or false).'])
+    expect(shapeErrors).toEqual([
+      { key: "documents.messages.clientImport.unknownBoolean", params: { value: "maybe" } },
+    ])
   })
 })
 
@@ -71,11 +75,15 @@ describe("mapRow - foundedAt", () => {
   it("rejects a DD/MM/YYYY value instead of guessing an order", () => {
     const { wire, shapeErrors } = row({ foundedAt: "25/09/2020" })
     expect(wire.foundedAt).toBeUndefined()
-    expect(shapeErrors).toEqual(['Invalid date: "25/09/2020" (column "foundedAt", expected YYYY-MM-DD).'])
+    expect(shapeErrors).toEqual([
+      { key: "documents.messages.clientImport.invalidDate", params: { value: "25/09/2020" } },
+    ])
   })
   it("rejects a calendar-invalid YYYY-MM-DD value", () => {
     const { shapeErrors } = row({ foundedAt: "2020-13-40" })
-    expect(shapeErrors).toEqual(['Invalid date: "2020-13-40" (column "foundedAt", expected YYYY-MM-DD).'])
+    expect(shapeErrors).toEqual([
+      { key: "documents.messages.clientImport.invalidDate", params: { value: "2020-13-40" } },
+    ])
   })
 })
 
@@ -88,6 +96,8 @@ describe("mapRow - currency", () => {
   })
   it("rejects an unknown code", () => {
     const { shapeErrors } = row({ currency: "ZZZ" })
-    expect(shapeErrors).toEqual(['Unknown currency: "ZZZ" (column "currency", expected an ISO 4217 code).'])
+    expect(shapeErrors).toEqual([
+      { key: "documents.messages.clientImport.unknownCurrency", params: { value: "ZZZ" } },
+    ])
   })
 })

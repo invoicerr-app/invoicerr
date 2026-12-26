@@ -17,6 +17,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
 
+import { serverMessage, withServerMessage } from '../messages/server-message';
 import { applyFieldOverlay } from '../country-fields/apply-overlay';
 import { FieldKindRegistry, registerCoreFieldKinds } from '../descriptors/field-kinds';
 import { validateAgainstDescriptor } from '../descriptors/validate';
@@ -347,6 +348,9 @@ export async function assertClientCustomFieldValuesValid(
   if (fields.length === 0) return;
   const errors = validateAgainstDescriptor(fields, customFields ?? {}, fieldKindRegistry);
   if (errors.length > 0) {
-    throw new BadRequestException({ message: 'Invalid custom field data', errors });
+    throw withServerMessage(
+      new BadRequestException({ message: 'Invalid custom field data', errors }),
+      serverMessage('documents.messages.clientImport.invalidCustomFields'),
+    );
   }
 }
