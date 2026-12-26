@@ -4,13 +4,15 @@ import { formatMinorFixed } from '@/utils/financial';
 
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { DATE_PARAM_PATTERN, dateValueInRange, dayMs, isValidIsoDay } from '../date-params';
+import { buildCreditNoteDescriptor } from '../descriptors/credit-note.descriptor';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { findOwnedDocumentsByIds, listAllDocuments } from '../persistence';
 import { DocumentSettlement } from '../settlement/compute-settlement';
 import { DocumentCreditResult, listCreditNotes } from '../settlement/credits';
 import { listPaymentsInRange } from '../settlement/payments';
 import { resolveInvoiceBalances } from '../settlement/unsettled-invoices';
-import { DocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, DocumentTotals } from '../totals/compute-totals';
+import { linkedCreditNotePricingData } from '../totals/linked-credit-note';
 import { AccountingLedgerRow, buildAccountingCsv } from './build-accounting-csv';
 import { resolveClientLabels } from './client-labels';
 
@@ -43,6 +45,7 @@ import { resolveClientLabels } from './client-labels';
 /** The invoice's own base descriptor — see `client-statement.ts`'s identical constant for why a direct
  *  import is fine here: this file only ever computes totals for "invoice" instances. */
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
+const CREDIT_NOTE_DESCRIPTOR = buildCreditNoteDescriptor();
 
 /** Parses+validates one `from`/`to` query param — a 400 naming which one and why, never a silent
  *  fallback (this module's own "never guess" discipline, same posture `resolveAgingBucket` holds for
@@ -84,6 +87,59 @@ interface ResolvedInvoice {
   clientId: string | null;
 }
 
+function creditNoteRow(
+  note: DocumentInstanceResult,
+  client: string,
+  currency: string,
+  amountMinor: number,
+): AccountingLedgerRow {
+  const data = (note.data ?? {}) as Record<string, unknown>;
+  return {
+    type: 'credit-note',
+    reference: note.displayNumber ?? note.id,
+    date: isoDatePart(data.issueDate),
+    client,
+    currency,
+    // A credit note has no independent net/vat breakdown of its own: its credited amount is the
+    // GROSS/TTC of the lines it corrects (settlement/credits.ts).
+    net: '',
+    vat: '',
+    gross: formatMinorFixed(amountMinor, currency),
+    paid: '',
+    method: '',
+    // Always "settled": a credit note carries no independent balance of its own.
+    status: 'settled',
+  };
+}
+
+/**
+ * Rows of the credit notes brought over from a previous tool. Settlement never counts them (only
+ * "sent" notes reduce a balance), so they are priced here: from the corrected invoice's lines when
+ * the note points at some, from its own lines otherwise.
+ */
+async function importedCreditNoteRows(
+  companyId: string,
+  notes: readonly DocumentInstanceResult[],
+): Promise<AccountingLedgerRow[]> {
+  const linkedIds = notes
+    .map((note) => (note.data as Record<string, unknown>).invoice)
+    .filter((id): id is string => typeof id === 'string');
+  const invoices = await findOwnedDocumentsByIds(companyId, linkedIds);
+  const invoicesById = new Map(invoices.map((invoice) => [invoice.id, invoice]));
+
+  return notes.map((note) => {
+    const data = note.data as Record<string, unknown>;
+    const invoice = invoicesById.get(data.invoice as string);
+    const invoiceData = (invoice?.data ?? {}) as Record<string, unknown>;
+    const fromInvoice = invoice && Array.isArray(data.correctedLines) && data.correctedLines.length > 0;
+    const totals = fromInvoice
+      ? computeDocumentTotals(INVOICE_DESCRIPTOR, linkedCreditNotePricingData(data, invoiceData))
+      : computeDocumentTotals(CREDIT_NOTE_DESCRIPTOR, data);
+    const client = data.client ?? invoiceData.client;
+    return creditNoteRow(note, typeof client === 'string' ? client : '', totals.currency, totals.grossMinor);
+  });
+}
+
 /**
  * The full ledger for `[fromParam, toParam]` (both inclusive, `YYYY-MM-DD`), as a ready-to-download
  * CSV string. See this file's own header for the row-shaping rules; see `build-accounting-csv.ts` for
@@ -93,6 +149,7 @@ export async function buildAccountingExport(
   companyId: string,
   fromParam: string,
   toParam: string,
+  includeImported = false,
 ): Promise<string> {
   const from = parseDateParam('from', fromParam);
   const to = parseDateParam('to', toParam);
@@ -101,6 +158,9 @@ export async function buildAccountingExport(
   if (fromMs > toMs) {
     throw new BadRequestException('"from" must not be after "to".');
   }
+
+  // Imported documents are opt-in: the previous tool's own export already has them.
+  const invoiceStatuses = includeImported ? ['sent', 'imported'] : ['sent'];
 
   // === Resolve EVERY "sent" invoice's totals/settlement/credits/client — see this file's own header,
   //     `ResolvedInvoice`, on why this runs regardless of the invoice's own date. "sent" only, never
@@ -113,7 +173,7 @@ export async function buildAccountingExport(
   // of last year produced a CSV that opened cleanly, carried no warning and no truncation marker, and
   // was simply missing invoices. An export of a period must cover that period, not the tail of an
   // unrelated ordering.
-  const sentInvoices = await listAllDocuments(companyId, { typeId: 'invoice', status: ['sent'] });
+  const sentInvoices = await listAllDocuments(companyId, { typeId: 'invoice', status: invoiceStatuses });
   const creditNotes = await listCreditNotes(companyId);
   const balances = await resolveInvoiceBalances(companyId, INVOICE_DESCRIPTOR, sentInvoices, creditNotes);
 
@@ -166,24 +226,16 @@ export async function buildAccountingExport(
     const credit = resolved.credits.find((candidate) => candidate.id === note.id);
     if (!credit) continue;
 
-    rows.push({
-      type: 'credit-note',
-      reference: note.displayNumber ?? note.id,
-      date: isoDatePart(noteData.issueDate),
-      client: resolved.clientId ?? '',
-      currency: credit.currency,
-      // A credit note has no independent net/vat breakdown of its own — its credited amount is the
-      // GROSS/TTC of the invoice lines it corrects (settlement/credits.ts's own
-      // `computeCreditedAmountMinor` header explains why NET/VAT never appears here separately).
-      net: '',
-      vat: '',
-      gross: formatMinorFixed(credit.amountMinor, credit.currency),
-      paid: '',
-      method: '',
-      // Always "settled" — a SENT credit note carries no independent balance of its own; see
-      // `client-statement.ts`'s own `ClientStatementDocumentRow.settled` header for the identical rule.
-      status: 'settled',
-    });
+    rows.push(creditNoteRow(note, resolved.clientId ?? '', credit.currency, credit.amountMinor));
+  }
+
+  if (includeImported) {
+    const imported = creditNotes.filter(
+      (note) =>
+        note.status === 'imported' &&
+        dateValueInRange((note.data as Record<string, unknown>).issueDate, fromMs, toMs),
+    );
+    rows.push(...(await importedCreditNoteRows(companyId, imported)));
   }
 
   // === Payment rows: `paidAt` is a real column — filtered in SQL (`listPaymentsInRange`), never in

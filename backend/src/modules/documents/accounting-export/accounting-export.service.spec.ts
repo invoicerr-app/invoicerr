@@ -347,7 +347,10 @@ describe('buildAccountingExport: imported documents', () => {
   it('leaves them out by default, keeping their payments', async () => {
     const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
 
-    expect(csv.split('\n')).toEqual([HEADER, 'payment,OLD-1,2026-03-25,client-1,EUR,,,,120.00,bank_transfer,']);
+    expect(csv.split('\n')).toEqual([
+      HEADER,
+      'payment,OLD-1,2026-03-25,client-1,EUR,,,,120.00,bank_transfer,',
+    ]);
   });
 
   it('lists imported invoices, imported credit notes and the credit notes on them when asked to', async () => {

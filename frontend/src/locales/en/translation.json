@@ -2052,6 +2052,7 @@
       "form": {
         "from": "From",
         "to": "To",
+        "includeImported": "Include imported documents",
         "download": "Download CSV"
       },
       "messages": {
