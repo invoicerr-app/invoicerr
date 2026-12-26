@@ -12,7 +12,7 @@ describe("English texts citing art. 26 DPR 633/72", () => {
   const citing = strings(en).filter((text) => text.includes("Art. 26 DPR 633/72"))
 
   it("also cite art. 92 D.Lgs. 10/2026 from 2027-01-01", () => {
-  expect(citing).toHaveLength(3)
-  for (const text of citing) expect(text).toContain("from 2027-01-01, art. 92 D.Lgs. 10/2026")
+    expect(citing).toHaveLength(3)
+    for (const text of citing) expect(text).toContain("from 2027-01-01, art. 92 D.Lgs. 10/2026")
   })
 })
