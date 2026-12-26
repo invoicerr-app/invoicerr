@@ -70,9 +70,6 @@ describe("the create preview of a linked credit note shows the corrected lines a
 				cy.pickDocumentFieldOption("invoice");
 				cy.pickToday('[data-cy="document-field-issueDate-input"]');
 				cy.get('[data-cy="document-create-recap-line-count"]').should("contain.text", "1");
-				cy.wait(1500);
-				cy.screenshot("pr-screens/1420-create-preview", { capture: "viewport", overwrite: true });
-
 				cy.get('[data-cy="document-create-dialog"] [data-cy="document-paper"]')
 					.should("contain.text", "Formation annulee")
 					.and("contain.text", uiMoney(540));
@@ -80,6 +77,7 @@ describe("the create preview of a linked credit note shows the corrected lines a
 					"contain.text",
 					uiMoney(648),
 				);
+				cy.screenshot("pr-screens/1420-create-preview", { capture: "viewport", overwrite: true });
 			});
 		});
 	});
