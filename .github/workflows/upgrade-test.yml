@@ -1,4 +1,5 @@
 name: Upgrade test
+# Temporary line: runs this workflow on a pull request, from the latest stable release.
 
 # Proves that an instance running the previous stable release survives an upgrade to the candidate:
 # the previous release's published image boots on an empty database and a named volume, gets data
