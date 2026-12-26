@@ -48,8 +48,9 @@ echo "created: quote (sent)"
 invoice=$(send_document invoice 100)
 echo "created: invoice (sent)"
 
+data=$(api GET "/api/documents/$invoice?typeId=invoice" | jq -ce .data)
 api POST /api/documents/types/invoice/actions/record-payment \
-  "{\"documentId\":\"$invoice\",\"data\":{},\"params\":{\"amount\":60,\"currency\":\"EUR\",\"paidAt\":\"2026-09-01\",\"method\":\"bank_transfer\"}}" > /dev/null
+  "{\"documentId\":\"$invoice\",\"data\":$data,\"params\":{\"amount\":60,\"currency\":\"EUR\",\"paidAt\":\"2026-09-01\",\"method\":\"bank_transfer\"}}" > /dev/null
 echo "created: payment"
 
 read_documents "$quote" "$invoice" > "$snapshot.documents"
