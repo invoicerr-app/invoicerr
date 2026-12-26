@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
-import { resolveRowAmount } from "./list-amount"
-import type { DocumentTypeDescriptor } from "./types"
+import { resolveInstanceAmount, resolveRowAmount } from "./list-amount"
+import type { DocumentInstance, DocumentTypeDescriptor } from "./types"
 
 /**
  * The list row's figure comes from two generic readings and nothing else — line rows summed like
@@ -113,5 +113,46 @@ describe("resolveRowAmount", () => {
     const stated = { minor: 12000, currency: "EUR", fieldKey: "grossAmount" }
     expect(resolveRowAmount(received, data)).toEqual(stated)
     expect(resolveRowAmount(received, { ...data, lines: [{ quantity: 1, unitPrice: 100 }] })).toEqual(stated)
+  })
+})
+
+describe("resolveInstanceAmount, stated total and line rounding together", () => {
+  const type = {
+    ...descriptor([
+      { key: "currency", kind: "select", label: "Currency", options: [] },
+      { key: "grossAmount", kind: "money", label: "Gross", currencyField: "currency" },
+      {
+        key: "lines",
+        kind: "array",
+        label: "Lines",
+        fields: [
+          { key: "option", kind: "text", label: "Option" },
+          { key: "quantity", kind: "number", label: "Qty" },
+          { key: "unitPrice", kind: "money", label: "Unit price", currencyField: "currency" },
+          { key: "vatRate", kind: "select", label: "VAT", options: [{ value: "20", label: "20%" }] },
+        ],
+      },
+    ] as unknown as DocumentTypeDescriptor["fields"]),
+    statedTotalField: "grossAmount",
+  }
+  const line = { quantity: 3, unitPrice: 0.334, vatRate: "20" }
+  const amountOf = (data: Record<string, unknown>, linePriceRoundedFirst: boolean, acceptedOption?: string) =>
+    resolveInstanceAmount(type, {
+      data: { currency: "EUR", ...data },
+      linePriceRoundedFirst,
+      acceptedOption,
+    } as unknown as DocumentInstance)?.minor
+
+  it.each([
+    [true, 119],
+    [false, 120],
+  ])("price rounded first %s: the stated total wins, else the lines follow the rule", (rule, minor) => {
+    const options = [
+      { ...line, option: "A" },
+      { ...line, option: "B", quantity: 30 },
+    ]
+    expect(amountOf({ grossAmount: 5, lines: [line] }, rule)).toBe(500)
+    expect(amountOf({ lines: [line] }, rule)).toBe(minor)
+    expect(amountOf({ lines: options }, rule, "A")).toBe(minor)
   })
 })
