@@ -9,6 +9,7 @@ import { classifyObligation, DeclarationOperation } from './classify';
 import { ALL_REPORTING_OBLIGATION_FILES } from './data/all';
 import { ReportingObligationCatalogV2 } from './obligation-catalog';
 import { ReportingObligation } from './obligation-v2';
+import { declarationDueDate } from './periods';
 
 function copyObligation(): ReportingObligation {
   const file = ALL_REPORTING_OBLIGATION_FILES.find((candidate) => candidate.countryCode === 'IT');
@@ -71,6 +72,29 @@ describe('the Italian copy obligation', () => {
       'sdi',
       'sdi-pec',
     ]);
-    expect(obligation.timing).toEqual({ deadline: { daysAfterTrigger: 12 } });
+    expect(obligation.timing).toMatchObject({
+      deadline: { daysAfterTrigger: 12 },
+      exceptions: [
+        { when: { buyerTaxUnion: 'EU' }, deadline: { monthsAfterTrigger: 1, dayOfMonth: 15 } },
+        { when: { onlyLineNature: 'service' }, deadline: { monthsAfterTrigger: 1, dayOfMonth: 15 } },
+      ],
+    });
+  });
+
+  it.each([
+    ['a service to an EU business', 'DE', ['service'], '2026-04-15'],
+    ['goods to an EU business', 'DE', ['goods'], '2026-04-15'],
+    ['unclassified lines to an EU business', 'DE', undefined, '2026-04-15'],
+    ['a service to a business outside the EU', 'US', ['service'], '2026-04-15'],
+    ['goods exported outside the EU', 'US', ['goods'], '2026-03-14'],
+    ['goods and services to a business outside the EU', 'US', ['goods', 'service'], '2026-03-14'],
+    ['unclassified lines to a business outside the EU', 'US', undefined, '2026-03-14'],
+  ] as const)('gives %s its own deadline (issue #1310)', (_label, buyerCountryCode, natures, due) => {
+    const facts = { buyerCountryCode, lineNatures: natures && [...natures] };
+    expect(declarationDueDate(obligation.timing, '2026-03-02', facts)).toBe(due);
+  });
+
+  it('keeps the 12 days when nothing is known about the operation', () => {
+    expect(declarationDueDate(obligation.timing, '2026-03-02')).toBe('2026-03-14');
   });
 });

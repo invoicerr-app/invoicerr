@@ -953,9 +953,39 @@
         "timing": {
           "deadline": {
             "daysAfterTrigger": 12
-          }
+          },
+          "exceptions": [
+            {
+              "when": {
+                "buyerTaxUnion": "EU"
+              },
+              "deadline": {
+                "monthsAfterTrigger": 1,
+                "dayOfMonth": 15
+              },
+              "provenance": {
+                "kind": "legal",
+                "sourceText": "D.L. 331/1993, art. 46, comma 2: « Per le cessioni intracomunitarie di cui all'articolo 41, è emessa fattura [...] entro il giorno 15 del mese successivo a quello di effettuazione dell'operazione ». D.P.R. 633/1972, art. 21, comma 4, lett. c): « per le prestazioni di servizi rese a soggetti passivi stabiliti nel territorio di un altro Stato membro dell'Unione europea non soggette all'imposta ai sensi dell'articolo 7-ter, la fattura è emessa entro il giorno 15 del mese successivo a quello di effettuazione dell'operazione ». Both read on Normattiva on 2026-12-22.",
+                "sourceCheckedAt": "2026-12-22"
+              }
+            },
+            {
+              "when": {
+                "onlyLineNature": "service"
+              },
+              "deadline": {
+                "monthsAfterTrigger": 1,
+                "dayOfMonth": 15
+              },
+              "provenance": {
+                "kind": "legal",
+                "sourceText": "D.P.R. 633/1972, art. 21, comma 4, lett. d): « per le prestazioni di servizi di cui all'articolo 6, sesto comma, primo periodo, rese o ricevute da un soggetto passivo stabilito fuori dell'Unione europea, la fattura è emessa entro il giorno 15 del mese successivo a quello di effettuazione dell'operazione. » Read on Normattiva on 2026-12-22.",
+                "sourceCheckedAt": "2026-12-22"
+              }
+            }
+          ]
         },
-        "timingNote": "Comma 3-bis letter a) ties the transmission to the invoice issuing deadline. DPR 633/1972 art. 21 comma 4, read on Normattiva on 2026-12-06 (page headed « vigente al 06/12/2026 »): « La fattura è emessa entro dodici giorni dall'effettuazione dell'operazione determinata ai sensi dell'articolo 6. » The 12 days run from the operation, which this catalog cannot see; counting them from the send is an approximation that holds when the invoice is sent on the day it is issued. Deferred invoicing (same article, letter a) is not modelled.",
+        "timingNote": "Comma 3-bis letter a) ties the transmission to the invoice issuing deadline, DPR 633/1972 art. 21 comma 4: 12 days from the operation by default, the 15th of the following month for the cases listed in `timing.exceptions`. The buyer-in-EU exception does not tell a generic (art. 7-ter) service from another one. Both deadlines run from the operation, which this catalog cannot see; counting from the send is an approximation that holds when the invoice is sent on the day of the operation. Deferred invoicing (same article, letter a) is not modelled. The cited text is in force until 2026-12-31.",
         "channels": [
           {
             "dischargedBy": "transport",
@@ -979,6 +1009,19 @@
         "notes": "The \"esterometro\": an Italian seller transmits, through the SdI and in the FatturaPA format, the data of every sale to a buyer not established in Italy. This obligation covers the slice this product can classify today: an invoice, or a credit note correcting one, to a business buyer established outside the seller country. A credit note's copy is the TD04 built from the invoice it corrects, the same file its own delivery would carry. HOW IT IS DISCHARGED: when the invoice itself is delivered through the `sdi` or `sdi-pec` transport (CodiceDestinatario XXXXXXX), that delivery is the transmission. Otherwise the buyer still receives the invoice by e-mail, and the `transport-copy` declaration provider deposits a copy of the same FatturaPA through whichever of those two transports the company connected; the SdI receipts for that copy (RC, NS, MC) are journaled against the declaration from the PEC mailbox. WHO IS BOUND: « I soggetti passivi di cui al comma 3 », with no exemption by regime: the periods of comma 3 that used to exempt the regime forfettario and the regime di vantaggio now read « PERIODO SOPPRESSO DAL D.L. 30 APRILE 2022, N. 36 » on the same Normattiva page, so a forfettario is covered and no seller condition is declared. NOT VERIFIED: the staged start for forfettari (revenue above 25,000 euro from 2022-07-01, every forfettario from 2024-01-01) is commonly attributed to D.L. 36/2022 art. 18, which was not read; an invoice issued before 2024 by a small forfettario may therefore be shown as owed when it was not. NOT COVERED YET: sales to foreign private individuals (comma 3-bis covers them too, but the identifier the FatturaPA must carry for them was not settled), a free credit note that corrects no invoice in this product, the bolletta doganale exclusion (an export with a customs declaration is out of comma 3-bis and is not detected here), and the purchase side (letter b, TD17/TD18/TD19 codes from the Agenzia's own technical specifications, not read). END DATE: `validUntil` 2027-01-01 is the end of this wording shown by Normattiva; the Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 10) takes over from that date and its successor article was not read (see the channelPolicy note). Re-check before then."
       }
     ]
+  },
+  "retention": {
+    "countryCode": "IT",
+    "rules": [
+      {
+        "label": "commerciale",
+        "years": 10,
+        "origin": "fiscalYearEndUnknownSafe",
+        "legalRef": "Codice civile art. 2220; D.P.R. 600/1973 art. 22",
+        "notes": "Read on Normattiva on 2026-12-22. Codice civile art. 2220: « Le scritture devono essere conservate per dieci anni dalla data dell'ultima registrazione. Per lo stesso periodo devono conservarsi le fatture, le lettere e i telegrammi ricevuti e le copie delle fatture, delle lettere e dei telegrammi spediti. » The date of the last entry is not stored by this product: issue date + 1 year stands in for it. D.P.R. 600/1973 art. 22: « Le scritture contabili obbligatorie [...] devono essere conservate fino a quando non siano definiti gli accertamenti relativi al corrispondente periodo d'imposta anche oltre il termine stabilito dall'articolo 2220 del codice civile ». D.P.R. 600/1973 art. 22 is in force until 2026-12-31; Codice civile art. 2220 is not among the repeals read."
+      }
+    ],
+    "notes": "The 10 years are a floor, not a ceiling: while a tax assessment for the year is open, D.P.R. 600/1973 art. 22 extends the duty past them, and this schema cannot express an open end. Check that no assessment is open before destroying anything."
   },
   "localizedMentions": {
     "countryCode": "IT",
@@ -1560,16 +1603,17 @@
       "bolloVirtuale": "SI",
       "amount": 2,
       "threshold": 77.47,
+      "naturaCodes": ["N2.1", "N2.2", "N3.5", "N3.6", "N4"],
       "appliesTo": {
         "sellerTaxSchemes": ["STANDARD", "FRANCHISE_BASE", "EXEMPT"]
       },
-      "legalReference": "Imposta di bollo - D.P.R. 642/1972, art. 13 della Tariffa (Parte I) e art. 6 della Tabella (Allegato B)",
+      "legalReference": "Imposta di bollo - D.P.R. 642/1972, art. 13 della Tariffa (Parte I); Tabella (Allegato B), artt. 6 e 15",
       "provenance": {
         "kind": "legal",
-        "sourceText": "Tariffa, Parte I, art. 13, comma 1: «Fatture, note, conti e simili, anche se non soggetti a registrazione (...) per ogni foglio: euro 2,00»; nota 2 dello stesso articolo: l'imposta è esclusa «quando la somma non supera L. 150.000» (77,47 euro). Tabella, Allegato B, art. 6: sono esenti i documenti «riguardanti il pagamento di corrispettivi di operazioni assoggettate ad imposta sul valore aggiunto».",
-        "sourceCheckedAt": "2026-11-20"
+        "sourceText": "Agenzia delle Entrate, «L'imposta di bollo sulle fatture elettroniche», gennaio 2024: the duty is due on an invoice whose amounts, above 77,47 euro, carry the Natura «N2.1 e N2.2 (operazioni non soggette a Iva)», «N3.5 e N3.6 (operazioni non imponibili Iva)» or «N4 (operazioni esenti Iva)». https://www.agenziaentrate.gov.it/portale/documents/20143/3394067/Guida_Bollo_sulle_fatture_elettroniche2024.pdf",
+        "sourceCheckedAt": "2026-12-22"
       },
-      "notes": "Quoted from D.P.R. 26 ottobre 1972 n. 642 as reproduced by SamBooks, \"Imposta di bollo sulle fatture senza IVA\" (updated 2026-09-06, checked on Normattiva): https://www.sambooks.ai/risorse/imposta-bollo-fatture-documenti-commerciali-art-13-dpr-642-1972, cross-checked against https://www.leggeinchiaro.it/imposta-bollo-fattura-quando-si-applica-2-euro/. The 2,00 euro amount is the one set by art. 7-bis, comma 3, D.L. 43/2013. The threshold is measured on the invoice's components that carry NO VAT, never on the document total (Agenzia delle Entrate, risposta a interpello n. 45/2024, which recalls risoluzione n. 98/E of 2001). Scoped by the seller's own tax scheme (`appliesTo.sellerTaxSchemes`), which every Italian seller has; what decides the duty is the invoice's non-VAT base, whatever Natura produced it (N2.1 to N4 are the codes the source lists for a stamp-duty invoice). Invoices to a public administration are not excluded here yet, pending a sourced answer on who bears the duty in that case; a non-euro invoice is left alone because the 2,00 euro amount would need a conversion."
+      "notes": "Tariffa, Parte I, art. 13, comma 1 of D.P.R. 642/1972 sets 2,00 euro per invoice (amount set by art. 7-bis, comma 3, D.L. 43/2013), not due up to L. 150.000 (77,47 euro). The Tabella (Allegato B) exempts documents on operations subject to VAT (art. 6) and invoices relating to exports of goods (art. 15). Only the Natura codes of the guide count towards the threshold, summed over those codes alone. The guide also lets a seller state a non-subjection code (NB1...) in AltriDatiGestionali: this product emits none. Scoped by the seller's own tax scheme (`appliesTo.sellerTaxSchemes`). Invoices to a public administration are not excluded here yet, pending a sourced answer on who bears the duty in that case; a non-euro invoice is left alone because the 2,00 euro amount would need a conversion. The cited D.P.R. 642/1972 provisions are in force until 2026-12-31."
     },
     "notes": "FatturaPA codes for an Italian seller. Since 2021-01-01 the SdI refuses the generic Natura codes N2, N3 and N6 (error 00445, Agenzia delle Entrate, SdI technical specifications, Allegato A version 1.9.1: https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1), so only the detailed codes are declared. Every code accepted by the official schema 1.2.3 is listed; the ones without appliesTo cannot be selected from an invoice yet."
   },
@@ -1769,8 +1813,8 @@
         "label": "FatturaPA Natura, why a line carries no VAT",
         "provenance": {
           "kind": "legal",
-          "sourceText": "NaturaType enumeration: the xs:documentation of each accepted value, FatturaPA schema VFPR12 version 1.2.3",
-          "sourceCheckedAt": "2026-10-24"
+          "sourceText": "Codes: NaturaType enumeration of the FatturaPA schema VFPR12 version 1.2.3. Labels: the description of each Natura in the Agenzia delle Entrate's technical specifications, Allegato A version 1.9.1. https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1",
+          "sourceCheckedAt": "2026-12-22"
         },
         "entries": [
           {
@@ -1785,7 +1829,7 @@
           },
           {
             "code": "N2.2",
-            "label": "Not subject to VAT, flat-rate scheme",
+            "label": "Not subject to VAT, other cases",
             "notes": "Regime forfettario art. 1 c. 54-89 L. 190/2014"
           },
           {
@@ -1795,7 +1839,7 @@
           },
           {
             "code": "N3.2",
-            "label": "Not taxable, exports under article 41 of decree 331/1993",
+            "label": "Not taxable, intra-Community supplies",
             "notes": "Non imponibile art. 41 DL 331/93"
           },
           {
@@ -1805,7 +1849,7 @@
           },
           {
             "code": "N3.4",
-            "label": "Not taxable, services relating to ships and aircraft (articles 8-bis and 9)",
+            "label": "Not taxable, operations treated as exports",
             "notes": "Non imponibile artt. 8-bis e 9 DPR 633/72"
           },
           {
@@ -1830,42 +1874,42 @@
           },
           {
             "code": "N6.1",
-            "label": "Reverse charge, construction subcontracting (article 74(7) and (8))",
+            "label": "Reverse charge, scrap and other recovery materials",
             "notes": "Inversione contabile art. 74 c. 7 e 8 DPR 633/72"
           },
           {
             "code": "N6.2",
-            "label": "Reverse charge, gold and silver (law 7/2000)",
+            "label": "Reverse charge, gold, silver and used jewellery",
             "notes": "Inversione contabile L. 7/2000"
           },
           {
             "code": "N6.3",
-            "label": "Reverse charge, scrap metal (article 17(6)(a))",
+            "label": "Reverse charge, construction subcontracting",
             "notes": "Inversione contabile art. 17 c. 6 lett. a) DPR 633/72"
           },
           {
             "code": "N6.4",
-            "label": "Reverse charge, mobile phones and computers (article 17(6)(a-bis))",
+            "label": "Reverse charge, sale of buildings",
             "notes": "Inversione contabile art. 17 c. 6 lett. a-bis) DPR 633/72"
           },
           {
             "code": "N6.5",
-            "label": "Reverse charge, other goods (article 17(6)(b))",
+            "label": "Reverse charge, sale of mobile phones",
             "notes": "Inversione contabile art. 17 c. 6 lett. b) DPR 633/72"
           },
           {
             "code": "N6.6",
-            "label": "Reverse charge, construction services (article 17(6)(c))",
+            "label": "Reverse charge, sale of electronic products",
             "notes": "Inversione contabile art. 17 c. 6 lett. c) DPR 633/72"
           },
           {
             "code": "N6.7",
-            "label": "Reverse charge, cleaning and demolition services (article 17(6)(a-ter))",
+            "label": "Reverse charge, services in construction and related sectors",
             "notes": "Inversione contabile art. 17 c. 6 lett. a-ter) DPR 633/72"
           },
           {
             "code": "N6.8",
-            "label": "Reverse charge, other services (article 17(6)(d-bis), (d-ter), (d-quater))",
+            "label": "Reverse charge, energy sector operations",
             "notes": "Inversione contabile art. 17 c. 6 lett. d-bis), d-ter), d-quater)"
           },
           {

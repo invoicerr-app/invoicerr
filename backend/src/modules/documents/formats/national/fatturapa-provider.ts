@@ -274,9 +274,9 @@ function buildDettaglioLinea(line: NationalLine, currency: string, natura: Exemp
  * carries no VAT, above a threshold. Every figure comes from the country data's own `stampDuty`
  * (amount, threshold, and the sellers it binds), never from a country branch here.
  *
- * The threshold is measured on the invoice's OWN non-VAT base, never on `ImportoTotaleDocumento`:
- * on a mixed invoice the sum that counts is the one made of the components carrying no VAT
- * (Agenzia delle Entrate, risposta a interpello n. 45/2024, recalling risoluzione n. 98/E of 2001).
+ * The threshold is measured on the summaries whose `Natura` the country data lists, never on
+ * `ImportoTotaleDocumento` and never on every 0% line: an export or an intra-Community supply carries
+ * no VAT either, and owes no duty (Agenzia delle Entrate's guide on the stamp duty on e-invoices).
  *
  * A non-euro document is left alone on purpose: the declared amount is a euro figure, and carrying
  * it into another currency would need the ECB rate frozen at issue (`seller-currency.ts` already
@@ -286,7 +286,7 @@ function buildDettaglioLinea(line: NationalLine, currency: string, natura: Exemp
 function datiBolloFor(
   codes: CountryEinvoiceCodesFile,
   sellerTaxScheme: TaxScheme | undefined,
-  totals: ReturnType<typeof computeDocumentTotals>,
+  summaries: ReadonlyArray<{ natura?: { code: string }; baseMinor: number }>,
   currency: string,
   sellerCountry: string,
   formatCountry: string,
@@ -296,10 +296,10 @@ function datiBolloFor(
   // country actually taxes: a FatturaPA built for a seller established elsewhere declares no duty.
   if (!fact || currency !== 'EUR' || sellerCountry !== formatCountry) return undefined;
 
-  const nonVatBaseMinor = totals.vatBreakdown
-    .filter((entry) => entry.ratePercent <= 0)
-    .reduce((sum, entry) => sum + entry.baseMinor, 0);
-  if (nonVatBaseMinor <= toMinor(fact.threshold, 'EUR')) return undefined;
+  const dutiableMinor = summaries
+    .filter((summary) => summary.natura && fact.naturaCodes.includes(summary.natura.code))
+    .reduce((sum, summary) => sum + summary.baseMinor, 0);
+  if (dutiableMinor <= toMinor(fact.threshold, 'EUR')) return undefined;
 
   return { BolloVirtuale: fact.bolloVirtuale, ImportoBollo: fmtAmount(fact.amount, 2) };
 }
@@ -460,7 +460,7 @@ async function build(
     : datiBolloFor(
         codes,
         company.taxScheme,
-        totals,
+        riepilogoEntries,
         currency,
         resolvePartyCountryCode(company) ?? '',
         formatCountry,

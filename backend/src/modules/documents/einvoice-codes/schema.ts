@@ -74,8 +74,10 @@ export interface StampDutyFact {
   bolloVirtuale: 'SI';
   /** The duty, in the document currency, for one document. */
   amount: number;
-  /** Due only when the part of the invoice that carries no VAT EXCEEDS this amount. */
+  /** Due only when the amounts carrying one of `naturaCodes` EXCEED this amount, taken together. */
   threshold: number;
+  /** The zero-VAT reason codes whose amounts count towards the threshold. Any other code owes nothing. */
+  naturaCodes: string[];
   appliesTo: StampDutySelector;
   /** The legal basis printed next to the declaration. */
   legalReference: string;
@@ -207,10 +209,16 @@ export function assertValidEinvoiceCodes(file: CountryEinvoiceCodesFile, context
   assertCode(recipient.establishedAbroad, 'recipientCodes.establishedAbroad', context);
   assertValidPolicyProvenance(recipient.provenance, `${context} recipientCodes`, 'a recipient code');
 
-  if (file.stampDuty) assertValidStampDuty(file.stampDuty, context);
+  if (file.stampDuty) {
+    assertValidStampDuty(
+      file.stampDuty,
+      file.exemptionCodes.map((fact) => fact.code),
+      context,
+    );
+  }
 }
 
-function assertValidStampDuty(stampDuty: StampDutyFact, context: string): void {
+function assertValidStampDuty(stampDuty: StampDutyFact, knownCodes: string[], context: string): void {
   if (stampDuty.bolloVirtuale !== 'SI')
     throw new InvalidEinvoiceCodesError(
       `${context}: stampDuty.bolloVirtuale must be "SI", the format declares no other value.`,
@@ -220,6 +228,15 @@ function assertValidStampDuty(stampDuty: StampDutyFact, context: string): void {
   if (!Number.isFinite(stampDuty.threshold) || stampDuty.threshold < 0)
     throw new InvalidEinvoiceCodesError(`${context}: stampDuty.threshold must be zero or a positive number.`);
   assertCode(stampDuty.legalReference, 'stampDuty.legalReference', context);
+  const codes = stampDuty.naturaCodes ?? [];
+  if (codes.length === 0)
+    throw new InvalidEinvoiceCodesError(`${context}: stampDuty.naturaCodes must name at least one code.`);
+  const unknown = codes.find((code) => !knownCodes.includes(code));
+  if (unknown !== undefined)
+    throw new InvalidEinvoiceCodesError(
+      `${context}: stampDuty.naturaCodes names "${unknown}", which is not an exemption code of this file.`,
+    );
+  assertUnique(codes, 'stampDuty.naturaCodes value', context);
   const schemes = stampDuty.appliesTo?.sellerTaxSchemes ?? [];
   if (schemes.length === 0)
     throw new InvalidEinvoiceCodesError(
