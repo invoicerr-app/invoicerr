@@ -48,6 +48,12 @@ describe("PR screenshots: deposit on an accepted quote", () => {
 		cy.openDocumentActionsMenu();
 	}
 
+	it("after", () => {
+		openActions();
+		cy.get('[data-cy="document-action-request-deposit"]').should("be.visible");
+		cy.screenshot("pr-screens/1358-after", { capture: "viewport" });
+	});
+
 	it("before: the descriptor stubbed with dev's availableWhen", () => {
 		cy.intercept("GET", /\/api\/documents\/types\/quote(\?.*)?$/, (req) => {
 			delete req.headers["if-none-match"];
@@ -62,11 +68,5 @@ describe("PR screenshots: deposit on an accepted quote", () => {
 		openActions();
 		cy.get('[data-cy="document-action-request-deposit"]').should("not.exist");
 		cy.screenshot("pr-screens/1358-before", { capture: "viewport" });
-	});
-
-	it("after", () => {
-		openActions();
-		cy.get('[data-cy="document-action-request-deposit"]').should("be.visible");
-		cy.screenshot("pr-screens/1358-after", { capture: "viewport" });
 	});
 });
