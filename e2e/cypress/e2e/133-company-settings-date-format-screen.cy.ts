@@ -15,7 +15,7 @@ describe("Company settings without a date format field", () => {
 	});
 
 	it("shows the other settings without it", () => {
-		cy.viewport(1440, 900);
+		cy.viewport(1280, 720);
 		cy.visit("/settings/company", {
 			onBeforeLoad(win) {
 				win.localStorage.setItem("vite-ui-theme", "light");
