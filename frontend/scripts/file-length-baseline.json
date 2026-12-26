@@ -1,6 +1,6 @@
 {
   "src/components/documents/action-presentation.ts": 324,
-  "src/components/documents/custom/import-document-button.tsx": 473,
+  "src/components/documents/custom/import-document-button.tsx": 446,
   "src/components/documents/custom/import-document-csv-button.tsx": 381,
   "src/components/documents/custom/invoice-correction-routes-button.tsx": 485,
   "src/components/documents/custom/received-invoice-upload-button.tsx": 316,
