@@ -201,6 +201,49 @@ describe("Issue #516 - dated consolidation, revenue basis, cashed-revenue view",
 		cy.screenshot("516-dashboard-closed-period-after");
 	});
 
+	// DIAGNOSTIC (to be reverted): what closes the menu right after it opens?
+	it("diagnostic: trace what closes the revenue-basis menu", () => {
+		const trace: string[] = [];
+		cy.on("window:before:load", (win) => {
+			const log = (what: string) =>
+				trace.push(`${Math.round(win.performance.now())} ${what} ${win.innerWidth}x${win.innerHeight}`);
+			const name = (t: EventTarget | null) => {
+				const el = t as Element | null;
+				return el?.tagName ? `${el.tagName}[${el.getAttribute("data-cy") ?? el.getAttribute("role") ?? ""}]` : "window";
+			};
+			for (const type of ["resize", "blur", "focus", "keydown", "pointerdown", "pointerup", "focusin", "scroll"]) {
+				win.addEventListener(type, (e) => log(`${type} ${name(e.target)} trusted=${e.isTrusted}`), true);
+			}
+			win.document.addEventListener("DOMContentLoaded", () => {
+				new win.MutationObserver((records) => {
+					for (const r of records) {
+						for (const [verb, nodes] of [["added", r.addedNodes], ["removed", r.removedNodes]] as const) {
+							nodes.forEach((n) => {
+								const el = n as Element;
+								if (el.querySelector?.('[role="listbox"]')) log(`listbox ${verb}`);
+							});
+						}
+					}
+				}).observe(win.document.body, { childList: true, subtree: true });
+			});
+		});
+		cy.on("fail", (err) => {
+			err.message = `TRACE\n${trace.slice(-60).join("\n")}\n${err.message}`;
+			throw err;
+		});
+		for (let i = 0; i < 10; i++) {
+			cy.visit("/settings/company");
+			cy.get('[data-cy="company-name-input"]', { timeout: 15000 }).should("be.visible");
+			cy.get('[data-cy="company-revenue-basis-select"]').scrollIntoView();
+			cy.get('[data-cy="company-revenue-basis-reason"]', { timeout: 10000 }).should("contain.text", "urssaf");
+			cy.screenshot(`diag-${i}`);
+			cy.openSelect(
+				'[data-cy="company-revenue-basis-select"]',
+				'[data-cy="company-revenue-basis-option-invoiced"]',
+			);
+		}
+	});
+
 	it("the revenue-basis setting shows the FR default (cashed, URSSAF) and is genuinely editable", () => {
 		setLightTheme();
 		cy.visit("/settings/company");
