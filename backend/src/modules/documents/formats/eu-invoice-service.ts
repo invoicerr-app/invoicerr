@@ -47,6 +47,6 @@ export class CachedSchemaInvoiceService extends InvoiceService {
     const invoice = this.checker.validate('invoice data', validator, patched) as Invoice;
     formatter.patchInvoice(invoice);
     formatter.fillInvoiceDefaults(invoice);
-    return formatter.generate(invoice, options);
+    return await formatter.generate(invoice, options);
   }
 }
