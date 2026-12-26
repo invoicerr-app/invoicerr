@@ -246,7 +246,7 @@ function QuoteRow({ quote }: { quote: PortalQuoteRow }) {
             label={t(`clientPortal.quotes.status.${quote.status}`, { defaultValue: quote.status })}
           />
         </div>
-        <p className="text-xs text-muted-foreground">{quote.issueDate ?? "—"}</p>
+        <p className="text-xs text-muted-foreground">{statementDate(quote.issueDate)}</p>
       </div>
       <div className="flex items-center justify-between gap-3 sm:justify-end">
         {/* Issue #373 ("quotes with options") - `amountMinor` is null for a quote offering 2+
