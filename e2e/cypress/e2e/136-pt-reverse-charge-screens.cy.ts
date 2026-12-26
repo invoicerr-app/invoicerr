@@ -72,7 +72,7 @@ function saveDraft(type: "COMPANY" | "INDIVIDUAL", name: string) {
 								unit: "day",
 								unitPrice: 500,
 								vatRate: "23",
-								[FIELD]: "construction",
+								[FIELD]: "construction-subcontracting",
 							},
 						],
 					},
