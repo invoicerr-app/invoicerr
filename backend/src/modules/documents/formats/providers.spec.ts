@@ -521,8 +521,7 @@ async function build(provider: typeof ciiFormatProvider, ...dates: (string | und
   return Buffer.from(result.bytes).toString('utf-8').replace(/>\s+</g, '><');
 }
 
-const ciiDate = (tag: string, date: string) =>
-  new RegExp(`${tag}><udt:DateTimeString format="102">${date}<`);
+const ciiDate = (tag: string, date: string) => new RegExp(`${tag}><udt:DateTimeString format="102">${date}<`);
 
 describe('delivery date of an e-invoice follows the line dates', () => {
   describe('CII', () => {
