@@ -65,6 +65,12 @@ describe('filterUnsettledInvoices', () => {
     expect(result).toEqual([]);
   });
 
+  it('includes a validated invoice: issued, even if never sent through the app', async () => {
+    const validated = invoice({ id: 'inv-validated', status: 'validated', data: invoiceData(100) });
+    const result = await filterUnsettledInvoices('c1', INVOICE_DESCRIPTOR, [validated]);
+    expect(result).toEqual([validated]);
+  });
+
   it('includes a sent invoice with nothing paid or credited', async () => {
     const sent = invoice({ id: 'inv-sent', status: 'sent', data: invoiceData(100) });
     const result = await filterUnsettledInvoices('c1', INVOICE_DESCRIPTOR, [sent]);

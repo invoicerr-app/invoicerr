@@ -192,10 +192,11 @@ export class ReminderSweepRunner {
     // to chase are by definition the ones NOT recently touched, which is exactly what a
     // `updatedAt`-ordered capped read dropped first (past the cap a company's oldest debts simply
     // stopped being reminded, and the sweep reported a clean pass while doing it).
-    // An invoice its e-invoicing platform rejected never reached the client: it is not chased.
+    // An invoice its e-invoicing platform rejected never reached the client: it is not chased. Nor is
+    // a validated one, which the app never sent.
     const invoices = (
       await listAllDocuments(companyId, { typeId: 'invoice', status: [...ISSUED_INVOICE_STATUSES] })
-    ).filter((invoice) => !invoice.conformityRejectedAt);
+    ).filter((invoice) => invoice.status !== 'validated' && !invoice.conformityRejectedAt);
     if (invoices.length === 0) return { remindersSent: 0, skipped: 0 };
 
     const invoiceIds = invoices.map((invoice) => invoice.id);

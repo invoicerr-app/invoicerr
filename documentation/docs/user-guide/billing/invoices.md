@@ -193,10 +193,14 @@ the other.
 
 ## Recording payments
 
-**Record payment** is offered on a sent invoice, in its row and on its own page, for as long as
-something is still owed. An invoice can be paid in several instalments: each payment is listed in the
+**Record payment** is offered on a validated, sent or imported invoice, in its row and on its own page,
+for as long as something is still owed. An invoice can be paid in several instalments: each payment is listed in the
 invoice's settlement panel, and the settlement mark reads **Partially paid** (a half-filled circle) until
 the balance reaches zero.
+
+A **Validated** invoice can be paid without being sent from Invoicerr, for example when you downloaded the
+PDF and mailed it yourself. It counts as unpaid or overdue like a sent one, but automatic reminders never
+email it.
 
 The same payment sent twice within a few seconds (for instance by a double-clicked **Confirm**) is recorded
 once: the second request is refused.

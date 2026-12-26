@@ -207,7 +207,7 @@ function ToChaseCard({ overview }: { overview: InvoiceOverview }) {
       )}
       {overview.toChase.length > 0 && (
         <Link
-          to={buildMetricLinkHref({ typeId: "invoice", status: ["sent", "imported"], settlement: "overdue" })}
+          to={buildMetricLinkHref({ typeId: "invoice", status: ["validated", "sent", "imported"], settlement: "overdue" })}
           className="focus-ring mt-2 flex h-[38px] items-center justify-center gap-2 rounded-md border text-sm font-semibold text-foreground transition-colors duration-150 hover:bg-sunken"
           data-cy="dashboard-overview-to-chase-link"
         >

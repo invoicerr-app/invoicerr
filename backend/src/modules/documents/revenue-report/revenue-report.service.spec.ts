@@ -21,6 +21,8 @@ const { buildCashedRevenueCsv, buildCashedRevenueReport } = await import('./reve
 const INVOICES = [
   { id: 'inv-sent', typeId: 'invoice', status: 'sent' },
   { id: 'inv-imported', typeId: 'invoice', status: 'imported' },
+  { id: 'inv-validated', typeId: 'invoice', status: 'validated' },
+  { id: 'inv-send-failed', typeId: 'invoice', status: 'send_failed' },
   { id: 'inv-cancelled', typeId: 'invoice', status: 'cancelled' },
 ];
 
@@ -35,12 +37,14 @@ beforeEach(() => {
   (listPaymentsInRange as Mock).mockResolvedValue([
     payment('inv-sent', 10000),
     payment('inv-imported', 2500),
+    payment('inv-validated', 400),
+    payment('inv-send-failed', 100),
     payment('inv-cancelled', 700),
   ]);
 });
 
 describe('buildCashedRevenueReport', () => {
-  it('counts payments on sent and imported invoices, never on a cancelled one', async () => {
+  it('counts payments on issued invoices, kept while a send is retried, never on a cancelled one', async () => {
     const report = await buildCashedRevenueReport('company-1', {
       granularity: 'monthly',
       from: '2026-03-01',
@@ -49,7 +53,7 @@ describe('buildCashedRevenueReport', () => {
 
     expect(report.periods).toHaveLength(1);
     expect(report.periods[0].byCurrency).toEqual([
-      expect.objectContaining({ currency: 'EUR', totalMinor: 12500 }),
+      expect.objectContaining({ currency: 'EUR', totalMinor: 13000 }),
     ]);
   });
 });

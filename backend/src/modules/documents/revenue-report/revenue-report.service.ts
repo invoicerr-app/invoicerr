@@ -11,7 +11,7 @@ import { loadCurrencyContext } from '../contributions/currency-consolidation';
 import { isValidIsoDay } from '../date-params';
 import { listAllDocuments } from '../persistence';
 import { listPaymentsInRange } from '../settlement/payments';
-import { ISSUED_INVOICE_STATUSES } from '../settlement/unsettled-invoices';
+import { CASHABLE_INVOICE_STATUSES } from '../settlement/unsettled-invoices';
 import { formatMinorFixed } from '@/utils/financial';
 import { toCsvLine } from '@/utils/csv';
 import { buildCashedRevenuePeriods, CashedPaymentLike, CashedRevenuePeriod } from './cashed-revenue';
@@ -19,7 +19,7 @@ import { buildCashedRevenuePeriods, CashedPaymentLike, CashedRevenuePeriod } fro
 /**
  * Issue #516's "a cashed-revenue view per period" - the DB-touching half; `cashed-revenue.ts` carries
  * every arithmetic/bucketing rule, pure and directly testable. This file only decides WHICH payments
- * count (the same `ISSUED_INVOICE_STATUSES` the dashboard's "Collected" tiles read: a payment counts
+ * count (the same `CASHABLE_INVOICE_STATUSES` the dashboard's "Collected" tiles read: a payment counts
  * as revenue only when it settles a sent or imported invoice - never a `received-invoice`'s own payment,
  * money going OUT, and never a payment left sitting against an invoice that has SINCE been
  * cancelled), resolves the company's own settings (revenue basis/period, reference currency, stored
@@ -101,8 +101,8 @@ async function loadCompanyRevenueContext(companyId: string): Promise<CompanyReve
 }
 
 /**
- * Every payment that counts as CASHED REVENUE for `companyId` - a sent or imported invoice's payment,
- * excluding a cancelled invoice's, in the payment's OWN currency/amount (what actually arrived, same
+ * Every payment that counts as CASHED REVENUE for `companyId` - an issued invoice's payment,
+ * excluding a draft or cancelled invoice's, in the payment's OWN currency/amount (what actually arrived, same
  * figure `invoice-contributions.ts`'s "Collected" tiles already sum - never `documentAmountMinor`,
  * which is a DIFFERENT, document-currency-converted figure meant for settlement math, not for "what
  * did this company actually receive").
@@ -110,7 +110,7 @@ async function loadCompanyRevenueContext(companyId: string): Promise<CompanyReve
 async function loadCashedPayments(companyId: string, from: string, to: string): Promise<CashedPaymentLike[]> {
   const issuedInvoices = await listAllDocuments(companyId, {
     typeId: 'invoice',
-    status: [...ISSUED_INVOICE_STATUSES],
+    status: [...CASHABLE_INVOICE_STATUSES],
   });
   const issuedInvoiceIds = new Set(issuedInvoices.map((invoice) => invoice.id));
 
