@@ -142,6 +142,31 @@ describe('registerDuplicateExtension — the handler', () => {
     });
   });
 
+  it('an occurrence does not keep the service dates of the source lines', async () => {
+    const lines = [{ description: 'Work', date: '2026-01-15' }, { description: 'Fee' }];
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      ...SOURCE,
+      data: { ...SOURCE.data, lines },
+    });
+    (persistence.upsertDocument as Mock).mockResolvedValue({ ...SOURCE, id: 'doc-2' });
+
+    const actions = new ActionRegistry();
+    registerDuplicateExtension('invoice', new ActionExtensionRegistry(), actions, {
+      dateRecalc: { anchorField: 'issueDate', clearedLineFields: ['date'] },
+    });
+
+    await actions.resolve('invoice', 'duplicate')!({
+      companyId: 'company-1',
+      typeId: 'invoice',
+      documentId: 'doc-1',
+      data: {},
+      params: { occurrenceDate: '2026-02-15T00:00:00.000Z' },
+    });
+
+    const cloned = (persistence.upsertDocument as Mock).mock.calls[0][4];
+    expect(cloned.lines).toStrictEqual([{ description: 'Work' }, { description: 'Fee' }]);
+  });
+
   it('an occurrenceDate param is a no-op when the type was registered with NO dateRecalc (the quote today)', async () => {
     (persistence.findOwnedDocument as Mock).mockResolvedValue(SOURCE);
     (persistence.upsertDocument as Mock).mockResolvedValue({ ...SOURCE, id: 'doc-2' });
