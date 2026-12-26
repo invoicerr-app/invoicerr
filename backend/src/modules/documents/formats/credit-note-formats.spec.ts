@@ -402,3 +402,51 @@ describe('issue #472 - what is refused rather than built', () => {
     },
   );
 });
+
+function correctedLines(...dates: (string | undefined)[]) {
+  return { ...DE_DATA, lines: dates.map((date) => ({ ...DE_DATA.lines[0], date })) };
+}
+
+describe('delivery date of a linked credit note follows the corrected line dates', () => {
+  it.each([
+    [
+      'CII',
+      ciiFormatProvider,
+      /OccurrenceDateTime><udt:DateTimeString format="102">20260810</,
+      'BillingSpecifiedPeriod',
+    ],
+    ['UBL', ublFormatProvider, /<cbc:ActualDeliveryDate>2026-08-10</, 'InvoicePeriod'],
+  ] as const)(
+    '%s: states the date all corrected lines share',
+    async (_label, provider, deliveryDate, period) => {
+      const data = correctedLines('2026-08-10', '2026-08-10');
+      const { result, xml } = await xmlOf(provider, data, DE_SELLER, FR_BUYER);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(xml.replace(/>\s+</g, '><')).toMatch(deliveryDate);
+      expect(xml).not.toContain(period);
+    },
+    30_000,
+  );
+
+  const ubl = '<cac:InvoicePeriod><cbc:StartDate>2026-08-10</cbc:StartDate><cbc:EndDate>2026-08-30<';
+  const cii = /EndDateTime><udt:DateTimeString format="102">20260830</;
+
+  it.each([
+    ['CII', ciiFormatProvider, FR_BUYER, cii, /<ram:BillingSpecifiedPeriod>/g],
+    ['UBL', ublFormatProvider, FR_BUYER, ubl, /<cac:InvoicePeriod>/g],
+    ['Peppol BIS', peppolBisFormatProvider, FR_BUYER, ubl, /<cac:InvoicePeriod>/g],
+    ['XRechnung', xrechnungFormatProvider, DE_PUBLIC_BUYER, ubl, /<cac:InvoicePeriod>/g],
+  ] as const)(
+    "%s: states a billing period, undated lines counting as the corrected invoice's date",
+    async (_label, provider, buyer, periodEnd, period) => {
+      const data = correctedLines('2026-08-10', undefined);
+      const { result, xml } = await xmlOf(provider, data, DE_SELLER, buyer);
+
+      expect(result.validation.errors).toEqual([]);
+      expect(xml.replace(/>\s+</g, '><')).toMatch(periodEnd);
+      expect(xml.match(period)).toHaveLength(3);
+    },
+    30_000,
+  );
+});

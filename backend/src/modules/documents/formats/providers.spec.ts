@@ -368,19 +368,7 @@ describe('BT-80 (Deliver to country) — required, and only required, for an Int
   });
 });
 
-/**
- * Issue #145 — an optional per-line `date` ("when the work was done"). The real risk this repo cares
- * about most (see invoice.descriptor.ts's own "The line shape" bullet on `date`, and
- * `shared-build.spec.ts`/`national/national-lines.spec.ts` for the same proof at the extraction
- * choke-point, unit-level): a new line field must never silently reach a document this repository
- * sends to a tax authority. Proven here against REAL generated XML, not merely the intermediate
- * `SemanticLineInput` object — the strongest form this file's own "master proof" already holds
- * everything else to.
- */
-describe('issue #145 — a line `date` never leaks into a generated EN 16931 payload', () => {
-  // A value with no plausible collision against anything else this fixture's DOCUMENT_DATA already
-  // contains (no issueDate/dueDate, no amount, no description word) — so `.not.toContain` here is a
-  // real assertion about `date` specifically, not a coincidence of some OTHER field's own text.
+describe('a line `date` in a generated EN 16931 payload', () => {
   const LINE_WORK_DATE = '2019-11-05';
   const DOCUMENT_WITH_LINE_DATE = {
     ...DOCUMENT,
@@ -390,21 +378,19 @@ describe('issue #145 — a line `date` never leaks into a generated EN 16931 pay
     },
   };
 
-  describe.each([['CII', ciiFormatProvider] as const, ['UBL', ublFormatProvider] as const])(
-    '%s',
-    (_label, provider) => {
-      it('the generated XML does not contain the line date anywhere, and still validates exactly as without it', async () => {
-        const result = await provider.build(descriptor, DOCUMENT_WITH_LINE_DATE, SELLER, BUYER);
-        const xml = Buffer.from(result.bytes).toString('utf-8');
+  describe.each([
+    ['CII', ciiFormatProvider, '20191105'] as const,
+    ['UBL', ublFormatProvider, '2019-11-05'] as const,
+  ])('%s', (_label, provider, written) => {
+    it('carries the line date, and still validates', async () => {
+      const result = await provider.build(descriptor, DOCUMENT_WITH_LINE_DATE, SELLER, BUYER);
+      const xml = Buffer.from(result.bytes).toString('utf-8');
 
-        expect(xml).not.toContain(LINE_WORK_DATE);
-        // Not merely absent by accident — the document must still be exactly as valid as the master
-        // proof's own fixture (same lines, same totals, one extra unmapped key).
-        expect(result.validation.errors).toEqual([]);
-        expect(result.validation.valid).toBe(true);
-      }, 30_000);
-    },
-  );
+      expect(xml).toContain(written);
+      expect(result.validation.errors).toEqual([]);
+      expect(result.validation.valid).toBe(true);
+    }, 30_000);
+  });
 });
 
 describe('line unit: a picked code is exported as is, free text as C62', () => {
@@ -495,5 +481,75 @@ describe('BT-33: the seller company-law mentions reach both EN 16931 syntaxes', 
       expect(xml).toContain(`${open}SAS with a share capital of 10000.00 EUR; RCS Paris${close}`);
       expect(xml.split(open)).toHaveLength(2);
     }, 180_000);
+  });
+});
+
+function invoiceWithLineDates(...dates: (string | undefined)[]) {
+  return {
+    id: 'doc-1',
+    displayNumber: 'INV-2026-0001',
+    status: 'sent',
+    data: {
+      client: 'client-1',
+      issueDate: '2026-12-22',
+      dueDate: '2027-01-22',
+      currency: 'EUR',
+      lines: dates.map((date) => ({
+        description: 'Work',
+        quantity: 1,
+        unit: 'hour',
+        unitPrice: 100,
+        vatRate: '20',
+        date,
+      })),
+    },
+  };
+}
+
+async function build(provider: typeof ciiFormatProvider, ...dates: (string | undefined)[]) {
+  const result = await provider.build(descriptor, invoiceWithLineDates(...dates), SELLER, BUYER);
+  expect(result.validation.errors).toEqual([]);
+  return Buffer.from(result.bytes).toString('utf-8').replace(/>\s+</g, '><');
+}
+
+const ciiDate = (tag: string, date: string) => new RegExp(`${tag}><udt:DateTimeString format="102">${date}<`);
+
+describe('delivery date of an e-invoice follows the line dates', () => {
+  describe('CII', () => {
+    it('keeps the issue date when no line is dated', async () => {
+      const xml = await build(ciiFormatProvider, undefined);
+      expect(xml).toMatch(ciiDate('OccurrenceDateTime', '20261222'));
+      expect(xml).not.toContain('BillingSpecifiedPeriod');
+    }, 30_000);
+
+    it('states the date all lines share', async () => {
+      const xml = await build(ciiFormatProvider, '2026-11-30', '2026-11-30');
+      expect(xml).toMatch(ciiDate('OccurrenceDateTime', '20261130'));
+      expect(xml).not.toContain('BillingSpecifiedPeriod');
+    }, 30_000);
+
+    it('states a billing period and per-line periods when dates differ, undated lines counting as the issue date', async () => {
+      const xml = await build(ciiFormatProvider, '2026-11-15', undefined);
+      expect(xml).not.toContain('ActualDeliverySupplyChainEvent');
+      expect(xml).toContain('ApplicableHeaderTradeDelivery');
+      expect(xml.match(/<ram:BillingSpecifiedPeriod>/g)).toHaveLength(3);
+      expect(xml).toMatch(ciiDate('StartDateTime', '20261115'));
+      expect(xml).toMatch(ciiDate('EndDateTime', '20261222'));
+    }, 30_000);
+  });
+
+  describe('UBL', () => {
+    it('states the date all lines share', async () => {
+      const xml = await build(ublFormatProvider, '2026-11-30');
+      expect(xml).toContain('<cbc:ActualDeliveryDate>2026-11-30</cbc:ActualDeliveryDate>');
+      expect(xml).not.toContain('InvoicePeriod');
+    }, 30_000);
+
+    it('states a billing period and per-line periods when dates differ', async () => {
+      const xml = await build(ublFormatProvider, '2026-11-15', '2026-11-30');
+      expect(xml).not.toContain('ActualDeliveryDate');
+      expect(xml.match(/<cac:InvoicePeriod>/g)).toHaveLength(3);
+      expect(xml).toContain('<cbc:StartDate>2026-11-15</cbc:StartDate><cbc:EndDate>2026-11-30</cbc:EndDate>');
+    }, 30_000);
   });
 });
