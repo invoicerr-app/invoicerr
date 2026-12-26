@@ -350,10 +350,7 @@ describe('domestic reverse charge to a buyer identified only by a legal id (BR-A
     postalCode: '1100-048',
     country: 'Portugal',
     email: 'seller@example.pt',
-    partyIdentifiers: [
-      { scheme: 'VAT', value: 'PT501442600' },
-      { scheme: 'LEGAL_ID', value: '501442600' },
-    ],
+    partyIdentifiers: [{ scheme: 'VAT', value: 'PT501442600' }, { scheme: 'LEGAL_ID', value: '501442600' }],
   };
   const buyer: DocumentFormatParty = {
     name: 'Cliente Exemplo Lda',
