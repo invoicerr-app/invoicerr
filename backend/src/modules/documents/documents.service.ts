@@ -2216,14 +2216,12 @@ export class DocumentsService implements OnModuleInit {
     const instance = await findOwnedDocument(companyId, typeId, id);
 
     if (!isActionAvailable(action, instance.status)) {
-      // A dedicated message, not `runAction`'s generic one: "download-xml" refuses for exactly ONE
-      // structural reason (no number yet — see invoice.descriptor.ts's own comment), so the 409 says
-      // so directly rather than making the caller cross-reference `availableWhen` themselves. This IS
-      // the "a draft with no number refuses, and says so" behavior.
+      const reason = instance.displayNumber
+        ? ''
+        : ' An EN 16931 invoice requires a definitive invoice number (BT-1), assigned when it is ' +
+          'validated or sent.';
       throw new ConflictException(
-        `Cannot download a normalized XML export of a document with status "${instance.status}" — an ` +
-          'EN 16931 invoice requires a definitive invoice number (BT-1), only assigned once sending ' +
-          'actually starts.',
+        `Cannot download a normalized XML export of a document with status "${instance.status}".${reason}`,
       );
     }
     assertPolicyAllowsStatus(policyDecision, typeId, 'download-xml', instance.status);
