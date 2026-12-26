@@ -5,6 +5,15 @@ import { uiMoney } from "../support/money";
 
 const api = Cypress.env("apiUrl");
 
+// The row sits low in the form, and CI's window is 720 px high: a taller viewport would be cut off.
+function capture(name: string, width: number) {
+	cy.viewport(width, 700);
+	cy.get('[data-cy="document-field-correctedLines"] label')
+		.last()
+		.scrollIntoView({ offset: { top: -300, left: 0 } });
+	cy.screenshot(`pr-screens/${name}`, { capture: "viewport", overwrite: true });
+}
+
 describe("a credit note's corrected lines read like lines", () => {
 	before(() => {
 		cy.resetAndSeed();
@@ -76,9 +85,13 @@ describe("a credit note's corrected lines read like lines", () => {
 						.and("match", /Quantity\s*3/)
 						.and("include", uiMoney(33.33))
 						.and("match", /VAT rate\s*20/);
-					// The row sits low in the form: a taller viewport fits it in the capture.
-					cy.viewport(1280, 1200);
-					cy.screenshot("pr-screens/1419-corrected-lines", { capture: "viewport", overwrite: true });
+					capture("1419-corrected-lines", 1280);
+					capture("1419-corrected-lines-phone", 360);
+					cy.window().then((win) => win.localStorage.setItem("vite-ui-theme", "dark"));
+					cy.reload();
+					cy.get('[data-cy="document-field-correctedLines"]', { timeout: 15000 })
+						.should("contain.text", "R3 Consulting");
+					capture("1419-corrected-lines-dark", 1280);
 				});
 			});
 		});

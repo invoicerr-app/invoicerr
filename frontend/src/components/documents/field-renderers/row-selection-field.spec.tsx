@@ -101,4 +101,29 @@ describe("<RowSelectionField>", () => {
     expect(text).not.toContain("Discount")
     expect(text).not.toContain("article-1")
   })
+
+  it("says the lines could not be loaded instead of listing checkboxes with no text", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const { pathname } = new URL(String(input), "http://localhost")
+        if (pathname === "/api/documents/types/invoice") return jsonResponse({ message: "boom" }, 500)
+        return jsonResponse({
+          sourceTypeId: "invoice",
+          sourceArrayField: "lines",
+          rows: [{ id: "row-1", data: { description: "Consulting", quantity: 3 } }],
+        })
+      }),
+    )
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Harness />
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() =>
+      expect(document.querySelector('[data-cy="document-field-correctedLines-error"]')).not.toBeNull(),
+    )
+    expect(document.querySelector('input[type="checkbox"]')).toBeNull()
+  })
 })

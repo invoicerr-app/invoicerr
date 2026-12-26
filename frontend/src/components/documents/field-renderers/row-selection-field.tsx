@@ -65,9 +65,12 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
   const required = useConditionallyRequired(field)
   const readOnly = useDocumentFormReadOnly()
 
-  const { data, isLoading } = useSelectableRows(documentTypeId, field.key, sourceId)
+  const { data, isLoading: rowsLoading } = useSelectableRows(documentTypeId, field.key, sourceId)
+  const { data: sourceDescriptor, isLoading: descriptorLoading } = useDocumentType(field.sourceEntity)
+  const isLoading = rowsLoading || descriptorLoading
+  // A row can only be named through the descriptor: without it, no checkbox at all.
+  const unreadable = !!sourceId && !isLoading && !sourceDescriptor
   const rows = data?.rows ?? []
-  const { data: sourceDescriptor } = useDocumentType(field.sourceEntity)
   const subFields = sourceDescriptor?.fields.find((f) => f.key === field.sourceArrayField)?.fields ?? []
   // A source row's money is in the source's currency, which this document locks its own to.
   const currency = watch("currency") as string | undefined
@@ -78,7 +81,7 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
       name={name}
       render={({ field: rhfField }) => {
         const selected: string[] = Array.isArray(rhfField.value) ? rhfField.value : []
-        const missing = selected.filter((id) => !rows.some((row) => row.id === id))
+        const missing = isLoading ? [] : selected.filter((id) => !rows.some((row) => row.id === id))
 
         const toggle = (id: string, checked: boolean) => {
           rhfField.onChange(checked ? [...selected, id] : selected.filter((existing) => existing !== id))
@@ -105,13 +108,22 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
               {sourceId && isLoading && (
                 <p className="text-sm text-muted-foreground">{t("documents.form.rowSelection.loading")}</p>
               )}
-              {sourceId && !isLoading && rows.length === 0 && (
+              {unreadable && (
+                <p
+                  role="alert"
+                  className="text-sm text-destructive"
+                  data-cy={`document-field-${field.key}-error`}
+                >
+                  {t("common.emptyState.loadErrorTitle")} {t("common.emptyState.loadErrorHint")}
+                </p>
+              )}
+              {sourceId && !isLoading && !unreadable && rows.length === 0 && (
                 <p className="text-sm text-muted-foreground" data-cy={`document-field-${field.key}-empty`}>
                   {t("documents.form.rowSelection.noRows")}
                 </p>
               )}
 
-              {rows.map((row) => (
+              {(isLoading || unreadable ? [] : rows).map((row) => (
                 <label
                   key={row.id}
                   className="flex items-center gap-2 text-sm"
