@@ -10,12 +10,13 @@ import { ErrorTrackingConsentController } from "@/components/error-tracking-cons
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { LegalLinks, useLegalLinks } from "@/components/legal-links"
-import { isNewDocumentPath, MobileTabBar } from "@/components/mobile-tab-bar"
+import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { OnboardingDialogHost, OnboardingDialogProvider } from "@/components/onboarding"
 import { PageHeaderProvider, usePageHeaderContext } from "@/components/page-header-provider"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
 import { Sidebar } from "@/components/sidebar"
 import { NotEnoughSeatsScreen } from "@/components/not-enough-seats-screen"
+import { MainContent, SkipToContentLink } from "@/components/skip-to-content"
 import { useDocumentEventsSse } from "@/hooks/use-document-events-sse"
 import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
 import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
@@ -23,7 +24,6 @@ import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
 import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
 import { useSessionUser } from "@/hooks/use-session-user"
-import { cn } from "@/lib/utils"
 
 const ALLOWED_PATHS = ["/signature/[^/]+"]
 
@@ -108,7 +108,6 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
 
   // Signed-in only: on a public page it would pull the whole app for an anonymous visitor.
   useRoutePrefetch()
-  const { pathname } = useLocation()
 
   // Decides whether the footer strip below even exists — see that element's own comment for why a
   // `<footer>` wrapper can't just contain `<LegalLinks/>` and rely on it rendering `null`.
@@ -117,6 +116,7 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
   return (
     <OnboardingDialogProvider>
       <SidebarProvider>
+        <SkipToContentLink />
         <PageHeaderProvider>
           <section className="flex flex-col min-h-screen h-screen max-h-screen w-full max-w-screen overflow-y-auto overflow-x-hidden">
             <main className="flex flex-1 h-full w-full max-w-screen overflow-y-auto overflow-x-hidden">
@@ -130,14 +130,9 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
                   <SidebarTrigger className="-ms-1.5 hidden text-muted-foreground md:inline-flex" />
                   <PageHeaderTitle />
                 </header>
-                <section
-                  className={cn(
-                    "h-full overflow-y-auto overflow-x-hidden md:pb-0",
-                    !isNewDocumentPath(pathname) && "pb-20",
-                  )}
-                >
+                <MainContent>
                   <Outlet />
-                </section>
+                </MainContent>
                 {/* Signed-in users had no route back to the terms they accepted (or any other legal
                     document) once past the sign-in/sign-up screens — those are the only other place
                     `<LegalLinks/>` renders. A thin, permanent line here (a flex sibling of `header`

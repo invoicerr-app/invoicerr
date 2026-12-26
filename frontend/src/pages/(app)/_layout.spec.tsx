@@ -245,6 +245,21 @@ describe("(app)/_layout — no-free-seat gate", () => {
 
     expect(screen.getByTestId("dashboard-content")).toBeInTheDocument()
   })
+
+  it("puts a skip link first in the shell, which moves focus to the page content", () => {
+    mockedUseSession.mockReturnValue({ data: SESSION, isPending: false } as never)
+    mockedUseLegalStatus.mockReturnValue(legalStatusResult())
+    mockedUseSeats.mockReturnValue(seatsResult({ data: { seats: 3, members: [], waiting: [] } }))
+
+    const { container } = renderLayout()
+
+    const link = screen.getByRole("link", { name: "Skip to content" })
+    expect(container.querySelector("a[href], button, input, [tabindex]")).toBe(link)
+
+    fireEvent.click(link)
+    expect(document.activeElement).toBe(container.querySelector("#main-content"))
+    expect(document.activeElement).toContainElement(screen.getByTestId("dashboard-content"))
+  })
 })
 
 /**
