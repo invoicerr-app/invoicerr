@@ -56,7 +56,9 @@ From the **Invoices** or **Credit notes** page, two entry points sit next to **A
   imported and which are rejected, with the reason, before anything is written. A CSV row carries at
   most one line item and a credit note imported this way is always a free one (not linked to a
   specific invoice); a document with several lines, or a credit note linked to a specific invoice's
-  lines, needs the one-at-a-time **Import** form instead.
+  lines, needs the one-at-a-time **Import** form instead. The optional `lineSupplyType` column
+  (`GOODS` or `SERVICES`) says what the line is, so a payment on an imported invoice can be
+  [declared](../declarations.md).
 
 ### Pre-filling from a Factur-X, CII or UBL file
 

@@ -23,11 +23,18 @@ function numberOrUndefined(value: string | undefined): number | undefined {
 function lineFor(
   row: Pick<
     DocumentImportCsvRow,
-    'lineDescription' | 'lineQuantity' | 'lineUnit' | 'lineUnitPrice' | 'lineVatRate' | 'lineDiscountPercent'
+    | 'lineDescription'
+    | 'lineQuantity'
+    | 'lineUnit'
+    | 'lineUnitPrice'
+    | 'lineVatRate'
+    | 'lineDiscountPercent'
+    | 'lineSupplyType'
   >,
 ): Record<string, unknown> | undefined {
   if (!row.lineDescription?.trim()) return undefined;
   const discount = numberOrUndefined(row.lineDiscountPercent);
+  const supplyType = row.lineSupplyType?.trim().toUpperCase();
   return {
     description: row.lineDescription.trim(),
     quantity: numberOrUndefined(row.lineQuantity) ?? 1,
@@ -35,6 +42,7 @@ function lineFor(
     unitPrice: numberOrUndefined(row.lineUnitPrice) ?? 0,
     vatRate: row.lineVatRate?.trim() ?? '0',
     ...(discount !== undefined ? { discountPercent: discount } : {}),
+    ...(supplyType ? { supplyType } : {}),
   };
 }
 
