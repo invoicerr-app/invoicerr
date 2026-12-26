@@ -4,10 +4,11 @@ import { FRENCH_BUYER_IDENTIFIERS } from "../fixtures/identifiers";
 
 const api = Cypress.env("apiUrl");
 
-/** Waits for every late load to settle, and expects no pending change. */
+const CLIENT_NAME = "Avoir Intact SARL";
+
+/** The client field showing its name means the invoice's values have been copied into the form. */
 function expectPristine(shot: string) {
-	cy.get('[data-cy="document-form"]', { timeout: 15000 }).should("exist");
-	cy.wait(3000);
+	cy.get('[data-cy="document-field-client"]', { timeout: 15000 }).should("contain.text", CLIENT_NAME);
 	cy.screenshot(`pr-screens/${shot}`, { capture: "viewport", overwrite: true });
 	cy.contains("Unsaved changes").should("not.exist");
 }
@@ -37,26 +38,35 @@ function issueInvoice(clientId: string) {
 				body: { documentId: id, data: saved.body.document.data },
 			});
 			cy.waitForDocumentStatus(`${api}/api/documents/${id}?typeId=invoice`, ["sent"]);
+			return cy.request(`${api}/api/documents/${id}?typeId=invoice`).its("body");
 		});
 }
 
-describe("an issued credit note opens with no unsaved change", () => {
-	before(() => {
-		cy.resetAndSeed();
-		cy.login();
-		cy.request({ method: "POST", url: `${api}/api/company/info`, body: { invoiceTransportId: "email" } })
-			.its("status")
-			.should("be.oneOf", [200, 201]);
-	});
+/** A linked credit note stored without a "client", as an API client (and the demo seed) creates it. */
+function saveNoteWithoutClient(invoice: { id: string; data: { lines: { $rowId: string }[] } }) {
+	return cy
+		.request({
+			method: "POST",
+			url: `${api}/api/documents/types/credit-note/actions/save-draft`,
+			body: {
+				data: {
+					invoice: invoice.id,
+					correctedLines: [invoice.data.lines[0].$rowId],
+					issueDate: "2026-08-31",
+					currency: "EUR",
+				},
+			},
+		})
+		.its("body.document");
+}
 
-	it("after being created, saved and sent on screen", () => {
-		cy.login();
-		cy.viewport(1280, 900);
-		cy.request({
+function createClientWithInvoice() {
+	return cy
+		.request({
 			method: "POST",
 			url: `${api}/api/clients`,
 			body: {
-				name: "Avoir Intact SARL",
+				name: CLIENT_NAME,
 				contactEmail: "intact@example.com",
 				currency: "EUR",
 				country: "France",
@@ -68,7 +78,23 @@ describe("an issued credit note opens with no unsaved change", () => {
 				type: "COMPANY",
 				identifiers: FRENCH_BUYER_IDENTIFIERS,
 			},
-		}).then((client) => issueInvoice(client.body.id));
+		})
+		.then((client) => issueInvoice(client.body.id));
+}
+
+describe("a linked credit note opens with no unsaved change", () => {
+	before(() => {
+		cy.resetAndSeed();
+		cy.login();
+		cy.request({ method: "POST", url: `${api}/api/company/info`, body: { invoiceTransportId: "email" } })
+			.its("status")
+			.should("be.oneOf", [200, 201]);
+	});
+
+	it("after being created, saved and sent on screen", () => {
+		cy.login();
+		cy.viewport(1280, 900);
+		createClientWithInvoice();
 
 		cy.visit("/documents/credit-note");
 		cy.get('[data-cy="document-create-button"]', { timeout: 15000 }).click();
@@ -88,5 +114,33 @@ describe("an issued credit note opens with no unsaved change", () => {
 		cy.viewport(360, 800);
 		cy.reload();
 		expectPristine("1414-phone");
+	});
+
+	it("as a draft stored without a client", () => {
+		cy.login();
+		cy.viewport(1280, 900);
+		createClientWithInvoice().then((invoice) => {
+			saveNoteWithoutClient(invoice).then((note) => {
+				cy.visit(`/documents/credit-note/${note.id}`);
+				expectPristine("1414-draft-without-client");
+			});
+		});
+	});
+
+	it("once issued from a draft stored without a client", () => {
+		cy.login();
+		cy.viewport(1280, 900);
+		createClientWithInvoice().then((invoice) => {
+			saveNoteWithoutClient(invoice).then((note) => {
+				cy.request({
+					method: "POST",
+					url: `${api}/api/documents/types/credit-note/actions/send`,
+					body: { documentId: note.id, data: note.data },
+				});
+				cy.waitForDocumentStatus(`${api}/api/documents/${note.id}?typeId=credit-note`, ["sent"]);
+				cy.visit(`/documents/credit-note/${note.id}`);
+				expectPristine("1414-issued-without-client");
+			});
+		});
 	});
 });
