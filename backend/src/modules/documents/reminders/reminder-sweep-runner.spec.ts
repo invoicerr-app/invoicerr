@@ -289,6 +289,17 @@ describe('ReminderSweepRunner.runSweep', () => {
     });
   });
 
+  it('never chases a validated invoice, which the app never sent', async () => {
+    companyFindMany.mockResolvedValue([{ id: 'company-1', name: 'Acme Corp' }]);
+    seedDocuments([invoice({ status: 'validated', data: invoiceData() })]);
+
+    const mailService = buildMailService();
+    const result = await new ReminderSweepRunner(mailService).runSweep(NOW);
+
+    expect(result).toEqual({ companiesProcessed: 1, remindersSent: 0, skipped: 0 });
+    expect(mailService.sendForCompany).not.toHaveBeenCalled();
+  });
+
   it('does not email a fully paid invoice at all, even if its due date is long past', async () => {
     companyFindMany.mockResolvedValue([{ id: 'company-1', name: 'Acme Corp' }]);
     seedDocuments([invoice({ data: invoiceData() })]);

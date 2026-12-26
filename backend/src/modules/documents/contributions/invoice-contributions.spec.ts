@@ -622,7 +622,7 @@ describe('buildInvoiceDashboardWidgets with a period set', () => {
     // already counts it (`filterUnsettledInvoices`), so the drill-down link must offer it too.
     expect((overdueTotal as MetricWidget).link).toMatchObject({
       typeId: 'invoice',
-      status: ['sent', 'imported'],
+      status: ['validated', 'sent', 'imported'],
       settlement: 'overdue',
       ...period,
     });
@@ -630,7 +630,7 @@ describe('buildInvoiceDashboardWidgets with a period set', () => {
     const issued = widgets.find((w) => w.id.startsWith('invoice:issued-in-period'));
     expect((issued as MetricWidget).link).toMatchObject({
       typeId: 'invoice',
-      status: ['sent', 'imported'],
+      status: ['validated', 'sent', 'imported'],
       ...period,
     });
   });

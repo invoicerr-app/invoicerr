@@ -163,7 +163,7 @@ import { loadDocumentSettlement } from './settlement/load-settlement';
 import { DocumentPaymentResult, listPaymentsInRange } from './settlement/payments';
 import {
   filterUnsettledInvoices,
-  isIssuedInvoice,
+  isCashableInvoice,
   isOverdueInvoice,
   resolveUnsettledInvoiceBalances,
 } from './settlement/unsettled-invoices';
@@ -602,11 +602,11 @@ export class DocumentsService implements OnModuleInit {
       invoices,
     );
     // Same rule as the "Collected" tiles (invoice-contributions.ts): a payment left on an invoice that
-    // is no longer issued, a cancelled one above all, is not money collected (issue #1282).
-    const issuedInvoiceIds = new Set(invoices.filter(isIssuedInvoice).map((invoice) => invoice.id));
+    // is a draft or cancelled, a cancelled one above all, is not money collected (issue #1282).
+    const cashableIds = new Set(invoices.filter(isCashableInvoice).map((invoice) => invoice.id));
     const payments = (
       await listPaymentsInRange(companyId, new Date(`${today.slice(0, 4)}-01-01T00:00:00.000Z`), new Date())
-    ).filter((payment) => issuedInvoiceIds.has(payment.documentId));
+    ).filter((payment) => cashableIds.has(payment.documentId));
     const clientIds = [
       ...balances.map(({ invoice }) => invoice),
       ...invoices.filter((invoice) => invoice.conformityRejectedAt),

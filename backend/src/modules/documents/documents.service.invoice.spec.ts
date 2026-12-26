@@ -568,6 +568,12 @@ describe('DocumentsService — the invoice type, the SECOND descriptor-only type
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it('offers "record-payment" on a validated invoice that was never sent', () => {
+    const action = buildInvoiceDescriptor().actions.find((candidate) => candidate.id === 'record-payment');
+
+    expect(action?.availableWhen).toContain('validated');
+  });
+
   describe('"record-payment" — implemented: validates, persists, and hands back the balance', () => {
     const sentInvoice = {
       id: 'doc-1',
