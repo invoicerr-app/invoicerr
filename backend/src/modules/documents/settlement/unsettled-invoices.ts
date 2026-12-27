@@ -1,6 +1,6 @@
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { DocumentTypeDescriptor } from '../descriptors/types';
-import { DocumentTotals, computeDocumentTotals } from '../totals/compute-totals';
+import { DocumentTotals, computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { DocumentSettlement, computeSettlement } from './compute-settlement';
 import {
   DocumentCreditResult,
@@ -78,9 +78,15 @@ export async function resolveInvoiceBalances(
 
   return invoices.map((invoice) => {
     const data = (invoice.data ?? {}) as Record<string, unknown>;
-    const totals = computeDocumentTotals(invoiceDescriptor, data);
+    const totals = computeDocumentTotals(invoiceDescriptor, data, totalsRuleOf(invoice));
     const paidMinor = paidMinorByDocument.get(invoice.id) ?? 0;
-    const { credits } = creditsForInvoiceFromNotes(notes, invoice.id, invoiceDescriptor, data);
+    const { credits } = creditsForInvoiceFromNotes(
+      notes,
+      invoice.id,
+      invoiceDescriptor,
+      data,
+      totalsRuleOf(invoice),
+    );
     const settlement = computeSettlement(
       totals.grossMinor,
       [{ amountMinor: paidMinor }],

@@ -96,6 +96,24 @@ running, and the list says so when nothing in the catalog matches.
 
 There is no per-document "Payment Method" field: every enabled [payment method](../billing/payment-methods.md) your company has turned on is printed on the invoice automatically - unless the client has its own [restriction](../clients.md#restricting-payment-methods-for-a-client), in which case only the methods you allowed for that client are printed. The one actually used is only recorded afterwards, when you record the payment.
 
+### Work date and delivery date
+
+A line's work date is printed on the PDF and carried into the CII, UBL, Factur-X, XRechnung and
+Peppol files:
+
+- no line is dated: the delivery date is the invoice date;
+- every line has the same date: that date is the delivery date;
+- the dates differ: the file states an invoicing period from the earliest to the latest, and each
+  line its own date. A line without a date counts as the invoice date.
+
+A credit note linked to an invoice keeps the work dates of the lines it corrects. There, a line
+without a date counts as the corrected invoice's date, never the credit note's.
+
+When the dates differ, and on an intra-Community supply, the file also states a delivery address: the
+buyer's city, post code and country. No field lets you enter another delivery address.
+
+FatturaPA and KSeF FA(3) files do not carry the work date yet.
+
 ### Creating from a quote
 
 Once a quote is **Signed**, click **Create invoice** on the quote. The client, currency, notes and
@@ -117,6 +135,9 @@ There is no "recurring" choice at creation time. Once an invoice exists, its row
 A recurrence can be created from any status that offers **Duplicate**, except cancelled: a cancelled
 invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
 cancelled, its next occurrences are refused.
+
+Each occurrence is dated on its own day, with the due date moved by the same delay. The work date of
+the source lines is not copied: it describes a service already billed.
 
 ## Deleting a draft
 
@@ -232,6 +253,8 @@ then shows the amount paid on top as an **Excess**, so you can refund it or issu
 | **FatturaPA** | Italian SdI national schema |
 | **Peppol BIS Billing 3.0** | Pan-European Peppol network format |
 | **XRechnung** | German public-sector e-invoicing (KoSIT) |
+
+The XML formats are available once the invoice has its number: validated, sending, sent or send failed.
 
 ### PDF file name
 

@@ -152,6 +152,9 @@ jobs:
       - name: No literal localhost ports in the Cypress specs
         run: cd e2e && npm run check:ports
 
+      - name: Test the shard split
+        run: e2e/scripts/shard-specs.test.sh
+
   backend-tests:
     runs-on: ubuntu-latest
     # This job used to run with no database at all, on the assumption that `npm test` is a unit
@@ -552,27 +555,15 @@ jobs:
           fi
 
 
-      # THE SPLIT RULE, and the one thing to know about it: sort every spec `e2e:run` would have run,
-      # number them from 1, and keep the ones whose number falls on this shard (`NR % 6 == shard % 6`).
-      # It is computed from the files ON DISK, at run time — so ADDING A SPEC REQUIRES NO CHANGE TO
-      # THIS FILE. A hand-written list of spec names here would be the opposite: the day someone adds
-      # a spec and does not think to edit CI, that spec silently stops being run by anything, and a
-      # suite nobody runs is a suite everyone believes is green — the exact failure this workflow's own
-      # header already refuses for the `push` trigger.
+      # THE SPLIT RULE: the specs `e2e:run` would run are spread over the six shards by duration
+      # (`e2e/scripts/shard-specs.sh`, durations in `e2e/spec-durations.txt`). The LIST comes from
+      # the files ON DISK, so ADDING A SPEC REQUIRES NO CHANGE: the durations file only steers the
+      # balance, and a spec missing from it runs with a default duration. A hand-written list of
+      # specs to run would let a forgotten one silently stop being run by anything.
       #
-      # `cypress/e2e/*.cy.ts` — ONE level, deliberately not `**` — is `e2e:run`'s own glob, and the
-      # reason it is not the config's `specPattern` (`cypress/e2e/**/*.cy.{js,ts}`):
-      # `cypress/e2e/scenarios/full-lifecycle.cy.ts` belongs to scenarios.yml's own six-leg matrix,
-      # which drives it once per country pair. Widening this glob would run it a seventh time here,
-      # with no `CYPRESS_scenario` set.
-      #
-      # Balance is a consequence of the rule, never a target: hand-tuning which spec lands where would
-      # reintroduce exactly the hand-written list this avoids. Projected from the serial run
-      # 35511926079 (73 specs then on disk, 48m38s of spec time), six shards get 6m20s to 10m34s of
-      # spec time each, the long tail being 05-clients.cy.ts alone (4m52s). The same modulo rule means
-      # a spec lands on the same shard from one run to the next.
-      # `LC_ALL=C sort` pins the ordering to bytes rather than to whatever locale the runner image
-      # happens to ship, so a given spec lands on the same shard here and on a developer machine.
+      # `cypress/e2e/*.cy.ts` is ONE level, deliberately not `**`: it is `e2e:run`'s own glob, and
+      # `cypress/e2e/scenarios/full-lifecycle.cy.ts` belongs to scenarios.yml's own matrix.
+      # `LC_ALL=C sort` pins the ordering to bytes rather than to the runner image's locale.
       - name: Select this shard's specs
         if: steps.scope.outputs.needed == 'true'
         id: shard
@@ -591,7 +582,8 @@ jobs:
           # assumes an ORDINARY, non-demo instance): see the dedicated `cypress-run-demo` job below,
           # this workflow's own `cypress-run-saas` pattern for an identical isolated-mode lane.
           all=$(printf '%s\n' cypress/e2e/*.cy.ts | grep -v '^cypress/e2e/100-demo-mode\.cy\.ts$' | LC_ALL=C sort)
-          specs=$(echo "$all" | awk -v shard="$SHARD" 'NR % 6 == shard % 6')
+          # Fails the job if the split misses or repeats a spec.
+          specs=$(scripts/shard-specs.sh "$SHARD" 6 <<<"$all")
           # Empty is never legitimate here - the specs on disk split across six shards give dozens
           # each - so it means the glob matched nothing and `--spec ""` would have made Cypress run the
           # config's own pattern instead: a shard quietly running the WHOLE suite, or nothing at all.
@@ -600,7 +592,7 @@ jobs:
             exit 1
           fi
           # Printed in full, every run: the six job logs side by side ARE the proof that the split
-          # covers every spec exactly once, without anyone having to trust this awk.
+          # covers every spec exactly once, without anyone having to trust the script.
           echo "shard $SHARD/6: $(echo "$specs" | wc -l) of $(echo "$all" | wc -l) specs:"
           echo "$specs"
           echo "spec=$(echo "$specs" | paste -sd, -)" >> "$GITHUB_OUTPUT"

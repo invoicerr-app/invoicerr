@@ -92,19 +92,8 @@ import {
  *    all, so the column never appears — while a document that dates SOME lines and not others still
  *    gets one shared column, the undated lines showing the ordinary em-dash placeholder, never a
  *    ragged or reflowed table. See that file's own comment on the 'array' case for the mechanism.
- *    Deliberately NOT threaded into any e-invoicing format: `formats/shared-build.ts#extractLines`
- *    and `formats/national/national-lines.ts#extractNationalLines` — the ONLY two choke points every
- *    format provider (CII, UBL, Factur-X, XRechnung, Peppol BIS, FA(3)/KSeF, FatturaPA) builds a
- *    line from — read a fixed, named set of keys off each row and never spread the row itself, so an
- *    unmapped key is structurally invisible to them, not merely untested. EN 16931 has no per-line
- *    single-date fact this would honestly correspond to (BG-26's own BT-134/BT-135 is a START/END
- *    *period*, a different cardinality and a different question — "over what period was this line
- *    supplied", not "on what single day was it delivered"); inventing a start=end=this mapping to
- *    populate it was considered and rejected as exactly the kind of guess this repository's own
- *    format bridges are built to avoid (see this file's own note on `unit`/`vatRate` citations, and
- *    `formats/shared-build.ts`'s own header on why each extraction is named, not generic). A future
- *    pass that genuinely wants BG-26 can add it deliberately, on its own evidence — this field stays
- *    a PDF-only, bookkeeping-convenience fact until then.
+ *    The EN 16931 formats state it as the delivery date or, when lines differ, as invoicing periods
+ *    (`formats/semantic/build-semantic-invoice.ts`). FA(3) and FatturaPA do not carry it.
  *
  *  - `articleId` (kind: 'hiddenReference', OPTIONAL) — basic stock management, added alongside the
  *    SEVEN business fields above, not an eighth one of them: it carries
@@ -570,18 +559,10 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         availableWhen: ['validated', 'sent', 'send_failed', 'imported'],
         params: RECORD_PAYMENT_PARAMS,
       },
-      // "Available once numbered" - the same GUARD `documents/formats/`'s own header on
-      // `documents.service.ts#downloadDocumentFormat` explains: EN 16931's BT-1 (Invoice number)
-      // has cardinality 1..1, and a "draft" has none (numbering/, `numbering.onEnterStatus:
-      // 'sending'` above) - so this action is offered from EXACTLY the same three statuses a
-      // number is already guaranteed to exist on: 'sending' (the number is taken the moment this
-      // status is FIRST entered, before delivery itself is even attempted - see this file's own
-      // numbering paragraph), 'sent', and 'send_failed' (a failed SEND does not un-number the
-      // document - see `DocumentInstance.number`'s own schema comment: never cleared once set).
-      // NO `transitions`: like "record-payment"/"export-accounting", downloading a normalized
-      // export has no status effect of its own on this record.
+      // "Available once numbered": EN 16931's BT-1 (Invoice number) has cardinality 1..1, so these are
+      // the statuses a number is guaranteed to exist on. NO `transitions`: an export changes nothing.
       downloadXmlAction({
-        availableWhen: ['sending', 'sent', 'send_failed'],
+        availableWhen: ['validated', 'sending', 'sent', 'send_failed'],
         syntaxOptions: [
           XML_SYNTAX_CII,
           XML_SYNTAX_UBL,

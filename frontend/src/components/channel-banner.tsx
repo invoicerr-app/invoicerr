@@ -28,9 +28,12 @@ export function formatMandateDate(language: string, isoDate?: string): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`)
   if (Number.isNaN(parsed.getTime())) return isoDate
   try {
-    return new Intl.DateTimeFormat(language, { day: "numeric", month: "long", year: "numeric" }).format(
-      parsed,
-    )
+    return new Intl.DateTimeFormat(language, {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(parsed)
   } catch {
     return isoDate
   }

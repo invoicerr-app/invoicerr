@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { useDemoMode } from "@/hooks/queries"
 
 /**
- * A one-line strip on every authenticated page while `DEMO_MODE` is on, mirroring
+ * A strip on every authenticated page while `DEMO_MODE` is on, mirroring
  * `BillingBanner`'s own "always mounted, decides for itself whether to render anything" shape and
  * mount point (`(app)/_layout.tsx`, right above the header). Purely informational: every action this
  * banner does NOT need to explain is already refused server-side regardless of whether a visitor
@@ -26,9 +26,9 @@ export function DemoBanner() {
       data-cy="demo-banner"
     >
       <Info className="size-3.5 shrink-0" aria-hidden="true" />
-      <p className="min-w-0 sm:truncate">
+      <p className="min-w-0">
         <span className="font-semibold">{t("demo.banner.title", { count: demo.resetIntervalHours })}</span>{" "}
-        <span>{t("demo.banner.description", "Nothing you enter is kept or sent.")}</span>
+        <span>{t("demo.banner.simulatedDescription", "Nothing you enter is kept or sent.")}</span>
       </p>
     </div>
   )

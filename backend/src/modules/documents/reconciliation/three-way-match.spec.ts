@@ -134,6 +134,33 @@ describe('computeThreeWayMatch', () => {
     expect(sameGapNormalTolerance.overallVerdict).toBe('within-tolerance');
   });
 
+  it('received far beyond what was ordered -> to-review, even when the invoice bills exactly that', () => {
+    const result = computeThreeWayMatch(
+      baseInput({
+        receiptLineSets: [
+          [{ description: 'Widget', quantityReceived: 500 }],
+          [{ description: 'Widget', quantityReceived: 10 }],
+        ],
+        invoiceLines: [{ description: 'Widget', quantity: 510, unitPrice: 100 }],
+      }),
+    );
+    expect(result.lines[0].verdict).toBe('to-review');
+    expect(result.overallVerdict).toBe('to-review');
+  });
+
+  it('over-receipt is flagged before anything is invoiced, and only beyond the tolerance', () => {
+    const verdictFor = (quantityReceived: number) =>
+      computeThreeWayMatch(
+        baseInput({
+          receiptLineSets: [[{ description: 'Widget', quantityReceived }]],
+          invoiceLines: [],
+        }),
+      ).overallVerdict;
+
+    expect(verdictFor(10.2)).toBe('within-tolerance');
+    expect(verdictFor(11)).toBe('to-review');
+  });
+
   it('a PO line never received nor invoiced yet stays within-tolerance — nothing to review', () => {
     const result = computeThreeWayMatch(
       baseInput({

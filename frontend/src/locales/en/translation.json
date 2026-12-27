@@ -1530,6 +1530,7 @@
     "overview": {
       "invoicedIn": "Invoiced in {{month}}",
       "exclVat": "excl. VAT",
+      "exclSalesTax": "excl. sales tax",
       "comparisonMore": "{{amount}} more than in {{month}}.",
       "comparisonLess": "{{amount}} less than in {{month}}.",
       "comparisonSame": "The same as in {{month}}.",
@@ -1575,7 +1576,9 @@
     "unsupportedKind": "Widget \"{{label}}\" has kind \"{{kind}}\", which no renderer is registered for.",
     "basis": {
       "inclVat": "incl. VAT",
-      "exclVat": "excl. VAT"
+      "exclVat": "excl. VAT",
+      "inclSalesTax": "incl. sales tax",
+      "exclSalesTax": "excl. sales tax"
     },
     "shortList": {
       "empty": "Nothing to show."
@@ -1646,6 +1649,9 @@
       "vatRate": {
         "label": "VAT (%)"
       },
+      "salesTaxRate": {
+        "label": "Sales tax (%)"
+      },
       "quantity": {
         "label": "Stock quantity",
         "placeholder": "Not tracked",
@@ -1668,6 +1674,7 @@
       "steps": {
         "identity": "Identity",
         "pricing": "Price & VAT",
+        "pricingSalesTax": "Price & sales tax",
         "stock": "Stock"
       },
       "messages": {
@@ -1685,6 +1692,8 @@
         "priceMin": "Price must be >= 0",
         "vatRateRequired": "VAT rate is required",
         "vatRateMin": "VAT must be >= 0",
+        "salesTaxRateRequired": "Sales tax rate is required",
+        "salesTaxRateMin": "Sales tax must be >= 0",
         "nonNegative": "Must be >= 0"
       }
     },
@@ -2043,6 +2052,7 @@
       "form": {
         "from": "From",
         "to": "To",
+        "includeImported": "Include imported documents",
         "download": "Download CSV"
       },
       "messages": {
@@ -2443,16 +2453,6 @@
             "min": "Approval threshold must be zero or greater"
           }
         },
-        "dateFormat": {
-          "label": "Date Format",
-          "placeholder": "Select date format",
-          "description": "Choose how dates will be displayed in quotes and invoices",
-          "errors": {
-            "required": "Date format is required",
-            "format": "Invalid date format",
-            "maxLength": "Date format must be 50 characters or fewer"
-          }
-        },
         "exemptVat": {
           "label": "VAT not applicable",
           "description": "Charge no VAT on future domestic invoices and display the small-business exemption notice your country's law requires (e.g. 'VAT not applicable, art. 293 B of the CGI' in France)."
@@ -2839,6 +2839,16 @@
     "webhooks": {
       "title": "Webhook Settings",
       "description": "Manage outgoing webhooks for events in your application",
+      "edit": {
+        "title": "Edit webhook",
+        "save": "Save"
+      },
+      "form": {
+        "errors": {
+          "url": "Enter the URL to call.",
+          "events": "Select at least one event."
+        }
+      },
       "create": {
         "title": "Create Webhook",
         "description": "Create a new webhook to receive events",
@@ -2851,7 +2861,7 @@
         "events": "Listening to events:",
         "edit": "Edit",
         "delete": "Delete",
-        "editPrompt": "Enter new webhook URL"
+        "noEvents": "No event: this webhook is never called."
       },
       "list": {
         "title": "Configured webhooks",
@@ -2862,7 +2872,8 @@
       "messages": {
         "createError": "Failed to create webhook",
         "deleteError": "Failed to delete webhook",
-        "updateError": "Failed to update webhook"
+        "updateError": "Failed to update webhook",
+        "urlRefused": "This URL is not allowed: it must be a public http or https address."
       }
     },
     "apiKeys": {
@@ -3767,6 +3778,7 @@
       "manage": "Manage company"
     },
     "menu": "Menu",
+    "skipToContent": "Skip to content",
     "theme": {
       "toggleTheme": "Toggle theme",
       "light": "Light",
@@ -3919,6 +3931,10 @@
       },
       "hasAccount": "Already have an account?",
       "signInLink": "Sign in",
+      "closed": {
+        "title": "Sign-ups are closed",
+        "description": "This is a public demo, so no new account can be created. Sign in with the demo account."
+      },
       "closedBanner": {
         "title": "Open sign-up is disabled",
         "description": "This instance only accepts new accounts with an invitation code from an existing member. Enter one below, or ask an administrator to invite you."
@@ -3952,7 +3968,7 @@
     "banner": {
       "title": "Demo: data resets every {{count}} hours",
       "title_one": "Demo: data resets every hour",
-      "description": "Nothing you enter is kept or sent. Sending documents, e-invoicing declarations and card and online payments are disabled in this demo."
+      "simulatedDescription": "Nothing you enter is kept or sent. Sending documents is only simulated: nothing really goes out. E-invoicing declarations and card and online payments are disabled."
     },
     "signIn": {
       "title": "This is a public demo",
@@ -3964,7 +3980,8 @@
       "copied": "Copied",
       "tryButton": "Try it without an account"
     },
-    "disabledTooltip": "Disabled in this demo."
+    "disabledTooltip": "Disabled in this demo.",
+    "simulatedSend": "Demo: nothing is really sent."
   },
   "unavailable": {
     "title": "Unavailable on Mobile/Tablet",
@@ -4027,6 +4044,7 @@
       "title": "{{country}} is not fully supported yet",
       "description": "The following isn't available for this country yet: {{list}}. You can still continue — some compliance features may not work correctly until this is addressed.",
       "openIssue": "Open a GitHub issue",
+      "noDocuments": "Invoicerr does not support this country yet: you will not be able to create quotes, invoices or other documents.",
       "mechanisms": {
         "countryPolicy": "document rules",
         "vatRates": "VAT rates",
@@ -4623,6 +4641,10 @@
     "poweredBy": "Powered by"
   },
   "documents": {
+    "unavailable": {
+      "countryNotSupported": "Invoicerr does not support your company's country yet, so no document can be created.",
+      "countryUnresolved": "Your company's country is not recognized. Choose it in the company settings to create documents."
+    },
     "index": {
       "title": "Documents",
       "description": "Every document type registered on the backend, rendered here without any type-specific code.",
@@ -4779,13 +4801,7 @@
             "label": "Delete"
           },
           "duplicate": {
-            "label": "Duplicate",
-            "params": {
-              "occurrenceDate": {
-                "helpText": "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-                "label": "Occurrence date"
-              }
-            }
+            "label": "Duplicate"
           },
           "validate": {
             "label": "Validate"
@@ -4811,7 +4827,15 @@
             "label": "Pending invoices total (consolidated, converted)"
           },
           "invoice:all": {
-            "label": "All invoices"
+            "label": "All invoices",
+            "columns": {
+              "issueDate": "Issue date",
+              "dueDate": "Due date",
+              "status": "Status",
+              "currency": "Currency",
+              "total": "Total",
+              "outstanding": "Outstanding"
+            }
           },
           "invoice:count": {
             "label": "Total invoices"
@@ -4986,13 +5010,7 @@
             "label": "Delete"
           },
           "duplicate": {
-            "label": "Duplicate",
-            "params": {
-              "occurrenceDate": {
-                "helpText": "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-                "label": "Occurrence date"
-              }
-            }
+            "label": "Duplicate"
           }
         },
         "statuses": {
@@ -5009,7 +5027,14 @@
             "label": "Draft quotes"
           },
           "quote:all": {
-            "label": "All quotes"
+            "label": "All quotes",
+            "columns": {
+              "issueDate": "Issue date",
+              "dueDate": "Due date",
+              "status": "Status",
+              "currency": "Currency",
+              "total": "Total (incl. VAT)"
+            }
           },
           "quote:sent-count": {
             "label": "Quotes sent"
@@ -5137,7 +5162,12 @@
         },
         "widgets": {
           "credit-note:all": {
-            "label": "All credit notes"
+            "label": "All credit notes",
+            "columns": {
+              "issueDate": "Issue date",
+              "invoice": "Invoice",
+              "currency": "Currency"
+            }
           }
         }
       },
@@ -5207,7 +5237,14 @@
             "label": "Expenses this month (consolidated, converted)"
           },
           "expense:all": {
-            "label": "All expenses"
+            "label": "All expenses",
+            "columns": {
+              "date": "Date",
+              "description": "Description",
+              "category": "Category",
+              "amount": "Amount",
+              "currency": "Currency"
+            }
           },
           "expense:in-period": {
             "label": "Expenses in period",
@@ -5429,6 +5466,9 @@
       },
       "goods-receipt": {
         "actions": {
+          "cancel-receipt": {
+            "label": "Cancel"
+          },
           "delete": {
             "label": "Delete"
           },
@@ -5465,7 +5505,8 @@
         "label": "Goods receipt",
         "statuses": {
           "draft": "Draft",
-          "recorded": "Recorded"
+          "recorded": "Recorded",
+          "cancelled": "Cancelled"
         }
       }
     },
@@ -5735,6 +5776,7 @@
         "formTitle": "Import {{label}}",
         "formDescription": "Original file: {{fileName}}",
         "originalNumber": "Original number (as the previous tool printed it)",
+        "originalNumberRequired": "Enter the original number.",
         "transmissionTitle": "Transmission evidence",
         "transmissionHint": "Did the previous tool actually transmit this document? Leave blank if you are not sure: the import is still accepted, with a visible warning that it must be regularised.",
         "transmissionSdiId": "SdI id (Italy)",
@@ -6195,7 +6237,8 @@
         "quotesCapped": "Showing the {{shown}} most recently updated quotes of {{total}}.",
         "expensesCapped": "Showing the {{shown}} most recently updated expenses of {{total}}.",
         "creditNotesCapped": "Showing the {{shown}} most recently updated credit notes of {{total}}.",
-        "schedulesPeriodIgnored": "The selected period does not apply to this list: it always shows the next scheduled runs, regardless of the active period."
+        "schedulesPeriodIgnored": "The selected period does not apply to this list: it always shows the next scheduled runs, regardless of the active period.",
+        "draftNoNumber": "Draft, no number yet"
       },
       "retention": {
         "single": "{{rule}}.",
@@ -6204,6 +6247,29 @@
         "unresolved": "{{country}} declares {{count}} retention rule(s) ({{rules}}) but none could be resolved: the document's own issue date is missing or unparseable, and no declared rule here runs from the archiving instant alone.",
         "none": "No retention rule declared for this country, so no duration is invented.",
         "noneForCountry": "No retention rule declared for {{country}}, so no duration is invented."
+      },
+      "clientImport": {
+        "countryRequired": "Country is required (column \"country\" or \"countryCode\").",
+        "unknownCountryCode": "Unknown country code: \"{{value}}\" (column \"countryCode\").",
+        "unknownCountry": "Unknown country: \"{{value}}\" (column \"country\").",
+        "countryMismatch": "Country \"{{name}}\" (column \"country\") and country code \"{{code}}\" (column \"countryCode\") do not match.",
+        "unknownType": "Unknown type: \"{{value}}\" (column \"type\", expected COMPANY or INDIVIDUAL).",
+        "unknownKind": "Unknown kind: \"{{value}}\" (column \"kind\", expected BUSINESS or GOVERNMENT).",
+        "unknownBoolean": "Unknown value: \"{{value}}\" (column \"isSupplier\", expected true or false).",
+        "unknownCurrency": "Unknown currency: \"{{value}}\" (column \"currency\", expected an ISO 4217 code).",
+        "invalidDate": "Invalid date: \"{{value}}\" (column \"foundedAt\", expected YYYY-MM-DD).",
+        "invalidCalendarDay": "Invalid date: \"{{value}}\" (column \"foundedAt\") is not a real calendar day.",
+        "invalidEmail": "Invalid email address: \"{{value}}\".",
+        "firstNameRequired": "First name is required for individual clients",
+        "lastNameRequired": "Last name is required for individual clients",
+        "companyNameRequired": "Company name is required for company clients",
+        "identifierRequired": "{{label}} is required",
+        "invalidIdentifier": "Invalid {{label}} ({{scheme}}): expected {{expected}}; received \"{{value}}\".",
+        "invalidCustomFields": "Invalid custom field data",
+        "other": "This row was refused: {{detail}}"
+      },
+      "receivedInvoices": {
+        "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate."
       }
     },
     "fields": {

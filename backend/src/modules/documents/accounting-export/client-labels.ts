@@ -1,5 +1,6 @@
 import prisma from '@/prisma/prisma.service';
 import { derivePrimaryContactFields } from '@/modules/clients/primary-contact';
+import { decryptClient } from '../../clients/contacts/client-contact-codec';
 
 /**
  * Resolves a batch of `Client.id`s to a human-readable label, for the
@@ -31,11 +32,13 @@ export async function resolveClientLabels(
     select: {
       id: true,
       name: true,
-      contacts: { select: { firstName: true, lastName: true, email: true, phone: true, isPrimary: true } },
+      contacts: {
+        select: { id: true, firstName: true, lastName: true, email: true, phone: true, isPrimary: true },
+      },
     },
   });
 
-  return new Map(clients.map((client) => [client.id, labelFor(client)]));
+  return new Map(clients.map((client) => [client.id, labelFor(decryptClient(client))]));
 }
 
 function labelFor(client: {
