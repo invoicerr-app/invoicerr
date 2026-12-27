@@ -21,6 +21,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { dirname, join, relative } from "node:path"
 import { fileURLToPath } from "node:url"
 import {
+  type Answer,
+  answerOf,
   type BatchRequest,
   buildContexts,
   buildRequest,
@@ -35,6 +37,7 @@ import {
   mergeGlossaries,
   missingKeys,
   parseGlossary,
+  requestedKeys,
   unflatten,
   uploadable,
   validateAnswer,
@@ -173,6 +176,8 @@ interface BatchRecord {
   kind: "translate" | "glossary"
   model: string
   submittedAt: string
+  /** The keys each translation request asked for, by `custom_id`. */
+  keys?: Record<string, string[]>
 }
 
 async function send(kind: BatchRecord["kind"], model: string, requests: BatchRequest[]): Promise<void> {
@@ -184,7 +189,11 @@ async function send(kind: BatchRecord["kind"], model: string, requests: BatchReq
   const response = await api("", { method: "POST", body: JSON.stringify({ requests }) })
   const batch = (await response.json()) as { id: string }
   const log = readJson<BatchRecord[]>(join(STATE, "batches.json"), [])
-  log.push({ id: batch.id, kind, model, submittedAt: new Date().toISOString() })
+  const keys =
+    kind === "translate"
+      ? Object.fromEntries(requests.map((request) => [request.custom_id, requestedKeys(request)]))
+      : undefined
+  log.push({ id: batch.id, kind, model, submittedAt: new Date().toISOString(), keys })
   writeJson(join(STATE, "batches.json"), log)
   // The id comes from the API response: keep only id characters before logging it.
   const safeId = String(batch.id).replaceAll(/[^\w-]/g, "")
@@ -278,6 +287,7 @@ interface ResultLine {
   result: {
     type: "succeeded" | "errored" | "canceled" | "expired"
     message?: {
+      stop_reason?: string
       content: { type: string; text?: string }[]
       usage: { input_tokens: number; output_tokens: number }
     }
@@ -313,8 +323,8 @@ async function collect(id: string | undefined): Promise<void> {
     }
     input += message.usage.input_tokens
     output += message.usage.output_tokens
-    const text = message.content.find((block) => block.type === "text")?.text ?? "{}"
     if (record.kind === "glossary") {
+      const text = message.content.find((block) => block.type === "text")?.text ?? "{}"
       const answer = JSON.parse(text) as { terms: { term: string; translation: string }[] }
       writeJson(
         join(STATE, locale, "glossary.json"),
@@ -323,23 +333,25 @@ async function collect(id: string | undefined): Promise<void> {
       console.log(`${locale}: glossary drafted, review it in translate-glossaries/${locale}.json`)
       continue
     }
-    mergeTranslations(locale, JSON.parse(text) as { translations: { key: string; text: string }[] })
+    const answer = answerOf(message)
+    // A batch submitted before the keys were recorded can only be checked against what came back.
+    mergeTranslations(locale, record.keys?.[line.custom_id] ?? answer.map((item) => item.key), answer)
   }
   console.log(`Usage: ${input} input and ${output} output tokens with ${record.model}`)
 }
 
-function mergeTranslations(locale: string, answer: { translations: { key: string; text: string }[] }): void {
+function mergeTranslations(locale: string, keys: string[], answer: Answer): void {
   const contexts = readJson<KeyContext[]>(join(STATE, locale, "contexts.json"))
-  const asked = new Set(answer.translations.map((item) => item.key))
+  const asked = new Set(keys)
   // A request covered a slice of the contexts: validate against the keys that slice asked for.
   const slice = contexts.filter((context) => asked.has(context.key))
-  const { accepted, rejected } = validateAnswer(slice, answer.translations)
+  const { accepted, rejected } = validateAnswer(slice, answer)
   const acceptedPath = join(STATE, locale, "accepted.json")
   const rejectedPath = join(STATE, locale, "rejected.json")
   const previousAccepted = readJson<Record<string, string>>(acceptedPath, {})
   const allAccepted = { ...previousAccepted, ...Object.fromEntries(accepted) }
   const previous = readJson<{ key: string; problems: string[] }[]>(rejectedPath, [])
-  const allRejected = [...previous.filter((r) => !accepted.has(r.key)), ...rejected]
+  const allRejected = [...previous.filter((r) => !asked.has(r.key)), ...rejected]
   writeJson(acceptedPath, allAccepted)
   writeJson(rejectedPath, allRejected)
   console.log(`${locale}: ${accepted.size} accepted, ${rejected.length} rejected`)

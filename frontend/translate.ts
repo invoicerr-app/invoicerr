@@ -358,6 +358,23 @@ export function buildRequest(options: {
   }
 }
 
+/** The keys a translation request asked for, read back from its payload. */
+export function requestedKeys(request: BatchRequest): string[] {
+  const { messages } = request.params as { messages: { content: string }[] }
+  const { strings } = JSON.parse(messages[0].content) as { strings: KeyContext[] }
+  return strings.map((context) => context.key)
+}
+
+/** The strings a reply holds. A reply cut short or refused holds none, so all its keys are rejected. */
+export function answerOf(message: {
+  stop_reason?: string
+  content: { type: string; text?: string }[]
+}): Answer {
+  const text = message.content.find((block) => block.type === "text")?.text
+  if (message.stop_reason !== "end_turn" || !text) return []
+  return (JSON.parse(text) as { translations: Answer }).translations
+}
+
 /** A rough cost before submitting: four characters per token, output about the size of the input
  *  strings. Good enough to decide; `collect` prints the real usage. */
 export function estimateCost(requests: BatchRequest[], model: string): number {
