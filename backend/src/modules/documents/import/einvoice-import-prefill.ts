@@ -60,6 +60,12 @@ export interface PrefillDraft {
   clientProposal?: ImportClientProposal;
 }
 
+/** The form matches a rate as the catalog writes it: `20.00` or `5,50` in a file is `20` or `5.5`. */
+function canonicalRate(rate: string): string {
+  const parsed = Number(rate.replace(',', '.'));
+  return Number.isFinite(parsed) ? String(parsed) : rate;
+}
+
 interface BuiltLines {
   lines: Record<string, unknown>[];
   net: number;
@@ -88,10 +94,11 @@ function buildLines(fields: ExtractedDocumentFields): BuiltLines {
     if (line.unitPrice === undefined) {
       refuse(`Line ${position} ("${description}") has no unit price, so it cannot be imported.`);
     }
-    const vatRate = line.vatRate?.trim();
-    if (!vatRate) {
+    const writtenRate = line.vatRate?.trim();
+    if (!writtenRate) {
       refuse(`Line ${position} ("${description}") has no VAT rate, so it cannot be imported.`);
     }
+    const vatRate = canonicalRate(writtenRate);
 
     const gross = line.quantity * line.unitPrice;
     let discountPercent: number | undefined;

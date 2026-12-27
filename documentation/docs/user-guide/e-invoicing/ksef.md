@@ -1,9 +1,11 @@
 ---
+title: "KSeF API setup: tokens and integration guide"
+description: "How to connect Invoicerr to KSeF, Poland's national e-invoicing system: get your NIP, create a KSeF token, choose the environment and connect."
 sidebar_position: 2
 sidebar_label: "🇵🇱 KSeF"
 ---
 
-# KSeF Setup Guide
+# KSeF API setup: tokens and integration guide
 
 **KSeF** (Krajowy System e-Faktur) is the Polish mandatory national e-invoicing system. It requires invoices issued in Poland to be transmitted and stored electronically through the government-run platform, except, among others, invoices to a private person not carrying on a business (art. 106ga ust. 2 pkt 4 of the VAT act).
 

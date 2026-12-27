@@ -1,9 +1,11 @@
 ---
+title: "SuperPDP API setup for e-invoicing"
+description: "Create a SuperPDP account, verify your company, register in the directory, create an API application and connect it to Invoicerr."
 sidebar_position: 1
 sidebar_label: "🇫🇷 SuperPDP"
 ---
 
-# SuperPDP Setup Guide
+# SuperPDP API setup for e-invoicing
 
 SuperPDP is a French **Plateforme de Dématérialisation Partenaire (PDP)** certified by the French tax authorities. It enables your company to send and receive electronic invoices (e-invoices) in compliance with French e-invoicing regulations (Facture électronique).
 

@@ -271,12 +271,9 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
       {
         id: 'request-deposit',
         label: 'Request deposit',
-        // Only once the quote has actually been SENT — the same reasoning invoice.descriptor.ts's
-        // own "record-payment" already holds ("one cannot cash a draft"): asking a client for
-        // a deposit on a quote they have not even received yet makes no sense. This is also the
-        // quote's own `numbering.onEnterStatus`, so a quote this action can run against is always
-        // already numbered — see actions/request-deposit.ts's own header.
-        availableWhen: ['sent'],
+        // Only once the client has received the quote, and still once they agreed to it, which is when a
+        // deposit is usually asked for. A sent quote is already numbered.
+        availableWhen: ['sent', 'signed', 'accepted'],
         // NO `transitions`: exactly like "convert-to-invoice" right above, this action's entire
         // effect is a brand-new INVOICE elsewhere (actions/request-deposit.ts) — it never changes
         // THIS quote's own status.
@@ -295,12 +292,9 @@ export function buildQuoteDescriptor(): DocumentTypeDescriptor {
         id: 'request-installments',
         label: 'Generate installment invoices',
         // Acceptance criterion: "a quote with 3 installments generates 3 draft invoices on the
-        // planned dates, summing to the quote's own gross total". Same "only once actually sent"
-        // reasoning as "request-deposit" right above (a quote the client hasn't received yet has no
-        // installment plan to honor), and the same reason it needs no `transitions`: this action's
-        // entire effect is N brand-new INVOICES elsewhere (actions/request-installments.ts) — it
-        // never changes THIS quote's own status.
-        availableWhen: ['sent'],
+        // planned dates, summing to the quote's own gross total". Same statuses as "request-deposit",
+        // and no `transitions` for the same reason: the effect is N new INVOICES elsewhere.
+        availableWhen: ['sent', 'signed', 'accepted'],
         params: [
           {
             key: 'milestones',
