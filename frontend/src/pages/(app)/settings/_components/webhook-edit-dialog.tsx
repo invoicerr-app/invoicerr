@@ -40,7 +40,7 @@ export function WebhookEditDialog({ webhook, options, onClose, onSaved }: Readon
         <Form {...form}>
           <form className="grid gap-4" onSubmit={onSubmit}>
             <WebhookFields options={options} dataCy="webhook-edit" inDialog />
-            <DialogFooter>
+            <DialogFooter className="sm:col-span-2">
               <Button type="submit" loading={loading} dataCy="webhook-edit-submit">
                 {t("settings.webhooks.edit.save")}
               </Button>
