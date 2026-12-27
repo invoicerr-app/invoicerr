@@ -86,11 +86,12 @@ export class WebhooksController {
         events: {
           type: 'array',
           items: { type: 'string' },
-          description: 'List of event types to subscribe to',
+          minItems: 1,
+          description: 'List of event types to subscribe to, at least one',
         },
         secret: { type: 'string', description: 'Optional pre-set secret; generated if omitted' },
       },
-      required: ['url'],
+      required: ['url', 'events'],
     },
   })
   @ApiResponse({ status: 201, description: 'Webhook created' })
@@ -120,7 +121,7 @@ export class WebhooksController {
       properties: {
         url: { type: 'string' },
         type: { type: 'string' },
-        events: { type: 'array', items: { type: 'string' } },
+        events: { type: 'array', items: { type: 'string' }, minItems: 1 },
         secret: { type: 'string' },
       },
     },
