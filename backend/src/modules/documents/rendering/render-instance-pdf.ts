@@ -9,6 +9,7 @@ import {
   PrintedIdentifier,
   invoiceBuyer,
   invoiceSeller,
+  invoiceSupplyTypes,
   printedPartyIdentifiers,
 } from '../country-identifiers/printed-identifiers';
 import { findClientReferenceField } from '../descriptors/recipient-reference';
@@ -601,6 +602,7 @@ export async function renderDocumentInstance(
   const partyIdentifiers = printedPartyIdentifiers({
     seller,
     buyer: recipientClient ? invoiceBuyer(recipientClient) : undefined,
+    supplyTypes: invoiceSupplyTypes(instanceData),
     includeMissingRequired,
   });
   const companyLaw = companyLawMentions({
