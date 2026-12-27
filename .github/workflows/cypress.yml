@@ -1261,7 +1261,8 @@ jobs:
         run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism --testTimeout=30000 --hookTimeout=30000 src/lib/job-queue
 
   tests-green:
-    # An ignored label must not report under the required name: its run tested nothing.
+    # A skipped check counts as passed, so an ignored label must not report under the required name.
+    # GitHub does not evaluate a skipped job's name: the checks list shows this expression as is.
     name: ${{ github.event.action == 'labeled' && (github.event.label.name != 'ci:full' || !github.event.pull_request.draft) && 'tests-green (label ignored)' || 'tests-green' }}
     runs-on: ubuntu-latest
     needs:

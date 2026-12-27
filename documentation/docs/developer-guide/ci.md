@@ -89,9 +89,10 @@ jobs of `cypress.yml` run as usual.
 - **Marking the pull request ready** starts the full run by itself (`ready_for_review`).
 - `merge_group` and `push` runs are not affected.
 
-Adding any other label starts a run in which every job is skipped. Its two aggregators are named
-`tests-green (label ignored)` and `scenarios-green (label ignored)`, so it reports nothing under the
-required names, and it cancels nothing.
+Adding any other label starts a run in which every job is skipped, and it cancels nothing. GitHub does
+not evaluate the name of a skipped job, so the two aggregators of that run are listed as their raw
+name expression, not as `tests-green` and `scenarios-green`: they report nothing under the required
+names. Keep it that way, a skipped required check counts as passed.
 
 ## Promotion to main
 
