@@ -6,7 +6,10 @@ import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
 import { listPaymentsInRange } from '../settlement/payments';
 import {
+  BILLED_INVOICE_STATUSES,
   ISSUED_INVOICE_STATUSES,
+  isBilledInvoice,
+  isCashableInvoice,
   isIssuedInvoice,
   isOverdueInvoice,
   resolveInvoiceBalances,
@@ -289,7 +292,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   const months = period ? monthsSpanning(period.dateFrom, period.dateTo) : recentMonths(new Date());
   const countsByMonth = new Map<string, number>();
   for (const invoice of invoices) {
-    if (!isIssuedInvoice(invoice)) continue;
+    if (!isBilledInvoice(invoice)) continue;
     const key = monthKey((invoice.data as Record<string, unknown> | null)?.issueDate);
     if (!key) continue;
     countsByMonth.set(key, (countsByMonth.get(key) ?? 0) + 1);
@@ -329,7 +332,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // invoiced last month only would otherwise read "0" next to a "-100%" badge.
     const invoicedThisMonth = new Set<string>();
     for (const invoice of invoices) {
-      if (!isIssuedInvoice(invoice)) continue;
+      if (!isBilledInvoice(invoice)) continue;
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const key = monthKey(data.issueDate);
       if (key !== thisMonthKey && key !== lastMonthKey) continue;
@@ -350,7 +353,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // link never drifts from the number it decorates.
     const issuedLink: MetricWidgetLink = {
       typeId: 'invoice',
-      status: [...ISSUED_INVOICE_STATUSES],
+      status: [...BILLED_INVOICE_STATUSES],
       ...monthRange(thisMonthKey),
     };
     issuedWidgets =
@@ -383,7 +386,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // chosen range) and giving them the same id would make a consumer (a test, an i18n key, a future
     // "pin this metric") unable to tell which one it was actually looking at, especially since both
     // can never be present in the same response (this branch replaces the other, never adds to it).
-    const sentInPeriod = periodInvoices.filter(isIssuedInvoice);
+    const sentInPeriod = periodInvoices.filter(isBilledInvoice);
     const issuedByCurrency = new Map<string, number>();
     for (const invoice of sentInPeriod) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
@@ -392,7 +395,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     }
     const issuedLink: MetricWidgetLink = {
       typeId: 'invoice',
-      status: [...ISSUED_INVOICE_STATUSES],
+      status: [...BILLED_INVOICE_STATUSES],
       ...period,
     };
     issuedWidgets =
@@ -436,24 +439,8 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // sent, not a figure re-expressed in the invoice's own currency. Grouped by that SAME currency,
   // same never-mix-currencies discipline as every other total in this file.
   //
-  // Only payments against invoices that are STILL "sent" count (`issuedInvoiceIds` below). This
-  // excludes: (a) a `received-invoice`'s own payments (money going OUT, a different document type
-  // entirely - `invoices` above is already scoped to `typeId: 'invoice'` by `listAllDocuments`, so a
-  // `received-invoice` payment's `documentId` is simply never a key of `issuedInvoiceIds`, but the
-  // exclusion is spelled out here because `DocumentPayment.documentId` carries no type discriminator
-  // of its own, see that model's own comment); (b) a payment recorded against an invoice that has
-  // SINCE been cancelled - the same "cancelled is void, never counted" rule
-  // `filterUnsettledInvoices`'s own header states for "pending", applied here for the same reason: a
-  // cancelled invoice no longer legally exists, so cash still sitting against it is not this
-  // company's revenue collection any more. A genuine refund is out of scope for this schema either
-  // way - `record-payment` only ever accepts a strictly positive `amount` (actions/invoice-actions.ts's
-  // own guard), so there is no negative/reversing payment row to net a refund against. A
-  // draft/sending/send_failed invoice can never have a payment in the first place
-  // (`record-payment`'s own `availableWhen: ['sent', 'imported']`), so `sent`/`imported` is the
-  // exact, not merely approximate, set of invoices this tile may honestly attribute cash to.
-  // "imported" (issue #340): a payment recorded against a historical invoice is exactly as real as
-  // one recorded against a sent one - excluding it here would make "record a payment" silently not
-  // count toward "cash collected", the opposite of what recording it is for.
+  // Only payments against cashable invoices count: a payment left on a cancelled one is void. Scoping
+  // by the `invoice` type also keeps a received invoice's outgoing payments out.
   //
   // NO `link` on any of these - unlike every other metric above, there is no list of PAYMENTS
   // anywhere in this app a click could open (the frontend's own "payments" screens are payment
@@ -461,7 +448,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   // header: a metric never carries a link with no exactly-matching list behind it. Static tiles, on
   // purpose - inventing a link to the invoice list (filtered by ISSUE date) would show a different
   // set of documents than the ones this figure actually sums.
-  const issuedInvoiceIds = new Set(invoices.filter(isIssuedInvoice).map((invoice) => invoice.id));
+  const cashableIds = new Set(invoices.filter(isCashableInvoice).map((invoice) => invoice.id));
   let collectedWidgets: MetricWidget[];
   if (!period) {
     const thisMonthKey = months[months.length - 1].key;
@@ -473,7 +460,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // Same rule as "Invoiced this month" above: only a currency collected THIS month gets a tile.
     const collectedThisMonthCurrencies = new Set<string>();
     for (const payment of paymentsInWindow) {
-      if (!issuedInvoiceIds.has(payment.documentId)) continue;
+      if (!cashableIds.has(payment.documentId)) continue;
       const key = monthKey(payment.paidAt.toISOString());
       if (key !== thisMonthKey && key !== lastMonthKey) continue;
       const bucket = collectedByCurrency.get(payment.currency) ?? { thisMonth: 0, lastMonth: 0 };
@@ -507,7 +494,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     const paymentsInPeriod = await listPaymentsInRange(companyId, windowFrom, windowTo);
     const collectedByCurrency = new Map<string, number>();
     for (const payment of paymentsInPeriod) {
-      if (!issuedInvoiceIds.has(payment.documentId)) continue;
+      if (!cashableIds.has(payment.documentId)) continue;
       collectedByCurrency.set(
         payment.currency,
         (collectedByCurrency.get(payment.currency) ?? 0) + payment.amountMinor,

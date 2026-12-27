@@ -73,7 +73,7 @@ import { wholeUtcDaysSince } from '../date-params';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { listAllDocuments } from '../persistence';
 import { resolveRecipientLanguage } from '../rendering/language/resolve-recipient-language';
-import { ISSUED_INVOICE_STATUSES, resolveInvoiceBalances } from '../settlement/unsettled-invoices';
+import { DELIVERED_INVOICE_STATUSES, resolveInvoiceBalances } from '../settlement/unsettled-invoices';
 import { buildReminderEmail, selectDueReminderTier } from './reminder-sweep';
 import { decryptContact } from '../../clients/contacts/client-contact-codec';
 
@@ -195,7 +195,7 @@ export class ReminderSweepRunner {
     // stopped being reminded, and the sweep reported a clean pass while doing it).
     // An invoice its e-invoicing platform rejected never reached the client: it is not chased.
     const invoices = (
-      await listAllDocuments(companyId, { typeId: 'invoice', status: [...ISSUED_INVOICE_STATUSES] })
+      await listAllDocuments(companyId, { typeId: 'invoice', status: [...DELIVERED_INVOICE_STATUSES] })
     ).filter((invoice) => !invoice.conformityRejectedAt);
     if (invoices.length === 0) return { remindersSent: 0, skipped: 0 };
 

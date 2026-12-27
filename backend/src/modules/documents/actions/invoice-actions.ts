@@ -994,7 +994,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
   registerRecordPaymentParamsDefaults(registry, 'invoice');
 
   /**
-   * Records a payment against an ALREADY-SENT invoice (availableWhen: ['sent'] — see
+   * Records a payment against an numbered invoice (see `availableWhen` in
    * invoice.descriptor.ts) and hands back the invoice's up-to-date BALANCE. Guards, in order:
    *  - `amount` must be strictly positive — `min` is deliberately NOT set on the field descriptor
    *    (which would only ever enforce `>= 0`, letting a bare 0 through as "structurally valid"); this
@@ -1009,7 +1009,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
    *    refuses exactly what the screen would refuse" discipline documents.service.ts's own `runAction`
    *    holds for country policy and status.
    *  - implicitly, `documentId` must exist: unreachable in practice (a never-saved record has no
-   *    status for `availableWhen: ['sent']` to match) but never trusted alone — the same defensive
+   *    status for `availableWhen` to match) but never trusted alone, the same defensive
    *    posture "delete" (generic-actions.ts) already holds for the same shape of guarantee.
    *
    * Deliberately does NOT call `upsertDocument`: a payment does not change the invoice's own field
