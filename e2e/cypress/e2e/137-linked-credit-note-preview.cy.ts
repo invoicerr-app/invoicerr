@@ -78,6 +78,14 @@ describe("the create preview of a linked credit note shows the corrected lines a
 					uiMoney(648),
 				);
 				cy.screenshot("pr-screens/1420-create-preview", { capture: "viewport", overwrite: true });
+
+				// On a phone the total sits in the footer. Captured before the assertion, so a
+				// failing run shows the screen too.
+				cy.viewport(360, 700);
+				cy.get('[data-cy="document-create-dialog"]').should("be.visible");
+				cy.wait(500);
+				cy.screenshot("pr-screens/1420-footer-phone", { capture: "viewport", overwrite: true });
+				cy.get('[data-cy="document-create-footer-total"]').should("contain.text", uiMoney(648));
 			});
 		});
 	});
