@@ -2,12 +2,12 @@ import { Scale } from "lucide-react"
 import { useState } from "react"
 import { useNavigate } from "react-router"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
 
 import {
   type DocumentCustomSlotProps,
   registerDocumentCustomComponent,
 } from "@/components/documents/custom-slots"
+import { InvoiceCancelConfirmation } from "@/components/documents/custom/invoice-cancel-confirmation"
 import type { CorrectionRouteView, DocumentInstance } from "@/components/documents/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { Skeleton } from "@/components/ui/skeleton"
-import { useCorrectionRoutes, useFetchSelectableRows, useRunDocumentAction } from "@/hooks/queries"
+import { useCorrectionRoutes, useFetchSelectableRows } from "@/hooks/queries"
 import { apiErrorMessage } from "@/hooks/use-api-query"
 import { cn } from "@/lib/utils"
 
@@ -70,9 +70,8 @@ import { cn } from "@/lib/utils"
  * it). Choosing a choosable AND implemented CANCEL_AND_REPLACE never cancels on the first click — an
  * irreversible action gets its own CONFIRMATION step first (`{ kind: "confirm-cancel" }` below,
  * spelling out "this cannot be undone" in as many words), unlike INTERNAL_CREDIT_NOTE's own
- * one-click navigation to a DRAFT (a draft is never irreversible by itself). Confirming runs the
- * REAL "cancel" action (`useRunDocumentAction`, the exact same mutation every generic action button
- * elsewhere in this module already uses) — never a second, bespoke endpoint.
+ * one-click navigation to a DRAFT (a draft is never irreversible by itself). See
+ * `invoice-cancel-confirmation.tsx`.
  *
  * CORRECTIVE_INVOICE is the THIRD routeId this dialogue wires — Poland's own faktura korygująca
  * (KOR) pattern, `implemented` only for a Polish seller (the backend's own
@@ -191,11 +190,6 @@ function CorrectionRoutesDialogBody({ instance, onClose }: CorrectionRoutesDialo
   const navigate = useNavigate()
   const { data, isLoading, error } = useCorrectionRoutes("invoice", instance.id)
   const [view, setView] = useState<DialogView>({ kind: "routes" })
-  // The SAME mutation every generic action button elsewhere in this module
-  // already uses (`useRunDocumentAction`, hooks/queries/use-document-types.ts); its own
-  // `invalidateKeys: [["documents"]]` is what makes the list's own "Cancelled" badge appear the
-  // instant this dialogue closes, with no bespoke refetch wired here.
-  const cancelAction = useRunDocumentAction()
   const fetchSelectableRows = useFetchSelectableRows({ staleTime: 0 })
 
   const handleChoose = async (route: CorrectionRouteView) => {
@@ -236,29 +230,6 @@ function CorrectionRoutesDialogBody({ instance, onClose }: CorrectionRoutesDialo
     // mechanism today — a NAMED, honest refusal, never a button that
     // quietly does nothing or pretends to create something.
     setView({ kind: "not-implemented", route })
-  }
-
-  const handleConfirmCancel = async () => {
-    try {
-      // `data: instance.data` — `runAction` validates the FULL document payload on every action,
-      // regardless of whether the action touches it (see documents.service.ts's own comment on that
-      // gate); "cancel" itself is a pure status flip and rewrites nothing (invoice-actions.ts's own
-      // header), so the invoice's OWN current data is exactly what a re-validated, unchanged record
-      // needs to pass that gate.
-      const result = await cancelAction.mutateAsync({
-        typeId: "invoice",
-        actionId: "cancel",
-        documentId: instance.id,
-        data: instance.data,
-      })
-      toast.success(result.message ?? t("documents.form.messages.actionSuccess"))
-      onClose()
-    } catch (err) {
-      // The backend's own named refusal (a 403 naming the country, or a 409 naming the restricted
-      // status — documents.service.ts's own `resolveActionPolicy`/`runAction`) shown verbatim, the
-      // same convention this dialogue's own error state already holds for `getCorrectionRoutes`.
-      toast.error(apiErrorMessage(err, t("documents.form.messages.actionError")))
-    }
   }
 
   if (isLoading) {
@@ -313,38 +284,14 @@ function CorrectionRoutesDialogBody({ instance, onClose }: CorrectionRoutesDialo
 
   if (view.kind === "confirm-cancel") {
     return (
-      <div className="space-y-4 min-w-0" data-cy="document-correction-confirm-cancel">
-        <Alert variant="destructive" data-cy="document-correction-confirm-cancel-alert">
-          <AlertTitle>{t("documents.correction.confirmCancel.title")}</AlertTitle>
-          <AlertDescription>{t("documents.correction.confirmCancel.body")}</AlertDescription>
-        </Alert>
-        <ProseHelp
-          title={t(`documents.correction.routes.${view.route.routeId}`, view.route.routeId)}
-          dataCy="document-correction-confirm-cancel-label"
-        >
-          {t(`documents.correction.explanations.${data.countryCode}.${view.route.routeId}`, "")}
-        </ProseHelp>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            disabled={cancelAction.isPending}
-            onClick={() => setView({ kind: "routes" })}
-            dataCy="document-correction-confirm-cancel-back"
-          >
-            {t("documents.correction.confirmCancel.back")}
-          </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            loading={cancelAction.isPending}
-            onClick={handleConfirmCancel}
-            dataCy="document-correction-confirm-cancel-confirm"
-          >
-            {t("documents.correction.confirmCancel.confirm")}
-          </Button>
-        </div>
-      </div>
+      <InvoiceCancelConfirmation
+        instance={instance}
+        routeId={view.route.routeId}
+        countryCode={data.countryCode}
+        tookStock={data.tookStock}
+        onBack={() => setView({ kind: "routes" })}
+        onClose={onClose}
+      />
     )
   }
 

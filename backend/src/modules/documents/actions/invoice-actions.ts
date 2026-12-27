@@ -33,7 +33,11 @@ import { resolvePaymentConversion } from '../settlement/convert-payment';
 import { resolveCreditsForDocument, toSettlementCreditInputs } from '../settlement/credits';
 import { crossedIntoSettled, emitDocumentSettled } from '../settlement/document-settled';
 import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settlement/payments';
-import { applyStockOnIssuance, decrementsStockOnIssuance } from '../stock/apply-stock-on-issuance';
+import {
+  applyStockOnIssuance,
+  decrementsStockOnIssuance,
+  restoreStockOnCancellation,
+} from '../stock/apply-stock-on-issuance';
 import { isInvoiceTaxBlockError } from '../tax/resolve-invoice-tax';
 import { resolveInvoiceCrossBorderTaxForCompany } from '../tax/load-and-resolve';
 import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
@@ -943,7 +947,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
    * landed — the same reasoning "record-payment" below, and `received-invoice-actions.ts`'s own
    * "approve"/"reject", already hold for firing no SSE event of their own.
    */
-  registry.register('invoice', 'cancel', async ({ companyId, documentId }) => {
+  registry.register('invoice', 'cancel', async ({ companyId, documentId, params }) => {
     if (!documentId) {
       // Unreachable in practice — `availableWhen: ['sent', 'send_failed']` already refuses this
       // before the handler runs (a never-saved record has no status to match) — but a handler never
@@ -960,6 +964,10 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     const document = await updateDocumentStatus(companyId, 'invoice', documentId, 'cancelled', {
       fromStatuses: INVOICE_CANCELLABLE_FROM,
     });
+
+    if (params.restock !== false) {
+      await restoreStockOnCancellation(companyId, documentId);
+    }
 
     await dispatchDocumentWebhookSafely(
       deps.webhooks,
