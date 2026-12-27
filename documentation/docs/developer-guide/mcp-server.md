@@ -1,8 +1,10 @@
 ---
 sidebar_position: 5
+title: "MCP server for invoicing: connect AI agents"
+sidebar_label: MCP server
 ---
 
-# MCP server
+# MCP server for invoicing: connect AI agents
 
 Invoicerr exposes a [Model Context Protocol](https://modelcontextprotocol.io) server so AI agents (e.g. OpenWebUI) can browse and act on a company's documents (quotes, invoices, credit notes, expenses, received invoices), clients, and catalog articles directly from a chat, reusing the same service layer as the REST API. For how to connect a client and what you can ask it to do, see the [AI Agents user guide](../user-guide/ai-agents.md).
 

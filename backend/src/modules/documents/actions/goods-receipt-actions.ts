@@ -1,10 +1,45 @@
+import { ConflictException } from '@nestjs/common';
+
+import { logger } from '@/logger/logger.service';
+
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 
-import { updateDocumentStatus } from '../persistence';
+import { findOwnedDocument, updateDocumentStatus } from '../persistence';
 import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { listOverReceivedLines } from '../reconciliation/over-receipt';
 import { ActionRegistry } from './action-registry';
 import { registerDeleteAction, registerSaveDraftAction } from './generic-actions';
+
+/** The order the STORED receipt names, never the submitted data, which "record" does not persist. */
+async function findReceivableOrder(companyId: string, receiptId: string) {
+  const receipt = await findOwnedDocument(companyId, 'goods-receipt', receiptId);
+  const orderId = (receipt.data as { purchaseOrder?: unknown } | null)?.purchaseOrder;
+  if (typeof orderId !== 'string' || !orderId) return undefined;
+
+  const order = await findOwnedDocument(companyId, 'purchase-order', orderId);
+  if (order.status === 'cancelled') {
+    throw new ConflictException(
+      `This purchase order is "${order.status}": no goods receipt can be recorded against it.`,
+    );
+  }
+  return order;
+}
+
+/** A warning only: the receipt is already recorded, so a failure here must not fail the request. */
+async function recordedMessage(companyId: string, order: { id: string; data: unknown } | undefined) {
+  if (!order) return 'Recorded.';
+  try {
+    const over = await listOverReceivedLines(companyId, order);
+    return over.length > 0 ? `Recorded. More received than ordered: ${over.join(', ')}.` : 'Recorded.';
+  } catch (error) {
+    logger.error('Over-receipt check failed, the goods receipt stays recorded', {
+      category: 'documents',
+      details: { companyId, orderId: order.id, error: String(error) },
+    });
+    return 'Recorded.';
+  }
+}
 
 /**
  * Registers the "goods-receipt" type's action IMPLEMENTATIONS — see goods-receipt.descriptor.ts's own
@@ -35,13 +70,11 @@ export function registerGoodsReceiptActions(
     // "record" calls on the same draft would otherwise both pass the earlier `availableWhen: ['draft']`
     // read and both flip the status; the compare-and-swap makes the second one a named 409 instead of a
     // silently-repeated recording.
-    return {
-      document: await updateDocumentStatus(companyId, 'goods-receipt', documentId, 'recorded', {
-        fromStatuses: ['draft'],
-      }),
-      changed: true,
-      message: 'Recorded.',
-    };
+    const order = await findReceivableOrder(companyId, documentId);
+    const document = await updateDocumentStatus(companyId, 'goods-receipt', documentId, 'recorded', {
+      fromStatuses: ['draft'],
+    });
+    return { document, changed: true, message: await recordedMessage(companyId, order) };
   });
 
   // Status-only write: the number and data stay, and the three-way match counts "recorded" only.

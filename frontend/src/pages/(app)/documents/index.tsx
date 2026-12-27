@@ -6,12 +6,13 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useAvailableDocumentTypes } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
+import { noDocumentTypesMessage } from "@/lib/no-document-types-message"
 
 /**
  * There is no "Documents" screen of its own — the sidebar's Documents group (components/sidebar.tsx)
  * leads straight to each available type's own page ([typeId]/index.tsx). This route exists only so `/documents`
  * itself is never a dead end: it redirects to the first document type the active company's COUNTRY
- * makes available, or — if none are — explains why, by the REASON the backend computed
+ * makes available, or (if none are) explains why, from the code the backend computed
  * (country-policy/country-policy.ts's resolveAvailableDocumentTypes). A blank screen here would read
  * as a bug; this is the "never a blank screen" requirement made concrete.
  */
@@ -38,7 +39,7 @@ export default function DocumentsIndexPage() {
     <div className="page-content">
       <EmptyState
         icon={FileStack}
-        title={data?.reason ?? t("documents.index.empty")}
+        title={noDocumentTypesMessage(t, data, "documents.index.empty")}
         data-cy="documents-index-no-types"
       />
     </div>
