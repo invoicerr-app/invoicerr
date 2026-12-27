@@ -1,0 +1,1124 @@
+{
+  "countryCode": "NL",
+  "companyLookup": {
+    "countryCode": "NL",
+    "providers": ["nl-kvk", "eu-vies"]
+  },
+  "policy": {
+    "countryCode": "NL",
+    "documentTypes": [
+      "quote",
+      "invoice",
+      "credit-note",
+      "expense",
+      "received-invoice",
+      "purchase-order",
+      "goods-receipt"
+    ],
+    "rules": [
+      {
+        "typeId": "quote",
+        "actionId": "accept-manually",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "convert-to-invoice",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-deposit",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-installments",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "request-signature",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "quote",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "AWR art. 52 lid 4: \"4 Voorzover bij of krachtens de belastingwet niet anders is bepaald, zijn administratieplichtigen verplicht de in de voorgaande leden bedoelde gegevensdragers gedurende zeven jaar te bewaren.\" Wet OB 1968 art. 35b lid 2: \"2 De authenticiteit van de herkomst, de integriteit van de inhoud, en de leesbaarheid van de factuur, op papier of in elektronisch formaat, worden vanaf het tijdstip waarop de factuur wordt uitgereikt tot het einde van de bewaartermijn gewaarborgd.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "An issued document must be kept for the retention period, so only drafts may be deleted. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "duplicate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "export-accounting",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "save-draft",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 35b lid 2: \"2 De authenticiteit van de herkomst, de integriteit van de inhoud, en de leesbaarheid van de factuur, op papier of in elektronisch formaat, worden vanaf het tijdstip waarop de factuur wordt uitgereikt tot het einde van de bewaartermijn gewaarborgd.\" Art. 34f: \"Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "An issued invoice keeps its content from issue to the end of the retention period; changes after issue are made by a document that refers to the original, so editing is restricted to drafts. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 35b lid 1: 1 Elektronische facturering wordt toegepast behoudens aanvaarding door de afnemer.",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Sending an invoice electronically is allowed; the law makes it subject to the buyer's acceptance, which the application does not check. Read as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml."
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "invoice",
+        "actionId": "validate",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "AWR art. 52 lid 4: \"4 Voorzover bij of krachtens de belastingwet niet anders is bepaald, zijn administratieplichtigen verplicht de in de voorgaande leden bedoelde gegevensdragers gedurende zeven jaar te bewaren.\" Wet OB 1968 art. 35b lid 2: \"2 De authenticiteit van de herkomst, de integriteit van de inhoud, en de leesbaarheid van de factuur, op papier of in elektronisch formaat, worden vanaf het tijdstip waarop de factuur wordt uitgereikt tot het einde van de bewaartermijn gewaarborgd.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "An issued document must be kept for the retention period, so only drafts may be deleted. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "download-xml",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) § 3.3.2: \"Als een factuur wordt aangevuld met een bescheid (een aanvullende factuur of creditfactuur) dat de bedoeling heeft de op de oorspronkelijke factuur vermelde gegevens aan te passen, bijvoorbeeld omdat op de oorspronkelijke factuur abusievelijk onjuiste gegevens zijn vermeld, dan geldt dit bescheid ook als een factuur.\" Wet OB art. 35b lid 1: \"1 Elektronische facturering wordt toegepast behoudens aanvaarding door de afnemer.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "A credit invoice is an invoice and may be sent on paper or electronically; electronic invoicing is subject to the buyer's acceptance, which the application does not check. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "typeId": "credit-note",
+        "actionId": "share-link",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "expense",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "approve",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "receive",
+        "allowed": true,
+        "statuses": ["received"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "record-payment",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "received-invoice",
+        "actionId": "reject",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "cancel-order",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "delete",
+        "allowed": true,
+        "statuses": ["draft"],
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "purchase-order",
+        "actionId": "send",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "delete",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "record",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "save-draft",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "No Dutch text was read that forbids or imposes this action; it is allowed on the same product-level reasoning the other countries' files use for the same action. Not a legal finding for the Netherlands."
+        }
+      }
+    ],
+    "notes": "Netherlands (2026-10-21), FIRST DRAFT. All 38 (type, action) rules are 'allowed' with provenance 'unverified' - this file exists so the country is usable, not to claim legal completeness.",
+    "numbering": [
+      {
+        "typeId": "credit-note",
+        "requirement": "sequential-number-required",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Art. 35a lid 1 onder b Wet OB (read 2026-10-21) requires of an invoice: \"een opeenvolgend nummer, met één of meer reeksen, waardoor de factuur eenduidig wordt geïdentificeerd;\" Whether the same rule binds a credit note was NOT researched."
+        },
+        "notes": "Numbering a credit note in a sequential series is never contrary to the text read here."
+      }
+    ],
+    "numberFormats": {
+      "constraints": [
+        {
+          "id": "nl-wob-35a-1-b",
+          "appliesTo": ["invoice", "credit-note"],
+          "summary": "Dutch law requires an invoice to carry a sequential number, in one or more series, that identifies the invoice uniquely. It constrains no character and no length.",
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "een opeenvolgend nummer, met één of meer reeksen, waardoor de factuur eenduidig wordt geïdentificeerd;",
+            "sourceCheckedAt": "2026-10-21"
+          },
+          "notes": "Wet op de omzetbelasting 1968, art. 35a lid 1 onder b. Raw text read on 2026-10-21 on https://wetten.overheid.nl/BWBR0002629/ (geldend van 01-01-2026 t/m heden). Bound to the credit note too because the product numbers Dutch credit notes in the same series logic; this is a product decision, not a finding about credit notes."
+        }
+      ],
+      "formats": [
+        {
+          "typeId": "quote",
+          "pattern": "QUOTE-{year}-{number:4}",
+          "constrainedBy": [],
+          "rationale": "Unchanged from the product's previous shared default, so a company already running it keeps it as it is.",
+          "unconstrained": "A quote (offerte) is not an invoice: art. 35a Wet OB governs the factuur. No Dutch text read in this pass constrains the number of a quote.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text read in this pass governs the numbering of this document type, so there is no numbering-continuity obligation to preserve across years."
+          }
+        },
+        {
+          "typeId": "invoice",
+          "pattern": "INVOICE-{year}-{number:4}",
+          "constrainedBy": ["nl-wob-35a-1-b"],
+          "rationale": "Unchanged from the product's previous shared default, so a company already running it keeps it as it is.",
+          "reset": "yearly",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Art. 35a lid 1 onder b Wet OB asks for 'een opeenvolgend nummer, met één of meer reeksen' (read 2026-10-21). A yearly series is one such series and the year is part of the printed number, so every number stays unique; whether a Dutch authority prefers an unbroken series across years was NOT researched."
+          }
+        },
+        {
+          "typeId": "credit-note",
+          "pattern": "CN-{year}-{number:4}",
+          "constrainedBy": ["nl-wob-35a-1-b"],
+          "rationale": "Unchanged from the product's previous shared default, so a company already running it keeps it as it is.",
+          "reset": "yearly",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "Art. 35a lid 1 onder b Wet OB asks for 'een opeenvolgend nummer, met één of meer reeksen' (read 2026-10-21). A yearly series is one such series and the year is part of the printed number, so every number stays unique; whether a Dutch authority prefers an unbroken series across years was NOT researched."
+          }
+        },
+        {
+          "typeId": "purchase-order",
+          "pattern": "PURCHASE-ORDER-{year}-{number:4}",
+          "constrainedBy": [],
+          "rationale": "Unchanged from the product's previous shared default, so a company already running it keeps it as it is.",
+          "unconstrained": "A purchase order is sent to the company's own supplier and is not an invoice; no Dutch text read in this pass constrains its number.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text read in this pass governs the numbering of this document type, so there is no numbering-continuity obligation to preserve across years."
+          }
+        },
+        {
+          "typeId": "goods-receipt",
+          "pattern": "GOODS-RECEIPT-{year}-{number:4}",
+          "constrainedBy": [],
+          "rationale": "Unchanged from the product's previous shared default, so a company already running it keeps it as it is.",
+          "unconstrained": "A goods receipt is an internal record; no Dutch text read in this pass constrains its number.",
+          "reset": "never",
+          "resetProvenance": {
+            "kind": "unverified",
+            "resolutionNote": "No Dutch text read in this pass governs the numbering of this document type, so there is no numbering-continuity obligation to preserve across years."
+          }
+        }
+      ],
+      "runningSeries": {
+        "summary": "A series this company already started is kept as it is: Dutch law asks for a sequential number in one or more series, and switching a running series to another format is never required.",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "een opeenvolgend nummer, met één of meer reeksen, waardoor de factuur eenduidig wordt geïdentificeerd;",
+          "sourceCheckedAt": "2026-10-21"
+        },
+        "onViolation": "No Dutch constraint limits the characters or the length of the number, so a running series can only fall back when its own pattern cannot be rendered at all. The country format is then used."
+      }
+    }
+  },
+  "identifiers": {
+    "countryCode": "NL",
+    "schemes": [
+      {
+        "scheme": "VAT",
+        "appliesTo": "BOTH",
+        "label": "Btw-identificatienummer",
+        "required": false,
+        "pattern": "^NL\\d{9}B\\d{2}$",
+        "helpText": "NL followed by 9 digits, the letter B and 2 digits, for example NL123456789B01",
+        "helpTextKey": "settings.identifiers.help.NL.VAT",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Belastingdienst, \"Hoe kom ik aan een btw-identificatienummer en omzetbelastingnummer?\" (read 2026-12-27): \"Uw btw-id is een combinatie van cijfers en letters en ziet er zo uit: landcode NL 9 cijfers letter B 2 cijfers, ook wel 'subnummer' genoemd Een voorbeeld van een btw-id: NL123456789B01\" Ondernemersplein (overheid.nl, read 2026-12-27): \"Eenmanszaak: de landcode NL + 9 cijfers + de letter 'B' + 2 cijfers. [...] Andere rechtsvorm: de landcode NL + het Rechtspersonen en Samenwerkingsverbanden Informatienummer (RSIN) + de letter 'B' + 2 cijfers.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Sources are official government pages (https://www.belastingdienst.nl/wps/wcm/connect/nl/btw/content/btw-identificatienummer-en-omzetbelastingnummer and https://ondernemersplein.overheid.nl/nummers-voor-de-btw/), not a statute. Art. 35a lid 1 onder c Wet OB makes the btw-identificatienummer a mandatory invoice particular. The pattern checks the shape only, not a check digit: none is described there."
+      },
+      {
+        "scheme": "LEGAL_ID",
+        "appliesTo": "COMPANY",
+        "label": "KvK-nummer",
+        "required": false,
+        "iso6523Scheme": "0106",
+        "pattern": "^\\d{8}$",
+        "helpText": "8 digits, the Chamber of Commerce (KvK) number",
+        "helpTextKey": "settings.identifiers.help.NL.LEGAL_ID",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "KVK, \"KVK-nummer: goed om te weten\" (read 2026-12-27): \"Je bedrijf of organisatie heeft een KVK-nummer van acht cijfers.\" Handelsregisterwet 2007 art. 27 lid 1 requires that number on invoices; the ISO 6523 scheme 0106 comes from rule NL-R-003 of the Peppol BIS Billing 3.0 Schematron vendored in this repository: \"[NL-R-003] For suppliers in the Netherlands, the legal entity identifier MUST be either a KVK or OIN number (schemeID 0106 or 0190)\".",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "The 8-digit format is stated on https://www.kvk.nl/over-het-handelsregister/kvk-nummer-alles-wat-je-moet-weten/, an official page, not in a statute. An OIN (0190) is a separate identifier this product does not collect. Not required of a client: art. 27 obliges the issuing company to print its own KVK number; no text read requires the buyer's. The seller's number is checked through companyLaw."
+      }
+    ],
+    "invoiceRequirements": [
+      {
+        "party": "SELLER",
+        "scheme": "VAT",
+        "when": {
+          "sellerVatRegime": ["STANDARD"]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "het btw-identificatienummer waaronder de ondernemer de goederenleveringen of de diensten heeft verricht",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel c, read on 2026-12-22. Conditioned on the standard VAT regime because a business under the KOR does not charge VAT."
+      },
+      {
+        "party": "BUYER",
+        "scheme": "VAT",
+        "when": {
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["OTHER_UNION_MEMBER"],
+          "buyerVatRegistered": [true]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "het btw-identificatienummer van de afnemer waaronder hij een goederenlevering of een dienst heeft afgenomen waarvoor hij tot voldoening van de belasting is gehouden of waaronder hij een goederenlevering als bedoeld in de bij deze wet behorende tabel II, onderdeel a, post 6, heeft afgenomen",
+          "sourceCheckedAt": "2026-12-22"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel d, read on 2026-12-22. An intra-Community acquisition makes the buyer liable for the tax, so its VAT number is required. The same provision also covers a domestic reverse-charge supply, a condition this schema cannot express; the file records the cross-border case only."
+      }
+    ],
+    "notes": "Two identifiers. The btw-id is the number the invoice rules require of a VAT-registered seller. The KVK number is the trade-register number every registered business must print on its invoices under article 27 of the Handelsregisterwet 2007. Scheme formats cross-checked with invoicerr-app/invoicerr#898 / PR #1251."
+  },
+  "correctionRoutes": {
+    "countryCode": "NL",
+    "routes": [
+      {
+        "routeId": "CREDIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 34f: \"Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.\" Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) § 3.3.2: \"Als een factuur wordt aangevuld met een bescheid (een aanvullende factuur of creditfactuur) dat de bedoeling heeft de op de oorspronkelijke factuur vermelde gegevens aan te passen, bijvoorbeeld omdat op de oorspronkelijke factuur abusievelijk onjuiste gegevens zijn vermeld, dan geldt dit bescheid ook als een factuur. Leidt de aanpassing van de factuur tot terugname van de oorspronkelijke factuur dan treedt de aanvullende factuur daarvoor in de plaats. Als de oorspronkelijke factuur niet wordt teruggenomen dan vormt zij samen met de aanvullende factuur de voor de levering of de dienst voorgeschreven factuur. Datzelfde doet zich voor als een factuur wordt gecorrigeerd door middel van een creditfactuur. Als de oorspronkelijke factuur niet is teruggenomen dan moet die factuur samen met de aanvullende factuur of creditfactuur wel alle gegevens bevatten die op grond van de wet zijn vereist. In de aanvullende factuur of creditfactuur enerzijds en de oorspronkelijke factuur anderzijds moet (alsnog) een verwijzing naar de andere factuur zijn opgenomen. De factuur mag op papier of elektronisch worden verzonden.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "A credit invoice is an ordinary invoice that must refer to the original invoice (and the original must refer to it). It reduces the taxable amount under art. 29 and, when VAT was charged wrongly, is one of the two ways to correct under art. 37. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "routeId": "DEBIT_NOTE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 34f: \"Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.\" Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) § 3.3.2: \"Als een factuur wordt aangevuld met een bescheid (een aanvullende factuur of creditfactuur) dat de bedoeling heeft de op de oorspronkelijke factuur vermelde gegevens aan te passen, bijvoorbeeld omdat op de oorspronkelijke factuur abusievelijk onjuiste gegevens zijn vermeld, dan geldt dit bescheid ook als een factuur. Leidt de aanpassing van de factuur tot terugname van de oorspronkelijke factuur dan treedt de aanvullende factuur daarvoor in de plaats. Als de oorspronkelijke factuur niet wordt teruggenomen dan vormt zij samen met de aanvullende factuur de voor de levering of de dienst voorgeschreven factuur.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "The Dutch term is an 'aanvullende factuur': an additional invoice that adjusts the original and refers to it. No separate 'debit note' document exists in the text read. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "routeId": "CORRECTIVE_INVOICE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 34f: \"Ieder document of bericht dat wijzigingen aanbrengt in, en specifiek en ondubbelzinnig verwijst naar de oorspronkelijke factuur, geldt als factuur.\" Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) § 4.1: \"De ondernemer kan de factuur corrigeren door: – de factuur terug te nemen, al dan niet tegen uitreiking van een nieuwe factuur die wel voldoet aan de vereisten van artikel 35a van de wet;\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Correcting an invoice by taking it back and issuing a new one that meets art. 35a, or by a document that changes it and refers to it. The decree makes a corrective invoice necessary where there is a duty to invoice and unjust enrichment of the issuer if the wrong invoice is not repaired. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "routeId": "CANCEL_AND_REPLACE",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) § 4.1: \"De ondernemer kan de factuur corrigeren door: – de factuur terug te nemen, al dan niet tegen uitreiking van een nieuwe factuur die wel voldoet aan de vereisten van artikel 35a van de wet;\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Taking back the invoice, with or without a new invoice. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "routeId": "INTERNAL_CREDIT_NOTE",
+        "status": "forbidden",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) § 4.1: \"De ondernemer kan de factuur corrigeren door: [...] de factuur aan te vullen met een daadwerkelijk aan de ontvanger van de oorspronkelijke factuur uit te reiken creditfactuur zodat beide facturen samen als een op de voorgeschreven wijze opgemaakte factuur in de zin van artikel 35a van de wet kunnen worden beschouwd.\" Wet OB art. 37: \"Hij die op een factuur op enigerlei wijze melding maakt van omzetbelasting welke hij, anders dan op grond van dit artikel, niet verschuldigd is geworden, wordt die belasting verschuldigd op het tijdstip waarop hij die factuur heeft uitgereikt; hij is gehouden deze belasting op de voet van artikel 14 te voldoen.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Scope: correcting VAT that was charged wrongly or too high (art. 37). A credit note kept only in the issuer's own books does not correct it; it has to actually reach the recipient of the original invoice. For a plain price reduction art. 29 needs no document (see NO_DOCUMENT_BY_LAW). Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "routeId": "AUTHORITY_ANNULMENT",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Read 2026-12-27 without finding a Dutch text that settles this route: Wet OB art. 29, 34f, 35, 35a, 37 and Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) (§ 3.3.2, § 4.1). The Netherlands has no authority-side annulment of an invoice in those texts."
+        }
+      },
+      {
+        "routeId": "RESUBMIT_SAME_IDENTITY",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Read 2026-12-27 without finding a Dutch text that settles this route: Wet OB art. 29, 34f, 35, 35a, 37 and Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) (§ 3.3.2, § 4.1). No rule on resubmitting the same invoice identity was found."
+        }
+      },
+      {
+        "routeId": "NO_DOCUMENT_BY_LAW",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 29: 1 In geval van annulering, verbreking, ontbinding of gehele of gedeeltelijke niet-betaling, of in geval van prijsvermindering nadat de goederenlevering of dienst is verricht, wordt de maatstaf van heffing dienovereenkomstig verlaagd en ontstaat voor de ondernemer in zoverre recht op teruggaaf van de door hem voldane belasting. 4 Het bedrag van de teruggaaf wordt in mindering gebracht in de aangifte voor het tijdvak waarin het recht op teruggaaf is ontstaan.",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Art. 29 attaches the VAT consequence (lower taxable amount, right to a refund via the return) to the event itself; it prescribes no document for cancellation, termination, non-payment or a price reduction. Read as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml."
+      },
+      {
+        "routeId": "COUNTERPARTY_OBJECTION",
+        "status": "allowed",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 35 lid 2: \"2 Facturen mogen door de afnemer worden opgemaakt voor goederenleveringen of diensten die door een ondernemer voor hem worden verricht, indien beide partijen dat vooraf onderling zijn overeengekomen en op voorwaarde dat iedere factuur het voorwerp uitmaakt van een procedure van aanvaarding door de ondernemer die de goederenleveringen of de diensten verricht.\"",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Applies to invoices issued by the buyer (self-billing): each invoice is subject to an acceptance procedure by the supplier. The statute names no 'objection' document; the supplier's ability to reject follows from the acceptance procedure. Read 2026-12-27: Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166), https://zoek.officielebekendmakingen.nl/stcrt-2025-15981.html ; Wet OB art. 34f and 37 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+      },
+      {
+        "routeId": "LEDGER_ANNOTATION",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Read 2026-12-27 without finding a Dutch text that settles this route: Wet OB art. 29, 34f, 35, 35a, 37 and Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) (§ 3.3.2, § 4.1). No text on correcting by an annotation in the register was found."
+        }
+      },
+      {
+        "routeId": "ANNOTATED_DUPLICATE",
+        "status": "unverified",
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Read 2026-12-27 without finding a Dutch text that settles this route: Wet OB art. 29, 34f, 35, 35a, 37 and Besluit administratieve verplichtingen omzetbelasting, Besluit van 1 mei 2025, nr. 2025-115705 (Stcrt. 2025, 15981; updates Stcrt. 2014, 36166) (§ 3.3.2, § 4.1). No text on an annotated duplicate was found."
+        }
+      }
+    ],
+    "notes": "Netherlands (2026-10-21): all eleven routes are 'unverified' on purpose. Nothing here asserts that a route is allowed or forbidden."
+  },
+  "vatRates": {
+    "countryCode": "NL",
+    "rates": [
+      {
+        "id": "nl-standard",
+        "rate": 21,
+        "label": "Algemeen tarief",
+        "category": "STANDARD",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "De belasting bedraagt 21 percent.",
+          "sourceCheckedAt": "2026-10-21"
+        },
+        "notes": "Wet op de omzetbelasting 1968, art. 9. Raw text read on 2026-10-21 on https://wetten.overheid.nl/BWBR0002629/ (geldend van 01-01-2026 t/m heden). Lid 1."
+      },
+      {
+        "id": "nl-reduced",
+        "rate": 9,
+        "label": "Verlaagd tarief",
+        "category": "REDUCED",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "9 percent voor leveringen van goederen en diensten, genoemd in de bij deze wet behorende tabel I",
+          "sourceCheckedAt": "2026-10-21"
+        },
+        "notes": "Wet op de omzetbelasting 1968, art. 9. Raw text read on 2026-10-21 on https://wetten.overheid.nl/BWBR0002629/ (geldend van 01-01-2026 t/m heden). Lid 2 onder a. Which goods and services fall under table I is NOT modelled: the company chooses the rate per line."
+      },
+      {
+        "id": "nl-zero",
+        "rate": 0,
+        "label": "Nultarief",
+        "category": "ZERO",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "nihil voor leveringen van goederen en diensten, genoemd in de bij deze wet behorende tabel II, mits is voldaan aan bij algemene maatregel van bestuur vast te stellen voorwaarden.",
+          "sourceCheckedAt": "2026-10-21"
+        },
+        "notes": "Wet op de omzetbelasting 1968, art. 9. Raw text read on 2026-10-21 on https://wetten.overheid.nl/BWBR0002629/ (geldend van 01-01-2026 t/m heden). Lid 2 onder b. Conditions (table II, AMvB) are not modelled."
+      }
+    ],
+    "notes": "Netherlands (2026-10-21). Three rates, all 'legal', read from art. 9 Wet OB 1968. Exemptions (art. 11) are not rates and are not listed."
+  },
+  "taxSystem": {
+    "countryCode": "NL",
+    "kind": "VAT",
+    "standardRate": 21,
+    "hasDomesticZeroRate": true,
+    "schemes": ["STANDARD", "FRANCHISE_BASE"],
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "De belasting bedraagt 21 percent.",
+      "sourceCheckedAt": "2026-12-27"
+    },
+    "notes": "Wet op de omzetbelasting 1968, artikel 9, eerste lid, read on 2026-12-22. hasDomesticZeroRate is true because Tabel II zero-rates a list of domestic supplies. FRANCHISE_BASE stands for the small-business scheme (KOR) of article 25, which exempts a business below the turnover threshold from charging VAT; the government's announcement of 11 September 2026 states the threshold as EUR 20,000 per calendar year. Also recorded in invoicerr-app/invoicerr#898 and PR #1251; checked here against the official XML of the law on 2026-12-27."
+  },
+  "channelPolicy": {
+    "countryCode": "NL",
+    "facts": [],
+    "notes": "No channel is legally required of a Dutch seller on 2026-12-22. Article 35b, first paragraph, of the Wet op de omzetbelasting 1968 permits electronic invoicing subject to acceptance by the recipient. The government announced on 11 September 2026 that it intends to make e-invoicing and digital reporting mandatory for domestic and cross-border business-to-business transactions from 1 July 2030, with domestic reporting from 1 July 2031 and an exemption for businesses in the KOR; the bill is expected to be submitted to the Tweede Kamer before the summer of 2027, so it is not law and is not modelled as a mandate. Peppol is the network the government uses for its own purchases (a business-to-government practice, not a general business-to-business mandate). (Wording from invoicerr-app/invoicerr#898 / PR #1251; Wet OB art. 35b lid 1 re-read on 2026-12-27.)"
+  },
+  "retention": {
+    "countryCode": "NL",
+    "rules": [
+      {
+        "label": "btw-administratie",
+        "years": 7,
+        "origin": "fiscalYearEndUnknownSafe",
+        "legalRef": "Algemene wet inzake rijksbelastingen art. 52 lid 4 (7 years); Belastingdienst: 10 years for immovable property",
+        "notes": "AWR art. 52 lid 4 read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002320/2026-10-01_0/xml/BWBR0002320_2026-10-01_0.xml on 2026-12-27: \"4 Voorzover bij of krachtens de belastingwet niet anders is bepaald, zijn administratieplichtigen verplicht de in de voorgaande leden bedoelde gegevensdragers gedurende zeven jaar te bewaren.\" The start of the period is not fixed in that text; the Belastingdienst page (https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/btw/administratie_bijhouden/administratie_bewaren/, read 2026-12-27) says it begins when the actuality value of a datum lapses, and gives 10 years for data on immovable property and rights to them. 'fiscalYearEndUnknownSafe' (end of the financial year) is the safe reading: it can only keep a document longer. The 10-year duty is not selected automatically because a document carries no such classification. Wet OB art. 28sj/28tn/28w set 10 years only for the one-stop-shop and postal-services books, not modelled. The same Belastingdienst page names ten years for immovable-property data and ten years for supplies under the OSS union scheme; those are not declared as invoice rules here (also noted in invoicerr-app/invoicerr#898 / PR #1251)."
+      }
+    ],
+    "notes": "Netherlands, 2026-12-27. Only the VAT administration duty is modelled. The longer 10-year duty for immovable property and for the Union/Import scheme of the one-stop shop is stated by the Belastingdienst but is not selected automatically."
+  },
+  "paymentTerms": {
+    "countryCode": "NL",
+    "maxNetDays": 60,
+    "maxEndOfMonthDays": 60,
+    "provenance": {
+      "kind": "legal",
+      "sourceText": "Partijen kunnen een uiterste dag van betaling overeenkomen van ten hoogste 60 dagen, tenzij zij uitdrukkelijk een langere termijn van betaling in de overeenkomst opnemen en deze termijn niet kennelijk onbillijk is jegens de schuldeiser",
+      "sourceCheckedAt": "2026-12-27"
+    },
+    "fallbackTerm": {
+      "days": 30,
+      "basis": "latePaymentThreshold",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "Indien geen uiterste dag van betaling is overeengekomen, is de wettelijke rente van rechtswege verschuldigd: a. vanaf 30 dagen na de aanvang van de dag, volgende op die waarop de schuldenaar de factuur heeft ontvangen",
+        "sourceCheckedAt": "2026-12-27"
+      },
+      "notes": "Burgerlijk Wetboek, artikel 6:119a, tweede lid, read on 2026-12-22. The 30 days run from the day after the debtor received the invoice, or from performance when the invoice date is unknown or the invoice arrived first."
+    },
+    "notes": "Burgerlijk Wetboek, artikel 6:119a, fifth paragraph, read on 2026-12-22, sets a default maximum of 60 days, with an express longer term allowed only when it is not manifestly unfair. The sixth paragraph lowers the maximum to 30 days when the debtor is a large legal person and the creditor is a small business or a natural person. Article 6:119b gives a public authority 30 days. The statute states one 60-day maximum and no separate end-of-month figure; the same 60 days is applied to the end-of-month variant so the warning can only fire earlier, never later. The cap is a default rule the parties can displace, not an absolute prohibition, which is why it is a warning rather than a block. Also recorded in invoicerr-app/invoicerr#898 and PR #1251; checked here against the official XML of the law on 2026-12-27."
+  },
+  "localizedMentions": {
+    "countryCode": "NL",
+    "situations": {
+      "reverseCharge": {
+        "code": "NL_BTW_VERLEGD",
+        "text": "btw verlegd",
+        "source": "Wet OB 1968 art. 35a lid 1 onder m: m. wanneer de afnemer tot voldoening van de belasting is gehouden, de vermelding «btw verlegd»; Also Uitvoeringsbesluit omzetbelasting 1968 art. 24b lid 6: 6 Indien het vijfde lid van toepassing is, dient op de uit te reiken factuur te worden vermeld: btw verlegd. (read 2026-12-27 in the official legal repository, BWBR0002629 / BWBR0002633)."
+      },
+      "franchise": {
+        "code": "NL_KOR",
+        "text": "Kleineondernemersregeling (KOR)",
+        "source": "Wet OB 1968 art. 35a lid 1 onder l. in geval van een vrijstelling of van leveringen met toepassing van de bij deze wet behorende tabel II, onderdeel a, post 6, enige aanduiding daarvan; Art. 25a lid 1: 1 Een ondernemer die in Nederland is gevestigd en van wie de jaaromzet in Nederland niet meer bedraagt dan € 20.000 kan kiezen voor toepassing van vrijstelling van belasting ter zake van door de ondernemer in Nederland verrichte leveringen van goederen en diensten. Art. 25a lid 4: 4 De ondernemer die de vrijstelling toepast, heeft geen recht op aftrek van belasting en mag op de factuur op geen enkele wijze melding maken van omzetbelasting. The wording avoids any mention of VAT on purpose: art. 25a lid 4 forbids the invoice to mention omzetbelasting 'op geen enkele wijze'; art. 35a only asks for 'enige aanduiding' of the exemption. Read 2026-12-27 as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml."
+      }
+    }
+  },
+  "domesticReverseCharge": {
+    "countryCode": "NL",
+    "categories": [
+      {
+        "key": "nl-construction-subcontracting",
+        "label": "Construction work performed by a subcontractor",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24b lid 5 onder a",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24b lid 5 onder a: a. een onderaannemer een in het eerste lid, onderdeel b, bedoeld werk geheel of gedeeltelijk uitvoert;",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Invoice must state \"btw verlegd\" (lid 6). Lid 7 lists exceptions (not modelled here): 7 De voorgaande leden zijn niet van toepassing: 1°. indien een werk dat betrekking heeft op onroerende zaken of schepen als bedoeld in het eerste lid, onderdeel b, tot de uitvoering waarvan een onderaannemer zich jegens een aannemer heeft verbonden, geheel of grotendeels wordt verricht op de plaats, waar de onderneming van de onderaannemer is gevestigd, of 2°. indien de uitvoering van een werk waartoe een onderaannemer zich jegens de aannemer heeft verbonden ondergeschikt is aan een tussen hen gesloten overeenkomst van koop en verkoop van een bestaande zaak. 8 Bij ministeriële regeling kunnen "
+      },
+      {
+        "key": "nl-construction-staff-secondment",
+        "label": "Employee seconded to a third party for construction work",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24b lid 5 onder b",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24b lid 5 onder b: b. een werknemer met instandhouding van de dienstbetrekking tot zijn inhoudingsplichtige ter beschikking is gesteld van een derde om werkzaam te zijn bij de uitvoering van een in het eerste lid, onderdeel b, bedoeld werk.",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Invoice must state \"btw verlegd\" (lid 6); exceptions in lid 7 are not modelled."
+      },
+      {
+        "key": "nl-real-estate",
+        "label": "Supply of immovable property or rights to it (art. 11 lid 1 onder a sub 2)",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder a",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder a: a. een onroerende zaak of een recht waaraan deze is onderworpen, wordt geleverd met toepassing van artikel 11, eerste lid, onderdeel a, 2°, van de wet",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      },
+      {
+        "key": "nl-gold",
+        "label": "Supply of gold or semi-finished gold of at least 325/1000 purity to a business",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder b",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder b: b. goud of een halffabrikaat met een zuiverheid van ten minste 325/1000 wordt geleverd aan een ondernemer",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      },
+      {
+        "key": "investment-gold",
+        "label": "Investment gold supplied with the art. 28l option",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder c",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder c: c. beleggingsgoud wordt geleverd met toepassing van het in artikel 28l van de wet opgenomen keuzerecht",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      },
+      {
+        "key": "nl-secured-asset-enforcement",
+        "label": "Secured asset supplied to a business to enforce the security",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder d",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder d: d. een in zekerheid gegeven roerende of onroerende zaak dan wel een recht waaraan een onroerende zaak is onderworpen, wordt geleverd aan een ondernemer tot executie van die zekerheid",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      },
+      {
+        "key": "nl-enforced-real-estate-sale",
+        "label": "Immovable property supplied to a business under an enforcement title by the enforcement debtor",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder e",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder e: e. een onroerende zaak of een recht waaraan deze is onderworpen, wordt geleverd aan een ondernemer op grond van een executoriale titel door de executieschuldenaar",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      },
+      {
+        "key": "greenhouse-gas-and-energy-certificates",
+        "label": "Transfer of greenhouse gas emission allowances to a business",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder f",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder f: f. een overdracht aan een ondernemer plaatsvindt van broeikasgasemissierechten, als omschreven in artikel 3 van Richtlijn 2003/87/EG van het Europees Parlement en de Raad van 13 oktober 2003 tot vaststelling van en regeling voor de handel in broeikasgasemissierechten binnen de Gemeenschap en tot wijziging van Richtlijn 96/61/EG van de Raad (PbEU 2003, L 275), die overdraagbaar zijn overeenkomstig artikel 12 van die richtlijn alsmede de overdracht aan een ondernemer van andere eenheden die door exploitanten kunnen worden gebruikt om aan de betreffende richtlijn te voldoen",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      },
+      {
+        "key": "nl-consumer-electronics",
+        "label": "Mobile phones, integrated circuits, game consoles, tablets, laptops from EUR 10 000 per supply and type",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder g",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder g: g. een van de volgende goederensoorten wordt geleverd aan een ondernemer voor een totaalbedrag van € 10 000 of meer per levering per soort goed, de omzetbelasting niet daaronder begrepen: 1°. mobiele telefoons, zoals toestellen die zijn vervaardigd of aangepast voor gebruik in een netwerk waarvoor een vergunning is afgegeven en die op gespecificeerde frequenties werken, ongeacht of zij nog een ander gebruik hebben; 2°. geïntegreerde schakelingen, zoals microprocessoren en centrale verwerkingseenheden, voordat deze in een eindproduct zijn ingebouwd; 3°. spelcomputers, zoals computers waarvan de objectieve kenmerken en voornaamste functies van dien aard zijn dat zij bedoeld zijn voor het spelen van videogames of andere computerspellen, ongeacht of zij nog een ander gebruik hebben; 4°. tablet pc’s; 5°. laptops",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      },
+      {
+        "key": "telecommunications-services",
+        "label": "Telecommunication services between businesses that supply such services",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder h",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder h: h. een telecommunicatiedienst wordt verricht als bedoeld in artikel 2a, eerste lid, onderdeel r, van de wet, voor zover de dienst plaatsvindt in Nederland tussen ondernemers die deze diensten verrichten",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      },
+      {
+        "key": "nl-gas-electricity-certificates",
+        "label": "Supply of gas and electricity certificates to a business",
+        "legalRef": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder i",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Uitvoeringsbesluit omzetbelasting 1968 art. 24ba lid 1 onder i: i. levering van gas- en elektriciteitscertificaten aan een ondernemer.",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from the official legal repository https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002633/2026-01-01_0/xml/BWBR0002633_2026-01-01_0.xml on 2026-12-27. Art. 24ba lid 2 applies art. 24b lid 6 (invoice must state \"btw verlegd\") and lid 8."
+      }
+    ],
+    "notes": "Wet OB art. 12 lid 5 delegates the cases to a general administrative order; they are listed in Uitvoeringsbesluit omzetbelasting 1968 art. 24b lid 5 and art. 24ba lid 1. Keys with an \"nl-\" prefix are NL-specific: other countries' categories under a similar name are not claimed to be legally identical."
+  },
+  "vatCurrency": {
+    "countryCode": "NL",
+    "rule": {
+      "nationalCurrency": "EUR",
+      "requiredOnInvoice": true,
+      "taxableAmountRequiredOnInvoice": false,
+      "rateSource": "ecb",
+      "rateDateRule": "Article 91 of Directive 2006/112/EC: the latest selling rate recorded on the most relevant exchange market on the date the tax becomes chargeable.",
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "Op een factuur kunnen bedragen in willekeurig welke munteenheid voorkomen, mits het te betalen of te herziene bedrag van de belasting is uitgedrukt in euro’s en daarbij gebruik wordt gemaakt van het in artikel 91 van de BTW-richtlijn 2006 bedoelde wisselkoersmechanisme.",
+        "sourceCheckedAt": "2026-12-27"
+      },
+      "notes": "Wet op de omzetbelasting 1968, artikel 35a, vierde lid, read on 2026-12-22. The taxable amount may stay in the invoice currency; only the VAT amount must be expressed in euros."
+    },
+    "notes": "Also recorded in invoicerr-app/invoicerr#898 and PR #1251; checked here against the official XML of the law on 2026-12-27."
+  },
+  "companyLaw": {
+    "countryCode": "NL",
+    "legalFormLabel": "Rechtsvorm",
+    "legalForms": [
+      {
+        "code": "NL_BV",
+        "name": "Besloten vennootschap met beperkte aansprakelijkheid",
+        "designation": "B.V.",
+        "notes": "BW Boek 2 art. 177 lid 2: 2 De naam vangt aan of eindigt met de woorden Besloten Vennootschap met beperkte aansprakelijkheid, hetzij voluit geschreven, hetzij afgekort tot \"B.V.\". (https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0003045/2024-03-13_0/xml/BWBR0003045_2024-03-13_0.xml)"
+      },
+      {
+        "code": "NL_NV",
+        "name": "Naamloze vennootschap",
+        "designation": "N.V.",
+        "notes": "BW Boek 2 art. 66 lid 2: 2 De naam vangt aan of eindigt met de woorden Naamloze Vennootschap, hetzij voluit geschreven, hetzij afgekort tot \"N.V.\". (https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0003045/2024-03-13_0/xml/BWBR0003045_2024-03-13_0.xml)"
+      },
+      {
+        "code": "NL_VOF",
+        "name": "Vennootschap onder firma",
+        "designation": "vennootschap onder firma",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml. Listed there as a business owner that must be registered."
+      },
+      {
+        "code": "NL_CV",
+        "name": "Commanditaire vennootschap",
+        "designation": "commanditaire vennootschap",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml."
+      },
+      {
+        "code": "NL_MAATSCHAP",
+        "name": "Maatschap",
+        "designation": "maatschap",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml."
+      },
+      {
+        "code": "NL_REDERIJ",
+        "name": "Rederij",
+        "designation": "rederij",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml."
+      },
+      {
+        "code": "NL_COOPERATIE",
+        "name": "Coöperatie",
+        "designation": "coöperatie",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml."
+      },
+      {
+        "code": "NL_ONDERLINGE",
+        "name": "Onderlinge waarborgmaatschappij",
+        "designation": "onderlinge waarborgmaatschappij",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml."
+      },
+      {
+        "code": "NL_VERENIGING",
+        "name": "Vereniging",
+        "designation": "vereniging",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml."
+      },
+      {
+        "code": "NL_STICHTING",
+        "name": "Stichting",
+        "designation": "stichting",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml."
+      },
+      {
+        "code": "NL_EENMANSZAAK",
+        "name": "Eenmanszaak (onderneming van een natuurlijke persoon)",
+        "designation": "eenmanszaak",
+        "notes": "Handelsregisterwet 2007 art. 5 onder a/b, read 2026-12-27 from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml. Not a legal entity: art. 5 onder b registers the business of a natural person."
+      }
+    ],
+    "fields": [],
+    "mentions": [
+      {
+        "id": "nl-kvk-number",
+        "documentTypes": ["invoice", "quote", "credit-note", "purchase-order"],
+        "legalForms": [
+          "NL_BV",
+          "NL_NV",
+          "NL_VOF",
+          "NL_CV",
+          "NL_MAATSCHAP",
+          "NL_REDERIJ",
+          "NL_COOPERATIE",
+          "NL_ONDERLINGE",
+          "NL_VERENIGING",
+          "NL_STICHTING",
+          "NL_EENMANSZAAK"
+        ],
+        "required": true,
+        "template": {
+          "en": "Chamber of Commerce (KVK) number: {identifier:LEGAL_ID}",
+          "fr": "Numéro KVK (registre du commerce néerlandais) : {identifier:LEGAL_ID}",
+          "it": "Numero KVK (registro delle imprese olandese): {identifier:LEGAL_ID}",
+          "pl": "Numer KVK (holenderski rejestr handlowy): {identifier:LEGAL_ID}",
+          "de": "KVK-Nummer (niederländisches Handelsregister): {identifier:LEGAL_ID}",
+          "pt": "Número KVK (registo comercial neerlandês): {identifier:LEGAL_ID}"
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Handelsregisterwet 2007 art. 27 lid 1: 1 De volgende in het handelsregister ingeschreven ondernemingen of rechtspersonen zorgen ervoor dat op alle van die onderneming of die rechtspersoon uitgaande brieven, orders, facturen, offertes en andere aankondigingen, met uitzondering van reclames, is vermeld onder welk nummer deze in het handelsregister is ingeschreven: a. de in artikel 5 en 6, eerste lid, onderdeel a, genoemde ondernemingen en rechtspersonen; b. de in artikel 6, eerste lid, onderdeel b, genoemde rechtspersonen, tenzij stukken uitgaan van een rechtspersoon waaraan geen onderneming toebehoort.",
+          "sourceCheckedAt": "2026-12-27"
+        },
+        "notes": "Read as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0021777/2025-07-16_0/xml/BWBR0021777_2025-07-16_0.xml. Lid 3 allows an exemption by ministerial regulation (never for letters and orders of an N.V. or B.V.); no exemption regulation was found in the Handelsregisterregeling (BWBR0024097) or the Handelsregisterbesluit 2008 (BWBR0024067), both read 2026-12-27, so none is modelled. The Chamber of Commerce number is the one meant in art. 9 onder a (the 'uniek nummer'). The 8-digit format of that number is not stated in the Handelsregisterwet or the Handelsregisterbesluit 2008."
+      }
+    ],
+    "notes": "Legal forms are those art. 5 Handelsregisterwet 2007 names as registrable. Only the B.V. and N.V. name designations ('B.V.', 'N.V.') are stated in BW Boek 2 art. 177 and 66; for the other forms the designation is the form's own name as art. 5 writes it, not a statutory abbreviation. No company-specific fields are asked: the Dutch invoice rule read here needs only the registration number."
+  },
+  "companyProfile": {
+    "countryCode": "NL",
+    "attributes": [
+      {
+        "key": "ecSalesListPeriod",
+        "label": "ICP return period",
+        "help": "The period of each opgaaf intracommunautaire prestaties (ICP). The default is monthly; a quarter is allowed while the supplies of goods stay at or below EUR 50 000 per quarter, and services may be reported per quarter. A yearly return needs a permit.",
+        "values": [
+          {
+            "value": "MONTHLY",
+            "label": "Monthly"
+          },
+          {
+            "value": "QUARTERLY",
+            "label": "Quarterly"
+          }
+        ],
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 37a: 1 De ondernemer, uitgezonderd die bedoeld in artikel 7, zesde lid, of artikel 25a, eerste lid, is verplicht uiterlijk de laatste dag van de maand volgend op een kalendermaand bij de inspecteur op de daartoe opengestelde wijze een formulier langs elektronische weg in te dienen met een lijst voor dat tijdvak waarop zijn vermeld de afnemers: a. aan wie goederen zijn geleverd met toepassing van de bij deze wet behorende Tabel II, onderdeel a, post 6; b. aan wie in een andere lidstaat goederen zijn geleverd in aansluiting op de ingevolge artikel 17b, derde lid, in die lidstaat door de ondernemer verrichte intracommunautaire verwervingen; c. voor wie hij diensten heeft verricht die met toepassing van artikel 6, eerste lid, niet belastbaar zijn in Nederland en waarover de belasting ingevolge artikel 196 van BTW-richtlijn 2006 in de lidstaat van de afnemer wordt geheven van de afnemer, tenzij het verrichten van die dienst in die lidstaat is vrijgesteld; d. voor wie, met inbegrip van diens btw-identificatienummer, de goederen zijn bestemd die in het kader van de regeling inzake voorraad op afroep, bedoeld in artikel 3b, worden verzonden of vervoerd en geeft hij kennis van iedere wijziging in de ingediende informatie. 3 In afwijking in zoverre van het eerste lid geldt als tijdvak in plaats van een kalendermaand naar keus van de ondernemer een kalenderkwartaal indien het totaalbedrag van de in het eerste lid, onderdelen a en b genoemde leveringen noch voor het desbetreffende kalenderkwartaal, noch in één van de vier daaraan voorafgaande kalenderkwartalen, hoger is dan het daartoe bij ministeriële regeling vastgestelde bedrag. Deze afwijking geldt niet meer vanaf het einde van de maand waarin dit bedrag wordt overschreden, in welk geval uiterlijk de volgende maand een lijst moet worden opgesteld en ingediend voor alle maanden die sinds de aanvang van dat kwartaal zijn verlopen. In afwijking van het eerste lid geldt voor de informatie, bedoeld in onderdeel d, hetzelfde tijdvak als bepaald voor leveringen als bedoeld in de onderdelen a en b 4 In afwijking in zoverre van het eerste lid geldt naar keus van de ondernemer als tijdvak een kalenderkwartaal indien de ondernemer de onder het eerste lid onderdeel c genoemde diensten verricht. Uitvoeringsbeschikking omzetbelasting 1968 art. 33b (read 2026-12-27 as XML, BWBR0002634): \"Artikel 33b Het bedrag, bedoeld in artikel 37a, derde lid, van de wet, is € 50.000.\"",
+          "sourceCheckedAt": "2026-12-27"
+        }
+      },
+      {
+        "key": "vatRegime",
+        "label": "VAT status",
+        "help": "Whether the company applies the small-business scheme (KOR) of art. 25a Wet OB, which follows from the VAT exemption setting. A KOR business charges no VAT on its invoices and files no ICP return.",
+        "values": [
+          {
+            "value": "REGULAR",
+            "label": "Regular VAT status"
+          },
+          {
+            "value": "SMALL_BUSINESS",
+            "label": "Small-business scheme (KOR)"
+          }
+        ],
+        "derived": {
+          "source": "exemptVat",
+          "whenTrue": "SMALL_BUSINESS",
+          "whenFalse": "REGULAR"
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Wet OB 1968 art. 25a lid 1: 1 Een ondernemer die in Nederland is gevestigd en van wie de jaaromzet in Nederland niet meer bedraagt dan € 20.000 kan kiezen voor toepassing van vrijstelling van belasting ter zake van door de ondernemer in Nederland verrichte leveringen van goederen en diensten. Art. 37a lid 1: \"De ondernemer, uitgezonderd die bedoeld in artikel 7, zesde lid, of artikel 25a, eerste lid, is verplicht [...] een lijst in te dienen [...]\"",
+          "sourceCheckedAt": "2026-12-27"
+        }
+      }
+    ],
+    "notes": "Read as XML from https://repository.officiele-overheidspublicaties.nl/bwb/BWBR0002629/2026-01-01_0/xml/BWBR0002629_2026-01-01_0.xml ."
+  },
+  "reporting": {
+    "countryCode": "NL",
+    "obligations": [
+      {
+        "id": "belastingdienst:icp",
+        "authority": {
+          "countryCode": "NL",
+          "name": "Belastingdienst"
+        },
+        "kind": "summary",
+        "trigger": "period-end",
+        "scope": {
+          "documentTypes": ["invoice", "credit-note"],
+          "transactions": [
+            {
+              "transactions": "international",
+              "buyerType": ["COMPANY"],
+              "buyerEstablishment": "foreign",
+              "sameTaxUnion": true
+            }
+          ]
+        },
+        "sellerConditions": {
+          "companyProfile": {
+            "vatRegime": ["REGULAR"]
+          }
+        },
+        "legalBasis": {
+          "provenance": {
+            "kind": "legal",
+            "sourceText": "Wet OB 1968 art. 37a lid 1: 1 De ondernemer, uitgezonderd die bedoeld in artikel 7, zesde lid, of artikel 25a, eerste lid, is verplicht uiterlijk de laatste dag van de maand volgend op een kalendermaand bij de inspecteur op de daartoe opengestelde wijze een formulier langs elektronische weg in te dienen met een lijst voor dat tijdvak waarop zijn vermeld de afnemers: a. aan wie goederen zijn geleverd met toepassing van de bij deze wet behorende Tabel II, onderdeel a, post 6; b. aan wie in een andere lidstaat goederen zijn geleverd in aansluiting op de ingevolge artikel 17b, derde lid, in die lidstaat door de ondernemer verrichte intracommunautaire verwervingen; c. voor wie hij diensten heeft verricht die met toepassing van artikel 6, eerste lid, niet belastbaar zijn in Nederland en waarover de belasting ingevolge artikel 196 van BTW-richtlijn 2006 in de lidstaat van de afnemer wordt geheven van de afnemer, tenzij het verrichten van die dienst in die lidstaat is vrijgesteld; d. voor wie, met inbegrip van diens btw-identificatienummer, de goederen zijn bestemd die in het kader van de regeling inzake voorraad op afroep, bedoeld in artikel 3b, worden verzonden of vervoerd en geeft hij kennis van iedere wijziging in de ingediende informatie.",
+            "sourceCheckedAt": "2026-12-27"
+          }
+        },
+        "timing": {
+          "period": "month"
+        },
+        "timingNote": "Monthly by default, due on the last day of the month after the period (art. 37a lid 1); the application's due-day field stops at day 28, so day 28 is used as a safe earlier date. A quarter is allowed while goods supplies stay at or below EUR 50 000 per quarter (art. 37a lid 3, with the amount of art. 33b Uitvoeringsbeschikking omzetbelasting 1968); services may be reported per quarter (lid 4). The Belastingdienst says supplies of goods count in the period of the invoice date and services in the period they were supplied; the Periods tab counts on the invoice issue date.",
+        "channels": [
+          {
+            "dischargedBy": "export",
+            "id": "generic-csv",
+            "unit": "period"
+          }
+        ],
+        "aggregation": {
+          "groupBy": ["buyerVatId", "supplyKind"],
+          "amountField": "net",
+          "currency": "EUR",
+          "rounding": {
+            "to": "minor",
+            "method": "half-up"
+          },
+          "due": {
+            "monthsAfterPeriodEnd": 1,
+            "dayOfMonth": 28
+          }
+        },
+        "notes": "Invoicerr builds a plain CSV per period (buyer VAT id, kind of supply, amount); the user enters it in the ICP form in Mijn Belastingdienst Zakelijk or in accounting software. Nothing is filed automatically. Lines are the ones the tax engine flags EC_SALES_LIST. Triangular and call-off-stock transfers (art. 37a lid 1 onder b and d) and the transfer of own goods to another member state are not produced. The Belastingdienst says the ICP total must equal rubriek 3b of the VAT return; the VAT return itself is not modelled. The rounding to cents is an unverified choice: no rounding rule was read."
+      }
+    ]
+  }
+}

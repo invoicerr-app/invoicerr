@@ -29,7 +29,6 @@
     "MC": { "noteKey": "companyLookup.notes.MC" },
     "MT": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.MT" },
     "MX": { "noteKey": "companyLookup.notes.MX" },
-    "NL": { "providers": ["nl-kvk", "eu-vies"] },
     "NO": { "providers": ["no-brreg"] },
     "NZ": { "providers": ["nz-nzbn"] },
     "PE": { "providers": ["pe-sunat"] },
