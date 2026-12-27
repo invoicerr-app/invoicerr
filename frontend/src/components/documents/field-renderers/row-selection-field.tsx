@@ -68,8 +68,8 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
   const { data, isLoading: rowsLoading } = useSelectableRows(documentTypeId, field.key, sourceId)
   const { data: sourceDescriptor, isLoading: descriptorLoading } = useDocumentType(field.sourceEntity)
   const isLoading = rowsLoading || descriptorLoading
-  // A row can only be named through the descriptor: without it, no checkbox at all.
-  const unreadable = !!sourceId && !isLoading && !sourceDescriptor
+  // Without the rows or the descriptor that names them, nothing can be said about any line.
+  const unreadable = !!sourceId && !isLoading && (!sourceDescriptor || !data)
   const rows = data?.rows ?? []
   const subFields = sourceDescriptor?.fields.find((f) => f.key === field.sourceArrayField)?.fields ?? []
   // A source row's money is in the source's currency, which this document locks its own to.
@@ -81,7 +81,7 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
       name={name}
       render={({ field: rhfField }) => {
         const selected: string[] = Array.isArray(rhfField.value) ? rhfField.value : []
-        const missing = isLoading ? [] : selected.filter((id) => !rows.some((row) => row.id === id))
+        const missing = isLoading || unreadable ? [] : selected.filter((id) => !rows.some((row) => row.id === id))
 
         const toggle = (id: string, checked: boolean) => {
           rhfField.onChange(checked ? [...selected, id] : selected.filter((existing) => existing !== id))
