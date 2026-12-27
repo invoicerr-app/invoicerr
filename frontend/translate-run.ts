@@ -33,10 +33,12 @@ import {
   findUsages,
   flatten,
   type GlossaryTerm,
+  glossaryOf,
   type KeyContext,
   mergeGlossaries,
   missingKeys,
   parseGlossary,
+  type Reply,
   requestedKeys,
   unflatten,
   uploadable,
@@ -286,11 +288,7 @@ interface ResultLine {
   custom_id: string
   result: {
     type: "succeeded" | "errored" | "canceled" | "expired"
-    message?: {
-      stop_reason?: string
-      content: { type: string; text?: string }[]
-      usage: { input_tokens: number; output_tokens: number }
-    }
+    message?: Reply & { usage: { input_tokens: number; output_tokens: number } }
     error?: unknown
   }
 }
@@ -323,16 +321,19 @@ async function collect(id: string | undefined): Promise<void> {
     }
     input += message.usage.input_tokens
     output += message.usage.output_tokens
+    // API response data: strip control characters (CR and LF included) before logging.
+    const unfinished = `${line.custom_id}: stop_reason ${message.stop_reason}`.replaceAll(/\p{Cc}/gu, "")
     if (record.kind === "glossary") {
-      const text = message.content.find((block) => block.type === "text")?.text ?? "{}"
-      const answer = JSON.parse(text) as { terms: { term: string; translation: string }[] }
-      writeJson(
-        join(STATE, locale, "glossary.json"),
-        Object.fromEntries(answer.terms.map((entry) => [entry.term, entry.translation])),
-      )
+      const drafted = glossaryOf(message)
+      if (!drafted) {
+        console.log(`${unfinished}, no glossary written`)
+        continue
+      }
+      writeJson(join(STATE, locale, "glossary.json"), drafted)
       console.log(`${locale}: glossary drafted, review it in translate-glossaries/${locale}.json`)
       continue
     }
+    if (message.stop_reason !== "end_turn") console.log(`${unfinished}, its keys are rejected`)
     const answer = answerOf(message)
     // A batch submitted before the keys were recorded can only be checked against what came back.
     mergeTranslations(locale, record.keys?.[line.custom_id] ?? answer.map((item) => item.key), answer)

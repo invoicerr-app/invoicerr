@@ -365,14 +365,29 @@ export function requestedKeys(request: BatchRequest): string[] {
   return strings.map((context) => context.key)
 }
 
-/** The strings a reply holds. A reply cut short or refused holds none, so all its keys are rejected. */
-export function answerOf(message: {
+export interface Reply {
   stop_reason?: string
   content: { type: string; text?: string }[]
-}): Answer {
-  const text = message.content.find((block) => block.type === "text")?.text
-  if (message.stop_reason !== "end_turn" || !text) return []
-  return (JSON.parse(text) as { translations: Answer }).translations
+}
+
+/** The text of a finished reply; null when it was cut short, refused or empty, so it is never parsed. */
+function finishedText(reply: Reply): string | null {
+  if (reply.stop_reason !== "end_turn") return null
+  return reply.content.find((block) => block.type === "text")?.text || null
+}
+
+/** The strings a reply holds. An unfinished one holds none, so all its keys are rejected. */
+export function answerOf(reply: Reply): Answer {
+  const text = finishedText(reply)
+  return text ? (JSON.parse(text) as { translations: Answer }).translations : []
+}
+
+/** The glossary a reply drafted; null for an unfinished one, which must not be written. */
+export function glossaryOf(reply: Reply): Record<string, string> | null {
+  const text = finishedText(reply)
+  if (!text) return null
+  const { terms } = JSON.parse(text) as { terms: { term: string; translation: string }[] }
+  return Object.fromEntries(terms.map((entry) => [entry.term, entry.translation]))
 }
 
 /** A rough cost before submitting: four characters per token, output about the size of the input

@@ -9,6 +9,7 @@ import {
   estimateCost,
   findUsages,
   flatten,
+  glossaryOf,
   mergeGlossaries,
   missingKeys,
   parseGlossary,
@@ -316,5 +317,15 @@ describe("batch replies", () => {
 
   it.each(["max_tokens", "refusal"])("holds no string when the reply stopped on %s", (stop) => {
     expect(answerOf(reply(stop, '{"translations":[{'))).toEqual([])
+  })
+
+  it("returns the glossary of a finished reply", () => {
+    const text = JSON.stringify({ terms: [{ term: "quote", translation: "devis" }] })
+    expect(glossaryOf(reply("end_turn", text))).toEqual({ quote: "devis" })
+  })
+
+  it("drafts no glossary from a cut reply, nor from a refusal without text", () => {
+    expect(glossaryOf(reply("max_tokens", '{"terms":[{'))).toBeNull()
+    expect(glossaryOf({ stop_reason: "refusal", content: [] })).toBeNull()
   })
 })
