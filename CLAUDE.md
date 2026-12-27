@@ -91,6 +91,9 @@ own narration comments). Run one leg standalone with `CYPRESS_scenario=<pair> np
 - `cypress.yml`, `scenarios.yml`, `dco.yml` and `codeql.yml` also run on `merge_group`: `dev` merges
   through a merge queue, which reruns the required checks on `gh-readonly-queue/dev/...` branches.
   A new workflow that gates merges needs that trigger too (see `developer-guide/ci.md`).
+- On a **draft** pull request, the three Cypress jobs and the scenario matrix run only with the
+  `ci:full` label; without it `tests-green` and `scenarios-green` fail by design. Add the label to get a
+  green CI before marking the pull request ready (see `developer-guide/ci.md`).
 - `compliance-live.yml` — real-API round-trips, `workflow_dispatch` **or** a nightly `schedule` cron
   (inert on any branch but the repository default, per the file's own comment). See
   `documentation/docs/developer-guide/live-testing.md`.

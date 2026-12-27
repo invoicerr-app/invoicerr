@@ -26,8 +26,12 @@ name: Tests
 # `backend/` alone and still need the run. The guard is a STEP-level `if:`, never a job-level one, for the
 # reason `tests-green`'s own comment gives below: a skipped job is a failed required check. The job always
 # runs and always reports `success`; only its steps are skipped. `merge_group` is never filtered.
+#
+# A draft pull request is the opposite case: without the `ci:full` label the three browser jobs are
+# skipped as JOBS, on purpose, so `tests-green` fails. `ready_for_review` then runs everything.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   merge_group:
     types: [checks_requested]
   push:
@@ -40,12 +44,14 @@ permissions:
   contents: read
 
 # A new commit on a pull request makes the earlier runs of that pull request pointless; other events keep every run.
+# A label this workflow ignores gets a group of its own, so it cancels nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !(github.event.action == 'labeled' && (github.event.label.name != 'ci:full' || !github.event.pull_request.draft)) && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
+    if: &label-accepted ${{ github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -102,6 +108,7 @@ jobs:
           retention-days: 3
 
   i18n-check:
+    if: *label-accepted
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -132,6 +139,7 @@ jobs:
   # see e2e/tsconfig.json's own comment). A type error in a Cypress spec was therefore only ever
   # found by running that spec. This job is cheap and needs no stack at all.
   e2e-typecheck:
+    if: *label-accepted
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -153,6 +161,7 @@ jobs:
         run: cd e2e && npm run check:ports
 
   backend-tests:
+    if: *label-accepted
     runs-on: ubuntu-latest
     # This job used to run with no database at all, on the assumption that `npm test` is a unit
     # suite. It is not, entirely: 13 spec files -- received-invoices, supplier reconciliation, the
@@ -238,6 +247,7 @@ jobs:
           retention-days: 3
 
   queue-integration:
+    if: *label-accepted
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres@localhost:5432/invoicerr_test?schema=public
@@ -436,6 +446,7 @@ jobs:
   # the reason its comment records — a spec that passes at position 7 and fails at position 2 is not
   # testing the product.
   cypress-run:
+    if: &e2e-wanted ${{ (github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft)) && (github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'ci:full')) }}
     runs-on: ubuntu-latest
     # 75, not 40: shard 1 legitimately needs more. On head 958ba09 its job 129059226500 started
     # 08:35:22Z and was still running 87-dashboard-collections at the 09:15:36Z cut, with every spec
@@ -769,6 +780,7 @@ jobs:
   # left billing off would fail the job outright instead of quietly reporting pending again.
   #
   cypress-run-saas:
+    if: *e2e-wanted
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -964,6 +976,7 @@ jobs:
   # the "Build & seed the demo dataset" step below reproduces it explicitly: `npm run build`, then a
   # copy of the raw script placed next to the compiled output it now runs from.
   cypress-run-demo:
+    if: *e2e-wanted
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -1163,6 +1176,7 @@ jobs:
   # `merge_group` and `push` pass by construction: the queue builds `gh-readonly-queue/...` branches,
   # and a `push` to `main` is the merge commit the promotion already produced.
   main-promotion-only:
+    if: *label-accepted
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1201,15 +1215,14 @@ jobs:
   # PR forever rather than failing it closed. This job exists specifically to avoid that trap, so it
   # has to run no matter what its dependencies did, and decide pass/fail itself from their results.
   #
-  # None of the eight jobs above carries a job-level `if:` -- every one of them runs unconditionally
-  # off this workflow's own triggers -- so none of them has a legitimate reason to be skipped. A
-  # `skipped` result here can therefore only mean something external interrupted the run (e.g. the
-  # workflow run was cancelled), not an expected outcome, so it is treated the same as
-  # `failure`/`cancelled` below rather than being let through. The three browser jobs' own path guard
+  # A `skipped` result is treated the same as `failure`/`cancelled` below: the only job-level `if:`
+  # that can skip a dependency while this job runs is the draft one on the browser jobs, and a run
+  # that skipped them must not be green. The three browser jobs' own path guard
   # is a STEP-level one on purpose: a green `cypress-run` with every step after the guard skipped is an
   # expected outcome (docs-only change) and still a successful JOB, which is the only thing this job
   # reads.
   nats-integration:
+    if: *label-accepted
     runs-on: ubuntu-latest
     # The NATS JetStream job queue (`JOB_QUEUE_BACKEND=nats`) against a real server: publish, retry
     # and backoff, delay, id idempotency, global concurrency, repeat slots fired once across two
@@ -1248,6 +1261,8 @@ jobs:
         run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism --testTimeout=30000 --hookTimeout=30000 src/lib/job-queue
 
   tests-green:
+    # An ignored label must not report under the required name: its run tested nothing.
+    name: ${{ github.event.action == 'labeled' && (github.event.label.name != 'ci:full' || !github.event.pull_request.draft) && 'tests-green (label ignored)' || 'tests-green' }}
     runs-on: ubuntu-latest
     needs:
       [
@@ -1262,12 +1277,16 @@ jobs:
         cypress-run-saas,
         cypress-run-demo,
       ]
-    if: always()
+    if: ${{ always() && (github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft)) }}
     steps:
       - name: Require every job above to have succeeded
         env:
+          E2E_WANTED: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
           ANY_NOT_SUCCESS: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
         run: |
+          if [ "$E2E_WANTED" != "true" ]; then
+            echo "::error::Cypress skipped on this draft pull request: add the ci:full label, or mark it ready for review."
+          fi
           if [ "$ANY_NOT_SUCCESS" = "true" ]; then
             exit 1
           fi

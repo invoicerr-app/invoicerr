@@ -70,6 +70,29 @@ helper whose single line carries it (see `execPrisma` in `backend/src/prisma/syn
 Archived load-test results under `e2e/load/results/**` are kept as evidence of past campaigns and are
 not maintained code. They are excluded from the analysis in `sonar-project.properties`, not edited.
 
+## Draft pull requests and the `ci:full` label
+
+A draft pull request does not run Cypress (`cypress-run`, `cypress-run-saas`, `cypress-run-demo`) or
+the Business Scenarios matrix, so that drafts do not hold the runners the merge queue needs. The other
+jobs of `cypress.yml` run as usual.
+
+| Pull request | Cypress and scenarios | `tests-green` and `scenarios-green` |
+| --- | --- | --- |
+| draft without `ci:full` | skipped | fail |
+| draft with `ci:full` | run | follow the results |
+| ready for review | run | follow the results |
+
+- **A red aggregator on a draft is expected.** The skipped jobs make it fail, with an error naming the
+  label, so it cannot pass for a run that tested nothing.
+- **To get a green CI before marking a pull request ready**, add `ci:full`: it starts the full run,
+  and later pushes keep running it. Removing the label takes effect at the next push.
+- **Marking the pull request ready** starts the full run by itself (`ready_for_review`).
+- `merge_group` and `push` runs are not affected.
+
+Adding any other label starts a run in which every job is skipped. Its two aggregators are named
+`tests-green (label ignored)` and `scenarios-green (label ignored)`, so it reports nothing under the
+required names, and it cancels nothing.
+
 ## Promotion to main
 
 `main` only receives `dev`: a pull request targeting `main` has to come from this repository's `dev`
@@ -117,8 +140,8 @@ the existing ones:
   `schedule` and `workflow_dispatch` get a group of their own and are never cancelled, so the merge
   queue and `dev` are not affected. A workflow added later with a `pull_request` trigger copies the
   same block. A workflow that also listens to `labeled` or `unlabeled` sends any label it does not act
-  on to a group of its own (`docker-pr.yml`, `api-latency.yml`, `load-profile.yml`,
-  `migration-safety.yml`): automation labels a pull request seconds after it opens, and in the pull
+  on to a group of its own (`cypress.yml`, `scenarios.yml`, `docker-pr.yml`, `api-latency.yml`,
+  `load-profile.yml`, `migration-safety.yml`): automation labels a pull request seconds after it opens, and in the pull
   request's group that run would cancel the opened run.
 - **CI Postgres runs with trust auth.** Service containers set `POSTGRES_HOST_AUTH_METHOD: trust`
   and connection strings carry no password. The database is reachable only from the runner and is
