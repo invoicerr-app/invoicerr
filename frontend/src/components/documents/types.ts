@@ -671,14 +671,12 @@ export interface CorrectionRouteView {
   implemented: boolean
 }
 
-/** What `GET /documents/:id/correction-routes` returns — mirrors the backend's
- *  `CorrectionRoutesDecision`. `limitation` is always present, plain text (never an i18n key): the
- *  seller-only scope this read never pretends to answer for the buyer's side — see the
- *  backend's own `LIMITATION_TEXT` for the exact wording this always carries verbatim. */
+/** What `GET /documents/:id/correction-routes` returns. `limitation` is always present, plain text
+ *  (never an i18n key): this read covers the seller's side only. `tookStock` asks the backend whether
+ *  issuing took any article out of stock. */
 export interface CorrectionRoutesDecision {
   countryCode: string
   routes: CorrectionRouteView[]
   limitation: string
-  /** Whether issuing this document took any article out of stock. */
   tookStock: boolean
 }
