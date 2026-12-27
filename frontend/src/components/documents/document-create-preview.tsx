@@ -1,18 +1,22 @@
+import { useContext } from "react"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
 import { DocumentPaper } from "@/components/documents/document-paper"
 import {
   DocumentTotals,
+  computeDocumentTotals,
   formatTotal,
   useDocumentOptionTotals,
   useDocumentTotals,
 } from "@/components/documents/document-totals"
+import { LineRoundingContext } from "@/components/documents/line-rounding"
 import type { DocumentFieldDescriptor, DocumentTypeDescriptor } from "@/components/documents/types"
 import { findClientReferenceField } from "@/components/documents/types"
 import { useLinkedLines } from "@/components/documents/use-linked-lines"
 import { LtrValue } from "@/components/ui/ltr-value"
-import { useReferenceResolve } from "@/hooks/queries"
+import { useCompany, useReferenceResolve } from "@/hooks/queries"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 
 /** Whether a field is "table-shaped": a set of ROWS rather than one scalar value: 'array' (line
  *  items) and 'rowSelection' (a credit note's own "which lines does this correct" picker) are the
@@ -25,8 +29,22 @@ export function isLinesKind(field: DocumentFieldDescriptor): boolean {
 /** The running total in the footer on a phone. A quote with options has no single total to show. */
 export function DocumentFooterTotal({ descriptor }: { descriptor: DocumentTypeDescriptor }) {
   const { t } = useTranslation()
-  const totals = useDocumentTotals(descriptor)
+  const ownTotals = useDocumentTotals(descriptor)
   const optionTotals = useDocumentOptionTotals(descriptor)
+  const linkedLines = useLinkedLines(descriptor, useWatch() as Record<string, unknown>)
+  const { data: company } = useCompany()
+  const isSalesTax = useIsSalesTax()
+  const priceRoundedFirst = useContext(LineRoundingContext)
+  const totals = linkedLines
+    ? computeDocumentTotals(
+        linkedLines.descriptor,
+        linkedLines.data,
+        undefined,
+        company?.exemptVat,
+        isSalesTax,
+        { priceRoundedFirst },
+      )
+    : ownTotals
   if (!totals || optionTotals) return null
   return (
     <div data-cy="document-create-footer-total">

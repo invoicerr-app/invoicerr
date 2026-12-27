@@ -78,6 +78,7 @@ export function DocumentPaper({
         t,
         company?.exemptVat,
         isSalesTax,
+        { priceRoundedFirst },
       )
     }
     return derivedTotals
