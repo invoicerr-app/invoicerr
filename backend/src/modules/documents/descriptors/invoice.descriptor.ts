@@ -570,18 +570,10 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         availableWhen: ['sent', 'imported'],
         params: RECORD_PAYMENT_PARAMS,
       },
-      // "Available once numbered" - the same GUARD `documents/formats/`'s own header on
-      // `documents.service.ts#downloadDocumentFormat` explains: EN 16931's BT-1 (Invoice number)
-      // has cardinality 1..1, and a "draft" has none (numbering/, `numbering.onEnterStatus:
-      // 'sending'` above) - so this action is offered from EXACTLY the same three statuses a
-      // number is already guaranteed to exist on: 'sending' (the number is taken the moment this
-      // status is FIRST entered, before delivery itself is even attempted - see this file's own
-      // numbering paragraph), 'sent', and 'send_failed' (a failed SEND does not un-number the
-      // document - see `DocumentInstance.number`'s own schema comment: never cleared once set).
-      // NO `transitions`: like "record-payment"/"export-accounting", downloading a normalized
-      // export has no status effect of its own on this record.
+      // "Available once numbered": EN 16931's BT-1 (Invoice number) has cardinality 1..1, so these are
+      // the statuses a number is guaranteed to exist on. NO `transitions`: an export changes nothing.
       downloadXmlAction({
-        availableWhen: ['sending', 'sent', 'send_failed'],
+        availableWhen: ['validated', 'sending', 'sent', 'send_failed'],
         syntaxOptions: [
           XML_SYNTAX_CII,
           XML_SYNTAX_UBL,

@@ -111,6 +111,8 @@ export interface ShortListItem {
    *  without inventing an index, and gives a future "click through" something real to navigate to. */
   id: string;
   primary: string;
+  /** Set when `primary` is a sentence rather than the record's own data: the screen translates it. */
+  primaryMessage?: ServerMessage;
   /** Optional second line — e.g. a due date, a status. */
   secondary?: string;
   /** The record's own status id (`DocumentInstance.status`), so the dashboard row can carry the

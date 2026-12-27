@@ -156,7 +156,7 @@
  */
 import type { Invoice as EuInvoice } from '@e-invoice-eu/core';
 
-import { decimalsFor, fromMinor } from '@/utils/financial';
+import { decimalsFor, fromMinor, unitPriceDecimals } from '@/utils/financial';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { getIdentifier } from '@/utils/entity-identifiers';
 
@@ -817,7 +817,13 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
         // BT-146 — the RAW price the user typed, already guaranteed >= 0 by the field's own `min`
         // (see this file's own header) — never `computed.netMinor / quantity`, which would silently
         // re-derive a per-unit price the discount already changed the meaning of.
-        'cbc:PriceAmount': line.unitPrice.toFixed(ceiledDecimals(currency)),
+        // BT-146 is not an amount of the BR-DEC family: it keeps the price's own decimals.
+        'cbc:PriceAmount': line.unitPrice.toFixed(
+          // A document issued with the price rounded first is written as it was.
+          input.totals.unitPriceRounded
+            ? ceiledDecimals(currency)
+            : Math.max(ceiledDecimals(currency), unitPriceDecimals(line.unitPrice, currency)),
+        ),
         'cbc:PriceAmount@currencyID': currency,
       },
     };

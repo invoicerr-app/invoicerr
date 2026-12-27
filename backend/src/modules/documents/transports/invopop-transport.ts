@@ -57,7 +57,7 @@ import { fromMinor } from '@/utils/financial';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { withIssuedBuyerIdentifiers } from '../buyer-identifiers/frozen-buyer-identifiers';
 import { clientToFormatParty, companyToFormatParty } from '../formats/party-snapshot';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { GOBL_MIME, GoblLineInput, buildGoblInvoice } from './invopop/gobl-invoice';
 import { InvopopClient, InvopopJob, InvopopSiloEntry } from './invopop/invopop-client';
 import { invopopDeterministicId } from './invopop/invopop-ids';
@@ -190,7 +190,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
       const data = (ctx.document.data ?? {}) as Record<string, unknown>;
       const { company, client } = await loadSenderAndBuyer(ctx, data, 'Cannot deposit to Invopop');
 
-      const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, data);
+      const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, data, totalsRuleOf(ctx.document));
       // No default. A currency this transport picked for the document would reach the platform as a
       // fact the invoice never carried, and the payable check further down would still pass (both
       // engines would have computed the same numbers at the same precision), so a wrong-currency
@@ -223,6 +223,7 @@ export function buildInvopopTransport(deps: InvopopTransportDeps): DocumentTrans
       const code = ctx.document.displayNumber ?? ctx.document.id;
 
       const goblInvoice = buildGoblInvoice({
+        unitPriceRounded: totals.unitPriceRounded,
         code,
         issueDate: typeof data.issueDate === 'string' ? data.issueDate : '',
         dueDate: typeof data.dueDate === 'string' ? data.dueDate : null,
