@@ -1,15 +1,19 @@
 import { render, screen } from "@testing-library/react"
+import type React from "react"
 import { FormProvider, useForm } from "react-hook-form"
 import { describe, expect, it, vi } from "vitest"
 
-import { DocumentFooterTotal } from "./document-create-preview"
-import { DocumentPaper } from "./document-paper"
-import { LineRoundingContext } from "./line-rounding"
+import { DocumentFooterTotal, DocumentLivePreview } from "./document-create-preview"
 import type { DocumentTypeDescriptor } from "./types"
 
 const { source, invoice } = vi.hoisted(() => ({
-  // A price whose rounding changes the total: 100 x 0.125 is 12.50, 100 x 0.13 is 13.00.
-  source: { currency: "EUR", lines: [{ $rowId: "row-1", quantity: 100, unitPrice: 0.125 }] },
+  // An invoice issued under the old rounding, at a price where the rule changes the total:
+  // 100 x 0.125 is 12.50, 100 x 0.13 is 13.00.
+  source: {
+    currency: "EUR",
+    linePriceRoundedFirst: true,
+    lines: [{ $rowId: "row-1", quantity: 100, unitPrice: 0.125 }],
+  },
   invoice: {
     id: "invoice",
     label: "Invoice",
@@ -54,35 +58,28 @@ const creditNote = {
   ],
 } as unknown as DocumentTypeDescriptor
 
-function Footer() {
+function CreationScreen({ children }: Readonly<{ children: React.ReactNode }>) {
   const form = useForm({ defaultValues: { invoice: "inv-1", correctedLines: ["row-1"] } })
-  return (
-    <FormProvider {...form}>
-      <DocumentFooterTotal descriptor={creditNote} />
-    </FormProvider>
-  )
+  return <FormProvider {...form}>{children}</FormProvider>
 }
 
-describe("linked lines on a record whose totals use the rounded unit price", () => {
-  it("totals them that way on the sheet", () => {
+describe("linked lines of an invoice whose totals use the rounded unit price", () => {
+  it("are totalled and priced that way on the sheet", () => {
     render(
-      <LineRoundingContext.Provider value>
-        <DocumentPaper
-          descriptor={creditNote}
-          data={{}}
-          linkedLines={{ descriptor: invoice as unknown as DocumentTypeDescriptor, data: source }}
-        />
-      </LineRoundingContext.Provider>,
+      <CreationScreen>
+        <DocumentLivePreview descriptor={creditNote} />
+      </CreationScreen>,
     )
 
     expect(screen.getByTestId("document-paper-gross")).toHaveTextContent("13.00")
+    expect(screen.getByTestId("document-paper")).toHaveTextContent("0.13")
   })
 
-  it("totals them that way in the footer", () => {
+  it("are totalled that way in the footer", () => {
     render(
-      <LineRoundingContext.Provider value>
-        <Footer />
-      </LineRoundingContext.Provider>,
+      <CreationScreen>
+        <DocumentFooterTotal descriptor={creditNote} />
+      </CreationScreen>,
     )
 
     expect(screen.getByTestId("document-create-footer-total")).toHaveTextContent("13.00")
