@@ -332,16 +332,8 @@ describe('BG-15 (Deliver to address) of an Intra-Community supply line', () => {
   };
 
   describe.each([
-    [
-      'CII',
-      ciiFormatProvider,
-      /<ram:ShipToTradeParty>[\s\S]*?<\/ram:ShipToTradeParty>/,
-    ] as const,
-    [
-      'UBL',
-      ublFormatProvider,
-      /<cac:DeliveryLocation>[\s\S]*?<\/cac:DeliveryLocation>/,
-    ] as const,
+    ['CII', ciiFormatProvider, /<ram:ShipToTradeParty>[\s\S]*?<\/ram:ShipToTradeParty>/] as const,
+    ['UBL', ublFormatProvider, /<cac:DeliveryLocation>[\s\S]*?<\/cac:DeliveryLocation>/] as const,
   ])('%s', (_label, provider, deliveryAddressPattern) => {
     it("an Intra-Community supply line (category K): the address carries the buyer's city, post code and country, and the REAL Schematron accepts the document (BR-IC-12)", async () => {
       const result = await provider.build(descriptor, INTRA_COMMUNITY_DOCUMENT, SELLER, BUYER);
