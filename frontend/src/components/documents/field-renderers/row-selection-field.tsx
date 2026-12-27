@@ -81,7 +81,8 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
       name={name}
       render={({ field: rhfField }) => {
         const selected: string[] = Array.isArray(rhfField.value) ? rhfField.value : []
-        const missing = isLoading || unreadable ? [] : selected.filter((id) => !rows.some((row) => row.id === id))
+        const missing =
+          isLoading || unreadable ? [] : selected.filter((id) => !rows.some((row) => row.id === id))
 
         const toggle = (id: string, checked: boolean) => {
           rhfField.onChange(checked ? [...selected, id] : selected.filter((existing) => existing !== id))
