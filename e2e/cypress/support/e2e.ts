@@ -6,11 +6,6 @@ import './a11y'
 import './commands'
 import './test-time-limit'
 
-Cypress.on('fail', (error) => {
-    console.error('Test failed:', error.message);
-    throw error;
-});
-
 // A single spec can register a RegExp here to tolerate ONE specific, already-diagnosed application
 // error for its own tests — never a substitute for the curated cross-cutting list below, which stays
 // reserved for browser noise every spec can hit. Registering a SECOND `Cypress.on('uncaught:exception',

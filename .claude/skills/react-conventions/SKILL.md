@@ -126,5 +126,6 @@ split by generouted; a chart or rich-text editor imported by a common component 
 
 ## Before asking for review
 
-`npm run lint`, `npm run i18n:check`, `node scripts/file-length-check.mjs --dev` and the tests run in CI;
-all must be green. A behaviour change comes with a colocated `*.spec.ts(x)`.
+`npm run lint`, `npm run i18n:check`, `node scripts/file-length-check.mjs` and the tests run in CI; all
+must be green. Locally, run the file length check with `--dev`. A behaviour change comes with a colocated
+`*.spec.ts(x)`.

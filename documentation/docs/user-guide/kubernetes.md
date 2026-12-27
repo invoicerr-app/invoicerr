@@ -1,8 +1,11 @@
 ---
+title: "Deploy Invoicerr on Kubernetes with Helm"
+description: "Run Invoicerr on Kubernetes with the Helm chart: API and worker deployments, Redis, optional OCR service, Ingress, PostgreSQL and S3-compatible storage."
+sidebar_label: "Kubernetes Deployment"
 sidebar_position: 0.6
 ---
 
-# Kubernetes Deployment
+# Deploy Invoicerr on Kubernetes with Helm
 
 For running Invoicerr on more than one host, use the Helm chart at `deploy/helm/invoicerr/` in the
 repository instead of `docker-compose.yml`. It deploys the same image in two roles — `api`

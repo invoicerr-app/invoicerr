@@ -489,6 +489,22 @@ describe("Credit note — the mandatory reference, the locked currency, the cred
     let saved: DocumentInstance | undefined
     installFetchMock({
       "GET /api/documents/types/credit-note": () => creditNoteDescriptor,
+      // The corrected lines are named through the source type's own line fields.
+      "GET /api/documents/types/invoice": () => ({
+        id: "invoice",
+        label: "Invoice",
+        statuses: [],
+        initialStatus: "draft",
+        actions: [],
+        fields: [
+          {
+            key: "lines",
+            kind: "array",
+            label: "Lines",
+            fields: [{ key: "description", kind: "text", label: "Description" }],
+          },
+        ],
+      }),
       "GET /api/documents": () => documentsPage(saved ? [saved] : []),
       "GET /api/documents/references/invoice/search": () => [{ id: "inv-9", label: "Invoice INV-2026-0009" }],
       "GET /api/documents/references/invoice/inv-9": () => ({

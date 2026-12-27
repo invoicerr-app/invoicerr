@@ -14,6 +14,14 @@ Services call `webhookDispatcher.dispatch(WebhookEvent.SOME_EVENT, payload)` (se
 2. Calls the webhooks service `send()` method, which routes to the configured driver — generic HTTP, Slack, Discord, Microsoft Teams.
 3. Signs the payload with HMAC-SHA256 using the webhook's secret.
 
+## Managing webhooks through the API
+
+`POST /api/webhooks` requires `url` and `events`, a non-empty list of known event names. `type` and `secret` are optional.
+
+`PATCH /api/webhooks/:id` changes only the fields it receives. When `events` is present it follows the same rule as on creation. A webhook stored with no event can still be updated on its other fields.
+
+A missing, empty or unknown `events` list is refused with a 400. So is a URL that is not a public `http` or `https` address, with the code `WEBHOOK_URL_REFUSED`.
+
 ## Available events
 
 The `WebhookEvent` enum (`backend/prisma/schema.prisma`) carries exactly 18 members today, every one

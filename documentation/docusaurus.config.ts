@@ -3,6 +3,7 @@ import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import {GlobExcludeDefault} from '@docusaurus/utils';
 import complianceContentPlugin from './plugins/compliance-content-plugin';
+import countryRedirects from './plugins/country-redirects';
 import {umamiScripts} from './scripts/umami.mjs';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
@@ -29,6 +30,8 @@ const config: Config = {
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: '/',
+  // GitHub Pages redirects a directory URL without the slash, so canonicals and the sitemap carry it.
+  trailingSlash: true,
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
@@ -100,6 +103,7 @@ const config: Config = {
 
   plugins: [
     complianceContentPlugin,
+    ['@docusaurus/plugin-client-redirects', {createRedirects: countryRedirects}],
     // `/llms.txt` (an index of every page) and `/llms-full.txt` (every page's text in one file),
     // per https://llmstxt.org. Generated from the same markdown at each build, so it can't drift
     // from the site. The legal translations are excluded for the same reason the docs preset
