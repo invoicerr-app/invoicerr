@@ -90,8 +90,8 @@ async function main() {
     await login(browser, { url: origin })
     const paths = await settingsPaths(browser)
     for (const variant of VARIANTS) {
-      // One tab per load: reusing a tab kept the earlier documents' event streams open, and the
-      // seventh load never got one of the six connections an HTTP/1.1 origin allows.
+      // One tab per load: in a reused tab the seventh full load timed out, most likely because earlier
+      // documents still held the six connections an HTTP/1.1 origin allows.
       for (const [index, path] of paths.entries()) {
         const found = []
         const page = await openPage(browser, variant, found)
