@@ -12,6 +12,8 @@ const URL_VALUE = "https://example.com/hook"
 const WEBHOOK = { id: "wh-1", url: URL_VALUE, type: "GENERIC", events: [] as string[] }
 const SUBSCRIBED = { id: "wh-2", url: URL_VALUE, type: "SLACK", events: ["INVOICE_CREATED"] }
 
+const OPTIONS = { types: ["GENERIC", "SLACK"], events: ["INVOICE_CREATED"] }
+
 // cmdk scrolls the highlighted option into view; jsdom implements no scrolling.
 Element.prototype.scrollIntoView = () => undefined
 
@@ -20,7 +22,7 @@ function ok(body: unknown): Response {
 }
 
 const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-  if (String(input).includes("/options")) return ok({ types: ["GENERIC", "SLACK"], events: ["INVOICE_CREATED"] })
+  if (String(input).includes("/options")) return ok(OPTIONS)
   if (init?.method === "GET") return ok([WEBHOOK, SUBSCRIBED])
   return ok({ success: true, data: {} })
 })
