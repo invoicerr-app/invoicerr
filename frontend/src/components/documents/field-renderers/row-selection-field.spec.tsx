@@ -41,8 +41,8 @@ const sourceDescriptor = {
   ],
 }
 
-function Harness() {
-  const form = useForm({ defaultValues: { invoice: "inv-1", currency: "EUR", correctedLines: [] } })
+function Harness({ checked = [] }: Readonly<{ checked?: string[] }>) {
+  const form = useForm({ defaultValues: { invoice: "inv-1", currency: "EUR", correctedLines: checked } })
   return (
     <FormProvider {...form}>
       <RowSelectionField field={field} name="correctedLines" documentTypeId="credit-note" />
@@ -125,5 +125,27 @@ describe("<RowSelectionField>", () => {
       expect(document.querySelector('[data-cy="document-field-correctedLines-error"]')).not.toBeNull(),
     )
     expect(document.querySelector('input[type="checkbox"]')).toBeNull()
+  })
+
+  it("does not call a checked line unavailable when the rows could not be loaded", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const { pathname } = new URL(String(input), "http://localhost")
+        if (pathname === "/api/documents/types/invoice") return jsonResponse(sourceDescriptor)
+        return jsonResponse({ message: "boom" }, 500)
+      }),
+    )
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <Harness checked={["row-1"]} />
+      </QueryClientProvider>,
+    )
+
+    await waitFor(() =>
+      expect(document.querySelector('[data-cy="document-field-correctedLines-error"]')).not.toBeNull(),
+    )
+    expect(document.querySelector('[data-cy="document-field-correctedLines-empty"]')).toBeNull()
+    expect(document.querySelector('[data-cy="document-field-correctedLines-missing-row-1"]')).toBeNull()
   })
 })
