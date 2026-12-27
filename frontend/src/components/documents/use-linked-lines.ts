@@ -8,6 +8,8 @@ import { useDocumentType, useReferenceFields } from "@/hooks/queries"
 export interface LinkedLines {
   descriptor: DocumentTypeDescriptor
   data: Record<string, unknown>
+  /** The source record's line rounding, which the server applies to these rows. */
+  priceRoundedFirst: boolean
 }
 
 /** The source rows a 'rowSelection' field has ticked, in the source's own order. */
@@ -42,6 +44,10 @@ export function useLinkedLines(
     const fields = source as Record<string, unknown>
     const rows = selectedSourceRows(fields[sourceArrayField], selected)
     if (rows.length === 0) return null
-    return { descriptor: sourceDescriptor, data: { currency: fields.currency, [sourceArrayField]: rows } }
+    return {
+      descriptor: sourceDescriptor,
+      data: { currency: fields.currency, [sourceArrayField]: rows },
+      priceRoundedFirst: fields.linePriceRoundedFirst === true,
+    }
   }, [hasOwnLines, source, sourceDescriptor, sourceArrayField, selected])
 }

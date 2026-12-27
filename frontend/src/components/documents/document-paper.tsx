@@ -69,7 +69,8 @@ export function DocumentPaper({
   const unitPrice = lineField?.fields?.find((field) => field.kind === "money")
 
   const isSalesTax = useIsSalesTax()
-  const priceRoundedFirst = useContext(LineRoundingContext)
+  const recordRoundedFirst = useContext(LineRoundingContext)
+  const priceRoundedFirst = linkedLines?.priceRoundedFirst ?? recordRoundedFirst
   const totals = useMemo(() => {
     if (linkedLines) {
       return computeDocumentTotals(

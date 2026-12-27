@@ -10,10 +10,10 @@ import { useLinkedLines } from "@/components/documents/use-linked-lines"
 export function DraftLivePaper({
   descriptor,
   displayNumber,
-}: {
+}: Readonly<{
   descriptor: DocumentTypeDescriptor
   displayNumber?: string | null
-}) {
+}>) {
   const { t } = useTranslation()
   const values = useWatch() as Record<string, unknown>
   const linkedLines = useLinkedLines(descriptor, values)

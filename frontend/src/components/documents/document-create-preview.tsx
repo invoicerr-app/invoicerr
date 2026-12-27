@@ -1,4 +1,3 @@
-import { useContext } from "react"
 import { useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
@@ -10,7 +9,6 @@ import {
   useDocumentOptionTotals,
   useDocumentTotals,
 } from "@/components/documents/document-totals"
-import { LineRoundingContext } from "@/components/documents/line-rounding"
 import type { DocumentFieldDescriptor, DocumentTypeDescriptor } from "@/components/documents/types"
 import { findClientReferenceField } from "@/components/documents/types"
 import { useLinkedLines } from "@/components/documents/use-linked-lines"
@@ -27,14 +25,13 @@ export function isLinesKind(field: DocumentFieldDescriptor): boolean {
 }
 
 /** The running total in the footer on a phone. A quote with options has no single total to show. */
-export function DocumentFooterTotal({ descriptor }: { descriptor: DocumentTypeDescriptor }) {
+export function DocumentFooterTotal({ descriptor }: Readonly<{ descriptor: DocumentTypeDescriptor }>) {
   const { t } = useTranslation()
   const ownTotals = useDocumentTotals(descriptor)
   const optionTotals = useDocumentOptionTotals(descriptor)
   const linkedLines = useLinkedLines(descriptor, useWatch() as Record<string, unknown>)
   const { data: company } = useCompany()
   const isSalesTax = useIsSalesTax()
-  const priceRoundedFirst = useContext(LineRoundingContext)
   const totals = linkedLines
     ? computeDocumentTotals(
         linkedLines.descriptor,
@@ -42,7 +39,7 @@ export function DocumentFooterTotal({ descriptor }: { descriptor: DocumentTypeDe
         undefined,
         company?.exemptVat,
         isSalesTax,
-        { priceRoundedFirst },
+        { priceRoundedFirst: linkedLines.priceRoundedFirst },
       )
     : ownTotals
   if (!totals || optionTotals) return null
@@ -57,7 +54,7 @@ export function DocumentFooterTotal({ descriptor }: { descriptor: DocumentTypeDe
 }
 
 /** The live sheet beside the form: what the client will read, rebuilt on every change. */
-export function DocumentLivePreview({ descriptor }: { descriptor: DocumentTypeDescriptor }) {
+export function DocumentLivePreview({ descriptor }: Readonly<{ descriptor: DocumentTypeDescriptor }>) {
   const { t } = useTranslation()
   const totals = useDocumentTotals(descriptor)
   // Scoped to this component so a keystroke re-renders the preview, never the whole dialog.
