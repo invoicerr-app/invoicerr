@@ -289,9 +289,9 @@ describe('ReminderSweepRunner.runSweep', () => {
     });
   });
 
-  it('never chases a validated invoice, which the app never sent', async () => {
+  it.each(['validated', 'send_failed'])('never chases a "%s" invoice, never delivered', async (status) => {
     companyFindMany.mockResolvedValue([{ id: 'company-1', name: 'Acme Corp' }]);
-    seedDocuments([invoice({ status: 'validated', data: invoiceData() })]);
+    seedDocuments([invoice({ status, data: invoiceData() })]);
 
     const mailService = buildMailService();
     const result = await new ReminderSweepRunner(mailService).runSweep(NOW);

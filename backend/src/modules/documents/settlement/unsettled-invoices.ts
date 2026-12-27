@@ -90,21 +90,24 @@ export async function resolveInvoiceBalances(
   });
 }
 
-/**
- * The invoice statuses whose amounts and payments count as this company's revenue: the dashboard's
- * figures and the cashed-revenue report both read this one list, so they cannot disagree.
- */
-export const ISSUED_INVOICE_STATUSES: readonly string[] = ['validated', 'sent', 'imported'];
+/** Sent by the app, or by the previous tool: what reminders chase and the client portal shows. */
+export const DELIVERED_INVOICE_STATUSES: readonly string[] = ['sent', 'imported'];
 
-/** Where money already received stays counted: a validated invoice keeps its payments while being sent. */
-export const CASHABLE_INVOICE_STATUSES: readonly string[] = [
-  ...ISSUED_INVOICE_STATUSES,
-  'sending',
-  'send_failed',
-];
+/** What "invoiced" figures and periodic e-reporting count: a failed send may mean never issued. */
+export const BILLED_INVOICE_STATUSES: readonly string[] = ['validated', ...DELIVERED_INVOICE_STATUSES];
+
+/** Numbered and owed until settled, whether or not the send went through. */
+export const ISSUED_INVOICE_STATUSES: readonly string[] = [...BILLED_INVOICE_STATUSES, 'send_failed'];
+
+/** Where money already received stays counted, including while the invoice is being sent. */
+export const CASHABLE_INVOICE_STATUSES: readonly string[] = [...ISSUED_INVOICE_STATUSES, 'sending'];
 
 export function isIssuedInvoice(invoice: DocumentInstanceResult): boolean {
   return ISSUED_INVOICE_STATUSES.includes(invoice.status);
+}
+
+export function isBilledInvoice(invoice: DocumentInstanceResult): boolean {
+  return BILLED_INVOICE_STATUSES.includes(invoice.status);
 }
 
 export function isCashableInvoice(invoice: DocumentInstanceResult): boolean {

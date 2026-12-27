@@ -12,6 +12,7 @@ import {
 } from '../documents/payments/payment-sessions.service';
 import { logoDataUriFor } from '../documents/rendering/branding/logo-storage';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
+import { DELIVERED_INVOICE_STATUSES } from '../documents/settlement/unsettled-invoices';
 import { SignaturesService } from '../documents/signatures/signatures.service';
 import { computeDocumentTotals } from '../documents/totals/compute-totals';
 import { acceptedOptionTotals, deriveQuoteOptions } from '../documents/options/quote-options';
@@ -69,9 +70,8 @@ export interface PortalQuoteRow {
  * `assertVisibleToClient` below, the one method every other one in this class funnels through.
  *
  * Reuses, rather than re-implements:
- *  - `settlement/client-statement.ts#resolveClientStatement` for the balance (`getStatement`) —
- *    UNCHANGED, not even a wrapper that renames a field: this class calls it exactly as
- *    `ClientsService.getStatement` (the STAFF-facing equivalent) already does.
+ *  - `settlement/client-statement.ts#resolveClientStatement` for the balance (`getStatement`), as
+ *    the staff-facing `ClientsService.getStatement` does, narrowed to delivered invoices.
  *  - `signatures/signatures.service.ts#SignaturesService.requestSignature` for accepting a quote
  *    (`requestQuoteSignature`) — the EXISTING, OTP-hardened path, never a second one. This class only
  *    adds the ownership check that method itself does not perform (it trusts a company-authenticated
@@ -112,15 +112,11 @@ export class PortalService {
   }
 
   /**
-   * The client's own balance — see this class's own header: `resolveClientStatement` is called
-   * exactly as the staff-facing `GET /clients/:id/statement` already calls it. No extra scoping is
-   * needed beyond passing THIS session's own `clientId`: that function already computes an empty,
-   * harmless statement for a `clientId` that names no invoice of this company at all (its own header
-   * documents this), and here `clientId` is never attacker-supplied — it came out of a verified
-   * bearer token, never a request parameter.
+   * The client's own balance, on delivered invoices only. No extra scoping is needed beyond THIS
+   * session's own `clientId`, which comes from a verified bearer token, never a request parameter.
    */
   async getStatement(companyId: string, clientId: string): Promise<ClientStatement> {
-    return resolveClientStatement(companyId, clientId);
+    return resolveClientStatement(companyId, clientId, new Date(), DELIVERED_INVOICE_STATUSES);
   }
 
   /** Every quote this client may see — `clientVisible` statuses only (today: "sent", "signed",

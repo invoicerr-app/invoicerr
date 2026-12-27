@@ -6,7 +6,9 @@ import { resolveDateFieldKey } from '../list-filters';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
 import { listPaymentsInRange } from '../settlement/payments';
 import {
+  BILLED_INVOICE_STATUSES,
   ISSUED_INVOICE_STATUSES,
+  isBilledInvoice,
   isCashableInvoice,
   isIssuedInvoice,
   isOverdueInvoice,
@@ -288,7 +290,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
   const months = period ? monthsSpanning(period.dateFrom, period.dateTo) : recentMonths(new Date());
   const countsByMonth = new Map<string, number>();
   for (const invoice of invoices) {
-    if (!isIssuedInvoice(invoice)) continue;
+    if (!isBilledInvoice(invoice)) continue;
     const key = monthKey((invoice.data as Record<string, unknown> | null)?.issueDate);
     if (!key) continue;
     countsByMonth.set(key, (countsByMonth.get(key) ?? 0) + 1);
@@ -328,7 +330,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // invoiced last month only would otherwise read "0" next to a "-100%" badge.
     const invoicedThisMonth = new Set<string>();
     for (const invoice of invoices) {
-      if (!isIssuedInvoice(invoice)) continue;
+      if (!isBilledInvoice(invoice)) continue;
       const data = (invoice.data ?? {}) as Record<string, unknown>;
       const key = monthKey(data.issueDate);
       if (key !== thisMonthKey && key !== lastMonthKey) continue;
@@ -349,7 +351,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // link never drifts from the number it decorates.
     const issuedLink: MetricWidgetLink = {
       typeId: 'invoice',
-      status: [...ISSUED_INVOICE_STATUSES],
+      status: [...BILLED_INVOICE_STATUSES],
       ...monthRange(thisMonthKey),
     };
     issuedWidgets =
@@ -382,7 +384,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     // chosen range) and giving them the same id would make a consumer (a test, an i18n key, a future
     // "pin this metric") unable to tell which one it was actually looking at, especially since both
     // can never be present in the same response (this branch replaces the other, never adds to it).
-    const sentInPeriod = periodInvoices.filter(isIssuedInvoice);
+    const sentInPeriod = periodInvoices.filter(isBilledInvoice);
     const issuedByCurrency = new Map<string, number>();
     for (const invoice of sentInPeriod) {
       const data = (invoice.data ?? {}) as Record<string, unknown>;
@@ -391,7 +393,7 @@ export const buildInvoiceDashboardWidgets: ContributionHandler = async ({ compan
     }
     const issuedLink: MetricWidgetLink = {
       typeId: 'invoice',
-      status: [...ISSUED_INVOICE_STATUSES],
+      status: [...BILLED_INVOICE_STATUSES],
       ...period,
     };
     issuedWidgets =

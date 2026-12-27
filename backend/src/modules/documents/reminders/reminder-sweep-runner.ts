@@ -73,7 +73,7 @@ import { wholeUtcDaysSince } from '../date-params';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { listAllDocuments } from '../persistence';
 import { resolveRecipientLanguage } from '../rendering/language/resolve-recipient-language';
-import { ISSUED_INVOICE_STATUSES, resolveInvoiceBalances } from '../settlement/unsettled-invoices';
+import { DELIVERED_INVOICE_STATUSES, resolveInvoiceBalances } from '../settlement/unsettled-invoices';
 import { buildReminderEmail, selectDueReminderTier } from './reminder-sweep';
 
 /** The invoice's own base descriptor — see `client-statement.ts`'s identical constant for why a
@@ -192,11 +192,10 @@ export class ReminderSweepRunner {
     // to chase are by definition the ones NOT recently touched, which is exactly what a
     // `updatedAt`-ordered capped read dropped first (past the cap a company's oldest debts simply
     // stopped being reminded, and the sweep reported a clean pass while doing it).
-    // An invoice its e-invoicing platform rejected never reached the client: it is not chased. Nor is
-    // a validated one, which the app never sent.
+    // An invoice its e-invoicing platform rejected never reached the client: it is not chased.
     const invoices = (
-      await listAllDocuments(companyId, { typeId: 'invoice', status: [...ISSUED_INVOICE_STATUSES] })
-    ).filter((invoice) => invoice.status !== 'validated' && !invoice.conformityRejectedAt);
+      await listAllDocuments(companyId, { typeId: 'invoice', status: [...DELIVERED_INVOICE_STATUSES] })
+    ).filter((invoice) => !invoice.conformityRejectedAt);
     if (invoices.length === 0) return { remindersSent: 0, skipped: 0 };
 
     const invoiceIds = invoices.map((invoice) => invoice.id);

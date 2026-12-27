@@ -20,7 +20,7 @@ import { buildCashedRevenuePeriods, CashedPaymentLike, CashedRevenuePeriod } fro
  * Issue #516's "a cashed-revenue view per period" - the DB-touching half; `cashed-revenue.ts` carries
  * every arithmetic/bucketing rule, pure and directly testable. This file only decides WHICH payments
  * count (the same `CASHABLE_INVOICE_STATUSES` the dashboard's "Collected" tiles read: a payment counts
- * as revenue only when it settles a sent or imported invoice - never a `received-invoice`'s own payment,
+ * as revenue only on a cashable invoice - never a `received-invoice`'s own payment,
  * money going OUT, and never a payment left sitting against an invoice that has SINCE been
  * cancelled), resolves the company's own settings (revenue basis/period, reference currency, stored
  * rates), and renders the result either as JSON or as the CSV `revenue-report.controller.ts` streams

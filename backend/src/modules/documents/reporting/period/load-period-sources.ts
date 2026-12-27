@@ -18,7 +18,7 @@ import { buildCreditNoteDescriptor } from '../../descriptors/credit-note.descrip
 import { buildInvoiceDescriptor } from '../../descriptors/invoice.descriptor';
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { findOwnedDocumentsByIds, listAllDocuments } from '../../persistence';
-import { ISSUED_INVOICE_STATUSES } from '../../settlement/unsettled-invoices';
+import { BILLED_INVOICE_STATUSES } from '../../settlement/unsettled-invoices';
 import { defaultTaxUnionRegistry } from '../../tax/tax-unions/registry';
 import { linkedCreditNotePricingData } from '../../totals/linked-credit-note';
 import { computeDocumentTotals } from '../../totals/compute-totals';
@@ -81,7 +81,7 @@ async function loadCandidates(
 ): Promise<Candidate[]> {
   const candidates: Candidate[] = [];
   for (const typeId of obligation.scope.documentTypes) {
-    const documents = await listAllDocuments(companyId, { typeId, status: [...ISSUED_INVOICE_STATUSES] });
+    const documents = await listAllDocuments(companyId, { typeId, status: [...BILLED_INVOICE_STATUSES] });
     for (const document of documents) {
       const issueDate = issueDateOf(document);
       if (!issueDate) continue;

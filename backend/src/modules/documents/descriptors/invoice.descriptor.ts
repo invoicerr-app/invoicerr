@@ -558,7 +558,8 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
       {
         id: 'record-payment',
         label: 'Record payment',
-        // A numbered invoice can be handed over outside the app, so "validated" takes payments too.
+        // A numbered invoice can be handed over outside the app, so "validated" takes payments too,
+        // and so does one whose send failed.
         // NO `transitions`: see this file's own lifecycle comment above for why. It is
         // IMPLEMENTED (actions/invoice-actions.ts), but its effect lands on a NEW DocumentPayment
         // row and the projected balance, never on this record's own declared status.
@@ -566,7 +567,7 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         // payment" as one of the few actions allowed, one by one, on an imported invoice - it was
         // genuinely issued (by the previous tool), the money it is owed is exactly as real as a
         // "sent" invoice's, only the issuing software differs.
-        availableWhen: ['validated', 'sent', 'imported'],
+        availableWhen: ['validated', 'sent', 'send_failed', 'imported'],
         params: RECORD_PAYMENT_PARAMS,
       },
       // "Available once numbered" - the same GUARD `documents/formats/`'s own header on

@@ -284,7 +284,7 @@ describe('resolveClientStatement', () => {
     // client's statement too (see resolveClientStatement's own header).
     expect(listAllDocuments).toHaveBeenCalledWith('company-42', {
       typeId: 'invoice',
-      status: ['validated', 'sent', 'imported'],
+      status: ['validated', 'sent', 'imported', 'send_failed'],
       dataEquals: { client: 'client-1' },
     });
     expect(listCreditNotes).toHaveBeenCalledWith('company-42');

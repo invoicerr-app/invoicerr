@@ -186,21 +186,22 @@ the other.
 | Status | Meaning |
 | --- | --- |
 | **Draft** | Created, not yet sent — editable |
+| **Validated** | Numbered and locked, not sent from Invoicerr. The balance is tracked from here |
 | **Sending** | Send in progress |
-| **Sent** | Delivered to the client. This is also when the balance starts being tracked (**Unpaid**, **Partially paid**, **Settled**), shown alongside the status rather than replacing it |
-| **Send failed** | The last delivery attempt failed |
+| **Sent** | Delivered to the client. The balance (**Unpaid**, **Partially paid**, **Settled**) is shown alongside the status rather than replacing it |
+| **Send failed** | The last delivery attempt failed. The invoice is still owed |
 | **Cancelled** | Voided; no longer legally in force |
 
 ## Recording payments
 
-**Record payment** is offered on a validated, sent or imported invoice, in its row and on its own page,
-for as long as something is still owed. An invoice can be paid in several instalments: each payment is listed in the
-invoice's settlement panel, and the settlement mark reads **Partially paid** (a half-filled circle) until
-the balance reaches zero.
+**Record payment** is offered on a validated, sent, send failed or imported invoice, in its row and on
+its own page, for as long as something is still owed. An invoice can be paid in several instalments: each
+payment is listed in the invoice's settlement panel, and the settlement mark reads **Partially paid** (a
+half-filled circle) until the balance reaches zero.
 
-A **Validated** invoice can be paid without being sent from Invoicerr, for example when you downloaded the
-PDF and mailed it yourself. It counts as unpaid or overdue like a sent one, but automatic reminders never
-email it.
+A **Validated** or **Send failed** invoice can be paid without being delivered by Invoicerr, for example
+when you downloaded the PDF and mailed it yourself. It counts as unpaid or overdue like a sent one, but
+automatic reminders never email it and it does not appear in the [client portal](../client-portal.md).
 
 The same payment sent twice within a few seconds (for instance by a double-clicked **Confirm**) is recorded
 once: the second request is refused.
