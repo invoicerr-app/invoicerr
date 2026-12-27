@@ -1,20 +1,29 @@
 import { useTranslation } from "react-i18next"
 
 import type { AmountBasis } from "@/components/widgets/types"
+import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
 import { cn } from "@/lib/utils"
 
-/** "incl. VAT" / "excl. VAT" under a widget title or column header, in the reader's language. */
-export function AmountBasisCaption({
-  basis,
-  dataCy,
-  className,
-}: {
-  basis?: AmountBasis
+const BASIS_KEYS = {
+  inclVat: { vat: "widgets.basis.inclVat", salesTax: "widgets.basis.inclSalesTax" },
+  exclVat: { vat: "widgets.basis.exclVat", salesTax: "widgets.basis.exclSalesTax" },
+} as const
+
+interface CaptionProps {
   dataCy: string
   className?: string
-}) {
+}
+
+/** "incl. VAT" / "excl. VAT" under a widget title or column header, in the reader's language, naming
+ *  the tax as the company's country does. */
+export function AmountBasisCaption({ basis, ...props }: Readonly<CaptionProps & { basis?: AmountBasis }>) {
+  // A separate component, so a widget without a basis never asks for the company.
+  return basis ? <Caption basis={basis} {...props} /> : null
+}
+
+function Caption({ basis, dataCy, className }: Readonly<CaptionProps & { basis: AmountBasis }>) {
   const { t } = useTranslation()
-  if (!basis) return null
+  const tax = useIsSalesTax() ? "salesTax" : "vat"
   return (
     <span
       className={cn(
@@ -23,7 +32,7 @@ export function AmountBasisCaption({
       )}
       data-cy={dataCy}
     >
-      {basis === "inclVat" ? t("widgets.basis.inclVat") : t("widgets.basis.exclVat")}
+      {t(BASIS_KEYS[basis][tax])}
     </span>
   )
 }

@@ -13,7 +13,8 @@ import { logger } from '@/logger/logger.service';
 import { companyLawMentions } from '../company-law/company-law';
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../descriptors/types';
 import { resolveRecipientLanguage } from '../rendering/language/resolve-recipient-language';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
+import { CachedSchemaInvoiceService } from './eu-invoice-service';
 import { CorrectedInvoiceReference, DocumentFormatParty, DocumentFormatProvider } from './format-provider';
 import {
   buildSemanticInvoice,
@@ -43,7 +44,7 @@ const EU_LOGGER = {
 };
 
 export function newEuInvoiceService(): EuInvoiceService {
-  return new EuInvoiceService(EU_LOGGER);
+  return new CachedSchemaInvoiceService(EU_LOGGER);
 }
 
 /**
@@ -200,7 +201,7 @@ export function buildEuInvoiceForDocument(
   descriptor: DocumentTypeDescriptor,
   document: Pick<
     DocumentInstanceResult,
-    'data' | 'displayNumber' | 'vatNationalCurrency' | 'vatNationalCurrencyVatMinor'
+    'data' | 'displayNumber' | 'vatNationalCurrency' | 'vatNationalCurrencyVatMinor' | 'linePriceRoundedFirst'
   >,
   company: DocumentFormatParty,
   client: DocumentFormatParty,
@@ -212,7 +213,7 @@ export function buildEuInvoiceForDocument(
   },
 ) {
   const data = (document.data ?? {}) as Record<string, unknown>;
-  const totals = computeDocumentTotals(descriptor, data);
+  const totals = computeDocumentTotals(descriptor, data, totalsRuleOf(document));
   const lines = extractLines(data);
 
   // BT-33: the seller's company-law mention lines, resolved from the seller's own country file in

@@ -40,10 +40,10 @@ export function useDocumentTypesList() {
 
 export interface AvailableDocumentTypesResult {
   types: DocumentTypeSummary[]
-  /** Present, and `types` empty, when the active company's country cannot be resolved or has no
-   *  document-type policy declared at all — plain text, shown as-is: see the backend's
-   *  country-policy/country-policy.ts (resolveAvailableDocumentTypes) for how it is computed. */
+  /** Set with an empty `types`: see the backend's country-policy.ts (resolveAvailableDocumentTypes). */
   reason?: string
+  /** Picks the translated message; `reason` is only shown when there is no code. */
+  code?: "COUNTRY_NOT_SUPPORTED" | "COUNTRY_UNRESOLVED"
 }
 
 /**

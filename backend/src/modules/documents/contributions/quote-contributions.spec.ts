@@ -149,6 +149,7 @@ describe('buildQuoteDashboardWidgets', () => {
     expect(shortList.items[0]).toMatchObject({
       id: 'draft-1',
       primary: 'Draft — no number yet',
+      primaryMessage: { key: 'documents.messages.widgets.draftNoNumber' },
       secondary: '2026-01-05',
     });
   });

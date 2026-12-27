@@ -7,7 +7,7 @@ import { DocumentStatusBadge } from "@/components/documents/document-status-badg
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { cn } from "@/lib/utils"
-import { formatServerMessages } from "@/lib/server-message"
+import { formatServerMessage, formatServerMessages } from "@/lib/server-message"
 
 import type { ShortListItem, ShortListWidget } from "@/components/widgets/types"
 import { WidgetValue } from "@/components/widgets/widget-value"
@@ -31,13 +31,16 @@ interface ShortListRowProps {
  *  status badge itself holds. Opens the record when `documentTypeId` names one; a list whose items
  *  are not documents (none exist yet, but the shape allows it) stays plain text. */
 function ShortListRow({ item, documentTypeId }: ShortListRowProps) {
+  const { t } = useTranslation()
   const overdue = !!item.dueDate && item.dueDate.slice(0, 10) < todayIso()
 
   const content = (
     <div className="flex min-w-0 items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-2">
         {item.status && <DocumentStatusBadge status={item.status} />}
-        <span className="min-w-0 truncate font-medium text-foreground">{item.primary}</span>
+        <span className="min-w-0 truncate font-medium text-foreground">
+          {item.primaryMessage ? formatServerMessage(t, item.primaryMessage) : item.primary}
+        </span>
       </div>
       <div className="flex shrink-0 items-center gap-3">
         {item.secondary && (
