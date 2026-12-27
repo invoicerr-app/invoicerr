@@ -1,4 +1,8 @@
+import { useMemo } from "react"
+import { useTranslation } from "react-i18next"
 import { z } from "zod"
+
+import { withFreeRates } from "@/components/documents/free-rate"
 
 import { buildZodSchema, defaultValuesFor } from "@/components/documents/schema"
 import type { DocumentFieldDescriptor } from "@/components/documents/types"
@@ -26,4 +30,16 @@ export function importDefaultValues(fields: DocumentFieldDescriptor[]) {
     transmissionPaReference: "",
     transmissionAtcud: "",
   }
+}
+
+/** The descriptor's fields as the import form takes them, and the schema that validates them. */
+export function useImportForm(descriptorFields: DocumentFieldDescriptor[]) {
+  const { t } = useTranslation()
+  return useMemo(() => {
+    const fields = withFreeRates(descriptorFields, t("documents.custom.importDocument.freeRateHelp"))
+    return {
+      fields,
+      schema: buildImportSchema(fields, t("documents.custom.importDocument.originalNumberRequired")),
+    }
+  }, [descriptorFields, t])
 }

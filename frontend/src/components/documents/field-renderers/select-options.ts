@@ -1,0 +1,40 @@
+import { type FreeRateField, parseFreeRate } from "../free-rate"
+
+type Option = { value: string; label: string }
+
+/**
+ * Names a value stored as a legacy bare rate ("20"), which `options` no longer lists: without it the
+ * trigger renders blank. The label is the current one (`options[i]`, same order as `legacyOptions`).
+ */
+export function legacyOptionLabels(field: FreeRateField): Option[] {
+  const legacyOptions = field.legacyOptions ?? []
+  const options = field.options ?? []
+  return legacyOptions
+    .map((legacy, index) => (options[index] ? { value: legacy.value, label: options[index].label } : null))
+    .filter((option): option is Option => option !== null)
+}
+
+/** The labels a stored value can be named by, including a typed rate the list does not offer. */
+export function selectLabelOptions(field: FreeRateField, value: unknown): Option[] {
+  const labels = [...(field.options ?? []), ...legacyOptionLabels(field)]
+  if (!field.allowFreeRate || typeof value !== "string" || parseFreeRate(value) !== value) return labels
+  if (labels.some((option) => option.value === value)) return labels
+  return [...labels, { value, label: `${value}%` }]
+}
+
+/** The entries listed for what is typed; on a free rate field, an unlisted rate is offered last. */
+export function filterSelectOptions(field: FreeRateField, search: string): Option[] {
+  const options = field.options ?? []
+  if (!search) return options
+  const needle = search.toLowerCase()
+  const rate = field.allowFreeRate ? parseFreeRate(search) : null
+  // A listed rate typed another way ("20,0") finds its catalog entry.
+  const matches = options.filter(
+    (option, index) =>
+      option.label.toLowerCase().includes(needle) ||
+      option.value.toLowerCase().includes(needle) ||
+      (rate !== null && field.legacyOptions?.[index]?.value === rate),
+  )
+  if (rate === null || field.legacyOptions?.some((legacy) => legacy.value === rate)) return matches
+  return [...matches, { value: rate, label: `${rate}%` }]
+}

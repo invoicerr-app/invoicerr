@@ -10,7 +10,7 @@
  * Registered at "list-header-extra" for BOTH "invoice" and "credit-note" (custom-registrations.ts) -
  * one component, parameterized by `descriptor.id`, never two near-identical copies.
  */
-import { useMemo, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslation } from "react-i18next"
@@ -18,7 +18,7 @@ import { useNavigate } from "react-router"
 import { toast } from "sonner"
 import { FileUp, Upload } from "lucide-react"
 
-import { buildImportSchema, importDefaultValues } from "@/components/documents/custom/import-document-schema"
+import { importDefaultValues, useImportForm } from "@/components/documents/custom/import-document-schema"
 import {
   type DocumentCustomSlotProps,
   registerDocumentCustomComponent,
@@ -68,11 +68,7 @@ function ImportDocumentButton({ descriptor }: DocumentCustomSlotProps) {
     invalidateKeys: [["clients"]],
   })
 
-  const fields = descriptor.fields
-  const schema = useMemo(
-    () => buildImportSchema(fields, t("documents.custom.importDocument.originalNumberRequired")),
-    [fields, t],
-  )
+  const { fields, schema } = useImportForm(descriptor.fields)
   // Untyped `useForm` - same posture `action-params-dialog.tsx` already holds: `buildImportSchema`
   // builds its shape from a RUNTIME field list, so the exact keys are unknown at compile time.
   const form = useForm({ resolver: zodResolver(schema), defaultValues: importDefaultValues(fields) })
