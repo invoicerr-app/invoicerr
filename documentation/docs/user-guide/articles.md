@@ -39,9 +39,10 @@ corrects an invoice without moving goods a second time. Converting an accepted q
 decrements stock exactly once, when that invoice is issued, never at the quote's send.
 :::
 
-**Cancelling an invoice** puts back the quantities it took. If the goods really left and no
-replacement invoice follows, correct the **Quantity** of the article by hand. An invoice issued before
-stock was recorded per invoice gives nothing back when cancelled: correct its articles by hand too. A
+**Cancelling an invoice** that took stock shows a **Put the items back in stock** box in the
+confirmation, ticked by default: the quantities the invoice took are put back. Untick it when the
+goods really left and no replacement invoice follows: no quantity changes. An invoice issued before
+stock was recorded per invoice has no box and gives nothing back: correct its articles by hand. A
 validated invoice that was never sent cannot be cancelled.
 
 ## Using an article in a line

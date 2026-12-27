@@ -149,7 +149,7 @@ Click the scale icon on a **Validated**, **Sent** or **Send failed** invoice to 
 - **Not established** routes are shown but not choosable: the law hasn't settled whether this country allows them.
 - Routes your country's law forbids outright are never shown. If every route for this country is forbidden, the dialog says so in one sentence instead of leaving an empty list.
 
-Choosing a local cancellation asks you to confirm first: it is irreversible, and the invoice's number is never reused. The stock the invoice took is put back; see [Stock tracking](../articles.md#stock-tracking).
+Choosing a local cancellation asks you to confirm first: it is irreversible, and the invoice's number is never reused. If the invoice took stock, the confirmation also lets you choose whether to put the items back; see [Stock tracking](../articles.md#stock-tracking).
 
 ## Rejected by the e-invoicing platform
 

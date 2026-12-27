@@ -230,3 +230,8 @@ export async function restoreStockOnCancellation(companyId: string, documentId: 
     });
   }
 }
+
+/** Whether cancelling this document has any stock to give back. */
+export async function documentTookStock(companyId: string, documentId: string): Promise<boolean> {
+  return (await prisma.documentStockMovement.count({ where: { companyId, documentId } })) > 0;
+}

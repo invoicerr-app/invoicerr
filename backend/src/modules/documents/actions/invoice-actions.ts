@@ -984,7 +984,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
    * landed — the same reasoning "record-payment" below, and `received-invoice-actions.ts`'s own
    * "approve"/"reject", already hold for firing no SSE event of their own.
    */
-  registry.register('invoice', 'cancel', async ({ companyId, documentId }) => {
+  registry.register('invoice', 'cancel', async ({ companyId, documentId, params }) => {
     if (!documentId) {
       // Unreachable in practice — `availableWhen: ['sent', 'send_failed']` already refuses this
       // before the handler runs (a never-saved record has no status to match) — but a handler never
@@ -1002,7 +1002,9 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
       fromStatuses: INVOICE_CANCELLABLE_FROM,
     });
 
-    await restoreStockOnCancellation(companyId, documentId);
+    if (params.restock !== false) {
+      await restoreStockOnCancellation(companyId, documentId);
+    }
 
     await dispatchDocumentWebhookSafely(
       deps.webhooks,

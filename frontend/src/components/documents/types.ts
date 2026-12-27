@@ -679,4 +679,6 @@ export interface CorrectionRoutesDecision {
   countryCode: string
   routes: CorrectionRouteView[]
   limitation: string
+  /** Whether issuing this document took any article out of stock. */
+  tookStock: boolean
 }

@@ -4733,7 +4733,12 @@
             "label": "Send"
           },
           "cancel": {
-            "label": "Cancel"
+            "label": "Cancel",
+            "params": {
+              "restock": {
+                "label": "Put the items back in stock"
+              }
+            }
           },
           "record-payment": {
             "label": "Record payment",

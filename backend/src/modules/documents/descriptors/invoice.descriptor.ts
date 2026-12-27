@@ -552,9 +552,9 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
         id: 'cancel',
         label: 'Cancel',
         transitions: CANCEL_TRANSITIONS,
-        // No params — this is a plain, irreversible status flip; the
-        // screen's own confirmation ("this is irreversible") lives in the correction-routes dialog
-        // (custom/invoice-correction-routes-button.tsx), never a typed input here.
+        // The screen's own confirmation ("this is irreversible") lives in the correction-routes dialog
+        // (custom/invoice-cancel-confirmation.tsx), which also collects this param. Absent means true.
+        params: [{ key: 'restock', kind: 'boolean', label: 'Put the items back in stock', required: false }],
       }),
       {
         id: 'record-payment',
