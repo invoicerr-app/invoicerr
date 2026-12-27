@@ -14,6 +14,9 @@ const VIEWPORTS = {
 async function openPage(browser, { device, theme }, found) {
   const page = await browser.newPage()
   await page.setViewport(VIEWPORTS[device])
+  // With the service worker in the way, the event streams of earlier documents stay open and use up
+  // the six connections an HTTP/1.1 origin gets, so a later full load never renders.
+  await page.setBypassServiceWorker(true)
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }])
   await page.evaluateOnNewDocument(
     (marker, value) => {
