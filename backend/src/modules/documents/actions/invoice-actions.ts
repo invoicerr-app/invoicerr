@@ -20,7 +20,6 @@ import {
 import { resolveInvoiceValidationTransmission } from '../country-policy/invoice-validation-transmission';
 import { runDomesticInvoiceCurrencyPreflight } from '../country-policy/domestic-currency-issuance';
 import { buildInvoiceDescriptor, INVOICE_CANCELLABLE_FROM } from '../descriptors/invoice.descriptor';
-import { lockedStatusConflict } from '../descriptors/lifecycle';
 import { stripSidecarKeys } from '../descriptors/validate';
 import { takeDocumentNumberForTransitionWithStatus } from '../numbering/take-number';
 import { findOwnedDocument, updateDocumentStatus } from '../persistence';
@@ -54,11 +53,8 @@ import { ActionContext, ActionRegistry, ActionResult } from './action-registry';
 import { attachAtcudToNumberedDocument, runAtcudPreflight } from './atcud-issuance';
 import { assertClientReadyForInvoice } from './client-issuance-readiness';
 import { assertInvoiceIdentifiersPresent } from './invoice-identifier-readiness';
-import {
-  performSaveDraft,
-  registerDeleteAction,
-  registerRecordPaymentParamsDefaults,
-} from './generic-actions';
+import { registerDeleteAction, registerRecordPaymentParamsDefaults } from './generic-actions';
+import { registerInvoiceSaveDraftAction } from './invoice-save-draft-action';
 import { assertRecordablePayment } from './payment-guards';
 
 export interface InvoiceActionDeps {
@@ -614,55 +610,6 @@ const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 const INVOICE_DECREMENTS_STOCK = decrementsStockOnIssuance(INVOICE_DESCRIPTOR);
 
 /**
- * HISTORY (issue #468 closed this for good - kept for anyone doing archaeology on why this handler
- * once looked very different): the f6888eb2/d58caaa5 pair hard-blocked an UNRESOLVED BUYER COUNTRY at
- * every ISSUED-producing path of the pre-refonte engine (`issueInvoice`, `correctInvoice`, …) and then
- * closed the one path that could still slip past that guard - `editInvoice()` recomputing tax on an
- * ALREADY-ISSUED invoice with no country check at all. That engine no longer exists, but the SAME
- * shape of hole reopened here, one layer down: `invoice.descriptor.ts`'s "save-draft" transition is
- * `{ from: 'always', to: 'draft' }`, so nothing in the TYPE stopped it from demoting an ALREADY-SENT
- * invoice back to "draft" and rewriting it - only the country policy DATA narrowed `save-draft` to
- * `statuses: ["draft"]` (all five shipped files do, nothing forced a sixth to); a country's policy file
- * permitting "save-draft" unconditionally would have reopened the exact same under-charge shape (edit an already-sent invoice's client to
- * a country the resolver can no longer match and click Save: the record demoted to "draft" carrying
- * whatever was typed, no re-resolution, no block). This file used to plug THAT specific hole with a
- * narrow fix: re-run `runInvoiceCrossBorderTaxPreflight` whenever `ctx.currentStatus` was a real,
- * non-draft status, so a re-edit at least got the buyer country re-resolved before being persisted.
- *
- * Issue #468 replaced that narrow fix with the actual one: `invoice.descriptor.ts`'s "save-draft" now
- * declares `lockedStatuses` (every status but "draft"), so `documents.service.ts#runAction` refuses the
- * action outright - 409, before ANY handler runs - the moment `ctx.currentStatus !== 'draft'`. There is
- * therefore no re-edit left for this handler to ever see: the tax-preflight backstop above is
- * unreachable now, by construction, not merely by convention. The check right below is not a workaround
- * kept "just in case" - it is defense in depth (this file's own established discipline: a handler never
- * trusts the 409 guard alone) against a caller that reaches this handler WITHOUT going through
- * `runAction`'s gates, whether that is a coding mistake today or a future addition.
- */
-function registerInvoiceSaveDraftAction(registry: ActionRegistry, webhooks?: DocumentWebhookEmitter): void {
-  registry.register('invoice', 'save-draft', async (ctx) => {
-    // Same message `documents.service.ts#runAction` throws for the exact same reason - see this
-    // function's own header for why this can only ever fire if a caller skipped `runAction`.
-    if (ctx.documentId && ctx.currentStatus && ctx.currentStatus !== 'draft') {
-      throw lockedStatusConflict('save-draft', 'invoice', ctx.currentStatus);
-    }
-    return performSaveDraft(
-      ctx.companyId,
-      'invoice',
-      ctx.documentId,
-      ctx.data,
-      webhooks,
-      // The CAS fix for the race a reviewer found on the #468 lock - see `performSaveDraft`'s own
-      // header (generic-actions.ts) and `documents.service.ts#runAction`'s `allowedFromStatuses`
-      // comment for the full "why". Without this, the 409 check just above (stale `ctx.currentStatus`)
-      // was the ONLY guard - a concurrent "send" landing between that read and this write could still
-      // demote an issued invoice back to "draft".
-      ctx.allowedFromStatuses,
-      ctx.referencedDocumentIds,
-    );
-  });
-}
-
-/**
  * "send" itself - the full two-phase send (see `registerInvoiceActions`'s own header below for the
  * context, and this function's two call sites: `registerInvoiceActions` registers it directly as the
  * "send" handler, and "validate"'s own handler calls it DIRECTLY, never through the registry, for the
@@ -843,7 +790,7 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
  * Registers the invoice type's action IMPLEMENTATIONS. "save-draft" is ALMOST the exact same generic
  * mechanism the quote uses (generic-actions.ts's `performSaveDraft`) - persisting a draft's field
  * values has nothing to do with WHERE the document eventually travels - but not QUITE, since
- * `registerInvoiceSaveDraftAction` below wraps it with one invoice-specific
+ * `registerInvoiceSaveDraftAction` (invoice-save-draft-action.ts) wraps it with one invoice-specific
  * guard the generic mechanism has no business knowing about.
  *
  * "send" is registered as `performInvoiceSend` directly (see that function's own header just above
