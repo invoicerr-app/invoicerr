@@ -46,7 +46,6 @@ export default function WebhooksSettings() {
   const [saved, flash] = useSavedFlash()
 
   const [createdSecret, setCreatedSecret] = useState<string | null>(null)
-  const [multiResetKey, setMultiResetKey] = useState(0)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [editing, setEditing] = useState<Webhook | null>(null)
 
@@ -65,8 +64,6 @@ export default function WebhooksSettings() {
       const secret = (res as any).data?.secret
       if (secret) setCreatedSecret(secret)
       form.reset({ url: "", type: options?.types?.[0] ?? "GENERIC", events: [] })
-      // force remount of MultiSelect so it picks up cleared value
-      setMultiResetKey((k) => k + 1)
       flash()
       mutate()
     } else {
@@ -205,7 +202,7 @@ export default function WebhooksSettings() {
               </SettingsFormFooter>
             }
           >
-            <WebhookFields options={options} dataCy="webhook" eventsKey={multiResetKey} />
+            <WebhookFields options={options} dataCy="webhook" />
           </SettingsSection>
         </form>
       </Form>

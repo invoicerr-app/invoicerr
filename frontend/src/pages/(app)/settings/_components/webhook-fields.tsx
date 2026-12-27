@@ -17,13 +17,11 @@ interface WebhookFieldsProps {
   options: WebhookOptions | null
   /** Prefix of the `data-cy` of the URL input and the events picker. */
   dataCy: string
-  /** Changing it remounts the events picker, which only reads its value on mount. */
-  eventsKey?: number
   inDialog?: boolean
 }
 
 /** The URL, type and events of a webhook, shared by the create form and the edit dialog. */
-export function WebhookFields({ options, dataCy, eventsKey, inDialog }: Readonly<WebhookFieldsProps>) {
+export function WebhookFields({ options, dataCy, inDialog }: Readonly<WebhookFieldsProps>) {
   const { t } = useTranslation()
   const { control } = useFormContext<WebhookValues>()
   return (
@@ -74,7 +72,6 @@ export function WebhookFields({ options, dataCy, eventsKey, inDialog }: Readonly
             <FormControl>
               <MultiSelect
                 data-cy={`${dataCy}-events-select`}
-                key={eventsKey}
                 defaultValue={field.value || []}
                 options={(options?.events || []).map((event) => ({ label: event, value: event }))}
                 onValueChange={field.onChange}

@@ -21,7 +21,7 @@ import { decryptCompany } from '@/modules/company/company-codec';
 export interface WebhookCreateInput {
   url: string;
   type?: WebhookType;
-  events?: WebhookEvent[];
+  events: WebhookEvent[];
   secret?: string;
 }
 
@@ -173,7 +173,7 @@ export class WebhooksService {
     const existing = await prisma.webhook.findFirst({ where: { id, companyId } });
     if (!existing) throw new HttpException('Webhook not found', HttpStatus.NOT_FOUND);
 
-    if (body.url) await this.validateWebhookUrl(body.url);
+    if (body.url !== undefined) await this.validateWebhookUrl(body.url);
     // Absent keeps what is stored, so a row saved without events stays editable.
     if (body.events !== undefined) assertSubscribedEvents(body.events);
 

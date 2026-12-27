@@ -743,7 +743,7 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
               aria-expanded={isPopoverOpen}
               aria-haspopup="listbox"
               aria-controls={isPopoverOpen ? listboxId : undefined}
-              aria-describedby={`${triggerDescriptionId} ${selectedCountId}`}
+              aria-describedby={`${props["aria-describedby"] ?? ""} ${triggerDescriptionId} ${selectedCountId}`}
               aria-label={`Multi-select: ${selectedValues.length} of ${getAllOptions().length} options selected. ${placeholder}`}
               className={cn(
                 // Mirror SelectTrigger classes exactly for consistent visuals

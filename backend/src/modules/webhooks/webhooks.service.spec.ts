@@ -53,7 +53,10 @@ describe('WebhooksService — SSRF guard wired into create/update/send', () => {
       mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(COMPANY_ROW);
 
       await expect(
-        service.create(COMPANY_ID, { url: 'http://169.254.169.254/latest/meta-data/' }),
+        service.create(COMPANY_ID, {
+          url: 'http://169.254.169.254/latest/meta-data/',
+          events: [WebhookEvent.WEBHOOK_CREATED],
+        }),
       ).rejects.toMatchObject({
         status: HttpStatus.BAD_REQUEST,
         message: 'webhook URL must be a public http(s) endpoint',
@@ -65,9 +68,9 @@ describe('WebhooksService — SSRF guard wired into create/update/send', () => {
     });
 
     it('refuses a private RFC1918 URL the same way', async () => {
-      await expect(service.create(COMPANY_ID, { url: 'http://10.0.0.5/hook' })).rejects.toThrow(
-        HttpException,
-      );
+      await expect(
+        service.create(COMPANY_ID, { url: 'http://10.0.0.5/hook', events: [WebhookEvent.WEBHOOK_CREATED] }),
+      ).rejects.toThrow(HttpException);
       expect(mockedPrisma.webhook.create).not.toHaveBeenCalled();
     });
 
@@ -92,7 +95,7 @@ describe('WebhooksService — SSRF guard wired into create/update/send', () => {
       'refuses to create a webhook with events %j',
       async (events) => {
         await expect(
-          service.create(COMPANY_ID, { url, events: events as WebhookEvent[] | undefined }),
+          service.create(COMPANY_ID, { url, events: events as WebhookEvent[] }),
         ).rejects.toMatchObject({ status: HttpStatus.BAD_REQUEST });
         expect(mockedPrisma.webhook.create).not.toHaveBeenCalled();
       },
@@ -142,6 +145,15 @@ describe('WebhooksService — SSRF guard wired into create/update/send', () => {
         service.update(COMPANY_ID, 'wh-1', { events: [WebhookEvent.WEBHOOK_UPDATED] }),
       ).resolves.toBeDefined();
       expect(mockedPrisma.webhook.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('refuses to empty the URL of an existing webhook', async () => {
+      mockedPrisma.webhook.findFirst.mockResolvedValue(makeWebhook());
+
+      await expect(service.update(COMPANY_ID, 'wh-1', { url: '' })).rejects.toMatchObject({
+        status: HttpStatus.BAD_REQUEST,
+      });
+      expect(mockedPrisma.webhook.update).not.toHaveBeenCalled();
     });
 
     it('validates the URL when it IS being changed, even to another bad one', async () => {

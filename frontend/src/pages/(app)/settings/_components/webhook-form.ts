@@ -4,8 +4,7 @@ import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 
-import type { ApiHookError } from "@/hooks/use-fetch"
-import { COMPANY_BLOCKED_CODE } from "@/lib/api-error-codes"
+import { COMPANY_BLOCKED_CODE, WEBHOOK_URL_REFUSED_CODE } from "@/lib/api-error-codes"
 
 export interface WebhookValues {
   url: string
@@ -24,8 +23,12 @@ export function useWebhookForm(defaultValues: WebhookValues) {
 }
 
 /** What to tell the user after a refused save: the rule it broke when the server names one. */
-export function webhookSaveError(t: TFunction, error: ApiHookError | null, fallback: string): string {
-  if (error?.code === "WEBHOOK_URL_REFUSED") return t("settings.webhooks.messages.urlRefused")
+export function webhookSaveError(
+  t: TFunction,
+  error: { code?: string; message: string } | null,
+  fallback: string,
+): string {
+  if (error?.code === WEBHOOK_URL_REFUSED_CODE) return t("settings.webhooks.messages.urlRefused")
   if (error?.code === COMPANY_BLOCKED_CODE) return error.message
   return fallback
 }
