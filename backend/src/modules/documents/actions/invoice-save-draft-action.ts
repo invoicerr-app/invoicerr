@@ -28,7 +28,10 @@ import { performSaveDraft } from './generic-actions';
  * trusts the 409 guard alone) against a caller that reaches this handler WITHOUT going through
  * `runAction`'s gates, whether that is a coding mistake today or a future addition.
  */
-export function registerInvoiceSaveDraftAction(registry: ActionRegistry, webhooks?: DocumentWebhookEmitter): void {
+export function registerInvoiceSaveDraftAction(
+  registry: ActionRegistry,
+  webhooks?: DocumentWebhookEmitter,
+): void {
   registry.register('invoice', 'save-draft', async (ctx) => {
     // Same message `documents.service.ts#runAction` throws for the exact same reason - see this
     // function's own header for why this can only ever fire if a caller skipped `runAction`.
