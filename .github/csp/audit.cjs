@@ -6,6 +6,10 @@ const login = require('../lighthouse/login.cjs')
 const origin = process.env.LH_APP_URL
 const MARKER = 'CSP-VIOLATION'
 const VARIANTS = ['desktop', 'phone'].flatMap((device) => ['light', 'dark'].map((theme) => ({ device, theme })))
+// The API allows 120 requests a minute per route and per address, and one load asks for some routes
+// several times. Spacing the loads keeps the audit under that limit without raising it.
+const MIN_LOAD_INTERVAL_MS = 3000
+let lastLoad = 0
 const VIEWPORTS = {
   desktop: { width: 1280, height: 800 },
   phone: { width: 390, height: 844, isMobile: true, hasTouch: true },
@@ -41,6 +45,8 @@ async function openPage(browser, { device, theme }, found) {
 }
 
 async function load(page, path, theme) {
+  await new Promise((resolve) => setTimeout(resolve, lastLoad + MIN_LOAD_INTERVAL_MS - Date.now()))
+  lastLoad = Date.now()
   await page.goto(`${origin}${path}`, { waitUntil: 'load' })
   await page.waitForSelector('main', { timeout: 30000 }).catch(async (error) => {
     const seen = await page.evaluate(() => `${location.pathname}: ${document.body.innerText.slice(0, 400)}`)
