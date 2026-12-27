@@ -231,6 +231,34 @@ describe('request-deposit', () => {
     ]);
   });
 
+  it('keeps the rounding rule of the quote when taking the deposit on the accepted option', async () => {
+    mockQuote({
+      status: 'accepted',
+      acceptedOption: 'Premium',
+      linePriceRoundedFirst: true,
+      lines: [
+        { description: 'Setup', quantity: 100, unitPrice: 0.125, vatRate: '20' },
+        { description: 'Basic', quantity: 1000, unitPrice: 0.333, vatRate: '20', option: 'Basic' },
+        { description: 'Premium', quantity: 1000, unitPrice: 0.125, vatRate: '20', option: 'Premium' },
+      ],
+    });
+    (persistence.upsertDocument as Mock).mockResolvedValue({ id: 'invoice-1', typeId: 'invoice' });
+
+    const handler = buildRegistry().resolve('quote', 'request-deposit')!;
+    await handler({
+      companyId: 'company-1',
+      typeId: 'quote',
+      documentId: 'quote-1',
+      data: {},
+      params: { percent: 30 },
+    });
+
+    // 0.125 is rounded to 0.13 before multiplying: net 143.00, not 137.50.
+    const invoiceData = (persistence.upsertDocument as Mock).mock.calls[0][4];
+    expect(invoiceData.lines).toEqual([expect.objectContaining({ unitPrice: 42.9, vatRate: '20' })]);
+    expect(computeDocumentTotals(INVOICE_DESCRIPTOR, invoiceData).grossMinor).toBe(5148);
+  });
+
   it('refuses (409) a second invoice for a quote that already carries one: deposit after conversion, deposit after deposit (issue #953)', async () => {
     mockQuote({ lines: [{ description: 'A', quantity: 1, unitPrice: 100, vatRate: '20' }] });
     // Whatever raised it - a conversion, an earlier deposit - nothing else may be invoiced on it.

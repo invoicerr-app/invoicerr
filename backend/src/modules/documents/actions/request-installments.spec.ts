@@ -563,4 +563,25 @@ describe('request-installments', () => {
 
     expect(grossTotalsOfCreatedInvoices().reduce((a, b) => a + b, 0)).toBe(36000);
   });
+
+  it('keeps the rounding rule of the quote when splitting the accepted option', async () => {
+    mockQuote({
+      status: 'accepted',
+      acceptedOption: 'Premium',
+      linePriceRoundedFirst: true,
+      lines: [
+        { description: 'Setup', quantity: 100, unitPrice: 0.125, vatRate: '20' },
+        { description: 'Basic', quantity: 1000, unitPrice: 0.333, vatRate: '20', option: 'Basic' },
+        { description: 'Premium', quantity: 1000, unitPrice: 0.125, vatRate: '20', option: 'Premium' },
+      ],
+    });
+    mockCreatedInvoices();
+
+    await runInstallments([50, 50]);
+
+    // 0.125 is rounded to 0.13 before multiplying: net 143.00, not 137.50.
+    const calls = (persistence.upsertDocument as Mock).mock.calls;
+    expect(calls.map((call) => call[4].lines[0].unitPrice)).toEqual([71.5, 71.5]);
+    expect(grossTotalsOfCreatedInvoices()).toEqual([8580, 8580]);
+  });
 });
