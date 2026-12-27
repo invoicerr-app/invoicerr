@@ -30,8 +30,17 @@ function commit() {
   git('commit', '-q', '-m', 'change');
 }
 
-function check(script: string) {
-  const { status, stderr } = spawnSync('node', [join(repo, script)], { cwd: repo, encoding: 'utf8' });
+/** origin/dev moves ahead with one commit, and the checkout stays on a branch that left before it. */
+function advanceDev(change: () => void) {
+  git('checkout', '-q', '-b', 'dev-tip');
+  change();
+  commit();
+  git('update-ref', 'refs/remotes/origin/dev', 'HEAD');
+  git('checkout', '-q', '-');
+}
+
+function check(script: string, ...args: string[]) {
+  const { status, stderr } = spawnSync('node', [join(repo, script), ...args], { cwd: repo, encoding: 'utf8' });
   return { status, stderr };
 }
 
@@ -72,6 +81,32 @@ describe('catalog revision guard', () => {
 
     expect(check(CATALOG_CHECK)).toMatchObject({ status: 1, stderr: expect.stringContaining('backwards') });
   });
+
+  it('sees a revision file with a non-ASCII name', () => {
+    const accented = REVISION.replace('first', 'révision');
+    write(accented, 'accented\n');
+    commit();
+    rmSync(join(repo, accented));
+    commit();
+
+    expect(check(CATALOG_CHECK)).toMatchObject({ status: 1, stderr: expect.stringContaining('backwards') });
+  });
+
+  it('fails when the data directory is gone', () => {
+    rmSync(join(repo, dirname(COUNTRY)), { recursive: true });
+    commit();
+
+    expect(check(CATALOG_CHECK)).toMatchObject({
+      status: 1,
+      stderr: expect.stringContaining('does not exist'),
+    });
+  });
+
+  it('with --dev, ignores revision files added on dev since the branch left it', () => {
+    advanceDev(() => write(REVISION.replace('first', 'second'), 'second\n'));
+
+    expect(check(CATALOG_CHECK, '--dev').status).toBe(0);
+  });
 });
 
 describe('file length guard', () => {
@@ -88,6 +123,12 @@ describe('file length guard', () => {
     commit();
 
     expect(check(LENGTH_CHECK)).toMatchObject({ status: 1, stderr: expect.stringContaining('may not grow') });
+  });
+
+  it('with --dev, compares with the point where the branch left dev', () => {
+    advanceDev(() => write(BIG, lines(350)));
+
+    expect(check(LENGTH_CHECK, '--dev').status).toBe(0);
   });
 
   it('fails when a file becomes oversized', () => {

@@ -940,8 +940,8 @@ A database records the catalog revision that last wrote these tables. A process 
 revision (an older image restarting during a rollout) writes nothing and logs a warning.
 
 After any change under `countries/data/*.json`, add one file to
-`modules/documents/catalog-release/revisions/`, named `<date>-<short-description>.md`, with one line
-about the change. The revision is 8 plus the number of those files. CI fails a pull request that changes
+`modules/documents/catalog-release/revisions/`, named `<short-description>.md`, with one line
+about the change. The revision is `BASE_REVISION` plus the number of those files. CI fails a pull request that changes
 a country file without adding one, or that deletes one. To revert a change, add a new file.
 
 On a development database that already holds a higher revision (after switching to an older branch),

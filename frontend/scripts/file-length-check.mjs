@@ -12,7 +12,7 @@
  * future split.
  *
  * Usage: node frontend/scripts/file-length-check.mjs         against HEAD^1, what CI uses
- *        node frontend/scripts/file-length-check.mjs --dev   against origin/dev
+ *        node frontend/scripts/file-length-check.mjs --dev   against the point where the branch left origin/dev
  * Only Node's own modules and git: no install step needed.
  */
 import { execFileSync } from "node:child_process";
@@ -22,11 +22,11 @@ import { fileURLToPath } from "node:url";
 
 const MAX_LINES = 300;
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const base = process.argv.includes("--dev") ? "origin/dev" : "HEAD^1";
 // An absolute path, so that PATH cannot substitute another program.
 const GIT = "/usr/bin/git";
 
 const git = (...args) => execFileSync(GIT, args, { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+const base = process.argv.includes("--dev") ? git("merge-base", "origin/dev", "HEAD").trim() : "HEAD^1";
 
 const isSource = (p) =>
   /\.(ts|tsx|js|css)$/.test(p) && !p.endsWith(".d.ts") && !/\.(spec|test)\.[^/]+$/.test(p);

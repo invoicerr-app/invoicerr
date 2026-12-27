@@ -4,21 +4,31 @@
  * catalog-release/revisions/, and no such file may be deleted or renamed (the revision is their count).
  *
  * Usage: node backend/scripts/catalog-revision-check.mjs         against HEAD^1, what CI uses
- *        node backend/scripts/catalog-revision-check.mjs --dev   against origin/dev
+ *        node backend/scripts/catalog-revision-check.mjs --dev   against the point where the branch left origin/dev
  */
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const base = process.argv.includes('--dev') ? 'origin/dev' : 'HEAD^1';
 // An absolute path, so that PATH cannot substitute another program.
 const GIT = '/usr/bin/git';
 const DATA = 'src/modules/documents/countries/data';
 const REVISIONS = 'src/modules/documents/catalog-release/revisions';
 
-const args = ['diff', '--no-renames', '--name-status', '--relative', base, 'HEAD', '--', DATA, REVISIONS];
-const changes = execFileSync(GIT, args, { cwd: root, encoding: 'utf8' })
+const git = (...args) => execFileSync(GIT, args, { cwd: root, encoding: 'utf8' });
+const base = process.argv.includes('--dev') ? git('merge-base', 'origin/dev', 'HEAD').trim() : 'HEAD^1';
+
+// A moved directory would otherwise match no change and pass.
+if (!existsSync(join(root, DATA))) {
+  console.error(`Catalog revision check failed: backend/${DATA} does not exist.`);
+  process.exit(1);
+}
+
+// Without core.quotePath=false, git quotes non-ASCII names and they match neither directory.
+const diff = ['diff', '--no-renames', '--name-status', '--relative', base, 'HEAD', '--', DATA, REVISIONS];
+const changes = git('-c', 'core.quotePath=false', ...diff)
   .split('\n')
   .filter(Boolean)
   .map((line) => line.split('\t'));
