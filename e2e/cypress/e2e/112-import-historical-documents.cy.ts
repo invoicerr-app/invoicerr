@@ -121,6 +121,44 @@ function importInvoice(clientId: string, options: {
 	);
 }
 
+// The buyer and the number change per test, so each file matches exactly one client of this run.
+function importXmlWithRate(rate: string, options: { buyer: string; number: string; vat: string; gross: string }) {
+	cy.readFile("cypress/fixtures/received-invoices/supplier-invoice-cii.xml").then((xml: string) => {
+		const contents = xml
+			.replaceAll("FIXTURE-INV-0001", options.number)
+			.replaceAll("Acme Buyer GmbH", options.buyer)
+			.replaceAll(">20</ram:RateApplicablePercent>", `>${rate}</ram:RateApplicablePercent>`)
+			.replaceAll(">150.00</", `>${options.vat}</`)
+			.replaceAll(">900.00</", `>${options.gross}</`);
+		cy.visit(`${appOrigin}/documents/invoice`);
+		cy.get('[data-cy="import-document-button-invoice"]').click();
+		cy.get('[data-cy="import-document-file-input"]').selectFile(
+			{ contents: Cypress.Buffer.from(contents), fileName: `${options.number}.xml`, mimeType: "application/xml" },
+			{ force: true },
+		);
+	});
+	cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).should("have.value", options.number);
+	// The fixture states no due date.
+	cy.pickDate('[data-cy="document-field-dueDate-input"]', "2026-09-20");
+	cy.get('[data-cy="document-field-vatRate-input"]').scrollIntoView();
+}
+
+function confirmImportAndReadRate(screenshot: string, expectedRate: string) {
+	cy.screenshot(`pr-screens/${screenshot}`, { capture: "viewport" });
+	cy.get('[data-cy="import-document-confirm"]').click();
+	cy.wait("@importRateRequest").then(({ request, response }) => {
+		expect(response?.statusCode, JSON.stringify(response?.body)).to.be.oneOf([200, 201]);
+		expect(request.body.data.lines[0].vatRate).to.eq(expectedRate);
+		cy.request({ url: `${api}/api/documents/${response?.body.id}?typeId=invoice` })
+			.its("body")
+			.then((doc) => {
+				expect(doc.status).to.eq("imported");
+				expect(doc.data.lines[0].vatRate, "rate saved on the document").to.eq(expectedRate);
+			});
+	});
+	cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
+}
+
 describe("Issue #340 - import historical documents from a previous tool", () => {
 	before(() => {
 		cy.resetAndSeed();
@@ -427,6 +465,35 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 			expect(response?.body.displayNumber).to.eq("OLD-CN-2024-0007");
 		});
 		cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
+	});
+
+	it("imports a file that writes its VAT rate 20.00", () => {
+		createClient("Trailing Zeros GmbH", "trailing-zeros@example.com").then(() => {
+			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
+			importXmlWithRate("20.00", { buyer: "Trailing Zeros GmbH", number: "OLD-RATE-2000", vat: "150.00", gross: "900.00" });
+			confirmImportAndReadRate("import-rate-20-00", "20");
+		});
+	});
+
+	it("imports a file whose VAT rate is not in the catalog", () => {
+		createClient("Old Rate GmbH", "old-rate@example.com").then(() => {
+			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
+			importXmlWithRate("19.6", { buyer: "Old Rate GmbH", number: "OLD-RATE-1960", vat: "147.00", gross: "897.00" });
+			confirmImportAndReadRate("import-rate-19-6", "19.6");
+		});
+	});
+
+	it("lets a rate missing from the list be typed in the import form", () => {
+		createClient("Typed Rate GmbH", "typed-rate@example.com").then(() => {
+			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
+			importXmlWithRate("20", { buyer: "Typed Rate GmbH", number: "OLD-RATE-0850", vat: "150.00", gross: "900.00" });
+			cy.openSearchSelect("document-field-vatRate-input");
+			cy.get('[data-cy="document-field-vatRate-input-options"] input').type("8,5");
+			cy.screenshot("pr-screens/import-rate-typed", { capture: "viewport" });
+			cy.get('[data-cy="document-field-vatRate-input-options"] [role="option"]').contains("8.5%").click();
+			cy.get('[data-cy="document-field-vatRate-input"]').should("contain.text", "8.5%");
+			confirmImportAndReadRate("import-rate-typed-selected", "8.5");
+		});
 	});
 
 	it("reports an empty original number under the field, without calling the server", () => {
