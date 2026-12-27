@@ -345,11 +345,7 @@ export function registerRequestInstallmentsAction(registry: ActionRegistry): voi
       );
     }
 
-    const quoteTotals = computeDocumentTotals(
-      QUOTE_DESCRIPTOR,
-      { ...quoteData, lines },
-      totalsRuleOf(quote),
-    );
+    const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, { ...quoteData, lines }, totalsRuleOf(quote));
 
     // See this file's own header, "The single-VAT-rate constraint" — the honest refusal a per-
     // milestone unknown rate would otherwise force on us.
