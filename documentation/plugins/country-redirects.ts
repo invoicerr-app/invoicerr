@@ -1,5 +1,5 @@
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
 const root = path.join(__dirname, '..');
 const countryPages = path.join(root, 'docs/developer-guide/countries');
