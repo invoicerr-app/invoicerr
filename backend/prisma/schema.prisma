@@ -939,6 +939,8 @@ model ClientContact {
   lastName  String?
   role      String?
   email     String?
+  // Blind index of the email, set only when field encryption is on.
+  emailIdx  String?
   phone     String?
   isPrimary Boolean  @default(false)
   position  Int      @default(0)
@@ -946,6 +948,7 @@ model ClientContact {
   updatedAt DateTime @updatedAt
 
   @@index([clientId])
+  @@index([emailIdx])
 }
 
 // Per-country required identifiers (LEGAL_ID, VAT, RFC, CURP, REGON, …)

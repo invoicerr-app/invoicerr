@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 
 import { SectionCard } from "./section-card"
 import type { DocumentArchive } from "./types"
-import { formatDate, formatDateTime } from "@/lib/format"
+import { formatCalendarDate, formatDateTime } from "@/lib/format"
 
 /**
  * Legal archiving ⚖ — shown on the document detail page, next to the
@@ -75,7 +75,7 @@ function DocumentArchiveRow({ typeId, documentId, archive }: DocumentArchiveRowP
         title={
           archive.retentionUntil
             ? t("documents.archive.retainUntil", {
-                date: formatDate(archive.retentionUntil),
+                date: formatCalendarDate(archive.retentionUntil),
               })
             : t("documents.archive.noRetention")
         }

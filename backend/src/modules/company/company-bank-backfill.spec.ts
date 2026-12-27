@@ -1,8 +1,9 @@
-import { randomBytes } from 'node:crypto';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
 
-import { initFieldEncryption, resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
-import { countStoredCiphertext } from '@/lib/field-encryption/ciphertext-probe';
+import { quietLog as quiet, rotatingTestEncryption } from '@/lib/field-encryption/__tests__/test-encryption';
+import { resetFieldEncryptionForTests } from '@/lib/field-encryption/boot';
+import { countStoredCiphertext, countStoredPlaintext } from '@/lib/field-encryption/ciphertext-probe';
+import { logKeyUsage } from '@/lib/field-encryption/key-usage';
 import {
   listCompanyPaymentMethods,
   updateCompanyPaymentMethodConfig,
@@ -15,31 +16,7 @@ import { backfillCompanyBankDetails } from './company-bank-backfill';
 const IBAN = 'FR7630006000011234567890189';
 const BIC = 'BNPAFRPP';
 const created: string[] = [];
-const keys: Record<string, Buffer> = {
-  'wrapped-k1': randomBytes(32),
-  'wrapped-k2': randomBytes(32),
-  'wrapped-index': randomBytes(32),
-};
-const quiet = { log: () => {}, warn: () => {} };
-
-async function enable(currentKeyId: 'k1' | 'k2') {
-  await initFieldEncryption({
-    env: {
-      FIELD_ENCRYPTION_ENABLED: 'true',
-      OKMS_ENDPOINT: 'https://kms.example.test/api/okms-id',
-      OKMS_SERVICE_KEY_ID: 'svc',
-      OKMS_CERT_PATH: '/certs/okms.crt',
-      OKMS_KEY_PATH: '/certs/okms.key',
-      FIELD_KEYS: 'k1:wrapped-k1,k2:wrapped-k2',
-      FIELD_KEY_CURRENT: currentKeyId,
-      BLIND_INDEX_KEY: 'wrapped-index',
-      ALLOW_PLAINTEXT_READ: 'true',
-    },
-    fileExists: () => true,
-    createKms: () => ({ unwrapDataKey: async (wrapped) => Buffer.from(keys[wrapped]) }),
-    log: quiet,
-  });
-}
+const enable = rotatingTestEncryption();
 
 /** What a database dump shows: the row without any codec. */
 const dumped = (id: string) =>
@@ -71,6 +48,12 @@ describe('company bank details against Postgres', () => {
       failed: 0,
     });
     expect(await dumped(id)).toEqual({ iban: IBAN, bic: BIC });
+    const [plaintext] = await countStoredPlaintext([
+      { table: 'Company', column: 'iban' },
+      { table: 'Company', column: 'bic' },
+    ]);
+    expect(plaintext.table).toBe('Company');
+    expect(plaintext.count).toBeGreaterThanOrEqual(2);
   });
 
   it('backfills, stays readable, is idempotent and rotates to a new data key', async () => {
@@ -94,7 +77,8 @@ describe('company bank details against Postgres', () => {
     await enable('k2');
     const messages: string[] = [];
     const record = (message: string) => void messages.push(message);
-    expect((await backfillCompanyBankDetails({ log: record, warn: record }, [id])).updated).toBe(1);
+    expect((await backfillCompanyBankDetails(quiet, [id])).updated).toBe(1);
+    await logKeyUsage({ log: record, warn: record });
     expect(messages.join('\n')).toMatch(/data key\(s\) k1/);
     expect((await dumped(id)).iban).toMatch(/^v1\.k2\./);
     expect(await bankTransferConfig(id)).toEqual({ iban: IBAN, bic: BIC });
