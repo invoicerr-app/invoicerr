@@ -1,8 +1,10 @@
 ---
 sidebar_position: 99
+title: "Self-hosted invoicing REST API reference"
+sidebar_label: API Reference
 ---
 
-# API Reference
+# Self-hosted invoicing REST API reference
 
 Invoicerr's backend exposes a fully documented REST API via [Swagger/OpenAPI](https://swagger.io/), generated from `@nestjs/swagger` decorators on every controller in `backend/src/modules/`.
 

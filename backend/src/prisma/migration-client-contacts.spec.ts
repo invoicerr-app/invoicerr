@@ -12,7 +12,8 @@
  *
  * ## Method
  *
- * 1. Copy `prisma/` into a scratch directory, MINUS the `client_contacts` migration folder itself.
+ * 1. Copy `prisma/` into a scratch directory, MINUS the `client_contacts` migration and every later
+ *    one (later migrations may alter the `ClientContact` table it creates).
  * 2. `prisma migrate deploy` against that copy - the throwaway database ends up in the EXACT
  *    pre-#415 shape (`Client.contactFirstname`/`contactLastname`/`contactEmail`/`contactPhone` still
  *    columns, no `ClientContact` table at all) - proven by inserting rows with a raw `pg` client
@@ -20,7 +21,7 @@
  *    NEW (post-migration) schema, so it cannot write to a database still in the OLD shape.
  * 3. `prisma migrate deploy` again, this time against the REAL `prisma/migrations` directory (the one
  *    with `client_contacts` included) - Prisma's own `_prisma_migrations` bookkeeping table (written
- *    by step 2) means only the one new migration actually runs.
+ *    by step 2) means only `client_contacts` and the later migrations run, in order.
  * 4. Read back with raw SQL (again: no generated client pointed at a second, ad hoc `DATABASE_URL`)
  *    and assert every inserted row's contact data survived exactly, and that a client with nothing
  *    filled in gets no contact row at all (the design's own explicit choice - see the migration's own
@@ -35,7 +36,7 @@ import { vi } from 'vitest';
 import 'dotenv/config';
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -92,7 +93,7 @@ describeGated('client-contacts migration - data preserved, byte-identical (#415)
     await adminClient.query(`CREATE DATABASE "${dbName}"`);
     throwawayUrl = withDatabase(baseUrl, dbName);
 
-    // Step 1: a scratch copy of prisma/ with the migration under test REMOVED, so `migrate deploy`
+    // Step 1: a scratch copy of prisma/ with the migration under test and all later ones REMOVED, so `migrate deploy`
     // against it lands the database in the exact pre-#415 shape. `prisma.config.ts` at BACKEND_ROOT
     // hardcodes `schema: 'prisma/schema.prisma'` / `migrations.path: 'prisma/migrations'`, and Prisma 7
     // prefers a discovered config file over a bare `--schema` CLI flag - running with `cwd:
@@ -106,7 +107,12 @@ describeGated('client-contacts migration - data preserved, byte-identical (#415)
     // this project's own straight away. Removed again in `afterAll`.
     scratchDir = mkdtempSync(join(tmpdir(), 'invoicerr-client-contacts-migration-'));
     cpSync(join(BACKEND_ROOT, 'prisma'), scratchDir, { recursive: true });
-    rmSync(join(scratchDir, 'migrations', MIGRATION_UNDER_TEST), { recursive: true, force: true });
+    const scratchMigrations = join(scratchDir, 'migrations');
+    for (const name of readdirSync(scratchMigrations)) {
+      if (/^\d{14}_/.test(name) && name >= MIGRATION_UNDER_TEST) {
+        rmSync(join(scratchMigrations, name), { recursive: true, force: true });
+      }
+    }
     scratchConfigPath = join(BACKEND_ROOT, `.migration-client-contacts-scratch-config-${process.pid}.ts`);
     writeFileSync(
       scratchConfigPath,
@@ -262,7 +268,7 @@ describeGated('client-contacts migration - data preserved, byte-identical (#415)
     }
 
     // Step 3: apply the REAL migrations directory (including the one under test) against the SAME
-    // throwaway database - only `client_contacts` is still pending.
+    // throwaway database - `client_contacts` and the later migrations are still pending.
     execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
       cwd: BACKEND_ROOT,
       env: { ...process.env, DATABASE_URL: throwawayUrl },
