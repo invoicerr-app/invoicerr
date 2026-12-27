@@ -310,7 +310,7 @@ describe('SIREN (9 digits) is accepted and emits the identical SIREN as a SIRET 
  * rate, which this bridge structurally cannot do (see this file's own header, "VAT category"). Judged
  * by the REAL vendored Schematron, exactly like the master proof above, never a hand-asserted opinion.
  */
-describe('BT-80 (Deliver to country) — required, and only required, for an Intra-Community supply line', () => {
+describe('BG-15 (Deliver to address) of an Intra-Community supply line', () => {
   // Line 1 becomes an Intra-Community supply (0%, category K, VATEX-EU-IC reason — the exact code
   // `tax-engine.ts` emits); line 2 stays the ordinary 20% standard-rated line the master proof already
   // exercises, so this fixture is also a mixed-rate, mixed-category invoice (BR-IC-01/-08 both need
@@ -335,22 +335,23 @@ describe('BT-80 (Deliver to country) — required, and only required, for an Int
     [
       'CII',
       ciiFormatProvider,
-      /<ram:ShipToTradeParty>[\s\S]*?<ram:CountryID>([A-Z]+)<\/ram:CountryID>/,
+      /<ram:ShipToTradeParty>[\s\S]*?<\/ram:ShipToTradeParty>/,
     ] as const,
     [
       'UBL',
       ublFormatProvider,
-      /<cac:DeliveryLocation>[\s\S]*?<cbc:IdentificationCode>([A-Z]+)<\/cbc:IdentificationCode>/,
+      /<cac:DeliveryLocation>[\s\S]*?<\/cac:DeliveryLocation>/,
     ] as const,
-  ])('%s', (_label, provider, deliveryCountryPattern) => {
-    it("an Intra-Community supply line (category K): BT-80 IS emitted, carries the buyer's own country, and the REAL Schematron accepts the document (BR-IC-12)", async () => {
+  ])('%s', (_label, provider, deliveryAddressPattern) => {
+    it("an Intra-Community supply line (category K): the address carries the buyer's city, post code and country, and the REAL Schematron accepts the document (BR-IC-12)", async () => {
       const result = await provider.build(descriptor, INTRA_COMMUNITY_DOCUMENT, SELLER, BUYER);
       const xml = Buffer.from(result.bytes).toString('utf-8');
 
-      // BUYER's own country (Germany) — this descriptor has no distinct ship-to address, so the
-      // buyer's billing country is the only delivery destination it can express (see this file's own
-      // header on `cac:Delivery`).
-      expect(deliveryCountryPattern.exec(xml)?.[1]).toBe('DE');
+      // No field holds a distinct ship-to address, so the buyer's own address is the destination.
+      const address = deliveryAddressPattern.exec(xml)?.[0];
+      expect(address).toContain('>Berlin<');
+      expect(address).toContain('>10117<');
+      expect(address).toContain('>DE<');
 
       // A failing assertion here prints EVERY BR-* rule the vendored Schematron actually fired —
       // never swallowed: this is a gate, not a report.
@@ -358,7 +359,7 @@ describe('BT-80 (Deliver to country) — required, and only required, for an Int
       expect(result.validation.valid).toBe(true);
     }, 30_000);
 
-    it('an ordinary (non-K) invoice: BT-80 is NOT emitted — the exact pre-existing XML shape this fix must leave untouched', async () => {
+    it('an ordinary (non-K) invoice with no differing line dates: no deliver-to address', async () => {
       const result = await provider.build(descriptor, DOCUMENT, SELLER, BUYER);
       const xml = Buffer.from(result.bytes).toString('utf-8');
       expect(xml).not.toMatch(/ShipToTradeParty|DeliveryLocation/);

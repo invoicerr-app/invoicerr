@@ -109,6 +109,9 @@ Peppol files:
 A credit note linked to an invoice keeps the work dates of the lines it corrects. There, a line
 without a date counts as the corrected invoice's date, never the credit note's.
 
+When the dates differ, and on an intra-Community supply, the file also states a delivery address: the
+buyer's city, post code and country. No field lets you enter another delivery address.
+
 FatturaPA and KSeF FA(3) files do not carry the work date yet.
 
 ### Creating from a quote

@@ -936,26 +936,18 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       // above already makes — never a legal/fiscal claim, BT-72 has no tax consequence) is what
       // gives the wrapper real content to serialize.
       //
-      // BT-80 (Deliver to country code) — EN 16931's BR-IC-12 makes this MANDATORY the moment any
-      // line resolves to VAT category 'K' (Intra-Community supply): the vendored Schematron's own
-      // fatal rule fires without it (the `it-pt` scenario leg's real 400 body cites this exact rule).
-      // This descriptor has no distinct "ship to" address of its own (see this file's own header,
-      // "The line shape — written FROM France, for now") — there is only ever ONE address on the
-      // buyer side, `input.buyer`'s own postal address (already used for BT-50-BT-55 above via
-      // `buyerCountryCode`). For an intra-Community supply that address IS the delivery destination by
-      // definition — the goods/services moving to the buyer's own country is the entire reason the
-      // category applies — so reusing `buyerCountryCode` here is not a guess, it is the only country
-      // this model can mean. Emitted ONLY when a line is actually category K: adding the child
-      // conditionally, rather than restructuring `cac:Delivery` itself, keeps every non-K invoice's
-      // XML byte-for-byte identical to before this fix (an unconditional change here would be a much
-      // worse defect than the one being fixed). If this descriptor ever grows a genuine ship-to
-      // address distinct from the buyer's own billing address, BT-80 must be re-derived from THAT
-      // country instead of the buyer's.
+      // BG-15 (Deliver to address), with BT-80 (its country). EN 16931's BR-IC-12 makes BT-80
+      // MANDATORY the moment any line resolves to VAT category 'K' (Intra-Community supply): the vendored
+      // Schematron's own fatal rule fires without it (the `it-pt` scenario leg's real 400 body cites this
+      // exact rule). The address is emitted in that case and when the line dates differ (no BT-72 then, so
+      // it is what keeps CII's delivery wrapper). Otherwise it is absent.
       //
-      // XRechnung (BR-DE-10, BR-DE-11) wants a city and a post code as soon as the address is there.
+      // No field holds a distinct "ship to" address (this file's own header, "The line shape"), so it
+      // repeats the buyer's city, post code and country. XRechnung
+      // (BR-DE-10, BR-DE-11) wants the city and post code as soon as the address is there. If a ship-to
+      // address is ever added, BG-15 must be derived from it instead.
       'cac:Delivery': {
         ...(hasBillingPeriod ? {} : { 'cbc:ActualDeliveryDate': distinctDates[0] ?? invoiceDate }),
-        // The country also keeps CII's mandatory delivery wrapper when there is no BT-72.
         ...(hasIntraCommunitySupplyLine || hasBillingPeriod
           ? {
               'cac:DeliveryLocation': {
