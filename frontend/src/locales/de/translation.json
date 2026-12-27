@@ -190,6 +190,27 @@
             "found": "gefunden",
             "count": "{{count}} Kunden {{found}}",
             "subtitle": "Verwalten Sie Ihre Kunden"
+        },
+        "import": {
+            "button": "CSV importieren",
+            "title": "Kunden aus CSV importieren",
+            "description": "Template herunterladen, ausfüllen und hier wieder hochladen. Nichts wird verändert, bis du es bestätigst.",
+            "downloadTemplate": "Template herunterladen",
+            "dropHint": "Klicke, um eine CSV-Datei auszuwählen",
+            "confirm": "{{count}} Kunden importieren",
+            "confirm_other": "{{count}} Kunden importieren",
+            "summary": {
+                "willCreate": "{{count}} zu erstellen",
+                "duplicates": "{{count}} Duplikat",
+                "duplicates_other": "{{count}} Duplikate",
+                "rejected": "{{count}} abgelehnt"
+            },
+            "preview": {
+                "row": "Zeile",
+                "name": "Name",
+                "status": "Status",
+                "detail": "Detail"
+            }
         }
     },
     "quotes": {
@@ -2083,5 +2104,11 @@
             }
         }
     },
-    "noOptions": "Keine Optionen vorhanden. Erstellen Sie einen neuen Kunden."
+    "noOptions": "Keine Optionen vorhanden. Erstellen Sie einen neuen Kunden.",
+    "errorBoundary": {
+        "title": "Etwas ist schiefgelaufen",
+        "description": "Ein unerwarteter Fehler ist aufgetreten, während die Seite geladen wurde. Versuche, die Seite neu zu laden.",
+        "reload": "Seite neu laden",
+        "details": "Details"
+    }
 }
