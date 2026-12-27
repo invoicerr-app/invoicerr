@@ -2,7 +2,6 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 import prisma from '@/prisma/prisma.service';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
-import { fromMinor, toMinor } from '@/utils/financial';
 
 import { companyLawMentions } from '../company-law/company-law';
 import {
@@ -36,6 +35,7 @@ import { PaymentMethodPresentation } from '../payment-methods/types';
 import { EntityReferenceRegistry } from '../references/reference-registry';
 import { computeDocumentTotals, DocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { findLinkedCreditNote, LinkedCreditNote, linkedCreditNoteTotals } from '../totals/linked-credit-note';
+import { withRoundedUnitPrices } from '../totals/round-unit-prices';
 import { countryNameIn } from './language/country-name';
 import { RenderLanguage } from './language/supported-languages';
 import { resolveRecipientLanguage } from './language/resolve-recipient-language';
@@ -335,29 +335,6 @@ function linkedCreditNoteRenderInput(
     correctedInvoice: { displayNumber: linked.invoice.displayNumber ?? null, issueDate: invoiceIssueDate },
     resolvedRowSelections,
   };
-}
-
-/** `data` with every line's money value rounded to the currency, for printing only. */
-function withRoundedUnitPrices(
-  descriptor: DocumentTypeDescriptor,
-  data: Record<string, unknown>,
-): Record<string, unknown> {
-  const currency = typeof data.currency === 'string' && data.currency ? data.currency : 'EUR';
-  const printed = { ...data };
-  for (const field of descriptor.fields) {
-    const rows = data[field.key];
-    if (field.kind !== 'array' || !Array.isArray(rows)) continue;
-    const moneyKeys = (field.fields ?? []).filter((sub) => sub.kind === 'money').map((sub) => sub.key);
-    printed[field.key] = (rows as Record<string, unknown>[]).map((row) => {
-      const rounded = { ...row };
-      for (const key of moneyKeys) {
-        const value = row[key];
-        if (typeof value === 'number') rounded[key] = fromMinor(toMinor(value, currency), currency);
-      }
-      return rounded;
-    });
-  }
-  return printed;
 }
 
 export interface RenderedDocumentInstance {
