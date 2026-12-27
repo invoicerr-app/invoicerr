@@ -124,6 +124,40 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
       expect(stock.restoreStockOnCancellation).toHaveBeenCalledWith('company-1', 'doc-1');
     });
 
+    const cancelledWith = (params?: Record<string, unknown>) => {
+      (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FR');
+      mockDocument({ status: 'sent' });
+      (persistence.updateDocumentStatus as Mock).mockResolvedValue({
+        id: 'doc-1',
+        typeId: 'invoice',
+        status: 'cancelled',
+        data: {},
+      });
+      return buildService().runAction('company-1', 'invoice', 'cancel', {
+        documentId: 'doc-1',
+        data: validInvoiceData,
+        params,
+      });
+    };
+
+    it('keeps the stock as it is when the user unticks "restock"', async () => {
+      await cancelledWith({ restock: false });
+
+      expect(persistence.updateDocumentStatus).toHaveBeenCalled();
+      expect(stock.restoreStockOnCancellation).not.toHaveBeenCalled();
+    });
+
+    it('puts the stock back when "restock" is ticked', async () => {
+      await cancelledWith({ restock: true });
+
+      expect(stock.restoreStockOnCancellation).toHaveBeenCalledWith('company-1', 'doc-1');
+    });
+
+    it('refuses a "restock" that is not a boolean, before cancelling anything', async () => {
+      await expect(cancelledWith({ restock: 'false' })).rejects.toThrow('Invalid document data');
+      expect(persistence.updateDocumentStatus).not.toHaveBeenCalled();
+    });
+
     it('gives no stock back when another request cancelled the invoice first', async () => {
       (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FR');
       mockDocument({ status: 'sent' });

@@ -11,6 +11,7 @@ import {
   applyStockOnIssuance,
   computeStockDecrements,
   decrementsStockOnIssuance,
+  documentTookStock,
   restoreStockOnCancellation,
 } from './apply-stock-on-issuance';
 
@@ -29,6 +30,7 @@ vi.mock('@/prisma/prisma.service', () => ({
       create: vi.fn(),
       findMany: vi.fn(),
       deleteMany: vi.fn(),
+      count: vi.fn(),
     },
     $transaction: vi.fn(),
   },
@@ -343,5 +345,21 @@ describe('restoreStockOnCancellation', () => {
     (prisma.documentStockMovement.findMany as Mock).mockRejectedValue(new Error('connection lost'));
 
     await expect(restoreStockOnCancellation('company-1', 'doc-1')).resolves.toBeUndefined();
+  });
+});
+
+describe('documentTookStock', () => {
+  afterEach(() => vi.resetAllMocks());
+
+  it.each([
+    [0, false],
+    [2, true],
+  ])('with %i recorded movements answers %s, scoped to the company', async (count, expected) => {
+    (prisma.documentStockMovement.count as Mock).mockResolvedValue(count);
+
+    await expect(documentTookStock('company-1', 'doc-1')).resolves.toBe(expected);
+    expect(prisma.documentStockMovement.count).toHaveBeenCalledWith({
+      where: { companyId: 'company-1', documentId: 'doc-1' },
+    });
   });
 });
