@@ -40,7 +40,10 @@ function advanceDev(change: () => void) {
 }
 
 function check(script: string, ...args: string[]) {
-  const { status, stderr } = spawnSync('node', [join(repo, script), ...args], { cwd: repo, encoding: 'utf8' });
+  const { status, stderr } = spawnSync('node', [join(repo, script), ...args], {
+    cwd: repo,
+    encoding: 'utf8',
+  });
   return { status, stderr };
 }
 
