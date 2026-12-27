@@ -13,17 +13,18 @@ export function mockQuote(overrides: {
   currency?: string;
   lines: Array<Record<string, unknown>>;
   notes?: string;
+  status?: string;
   acceptedOption?: string;
   linePriceRoundedFirst?: boolean;
 }) {
   (persistence.findOwnedDocument as Mock).mockResolvedValue({
     id: overrides.id ?? 'quote-1',
     typeId: 'quote',
-    status: 'sent',
-    number: 1,
-    displayNumber: overrides.displayNumber ?? 'QUOTE-2026-0001',
+    status: overrides.status ?? 'sent',
     acceptedOption: overrides.acceptedOption,
     linePriceRoundedFirst: overrides.linePriceRoundedFirst,
+    number: 1,
+    displayNumber: overrides.displayNumber ?? 'QUOTE-2026-0001',
     data: {
       client: 'client-1',
       issueDate: '2026-01-01',
