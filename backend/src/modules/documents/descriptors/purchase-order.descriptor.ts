@@ -115,6 +115,8 @@ const SEND_TRANSITIONS: DocumentActionTransition[] = [
 /** Shared with the "cancel-order" handler's compare-and-swap (`actions/purchase-order-actions.ts`), so
  *  the two cannot drift apart. */
 export const PURCHASE_ORDER_CANCELLABLE_FROM: string[] = ['sent', 'send_failed'];
+/** What an order picker offers. A record already pointing at a cancelled order keeps its label. */
+export const PURCHASE_ORDER_PICKABLE_STATUSES: string[] = ['draft', 'sending', 'sent', 'send_failed'];
 const CANCEL_ORDER_TRANSITIONS: DocumentActionTransition[] = [
   { from: PURCHASE_ORDER_CANCELLABLE_FROM, to: 'cancelled' },
 ];

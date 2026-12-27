@@ -2,7 +2,8 @@
   "demo": {
     "greeting": "Hallo, {{name}}!",
     "itemCount_other": "{{count}} Artikel",
-    "itemCount_one": "{{count}} Artikel"
+    "itemCount_one": "{{count}} Artikel",
+    "englishOnly": "Diese Einstellung dient nur der Absicherung existiert nur im englischen Katalog."
   },
   "layout": {
     "greeting": "Hallo,",

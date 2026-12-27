@@ -56,7 +56,9 @@ From the **Invoices** or **Credit notes** page, two entry points sit next to **A
   imported and which are rejected, with the reason, before anything is written. A CSV row carries at
   most one line item and a credit note imported this way is always a free one (not linked to a
   specific invoice); a document with several lines, or a credit note linked to a specific invoice's
-  lines, needs the one-at-a-time **Import** form instead.
+  lines, needs the one-at-a-time **Import** form instead. The optional `lineSupplyType` column
+  (`GOODS` or `SERVICES`) says what the line is, so a payment on an imported invoice can be
+  [declared](../declarations.md).
 
 ### Pre-filling from a Factur-X, CII or UBL file
 
@@ -107,7 +109,8 @@ An imported document gets its own status, **Imported**:
   no credit note against it can be sent (a free credit note can be drafted, but not sent: see
   [Credit notes](credit-notes.md)).
 - **It is excluded from the accounting export by default**: your previous tool's own export already
-  has it; re-exporting it from Invoicerr would count it twice.
+  has it; re-exporting it from Invoicerr would count it twice. You can
+  [include it](accounting-export.md#imported-documents) when you need the full ledger.
 
 ### The original file is your legal archive
 

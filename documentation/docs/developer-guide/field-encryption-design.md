@@ -13,7 +13,9 @@ time, and how the hosted deployment wires OVHcloud KMS (OKMS).
 The cipher, the OKMS client, the configuration contract and the boot refusal rules are shipped in
 `backend/src/lib/field-encryption/`. Group 1 (`Company.iban`, `Company.bic`) is shipped: codec in
 `backend/src/modules/company/company-codec.ts`, backfill and data key rotation in
-`company-bank-backfill.ts`. Groups 2 to 6 are the plan, not shipped behaviour.
+`company-bank-backfill.ts`. Group 2 (client contacts) is shipped: `client-contact-codec.ts` and
+`client-contact-backfill.ts` in `backend/src/modules/clients/contacts/`. Groups 3 to 6 are the plan, not
+shipped behaviour.
 :::
 
 ## Threat model
@@ -130,6 +132,11 @@ side.
 Group 1 is simpler than these steps, because it needs no blind index and no constraint: it has no schema
 migration, joins `ENCRYPTED_COLUMNS` in the release that starts encrypting it, and its backfill keeps no job
 row. It walks the `Company` table, which is small, at every boot and skips what is already current.
+
+Group 2 adds its `ClientContact.emailIdx` column and no unique constraint: two contacts may share an email.
+Its backfill also keeps no job row and rescans at each boot. It joins `ENCRYPTED_COLUMNS` in the release
+that starts encrypting it, so there is no separate contract step. Searching clients by a part of a contact
+value decrypts that company's contacts and filters them in memory.
 
 The same background job handles data key rotation: it selects rows whose `ciphertextKeyId` differs from
 `FIELD_KEY_CURRENT` and calls `reEncrypt`. Rotation therefore ships with group 1, not later.

@@ -941,7 +941,7 @@ revision (an older image restarting during a rollout) writes nothing and logs a 
 
 After any change under `countries/data/*.json`, add one file to
 `modules/documents/catalog-release/revisions/`, named `<date>-<short-description>.md`, with one line
-about the change. The revision is 5 plus the number of those files. CI fails a pull request that changes
+about the change. The revision is 8 plus the number of those files. CI fails a pull request that changes
 a country file without adding one, or that deletes one. To revert a change, add a new file.
 
 On a development database that already holds a higher revision (after switching to an older branch),

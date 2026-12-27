@@ -102,6 +102,7 @@ export interface DocumentImportCsvRow {
   lineUnitPrice?: string
   lineVatRate?: string
   lineDiscountPercent?: string
+  lineSupplyType?: string
   clientId?: string
   dueDate?: string
   clientReference?: string

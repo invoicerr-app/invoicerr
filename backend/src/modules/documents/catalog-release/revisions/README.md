@@ -1,6 +1,6 @@
 # Catalog revisions
 
-One file per change to `countries/data/*.json`. The catalog revision is 5 plus the number of files here
+One file per change to `countries/data/*.json`. The catalog revision is 8 plus the number of files here
 (this README excluded), so two pull requests adding their own file never conflict.
 
 Add a file named `<date>-<short-description>.md` holding one line about the change, for example

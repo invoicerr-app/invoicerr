@@ -36,7 +36,7 @@ import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settl
 import { applyStockOnIssuance, decrementsStockOnIssuance } from '../stock/apply-stock-on-issuance';
 import { isInvoiceTaxBlockError } from '../tax/resolve-invoice-tax';
 import { resolveInvoiceCrossBorderTaxForCompany } from '../tax/load-and-resolve';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { ActiveChannelMandate, activeChannelMandateForOperation } from '../transports/channel-policy/mandate';
 import { getCompanyInvoiceTransportId } from '../transports/company-transport';
 import {
@@ -1119,7 +1119,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
       refuseReplay: actor !== undefined,
     });
 
-    const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, documentData);
+    const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, documentData, totalsRuleOf(document));
     const payments = await listPayments(companyId, documentId);
     // CREDITS count towards this same balance (credit matching) — resolved here too, not just
     // in documents.service.ts's own GET .../settlement, so the balance THIS message states (and the
@@ -1132,6 +1132,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
       documentId,
       INVOICE_DESCRIPTOR,
       documentData,
+      totalsRuleOf(document),
     );
     const creditInputs = toSettlementCreditInputs(credits);
     const paymentInputsAfter = toSettlementPaymentInputs(payments);
