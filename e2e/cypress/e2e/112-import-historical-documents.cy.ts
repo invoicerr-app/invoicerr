@@ -143,6 +143,14 @@ function importXmlWithRate(rate: string, options: { buyer: string; number: strin
 	cy.get('[data-cy="document-field-vatRate-input"]').scrollIntoView();
 }
 
+// Each test gets its own buyer, so its file matches exactly one client.
+function withRateImport(buyer: string, email: string, body: () => void) {
+	createClient(buyer, email).then(() => {
+		cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
+		body();
+	});
+}
+
 function confirmImportAndReadRate(screenshot: string, expectedRate: string) {
 	cy.screenshot(`pr-screens/${screenshot}`, { capture: "viewport" });
 	cy.get('[data-cy="import-document-confirm"]').click();
@@ -468,31 +476,28 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 	});
 
 	it("imports a file that writes its VAT rate 20.00", () => {
-		createClient("Trailing Zeros GmbH", "trailing-zeros@example.com").then(() => {
-			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
+		withRateImport("Trailing Zeros GmbH", "trailing-zeros@example.com", () => {
 			importXmlWithRate("20.00", { buyer: "Trailing Zeros GmbH", number: "OLD-RATE-2000", vat: "150.00", gross: "900.00" });
 			confirmImportAndReadRate("import-rate-20-00", "20");
 		});
 	});
 
 	it("imports a file whose VAT rate is not in the catalog", () => {
-		createClient("Old Rate GmbH", "old-rate@example.com").then(() => {
-			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
+		withRateImport("Old Rate GmbH", "old-rate@example.com", () => {
 			importXmlWithRate("19.6", { buyer: "Old Rate GmbH", number: "OLD-RATE-1960", vat: "147.00", gross: "897.00" });
 			confirmImportAndReadRate("import-rate-19-6", "19.6");
 		});
 	});
 
 	it("lets a rate missing from the list be typed in the import form", () => {
-		createClient("Typed Rate GmbH", "typed-rate@example.com").then(() => {
-			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
-			importXmlWithRate("20", { buyer: "Typed Rate GmbH", number: "OLD-RATE-0850", vat: "150.00", gross: "900.00" });
+		withRateImport("Typed Rate GmbH", "typed-rate@example.com", () => {
+			importXmlWithRate("20", { buyer: "Typed Rate GmbH", number: "OLD-RATE-1760", vat: "150.00", gross: "900.00" });
 			cy.openSearchSelect("document-field-vatRate-input");
-			cy.get('[data-cy="document-field-vatRate-input"] [role="combobox"]').type("8,5");
+			cy.get('[data-cy="document-field-vatRate-input"] [role="combobox"]').type("17,6");
 			cy.screenshot("pr-screens/import-rate-typed", { capture: "viewport" });
-			cy.get('[data-cy="document-field-vatRate-input-options"] [role="option"]').contains("8.5%").click();
-			cy.get('[data-cy="document-field-vatRate-input"]').should("contain.text", "8.5%");
-			confirmImportAndReadRate("import-rate-typed-selected", "8.5");
+			cy.get('[data-cy="document-field-vatRate-input-options"] [role="option"]').contains("17.6%").click();
+			cy.get('[data-cy="document-field-vatRate-input"]').should("contain.text", "17.6%");
+			confirmImportAndReadRate("import-rate-typed-selected", "17.6");
 		});
 	});
 
