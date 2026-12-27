@@ -17,6 +17,7 @@
  *   company size category). The caller journals `report:blocked` with this reason and sends nothing.
  *   A guess here would either declare an operation the law excludes or hide a real obligation.
  */
+import { byCodeUnit } from '@/lib/compare';
 import { PartyType } from '../country-identifiers/schema';
 import { taxUnionOf } from '../tax/classification';
 import { ReportingObligation } from './obligation-v2';
@@ -301,6 +302,42 @@ export function needsOperationFacts(obligation: ReportingObligation): boolean {
   return Boolean(obligation.scope.transactions || obligation.applicability || obligation.sellerConditions);
 }
 
+type ApplicabilityWindow = NonNullable<ClassifiableRule['windows']>[number];
+
+/** The first window the company profile matches, else the first profile answer missing to decide. */
+function selectWindow(
+  windows: ApplicabilityWindow[],
+  profile: Record<string, string>,
+): { window?: ApplicabilityWindow; missing?: string } {
+  let missing: string | undefined;
+  for (const window of windows) {
+    if (!window.companyProfile) return { window };
+    const matched = matchesProfileCondition(window.companyProfile, profile);
+    if (matched.matches) return { window };
+    missing = missing ?? matched.missing;
+  }
+  return { missing };
+}
+
+/**
+ * Why a document predates the obligation: issued before the company's own start date, or, while the
+ * profile cannot tell that date, before the earliest one any company has. Judged before the client and
+ * the lines, so an old invoice (an imported one in particular) is never blocked over facts that could
+ * not change the answer.
+ */
+function outBecauseIssuedBeforeStart(
+  windows: ApplicabilityWindow[] | undefined,
+  operation: DeclarationOperation,
+): string | undefined {
+  if (!windows || windows.length === 0 || !operation.documentIssueDate) return undefined;
+  const own = selectWindow(windows, operation.companyProfile ?? {}).window?.from;
+  const start = own ?? windows.map((window) => window.from).sort(byCodeUnit)[0];
+  if (operation.documentIssueDate >= start) return undefined;
+  return own
+    ? `This obligation starts on ${start} for this company.`
+    : `This obligation starts on ${start} at the earliest.`;
+}
+
 function classifyRule(
   rule: ClassifiableRule,
   operation: DeclarationOperation | undefined,
@@ -321,9 +358,12 @@ function classifyRule(
   const regimeReason = outBecauseOfSellerRegime(rule.scope, operation);
   if (regimeReason) return { status: 'out', reason: regimeReason };
 
-  // Scope before applicability: an operation this fact does not cover is out even when the seller's
-  // profile is incomplete, so a B2B invoice never journals a blocked B2C declaration for a missing
-  // size category.
+  const beforeStartReason = outBecauseIssuedBeforeStart(rule.windows, operation);
+  if (beforeStartReason) return { status: 'out', reason: beforeStartReason };
+
+  // Scope before the rest of applicability: an operation this fact does not cover is out even when
+  // the seller's profile is incomplete, so a B2B invoice never journals a blocked B2C declaration
+  // for a missing size category.
   let scope: ReportingScopeEntry | 'all' = 'all';
   if (rule.scope && rule.scope.length > 0) {
     let matched: ReportingScopeEntry | undefined;
@@ -354,31 +394,13 @@ function classifyRule(
   }
 
   if (rule.windows && rule.windows.length > 0) {
-    let sawMissing: string | undefined;
-    let matchingWindow: (typeof rule.windows)[number] | undefined;
-
-    for (const window of rule.windows) {
-      const conditions = window.companyProfile;
-      if (!conditions) {
-        matchingWindow = window;
-        break;
-      }
-      const matched = matchesProfileCondition(conditions, operation.companyProfile ?? {});
-      if (matched.missing) {
-        sawMissing = sawMissing ?? matched.missing;
-        continue;
-      }
-      if (matched.matches) {
-        matchingWindow = window;
-        break;
-      }
-    }
+    const { window: matchingWindow, missing } = selectWindow(rule.windows, operation.companyProfile ?? {});
 
     if (!matchingWindow) {
-      if (sawMissing) {
+      if (missing) {
         return {
           status: 'undetermined',
-          reason: `The company has not declared "${sawMissing}", which decides when this obligation starts.`,
+          reason: `The company has not declared "${missing}", which decides when this obligation starts.`,
         };
       }
       return { status: 'out', reason: 'No applicability window matches this company.' };

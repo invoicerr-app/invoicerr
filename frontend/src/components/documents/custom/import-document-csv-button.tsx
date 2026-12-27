@@ -56,7 +56,7 @@ const INVOICE_TEMPLATE =
   "lineDescription,lineQuantity,lineUnit,lineUnitPrice,lineVatRate,lineDiscountPercent,lineSupplyType," +
   "transmissionSdiId,transmissionKsefNumber,transmissionPaReference,transmissionAtcud\n" +
   "OLD-2024-0142,invoice-142.pdf,clx0000000000000000000001,2024-03-15,2024-04-15,EUR,PO-9,Migrated from the previous tool," +
-  "Consulting,2,hour,150,20,0,SERVICES,,,,\n"
+  "Consulting,2,hour,150,20,0,,,,,\n"
 
 const CREDIT_NOTE_TEMPLATE =
   "originalNumber,originalFileName,issueDate,currency,reason,notes," +
@@ -213,6 +213,9 @@ function ImportDocumentCsvButton({ descriptor }: DocumentCustomSlotProps) {
                 <Download className="h-4 w-4 me-1.5" />
                 {t("documents.custom.importCsv.downloadTemplate")}
               </Button>
+              <p className="text-xs text-muted-foreground" data-cy="import-document-csv-supply-type-hint">
+                {t("documents.custom.importCsv.supplyTypeHint")}
+              </p>
 
               <div className="space-y-2">
                 <p className="text-sm font-medium">{t("documents.custom.importCsv.step1")}</p>

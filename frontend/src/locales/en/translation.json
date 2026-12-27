@@ -5784,6 +5784,7 @@
         "title": "Import {{label}} from a CSV file",
         "description": "One row per document, plus the original files (PDF or XML) it references by name.",
         "downloadTemplate": "Download the CSV template",
+        "supplyTypeHint": "lineSupplyType column: GOODS or SERVICES. Leave it empty if you are not sure.",
         "step1": "1. Select the original files (PDF or XML), all at once",
         "filesHint": "{{count}} file(s) uploaded so far.",
         "step2": "2. Select the CSV file",
