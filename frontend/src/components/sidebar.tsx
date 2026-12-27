@@ -52,6 +52,7 @@ import { useEffect, useRef, useState } from "react"
 import { useSwitchCompany } from "@/hooks/use-switch-company"
 
 import { useAvailableDocumentTypes, useCompanies, useCompany, useVersionInfo } from "@/hooks/queries"
+import { noDocumentTypesMessage } from "@/lib/no-document-types-message"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useTranslation } from "react-i18next"
 import { isRtlLocale } from "@/lib/i18n"
@@ -347,16 +348,14 @@ export function Sidebar() {
                     </SidebarMenuSubItem>
                   )}
 
-                  {/* A country with no policy at all (or that can't be resolved) has NO document
-                      types — this SAYS so plainly, with the backend's own reason, rather than leaving the
-                      group silently empty (which would look like a loading bug, not a real state). */}
+                  {/* Said plainly: a silently empty group would look like a loading bug. */}
                   {!typesLoading && (availableTypes?.types.length ?? 0) === 0 && (
                     <SidebarMenuSubItem>
                       <p
                         className="whitespace-normal px-2 py-1.5 text-xs text-muted-foreground"
                         data-cy="sidebar-documents-empty"
                       >
-                        {availableTypes?.reason ?? t("sidebar.documents.empty")}
+                        {noDocumentTypesMessage(t, availableTypes, "sidebar.documents.empty")}
                       </p>
                     </SidebarMenuSubItem>
                   )}

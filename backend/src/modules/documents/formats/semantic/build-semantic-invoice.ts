@@ -156,7 +156,7 @@
  */
 import type { Invoice as EuInvoice } from '@e-invoice-eu/core';
 
-import { decimalsFor, fromMinor } from '@/utils/financial';
+import { decimalsFor, fromMinor, unitPriceDecimals } from '@/utils/financial';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 import { getIdentifier } from '@/utils/entity-identifiers';
 
@@ -180,6 +180,10 @@ import { SupplyType } from './supply-type';
 import { unitCodeFor } from './unit-code';
 
 export class SemanticBuildError extends Error {}
+
+function periodOf(start: string, end: string) {
+  return { 'cbc:StartDate': start, 'cbc:EndDate': end };
+}
 
 export interface SemanticPartyInput {
   /** SELLER side only: the stored company profile and exemption, read by conditional mentions. */
@@ -244,6 +248,8 @@ export interface SemanticLineInput {
    *  reason yet) but threaded through so a future E/O path
    *  does not need to touch this interface again. */
   exemptionReason?: string;
+  /** The line's own service date, "yyyy-mm-dd". */
+  deliveryDate?: string;
 }
 
 export interface SemanticInvoiceInput {
@@ -783,6 +789,12 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
   // BT-80 (below, on `cac:Delivery`) is required the moment ANY line is category 'K' — tracked here,
   // while each line's category is resolved anyway, instead of re-deriving it a second time later.
   let hasIntraCommunitySupplyLine = false;
+  // Undated lines count as the invoice date, which for a linked credit note is the corrected invoice's.
+  // Differing dates give a billing period (BG-14, BG-26).
+  const invoiceDate = input.creditNote?.correctedInvoice?.issueDate ?? input.issueDate;
+  const lineDates = input.lines.map((line) => line.deliveryDate ?? invoiceDate);
+  const distinctDates = [...new Set(lineDates)].sort((a, b) => a.localeCompare(b));
+  const hasBillingPeriod = distinctDates.length > 1;
   const invoiceLines = input.lines.map((line, index) => {
     const computed = input.totals.lines[index];
     // A RESOLVED cross-border category (AE/K/G/O/E) always wins over the naive
@@ -799,6 +811,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       'cbc:InvoicedQuantity@unitCode': unitCodeFor(line.unit),
       'cbc:LineExtensionAmount': fmt2(computed.netMinor, currency),
       'cbc:LineExtensionAmount@currencyID': currency,
+      ...(hasBillingPeriod ? { 'cac:InvoicePeriod': periodOf(lineDates[index], lineDates[index]) } : {}),
       'cac:Item': {
         'cbc:Name': line.description,
         'cac:ClassifiedTaxCategory': {
@@ -817,7 +830,13 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
         // BT-146 — the RAW price the user typed, already guaranteed >= 0 by the field's own `min`
         // (see this file's own header) — never `computed.netMinor / quantity`, which would silently
         // re-derive a per-unit price the discount already changed the meaning of.
-        'cbc:PriceAmount': line.unitPrice.toFixed(ceiledDecimals(currency)),
+        // BT-146 is not an amount of the BR-DEC family: it keeps the price's own decimals.
+        'cbc:PriceAmount': line.unitPrice.toFixed(
+          // A document issued with the price rounded first is written as it was.
+          input.totals.unitPriceRounded
+            ? ceiledDecimals(currency)
+            : Math.max(ceiledDecimals(currency), unitPriceDecimals(line.unitPrice, currency)),
+        ),
         'cbc:PriceAmount@currencyID': currency,
       },
     };
@@ -889,6 +908,9 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       // BT-10 — see `SemanticInvoiceInput.buyerReference`'s own header. Absent entirely when not
       // supplied, exactly the pre-existing behaviour for every syntax that never sets it.
       ...(input.buyerReference ? { 'cbc:BuyerReference': input.buyerReference } : {}),
+      ...(hasBillingPeriod
+        ? { 'cac:InvoicePeriod': periodOf(distinctDates[0], distinctDates[distinctDates.length - 1]) }
+        : {}),
       // BG-3 - see this file's own header. Absent for every invoice, and for a FREE credit note.
       ...(input.creditNote?.correctedInvoice
         ? {
@@ -920,27 +942,26 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
       // above already makes — never a legal/fiscal claim, BT-72 has no tax consequence) is what
       // gives the wrapper real content to serialize.
       //
-      // BT-80 (Deliver to country code) — EN 16931's BR-IC-12 makes this MANDATORY the moment any
-      // line resolves to VAT category 'K' (Intra-Community supply): the vendored Schematron's own
-      // fatal rule fires without it (the `it-pt` scenario leg's real 400 body cites this exact rule).
-      // This descriptor has no distinct "ship to" address of its own (see this file's own header,
-      // "The line shape — written FROM France, for now") — there is only ever ONE address on the
-      // buyer side, `input.buyer`'s own postal address (already used for BT-50-BT-55 above via
-      // `buyerCountryCode`). For an intra-Community supply that address IS the delivery destination by
-      // definition — the goods/services moving to the buyer's own country is the entire reason the
-      // category applies — so reusing `buyerCountryCode` here is not a guess, it is the only country
-      // this model can mean. Emitted ONLY when a line is actually category K: adding the child
-      // conditionally, rather than restructuring `cac:Delivery` itself, keeps every non-K invoice's
-      // XML byte-for-byte identical to before this fix (an unconditional change here would be a much
-      // worse defect than the one being fixed). If this descriptor ever grows a genuine ship-to
-      // address distinct from the buyer's own billing address, BT-80 must be re-derived from THAT
-      // country instead of the buyer's.
+      // BG-15 (Deliver to address), with BT-80 (its country). EN 16931's BR-IC-12 makes BT-80
+      // MANDATORY the moment any line resolves to VAT category 'K' (Intra-Community supply): the vendored
+      // Schematron's own fatal rule fires without it (the `it-pt` scenario leg's real 400 body cites this
+      // exact rule). The address is emitted in that case and when the line dates differ (no BT-72 then, so
+      // it is what keeps CII's delivery wrapper). Otherwise it is absent.
+      //
+      // No field holds a distinct "ship to" address (this file's own header, "The line shape"), so it
+      // repeats the buyer's city, post code and country. XRechnung
+      // (BR-DE-10, BR-DE-11) wants the city and post code as soon as the address is there. If a ship-to
+      // address is ever added, BG-15 must be derived from it instead.
       'cac:Delivery': {
-        'cbc:ActualDeliveryDate': input.issueDate,
-        ...(hasIntraCommunitySupplyLine
+        ...(hasBillingPeriod ? {} : { 'cbc:ActualDeliveryDate': distinctDates[0] ?? invoiceDate }),
+        ...(hasIntraCommunitySupplyLine || hasBillingPeriod
           ? {
               'cac:DeliveryLocation': {
-                'cac:Address': { 'cac:Country': { 'cbc:IdentificationCode': buyerCountryCode } },
+                'cac:Address': {
+                  ...(input.buyer.city ? { 'cbc:CityName': input.buyer.city } : {}),
+                  ...(input.buyer.postalCode ? { 'cbc:PostalZone': input.buyer.postalCode } : {}),
+                  'cac:Country': { 'cbc:IdentificationCode': buyerCountryCode },
+                },
               },
             }
           : {}),

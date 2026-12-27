@@ -66,6 +66,8 @@ import {
   useDocumentOptionTotals,
   useDocumentTotals,
 } from "@/components/documents/document-totals"
+import { LineRoundingContext } from "@/components/documents/line-rounding"
+import { hasImportTransmissionEvidence } from "@/components/documents/import-transmission-evidence"
 import { decimalsFor } from "@/lib/money"
 import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { hasUnsavedChanges } from "@/components/documents/form-dirty"
@@ -99,7 +101,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Form } from "@/components/ui/form"
-import { demoDisabledTooltip, isDemoBlockedAction } from "@/lib/demo-actions"
+import { demoSimulatedNote, isDemoSimulatedAction } from "@/lib/demo-actions"
 
 interface DocumentDetailProps {
   descriptor: DocumentTypeDescriptor
@@ -125,24 +127,6 @@ interface DocumentDetailProps {
  * after an action that persisted this record (the response's own `data` becomes the new baseline,
  * which is also what clears the "unsaved" state), or on an explicit Discard.
  */
-/**
- * Issue #340 - mirrors the backend's own `document-import.types.ts#hasTransmissionEvidence`
- * verbatim: any of the four transmission facts an import can declare (SdI id, KSeF number, PA
- * reference - all three stored in `data.importTransmissionEvidence`, the same non-declared-field
- * convention `received-invoice.descriptor.ts`'s own `fileRef` already uses - or the ATCUD, stored on
- * its own real column). Only ever meaningful for a "imported" document; the caller checks that
- * separately.
- */
-function hasImportTransmissionEvidence(instance: DocumentInstance): boolean {
-  const evidence = (instance.data?.importTransmissionEvidence ?? {}) as Record<string, unknown>
-  return Boolean(
-    (typeof evidence.sdiId === "string" && evidence.sdiId.trim()) ||
-      (typeof evidence.ksefNumber === "string" && evidence.ksefNumber.trim()) ||
-      (typeof evidence.paReference === "string" && evidence.paReference.trim()) ||
-      instance.atcud,
-  )
-}
-
 export function DocumentDetail({ descriptor, instance }: DocumentDetailProps) {
   const navigate = useNavigate()
   const [snapshot, setSnapshot] = useState(instance.data)
@@ -169,7 +153,7 @@ export function DocumentDetail({ descriptor, instance }: DocumentDetailProps) {
       // action with no `transitions` (record a payment, export) leaves the record's data alone, and
       // resetting the form to that untouched data would throw away what is still being typed.
       const action = descriptor.actions.find((candidate) => candidate.id === actionId)
-      if (!hasUnsavedChanges(state.form.getValues(), snapshot) || action?.transitions) {
+      if (!hasUnsavedChanges(state.form.getValues(), snapshot, descriptor.fields) || action?.transitions) {
         setSnapshot(result.data)
       }
     },
@@ -177,18 +161,20 @@ export function DocumentDetail({ descriptor, instance }: DocumentDetailProps) {
   })
 
   return (
-    <Form {...state.form}>
-      <DocumentDetailBody
-        descriptor={descriptor}
-        instance={instance}
-        state={state}
-        baseline={snapshot}
-        onDiscard={() => state.form.reset(snapshot)}
-      />
-      <DocumentActionParamsHost state={state} />
-      <DocumentActionLockConfirmHost state={state} />
-      <DocumentActionDeleteConfirmHost state={state} />
-    </Form>
+    <LineRoundingContext.Provider value={instance.linePriceRoundedFirst === true}>
+      <Form {...state.form}>
+        <DocumentDetailBody
+          descriptor={descriptor}
+          instance={instance}
+          state={state}
+          baseline={snapshot}
+          onDiscard={() => state.form.reset(snapshot)}
+        />
+        <DocumentActionParamsHost state={state} />
+        <DocumentActionLockConfirmHost state={state} />
+        <DocumentActionDeleteConfirmHost state={state} />
+      </Form>
+    </LineRoundingContext.Provider>
   )
 }
 
@@ -209,7 +195,7 @@ function DocumentDetailBody({ descriptor, instance, state, baseline, onDiscard }
   // Never a whole-form `useWatch` here (issue #488): this component is the page body, and
   // re-rendering it on every keystroke re-rendered every field under it. `useUnsavedChanges`
   // re-renders it only when the answer flips, see that hook's own header.
-  const isDirty = useUnsavedChanges(state.form, baseline)
+  const isDirty = useUnsavedChanges(state.form, baseline, state.effectiveDescriptor.fields)
   const { currentStatus, currentDisplayNumber, availableActions, showSettlement } = state
 
   // "sending" is the generic queue-processing status the async "send" mechanism introduces
@@ -716,12 +702,11 @@ function DocumentDetailActions({
         <DropdownMenuContent align="end" className="min-w-56" data-cy="document-actions-menu-content">
           {secondary.map((action) => {
             const hint = transitionHint(t, descriptor, action, state.currentStatus)
-            const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-            const blocked = !!action.policyBlockedReason || demoBlocked
+            const demoNote = demoSimulatedNote(t, isDemoSimulatedAction(action.id, demoMode))
             return (
               <DropdownMenuItem
                 key={action.id}
-                disabled={blocked}
+                disabled={!!action.policyBlockedReason}
                 onSelect={() => state.runner.handleAction(action)}
                 data-cy={`document-action-${action.id}`}
               >
@@ -735,14 +720,15 @@ function DocumentDetailActions({
                       {hint}
                     </span>
                   )}
-                  {blocked && (
+                  {action.policyBlockedReason && (
                     <span
                       className="max-w-xs text-xs text-muted-foreground"
                       data-cy={`document-blocked-reason-${action.id}`}
                     >
-                      {demoDisabledTooltip(t, demoBlocked) ?? t("documents.form.actionBlockedTitle")}
+                      {t("documents.form.actionBlockedTitle")}
                     </span>
                   )}
+                  {demoNote && <span className="text-xs text-muted-foreground">{demoNote}</span>}
                 </div>
               </DropdownMenuItem>
             )

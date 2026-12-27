@@ -1,3 +1,5 @@
+import { DEMO_SIMULATED_SEND_MESSAGE } from '@/modules/demo/demo-blocked';
+import { isDemoModeEnabled } from '@/modules/demo/demo-flag';
 import { logger } from '@/logger/logger.service';
 import { MailService } from '@/mail/mail.service';
 import { backendPublicUrl } from '@/utils/backend-public-url';
@@ -56,13 +58,13 @@ export interface SendDocumentEmailResult {
   /** Human-facing outcome string — same convention as ActionResult.message. */
   message: string;
   /** Legal archiving — the exact PDF bytes just attached (signed if a
-   *  certificate was configured — see `pdf` below), the ONE artifact this function ever hands back:
+   *  certificate was configured, see `pdf` below), the only artifact this function hands back:
    *  it never builds a structured format, only ever a human-readable PDF. Both the quote's own "send"
    *  and the invoice's "email" transport return this straight through, so
    *  `actions/async-send.ts`'s phase-2 delivery can archive the SAME bytes the recipient's mailbox
    *  actually received — never a freshly re-rendered copy that could silently drift from what was
-   *  really sent. */
-  artifacts: [{ role: 'pdf'; mime: 'application/pdf'; bytes: Uint8Array }];
+   *  really sent. Empty when a demo instance only simulates the send. */
+  artifacts: { role: 'pdf'; mime: 'application/pdf'; bytes: Uint8Array }[];
 }
 
 /**
@@ -143,6 +145,9 @@ export async function sendDocumentInstanceEmail(
       }
     }
   }
+
+  // Demo instance (#1278): numbered like any issued document, then nothing is rendered or mailed.
+  if (isDemoModeEnabled()) return { message: DEMO_SIMULATED_SEND_MESSAGE, artifacts: [] };
 
   // Reused, not duplicated: the exact HTML->PDF pipeline "GET /documents/:id/pdf" uses, and the
   // SAME totals/referenceLabels/companyName the email template below is built from — one render,

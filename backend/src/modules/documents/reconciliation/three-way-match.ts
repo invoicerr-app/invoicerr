@@ -30,9 +30,10 @@
  *
  * ## Verdict logic — GOODS RECEIPT is the quantity truth, the PURCHASE ORDER is the price truth
  *
- * Standard 3-way-match AP practice, applied literally: a line is only EVER checked once it has
- * actually been INVOICED (`quantityInvoiced > 0`) — a PO line not yet received, or received but not
- * yet billed, has nothing to review yet and stays `within-tolerance` unconditionally. Once invoiced:
+ * Standard 3-way-match AP practice, applied literally: a line is only checked against the invoice once
+ * it has actually been INVOICED (`quantityInvoiced > 0`). Before that, a PO line not yet received, or
+ * received but not yet billed, is `within-tolerance`, unless MORE arrived than was ordered beyond the
+ * tolerance, which is `to-review` whether invoiced or not. Once invoiced:
  *  - QUANTITY variance compares what was INVOICED against what was actually RECEIVED (never against
  *    what was merely ORDERED) — the whole point of a goods receipt is to pay for what arrived, not
  *    for what was asked for; a genuine under-delivery that the supplier honestly bills only for what
@@ -212,14 +213,16 @@ export function computeThreeWayMatch(input: ThreeWayMatchInput): ThreeWayMatchRe
     const quantityReceived = receivedByDescription.get(key) ?? 0;
     const quantityOrdered = ordered?.quantity ?? 0;
     const quantityInvoiced = invoiced?.quantity ?? 0;
+    // The one check that needs no invoice: more arrived than was ever ordered.
+    const overReceived =
+      quantityOrdered > 0 && (safePercent(quantityReceived, quantityOrdered) ?? 0) > tolerancePercent;
     const unitPriceOrdered = ordered?.unitPrice ?? null;
     const unitPriceInvoiced = invoiced?.unitPrice ?? null;
 
     const expectedTotal = quantityReceived * (unitPriceOrdered ?? 0);
     const invoicedTotal = quantityInvoiced * (unitPriceInvoiced ?? 0);
 
-    // Nothing has been INVOICED for this line yet — nothing to review, whatever the ordered/received
-    // gap looks like (see this file's own header). A line in this branch is always `within-tolerance`.
+    // Nothing has been INVOICED for this line yet, so no invoice variance exists (see the header).
     if (quantityInvoiced === 0) {
       return {
         description: ordered?.description ?? invoiced?.description ?? key,
@@ -236,7 +239,7 @@ export function computeThreeWayMatch(input: ThreeWayMatchInput): ThreeWayMatchRe
         invoicedTotal,
         totalVarianceValue: 0,
         totalVariancePercent: 0,
-        verdict: 'within-tolerance',
+        verdict: overReceived ? 'to-review' : 'within-tolerance',
       };
     }
 
@@ -245,6 +248,7 @@ export function computeThreeWayMatch(input: ThreeWayMatchInput): ThreeWayMatchRe
     const totalVariancePercent = safePercent(invoicedTotal, expectedTotal);
 
     const verdict: LineMatchVerdict =
+      overReceived ||
       exceedsTolerance(quantityVariancePercent, tolerancePercent) ||
       exceedsTolerance(priceVariancePercent, tolerancePercent) ||
       exceedsTolerance(totalVariancePercent, tolerancePercent)

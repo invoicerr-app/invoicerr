@@ -8,7 +8,7 @@ The **Credit notes** page is where you correct an invoice you already sent. A cr
 
 ## Two kinds of credit note
 
-- **Linked** - corrects a specific invoice. Set **Invoice**, then pick the **Corrected lines**: the rows on that invoice this credit note credits. Amount, currency and the rendered PDF all come from the invoice's own selected rows, priced with the invoice's own per-line discount, so you never re-type figures. Every line of the invoice is checked as soon as the invoice is set, whether you start from the invoice's **Issue credit note** button or pick the invoice in a new credit note; picking another invoice checks all of its lines instead. Uncheck the ones you do not want to credit for a partial credit note.
+- **Linked** - corrects a specific invoice. Set **Invoice**, then pick the **Corrected lines**: the rows on that invoice this credit note credits. Amount, currency and the rendered PDF all come from the invoice's own selected rows, priced with the invoice's own per-line discount, so you never re-type figures. Each row is listed by its designation, followed by its labelled quantity, unit price, VAT rate and the other values it holds. Every line of the invoice is checked as soon as the invoice is set, whether you start from the invoice's **Issue credit note** button or pick the invoice in a new credit note; picking another invoice checks all of its lines instead. Uncheck the ones you do not want to credit for a partial credit note.
 - **Free** - no invoice to correct (an overpayment refund, a commercial gesture). Leave **Invoice** empty, choose the **Client** it is for, and fill in your own **Lines** instead, plus a **Reason** explaining the deduction. These lines have the same fields as an invoice line, Unit included. A free credit note is sent to its own client, through that client's transport, exactly like a linked one. It can still be saved as a draft before the client is chosen, but **Send** refuses it until then.
 
 A linked credit note's **Currency** always matches the invoice it corrects and isn't editable independently. Its **Client** is filled from that invoice and locked to it, so a linked credit note can never name a different recipient. Its PDF prints that client's name and address, and repeats the invoice's tax mentions, such as an exemption certificate.
@@ -45,6 +45,12 @@ Sending a credit note gives it a number from your continuous sequence. From then
 deleted, through the screen or the API; a mistake is corrected by a new document, never by removing
 this one.
 :::
+
+## In the accounting export
+
+A sent, linked credit note is one `credit-note` row of **Settings → Accounting export**, with the
+net, VAT and gross of the invoice lines it corrects. All three are **negative**, so adding up a column
+over invoices and credit notes gives the revenue and VAT of the period.
 
 ## Delivery
 
