@@ -49,7 +49,8 @@ Besides its default export, a page or layout file can export:
 
 - `Catch`: the error boundary for that route. `src/pages/_app.tsx` exports the app-wide one
   ("Something went wrong" and a Reload button). It also catches a chunk that fails to load, for
-  example in a tab still running a previous build after a deploy.
+  example in a tab still running a previous build after a deploy. The message sits in a folded
+  "Details" block, and the error is written to the browser console, in production too.
 - `Pending`: rendered as the Suspense fallback while that route's component suspends.
 
 `_app.tsx` is loaded eagerly, so its `Catch` works even when a route chunk cannot be fetched.
