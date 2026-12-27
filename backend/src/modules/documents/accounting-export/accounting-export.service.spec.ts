@@ -330,6 +330,76 @@ describe('buildAccountingExport — payments', () => {
   });
 });
 
+describe('buildAccountingExport: imported documents', () => {
+  const importedInvoice = invoice({
+    id: 'inv-old',
+    status: 'imported',
+    displayNumber: 'OLD-1',
+    data: invoiceData({ issueDate: '2026-03-02' }),
+  });
+  const creditNotes = [
+    creditNote({
+      id: 'cn-on-imported',
+      displayNumber: 'CN-1',
+      data: { invoice: 'inv-old', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-2'] },
+    }),
+    creditNote({
+      id: 'cn-imported-linked',
+      status: 'imported',
+      displayNumber: 'OLD-CN-1',
+      data: { invoice: 'inv-old', issueDate: '2026-03-11', currency: 'EUR', correctedLines: ['line-1'] },
+    }),
+    creditNote({
+      id: 'cn-imported-free',
+      status: 'imported',
+      displayNumber: 'OLD-CN-2',
+      data: {
+        client: 'client-2',
+        issueDate: '2026-03-12',
+        currency: 'EUR',
+        lines: [{ description: 'Gesture', quantity: 1, unitPrice: 10, vatRate: '20' }],
+      },
+    }),
+    creditNote({
+      id: 'cn-imported-earlier',
+      status: 'imported',
+      displayNumber: 'OLD-CN-0',
+      data: { issueDate: '2026-02-12', currency: 'EUR' },
+    }),
+  ];
+
+  beforeEach(() => {
+    seedDocuments([importedInvoice]);
+    listCreditNotes.mockResolvedValue(creditNotes);
+    listPaymentsInRange.mockResolvedValue([payment({ documentId: 'inv-old' })]);
+    findOwnedDocumentsByIds.mockImplementation(async (_companyId: string, ids: string[]) =>
+      ids.includes('inv-old') ? [importedInvoice] : [],
+    );
+  });
+
+  it('leaves them out by default, keeping their payments', async () => {
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+    expect(csv.split('\n')).toEqual([
+      HEADER,
+      'payment,OLD-1,2026-03-25,client-1,EUR,,,,120.00,bank_transfer,',
+    ]);
+  });
+
+  it('lists imported invoices, imported credit notes and the credit notes on them when asked to', async () => {
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31', true);
+
+    expect(csv.split('\n')).toEqual([
+      HEADER,
+      'invoice,OLD-1,2026-03-02,client-1,EUR,150.00,30.00,180.00,,,outstanding',
+      'credit-note,CN-1,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled',
+      'credit-note,OLD-CN-1,2026-03-11,client-1,EUR,-100.00,-20.00,-120.00,,,settled',
+      'credit-note,OLD-CN-2,2026-03-12,client-2,EUR,-10.00,-2.00,-12.00,,,settled',
+      'payment,OLD-1,2026-03-25,client-1,EUR,,,,120.00,bank_transfer,',
+    ]);
+  });
+});
+
 describe('buildAccountingExport — scoping', () => {
   it('scopes every read by the given companyId', async () => {
     await buildAccountingExport('company-42', '2026-03-01', '2026-03-31');
