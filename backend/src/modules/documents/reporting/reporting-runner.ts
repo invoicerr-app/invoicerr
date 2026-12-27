@@ -264,7 +264,10 @@ export class ReportingRunner {
     const declaredInvoice = buildDeclaredInvoice(
       data.typeId,
       source.descriptor,
-      document,
+      {
+        ...document,
+        linePriceRoundedFirst: source.linePriceRoundedFirst ?? document.linePriceRoundedFirst,
+      },
       companyToFormatParty(decryptCompany(data.companyId, company)),
       client
         ? clientToFormatParty(withIssuedBuyerIdentifiers(decryptClient(client), document))
@@ -474,10 +477,11 @@ export class ReportingRunner {
    */
   private async resolvePricingSource(
     data: ReportJobData,
-    document: { data: unknown },
+    document: { data: unknown; linePriceRoundedFirst?: boolean },
   ): Promise<{
     descriptor: DocumentTypeDescriptor;
     pricingData?: Record<string, unknown>;
+    linePriceRoundedFirst?: boolean;
     correctedInvoice?: DeclaredInvoice['correctedInvoice'];
   }> {
     if (data.typeId !== 'credit-note') {
@@ -496,7 +500,10 @@ export class ReportingRunner {
 
     let source: Awaited<ReturnType<typeof resolveCreditNoteFormatSource>>;
     try {
-      source = await resolveCreditNoteFormatSource(data.companyId, { data: noteData });
+      source = await resolveCreditNoteFormatSource(data.companyId, {
+        data: noteData,
+        linePriceRoundedFirst: document.linePriceRoundedFirst,
+      });
     } catch (error) {
       if (error instanceof BadRequestException) {
         throw new UndeclarableDocumentError(
@@ -513,6 +520,7 @@ export class ReportingRunner {
     return {
       descriptor: source.pricingDescriptor,
       pricingData: source.pricingData,
+      linePriceRoundedFirst: source.linePriceRoundedFirst,
       correctedInvoice: {
         number: source.correctedInvoice.displayNumber,
         issueDate: source.correctedInvoice.issueDate,

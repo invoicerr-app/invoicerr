@@ -257,6 +257,26 @@ describe('buildAccountingExport — credit notes', () => {
     expect(lines[1]).toBe('credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled');
   });
 
+  it('a credit note follows the line rounding rule of the invoice it corrects', async () => {
+    const lines = [
+      { [ROW_ID_KEY]: 'line-1', description: 'Widget', quantity: 3, unitPrice: 0.334, vatRate: '20' },
+    ];
+    seedDocuments([
+      invoice({ linePriceRoundedFirst: true, data: invoiceData({ issueDate: '2026-02-01', lines }) }),
+    ]);
+    listCreditNotes.mockResolvedValue([
+      creditNote({
+        data: { invoice: 'inv-1', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-1'] },
+      }),
+    ]);
+
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+    expect(csv.split('\n')[1]).toBe(
+      'credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-0.99,-0.20,-1.19,,,settled',
+    );
+  });
+
   it('a credit note pointing at an unresolvable invoice contributes nothing — skipped, no crash', async () => {
     seedDocuments([]); // the invoice it names doesn't exist in this company's set
     listCreditNotes.mockResolvedValue([

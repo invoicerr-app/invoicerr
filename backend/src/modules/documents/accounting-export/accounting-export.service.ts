@@ -10,7 +10,7 @@ import { DocumentSettlement } from '../settlement/compute-settlement';
 import { DocumentCreditResult, listCreditNotes } from '../settlement/credits';
 import { listPaymentsInRange } from '../settlement/payments';
 import { resolveInvoiceBalances } from '../settlement/unsettled-invoices';
-import { computeDocumentTotals, DocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, DocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { linkedCreditNotePricingData } from '../totals/linked-credit-note';
 import { AccountingLedgerRow, buildAccountingCsv } from './build-accounting-csv';
 import { resolveClientLabels } from './client-labels';
@@ -168,6 +168,7 @@ export async function buildAccountingExport(
     const totals = computeDocumentTotals(
       INVOICE_DESCRIPTOR,
       linkedCreditNotePricingData(noteData, resolved.data),
+      totalsRuleOf(resolved.invoice),
     );
 
     rows.push({

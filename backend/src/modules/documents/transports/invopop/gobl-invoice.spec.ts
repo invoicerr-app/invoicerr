@@ -191,4 +191,17 @@ describe('buildGoblInvoice', () => {
     expect(build({ notes: 'Thank you' }).notes).toEqual([{ key: 'general', text: 'Thank you' }]);
     expect(build({ notes: '   ' }).notes).toBeUndefined();
   });
+
+  it.each([
+    [0.335, undefined, '0.335'],
+    [0.004, undefined, '0.004'],
+    [100, undefined, '100.00'],
+    [0.335, true, '0.34'],
+  ])('writes unit price %f (rounded first: %s) as %s', (unitPrice, unitPriceRounded, expected) => {
+    const doc = build({
+      unitPriceRounded,
+      lines: [{ description: 'x', quantity: 3, unitPrice, vatRatePercent: 20 }],
+    }).lines as { item: { price: string } }[];
+    expect(doc[0].item.price).toBe(expected);
+  });
 });

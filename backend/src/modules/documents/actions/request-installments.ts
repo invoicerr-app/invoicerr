@@ -5,7 +5,7 @@ import { fromMinor } from '@/utils/financial';
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
 import { deriveQuoteOptions } from '../options/quote-options';
 import { findOwnedDocument, upsertDocument } from '../persistence';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { ActionRegistry, DocumentInstanceResult } from './action-registry';
 import { assertOnlyDepositRaised, invoicesRaisedFromQuote } from './quote-invoicing-guard';
 
@@ -356,7 +356,7 @@ export function registerRequestInstallmentsAction(registry: ActionRegistry): voi
       );
     }
 
-    const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, quoteData);
+    const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, quoteData, totalsRuleOf(quote));
 
     // See this file's own header, "The single-VAT-rate constraint" — the honest refusal a per-
     // milestone unknown rate would otherwise force on us.
