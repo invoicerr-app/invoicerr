@@ -110,7 +110,8 @@ An imported document gets its own status, **Imported**:
   no credit note against it can be sent (a free credit note can be drafted, but not sent: see
   [Credit notes](credit-notes.md)).
 - **It is excluded from the accounting export by default**: your previous tool's own export already
-  has it; re-exporting it from Invoicerr would count it twice.
+  has it; re-exporting it from Invoicerr would count it twice. You can
+  [include it](accounting-export.md#imported-documents) when you need the full ledger.
 
 ### The original file is your legal archive
 

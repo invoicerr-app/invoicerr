@@ -96,6 +96,24 @@ running, and the list says so when nothing in the catalog matches.
 
 There is no per-document "Payment Method" field: every enabled [payment method](../billing/payment-methods.md) your company has turned on is printed on the invoice automatically - unless the client has its own [restriction](../clients.md#restricting-payment-methods-for-a-client), in which case only the methods you allowed for that client are printed. The one actually used is only recorded afterwards, when you record the payment.
 
+### Work date and delivery date
+
+A line's work date is printed on the PDF and carried into the CII, UBL, Factur-X, XRechnung and
+Peppol files:
+
+- no line is dated: the delivery date is the invoice date;
+- every line has the same date: that date is the delivery date;
+- the dates differ: the file states an invoicing period from the earliest to the latest, and each
+  line its own date. A line without a date counts as the invoice date.
+
+A credit note linked to an invoice keeps the work dates of the lines it corrects. There, a line
+without a date counts as the corrected invoice's date, never the credit note's.
+
+When the dates differ, and on an intra-Community supply, the file also states a delivery address: the
+buyer's city, post code and country. No field lets you enter another delivery address.
+
+FatturaPA and KSeF FA(3) files do not carry the work date yet.
+
 ### Creating from a quote
 
 Once a quote is **Signed**, click **Create invoice** on the quote. The client, currency, notes and
@@ -149,7 +167,7 @@ Click the scale icon on a **Validated**, **Sent** or **Send failed** invoice to 
 - **Not established** routes are shown but not choosable: the law hasn't settled whether this country allows them.
 - Routes your country's law forbids outright are never shown. If every route for this country is forbidden, the dialog says so in one sentence instead of leaving an empty list.
 
-Choosing a local cancellation asks you to confirm first: it is irreversible, and the invoice's number is never reused.
+Choosing a local cancellation asks you to confirm first: it is irreversible, and the invoice's number is never reused. If the invoice took stock, the confirmation also lets you choose whether to put the items back; see [Stock tracking](../articles.md#stock-tracking).
 
 ## Rejected by the e-invoicing platform
 

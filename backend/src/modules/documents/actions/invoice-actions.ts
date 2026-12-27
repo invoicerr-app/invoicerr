@@ -2,6 +2,7 @@ import { BadRequestException, NotImplementedException } from '@nestjs/common';
 
 import { WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { logger } from '@/logger/logger.service';
+import { isDemoModeEnabled } from '@/modules/demo/demo-flag';
 import { decimalsFor, toMinor } from '@/utils/financial';
 
 import {
@@ -19,7 +20,6 @@ import {
 import { resolveInvoiceValidationTransmission } from '../country-policy/invoice-validation-transmission';
 import { runDomesticInvoiceCurrencyPreflight } from '../country-policy/domestic-currency-issuance';
 import { buildInvoiceDescriptor, INVOICE_CANCELLABLE_FROM } from '../descriptors/invoice.descriptor';
-import { lockedStatusConflict } from '../descriptors/lifecycle';
 import { stripSidecarKeys } from '../descriptors/validate';
 import { takeDocumentNumberForTransitionWithStatus } from '../numbering/take-number';
 import { findOwnedDocument, updateDocumentStatus } from '../persistence';
@@ -33,10 +33,14 @@ import { resolvePaymentConversion } from '../settlement/convert-payment';
 import { resolveCreditsForDocument, toSettlementCreditInputs } from '../settlement/credits';
 import { crossedIntoSettled, emitDocumentSettled } from '../settlement/document-settled';
 import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settlement/payments';
-import { applyStockOnIssuance, decrementsStockOnIssuance } from '../stock/apply-stock-on-issuance';
+import {
+  applyStockOnIssuance,
+  decrementsStockOnIssuance,
+  restoreStockOnCancellation,
+} from '../stock/apply-stock-on-issuance';
 import { isInvoiceTaxBlockError } from '../tax/resolve-invoice-tax';
 import { resolveInvoiceCrossBorderTaxForCompany } from '../tax/load-and-resolve';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { ActiveChannelMandate, activeChannelMandateForOperation } from '../transports/channel-policy/mandate';
 import { getCompanyInvoiceTransportId } from '../transports/company-transport';
 import {
@@ -53,11 +57,8 @@ import { ActionContext, ActionRegistry, ActionResult } from './action-registry';
 import { attachAtcudToNumberedDocument, runAtcudPreflight } from './atcud-issuance';
 import { assertClientReadyForInvoice } from './client-issuance-readiness';
 import { assertInvoiceIdentifiersPresent } from './invoice-identifier-readiness';
-import {
-  performSaveDraft,
-  registerDeleteAction,
-  registerRecordPaymentParamsDefaults,
-} from './generic-actions';
+import { registerDeleteAction, registerRecordPaymentParamsDefaults } from './generic-actions';
+import { registerInvoiceSaveDraftAction } from './invoice-save-draft-action';
 import { assertRecordablePayment } from './payment-guards';
 
 export interface InvoiceActionDeps {
@@ -257,6 +258,8 @@ export interface ResolvedInvoiceTransport {
    *  note's "send", for a channel that cannot carry a credit note) can name it. */
   transportId: string;
   formatOverride?: string;
+  /** The mandated channel a demo instance let this send skip. */
+  demoSkippedProviderId?: string;
 }
 
 function resolveB2gInvoiceTransport(
@@ -398,7 +401,10 @@ export async function resolveInvoiceTransport(
     !!activeMandate &&
     (transportId === activeMandate.mandate.providerId ||
       (!!transportId && (activeMandate.mandate.equivalentProviderIds?.includes(transportId) ?? false)));
-  if (activeMandate && !mandateSatisfied) {
+  // A demo only simulates sends, so requiring a mandated channel would block the journey for nothing.
+  const demoSkippedProviderId =
+    activeMandate && !mandateSatisfied && isDemoModeEnabled() ? activeMandate.mandate.providerId : undefined;
+  if (activeMandate && !mandateSatisfied && !demoSkippedProviderId) {
     logger.warn('Invoice "send" blocked: overridden by a country channel mandate', {
       category: 'documents',
       details: {
@@ -428,7 +434,7 @@ export async function resolveInvoiceTransport(
     // No `formatOverride` on this path — neither the seller-country mandate nor the company's own
     // free choice carries a per-invoice format decision the way a B2G rule does (see
     // `ResolvedInvoiceTransport`'s own header).
-    return { transport: transportRegistry.resolve(transportId), transportId };
+    return { transport: transportRegistry.resolve(transportId), transportId, demoSkippedProviderId };
   } catch (error) {
     if (error instanceof UnknownTransportError) {
       throw new NotImplementedException(
@@ -608,55 +614,6 @@ const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 const INVOICE_DECREMENTS_STOCK = decrementsStockOnIssuance(INVOICE_DESCRIPTOR);
 
 /**
- * HISTORY (issue #468 closed this for good - kept for anyone doing archaeology on why this handler
- * once looked very different): the f6888eb2/d58caaa5 pair hard-blocked an UNRESOLVED BUYER COUNTRY at
- * every ISSUED-producing path of the pre-refonte engine (`issueInvoice`, `correctInvoice`, …) and then
- * closed the one path that could still slip past that guard - `editInvoice()` recomputing tax on an
- * ALREADY-ISSUED invoice with no country check at all. That engine no longer exists, but the SAME
- * shape of hole reopened here, one layer down: `invoice.descriptor.ts`'s "save-draft" transition is
- * `{ from: 'always', to: 'draft' }`, so nothing in the TYPE stopped it from demoting an ALREADY-SENT
- * invoice back to "draft" and rewriting it - only the country policy DATA narrowed `save-draft` to
- * `statuses: ["draft"]` (all five shipped files do, nothing forced a sixth to); a country's policy file
- * permitting "save-draft" unconditionally would have reopened the exact same under-charge shape (edit an already-sent invoice's client to
- * a country the resolver can no longer match and click Save: the record demoted to "draft" carrying
- * whatever was typed, no re-resolution, no block). This file used to plug THAT specific hole with a
- * narrow fix: re-run `runInvoiceCrossBorderTaxPreflight` whenever `ctx.currentStatus` was a real,
- * non-draft status, so a re-edit at least got the buyer country re-resolved before being persisted.
- *
- * Issue #468 replaced that narrow fix with the actual one: `invoice.descriptor.ts`'s "save-draft" now
- * declares `lockedStatuses` (every status but "draft"), so `documents.service.ts#runAction` refuses the
- * action outright - 409, before ANY handler runs - the moment `ctx.currentStatus !== 'draft'`. There is
- * therefore no re-edit left for this handler to ever see: the tax-preflight backstop above is
- * unreachable now, by construction, not merely by convention. The check right below is not a workaround
- * kept "just in case" - it is defense in depth (this file's own established discipline: a handler never
- * trusts the 409 guard alone) against a caller that reaches this handler WITHOUT going through
- * `runAction`'s gates, whether that is a coding mistake today or a future addition.
- */
-function registerInvoiceSaveDraftAction(registry: ActionRegistry, webhooks?: DocumentWebhookEmitter): void {
-  registry.register('invoice', 'save-draft', async (ctx) => {
-    // Same message `documents.service.ts#runAction` throws for the exact same reason - see this
-    // function's own header for why this can only ever fire if a caller skipped `runAction`.
-    if (ctx.documentId && ctx.currentStatus && ctx.currentStatus !== 'draft') {
-      throw lockedStatusConflict('save-draft', 'invoice', ctx.currentStatus);
-    }
-    return performSaveDraft(
-      ctx.companyId,
-      'invoice',
-      ctx.documentId,
-      ctx.data,
-      webhooks,
-      // The CAS fix for the race a reviewer found on the #468 lock - see `performSaveDraft`'s own
-      // header (generic-actions.ts) and `documents.service.ts#runAction`'s `allowedFromStatuses`
-      // comment for the full "why". Without this, the 409 check just above (stale `ctx.currentStatus`)
-      // was the ONLY guard - a concurrent "send" landing between that read and this write could still
-      // demote an issued invoice back to "draft".
-      ctx.allowedFromStatuses,
-      ctx.referencedDocumentIds,
-    );
-  });
-}
-
-/**
  * "send" itself - the full two-phase send (see `registerInvoiceActions`'s own header below for the
  * context, and this function's two call sites: `registerInvoiceActions` registers it directly as the
  * "send" handler, and "validate"'s own handler calls it DIRECTLY, never through the registry, for the
@@ -724,7 +681,8 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
   // ever see `rawData`, means neither fact can ever reach persistence, rendering, or the transmitted
   // format from a caller that never legitimately reached the tax engine in the first place.
   const data = currentStatus === 'sending' ? rawData : stripSidecarKeys(INVOICE_DESCRIPTOR.fields, rawData);
-  return runAsyncSendAction({
+  let demoSkippedProviderId: string | undefined;
+  const result = await runAsyncSendAction({
     companyId,
     typeId: 'invoice',
     documentId,
@@ -753,7 +711,13 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
     preflight: async () => {
       const issueDate = typeof data.issueDate === 'string' ? data.issueDate : undefined;
       const clientId = typeof data.client === 'string' ? data.client : undefined;
-      await runInvoiceSendPreflight(deps.transportRegistry, companyId, issueDate, clientId, data);
+      ({ demoSkippedProviderId } = await runInvoiceSendPreflight(
+        deps.transportRegistry,
+        companyId,
+        issueDate,
+        clientId,
+        data,
+      ));
       return runInvoiceIssuancePreflight(companyId, clientId, data);
     },
     // Portugal's ATCUD, and issue #517's VAT-national-currency conversion, both computed and
@@ -821,13 +785,16 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
       });
     },
   });
+  if (!demoSkippedProviderId) return result;
+  const notice = `Demo: a real instance would require the "${demoSkippedProviderId}" channel for this invoice.`;
+  return { ...result, message: [result.message, notice].filter(Boolean).join(' ') };
 }
 
 /**
  * Registers the invoice type's action IMPLEMENTATIONS. "save-draft" is ALMOST the exact same generic
  * mechanism the quote uses (generic-actions.ts's `performSaveDraft`) - persisting a draft's field
  * values has nothing to do with WHERE the document eventually travels - but not QUITE, since
- * `registerInvoiceSaveDraftAction` below wraps it with one invoice-specific
+ * `registerInvoiceSaveDraftAction` (invoice-save-draft-action.ts) wraps it with one invoice-specific
  * guard the generic mechanism has no business knowing about.
  *
  * "send" is registered as `performInvoiceSend` directly (see that function's own header just above
@@ -980,7 +947,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
    * landed — the same reasoning "record-payment" below, and `received-invoice-actions.ts`'s own
    * "approve"/"reject", already hold for firing no SSE event of their own.
    */
-  registry.register('invoice', 'cancel', async ({ companyId, documentId }) => {
+  registry.register('invoice', 'cancel', async ({ companyId, documentId, params }) => {
     if (!documentId) {
       // Unreachable in practice — `availableWhen: ['sent', 'send_failed']` already refuses this
       // before the handler runs (a never-saved record has no status to match) — but a handler never
@@ -997,6 +964,10 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     const document = await updateDocumentStatus(companyId, 'invoice', documentId, 'cancelled', {
       fromStatuses: INVOICE_CANCELLABLE_FROM,
     });
+
+    if (params.restock !== false) {
+      await restoreStockOnCancellation(companyId, documentId);
+    }
 
     await dispatchDocumentWebhookSafely(
       deps.webhooks,
@@ -1119,7 +1090,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
       refuseReplay: actor !== undefined,
     });
 
-    const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, documentData);
+    const totals = computeDocumentTotals(INVOICE_DESCRIPTOR, documentData, totalsRuleOf(document));
     const payments = await listPayments(companyId, documentId);
     // CREDITS count towards this same balance (credit matching) — resolved here too, not just
     // in documents.service.ts's own GET .../settlement, so the balance THIS message states (and the
@@ -1132,6 +1103,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
       documentId,
       INVOICE_DESCRIPTOR,
       documentData,
+      totalsRuleOf(document),
     );
     const creditInputs = toSettlementCreditInputs(credits);
     const paymentInputsAfter = toSettlementPaymentInputs(payments);

@@ -2052,6 +2052,7 @@
       "form": {
         "from": "From",
         "to": "To",
+        "includeImported": "Include imported documents",
         "download": "Download CSV"
       },
       "messages": {
@@ -2838,6 +2839,16 @@
     "webhooks": {
       "title": "Webhook Settings",
       "description": "Manage outgoing webhooks for events in your application",
+      "edit": {
+        "title": "Edit webhook",
+        "save": "Save"
+      },
+      "form": {
+        "errors": {
+          "url": "Enter the URL to call.",
+          "events": "Select at least one event."
+        }
+      },
       "create": {
         "title": "Create Webhook",
         "description": "Create a new webhook to receive events",
@@ -2850,7 +2861,7 @@
         "events": "Listening to events:",
         "edit": "Edit",
         "delete": "Delete",
-        "editPrompt": "Enter new webhook URL"
+        "noEvents": "No event: this webhook is never called."
       },
       "list": {
         "title": "Configured webhooks",
@@ -2861,7 +2872,8 @@
       "messages": {
         "createError": "Failed to create webhook",
         "deleteError": "Failed to delete webhook",
-        "updateError": "Failed to update webhook"
+        "updateError": "Failed to update webhook",
+        "urlRefused": "This URL is not allowed: it must be a public http or https address."
       }
     },
     "apiKeys": {
@@ -3766,6 +3778,7 @@
       "manage": "Manage company"
     },
     "menu": "Menu",
+    "skipToContent": "Skip to content",
     "theme": {
       "toggleTheme": "Toggle theme",
       "light": "Light",
@@ -4733,7 +4746,12 @@
             "label": "Send"
           },
           "cancel": {
-            "label": "Cancel"
+            "label": "Cancel",
+            "params": {
+              "restock": {
+                "label": "Put the items back in stock"
+              }
+            }
           },
           "record-payment": {
             "label": "Record payment",
@@ -5453,6 +5471,9 @@
       },
       "goods-receipt": {
         "actions": {
+          "cancel-receipt": {
+            "label": "Cancel"
+          },
           "delete": {
             "label": "Delete"
           },
@@ -5489,7 +5510,8 @@
         "label": "Goods receipt",
         "statuses": {
           "draft": "Draft",
-          "recorded": "Recorded"
+          "recorded": "Recorded",
+          "cancelled": "Cancelled"
         }
       }
     },
@@ -6029,14 +6051,14 @@
           "COUNTERPARTY_OBJECTION": "Whether a buyer can unilaterally reject an invoice and strip it of its effect has not been confirmed for France. For self-billed invoices specifically, a dispute leads to a corrective invoice rather than an outright rejection."
         },
         "IT": {
-          "CREDIT_NOTE": "Issuing a credit note is optional, not required, for a cancelled, annulled, or terminated sale, a contractual rebate or discount, or an unpaid debt in insolvency proceedings. A one-year deadline applies for contractual causes; other causes have no deadline. (Art. 26 DPR 633/72, comma 2)",
-          "DEBIT_NOTE": "Any increase to the invoiced amount or the VAT, for whatever reason, must be corrected through a debit note. Unlike the credit note, this upward correction is mandatory. (Art. 26 DPR 633/72, comma 1)",
+          "CREDIT_NOTE": "Issuing a credit note is optional, not required, for a cancelled, annulled, or terminated sale, a contractual rebate or discount, or an unpaid debt in insolvency proceedings. A one-year deadline applies for contractual causes; other causes have no deadline. (Art. 26 DPR 633/72, comma 2; from 2027-01-01, art. 92 D.Lgs. 10/2026, comma 2)",
+          "DEBIT_NOTE": "Any increase to the invoiced amount or the VAT, for whatever reason, must be corrected through a debit note. Unlike the credit note, this upward correction is mandatory. (Art. 26 DPR 633/72, comma 1; from 2027-01-01, art. 92 D.Lgs. 10/2026, comma 1)",
           "CORRECTIVE_INVOICE": "Italy has no separate corrective invoice instrument: every variation to an issued invoice must go through a credit note or a debit note instead. (Provvedimento 89757/2018, point 6.1)",
           "CANCEL_AND_REPLACE": "You may cancel and replace an invoice only after it was rejected by the exchange system (SdI), never once it has actually reached the recipient. Reissuing uses either a new number and date linked to the rejected invoice by an internal adjustment, or a separate numbering section. (Circolare 13/E, Section 1.6)",
           "INTERNAL_CREDIT_NOTE": "If a rejected invoice had already been recorded in your accounts, you must correct it with an internal accounting adjustment. No variation note is sent to the exchange system for it. (Provvedimento 89757/2018, point 6.3)",
           "AUTHORITY_ANNULMENT": "There is no authority-side cancellation procedure for an issued invoice in Italy, and the exchange system does not process cancellation requests from the buyer either. (Provvedimento 89757/2018, points 6.1 and 6.2)",
           "RESUBMIT_SAME_IDENTITY": "After a rejection, it is recommended, though not strictly required, to resend the invoice within five days, keeping the original number and date. (Circolare 13/E, Section 1.6)",
-          "LEDGER_ANNOTATION": "For material or calculation errors, and for certain listed variations, you may correct the record by annotating your own VAT registers alone, with no document issued or transmitted. (Art. 26 DPR 633/72, commas 7 and 8)",
+          "LEDGER_ANNOTATION": "For material or calculation errors, and for certain listed variations, you may correct the record by annotating your own VAT registers alone, with no document issued or transmitted. (Art. 26 DPR 633/72, commas 7 and 8; from 2027-01-01, art. 92 D.Lgs. 10/2026, commas 7 and 8)",
           "ANNOTATED_DUPLICATE": "Whether an invoice can be resent unchanged, with an added note, instead of a credit note or a corrective document, has not been researched for Italy.",
           "NO_DOCUMENT_BY_LAW": "Whether VAT can adjust automatically for a taxable-amount change with no document at all has not been researched for Italy.",
           "COUNTERPARTY_OBJECTION": "Whether a buyer can unilaterally reject an invoice and strip it of its effect has not been researched for Italy."
@@ -6231,6 +6253,29 @@
         "unresolved": "{{country}} declares {{count}} retention rule(s) ({{rules}}) but none could be resolved: the document's own issue date is missing or unparseable, and no declared rule here runs from the archiving instant alone.",
         "none": "No retention rule declared for this country, so no duration is invented.",
         "noneForCountry": "No retention rule declared for {{country}}, so no duration is invented."
+      },
+      "clientImport": {
+        "countryRequired": "Country is required (column \"country\" or \"countryCode\").",
+        "unknownCountryCode": "Unknown country code: \"{{value}}\" (column \"countryCode\").",
+        "unknownCountry": "Unknown country: \"{{value}}\" (column \"country\").",
+        "countryMismatch": "Country \"{{name}}\" (column \"country\") and country code \"{{code}}\" (column \"countryCode\") do not match.",
+        "unknownType": "Unknown type: \"{{value}}\" (column \"type\", expected COMPANY or INDIVIDUAL).",
+        "unknownKind": "Unknown kind: \"{{value}}\" (column \"kind\", expected BUSINESS or GOVERNMENT).",
+        "unknownBoolean": "Unknown value: \"{{value}}\" (column \"isSupplier\", expected true or false).",
+        "unknownCurrency": "Unknown currency: \"{{value}}\" (column \"currency\", expected an ISO 4217 code).",
+        "invalidDate": "Invalid date: \"{{value}}\" (column \"foundedAt\", expected YYYY-MM-DD).",
+        "invalidCalendarDay": "Invalid date: \"{{value}}\" (column \"foundedAt\") is not a real calendar day.",
+        "invalidEmail": "Invalid email address: \"{{value}}\".",
+        "firstNameRequired": "First name is required for individual clients",
+        "lastNameRequired": "Last name is required for individual clients",
+        "companyNameRequired": "Company name is required for company clients",
+        "identifierRequired": "{{label}} is required",
+        "invalidIdentifier": "Invalid {{label}} ({{scheme}}): expected {{expected}}; received \"{{value}}\".",
+        "invalidCustomFields": "Invalid custom field data",
+        "other": "This row was refused: {{detail}}"
+      },
+      "receivedInvoices": {
+        "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate."
       }
     },
     "fields": {

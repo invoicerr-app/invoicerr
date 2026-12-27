@@ -23,6 +23,9 @@ Choose **Delete** in a draft order's row menu or on its own page, then confirm: 
 permanently. The delete is refused while a goods receipt or a received invoice names the order;
 delete that document, or remove its link to the order, first.
 
+A goods receipt recorded by mistake is cancelled from its row menu or its own page (**Cancel**). It
+keeps its number, stays listed and no longer counts in the three-way match.
+
 :::info[Why a sent purchase order cannot be deleted]
 Sending a purchase order gives it a number, and a numbered order is never deleted, even if a failed
 send is edited back into a draft afterwards: **Delete** is not offered, and the server refuses it even

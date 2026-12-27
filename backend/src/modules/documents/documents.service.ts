@@ -17,7 +17,12 @@ import { signRenderedPdfIfConfigured } from './signing/sign-instance-pdf';
 import { isArchivedPdfServable } from './rendering/archived-pdf-policy';
 import { renderDocumentInstance } from './rendering/render-instance-pdf';
 import { sellerTaxKind } from './rendering/tax-wording';
-import { computeDocumentTotals, DocumentTotals, ComputeTotalsOptions } from './totals/compute-totals';
+import {
+  computeDocumentTotals,
+  DocumentTotals,
+  ComputeTotalsOptions,
+  totalsRuleOf,
+} from './totals/compute-totals';
 import { ServerMessage } from './messages/server-message';
 import { DocumentTotalsView, resolveDocumentTotalsView } from './totals/document-totals-view';
 import { computeQuoteOptionTotals, isQuoteWithOptions, rejectStrayOptionTag } from './options/quote-options';
@@ -153,7 +158,11 @@ import {
   listDocumentsPage,
   ListDocumentsPageResult,
 } from './persistence';
-import { applyStockOnIssuance, decrementsStockOnIssuance } from './stock/apply-stock-on-issuance';
+import {
+  applyStockOnIssuance,
+  decrementsStockOnIssuance,
+  documentTookStock,
+} from './stock/apply-stock-on-issuance';
 import { buildUpcomingSchedulesWidget } from './schedules/schedule-widgets';
 import { listSchedules } from './schedules/schedule.persistence';
 import { DocumentSettlement } from './settlement/compute-settlement';
@@ -1888,7 +1897,7 @@ export class DocumentsService implements OnModuleInit {
       descriptor,
       instance.data as Record<string, unknown>,
       instance.acceptedOption,
-      await this.totalsWording(companyId),
+      { ...totalsRuleOf(instance), ...(await this.totalsWording(companyId)) },
     );
   }
 
@@ -1990,7 +1999,7 @@ export class DocumentsService implements OnModuleInit {
     companyId: string,
     typeId: string,
     id: string,
-  ): Promise<CorrectionRoutesDecision> {
+  ): Promise<CorrectionRoutesDecision & { tookStock: boolean }> {
     this.resolveType(typeId); // 404s for a typeId nobody registered at all.
 
     if (typeId !== 'invoice') {
@@ -2021,7 +2030,7 @@ export class DocumentsService implements OnModuleInit {
               'Set an explicit country code in company settings.',
       );
     }
-    return decision;
+    return { ...decision, tookStock: await documentTookStock(companyId, id) };
   }
 
   /**
@@ -2334,7 +2343,11 @@ export class DocumentsService implements OnModuleInit {
         throw error;
       }
     }
-    const instanceForBuild = dataForBuild === instance.data ? instance : { ...instance, data: dataForBuild };
+    const sourceInstance = creditNoteSource
+      ? { ...instance, linePriceRoundedFirst: creditNoteSource.linePriceRoundedFirst }
+      : instance;
+    const instanceForBuild =
+      dataForBuild === instance.data ? sourceInstance : { ...sourceInstance, data: dataForBuild };
 
     let buildResult: DocumentFormatBuildResult;
     try {
