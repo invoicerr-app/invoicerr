@@ -158,7 +158,11 @@ import {
   listDocumentsPage,
   ListDocumentsPageResult,
 } from './persistence';
-import { applyStockOnIssuance, decrementsStockOnIssuance } from './stock/apply-stock-on-issuance';
+import {
+  applyStockOnIssuance,
+  decrementsStockOnIssuance,
+  documentTookStock,
+} from './stock/apply-stock-on-issuance';
 import { buildUpcomingSchedulesWidget } from './schedules/schedule-widgets';
 import { listSchedules } from './schedules/schedule.persistence';
 import { DocumentSettlement } from './settlement/compute-settlement';
@@ -1995,7 +1999,7 @@ export class DocumentsService implements OnModuleInit {
     companyId: string,
     typeId: string,
     id: string,
-  ): Promise<CorrectionRoutesDecision> {
+  ): Promise<CorrectionRoutesDecision & { tookStock: boolean }> {
     this.resolveType(typeId); // 404s for a typeId nobody registered at all.
 
     if (typeId !== 'invoice') {
@@ -2026,7 +2030,7 @@ export class DocumentsService implements OnModuleInit {
               'Set an explicit country code in company settings.',
       );
     }
-    return decision;
+    return { ...decision, tookStock: await documentTookStock(companyId, id) };
   }
 
   /**

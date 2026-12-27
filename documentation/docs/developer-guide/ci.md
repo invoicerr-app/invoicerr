@@ -306,6 +306,13 @@ it is answered from that file (`gzip_static`), a CSS file and a JSON response ov
 SSE stream, an `/api/auth` response, a body under 1 KB and a request without `Accept-Encoding` must
 come back uncompressed.
 
+## CSP audit of the built image
+
+`csp-audit.yml` runs on a pull request that touches `frontend/`, the Dockerfile, `entrypoint.sh` or
+`nginx.conf`. It builds the image (never pushed), seeds an account and fails on any
+Content-Security-Policy violation on a settings tab. See
+[Content Security Policy](./content-security-policy.md#the-automated-check).
+
 ## Docker image vulnerability scanning (Trivy)
 
 Every image this repository builds and pushes gets scanned for known OS package and Node

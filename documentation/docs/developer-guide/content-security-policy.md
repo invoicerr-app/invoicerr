@@ -18,6 +18,10 @@ browser refuses comes from Invoicerr.
 
 `script-src` is `'self'`, with no `'unsafe-inline'` and no `'unsafe-eval'`. The app needs neither.
 
+`font-src` is `'self' data:`. The branding preview on **Settings** is an iframe filled through
+`srcdoc`, so it inherits the page's policy, and the backend embeds the document font in that HTML as a
+`data:` URL.
+
 Zod, used by the forms, compiles object schemas with `new Function` when it can, and probes for it
 first. The browser reports that probe as a violation (`blockedURI` is `eval`) even though Zod catches
 the error. `frontend/src/lib/zod-messages.ts` turns this off with `z.config({ jitless: true })`: keep it,
@@ -67,6 +71,18 @@ Never add `'unsafe-inline'` to `script-src` to silence it.
    or `moz-extension://` names the extension.
 
 ## The automated check
+
+Two checks run in CI.
+
+`csp-audit.yml` builds the production image (`server-image` plus `nginx.conf`), signs in and loads
+every settings tab in Chrome, desktop and phone, light and dark. The script,
+`.github/csp/audit.cjs`, listens for `securitypolicyviolation` from before the first script of each
+document and reads the console; any report fails the job, with the tab, the directive and the source
+in the log. It also injects one inline script per variant and fails if that one is not refused, so a
+listener that stopped working cannot pass as a clean page. It runs on pull requests that touch
+`frontend/`, the Dockerfile, `entrypoint.sh` or `nginx.conf`, and by hand (`workflow_dispatch`). It
+does not cover what only an operator's setup adds: a browser extension, a rewriting proxy, or the
+`SENTRY_FRONTEND_DSN` origin.
 
 `e2e/cypress/e2e/130-settings-no-inline-script.cy.ts` opens every settings tab the test user can
 reach and fails if the page holds an inline `<script>`, an inline event handler attribute or a
