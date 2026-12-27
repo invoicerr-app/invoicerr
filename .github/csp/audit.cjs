@@ -14,9 +14,6 @@ const VIEWPORTS = {
 async function openPage(browser, { device, theme }, found) {
   const page = await browser.newPage()
   await page.setViewport(VIEWPORTS[device])
-  // With the service worker in the way, the event streams of earlier documents stay open and use up
-  // the six connections an HTTP/1.1 origin gets, so a later full load never renders.
-  await page.setBypassServiceWorker(true)
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }])
   await page.evaluateOnNewDocument(
     (marker, value) => {
@@ -93,18 +90,18 @@ async function main() {
     await login(browser, { url: origin })
     const paths = await settingsPaths(browser)
     for (const variant of VARIANTS) {
-      const found = []
-      const page = await openPage(browser, variant, found)
-      for (const path of paths) {
-        const before = found.length
+      // One tab per load: reusing a tab kept the earlier documents' event streams open, and the
+      // seventh load never got one of the six connections an HTTP/1.1 origin allows.
+      for (const [index, path] of paths.entries()) {
+        const found = []
+        const page = await openPage(browser, variant, found)
         await load(page, path, variant.theme)
-        const fresh = found.slice(before)
-        console.log(`${variant.device} ${variant.theme} ${path}: ${fresh.length ? 'FAIL' : 'ok'}`)
-        for (const text of fresh) console.log(`  ${text}`)
-        failures += fresh.length
+        console.log(`${variant.device} ${variant.theme} ${path}: ${found.length ? 'FAIL' : 'ok'}`)
+        for (const text of found) console.log(`  ${text}`)
+        failures += found.length
+        if (index === paths.length - 1) await controlRefusal(page, found)
+        await page.close()
       }
-      await controlRefusal(page, found)
-      await page.close()
     }
   } finally {
     await browser.close()
