@@ -18,6 +18,12 @@ The very first time you open the app, if your company name isn't set yet, Invoic
 Complete it before anything else: your company name, address, currency, and document numbering appear on every quote and invoice you issue.
 :::
 
+### A country Invoicerr does not support yet
+
+You can pick any country, but a company in a country that Invoicerr does not support yet cannot create quotes, invoices or other documents. The onboarding dialog and **Settings → Company** say so under the country field. The **Documents** section of the sidebar and the documents page explain why it is empty, and a link to a new document brings you to that page.
+
+If the company's country is not recognized at all, the message asks you to choose it in the company settings. The [list of countries](../developer-guide/countries/index.md) shows which ones are supported.
+
 ### When the company register is slow
 
 After you pick your country and type your registration number, **Next** asks your country's business register for your company's details and fills them in for you. If the register does not answer within about 5 seconds, Invoicerr stops waiting: you reach the company step with the fields empty and a short message saying the register could not be reached. Type your company's name and address yourself and carry on; nothing else changes. Your administrator can change that wait with `COMPANY_LOOKUP_BUDGET_MS` (see `.env.example`).

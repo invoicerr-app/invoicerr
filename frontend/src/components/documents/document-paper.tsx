@@ -1,5 +1,5 @@
 import type React from "react"
-import { useMemo } from "react"
+import { useContext, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 import { DocumentFieldValue } from "@/components/documents/field-value"
@@ -11,7 +11,7 @@ import {
   fromDerivedTotals,
 } from "@/components/documents/document-totals"
 import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
-import { toMinor } from "@/lib/money"
+import { formatUnitPrice, LineRoundingContext } from "@/components/documents/line-rounding"
 import { paperLineGroups } from "@/components/documents/paper-line-groups"
 import type { ClientDocumentTotals } from "@/components/documents/totals-calculator"
 import { findLineArrayFields } from "@/components/documents/totals-shape"
@@ -60,15 +60,20 @@ export function DocumentPaper({
   )
   const unitPrice = lineField?.fields?.find((field) => field.kind === "money")
 
+  const priceRoundedFirst = useContext(LineRoundingContext)
   const totals = useMemo(
-    () => (derivedTotals ? fromDerivedTotals(derivedTotals, t) : computeDocumentTotals(descriptor, data)),
-    [descriptor, data, derivedTotals, t],
+    () =>
+      derivedTotals
+        ? fromDerivedTotals(derivedTotals, t)
+        : computeDocumentTotals(descriptor, data, undefined, undefined, undefined, { priceRoundedFirst }),
+    [descriptor, data, derivedTotals, t, priceRoundedFirst],
   )
   const currency = totals?.currency || ""
   // A quote with 2+ options is never summed across them: one group, and one total, per option.
   const optionTotals: DocumentOptionTotals[] | null = useMemo(
-    () => computeDocumentOptionTotals(descriptor, data, t, company?.exemptVat),
-    [descriptor, data, t, company?.exemptVat],
+    () =>
+      computeDocumentOptionTotals(descriptor, data, t, company?.exemptVat, undefined, { priceRoundedFirst }),
+    [descriptor, data, t, company?.exemptVat, priceRoundedFirst],
   )
   const groups = paperLineGroups(rows, optionTotals)
   const hasCommonGroup = groups.some((group) => group.isCommon)
@@ -149,7 +154,11 @@ export function DocumentPaper({
                         <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                           {String(row[quantity.key] ?? 1)} ×{" "}
                           <LtrValue>
-                            {formatTotal(toMinor(Number(row[unitPrice.key] ?? 0), currency), currency)}
+                            {formatUnitPrice(
+                              Number(row[unitPrice.key] ?? 0),
+                              currency || "\u2014",
+                              priceRoundedFirst,
+                            )}
                           </LtrValue>
                         </p>
                       )}

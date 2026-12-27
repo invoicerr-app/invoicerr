@@ -50,18 +50,14 @@ import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
  * (`document-reference.provider.ts#getFields`, already returns a purchase order's `data` verbatim,
  * `lines` included) — no new backend surface for this.
  *
- * ## Lifecycle: `draft -> recorded`, the SIMPLEST two-status shape in this core
+ * ## Lifecycle: `draft -> recorded -> cancelled`
  *
  * `draft` is genuinely editable (re-run "save-draft" as many times as needed while entering what
- * arrived); "record" is a PLAIN, terminal, ONE-WAY status flip — no data rewrite of its own (the data
- * was already persisted by whichever "save-draft" call preceded it, the exact same split invoice.
- * descriptor.ts's own "save-draft" -> "send" already holds) — once a receipt is `recorded` it is part
- * of the reconciliation trail the "Reconciliation" panel reads, and editing it further would silently
- * rewrite history a received invoice may already have been checked against. No "cancel": nothing in
- * this pass's own product decision asks for one, and inventing a correction mechanism for an internal
- * bookkeeping record is exactly the kind of unrequested machinery this codebase avoids — a mistaken
- * receipt is a "delete" (below), same posture `received-invoice.descriptor.ts`'s own "delete" holds
- * for the identical "record recorded in error, before any review depends on it" case.
+ * arrived); "record" is a PLAIN, ONE-WAY status flip with no data rewrite of its own. Once `recorded`,
+ * a receipt is part of the reconciliation trail, and editing it would silently rewrite history a
+ * received invoice may already have been checked against. A receipt recorded by mistake is
+ * "cancel-receipt"-ed: it keeps its number and stays listed, and the three-way match (which counts
+ * `recorded` receipts only) ignores it.
  *
  * Numbers at "recorded" (`numbering.onEnterStatus`), the same "assigned once it becomes a real fact,
  * never at draft" convention every numbered type here already holds — `numbering/format-number.ts`'s
@@ -81,6 +77,9 @@ import { DocumentActionTransition, DocumentTypeDescriptor } from './types';
  */
 const SAVE_DRAFT_TRANSITIONS: DocumentActionTransition[] = [{ from: 'always', to: 'draft' }];
 const RECORD_TRANSITIONS: DocumentActionTransition[] = [{ from: ['draft'], to: 'recorded' }];
+/** "cancel-receipt", not "cancel": the screens filter out any action with that id (the invoice's own
+ *  dedicated dialog), see purchase-order.descriptor.ts's "cancel-order". */
+const CANCEL_TRANSITIONS: DocumentActionTransition[] = [{ from: ['recorded'], to: 'cancelled' }];
 
 export function buildGoodsReceiptDescriptor(): DocumentTypeDescriptor {
   return {
@@ -90,6 +89,7 @@ export function buildGoodsReceiptDescriptor(): DocumentTypeDescriptor {
     statuses: [
       { id: 'draft', label: 'Draft' },
       { id: 'recorded', label: 'Recorded' },
+      { id: 'cancelled', label: 'Cancelled' },
     ],
     initialStatus: 'draft',
     numbering: { onEnterStatus: 'recorded' },
@@ -149,8 +149,9 @@ export function buildGoodsReceiptDescriptor(): DocumentTypeDescriptor {
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
-        // Recording is one-way: a recorded receipt counts towards the order's reconciliation.
-        lockedStatuses: ['recorded'],
+        // Recording is one-way: a recorded receipt counts towards the order's reconciliation, and a
+        // cancelled one keeps its number. "cancel-receipt" is the way out.
+        lockedStatuses: ['recorded', 'cancelled'],
       }),
       transitionAction({
         id: 'record',
@@ -158,6 +159,11 @@ export function buildGoodsReceiptDescriptor(): DocumentTypeDescriptor {
         transitions: RECORD_TRANSITIONS,
         // No params — a plain, terminal status flip; the data was already saved by "save-draft" (see
         // this descriptor's own header).
+      }),
+      transitionAction({
+        id: 'cancel-receipt',
+        label: 'Cancel',
+        transitions: CANCEL_TRANSITIONS,
       }),
       {
         id: 'delete',

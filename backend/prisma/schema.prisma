@@ -939,6 +939,8 @@ model ClientContact {
   lastName  String?
   role      String?
   email     String?
+  // Blind index of the email, set only when field encryption is on.
+  emailIdx  String?
   phone     String?
   isPrimary Boolean  @default(false)
   position  Int      @default(0)
@@ -946,6 +948,7 @@ model ClientContact {
   updatedAt DateTime @updatedAt
 
   @@index([clientId])
+  @@index([emailIdx])
 }
 
 // Per-country required identifiers (LEGAL_ID, VAT, RFC, CURP, REGON, …)
@@ -1603,6 +1606,11 @@ model DocumentInstance {
   data      Json
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  // True for a document issued while the unit price was rounded to the currency before being
+  // multiplied by the quantity: its totals keep that rule (documents/totals/compute-totals.ts
+  // `totalsRuleOf`). Set by the migration only; saving as draft clears it.
+  linePriceRoundedFirst Boolean @default(false)
 
   // The document's NUMBER — see documents/numbering/. Null for every record until it first enters
   // its type's own declared `numbering.onEnterStatus` (descriptors/types.ts); a type that declares no
