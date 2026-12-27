@@ -73,6 +73,11 @@ When the original you upload is a structured e-invoice, Invoicerr reads it and s
   it says so and asks you to pick one: it never picks for you. A **credit note** has no client field
   to fill (it corrects an invoice, or is free), so the pre-fill neither matches nor proposes one.
 
+A rate the file writes `20.00` or `5.50` is read as `20` or `5.5`. A rate your list does not offer,
+such as a rate that is no longer in force, is kept as the file states it. You can also type one, from 0
+to 100, in the **VAT rate** field of the import form, including for a file that pre-fills nothing.
+Other document forms only offer the listed rates.
+
 Every field stays editable and the original file is still stored unchanged as the legal archive.
 The pre-fill is a reading aid, never an automatic import.
 

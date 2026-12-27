@@ -125,11 +125,11 @@ function importInvoice(clientId: string, options: {
 function importXmlWithRate(rate: string, options: { buyer: string; number: string; vat: string; gross: string }) {
 	cy.readFile("cypress/fixtures/received-invoices/supplier-invoice-cii.xml").then((xml: string) => {
 		const contents = xml
-			.replaceAll("FIXTURE-INV-0001", options.number)
-			.replaceAll("Acme Buyer GmbH", options.buyer)
-			.replaceAll(">20</ram:RateApplicablePercent>", `>${rate}</ram:RateApplicablePercent>`)
-			.replaceAll(">150.00</", `>${options.vat}</`)
-			.replaceAll(">900.00</", `>${options.gross}</`);
+			.replace(/FIXTURE-INV-0001/g, options.number)
+			.replace(/Acme Buyer GmbH/g, options.buyer)
+			.replace(/>20<\/ram:RateApplicablePercent>/g, `>${rate}</ram:RateApplicablePercent>`)
+			.replace(/>150\.00<\//g, `>${options.vat}</`)
+			.replace(/>900\.00<\//g, `>${options.gross}</`);
 		cy.visit(`${appOrigin}/documents/invoice`);
 		cy.get('[data-cy="import-document-button-invoice"]').click();
 		cy.get('[data-cy="import-document-file-input"]').selectFile(
@@ -488,7 +488,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
 			importXmlWithRate("20", { buyer: "Typed Rate GmbH", number: "OLD-RATE-0850", vat: "150.00", gross: "900.00" });
 			cy.openSearchSelect("document-field-vatRate-input");
-			cy.get('[data-cy="document-field-vatRate-input-options"] input').type("8,5");
+			cy.get('[data-cy="document-field-vatRate-input"] [role="combobox"]').type("8,5");
 			cy.screenshot("pr-screens/import-rate-typed", { capture: "viewport" });
 			cy.get('[data-cy="document-field-vatRate-input-options"] [role="option"]').contains("8.5%").click();
 			cy.get('[data-cy="document-field-vatRate-input"]').should("contain.text", "8.5%");
