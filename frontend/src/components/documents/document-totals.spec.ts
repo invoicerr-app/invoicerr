@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 import { describe, expect, it } from "vitest"
 
+import { linesDescriptor, OPTION_FIELD } from "@/test/lines-descriptor"
 import {
   commonLineDescriptions,
   computeCommonLineTotals,
@@ -14,36 +15,11 @@ function descriptor(fields: DocumentTypeDescriptor["fields"]): DocumentTypeDescr
   return { id: "t", label: "T", fields, actions: [] } as unknown as DocumentTypeDescriptor
 }
 
-const withLines = descriptor([
-  { key: "currency", kind: "select", label: "Currency", options: [] },
-  {
-    key: "lines",
-    kind: "array",
-    label: "Lines",
-    fields: [
-      { key: "quantity", kind: "number", label: "Qty" },
-      { key: "unitPrice", kind: "money", label: "Unit price", currencyField: "currency" },
-      { key: "vatRate", kind: "select", label: "VAT", options: [{ value: "20", label: "20%" }] },
-    ],
-  },
-] as unknown as DocumentTypeDescriptor["fields"])
+const withLines = linesDescriptor("20")
 
 /** Issue #373 ("quotes with options") - a quote-shaped descriptor: same line shape as `withLines`,
  *  plus the `option` subfield the quote descriptor alone declares. */
-const withOptions = descriptor([
-  { key: "currency", kind: "select", label: "Currency", options: [] },
-  {
-    key: "lines",
-    kind: "array",
-    label: "Lines",
-    fields: [
-      { key: "quantity", kind: "number", label: "Qty" },
-      { key: "unitPrice", kind: "money", label: "Unit price", currencyField: "currency" },
-      { key: "vatRate", kind: "select", label: "VAT", options: [{ value: "20", label: "20%" }] },
-      { key: "option", kind: "text", label: "Option" },
-    ],
-  },
-] as unknown as DocumentTypeDescriptor["fields"])
+const withOptions = linesDescriptor("20", OPTION_FIELD)
 
 /** Same shape as `withOptions`, plus the line's own `description` subfield - what
  *  `commonLineDescriptions` reads (the real quote descriptor's own "Designation" field). */

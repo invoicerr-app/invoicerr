@@ -1,6 +1,7 @@
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
 import { resolveDateFieldKey } from '../list-filters';
+import { serverMessage } from '../messages/server-message';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
 import { computeDocumentTotals } from '../totals/compute-totals';
 import { acceptedOptionTotals, deriveQuoteOptions } from '../options/quote-options';
@@ -139,6 +140,9 @@ export const buildQuoteDashboardWidgets: ContributionHandler = async ({ companyI
       // "no number yet" when it does not — never a number fabricated from the id or the position
       // in the list. Same literal wording render-html.ts already uses for the identical fact.
       primary: quote.displayNumber ?? 'Draft — no number yet',
+      primaryMessage: quote.displayNumber
+        ? undefined
+        : serverMessage('documents.messages.widgets.draftNoNumber'),
       secondary: issueDate,
       status: quote.status,
     };

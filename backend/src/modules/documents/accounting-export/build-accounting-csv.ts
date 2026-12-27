@@ -22,10 +22,9 @@ export type AccountingLedgerRowType = 'invoice' | 'credit-note' | 'payment';
  * same "one shape, blank fields for what doesn't apply" discipline
  * `settlement/client-statement.ts`'s own `ClientStatementDocumentRow` already holds for invoice vs.
  * credit-note rows. Which fields a given `type` fills:
- *  - "invoice" / "credit-note": `net`/`vat`/`gross` (an invoice's own `computeDocumentTotals`, or a
- *    credit note's own credited GROSS — see accounting-export.service.ts's own header on why a credit
- *    note has no net/vat breakdown of its own) and `status` ("settled"/"outstanding", the invoice's
- *    own `computeSettlement().settled` — always "settled" for a credit note, see that file's header);
+ *  - "invoice" / "credit-note": `net`/`vat`/`gross` (negative on a credit note, priced from the invoice
+ *    lines it corrects) and `status` ("settled"/"outstanding", the invoice's own
+ *    `computeSettlement().settled`, always "settled" for a credit note);
  *    `paid`/`method` stay blank — no single CASH EVENT belongs to a document row.
  *  - "payment": `paid`/`method`/`date` (`paidAt`) — the ONE cash event this row records; `net`/`vat`/
  *    `gross`/`status` stay blank — a payment has no VAT breakdown, and (per

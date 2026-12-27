@@ -99,7 +99,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Form } from "@/components/ui/form"
-import { demoDisabledTooltip, isDemoBlockedAction } from "@/lib/demo-actions"
+import { demoSimulatedNote, isDemoSimulatedAction } from "@/lib/demo-actions"
 
 interface DocumentDetailProps {
   descriptor: DocumentTypeDescriptor
@@ -716,12 +716,11 @@ function DocumentDetailActions({
         <DropdownMenuContent align="end" className="min-w-56" data-cy="document-actions-menu-content">
           {secondary.map((action) => {
             const hint = transitionHint(t, descriptor, action, state.currentStatus)
-            const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-            const blocked = !!action.policyBlockedReason || demoBlocked
+            const demoNote = demoSimulatedNote(t, isDemoSimulatedAction(action.id, demoMode))
             return (
               <DropdownMenuItem
                 key={action.id}
-                disabled={blocked}
+                disabled={!!action.policyBlockedReason}
                 onSelect={() => state.runner.handleAction(action)}
                 data-cy={`document-action-${action.id}`}
               >
@@ -735,14 +734,15 @@ function DocumentDetailActions({
                       {hint}
                     </span>
                   )}
-                  {blocked && (
+                  {action.policyBlockedReason && (
                     <span
                       className="max-w-xs text-xs text-muted-foreground"
                       data-cy={`document-blocked-reason-${action.id}`}
                     >
-                      {demoDisabledTooltip(t, demoBlocked) ?? t("documents.form.actionBlockedTitle")}
+                      {t("documents.form.actionBlockedTitle")}
                     </span>
                   )}
+                  {demoNote && <span className="text-xs text-muted-foreground">{demoNote}</span>}
                 </div>
               </DropdownMenuItem>
             )
