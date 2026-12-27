@@ -54,6 +54,7 @@ import {
   ReportJobData,
 } from './report-job';
 import { decryptCompany } from '@/modules/company/company-codec';
+import { decryptClient } from '../../clients/contacts/client-contact-codec';
 
 export class InvalidDeclarationResultError extends Error {}
 
@@ -266,7 +267,7 @@ export class ReportingRunner {
       document,
       companyToFormatParty(decryptCompany(data.companyId, company)),
       client
-        ? clientToFormatParty(withIssuedBuyerIdentifiers(client, document))
+        ? clientToFormatParty(withIssuedBuyerIdentifiers(decryptClient(client), document))
         : // No buyer on file at all (unreachable for a genuinely SENT invoice — every shipped type
           // requires a client to reach "sent" — but never trusted blind): an empty party rather than
           // a crash, so a genuine platform-side rejection ("buyer identity missing") is what surfaces,
