@@ -25,12 +25,16 @@ async function openPage(browser, { device, theme }, found) {
     MARKER,
     theme,
   )
+  page.on('pageerror', (error) => console.log(`  page error: ${error.message}`))
   page.on('console', (message) => {
-    const text = message.text()
+    // A data: URL runs to tens of thousands of characters.
+    const text = message.text().slice(0, 300)
+    if (message.type() === 'error') console.log(`  console: ${text}`)
     if (text.includes(MARKER) || /Content Security Policy/i.test(text)) found.push(text)
   })
   // A throttled page renders no tab content, so its silence would prove nothing.
   page.on('response', (response) => {
+    if (response.status() >= 400) console.log(`  HTTP ${response.status()} ${response.url()}`)
     if (response.status() === 429) found.push(`429 ${response.url()}`)
   })
   return page
@@ -38,7 +42,10 @@ async function openPage(browser, { device, theme }, found) {
 
 async function load(page, path, theme) {
   await page.goto(`${origin}${path}`, { waitUntil: 'load' })
-  await page.waitForSelector('main', { timeout: 30000 })
+  await page.waitForSelector('main', { timeout: 30000 }).catch(async (error) => {
+    const seen = await page.evaluate(() => `${location.pathname}: ${document.body.innerText.slice(0, 400)}`)
+    throw new Error(`${path} rendered no <main> (${error.message}). Page at ${seen}`)
+  })
   // The log stream keeps one request open for good, so an idle network is not guaranteed.
   await page.waitForNetworkIdle({ idleTime: 500, timeout: 10000 }).catch(() => {})
   const state = await page.evaluate(() => ({

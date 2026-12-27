@@ -18,6 +18,10 @@ browser refuses comes from Invoicerr.
 
 `script-src` is `'self'`, with no `'unsafe-inline'` and no `'unsafe-eval'`. The app needs neither.
 
+`font-src` is `'self' data:`. The branding preview on **Settings** is an iframe filled through
+`srcdoc`, so it inherits the page's policy, and the backend embeds the document font in that HTML as a
+`data:` URL.
+
 Zod, used by the forms, compiles object schemas with `new Function` when it can, and probes for it
 first. The browser reports that probe as a violation (`blockedURI` is `eval`) even though Zod catches
 the error. `frontend/src/lib/zod-messages.ts` turns this off with `z.config({ jitless: true })`: keep it,
