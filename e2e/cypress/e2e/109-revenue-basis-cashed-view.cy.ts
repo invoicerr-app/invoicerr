@@ -201,13 +201,6 @@ describe("Issue #516 - dated consolidation, revenue basis, cashed-revenue view",
 		cy.screenshot("516-dashboard-closed-period-after");
 	});
 
-	// TEMPORARY PROBE (to be reverted): fails on purpose, the log must show "openSelect events".
-	it("probe: a failing openSelect prints its event trace", () => {
-		cy.visit("/settings/company");
-		cy.get('[data-cy="company-name-input"]', { timeout: 15000 }).should("not.have.value", "");
-		cy.openSelect('[data-cy="company-revenue-basis-select"]', '[data-cy="no-such-option"]');
-	});
-
 	it("the revenue-basis setting shows the FR default (cashed, URSSAF) and is genuinely editable", () => {
 		setLightTheme();
 		cy.intercept("GET", "**/api/documents/company-law*").as("companyLaw");
