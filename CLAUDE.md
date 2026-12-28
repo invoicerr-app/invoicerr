@@ -76,11 +76,11 @@ own narration comments). Run one leg standalone with `CYPRESS_scenario=<pair> np
   `i18n-check`, `e2e-typecheck` (`tsc --noEmit` over the Cypress specs), `backend-tests` (backend
   vitest against a real Postgres — 13+ spec files need one), a **queue-integration** job (real Redis +
   Postgres, runs `modules/documents/queue/__tests__` **and** `modules/webhooks/queue/__tests__`, plus
-  the migration-vs-schema enum tripwire), `cypress-run` (the numbered suites, 3-way sharded),
+  the migration-vs-schema enum tripwire), `cypress-run` (the numbered suites, six shards balanced by duration),
   `cypress-run-saas` (the hosted-billing-only specs, `WARNING__ENABLE_BILLING_FOR_USERS__WARNING=true`),
   `cypress-run-demo` (`DEMO_MODE=true` and its own seeded dataset), `main-promotion-only` (refuses a
   pull request into `main` whose source is not this repository's `dev`), and `tests-green`, a fixed-name
-  aggregator job branch protection targets instead of the six `cypress-run` shard names, `needs` every
+  aggregator job branch protection targets instead of the `cypress-run` shard names, `needs` every
   other job and fails on any failure/cancellation/skip.
 - `scenarios.yml` ("Business Scenarios", on PR) — matrix `fr-pl de-fr it-it pt-de it-pt pl-de` (the
   5-country prune, 2026-09-10, re-pointed fr-be/es-pt/mx-us/us-us onto kept-country pairs — see
@@ -91,6 +91,9 @@ own narration comments). Run one leg standalone with `CYPRESS_scenario=<pair> np
 - `cypress.yml`, `scenarios.yml`, `dco.yml` and `codeql.yml` also run on `merge_group`: `dev` merges
   through a merge queue, which reruns the required checks on `gh-readonly-queue/dev/...` branches.
   A new workflow that gates merges needs that trigger too (see `developer-guide/ci.md`).
+- On a **draft** pull request, the three Cypress jobs and the scenario matrix run only with the
+  `ci:full` label; without it `tests-green` and `scenarios-green` fail by design. Add the label to get a
+  green CI before marking the pull request ready (see `developer-guide/ci.md`).
 - `compliance-live.yml` — real-API round-trips, `workflow_dispatch` **or** a nightly `schedule` cron
   (inert on any branch but the repository default, per the file's own comment). See
   `documentation/docs/developer-guide/live-testing.md`.
@@ -259,9 +262,9 @@ business rule carries its reason behind a red lock on the label, never as text u
 
 - **Biome is the only linter/formatter.** Backend: single quotes, semicolons always, 110 cols.
   Frontend: double quotes, semicolons as-needed, 110 cols. CI runs `biome ci .` (no writes).
-- **Frontend files stay under 300 lines.** CI (`node frontend/scripts/file-length-check.mjs`) fails on a
-  new file over 300 lines and on any already-oversized file that grows; those files are listed in
-  `frontend/scripts/file-length-baseline.json` and the list only shrinks (`--update` after a split).
+- **Frontend files stay under 300 lines.** CI fails on a new file over 300 lines and on any already-oversized
+  file that is longer than on the base branch. There is no baseline file to update. Locally, run
+  `node frontend/scripts/file-length-check.mjs --dev`.
 - Tests are colocated `*.spec.ts` next to the code. `*.live.spec.ts` hit real external APIs and
   self-gate via `liveDescribe(FLAG, [ENV_VARS])` (`modules/documents/transports/live-gate.ts`):
   skipped unless the flag is `1` **and** every credential var is set. A gated spec that passes with

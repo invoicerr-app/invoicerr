@@ -39,7 +39,7 @@ last month. With any other period they show the total **in that period**, with n
 - **Invoiced this month** (or **Invoiced in period**): what you invoiced, by issue date.
 - **Collected this month** (or **Collected in period**): the payments you actually received, by
   payment date. An invoice issued months ago counts here in the month its payment arrived.
-- **Pending invoices total**: what your clients still owe on the invoices you sent.
+- **Pending invoices total**: what your clients still owe on your issued invoices: validated, sent, imported, or whose send failed.
 - **Overdue invoices total**: the part of that whose due date has passed.
 - **Expenses this month** (or **Expenses in period**).
 - **Open quotes**: how many quotes are still a draft or are sent and waiting for an answer.

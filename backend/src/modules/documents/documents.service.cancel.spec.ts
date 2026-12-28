@@ -13,10 +13,15 @@ import { DocumentTypeRegistry } from './descriptors/type-registry';
 import { FieldKindRegistry, registerCoreFieldKinds } from './descriptors/field-kinds';
 import * as persistence from './persistence';
 import { EntityReferenceRegistry } from './references/reference-registry';
+import * as stock from './stock/apply-stock-on-issuance';
 import { TransportRegistry } from './transports/transport-registry';
 
 vi.mock('./persistence');
 vi.mock('./country-policy/country-policy');
+vi.mock('./stock/apply-stock-on-issuance', async () => ({
+  ...(await vi.importActual('./stock/apply-stock-on-issuance')),
+  restoreStockOnCancellation: vi.fn(),
+}));
 
 /**
  * Proves the WIRING: `DocumentsService#runAction('invoice', 'cancel', ...)`
@@ -116,6 +121,55 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
         'cancelled',
         { fromStatuses: ['sent', 'send_failed'] },
       );
+      expect(stock.restoreStockOnCancellation).toHaveBeenCalledWith('company-1', 'doc-1');
+    });
+
+    const cancelledWith = (params?: Record<string, unknown>) => {
+      (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FR');
+      mockDocument({ status: 'sent' });
+      (persistence.updateDocumentStatus as Mock).mockResolvedValue({
+        id: 'doc-1',
+        typeId: 'invoice',
+        status: 'cancelled',
+        data: {},
+      });
+      return buildService().runAction('company-1', 'invoice', 'cancel', {
+        documentId: 'doc-1',
+        data: validInvoiceData,
+        params,
+      });
+    };
+
+    it('keeps the stock as it is when the user unticks "restock"', async () => {
+      await cancelledWith({ restock: false });
+
+      expect(persistence.updateDocumentStatus).toHaveBeenCalled();
+      expect(stock.restoreStockOnCancellation).not.toHaveBeenCalled();
+    });
+
+    it('puts the stock back when "restock" is ticked', async () => {
+      await cancelledWith({ restock: true });
+
+      expect(stock.restoreStockOnCancellation).toHaveBeenCalledWith('company-1', 'doc-1');
+    });
+
+    it('refuses a "restock" that is not a boolean, before cancelling anything', async () => {
+      await expect(cancelledWith({ restock: 'false' })).rejects.toThrow('Invalid document data');
+      expect(persistence.updateDocumentStatus).not.toHaveBeenCalled();
+    });
+
+    it('gives no stock back when another request cancelled the invoice first', async () => {
+      (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FR');
+      mockDocument({ status: 'sent' });
+      (persistence.updateDocumentStatus as Mock).mockRejectedValue(new ConflictException('raced'));
+
+      const action = buildService().runAction('company-1', 'invoice', 'cancel', {
+        documentId: 'doc-1',
+        data: validInvoiceData,
+      });
+
+      await expect(action).rejects.toThrow(ConflictException);
+      expect(stock.restoreStockOnCancellation).not.toHaveBeenCalled();
     });
 
     // US used to pair with DE here — its own correction-routes data file was removed by the 5-country

@@ -27,15 +27,10 @@ import { DEMO_ACCOUNT_EMAIL, isDemoModeEnabled, isDemoSeedBypassActive } from '@
 import { isEnvFlagOn } from '@/utils/read-bool-env';
 
 export type InvitationLookupResult =
-  | { found: false }
-  | { found: true; usedAt: Date | null; expiresAt: Date | null };
+  { found: false } | { found: true; usedAt: Date | null; expiresAt: Date | null };
 
 export type RegistrationDenialReason =
-  | 'invalid_code'
-  | 'already_used_code'
-  | 'expired_code'
-  | 'signup_disabled'
-  | 'demo_mode';
+  'invalid_code' | 'already_used_code' | 'expired_code' | 'signup_disabled' | 'demo_mode';
 
 export type RegistrationDecision = { allowed: true } | { allowed: false; reason: RegistrationDenialReason };
 

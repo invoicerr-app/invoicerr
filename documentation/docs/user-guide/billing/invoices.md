@@ -96,6 +96,34 @@ running, and the list says so when nothing in the catalog matches.
 
 There is no per-document "Payment Method" field: every enabled [payment method](../billing/payment-methods.md) your company has turned on is printed on the invoice automatically - unless the client has its own [restriction](../clients.md#restricting-payment-methods-for-a-client), in which case only the methods you allowed for that client are printed. The one actually used is only recorded afterwards, when you record the payment.
 
+### Work date and delivery date
+
+A line's work date is printed on the PDF and carried into the CII, UBL, Factur-X, XRechnung and
+Peppol files:
+
+- no line is dated: the delivery date is the invoice date;
+- every line has the same date: that date is the delivery date;
+- the dates differ: the file states an invoicing period from the earliest to the latest, and each
+  line its own date. A line without a date counts as the invoice date.
+
+A credit note linked to an invoice keeps the work dates of the lines it corrects. There, a line
+without a date counts as the corrected invoice's date, never the credit note's.
+
+When the dates differ, and on an intra-Community supply, the file also states a delivery address: the
+buyer's city, post code and country. No field lets you enter another delivery address.
+
+The KSeF FA(3) file states the delivery date only when it differs from the invoice date:
+
+- no line is dated, or every line has the invoice date: the file states no separate delivery date;
+- every line has the same other date: it is the invoice's delivery date (`P_6`);
+- the dates differ: each line dated other than the invoice date states its own (`P_6A`), with no
+  invoicing period.
+
+A Polish corrective invoice (KOR) states only the dates entered on its own lines, compared to its own
+invoice date. To show the work dates of the corrected invoice, enter them again on the KOR.
+
+FatturaPA files do not carry the work dates of the lines. They state the invoice date only.
+
 ### Creating from a quote
 
 Once a quote is **Signed**, click **Create invoice** on the quote. The client, currency, notes and
@@ -149,7 +177,7 @@ Click the scale icon on a **Validated**, **Sent** or **Send failed** invoice to 
 - **Not established** routes are shown but not choosable: the law hasn't settled whether this country allows them.
 - Routes your country's law forbids outright are never shown. If every route for this country is forbidden, the dialog says so in one sentence instead of leaving an empty list.
 
-Choosing a local cancellation asks you to confirm first: it is irreversible, and the invoice's number is never reused.
+Choosing a local cancellation asks you to confirm first: it is irreversible, and the invoice's number is never reused. If the invoice took stock, the confirmation also lets you choose whether to put the items back; see [Stock tracking](../articles.md#stock-tracking).
 
 ## Rejected by the e-invoicing platform
 
@@ -189,17 +217,22 @@ the other.
 | Status | Meaning |
 | --- | --- |
 | **Draft** | Created, not yet sent — editable |
+| **Validated** | Numbered and locked, not sent from Invoicerr. The balance is tracked from here |
 | **Sending** | Send in progress |
-| **Sent** | Delivered to the client. This is also when the balance starts being tracked (**Unpaid**, **Partially paid**, **Settled**), shown alongside the status rather than replacing it |
-| **Send failed** | The last delivery attempt failed |
+| **Sent** | Delivered to the client. The balance (**Unpaid**, **Partially paid**, **Settled**) is shown alongside the status rather than replacing it |
+| **Send failed** | The last delivery attempt failed. The invoice is still owed |
 | **Cancelled** | Voided; no longer legally in force |
 
 ## Recording payments
 
-**Record payment** is offered on a sent invoice, in its row and on its own page, for as long as
-something is still owed. An invoice can be paid in several instalments: each payment is listed in the
-invoice's settlement panel, and the settlement mark reads **Partially paid** (a half-filled circle) until
-the balance reaches zero.
+**Record payment** is offered on a validated, sent, send failed or imported invoice, in its row and on
+its own page, for as long as something is still owed. An invoice can be paid in several instalments: each
+payment is listed in the invoice's settlement panel, and the settlement mark reads **Partially paid** (a
+half-filled circle) until the balance reaches zero.
+
+A **Validated** or **Send failed** invoice can be paid without being delivered by Invoicerr, for example
+when you downloaded the PDF and mailed it yourself. It counts as unpaid or overdue like a sent one, but
+automatic reminders never email it and it does not appear in the [client portal](../client-portal.md).
 
 The same payment sent twice within a few seconds (for instance by a double-clicked **Confirm**) is recorded
 once: the second request is refused.

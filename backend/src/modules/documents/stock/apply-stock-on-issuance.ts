@@ -183,10 +183,15 @@ export async function applyStockOnIssuance(
       // what makes two concurrent issuances of the SAME article race-free. Scoped by `companyId` too,
       // even though `articleId` alone is already unique: belt-and-suspenders against ever writing a
       // row `trackedArticles` above did not actually select for this company.
-      await prisma.article.updateMany({
-        where: { id: articleId, companyId },
-        data: { quantity: { decrement: consumed } },
-      });
+      await prisma.$transaction([
+        prisma.article.updateMany({
+          where: { id: articleId, companyId },
+          data: { quantity: { decrement: consumed } },
+        }),
+        prisma.documentStockMovement.create({
+          data: { companyId, documentId: document.id, articleId, quantity: consumed },
+        }),
+      ]);
     }
   } catch (error) {
     logger.error('Stock decrement failed on document issuance — the document itself still stands', {
@@ -198,4 +203,35 @@ export async function applyStockOnIssuance(
       },
     });
   }
+}
+
+/**
+ * Gives back exactly what `applyStockOnIssuance` recorded for this document, never a recomputation from
+ * today's articles: one that started being tracked after the issuance was never decremented. Never
+ * throws, the cancellation is already committed by the time this runs.
+ */
+export async function restoreStockOnCancellation(companyId: string, documentId: string): Promise<void> {
+  try {
+    await prisma.$transaction(async (tx) => {
+      const where = { companyId, documentId };
+      const movements = await tx.documentStockMovement.findMany({ where });
+      for (const { articleId, quantity } of movements) {
+        await tx.article.updateMany({
+          where: { id: articleId, companyId },
+          data: { quantity: { increment: quantity } },
+        });
+      }
+      await tx.documentStockMovement.deleteMany({ where });
+    });
+  } catch (error) {
+    logger.error('Stock restore failed on cancellation, the document stays cancelled', {
+      category: 'documents',
+      details: { companyId, documentId, error: error instanceof Error ? error.message : String(error) },
+    });
+  }
+}
+
+/** Whether cancelling this document has any stock to give back. */
+export async function documentTookStock(companyId: string, documentId: string): Promise<boolean> {
+  return (await prisma.documentStockMovement.count({ where: { companyId, documentId } })) > 0;
 }

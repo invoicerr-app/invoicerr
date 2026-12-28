@@ -270,6 +270,7 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         label: 'Currency',
         required: false,
         options: CURRENCY_OPTIONS,
+        isCurrency: true,
       },
       {
         key: 'netAmount',

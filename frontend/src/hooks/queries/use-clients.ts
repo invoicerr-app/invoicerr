@@ -1,3 +1,4 @@
+import type { ServerMessage } from "@/lib/server-message"
 import { keepPreviousData } from "@tanstack/react-query"
 import { useApiQuery } from "@/hooks/use-api-query"
 import { usePost } from "@/hooks/use-fetch"
@@ -110,6 +111,7 @@ export interface ClientImportRowResultWire {
   rowNumber: number
   status: "valid" | "duplicate" | "rejected"
   errors?: string[]
+  errorMessages?: ServerMessage[]
   duplicateOf?: ClientImportDuplicateMatchWire
 }
 

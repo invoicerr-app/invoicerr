@@ -20,7 +20,8 @@ needed every time. Access is by invite only; there is no self-service sign-up.
 ## What the client sees
 
 - **Your balance** — every invoice you've sent them (and any credit note against one), with an
-  outstanding total, and a **Download PDF** button on each document.
+  outstanding total, and a **Download PDF** button on each document. Imported invoices are neither
+  listed nor counted in that total.
 - **Your quotes** — every quote you've sent them, its status, and an **Accept** / **Decline**
   button while it's awaiting a decision.
 

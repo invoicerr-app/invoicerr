@@ -1,3 +1,12 @@
-// Increase CATALOG_REVISION and update CATALOG_FINGERPRINT whenever a file under countries/data changes.
-export const CATALOG_REVISION = 8;
-export const CATALOG_FINGERPRINT = 'c9e1b6caf67c415cfd643e99ae78d5ee45ed3c942516bf3a1f2129b42f32e405';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+
+// Databases already hold this revision from the time it was written by hand: never lower it.
+const BASE_REVISION = 9;
+
+// Each change to countries/data adds one file under revisions/ (see its README).
+const revisionFiles = readdirSync(join(__dirname, 'revisions')).filter(
+  (name) => name.endsWith('.md') && name !== 'README.md',
+);
+
+export const CATALOG_REVISION = BASE_REVISION + revisionFiles.length;

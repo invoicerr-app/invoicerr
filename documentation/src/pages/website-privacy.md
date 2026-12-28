@@ -31,8 +31,8 @@ rest of this section applies only where it is on.
   `stats.invoicerr.app` works too.
 
 The legal basis is our legitimate interest in knowing how our websites are used (GDPR Article
-6(1)(f)). No automatic deletion of these statistics is configured today. You can ask for access or
-erasure, or object, at the address above, and you can complain to the
+6(1)(f)). We keep these statistics for **25 months**: a task that runs every day deletes anything
+older. You can ask for access or erasure, or object, at the address above, and you can complain to the
 [CNIL](https://www.cnil.fr).
 
 ## Who else sees the request
