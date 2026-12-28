@@ -24,12 +24,11 @@
  * `max_connections = 100`, before counting migrations, an operator's own psql session, or monitoring.
  * `DATABASE_POOL_MAX` defaults to `10` here — UNCHANGED from pg's own implicit default — specifically
  * so a single-container self-hosted instance (one process, `WORKER_INLINE=true`) behaves exactly as it
- * always has. It is the CHART (`deploy/helm/invoicerr/values.yaml`) that sets a smaller, role-specific
- * value for the api and worker Deployments once there is more than one process to budget for — the API
- * serves short requests and can want a burst of concurrent connections; a worker's own BullMQ
- * `Worker` runs at `concurrency: 1` by default (`DOCUMENT_ACTION_CONCURRENCY` raises it, and this pool
- * should then grow with it), so one worker process is normally running exactly ONE job's own queries at
- * a time and needs far less headroom per replica than an API pod fielding several concurrent HTTP requests.
+ * always has. It is the CHART (`deploy/helm/invoicerr/values.yaml`) that sets a role-specific value
+ * for the api and worker Deployments once there is more than one process to budget for: the api serves
+ * bursts of short requests, and a worker pod runs several jobs at once (the chart sets
+ * `DOCUMENT_ACTION_CONCURRENCY`; the backend's own default stays 1), so its pool is sized at that
+ * concurrency plus two.
  */
 import { Logger } from '@nestjs/common';
 import { PoolConfig } from 'pg';

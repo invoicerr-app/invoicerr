@@ -26,6 +26,14 @@ describe('company profile catalog, read from the shipped country files', () => {
     ]);
   });
 
+  it('asks a Polish company whether it uses the cash method', () => {
+    const attributes = defaultCompanyProfileCatalog.attributesFor('PL');
+    const attribute = attributes.find((a) => a.key === 'cashAccounting');
+
+    expect(attribute?.values.map((value) => value.value)).toEqual(['USED', 'NOT_USED']);
+    expect(attribute?.provenance.kind).toBe('legal');
+  });
+
   it('asks a Portuguese company nothing', () => {
     expect(defaultCompanyProfileCatalog.attributesFor('PT')).toEqual([]);
   });

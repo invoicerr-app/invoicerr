@@ -115,6 +115,8 @@ const SEND_TRANSITIONS: DocumentActionTransition[] = [
 /** Shared with the "cancel-order" handler's compare-and-swap (`actions/purchase-order-actions.ts`), so
  *  the two cannot drift apart. */
 export const PURCHASE_ORDER_CANCELLABLE_FROM: string[] = ['sent', 'send_failed'];
+/** What an order picker offers. A record already pointing at a cancelled order keeps its label. */
+export const PURCHASE_ORDER_PICKABLE_STATUSES: string[] = ['draft', 'sending', 'sent', 'send_failed'];
 const CANCEL_ORDER_TRANSITIONS: DocumentActionTransition[] = [
   { from: PURCHASE_ORDER_CANCELLABLE_FROM, to: 'cancelled' },
 ];
@@ -178,6 +180,7 @@ export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
         label: 'Currency',
         required: true,
         options: CURRENCY_OPTIONS,
+        isCurrency: true,
       },
       // This company's OWN internal reference for the order (a project code, a cost-centre note) —
       // the mirror image of the quote's/invoice's own `clientReference` (the BUYER's reference,
@@ -236,6 +239,9 @@ export function buildPurchaseOrderDescriptor(): DocumentTypeDescriptor {
         id: 'save-draft',
         label: 'Save draft',
         transitions: SAVE_DRAFT_TRANSITIONS,
+        // The supplier may hold the order from here on; "cancel-order" is the way out. A failed send
+        // reached nobody, so "send_failed" stays editable.
+        lockedStatuses: ['sending', 'sent', 'cancelled'],
       }),
       transitionAction({
         id: 'send',

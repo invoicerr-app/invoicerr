@@ -30,10 +30,9 @@
  * Confirmed live: `percent: "20.0%"` comes back resolved to `key: "standard"` for FR, `"0.0%"` to
  * `key: "zero"` - the platform maps the number onto its own key, never the reverse.
  */
-import { decimalsFor } from '@/utils/financial';
-import { guessCountryCode } from '@/utils/country-name-to-iso';
+import { decimalsFor, unitPriceDecimals } from '@/utils/financial';
 
-import { SemanticPartyInput } from '../../formats/semantic/build-semantic-invoice';
+import { resolvePartyCountryCode, SemanticPartyInput } from '../../formats/semantic/build-semantic-invoice';
 
 export const GOBL_INVOICE_SCHEMA = 'https://gobl.org/draft-0/bill/invoice';
 
@@ -157,6 +156,13 @@ export interface GoblInvoiceInput {
   buyer: SemanticPartyInput;
   lines: GoblLineInput[];
   notes?: string | null;
+  /** `totals.unitPriceRounded`: a document issued with the price rounded to the currency first. */
+  unitPriceRounded?: boolean;
+}
+
+/** A unit price with its own decimals, never fewer than the currency's. */
+function exactPrice(value: number, currency: string): string {
+  return value.toFixed(Math.max(decimalsFor(currency), unitPriceDecimals(value, currency)));
 }
 
 /** GOBL amounts are decimal STRINGS whose trailing zeros set the precision - never JSON numbers. */
@@ -201,7 +207,7 @@ function toGoblAddress(party: SemanticPartyInput, countryCode: string | undefine
  * be accurate.
  */
 function toGoblParty(party: SemanticPartyInput): Record<string, unknown> {
-  const countryCode = guessCountryCode(party.country ?? undefined);
+  const countryCode = resolvePartyCountryCode(party);
   const vat = vatIdentifier(party);
 
   const out: Record<string, unknown> = { name: party.name };
@@ -231,7 +237,8 @@ export function buildGoblInvoice(input: GoblInvoiceInput): Record<string, unknow
   const lines = input.lines.map((line) => {
     const item: Record<string, unknown> = {
       name: line.description,
-      price: amount(line.unitPrice, currency),
+      // Same precision as BT-146: the platform multiplies this price by the quantity itself.
+      price: input.unitPriceRounded ? amount(line.unitPrice, currency) : exactPrice(line.unitPrice, currency),
     };
     const unit = goblUnitKey(line.unit);
     if (unit) item.unit = unit;

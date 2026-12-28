@@ -175,6 +175,13 @@ describe('buildGoblInvoice', () => {
     expect((doc.customer as Record<string, unknown>).tax_id).not.toHaveProperty('code');
   });
 
+  it('takes the country from the stored code when the name is in another language', () => {
+    const doc = build({
+      buyer: { ...BUYER, country: 'Deutschland', countryCode: 'DE', partyIdentifiers: [] },
+    });
+    expect(doc.customer).toMatchObject({ tax_id: { country: 'DE' } });
+  });
+
   it('omits `tax_id` entirely for a party with neither a country nor a VAT identifier', () => {
     const doc = build({ buyer: { ...BUYER, country: null, partyIdentifiers: [] } });
     expect(doc.customer).not.toHaveProperty('tax_id');
@@ -183,5 +190,18 @@ describe('buildGoblInvoice', () => {
   it('emits the document notes as a general GOBL note, and nothing for blank text', () => {
     expect(build({ notes: 'Thank you' }).notes).toEqual([{ key: 'general', text: 'Thank you' }]);
     expect(build({ notes: '   ' }).notes).toBeUndefined();
+  });
+
+  it.each([
+    [0.335, undefined, '0.335'],
+    [0.004, undefined, '0.004'],
+    [100, undefined, '100.00'],
+    [0.335, true, '0.34'],
+  ])('writes unit price %f (rounded first: %s) as %s', (unitPrice, unitPriceRounded, expected) => {
+    const doc = build({
+      unitPriceRounded,
+      lines: [{ description: 'x', quantity: 3, unitPrice, vatRatePercent: 20 }],
+    }).lines as { item: { price: string } }[];
+    expect(doc[0].item.price).toBe(expected);
   });
 });

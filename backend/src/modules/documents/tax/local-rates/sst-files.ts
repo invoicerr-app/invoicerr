@@ -11,8 +11,7 @@
  */
 
 export type SstJurisdictionRef =
-  | { level: 'state' | 'county' | 'place'; code: string }
-  | { level: 'special'; code: string; type: string };
+  { level: 'state' | 'county' | 'place'; code: string } | { level: 'special'; code: string; type: string };
 
 export interface SstBoundaryRecord {
   stateFips: string;

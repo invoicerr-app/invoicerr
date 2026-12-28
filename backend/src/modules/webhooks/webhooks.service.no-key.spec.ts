@@ -66,26 +66,41 @@ describe('WebhooksService — no CREDENTIALS_ENCRYPTION_KEY configured', () => {
   describe('create', () => {
     it('refuses to store a secret it cannot encrypt, rather than persisting it in the clear', async () => {
       await expect(
-        service.create(COMPANY_ID, { url: 'https://8.8.8.8/hook', secret: SUPPLIED_SECRET }),
+        service.create(COMPANY_ID, {
+          url: 'https://8.8.8.8/hook',
+          events: [WebhookEvent.WEBHOOK_CREATED],
+          secret: SUPPLIED_SECRET,
+        }),
       ).rejects.toMatchObject({ status: HttpStatus.SERVICE_UNAVAILABLE });
     });
 
     it('names the variable the operator has to set, so the failure is actionable', async () => {
       await expect(
-        service.create(COMPANY_ID, { url: 'https://8.8.8.8/hook', secret: SUPPLIED_SECRET }),
+        service.create(COMPANY_ID, {
+          url: 'https://8.8.8.8/hook',
+          events: [WebhookEvent.WEBHOOK_CREATED],
+          secret: SUPPLIED_SECRET,
+        }),
       ).rejects.toThrow(/CREDENTIALS_ENCRYPTION_KEY/);
     });
 
     it('writes nothing at all — the row must not exist half-created with a plaintext column', async () => {
       await expect(
-        service.create(COMPANY_ID, { url: 'https://8.8.8.8/hook', secret: SUPPLIED_SECRET }),
+        service.create(COMPANY_ID, {
+          url: 'https://8.8.8.8/hook',
+          events: [WebhookEvent.WEBHOOK_CREATED],
+          secret: SUPPLIED_SECRET,
+        }),
       ).rejects.toThrow();
 
       expect(mockedPrisma.webhook.create).not.toHaveBeenCalled();
     });
 
     it('still creates a webhook that carries NO secret — the posture refuses a secret, not the feature', async () => {
-      const { webhook } = await service.create(COMPANY_ID, { url: 'https://8.8.8.8/hook' });
+      const { webhook } = await service.create(COMPANY_ID, {
+        url: 'https://8.8.8.8/hook',
+        events: [WebhookEvent.WEBHOOK_CREATED],
+      });
 
       expect(mockedPrisma.webhook.create).toHaveBeenCalledTimes(1);
       expect(mockedPrisma.webhook.create.mock.calls[0][0].data.secret).toBe('');

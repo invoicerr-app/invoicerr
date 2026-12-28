@@ -362,6 +362,15 @@
       },
       {
         "typeId": "goods-receipt",
+        "actionId": "cancel-receipt",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Cancelling a goods receipt recorded by mistake changes only its status: the receipt keeps its number and stays on file, and it is never sent to anyone. No Belgian text read for this file governs this internal correction."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
         "actionId": "delete",
         "allowed": true,
         "provenance": {

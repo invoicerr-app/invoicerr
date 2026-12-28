@@ -6,10 +6,9 @@ export {}; // makes this spec a module, not a global script -- see tsconfig.json
  * SAME generic array-field/DatePicker machinery every other line field already uses — no bespoke
  * component. Discipline (`feedback-e2e-ui-driven`): every value is typed through the create wizard's
  * own screen, only what was actually PERSISTED is read back through the API. The PDF's own
- * conditional column rendering is covered in rendering/render-html.spec.ts (jest); the e-invoicing
- * formats' non-leak is covered in formats/shared-build.spec.ts, formats/national/
- * national-lines.spec.ts and formats/providers.spec.ts (jest, against real generated XML) — this
- * spec only proves the screen-to-API round trip.
+ * conditional column rendering is covered in rendering/render-html.spec.ts (jest); what the
+ * e-invoicing formats state is covered next to them in formats/ (jest, against real generated XML);
+ * this spec only proves the screen-to-API round trip.
  */
 const api = Cypress.env("apiUrl");
 

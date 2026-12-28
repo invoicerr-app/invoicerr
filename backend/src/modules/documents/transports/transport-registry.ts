@@ -1,5 +1,6 @@
 import { ResolvedChannelConfig } from '@/modules/company/channels/channels.service';
-import { assertDemoSendingAllowed } from '@/modules/demo/demo-blocked';
+import { DEMO_SIMULATED_SEND_MESSAGE } from '@/modules/demo/demo-blocked';
+import { isDemoModeEnabled } from '@/modules/demo/demo-flag';
 
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { ArchivedArtifactInput } from '../archive/hashing';
@@ -298,15 +299,13 @@ export class TransportRegistry {
   private readonly transports = new Map<string, { label: string; transport: DocumentTransport }>();
 
   /**
-   * Demo instance (issue #533): wraps the transport's own `send` so EVERY registered transport is
-   * blocked in demo mode, including one registered later by a third party who has never read
-   * `modules/demo/demo-blocked.ts`. Wrapped HERE, at registration, rather than only at
-   * `documents.service.ts`'s own call site: that is what makes `demo-mode-senders.spec.ts`'s
-   * enumeration test ("every registered transport is blocked") actually true by construction, not by
-   * every future caller remembering to check first. `preflight`/`deliversCreditNotes`/
-   * `credentialFields`/`parseCredentials` are copied through UNCHANGED, a company's own "is this
-   * channel connected" check must keep working in demo mode (there is nothing sensitive about
-   * reporting whether credentials exist), only the actual delivery is refused.
+   * Demo instance (issue #533): wraps the transport's own `send` so NO registered transport ever
+   * delivers in demo mode, including one registered later by a third party who has never read
+   * `modules/demo/demo-blocked.ts`. The send is simulated as a success (#1278) and the real `send`
+   * is never called. Wrapped HERE, at registration, rather than only at `documents.service.ts`'s own
+   * call site: that is what makes `demo-mode-senders.spec.ts`'s enumeration test true by
+   * construction. `preflight`/`deliversCreditNotes`/`credentialFields`/`parseCredentials` are copied
+   * through UNCHANGED, a company's own "is this channel connected" check must keep working.
    */
   register(id: string, label: string, transport: DocumentTransport): void {
     if (this.transports.has(id)) {
@@ -315,7 +314,7 @@ export class TransportRegistry {
     const guarded: DocumentTransport = {
       ...transport,
       send: async (ctx) => {
-        assertDemoSendingAllowed(`Sending via "${id}"`);
+        if (isDemoModeEnabled()) return { message: DEMO_SIMULATED_SEND_MESSAGE };
         return transport.send(ctx);
       },
     };

@@ -55,10 +55,9 @@ function HomepageHeader() {
 }
 
 export default function Home(): ReactNode {
-  const {siteConfig} = useDocusaurusContext();
   return (
     <Layout
-      title={siteConfig.title}
+      title="Documentation: install, use and develop"
       description={translate({
         id: 'homepage.meta.description',
         message:

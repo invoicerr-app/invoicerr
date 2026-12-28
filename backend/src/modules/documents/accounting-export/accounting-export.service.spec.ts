@@ -38,6 +38,9 @@ function seedDocuments(rows: DocumentInstanceResult[]): void {
   listAllDocuments.mockImplementation(async (_companyId: string, options = {}) =>
     filterLikeListAllDocuments(rows, options),
   );
+  findOwnedDocumentsByIds.mockImplementation(async (_companyId: string, ids: string[]) =>
+    rows.filter((row) => ids.includes(row.id)),
+  );
 }
 
 const findOwnedDocumentsByIds = persistence.findOwnedDocumentsByIds as Mock;
@@ -166,6 +169,19 @@ describe('buildAccountingExport — invoices', () => {
     expect(csv).toBe(HEADER);
   });
 
+  it.each(['validated', 'sending', 'send_failed'])(
+    'an issued invoice in status "%s" appears, although it has not been delivered',
+    async (status) => {
+      seedDocuments([invoice({ status, data: invoiceData() })]);
+
+      const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+      expect(csv.split('\n')[1]).toBe(
+        'invoice,INV-2026-0001,2026-03-15,client-1,EUR,150.00,30.00,180.00,,,outstanding',
+      );
+    },
+  );
+
   it('a DRAFT invoice never appears — never issued, nothing real to export yet', async () => {
     seedDocuments([
       invoice({ id: 'draft-1', status: 'draft', data: invoiceData({ issueDate: '2026-03-15' }) }),
@@ -241,13 +257,103 @@ describe('buildAccountingExport — credit notes', () => {
     expect(lines).toHaveLength(2); // header + the credit note only, never the (out-of-period) invoice
     // 50 EUR net, 20% VAT -> 60.00 gross for the ONE selected line — settlement/credits.ts's own
     // `computeCreditedAmountMinor`, never re-derived here.
-    expect(lines[1]).toBe('credit-note,CN-2026-0001,2026-03-10,client-1,EUR,,,60.00,,,settled');
+    expect(lines[1]).toBe('credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled');
+  });
+
+  it('a credit note follows the line rounding rule of the invoice it corrects', async () => {
+    const lines = [
+      { [ROW_ID_KEY]: 'line-1', description: 'Widget', quantity: 3, unitPrice: 0.334, vatRate: '20' },
+    ];
+    seedDocuments([
+      invoice({ linePriceRoundedFirst: true, data: invoiceData({ issueDate: '2026-02-01', lines }) }),
+    ]);
+    listCreditNotes.mockResolvedValue([
+      creditNote({
+        data: { invoice: 'inv-1', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-1'] },
+      }),
+    ]);
+
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+    expect(csv.split('\n')[1]).toBe(
+      'credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-0.99,-0.20,-1.19,,,settled',
+    );
   });
 
   it('a credit note pointing at an unresolvable invoice contributes nothing — skipped, no crash', async () => {
     seedDocuments([]); // the invoice it names doesn't exist in this company's set
     listCreditNotes.mockResolvedValue([
       creditNote({ data: { invoice: 'ghost-invoice', issueDate: '2026-03-10', currency: 'EUR' } }),
+    ]);
+
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+    expect(csv).toBe(HEADER);
+  });
+
+  it.each(['sending', 'send_failed'])(
+    'a linked credit note in status "%s" appears, although it has not been delivered',
+    async (status) => {
+      seedDocuments([invoice({ data: invoiceData({ issueDate: '2026-02-01' }) })]);
+      listCreditNotes.mockResolvedValue([
+        creditNote({
+          status,
+          data: { invoice: 'inv-1', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-2'] },
+        }),
+      ]);
+
+      const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+      expect(csv.split('\n')).toEqual([
+        HEADER,
+        'credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled',
+      ]);
+    },
+  );
+
+  it.each(['sending', 'sent', 'send_failed'])(
+    'a free credit note in status "%s" appears, priced from its own lines',
+    async (status) => {
+      listCreditNotes.mockResolvedValue([
+        creditNote({
+          status,
+          data: {
+            client: 'client-2',
+            issueDate: '2026-03-10',
+            currency: 'EUR',
+            lines: [{ description: 'Gesture', quantity: 1, unitPrice: 10, vatRate: '20' }],
+          },
+        }),
+      ]);
+
+      const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+      expect(csv.split('\n')).toEqual([
+        HEADER,
+        'credit-note,CN-2026-0001,2026-03-10,client-2,EUR,-10.00,-2.00,-12.00,,,settled',
+      ]);
+    },
+  );
+
+  it('a credit note on a CANCELLED invoice never appears, like the invoice itself', async () => {
+    seedDocuments([invoice({ status: 'cancelled', data: invoiceData() })]);
+    listCreditNotes.mockResolvedValue([
+      creditNote({
+        data: { invoice: 'inv-1', issueDate: '2026-03-20', currency: 'EUR', correctedLines: ['line-2'] },
+      }),
+    ]);
+
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+    expect(csv).toBe(HEADER);
+  });
+
+  it('a DRAFT credit note never appears, linked or free', async () => {
+    seedDocuments([invoice({ data: invoiceData({ issueDate: '2026-02-01' }) })]);
+    listCreditNotes.mockResolvedValue([
+      creditNote({
+        status: 'draft',
+        data: { invoice: 'inv-1', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-2'] },
+      }),
+      creditNote({ id: 'cn-free', status: 'draft', data: { issueDate: '2026-03-10', currency: 'EUR' } }),
     ]);
 
     const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
@@ -297,11 +403,85 @@ describe('buildAccountingExport — payments', () => {
   });
 });
 
+describe('buildAccountingExport: imported documents', () => {
+  const importedInvoice = invoice({
+    id: 'inv-old',
+    status: 'imported',
+    displayNumber: 'OLD-1',
+    data: invoiceData({ issueDate: '2026-03-02' }),
+  });
+  const creditNotes = [
+    creditNote({
+      id: 'cn-on-imported',
+      displayNumber: 'CN-1',
+      data: { invoice: 'inv-old', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-2'] },
+    }),
+    creditNote({
+      id: 'cn-imported-linked',
+      status: 'imported',
+      displayNumber: 'OLD-CN-1',
+      data: { invoice: 'inv-old', issueDate: '2026-03-11', currency: 'EUR', correctedLines: ['line-1'] },
+    }),
+    creditNote({
+      id: 'cn-imported-free',
+      status: 'imported',
+      displayNumber: 'OLD-CN-2',
+      data: {
+        client: 'client-2',
+        issueDate: '2026-03-12',
+        currency: 'EUR',
+        lines: [{ description: 'Gesture', quantity: 1, unitPrice: 10, vatRate: '20' }],
+      },
+    }),
+    creditNote({
+      id: 'cn-imported-earlier',
+      status: 'imported',
+      displayNumber: 'OLD-CN-0',
+      data: { issueDate: '2026-02-12', currency: 'EUR' },
+    }),
+  ];
+
+  beforeEach(() => {
+    seedDocuments([importedInvoice]);
+    listCreditNotes.mockResolvedValue(creditNotes);
+    listPaymentsInRange.mockResolvedValue([payment({ documentId: 'inv-old' })]);
+    findOwnedDocumentsByIds.mockImplementation(async (_companyId: string, ids: string[]) =>
+      ids.includes('inv-old') ? [importedInvoice] : [],
+    );
+  });
+
+  it('leaves them out by default, keeping their payments and the credit notes issued here', async () => {
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+    expect(csv.split('\n')).toEqual([
+      HEADER,
+      'credit-note,CN-1,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled',
+      'payment,OLD-1,2026-03-25,client-1,EUR,,,,120.00,bank_transfer,',
+    ]);
+  });
+
+  it('lists imported invoices, imported credit notes and the credit notes on them when asked to', async () => {
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31', true);
+
+    expect(csv.split('\n')).toEqual([
+      HEADER,
+      'invoice,OLD-1,2026-03-02,client-1,EUR,150.00,30.00,180.00,,,outstanding',
+      'credit-note,CN-1,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled',
+      'credit-note,OLD-CN-1,2026-03-11,client-1,EUR,-100.00,-20.00,-120.00,,,settled',
+      'credit-note,OLD-CN-2,2026-03-12,client-2,EUR,-10.00,-2.00,-12.00,,,settled',
+      'payment,OLD-1,2026-03-25,client-1,EUR,,,,120.00,bank_transfer,',
+    ]);
+  });
+});
+
 describe('buildAccountingExport — scoping', () => {
   it('scopes every read by the given companyId', async () => {
     await buildAccountingExport('company-42', '2026-03-01', '2026-03-31');
 
-    expect(listAllDocuments).toHaveBeenCalledWith('company-42', { typeId: 'invoice', status: ['sent'] });
+    expect(listAllDocuments).toHaveBeenCalledWith('company-42', {
+      typeId: 'invoice',
+      status: ['validated', 'sending', 'sent', 'send_failed'],
+    });
     expect(listCreditNotes).toHaveBeenCalledWith('company-42');
     expect(sumPaidMinorByDocument).toHaveBeenCalledWith('company-42', []);
     expect(listPaymentsInRange).toHaveBeenCalledWith('company-42', expect.any(Date), expect.any(Date));

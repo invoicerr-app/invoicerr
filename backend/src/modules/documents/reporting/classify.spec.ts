@@ -123,6 +123,45 @@ describe('classifyObligation  -  the size-tiered calendar', () => {
   });
 });
 
+describe('classifyObligation  -  a document issued before the obligation starts (#1421)', () => {
+  const oldPayment = (documentIssueDate: string, overrides: Partial<DeclarationOperation> = {}) =>
+    operation({
+      kind: 'payment',
+      documentIssueDate,
+      payment: { amountMinor: 12000, paidAt: '2027-10-05' },
+      lineNatures: undefined,
+      ...overrides,
+    });
+
+  it.each([paymentObligation, b2bPaymentObligation, internationalPaymentObligation])(
+    'is out before the earliest start date, whatever else is unknown ($id)',
+    (obligation) => {
+      const unknown = oldPayment('2026-08-31', {
+        buyerType: undefined,
+        buyerCountryCode: undefined,
+        companyProfile: {},
+      });
+      expect(classifyObligation(obligation, unknown).status).toBe('out');
+    },
+  );
+
+  it("is out before the company's own start date, even with an unclassified line", () => {
+    expect(classifyObligation(paymentObligation, oldPayment('2027-08-31')).status).toBe('out');
+  });
+
+  it('is still undetermined from the start date on, when a line has no nature', () => {
+    expect(classifyObligation(paymentObligation, oldPayment('2027-09-01')).status).toBe('undetermined');
+  });
+
+  it('is still undetermined after the earliest date when the size category is undeclared', () => {
+    const verdict = classifyObligation(
+      paymentObligation,
+      oldPayment('2026-09-01', { companyProfile: {}, lineNatures: ['service'] }),
+    );
+    expect(verdict.status).toBe('undetermined');
+  });
+});
+
 describe('classifyObligation  -  payment data (CGI art. 290 A)', () => {
   const payment = (overrides: Partial<DeclarationOperation> = {}) =>
     operation({ kind: 'payment', payment: { amountMinor: 12000, paidAt: '2027-10-05' }, ...overrides });

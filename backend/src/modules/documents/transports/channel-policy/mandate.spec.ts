@@ -48,14 +48,21 @@ describe('activeChannelMandateFor — the real, shipped FR/PDP mandate', () => {
     expect(activeChannelMandateFor('FR', '2026-08-31T00:00:00+02:00')).toBeUndefined();
   });
 
-  it(
-    'a country with no mandated fact at all (PL — still merely "suggested", even with real legal ' +
-      "provenance now — see data/pl.json's own notes for why arming it would refuse still-lawful " +
-      'invoices) never has an active mandate',
-    () => {
-      expect(activeChannelMandateFor('PL', '2030-01-01')).toBeUndefined();
-    },
-  );
+  it('PL: KSeF binds from 2027-01-01, not the day before', () => {
+    expect(activeChannelMandateFor('PL', '2026-12-31')).toBeUndefined();
+    expect(activeChannelMandateFor('PL', '2027-01-01')?.providerId).toBe('ksef');
+  });
+
+  it.each([
+    ['a Polish business', 'PL', 'COMPANY', 'ksef'],
+    ['a foreign business', 'DE', 'COMPANY', 'ksef'],
+    ['a private buyer (art. 106ga ust. 2 pkt 4)', 'PL', 'INDIVIDUAL', undefined],
+  ] as const)('PL seller, %s, 2027-01-01', (_name, buyerCountryCode, buyerType, providerId) => {
+    const operation = { sellerCountryCode: 'PL', buyerCountryCode, buyerType, issueDate: '2027-01-01' };
+
+    expect(activeChannelMandateForOperation(operation)?.providerId).toBe(providerId);
+    expect(activeChannelMandateForOperation({ ...operation, issueDate: '2026-12-31' })).toBeUndefined();
+  });
 
   it('a country with no channel-policy file at all never has an active mandate', () => {
     expect(activeChannelMandateFor('GB', '2030-01-01')).toBeUndefined();

@@ -90,7 +90,7 @@ jobs:
       DURATION: ${{ inputs.duration || (contains(github.event.pull_request.labels.*.name, 'load-profile-50') && '5m') || '3m' }}
     services:
       postgres-test:
-        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_USER: invoicerr
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -107,7 +107,7 @@ jobs:
           - "8025:8025"
           - "1025:1025"
       redis:
-        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
         ports:
           - "6379:6379"
         options: >-
@@ -115,7 +115,7 @@ jobs:
           --health-interval 2s
           --health-retries 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
@@ -136,7 +136,7 @@ jobs:
 
       # Draft PDFs and `send` render real PDFs: same browser provisioning as api-latency.yml.
       - name: Cache Playwright Chromium
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
@@ -159,6 +159,7 @@ jobs:
         env:
           CPU_PROFILE_OUT: ${{ runner.temp }}/load/backend.cpuprofile
           CPU_PROFILE_CONTROL: ${{ runner.temp }}/load-control
+          METRICS_ENABLED: "true"
         run: |
           mkdir -p "$RUNNER_TEMP/load" "$RUNNER_TEMP/load-control"
           npm run build
@@ -180,7 +181,8 @@ jobs:
       # app on SIGUSR2, which left the backend refusing every request of the load window.
       - name: Run the scenario under the profiler
         run: |
-          set -uo pipefail
+          # The shell starts with -e, and a k6 exit of 99 must not end the step here.
+          set +e -uo pipefail
           out="$RUNNER_TEMP/load"
           control="$RUNNER_TEMP/load-control"
           touch "$control/start"
@@ -189,10 +191,13 @@ jobs:
             sleep 0.5
           done
           grep -q '^cpu-profile: started' "$out/backend.log" || { echo "::error::the profiler did not start"; exit 1; }
+          # Each scrape resets the event loop lag histogram: this one drops the boot and seed samples.
+          curl -sSf -o /dev/null http://localhost:4000/api/metrics || echo "::warning::the metrics scrape before k6 failed"
           /tmp/ci-tools/k6 run --no-usage-report \
             -e BASE=http://localhost:4000 -e USERS="$out/users.json" -e VUS="$VUS" -e DURATION="$DURATION" \
             --summary-export "$out/summary.json" e2e/load/scenario.js 2>&1 | tee "$out/k6.txt"
           status=${PIPESTATUS[0]}
+          curl -sSf http://localhost:4000/api/metrics > "$out/metrics.txt" || echo "::warning::the metrics scrape after k6 failed"
           touch "$control/stop"
           for _ in $(seq 30); do
             [ -s "$out/backend.cpuprofile" ] && break
@@ -210,7 +215,7 @@ jobs:
             echo "::error::the backend no longer answers /api/health after the load window"
             exit 1
           fi
-          failed=$(jq -r '.metrics.http_req_failed.value // "missing"' "$out/summary.json")
+          failed=$(jq -r '.metrics.http_req_failed.value // "missing"' "$out/summary.json") || failed=missing
           if [ "$failed" = missing ] || ! awk -v r="$failed" 'BEGIN { exit !(r < 0.01) }'; then
             echo "::error::failed requests: $failed of all requests (at most 0.01 expected), the latencies measure nothing"
             exit 1
@@ -233,6 +238,17 @@ jobs:
             echo
             if [ -s "$out/summary.json" ]; then node e2e/load/ci-summary.js "$out/summary.json"; fi
             echo
+            if [ -s "$out/metrics.txt" ]; then
+              echo "### Backend metrics at the end of the run"
+              echo
+              echo '```'
+              grep -E '^(# HELP )?(invoicerr_schematron|nodejs_eventloop_lag_p(50|99)_seconds)' "$out/metrics.txt" \
+                | grep -v '_bucket{'
+              grep -q '^invoicerr_schematron_validation_duration_seconds_count' "$out/metrics.txt" \
+                || echo "Schematron validations: 0"
+              echo '```'
+              echo
+            fi
             echo "Not comparable with the reference topology. The CPU profile of the backend over the load"
             echo "window is \`backend.cpuprofile\` in the \`load-profile\` artifact: open it in Chrome DevTools"
             echo "(Performance, Load profile) or speedscope."

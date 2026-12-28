@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react"
 import { type ReactNode, useMemo, useState } from "react"
-import { Link } from "react-router"
 import { useTranslation } from "react-i18next"
 
 // Side-effect only: makes whatever is registered in custom-slots.ts available. This is the exact
@@ -38,6 +37,7 @@ import {
 } from "@/components/documents/action-presentation"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CreateRecurrenceDialog } from "@/components/documents/create-recurrence-dialog"
+import { DocumentRowTitle } from "@/components/documents/document-row-title"
 import { getDocumentCustomComponents } from "@/components/documents/custom-slots"
 import { DocumentDeleteConfirmDialog } from "@/components/documents/document-delete-confirm-dialog"
 import {
@@ -48,7 +48,7 @@ import {
   previewDocumentPdf,
 } from "@/components/documents/document-downloads"
 import { ShareLinkDialog } from "@/components/documents/share-link-dialog"
-import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
+import { DocumentFieldValue } from "@/components/documents/field-value"
 import { DocumentConformityListIndicator } from "@/components/documents/document-conformity-section"
 import {
   DocumentSettlementBadge,
@@ -57,10 +57,11 @@ import {
 } from "@/components/documents/document-settlement"
 import { DocumentStatusBadge } from "@/components/documents/document-status-badge"
 import { formatTotal } from "@/components/documents/document-totals"
+import { RowAmountBasis } from "@/components/documents/row-amount-basis"
 import { LtrValue } from "@/components/ui/ltr-value"
-import { type RowAmount, resolveRowAmount } from "@/components/documents/list-amount"
+import { type RowAmount, resolveInstanceAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
-import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { findCurrencyField } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { isActionAvailable, numberingDisplayState, statusLabel } from "@/components/documents/types"
@@ -96,7 +97,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { demoDisabledTooltip, isDemoBlockedAction } from "@/lib/demo-actions"
+import { demoSimulatedNote, isDemoSimulatedAction } from "@/lib/demo-actions"
 import { cn } from "@/lib/utils"
 
 /** A row's grid — see DocumentListRow's own comment on why the desktop columns are fixed widths. */
@@ -117,37 +118,6 @@ function resolveClientFieldKey(descriptor: DocumentTypeDescriptor): string | und
 function resolveDateFieldKey(descriptor: DocumentTypeDescriptor): string | undefined {
   const byKey = (key: string) => descriptor.fields.find((field) => field.key === key && field.kind === "date")
   return (byKey("issueDate") ?? byKey("date"))?.key
-}
-
-interface DocumentCardTitleProps {
-  descriptor: DocumentTypeDescriptor
-  instance: DocumentInstance
-}
-
-/**
- * A row's heading — the field(s) the descriptor's own `listItem.titleFields` names (see types.ts),
- * rendered through the same by-KIND formatter every value in this app goes through
- * (field-value.tsx), never a bespoke "how do I stringify a client" per type. Falls back to a plain
- * "<type label> #<short id>" only when the descriptor names nothing, or the named field(s) are all
- * unset on THIS instance — a mismatch case (see listItem's own doc comment), not the routine path.
- */
-function DocumentCardTitle({ descriptor, instance }: DocumentCardTitleProps) {
-  const { t } = useTranslation()
-  const titleFields = useMemo(
-    () => resolveListFields(descriptor, descriptor.listItem?.titleFields),
-    [descriptor],
-  )
-  const hasTitle = hasAnyValue(titleFields, instance.data)
-
-  if (!hasTitle) {
-    return (
-      <span>
-        {t("documents.list.item.fallbackTitle", { label: descriptor.label, id: instance.id.slice(0, 8) })}
-      </span>
-    )
-  }
-
-  return <TitleFieldValues fields={titleFields} data={instance.data} />
 }
 
 interface DocumentCardNumberProps {
@@ -348,13 +318,10 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
   } else if (settled) {
     primarySlot = <SettledMark dataCy={`document-row-settled-${instance.id}`} />
   } else if (primary) {
-    // Issue #592: a demo instance refuses every transmission server-side. Mark it blocked here
-    // before the click, the same pattern account deletion, password change and API keys already use.
-    const demoBlocked = isDemoBlockedAction(primary.id, demoMode)
-    // One boolean for both gates: the prose guard reads a bare `policyBlockedReason` in JSX as
-    // permanently rendered prose, and `x.policyBlockedReason || demoBlocked` defeats its `&&` test
-    // heuristic. Naming the test keeps the field out of the rendered expression.
-    const blocked = !!primary.policyBlockedReason || demoBlocked
+    const demoSimulated = isDemoSimulatedAction(primary.id, demoMode)
+    // One boolean: the prose guard reads a bare `policyBlockedReason` in JSX as permanently
+    // rendered prose. Naming the test keeps the field out of the rendered expression.
+    const blocked = !!primary.policyBlockedReason
     primarySlot = (
       // `ghost`, never `default`: the page's one filled button is "New <type>" in the header. A
       // disabled primary still shows, carrying its reason in a tooltip — a rule reads as a rule,
@@ -366,7 +333,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
           size="sm"
           className="flex-1 text-link hover:text-link sm:flex-none"
           disabled={blocked}
-          tooltip={demoDisabledTooltip(t, demoBlocked)}
+          tooltip={demoSimulatedNote(t, demoSimulated)}
           loading={isRunning && pendingAction === undefined}
           onClick={() => handleAction(primary)}
           dataCy={`document-row-action-${primary.id}-${instance.id}`}
@@ -380,8 +347,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
             describeTrigger
             dataCy={`document-row-blocked-reason-${primary.id}-${instance.id}`}
           >
-            {demoDisabledTooltip(t, demoBlocked) ??
-              t("documents.form.actionBlockedByPolicy", { reason: primary.policyBlockedReason })}
+            {t("documents.form.actionBlockedByPolicy", { reason: primary.policyBlockedReason })}
           </FieldLock>
         )}
       </span>
@@ -431,8 +397,8 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
         >
           {secondary.map((action) => {
             const hint = transitionHint(t, descriptor, action, instance.status)
-            const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-            const blocked = !!action.policyBlockedReason || demoBlocked
+            const demoNote = demoSimulatedNote(t, isDemoSimulatedAction(action.id, demoMode))
+            const blocked = !!action.policyBlockedReason
             return (
               <DropdownMenuItem
                 key={action.id}
@@ -448,9 +414,10 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
                       className="max-w-xs text-xs text-muted-foreground"
                       data-cy={`document-row-blocked-reason-${action.id}-${instance.id}`}
                     >
-                      {demoDisabledTooltip(t, demoBlocked) ?? t("documents.form.actionBlockedTitle")}
+                      {t("documents.form.actionBlockedTitle")}
                     </span>
                   )}
+                  {demoNote && <span className="max-w-xs text-xs text-muted-foreground">{demoNote}</span>}
                 </div>
               </DropdownMenuItem>
             )
@@ -614,7 +581,7 @@ interface DocumentListRowProps {
  * onClick is invisible to both), and the one a middle-click opens in a new tab.
  */
 /** The initials of whatever the row is titled after (usually the client), tinted per name. */
-function DocumentRowAvatar({ descriptor, instance }: DocumentCardTitleProps) {
+function DocumentRowAvatar({ descriptor, instance }: Pick<DocumentListRowProps, "descriptor" | "instance">) {
   const field = useMemo(
     () => resolveListFields(descriptor, descriptor.listItem?.titleFields)[0],
     [descriptor],
@@ -650,24 +617,7 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
             <div className="order-1 flex min-w-0 items-center gap-3.5 max-sm:row-span-2">
               <DocumentRowAvatar descriptor={descriptor} instance={instance} />
               <div className="min-w-0">
-                <h3
-                  className="min-w-0 truncate font-sans text-[15px] leading-snug font-semibold text-foreground"
-                  data-cy={`document-list-title-${instance.id}`}
-                >
-                  {/* `block truncate` on the link itself, not only on the heading: an inline link
-                      keeps the width of its full text, so a long title clipped by the heading left
-                      the link's box (and its centre) outside the visible column, over the row grid.
-                      The clickable box now matches what is shown. */}
-                  <Link
-                    to={`/documents/${descriptor.id}/${instance.id}`}
-                    className="focus-ring block truncate rounded-sm outline-none hover:underline"
-                    title={t("documents.list.tooltips.open")}
-                    onClick={(event) => event.stopPropagation()}
-                    data-cy={`document-open-link-${instance.id}`}
-                  >
-                    <DocumentCardTitle descriptor={descriptor} instance={instance} />
-                  </Link>
-                </h3>
+                <DocumentRowTitle descriptor={descriptor} instance={instance} />
                 <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-[13.5px] text-muted-foreground">
                   <DocumentCardNumber descriptor={descriptor} instance={instance} />
                   <span className="contents max-sm:hidden">
@@ -734,12 +684,7 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
             >
               {amount && <LtrValue>{formatTotal(amount.minor, amount.currency)}</LtrValue>}
               {amount && !amount.fieldKey && (
-                <span
-                  className="block font-sans text-xs font-normal text-muted-foreground max-sm:hidden"
-                  data-cy={`document-row-amount-basis-${instance.id}`}
-                >
-                  {t("documents.list.amountInclVat")}
-                </span>
+                <RowAmountBasis dataCy={`document-row-amount-basis-${instance.id}`} />
               )}
             </div>
             <div
@@ -1030,11 +975,7 @@ export function DocumentList({
   // moved server-side — the one thing worth naming explicitly given that move.
   const amounts = useMemo(() => {
     const byId = new Map<string, RowAmount | null>()
-    for (const instance of items)
-      byId.set(
-        instance.id,
-        resolveRowAmount(descriptor, instance.data, instance.acceptedOption, instance.derivedTotals),
-      )
+    for (const instance of items) byId.set(instance.id, resolveInstanceAmount(descriptor, instance))
     return byId
   }, [descriptor, items])
 

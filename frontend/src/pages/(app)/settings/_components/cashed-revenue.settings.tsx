@@ -12,6 +12,8 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useGet } from "@/hooks/use-fetch"
 import { downloadBlob, fetchBlob } from "@/lib/download"
+import { interfaceLocale } from "@/lib/interface-locale"
+import { periodLabel } from "@/lib/period-label"
 import type { CashedRevenueReport } from "@/types"
 
 import { SettingsList, SettingsListRow, SettingsPage, SettingsSection } from "@/components/settings-section"
@@ -137,7 +139,11 @@ export default function CashedRevenueSettings() {
                 <SettingsListRow
                   key={period.key}
                   dataCy={`cashed-revenue-period-${period.key}`}
-                  title={<span data-cy={`cashed-revenue-period-${period.key}-label`}>{period.label}</span>}
+                  title={
+                    <span data-cy={`cashed-revenue-period-${period.key}-label`}>
+                      {periodLabel(period.key, interfaceLocale(), t)}
+                    </span>
+                  }
                   meta={
                     nothingCashed ? (
                       <span data-cy={`cashed-revenue-period-${period.key}-zero`}>

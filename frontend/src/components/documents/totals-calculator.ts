@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 
-import { toMinor } from "@/lib/money"
+import { lineNetMinor } from "@/components/documents/line-rounding"
 
 /**
  * Client-side totals calculation — mirrors backend compute-totals.ts logic.
@@ -95,12 +95,26 @@ export interface ClientDocumentTotals {
   showVat: boolean
 }
 
+const VAT_RATE_WARNING_KEYS = {
+  blank: "documents.totals.warnings.noUsableVatRate",
+  unusable: "documents.totals.warnings.noUsableVatRate",
+}
+
+/** A sales tax invoice takes a blank rate from the buyer's state when it is sent; no other type does. */
+export function salesTaxRateWarningKeys(typeId: string): { blank: string; unusable: string } {
+  const unusable = "documents.totals.warnings.noUsableSalesTaxRate"
+  return {
+    blank: typeId === "invoice" ? "documents.totals.warnings.salesTaxRateSetOnSend" : unusable,
+    unusable,
+  }
+}
+
 /**
  * Compute totals from form data. Mirrors backend compute-totals.ts EXACTLY — any divergence here is
  * a total shown on screen that disagrees with the PDF/API, which is the one thing this file exists
  * to prevent:
  * - All amounts in minor units
- * - Line net = round(toMinor(unitPrice, currency) * quantity * (1 - discountPercent / 100))
+ * - Line net = round(unitPrice * quantity * (1 - discountPercent / 100)), in minor units
  * - The discount applies BEFORE VAT (the discounted net is the taxable base) — see the backend's own
  *   compute-totals.ts header for why this is universal arithmetic, not a national rule.
  * - VAT computed per rate on the aggregated, already-discounted base, not per line
@@ -135,6 +149,10 @@ export function computeTotals(
    *  every pre-existing test here) keeps computing net/vat/gross unchanged; only the derived
    *  `showVat` flag reads it. */
   sellerExemptVat?: boolean,
+  /** The `t` keys of the two missing-rate warnings, for a country whose tax is not a VAT. */
+  rateWarningKeys: { blank: string; unusable: string } = VAT_RATE_WARNING_KEYS,
+  /** `DocumentInstance.linePriceRoundedFirst`, see `line-rounding.ts`. */
+  priceRoundedFirst?: boolean,
 ): ClientDocumentTotals {
   const warnings: string[] = []
   const processedLines: Array<{
@@ -156,11 +174,11 @@ export function computeTotals(
       }
     }
 
-    // Extract unit price and convert to minor
-    let unitPriceMinor = 0
+    // Extract unit price, unrounded
+    let unitPrice = 0
     const priceValue = line[moneyFieldKey]
     if (typeof priceValue === "number") {
-      unitPriceMinor = toMinor(priceValue, currency || "EUR")
+      unitPrice = priceValue
     }
 
     // Extract the line's own discount (default 0 — no discount, unchanged from before this existed).
@@ -173,7 +191,7 @@ export function computeTotals(
     }
 
     // Calculate net for this line (in minor units) — discount applied before VAT, same as backend.
-    const netMinor = Math.round(unitPriceMinor * quantity * (1 - discountPercent / 100))
+    const netMinor = lineNetMinor(unitPrice, quantity, discountPercent, currency || "EUR", priceRoundedFirst)
 
     // Extract VAT rate — see this function's own header on the `vatRateFieldKey` branch below:
     // "no VAT-like subfield on this shape at all" (a purchase order) is silent, never a warning.
@@ -181,18 +199,17 @@ export function computeTotals(
     if (vatRateFieldKey) {
       const rateValue = line[vatRateFieldKey]
       const lineNumber = lineIndex + 1
-      const noUsableRateWarning =
-        t?.("documents.totals.warnings.noUsableVatRate", { line: lineNumber }) ??
-        `line ${lineNumber} has no usable VAT rate, counted in net only`
+      const rateWarning = (key: string) =>
+        t?.(key, { line: lineNumber }) ?? `line ${lineNumber} has no usable VAT rate, counted in net only`
       if (rateValue !== undefined && rateValue !== null && rateValue !== "") {
         const resolved = resolveVatRatePercent(String(rateValue), vatRateOptions)
         if (resolved !== null) {
           vatRatePercent = resolved
         } else {
-          warnings.push(noUsableRateWarning)
+          warnings.push(rateWarning(rateWarningKeys.unusable))
         }
       } else {
-        warnings.push(noUsableRateWarning)
+        warnings.push(rateWarning(rateWarningKeys.blank))
       }
     }
 

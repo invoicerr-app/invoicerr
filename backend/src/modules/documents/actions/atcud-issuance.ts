@@ -1,7 +1,7 @@
 /**
  * Portugal's ATCUD - the DB-touching orchestration `numbering/atcud.ts`'s pure functions are wired
  * into. Two entry points, each called by the "send" action of every type in
- * `numbering/atcud.ts#SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID`: the invoice (`invoice-actions.ts`) and, since
+ * `numbering/atcud.ts#ATCUD_TYPE_IDS`: the invoice (`invoice-actions.ts`) and, since
  * issue #497, the credit note (`credit-note-actions.ts`). See that table's own header for the legal
  * basis of the credit note's ATCUD (Decreto-Lei n.º 28/2019, art. 2.º c) ii) and 7.º n.º 3; Portaria
  * n.º 195/2020, art. 4.º n.º 1) and for why each type has its OWN series (Portaria n.º 195/2020, art.
@@ -42,9 +42,9 @@ import {
   computeAtcud,
   parseAtcudPattern,
   renderAtcudSeriesId,
-  SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID,
   splitAtcudDisplayNumber,
 } from '../numbering/atcud';
+import { saftDocumentTypeFor } from '../numbering/saft-document-type';
 import { TakenDocumentNumber } from '../numbering/sequence';
 
 /** How each ATCUD-eligible type is named in the messages below. */
@@ -105,7 +105,7 @@ export async function ensureAtcudIssuable(
   if (!series) {
     throw new AtcudValidationCodeMissingError(
       `No AT validation code is registered for the ${label} series "${seriesId}" ` +
-        `(SAF-T document type ${SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID[typeId]}) - Portaria n.º 195/2020 requires ` +
+        `(SAF-T document type ${saftDocumentTypeFor(typeId, countryCode ?? '')}) - Portaria n.º 195/2020 requires ` +
         'this code to be obtained from the Portal das Finanças and associated with the series BEFORE any ' +
         `document in it is issued (AT FAQ 4308). Add it in company settings ("ATCUD series") before ` +
         `sending this ${label}.`,

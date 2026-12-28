@@ -30,7 +30,7 @@
  * A document's own 'date' fields (descriptors/field-kinds.ts's 'date' kind) accept whatever ISO
  * string the frontend's date picker sends — in practice a full `Date.toISOString()` timestamp (the
  * browser's local midnight, converted to UTC), never normalized to UTC midnight anywhere in this
- * codebase today (see e.g. actions/convert-to-invoice.ts's `issueDate: new Date().toISOString()`).
+ * codebase today.
  * This module does NOT try to reproduce that ambiguity: every date it touches is treated as a
  * CALENDAR DAY, read and written using UTC getters/setters (`getUTCFullYear`/`Date.UTC`/...) so a
  * schedule's own arithmetic never depends on the machine's local timezone (the sweep runs on a
