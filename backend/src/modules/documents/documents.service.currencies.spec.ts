@@ -67,9 +67,13 @@ function buildService() {
 }
 
 /** A real descriptor with a handler that only records that the gates let the action through. */
-function serviceWithHandler(type: DocumentTypeDescriptor, actionId: string) {
+function serviceWithHandler(
+  type: DocumentTypeDescriptor,
+  actionId: string,
+  referencedTypes: DocumentTypeDescriptor[] = [],
+) {
   const typeRegistry = new DocumentTypeRegistry();
-  typeRegistry.register(type);
+  for (const registered of [type, ...referencedTypes]) typeRegistry.register(registered);
   const handler = vi.fn(async () => ({ changed: true }));
   const actionRegistry = new ActionRegistry();
   actionRegistry.register(type.id, actionId, handler);
@@ -235,7 +239,10 @@ describe('a credit note in the withdrawn currency of the invoice it corrects', (
   }
 
   const saveDraft = (data: Record<string, unknown>) => {
-    const { service, handler } = serviceWithHandler(buildCreditNoteDescriptor(), 'save-draft');
+    // The corrected lines are picked from the invoice, so its type has to be registered too.
+    const { service, handler } = serviceWithHandler(buildCreditNoteDescriptor(), 'save-draft', [
+      buildInvoiceDescriptor(),
+    ]);
     return { run: service.runAction('company-1', 'credit-note', 'save-draft', { data }), handler };
   };
 
