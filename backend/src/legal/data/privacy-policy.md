@@ -232,17 +232,21 @@ Separately from the Service, we publish two public, static websites, both served
 Pages**, a hosting service operated by **GitHub, Inc.**, 88 Colin P. Kelly Jr. Street, San
 Francisco, CA 94107, USA, a wholly-owned subsidiary of Microsoft Corporation:
 
-- **invoicerr.app** — our public marketing website. It sets no cookie and loads no analytics,
-  advertising, or tracking script of any kind. The dark/light theme you pick is remembered only in
-  your browser's `localStorage`, a purely local preference that never reaches us and carries no
-  personal data. The page does make one call from **your own browser** to `api.github.com` (GitHub's
-  public API) to display our current GitHub star count; that request is made directly by your
-  browser, not routed through us, so GitHub sees the visitor's IP address the same way it would for
-  any direct visit to github.com — see
-  [GitHub's Privacy Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
-- **docs.invoicerr.app** — our documentation website, built with Docusaurus. It sets no cookie and
-  loads no analytics, advertising, or tracking script — its on-page search runs entirely in your
-  browser (see the [Cookies & Acceptable Use Policy](./cookies-and-acceptable-use.md)).
+- **invoicerr.app**: our public marketing website. It sets no cookie. We measure visits with a
+  self-hosted, cookieless tool, described on the [Website
+  privacy](https://docs.invoicerr.app/website-privacy) page, and keep the statistics for 25 months.
+  The dark/light theme you pick is remembered only in your browser's `localStorage`, a purely local
+  preference that never reaches us and carries no personal data. The page does make one call from
+  **your own browser** to `api.github.com` (GitHub's public API) to display our current GitHub star
+  count; that request is made directly by your browser, not routed through us, so GitHub sees the
+  visitor's IP address the same way it would for any direct visit to github.com (see [GitHub's
+  Privacy
+  Statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)).
+- **docs.invoicerr.app**: our documentation website, built with Docusaurus. It sets no cookie. We
+  measure visits with a self-hosted, cookieless tool, described on the [Website
+  privacy](https://docs.invoicerr.app/website-privacy) page, and keep the statistics for 25 months.
+  Its on-page search runs entirely in your browser (see the [Cookies & Acceptable Use
+  Policy](./cookies-and-acceptable-use.md)).
 
 Visiting either site sends your IP address and standard HTTP request headers to GitHub so it can
 serve the page; that is GitHub's own technical access log, which we do not receive and do not
@@ -450,3 +454,6 @@ Nothing in this Section reduces a right the GDPR gives you.
   everything except an archived document whose statutory retention period has not yet run out, which is
   kept until it does. Section 8 names that limit on the right to erasure.
 - **2026-12-01**: INVOICERR is registered. Section 1 gives its RCS Lyon number (133 235 085).
+- **2026-12-28**: Section 10: invoicerr.app and docs.invoicerr.app no longer state that they load no
+  analytics. Visits are measured with a self-hosted, cookieless tool, described on the Website privacy
+  page, and the statistics are kept for 25 months. The application is not measured.

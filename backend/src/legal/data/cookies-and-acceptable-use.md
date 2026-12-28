@@ -1,8 +1,8 @@
 ---
 title: Cookies & Acceptable Use
 sidebar_position: 6
-version: 2026-09-20
-effectiveDate: 2026-09-20
+version: 2026-12-28
+effectiveDate: 2026-12-28
 ---
 
 :::warning[Draft]
@@ -99,11 +99,12 @@ service level — the same best-effort basis the Terms of Service, Section 16.1 
 
 ## Part C — Public Websites
 
-### 8. No Cookies, No Analytics
+### 8. No Cookies, Cookieless Measurement
 
 Our public marketing website at **invoicerr.app** and our documentation site at **docs.invoicerr.app**
 are both static sites served by **GitHub Pages** (GitHub, Inc. — see Privacy Policy, Section 10).
-**Neither sets a cookie or loads analytics, advertising, or tracking scripts of any kind.**
+**Neither sets a cookie.** We measure visits with a self-hosted, cookieless tool, described on the
+[Website privacy](https://docs.invoicerr.app/website-privacy) page, and keep the statistics for 25 months.
 docs.invoicerr.app's on-page search index runs entirely in your browser; invoicerr.app's dark/light
 theme choice is remembered only in your browser's `localStorage`, never in a cookie. GitHub's own
 technical access logs for either site (visitor IP address and request headers, needed to serve the
@@ -161,3 +162,6 @@ this document; they create no separate or additional rights.
   themselves) rather than on a single-cookie fact that was not true. No non-exempt technology was
   found: there is still no analytics, advertising, profiling, or audience-measurement technology of
   any kind in the Service.
+- **2026-12-28**: Section 8 no longer states that the public websites load no analytics. Visits to
+  them are measured with a self-hosted, cookieless tool, described on the Website privacy page, and the
+  statistics are kept for 25 months. Part A, about the application, is unchanged.
