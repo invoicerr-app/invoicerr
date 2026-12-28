@@ -121,6 +121,60 @@ function importInvoice(clientId: string, options: {
 	);
 }
 
+// The buyer and the number change per test, so each file matches exactly one client of this run.
+function importXmlWithRate(rate: string, options: { buyer: string; number: string; vat: string; gross: string }) {
+	cy.readFile("cypress/fixtures/received-invoices/supplier-invoice-cii.xml").then((xml: string) => {
+		const contents = xml
+			.replace(/FIXTURE-INV-0001/g, options.number)
+			.replace(/Acme Buyer GmbH/g, options.buyer)
+			.replace(/>20<\/ram:RateApplicablePercent>/g, `>${rate}</ram:RateApplicablePercent>`)
+			.replace(/>150\.00<\//g, `>${options.vat}</`)
+			.replace(/>900\.00<\//g, `>${options.gross}</`);
+		cy.visit(`${appOrigin}/documents/invoice`);
+		cy.get('[data-cy="import-document-button-invoice"]').click();
+		cy.get('[data-cy="import-document-file-input"]').selectFile(
+			{ contents: Cypress.Buffer.from(contents), fileName: `${options.number}.xml`, mimeType: "application/xml" },
+			{ force: true },
+		);
+	});
+	cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).should("have.value", options.number);
+	// The fixture states no due date.
+	cy.pickDate('[data-cy="document-field-dueDate-input"]', "2026-09-20");
+	cy.get('[data-cy="document-field-vatRate-input"]').scrollIntoView();
+}
+
+// Each test gets its own buyer, so its file matches exactly one client.
+function withRateImport(buyer: string, email: string, body: () => void) {
+	createClient(buyer, email).then(() => {
+		cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importRateRequest");
+		body();
+	});
+}
+
+// The page `confirmImportAndReadRate` lands on: the saved document's own rate field.
+function expectRateOnInvoicePage(screenshot: string, label: string) {
+	cy.get('[data-cy="document-field-vatRate-input"]', { timeout: 15000 }).scrollIntoView();
+	// Before the assertion, so a failing run still keeps the picture.
+	cy.screenshot(`pr-screens/${screenshot}`, { capture: "viewport" });
+	cy.get('[data-cy="document-field-vatRate-input"]').should("have.text", label);
+}
+
+function confirmImportAndReadRate(screenshot: string, expectedRate: string) {
+	cy.screenshot(`pr-screens/${screenshot}`, { capture: "viewport" });
+	cy.get('[data-cy="import-document-confirm"]').click();
+	cy.wait("@importRateRequest").then(({ request, response }) => {
+		expect(response?.statusCode, JSON.stringify(response?.body)).to.be.oneOf([200, 201]);
+		expect(request.body.data.lines[0].vatRate).to.eq(expectedRate);
+		cy.request({ url: `${api}/api/documents/${response?.body.id}?typeId=invoice` })
+			.its("body")
+			.then((doc) => {
+				expect(doc.status).to.eq("imported");
+				expect(doc.data.lines[0].vatRate, "rate saved on the document").to.eq(expectedRate);
+			});
+	});
+	cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
+}
+
 describe("Issue #340 - import historical documents from a previous tool", () => {
 	before(() => {
 		cy.resetAndSeed();
@@ -372,5 +426,112 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 				},
 			);
 		});
+	});
+
+	// The three tests below click the dialog's own "Import" button: the request body must be the
+	// form's, not one written by the spec.
+	it("imports a Factur-X invoice through the form's own Import button, with its transmission evidence", () => {
+		createClient("Acme Buyer GmbH", "acme-buyer@example.com").then(() => {
+			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importInvoiceRequest");
+			cy.visit(`${appOrigin}/documents/invoice`);
+			cy.get('[data-cy="import-document-button-invoice"]').click();
+			cy.get('[data-cy="import-document-file-input"]').selectFile(
+				"cypress/fixtures/received-invoices/supplier-invoice-facturx.pdf",
+				{ force: true },
+			);
+			cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).should(
+				"have.value",
+				"FIXTURE-INV-0001",
+			);
+			// The fixture states no due date.
+			cy.pickDate('[data-cy="document-field-dueDate-input"]', "2026-09-20");
+			cy.get('[data-cy="import-document-transmission-pa-reference"]').type("PA-IMPORT-0001");
+			cy.screenshot("pr-screens/import-invoice-filled", { capture: "viewport" });
+			cy.get('[data-cy="import-document-confirm"]').click();
+
+			cy.wait("@importInvoiceRequest").then(({ request, response }) => {
+				expect(response?.statusCode, JSON.stringify(response?.body)).to.be.oneOf([200, 201]);
+				expect(request.body.originalNumber).to.eq("FIXTURE-INV-0001");
+				expect(request.body.transmissionEvidence.paReference).to.eq("PA-IMPORT-0001");
+				expect(response?.body.status).to.eq("imported");
+				expect(response?.body.displayNumber).to.eq("FIXTURE-INV-0001");
+				cy.location("pathname").should("eq", `/documents/invoice/${response?.body.id}`);
+			});
+			cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
+			cy.get('[data-cy="document-import-not-transmitted"]').should("not.exist");
+			cy.screenshot("pr-screens/import-invoice-imported", { capture: "viewport" });
+		});
+	});
+
+	it("imports a credit note typed by hand through the form's own Import button", () => {
+		cy.intercept("POST", `${api}/api/documents/types/credit-note/import`).as("importCreditNoteRequest");
+		cy.visit(`${appOrigin}/documents/credit-note`);
+		cy.get('[data-cy="import-document-button-credit-note"]').click();
+		cy.get('[data-cy="import-document-file-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, { force: true });
+		cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).type("OLD-CN-2024-0007");
+		cy.pickDate('[data-cy="document-field-issueDate-input"]', "2024-04-10");
+		cy.pickDocumentFieldOption("currency", "eur");
+		cy.get('[data-cy="document-field-reason-input"]').type("Goods returned");
+		cy.get('[data-cy="import-document-confirm"]').click();
+
+		cy.wait("@importCreditNoteRequest").then(({ request, response }) => {
+			expect(response?.statusCode, JSON.stringify(response?.body)).to.be.oneOf([200, 201]);
+			expect(request.body.originalNumber).to.eq("OLD-CN-2024-0007");
+			expect(response?.body.status).to.eq("imported");
+			expect(response?.body.displayNumber).to.eq("OLD-CN-2024-0007");
+		});
+		cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
+	});
+
+	it("imports a file that writes its VAT rate 20.00", () => {
+		withRateImport("Trailing Zeros GmbH", "trailing-zeros@example.com", () => {
+			importXmlWithRate("20.00", { buyer: "Trailing Zeros GmbH", number: "OLD-RATE-2000", vat: "150.00", gross: "900.00" });
+			confirmImportAndReadRate("import-rate-20-00", "20");
+		});
+	});
+
+	it("imports a file whose VAT rate is not in the catalog", () => {
+		withRateImport("Old Rate GmbH", "old-rate@example.com", () => {
+			importXmlWithRate("19.6", { buyer: "Old Rate GmbH", number: "OLD-RATE-1960", vat: "147.00", gross: "897.00" });
+			confirmImportAndReadRate("import-rate-19-6", "19.6");
+			expectRateOnInvoicePage("invoice-page-rate-19-6", "19.6%");
+		});
+	});
+
+	it("shows a 0% rate without naming a regime nobody chose", () => {
+		withRateImport("Zero Rate GmbH", "zero-rate@example.com", () => {
+			importXmlWithRate("0.00", { buyer: "Zero Rate GmbH", number: "OLD-RATE-0000", vat: "0.00", gross: "750.00" });
+			cy.screenshot("pr-screens/import-form-rate-0", { capture: "viewport" });
+			cy.get('[data-cy="document-field-vatRate-input"]').should("have.text", "0%");
+			confirmImportAndReadRate("import-rate-0", "0");
+			expectRateOnInvoicePage("invoice-page-rate-0", "0%");
+		});
+	});
+
+	it("lets a rate missing from the list be typed in the import form", () => {
+		withRateImport("Typed Rate GmbH", "typed-rate@example.com", () => {
+			importXmlWithRate("20", { buyer: "Typed Rate GmbH", number: "OLD-RATE-1760", vat: "150.00", gross: "900.00" });
+			cy.openSearchSelect("document-field-vatRate-input");
+			cy.get('[data-cy="document-field-vatRate-input"] [role="combobox"]').type("17,6");
+			cy.screenshot("pr-screens/import-rate-typed", { capture: "viewport" });
+			cy.get('[data-cy="document-field-vatRate-input-options"] [role="option"]').contains("17.6%").click();
+			cy.get('[data-cy="document-field-vatRate-input"]').should("contain.text", "17.6%");
+			confirmImportAndReadRate("import-rate-typed-selected", "17.6");
+		});
+	});
+
+	it("reports an empty original number under the field, without calling the server", () => {
+		cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("refusedImportRequest");
+		cy.visit(`${appOrigin}/documents/invoice`);
+		cy.get('[data-cy="import-document-button-invoice"]').click();
+		cy.get('[data-cy="import-document-file-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, { force: true });
+		cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).type("   ");
+		cy.get('[data-cy="import-document-confirm"]').click();
+
+		cy.contains('[data-cy="import-document-form-dialog"]', "Enter the original number.")
+			.scrollIntoView()
+			.should("be.visible");
+		cy.get("@refusedImportRequest.all").should("have.length", 0);
+		cy.screenshot("pr-screens/import-empty-number", { capture: "viewport" });
 	});
 });

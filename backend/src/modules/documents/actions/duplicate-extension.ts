@@ -3,6 +3,7 @@ import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
 import { utcDayMs } from '../date-params';
 import { findOwnedDocument, upsertDocument } from '../persistence';
+import { assertCurrencyInForce } from '../../../utils/currencies';
 
 /**
  * A THIRD-PARTY extension, deliberately kept in its own file: it never imports, and is never
@@ -163,6 +164,7 @@ export function registerDuplicateExtension(
       clonedData = clearLineFields(redated, dateRecalc.clearedLineFields);
     } else if (!occurrenceDate && prepareManualCopy)
       clonedData = await prepareManualCopy(companyId, sourceData);
+    assertCurrencyInForce(clonedData.currency);
 
     const document = await upsertDocument(companyId, typeId, undefined, 'draft', clonedData);
 

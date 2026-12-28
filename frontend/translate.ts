@@ -358,6 +358,38 @@ export function buildRequest(options: {
   }
 }
 
+/** The keys a translation request asked for, read back from its payload. */
+export function requestedKeys(request: BatchRequest): string[] {
+  const { messages } = request.params as { messages: { content: string }[] }
+  const { strings } = JSON.parse(messages[0].content) as { strings: KeyContext[] }
+  return strings.map((context) => context.key)
+}
+
+export interface Reply {
+  stop_reason?: string
+  content: { type: string; text?: string }[]
+}
+
+/** The text of a finished reply; null when it was cut short, refused or empty, so it is never parsed. */
+function finishedText(reply: Reply): string | null {
+  if (reply.stop_reason !== "end_turn") return null
+  return reply.content.find((block) => block.type === "text")?.text || null
+}
+
+/** The strings a reply holds. An unfinished one holds none, so all its keys are rejected. */
+export function answerOf(reply: Reply): Answer {
+  const text = finishedText(reply)
+  return text ? (JSON.parse(text) as { translations: Answer }).translations : []
+}
+
+/** The glossary a reply drafted; null for an unfinished one, which must not be written. */
+export function glossaryOf(reply: Reply): Record<string, string> | null {
+  const text = finishedText(reply)
+  if (!text) return null
+  const { terms } = JSON.parse(text) as { terms: { term: string; translation: string }[] }
+  return Object.fromEntries(terms.map((entry) => [entry.term, entry.translation]))
+}
+
 /** A rough cost before submitting: four characters per token, output about the size of the input
  *  strings. Good enough to decide; `collect` prints the real usage. */
 export function estimateCost(requests: BatchRequest[], model: string): number {

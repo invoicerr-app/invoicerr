@@ -71,5 +71,5 @@ no invoice yet are all realistic reasons a line is never reconciled, not errors 
 
 ## First use
 
-Have at least one sent, unpaid invoice, then import your bank's statement export to see it
+Have at least one issued, unpaid invoice (validated, sent, imported or send failed), then import your bank's statement export to see it
 suggested.

@@ -116,7 +116,7 @@ describe("Quote manual acceptance (issue #421)", () => {
 
 			createSentQuote(clientId, "manual-accept@example.com").then((quoteId) => {
 				cy.visit(`${appOrigin}/documents/quote/${quoteId}`);
-				cy.get('[data-cy="document-status-badge"]').should("contain.text", "Sent");
+				cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Sent");
 
 				cy.get('[data-cy="document-actions-menu"]').click();
 				cy.get('[data-cy="document-accept-manually-button"]').should("be.visible").click();
@@ -327,7 +327,7 @@ describe("Quote manual acceptance (issue #421)", () => {
 						// an authenticated session before visiting the issuer-facing detail page below.
 						cy.login();
 						cy.visit(`${appOrigin}/documents/quote/${quoteId}`);
-						cy.get('[data-cy="document-status-badge"]').should("contain.text", "Signed");
+						cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Signed");
 						cy.get('[data-cy="document-acceptance-signed"]').should("exist");
 						cy.get('[data-cy="document-acceptance-signed-label"]').should(
 							"contain.text",

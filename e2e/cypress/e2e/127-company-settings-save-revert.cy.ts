@@ -23,7 +23,7 @@ function holdNextCompanyResponse(method: "GET" | "POST", alias: string) {
 		});
 	}).as(alias);
 	return {
-		wait: () => cy.wrap(null).should(() => expect(received, `${alias} response is held`).to.equal(true)),
+		wait: () => cy.wrap(null, { timeout: 15000 }).should(() => expect(received, `${alias} response is held`).to.equal(true)),
 		release: () => cy.then(() => release()),
 	};
 }

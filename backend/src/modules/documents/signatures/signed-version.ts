@@ -60,8 +60,7 @@ export interface DeliveredVersion {
 }
 
 export type DeliveredVersionResolution =
-  | { found: true; version: DeliveredVersion }
-  | { found: false; reason: string };
+  { found: true; version: DeliveredVersion } | { found: false; reason: string };
 
 /**
  * The version a NEW signature request binds to: the most recent DELIVERY archive of this document,

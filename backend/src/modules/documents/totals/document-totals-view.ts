@@ -94,8 +94,9 @@ export function resolveSettlementTotals(
   data: Record<string, unknown>,
   acceptedOption: string | null | undefined,
   label: string,
+  rule: ComputeTotalsOptions = {},
 ): DocumentTotals {
-  const single = resolveSingleTotals(typeId, descriptor, data, acceptedOption);
+  const single = resolveSingleTotals(typeId, descriptor, data, acceptedOption, rule);
   if (!single) {
     throw new ConflictException(
       `Quote "${label}" offers several options and none of its current options is accepted - there ` +

@@ -1,5 +1,6 @@
 import { defaultInvoiceDueDate } from '@/modules/company/payment-terms/load-payment-terms';
 import { findOwnedDocument, upsertDocument } from '../persistence';
+import { assertCurrencyInForce } from '../../../utils/currencies';
 import { DocumentInstanceResult, ActionResult } from './action-registry';
 import { assertNothingRaisedYet, invoicesRaisedFromQuote } from './quote-invoicing-guard';
 
@@ -53,6 +54,7 @@ export async function createDraftInvoiceFromQuote(
   );
 
   const invoiceData = await withDefaultDueDate(companyId, buildInvoiceData(quote, quoteData));
+  assertCurrencyInForce(invoiceData.currency);
   const invoice = await upsertDocument(companyId, 'invoice', undefined, 'draft', invoiceData);
 
   return {

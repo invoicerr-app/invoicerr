@@ -234,9 +234,11 @@ describe("Invoice Validate (issue #581) - numbers and locks without sending, exc
 				.its("body.messages")
 				.should("have.length", 0);
 
-			// "record-payment" stays refused (only offered once genuinely "sent"/"imported") - proof
-			// a validated-but-unsent invoice is NOT conflated with a sent one anywhere on screen.
-			cy.get('[data-cy="document-action-record-payment"]').should("not.exist");
+			// A validated invoice can be paid before it is ever sent.
+			cy.openDocumentActionsMenu();
+			cy.get('[data-cy="document-action-record-payment"]').should("be.visible");
+			cy.get("body").type("{esc}");
+			cy.get('[data-cy="document-actions-menu-content"]').should("not.exist");
 
 			// "Send" is still offered, and NEVER opens a second lock-confirmation - the record is
 			// already locked, so nothing NEW locks by sending it.

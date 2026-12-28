@@ -138,14 +138,7 @@ export interface PdfChromeStrings {
 
 /** Subfield keys of the standard document line whose header this render layer translates. */
 export type LineColumnKey =
-  | 'description'
-  | 'quantity'
-  | 'unit'
-  | 'unitPrice'
-  | 'vatRate'
-  | 'discountPercent'
-  | 'date'
-  | 'option';
+  'description' | 'quantity' | 'unit' | 'unitPrice' | 'vatRate' | 'discountPercent' | 'date' | 'option';
 
 /** English labels of the shipped document types and of the fields they print as headings. */
 export const HEADING_LABELS = [

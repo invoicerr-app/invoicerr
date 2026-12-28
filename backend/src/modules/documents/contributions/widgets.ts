@@ -173,11 +173,7 @@ export interface UnimplementedContributionWidget extends WidgetBase {
 }
 
 export type Widget =
-  | MetricWidget
-  | TimeSeriesWidget
-  | ShortListWidget
-  | TableWidget
-  | UnimplementedContributionWidget;
+  MetricWidget | TimeSeriesWidget | ShortListWidget | TableWidget | UnimplementedContributionWidget;
 
 export function unimplementedContributionWidget(
   typeId: string,
