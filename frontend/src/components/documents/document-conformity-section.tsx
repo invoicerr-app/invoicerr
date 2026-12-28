@@ -5,7 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useDocumentAuthorityEvents } from "@/hooks/queries/use-document-types"
 import { cn } from "@/lib/utils"
 
-import { type ConformityVerdict, computeConformityVerdict } from "./conformity-verdict"
+import {
+  type ConformityVerdict,
+  computeConformityVerdict,
+  DECLARATION_NOT_REQUIRED_CODE,
+} from "./conformity-verdict"
 import { SectionCard } from "./section-card"
 import { type StatusPresentation, statusPresentation } from "./status-presentation"
 import type { DocumentAuthorityEvent } from "./types"
@@ -33,6 +37,7 @@ const VERDICT_MARK: Record<ConformityVerdict, StatusPresentation> = {
   gaveUp: statusPresentation("cancelled"),
   pending: statusPresentation("pending"),
   declarationIssue: statusPresentation("pending"),
+  notRequired: statusPresentation("cancelled"),
 }
 
 const VERDICT_LABEL_KEY: Record<ConformityVerdict, string> = {
@@ -41,6 +46,7 @@ const VERDICT_LABEL_KEY: Record<ConformityVerdict, string> = {
   gaveUp: "documents.conformity.badge.gaveUp",
   pending: "documents.conformity.badge.pending",
   declarationIssue: "documents.conformity.badge.declarationIssue",
+  notRequired: "documents.conformity.badge.notRequired",
 }
 
 interface ConformityBadgeProps {
@@ -102,7 +108,12 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
   return (
     <ol className="relative" data-cy="document-conformity-timeline">
       {events.map((event, index) => {
-        const presentation = statusPresentation(event.reason ? "rejected" : event.statusCode)
+        // A "not required" entry carries a reason without being an error.
+        const notRequired = event.statusCode === DECLARATION_NOT_REQUIRED_CODE
+        const isError = !!event.reason && !notRequired
+        const presentation = notRequired
+          ? VERDICT_MARK.notRequired
+          : statusPresentation(isError ? "rejected" : event.statusCode)
         return (
           <li
             key={event.id}
@@ -115,10 +126,12 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
             <StatusMark {...presentation} className="mt-0.5 gap-0" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p
-                className={cn("font-semibold", event.reason && "text-destructive-soft-foreground")}
+                className={cn("font-semibold", isError && "text-destructive-soft-foreground")}
                 data-cy="document-conformity-event-text"
               >
-                {event.statusText || t("documents.conformity.timeline.statusUpdate")}
+                {notRequired
+                  ? t("documents.conformity.badge.notRequired")
+                  : event.statusText || t("documents.conformity.timeline.statusUpdate")}
               </p>
               <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                 {/* The platform's own code stays out of sight: the person reads the label above. */}
@@ -131,7 +144,10 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
               </p>
               {event.reason && (
                 <p
-                  className="text-xs text-destructive-soft-foreground"
+                  className={cn(
+                    "text-xs",
+                    isError ? "text-destructive-soft-foreground" : "text-muted-foreground",
+                  )}
                   data-cy="document-conformity-event-reason"
                 >
                   {t("documents.conformity.timeline.reason", { reason: event.reason })}

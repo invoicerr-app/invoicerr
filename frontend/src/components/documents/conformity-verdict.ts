@@ -1,13 +1,19 @@
 import type { DocumentAuthorityEvent } from "./types"
 
 /**
- * The five outcomes of post-deposit conformity tracking, and the two PURE readers every consumer
+ * The outcomes of post-deposit conformity tracking, and the two PURE readers every consumer
  * (the section, the list indicator, and `use-document-types.ts#useDocumentAuthorityEvents`'s polling
  * decision) computes from. Framework-free on purpose: it lives apart from the React section so a
  * data hook never has to import a component module.
  */
 
-export type ConformityVerdict = "accepted" | "rejected" | "gaveUp" | "pending" | "declarationIssue"
+export type ConformityVerdict =
+  | "accepted"
+  | "rejected"
+  | "gaveUp"
+  | "pending"
+  | "declarationIssue"
+  | "notRequired"
 
 /** The two REAL PDP codes proved live (`superpdp-conformity.live.spec.ts`, 2026-09-01):
  *  fr:202 ("Received by the platform") is the platform's own final ACCEPTANCE; fr:213 ("Rejected") is
@@ -28,6 +34,19 @@ const KSEF_CODE = /^pl:(\d+)$/
  *  of thing a company needs to notice and act on, same "never silent" principle as a rejection. */
 export const DECLARATION_ISSUE_CODES = { blocked: "report:blocked", failed: "report:failed" } as const
 const DECLARATION_ISSUE_CODE_SET = new Set<string>(Object.values(DECLARATION_ISSUE_CODES))
+
+export const DECLARATION_NOT_REQUIRED_CODE = "report:not-required"
+
+/** Drops each blocked event that a later "not required" entry answers, for the same declared subject. */
+function withoutSettledBlocks(events: DocumentAuthorityEvent[]): DocumentAuthorityEvent[] {
+  const subjectOf = (e: DocumentAuthorityEvent) => `${e.providerId}|${e.subjectKey ?? ""}`
+  const settled = new Set(
+    events.filter((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE).map(subjectOf),
+  )
+  return events.filter(
+    (e) => !(e.statusCode === DECLARATION_ISSUE_CODES.blocked && settled.has(subjectOf(e))),
+  )
+}
 
 function isAccepted(code: string): boolean {
   if (ACCEPTED_CODES.has(code)) return true
@@ -52,10 +71,14 @@ function isDeclarationIssue(code: string): boolean {
  * are checked before `accepted` so a document that somehow carries both a stale intermediate code and
  * a later terminal one always reads by its OWN terminal fact, never an earlier, superseded one.
  */
-export function computeConformityVerdict(events: DocumentAuthorityEvent[]): ConformityVerdict {
+export function computeConformityVerdict(allEvents: DocumentAuthorityEvent[]): ConformityVerdict {
+  const events = withoutSettledBlocks(allEvents)
   if (events.some((e) => e.statusCode === "poll:gave-up")) return "gaveUp"
   if (events.some((e) => isDeclarationIssue(e.statusCode))) return "declarationIssue"
   if (events.some((e) => isRejected(e.statusCode))) return "rejected"
   if (events.some((e) => isAccepted(e.statusCode))) return "accepted"
+  if (events.length > 0 && events.every((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE)) {
+    return "notRequired"
+  }
   return "pending"
 }

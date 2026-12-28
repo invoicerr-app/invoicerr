@@ -560,8 +560,7 @@ export type ArchiveVerificationResult =
 
 /** One row from `GET /documents/:id/authority-events` — mirrors the backend's
  *  `DocumentAuthorityEventResult` (post-deposit conformity tracking). Append-only, most recent
- *  (`observedAt`) first. `statusText`/`reason` are shown
- *  VERBATIM, never translated — the same convention `ActionResult.message`/
+ *  (`observedAt`) first. `statusText`/`reason` are shown VERBATIM, never translated, the same convention `ActionResult.message`/
  *  `DocumentInstance.lastActionError` already hold: this is what the ISSUING PLATFORM itself said,
  *  not this app's own copy. `statusCode` is either a real platform code (`"fr:202"`, `"pl:200"`, …)
  *  or one of the two SWEEP-OWNED synthetic codes, `"poll:gave-up"`/`"poll:blocked"` — see
@@ -569,6 +568,7 @@ export type ArchiveVerificationResult =
 export interface DocumentAuthorityEvent {
   id: string
   providerId: string
+  subjectKey?: string
   statusCode: string
   statusText: string | null
   reason: string | null

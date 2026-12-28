@@ -58,3 +58,6 @@ export const REPORT_BLOCKED_STATUS_CODE = 'report:blocked';
  * "send" action itself failed — the invoice genuinely left, only its DECLARATION did not land).
  */
 export const REPORT_FAILED_STATUS_CODE = 'report:failed';
+
+/** Appended beside a `report:blocked` row whose document predates the obligation. */
+export const REPORT_NOT_REQUIRED_STATUS_CODE = 'report:not-required';

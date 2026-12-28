@@ -5963,7 +5963,8 @@
         "rejected": "Rejected",
         "pending": "Awaiting verdict",
         "gaveUp": "Abandoned",
-        "declarationIssue": "Declaration issue"
+        "declarationIssue": "Declaration issue",
+        "notRequired": "Declaration not required"
       },
       "timeline": {
         "reason": "Reason: {{reason}}",
@@ -6357,7 +6358,8 @@
       "submitted": "Submitted to the platform",
       "rejected": "Rejected",
       "blocked": "Blocked",
-      "failed": "Failed"
+      "failed": "Failed",
+      "notRequired": "Not required"
     }
   },
   "billing": {

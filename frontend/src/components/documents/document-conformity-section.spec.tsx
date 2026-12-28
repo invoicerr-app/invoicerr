@@ -135,3 +135,17 @@ describe("<ConformityBadge> — hardcoded events, REAL render", () => {
     expect(screen.queryByTestId("document-conformity-badge")).not.toBeInTheDocument()
   })
 })
+
+describe("a blocked declaration marked not required", () => {
+  const blocked = event({ id: "1", providerId: "fr-pa", statusCode: "report:blocked", subjectKey: "p1" })
+  const settled = event({ id: "2", providerId: "fr-pa", statusCode: "report:not-required", subjectKey: "p1" })
+
+  it("no longer reads as a declaration issue", () => {
+    expect(computeConformityVerdict([settled, blocked])).toBe("notRequired")
+  })
+
+  it("leaves another payment's block standing", () => {
+    const other = event({ id: "3", providerId: "fr-pa", statusCode: "report:blocked", subjectKey: "p2" })
+    expect(computeConformityVerdict([settled, blocked, other])).toBe("declarationIssue")
+  })
+})
