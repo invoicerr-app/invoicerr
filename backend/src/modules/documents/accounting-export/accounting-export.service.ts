@@ -102,8 +102,8 @@ function creditNoteRow(
 
 /**
  * Priced from the corrected invoice's lines when the note points at some, from its own lines
- * otherwise (a free or imported note). The invoice is loaded whatever its status, an imported one
- * included.
+ * otherwise (a free or imported note). The invoice is loaded by id, so an imported one is found
+ * even when imported invoices are not listed.
  */
 async function creditNoteRows(
   companyId: string,
@@ -118,8 +118,9 @@ async function creditNoteRows(
   return notes.flatMap((note) => {
     const data = note.data as Record<string, unknown>;
     const invoice = invoicesById.get(data.invoice as string);
-    // A note issued here on an invoice that no longer exists has nothing to be priced from.
-    if (data.invoice && !invoice && note.status !== 'imported') return [];
+    // A note issued here follows its invoice out of the ledger: cancelled, or gone.
+    const unlisted = data.invoice && (!invoice || invoice.status === 'cancelled');
+    if (unlisted && note.status !== 'imported') return [];
     const invoiceData = (invoice?.data ?? {}) as Record<string, unknown>;
     const fromInvoice = invoice && Array.isArray(data.correctedLines) && data.correctedLines.length > 0;
     const totals = fromInvoice

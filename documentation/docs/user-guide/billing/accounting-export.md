@@ -19,7 +19,7 @@ Drafts and cancelled invoices are left out.
 
 Every credit note issued in Invoicerr and dated in the range, linked to an invoice or free, whether or
 not it reached the client: **Sending**, **Sent** and **Send failed**. A credit note on an imported
-invoice is listed too. Drafts are left out.
+invoice is listed too. Drafts are left out, and so is a credit note on a cancelled invoice.
 
 A linked credit note has the amounts of the invoice lines it corrects, and a free one those of its
 own lines. An invoice's settled or outstanding status only takes **Sent** credit notes into account.
