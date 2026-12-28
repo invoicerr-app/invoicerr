@@ -112,30 +112,56 @@ describe('import pre-fill from a structured e-invoice', () => {
     expect(() => buildPrefillDraft('credit-note', extraction)).toThrow(/you are importing a credit note/);
   });
 
-  it('a credit note is pre-filled without any client match, and warns about its reason', async () => {
-    matchClientByVatThenNameMock.mockClear();
-    const xml = readXml('sample.cii.xml').replace(
-      '<ram:TypeCode>380</ram:TypeCode>',
-      '<ram:TypeCode>381</ram:TypeCode>',
+  const creditNoteXml = () =>
+    new TextEncoder().encode(
+      readXml('sample.cii.xml').replace(
+        '<ram:TypeCode>380</ram:TypeCode>',
+        '<ram:TypeCode>381</ram:TypeCode>',
+      ),
     );
+  const prefillCreditNote = () =>
+    buildImportPrefill('company-1', 'credit-note', creditNoteXml(), 'application/xml', 'credit-note.cii.xml');
 
-    const result = await buildImportPrefill(
-      'company-1',
-      'credit-note',
-      new TextEncoder().encode(xml),
-      'application/xml',
-      'credit-note.cii.xml',
-    );
+  it('a credit note gets its matched client, and warns about its reason', async () => {
+    matchClientByVatThenNameMock.mockResolvedValueOnce({
+      outcome: 'matched',
+      clientId: 'client-1',
+      matchedBy: 'vat',
+    });
+
+    const result = await prefillCreditNote();
 
     expect(result.typeId).toBe('credit-note');
     expect(result.fields.lines).toEqual(EXPECTED_LINES);
-    // The credit-note form has no client field, so neither the value nor the proposal may appear.
-    expect(result.fields).not.toHaveProperty('client');
-    expect(result.clientMatch).toBeUndefined();
-    expect(result.clientProposal).toBeUndefined();
+    expect(result.fields.client).toBe('client-1');
+    expect(result.clientMatch).toMatchObject({ outcome: 'matched' });
     expect(result.warnings.join(' ')).toMatch(/free \(not linked to an invoice\), so it needs a reason/);
     expect(result.warnings.join(' ')).not.toMatch(/client/i);
-    expect(matchClientByVatThenNameMock).not.toHaveBeenCalled();
+  });
+
+  it('a credit note whose buyer matches no client proposes it, and says the client is optional', async () => {
+    matchClientByVatThenNameMock.mockResolvedValueOnce({ outcome: 'unmatched', reason: 'not-found' });
+
+    const result = await prefillCreditNote();
+
+    expect(result.fields).not.toHaveProperty('client');
+    expect(result.clientProposal).toMatchObject({ name: 'Acme GmbH', countryCode: 'DE', currency: 'EUR' });
+    expect(result.warnings.join(' ')).toMatch(/No existing client matches "Acme GmbH"/);
+    expect(result.warnings.join(' ')).toMatch(/client is optional on a credit note/);
+  });
+
+  it('an ambiguous buyer on a credit note is left to the user, who may leave it empty', async () => {
+    matchClientByVatThenNameMock.mockResolvedValueOnce({
+      outcome: 'ambiguous',
+      matchedBy: 'name',
+      candidateIds: ['client-1', 'client-2'],
+    });
+
+    const result = await prefillCreditNote();
+
+    expect(result.fields).not.toHaveProperty('client');
+    expect(result.warnings.join(' ')).toMatch(/More than one client matches/);
+    expect(result.warnings.join(' ')).toMatch(/client is optional on a credit note/);
   });
 
   it('an unrecognized file is refused with a plain explanation', async () => {
