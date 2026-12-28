@@ -5,7 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useDocumentAuthorityEvents } from "@/hooks/queries/use-document-types"
 import { cn } from "@/lib/utils"
 
-import { type ConformityVerdict, computeConformityVerdict, DECLARATION_NOT_REQUIRED_CODE } from "./conformity-verdict"
+import {
+  type ConformityVerdict,
+  computeConformityVerdict,
+  DECLARATION_NOT_REQUIRED_CODE,
+} from "./conformity-verdict"
 import { SectionCard } from "./section-card"
 import { type StatusPresentation, statusPresentation } from "./status-presentation"
 import type { DocumentAuthorityEvent } from "./types"
