@@ -103,6 +103,11 @@ interface ConformityTimelineProps {
  *  `DocumentConformitySection` below so `document-conformity-section.spec.tsx` can render it directly
  *  with hardcoded events, no query client/network mocking needed. Most-recent-first — the API's own order
  *  (`listAuthorityEvents`), never re-sorted here. */
+function eventPresentation(event: DocumentAuthorityEvent): StatusPresentation {
+  if (event.statusCode === DECLARATION_NOT_REQUIRED_CODE) return VERDICT_MARK.notRequired
+  return statusPresentation(event.reason ? "rejected" : event.statusCode)
+}
+
 export function ConformityTimeline({ events, createdAt }: ConformityTimelineProps) {
   const { t } = useTranslation()
   return (
@@ -110,9 +115,9 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
       {events.map((event, index) => {
         const notRequired = event.statusCode === DECLARATION_NOT_REQUIRED_CODE
         const failed = !!event.reason && !notRequired
-        const presentation = notRequired
-          ? VERDICT_MARK.notRequired
-          : statusPresentation(failed ? "rejected" : event.statusCode)
+        const presentation = eventPresentation(event)
+        // The server writes this reason in English: the code says enough to translate it.
+        const reason = notRequired ? t("declarations.reason.notRequired") : event.reason
         return (
           <li
             key={event.id}
@@ -149,7 +154,7 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
                   )}
                   data-cy="document-conformity-event-reason"
                 >
-                  {t("documents.conformity.timeline.reason", { reason: event.reason })}
+                  {t("documents.conformity.timeline.reason", { reason })}
                 </p>
               )}
             </div>

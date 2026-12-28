@@ -27,6 +27,8 @@
  *   - an enqueue failure (a Redis hiccup) is journaled `report:failed`, the same code the runner uses
  *     once every retry is exhausted: from the screen's point of view both mean "this declaration will
  *     not happen on its own".
+ *   - a payment the person marked as already declared is journaled `report:not-required`, and one that
+ *     became declarable after it was let through unasked is journaled `report:blocked`.
  * Resolving whether an obligation exists at all failing is only logged: there is no provider id yet
  * to journal it under.
  *
@@ -67,6 +69,8 @@ export interface DocumentEventInput {
   payment?: { paymentId: string; amountMinor: number; paidAt: string };
   /** The user's answer that the declaration was already filed elsewhere: journaled, never sent. */
   alreadyDeclared?: boolean;
+  /** Set when the payment needed no answer at the time it was recorded: it must then never be sent. */
+  answerMissing?: boolean;
 }
 
 /** How each event names itself in a log line. */
@@ -76,9 +80,11 @@ const EVENT_LABEL: Record<DocumentEvent, string> = {
   payment: 'a recorded payment',
 };
 
-export const ALREADY_DECLARED_REASON =
-  'Nothing was sent: when this payment was recorded, it was marked as already declared ' +
-  'before the invoice was imported.';
+export const ALREADY_DECLARED_REASON = 'Nothing was sent: this payment was marked as already declared.';
+
+export const ANSWER_MISSING_REASON =
+  'Nothing was sent: this payment became declarable while it was being recorded, so nobody was asked ' +
+  'whether it was already declared. Reverse it and record it again to answer.';
 
 interface ObligationResolution {
   /** The provider the first covering obligation names. */
@@ -210,6 +216,19 @@ export async function reportOnDocumentEvent(
         declarationSubjectKey(payment?.paymentId),
       );
     }
+    return;
+  }
+
+  if (input.answerMissing) {
+    await journalOrLog(
+      companyId,
+      documentId,
+      providerId,
+      REPORT_BLOCKED_STATUS_CODE,
+      ANSWER_MISSING_REASON,
+      { ...details, providerId },
+      declarationSubjectKey(payment?.paymentId),
+    );
     return;
   }
 

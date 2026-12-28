@@ -1,6 +1,4 @@
-import i18n from "i18next"
-
-import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
+import { apiErrorCode } from "@/hooks/use-api-query"
 import { DECLARATION_ANSWER_REQUIRED_CODE } from "@/lib/api-error-codes"
 
 /** `true`: already declared, `false`: declare it, `null`: the person cancelled. */
@@ -18,6 +16,20 @@ export function registerDeclarationQuestion(handler: Ask): () => void {
   }
 }
 
+/** The person chose not to record: callers stay silent about it. */
+export class DeclarationCancelledError extends Error {}
+
+/** Gives focus back to the button that started the request, once it is enabled again. */
+function refocus(element: Element | null, attempts = 20) {
+  if (!(element instanceof HTMLElement) || element === document.body) return
+  // Later than the dialog's own focus handling on close.
+  setTimeout(() => {
+    if (!element.isConnected) return
+    if (!element.matches(":disabled")) element.focus()
+    else if (attempts > 0) refocus(element, attempts - 1)
+  }, 50)
+}
+
 /**
  * Runs a request that records a payment. When the server refuses it because an imported invoice's
  * payment needs an answer first, asks the person and runs it again with the answer.
@@ -25,12 +37,16 @@ export function registerDeclarationQuestion(handler: Ask): () => void {
 export async function answeringDeclarationQuestion<T>(
   run: (alreadyDeclared?: boolean) => Promise<T>,
 ): Promise<T> {
+  const opener = document.activeElement
   try {
     return await run()
   } catch (error) {
     if (apiErrorCode(error) !== DECLARATION_ANSWER_REQUIRED_CODE || !ask) throw error
     const answer = await new Promise<DeclarationAnswer>(ask)
-    if (answer === null) throw new ApiError(400, i18n.t("documents.declarationQuestion.cancelled"))
+    if (answer === null) {
+      refocus(opener)
+      throw new DeclarationCancelledError()
+    }
     return run(answer)
   }
 }

@@ -27,8 +27,7 @@ import { DocumentEventPublisher } from '../queue/document-events';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
-import { reportOnDocumentEvent, wouldDeclarePayment } from '../reporting/on-document-event';
-import { DECLARATION_ANSWER_REQUIRED_CODE } from '../reporting/report-job';
+import { reportOnDocumentEvent } from '../reporting/on-document-event';
 import { computeSettlement, describeSettlement } from '../settlement/compute-settlement';
 import { resolvePaymentConversion } from '../settlement/convert-payment';
 import { resolveCreditsForDocument, toSettlementCreditInputs } from '../settlement/credits';
@@ -791,13 +790,6 @@ async function performInvoiceSend(ctx: ActionContext, deps: InvoiceActionDeps): 
   return { ...result, message: [result.message, notice].filter(Boolean).join(' ') };
 }
 
-function readAlreadyDeclared(params: Record<string, unknown>): boolean | undefined {
-  const value = params.alreadyDeclared;
-  if (value === undefined || value === null) return undefined;
-  if (typeof value !== 'boolean') throw new BadRequestException('"alreadyDeclared" must be true or false.');
-  return value;
-}
-
 /**
  * Registers the invoice type's action IMPLEMENTATIONS. "save-draft" is ALMOST the exact same generic
  * mechanism the quote uses (generic-actions.ts's `performSaveDraft`) - persisting a draft's field
@@ -1084,27 +1076,13 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
     const note = typeof params.note === 'string' ? params.note : undefined;
     const paidOn = paidAt.toISOString().slice(0, 10);
 
-    // The tool an imported invoice came from may already have declared this payment. Checked here,
-    // before anything is written, so every caller of this action goes through it.
-    const imported = document.status === 'imported';
-    const alreadyDeclared = imported ? readAlreadyDeclared(params) : undefined;
-    if (
-      imported &&
-      alreadyDeclared === undefined &&
-      (await wouldDeclarePayment({
-        companyId,
-        typeId: 'invoice',
-        documentId,
-        payment: { amountMinor: conversion.documentAmountMinor, paidAt: paidOn },
-      }))
-    ) {
-      throw new BadRequestException({
-        code: DECLARATION_ANSWER_REQUIRED_CODE,
-        message:
-          'This payment was not recorded. The invoice was imported and the payment would be declared: ' +
-          'say whether it was already declared (params.alreadyDeclared, true or false).',
-      });
-    }
+    const declarationAnswer = await checkDeclarationAnswer({
+      companyId,
+      documentId,
+      status: document.status,
+      params,
+      payment: { amountMinor: conversion.documentAmountMinor, paidAt: paidOn },
+    });
 
     const newPayment = await recordPayment({
       companyId,
@@ -1179,7 +1157,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
         amountMinor: newPayment.documentAmountMinor,
         paidAt: newPayment.paidAt.toISOString().slice(0, 10),
       },
-      alreadyDeclared,
+      ...declarationAnswer,
     });
 
     return {

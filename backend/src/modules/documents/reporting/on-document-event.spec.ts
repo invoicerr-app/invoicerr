@@ -12,6 +12,7 @@ import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } fro
 import { ObligationTrigger, ReportingObligation } from './obligation-v2';
 import {
   ALREADY_DECLARED_REASON,
+  ANSWER_MISSING_REASON,
   DocumentEvent,
   reportOnDocumentEvent,
   wouldDeclarePayment,
@@ -283,6 +284,78 @@ describe('a payment already declared elsewhere', () => {
 
     expect(enqueueReport).toHaveBeenCalledTimes(1);
     expect(mockedJournalSynthetic).not.toHaveBeenCalled();
+  });
+
+  it('is not sent when it became declarable after it was let through unasked', async () => {
+    const enqueueReport = vi.fn().mockResolvedValue(true);
+    await reportOnDocumentEvent(
+      {
+        event: 'payment',
+        companyId: 'company-1',
+        typeId: 'invoice',
+        documentId: 'doc-1',
+        queueDispatcher: { enqueueAction: vi.fn(), enqueueReport },
+        payment,
+        answerMissing: true,
+      },
+      catalog,
+    );
+
+    expect(enqueueReport).not.toHaveBeenCalled();
+    expect(mockedJournalSynthetic).toHaveBeenCalledWith(
+      'company-1',
+      'doc-1',
+      'zz-payment-api',
+      REPORT_BLOCKED_STATUS_CODE,
+      ANSWER_MISSING_REASON,
+      undefined,
+      'pay-1',
+    );
+  });
+
+  describe('when the operation cannot be classified', () => {
+    const scoped = catalogOf(
+      obligation('payment', {
+        scope: { documentTypes: ['invoice'], transactions: [{ transactions: 'b2c' }] },
+      }),
+    );
+
+    beforeEach(() => {
+      mockedLoadOperation.mockResolvedValue({ ...invoiceOperation, buyerType: undefined });
+    });
+
+    it('is not a payment that would be declared, so nothing is asked', async () => {
+      const input = { companyId: 'company-1', typeId: 'invoice', documentId: 'doc-1', payment };
+
+      await expect(wouldDeclarePayment(input, scoped)).resolves.toBe(false);
+    });
+
+    it('is journaled as not required when the person says it was already declared', async () => {
+      const enqueueReport = vi.fn().mockResolvedValue(true);
+      await reportOnDocumentEvent(
+        {
+          event: 'payment',
+          companyId: 'company-1',
+          typeId: 'invoice',
+          documentId: 'doc-1',
+          queueDispatcher: { enqueueAction: vi.fn(), enqueueReport },
+          payment,
+          alreadyDeclared: true,
+        },
+        scoped,
+      );
+
+      expect(enqueueReport).not.toHaveBeenCalled();
+      expect(mockedJournalSynthetic).toHaveBeenCalledWith(
+        'company-1',
+        'doc-1',
+        'zz-payment-api',
+        REPORT_NOT_REQUIRED_STATUS_CODE,
+        ALREADY_DECLARED_REASON,
+        undefined,
+        'pay-1',
+      );
+    });
   });
 
   it('answers whether a payment would be declared without sending or journaling anything', async () => {

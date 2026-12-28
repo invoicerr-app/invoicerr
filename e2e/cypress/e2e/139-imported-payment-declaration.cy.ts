@@ -82,12 +82,47 @@ function openPaymentDialog(invoiceId: string) {
 	cy.openDocument(invoiceId);
 	cy.runDocumentAction("record-payment");
 	dialog().should("be.visible");
-	dialog().find('[data-cy="document-field-amount-input"]').clear({ force: true }).type("120", { force: true });
+	dialog().find('[data-cy="document-field-amount-input"]').clear().type("120");
+}
+
+function setTheme(theme: "light" | "dark") {
+	cy.window().then((win) => win.localStorage.setItem("vite-ui-theme", theme));
+}
+
+/** The Declarations table scrolls sideways: brings the reason column into the frame. */
+function captureDeclarations(name: string) {
+	cy.visit("/declarations");
+	cy.get('[data-cy="declarations-table"]', { timeout: 20000 }).should("contain.text", "Not required");
+	cy.get('[data-cy="declaration-error"]').first().scrollIntoView();
+	cy.screenshot(`pr-screens/${name}`, { capture: "viewport" });
+}
+
+/** A one-line statement paying 120.00 EUR, its label naming the invoice. */
+function importStatement(originalNumber: string) {
+	const csv = ["Date;Montant;Libelle", `05/10/2026;120,00;VIR ${originalNumber}`].join("\n");
+	cy.request({
+		method: "POST",
+		url: `${api}/api/bank-reconciliation/statements`,
+		body: {
+			fileName: "statement.csv",
+			base64: Cypress.Buffer.from(csv).toString("base64"),
+			currency: "EUR",
+			mapping: {
+				dateColumn: "Date",
+				amountColumn: "Montant",
+				labelColumn: "Libelle",
+				dateFormat: "DD/MM/YYYY",
+				decimalSeparator: ",",
+			},
+		},
+	});
 }
 
 describe("A payment on an imported invoice asks whether it was already declared", () => {
 	let alreadyDeclaredId: string;
 	let toDeclareId: string;
+	let reconciledId: string;
+	let clientId: string;
 
 	before(() => {
 		cy.resetAndSeed();
@@ -116,11 +151,15 @@ describe("A payment on an imported invoice asks whether it was already declared"
 				type: "INDIVIDUAL",
 			},
 		}).then((res) => {
+			clientId = res.body.id;
 			importInvoice(res.body.id, "OLD-2026-0001").then((id) => {
 				alreadyDeclaredId = id;
 			});
 			importInvoice(res.body.id, "OLD-2026-0002").then((id) => {
 				toDeclareId = id;
+			});
+			importInvoice(res.body.id, "OLD-2026-0003").then((id) => {
+				reconciledId = id;
 			});
 		});
 	});
@@ -163,10 +202,21 @@ describe("A payment on an imported invoice asks whether it was already declared"
 		cy.viewport(1440, 900);
 		paymentsOf(alreadyDeclaredId).should("have.length", 0);
 
-		// Cancelling keeps the payment dialog open and records nothing.
+		// Cancelling keeps the payment dialog open, records nothing, reports no error and hands the
+		// keyboard back to the button that asked.
 		cy.get('[data-cy="declaration-question-cancel"]').click();
 		dialog().should("be.visible");
+		cy.focused().should("have.attr", "data-cy", "document-action-params-confirm");
+		cy.get("[data-sonner-toast]").should("not.exist");
 		paymentsOf(alreadyDeclaredId).should("have.length", 0);
+
+		// Going back while the question is open cancels it too.
+		cy.get('[data-cy="document-action-params-confirm"]').click();
+		question().should("be.visible");
+		cy.go("back");
+		cy.get('[data-cy="declaration-question-dialog"]').should("not.exist");
+		paymentsOf(alreadyDeclaredId).should("have.length", 0);
+		openPaymentDialog(alreadyDeclaredId);
 
 		cy.get('[data-cy="document-action-params-confirm"]').click();
 		cy.get('[data-cy="declaration-question-declared"]').click();
@@ -183,10 +233,55 @@ describe("A payment on an imported invoice asks whether it was already declared"
 		paymentsOf(toDeclareId).should("have.length", 1);
 		expectDeclaration(toDeclareId, "report:blocked");
 
-		cy.visit("/declarations");
-		cy.get('[data-cy="declarations-table"]', { timeout: 20000 })
-			.should("contain.text", "Not required")
-			.and("contain.text", "Blocked");
-		cy.screenshot("pr-screens/1520-after-declarations", { capture: "viewport" });
+	});
+
+	it("asks when a bank statement line is reconciled, and leaves the line alone on cancel", () => {
+		importStatement("OLD-2026-0003");
+		cy.visit("/bank-reconciliation");
+		cy.get('[data-cy^="bank-reconciliation-statement-item-"]', { timeout: 10000 }).click();
+		const suggestion = () =>
+			cy.get(`[data-cy^="bank-reconciliation-line-suggestion-"][data-cy$="${reconciledId}"]`, {
+				timeout: 10000,
+			});
+
+		suggestion().click();
+		question().should("be.visible");
+		cy.screenshot("pr-screens/1520-after-question-bank", { capture: "viewport" });
+		cy.get('[data-cy="declaration-question-cancel"]').click();
+		cy.get("[data-sonner-toast]").should("not.exist");
+		cy.get('[data-cy="bank-reconciliation-line-status-reconciled"]').should("not.exist");
+		paymentsOf(reconciledId).should("have.length", 0);
+
+		suggestion().click();
+		cy.get('[data-cy="declaration-question-declared"]').click();
+		cy.get('[data-cy="bank-reconciliation-line-status-reconciled"]', { timeout: 10000 }).should("exist");
+		paymentsOf(reconciledId).should("have.length", 1);
+		expectDeclaration(reconciledId, "report:not-required");
+	});
+
+	it("shows what was declared and what was not required, in both themes and on a phone", () => {
+		captureDeclarations("1520-after-declarations");
+		cy.get('[data-cy="declarations-table"]').should("contain.text", "Blocked");
+		cy.viewport(390, 844);
+		captureDeclarations("1520-after-declarations-phone");
+		cy.viewport(1440, 900);
+		setTheme("dark");
+		captureDeclarations("1520-after-declarations-dark");
+		cy.get("html").should("have.class", "dark");
+		setTheme("light");
+	});
+
+	it("shows the question in the dark theme", () => {
+		cy.visit("/dashboard");
+		importInvoice(clientId, "OLD-2026-0004").then((id) => {
+			setTheme("dark");
+			openPaymentDialog(id);
+			cy.get('[data-cy="document-action-params-confirm"]').click();
+			question().should("be.visible");
+			cy.get("html").should("have.class", "dark");
+			cy.screenshot("pr-screens/1520-after-question-dark", { capture: "viewport" });
+			cy.get('[data-cy="declaration-question-cancel"]').click();
+			setTheme("light");
+		});
 	});
 });

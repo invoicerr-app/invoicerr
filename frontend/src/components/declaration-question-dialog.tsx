@@ -25,6 +25,17 @@ export function DeclarationQuestionDialog() {
     setReply(null)
   }
 
+  // Leaving the page with the browser's back button cancels: nothing may be recorded from elsewhere.
+  useEffect(() => {
+    if (!reply) return
+    const cancel = () => {
+      reply(null)
+      setReply(null)
+    }
+    window.addEventListener("popstate", cancel)
+    return () => window.removeEventListener("popstate", cancel)
+  }, [reply])
+
   return (
     <Dialog open={reply !== null} onOpenChange={(open) => !open && answer(null)}>
       <DialogContent dataCy="declaration-question-dialog">

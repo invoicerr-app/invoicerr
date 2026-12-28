@@ -99,7 +99,12 @@ export class BankReconciliationController {
     },
   })
   @ApiResponse({ status: 201, description: 'Reconciled — a DocumentPayment now exists for this line' })
-  @ApiResponse({ status: 400, description: 'documentId missing, or the line is a debit (money-out) row' })
+  @ApiResponse({
+    status: 400,
+    description:
+      'documentId missing, the line is a debit (money-out) row, or DECLARATION_ANSWER_REQUIRED: the ' +
+      'payment of an imported invoice needs alreadyDeclared',
+  })
   @ApiResponse({ status: 404, description: 'Line, or the named invoice, not found for this company' })
   @ApiResponse({ status: 409, description: 'This line has already been reconciled' })
   reconcileLine(

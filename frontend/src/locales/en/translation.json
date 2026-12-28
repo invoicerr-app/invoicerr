@@ -5961,8 +5961,7 @@
       "description": "This invoice was imported: your previous tool may have declared this payment to the tax authority. If unsure, check there first, or it could be counted twice.",
       "cancel": "Cancel",
       "alreadyDeclared": "Record without declaring",
-      "declare": "Record and declare",
-      "cancelled": "Payment not recorded. Record it again once you know whether it was declared."
+      "declare": "Record and declare"
     },
     "conformity": {
       "title": "Transmission",
@@ -6320,6 +6319,9 @@
     },
     "periods": {
       "empty": "No period to declare yet.",
+      "reason": {
+        "notRequired": "Nothing was sent: this payment was marked as already declared."
+      },
       "table": {
         "period": "Period",
         "authority": "Authority",
@@ -6354,7 +6356,7 @@
       "provider": "Provider",
       "status": "Status",
       "date": "Date",
-      "error": "Error"
+      "reason": "Reason"
     },
     "emptyState": {
       "noObligation": "This company's country has no declaration obligation handled by Invoicerr.",

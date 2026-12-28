@@ -87,6 +87,7 @@ describe('"record-payment" on an imported invoice', () => {
     await recordOn('imported');
 
     expect(settlementPayments.recordPayment).toHaveBeenCalledTimes(1);
+    expect(reportedInput().answerMissing).toBe(true);
   });
 
   it('records nothing when it cannot tell whether the payment would be declared', async () => {

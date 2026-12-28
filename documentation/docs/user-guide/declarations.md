@@ -46,6 +46,10 @@ the API or an automation, a `record-payment` without the answer is refused and n
 send `alreadyDeclared` (`true` or `false`) in the action's `params`, or in the body of the bank
 reconciliation request. The refusal carries the code `DECLARATION_ANSWER_REQUIRED`.
 
+For a French professional client, "Record and declare" on an imported invoice shows as blocked with
+the accredited platform: a payment status is attached to the invoice the platform holds, and it never
+received this one.
+
 ## Following your declarations
 
 The **Declarations** page (route `/declarations`) lists every declaration attempt, most recent

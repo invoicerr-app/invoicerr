@@ -72,6 +72,11 @@ export default function DeclarationsPage() {
     return key ? t(key) : code
   }
 
+  // The server writes its reasons in English; this one is fully told by its code.
+  function reasonText(code: string, reason: string | null): string | null {
+    return code === DECLARATION_NOT_REQUIRED_CODE ? t("declarations.reason.notRequired") : reason
+  }
+
   function handleStatusChange(value: string) {
     setStatus(value === ALL_STATUSES_VALUE ? undefined : value)
     setPage(1)
@@ -152,7 +157,7 @@ export default function DeclarationsPage() {
                     <TableHead>{t("declarations.table.provider")}</TableHead>
                     <TableHead>{t("declarations.table.status")}</TableHead>
                     <TableHead>{t("declarations.table.date")}</TableHead>
-                    <TableHead>{t("declarations.table.error")}</TableHead>
+                    <TableHead>{t("declarations.table.reason")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -179,10 +184,10 @@ export default function DeclarationsPage() {
                             ? "text-muted-foreground"
                             : "text-destructive",
                         )}
-                        title={declaration.reason ?? undefined}
+                        title={reasonText(declaration.statusCode, declaration.reason) ?? undefined}
                         data-cy="declaration-error"
                       >
-                        {declaration.reason ?? "-"}
+                        {reasonText(declaration.statusCode, declaration.reason) ?? "-"}
                       </TableCell>
                     </TableRow>
                   ))}
