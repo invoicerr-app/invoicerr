@@ -334,6 +334,18 @@ describe('buildAccountingExport — credit notes', () => {
     },
   );
 
+  it('a credit note on a CANCELLED invoice never appears, like the invoice itself', async () => {
+    seedDocuments([invoice({ status: 'cancelled', data: invoiceData() })]);
+    listCreditNotes.mockResolvedValue([
+      creditNote({
+        data: { invoice: 'inv-1', issueDate: '2026-03-20', currency: 'EUR', correctedLines: ['line-2'] },
+      }),
+    ]);
+
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+    expect(csv).toBe(HEADER);
+  });
+
   it('a DRAFT credit note never appears, linked or free', async () => {
     seedDocuments([invoice({ data: invoiceData({ issueDate: '2026-02-01' }) })]);
     listCreditNotes.mockResolvedValue([
