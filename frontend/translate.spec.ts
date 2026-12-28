@@ -2,18 +2,21 @@ import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
+  answerOf,
   buildContexts,
   buildRequest,
   DEFAULT_MODEL,
   estimateCost,
   findUsages,
   flatten,
+  glossaryOf,
   mergeGlossaries,
   missingKeys,
   parseGlossary,
   placeholders,
   pluralBase,
   pluralForms,
+  requestedKeys,
   screenOf,
   sourceFor,
   unflatten,
@@ -283,5 +286,46 @@ describe("glossary merge", () => {
     expect(glossary).toEqual({ quote: "devis" })
     expect(warnings).toHaveLength(1)
     expect(warnings[0]).toContain("committed.json")
+  })
+})
+
+describe("batch replies", () => {
+  const source = new Map([
+    ["menu.save", "Save"],
+    ["menu.cancel", "Cancel"],
+  ])
+  const contexts = buildContexts([...source.keys()], source, new Map())
+  const request = buildRequest({
+    customId: "t-fr-0",
+    locale: "fr",
+    languageName: "French",
+    glossary: [],
+    localGlossary: {},
+    contexts,
+    model: DEFAULT_MODEL,
+  })
+  const reply = (stop_reason: string, text: string) => ({ stop_reason, content: [{ type: "text", text }] })
+
+  it("reads back the keys a request asked for", () => {
+    expect(requestedKeys(request)).toEqual(["menu.save", "menu.cancel"])
+  })
+
+  it("returns the strings of a finished reply", () => {
+    const translations = [{ key: "menu.save", text: "Enregistrer" }]
+    expect(answerOf(reply("end_turn", JSON.stringify({ translations })))).toEqual(translations)
+  })
+
+  it.each(["max_tokens", "refusal"])("holds no string when the reply stopped on %s", (stop) => {
+    expect(answerOf(reply(stop, '{"translations":[{'))).toEqual([])
+  })
+
+  it("returns the glossary of a finished reply", () => {
+    const text = JSON.stringify({ terms: [{ term: "quote", translation: "devis" }] })
+    expect(glossaryOf(reply("end_turn", text))).toEqual({ quote: "devis" })
+  })
+
+  it("drafts no glossary from a cut reply, nor from a refusal without text", () => {
+    expect(glossaryOf(reply("max_tokens", '{"terms":[{'))).toBeNull()
+    expect(glossaryOf({ stop_reason: "refusal", content: [] })).toBeNull()
   })
 })

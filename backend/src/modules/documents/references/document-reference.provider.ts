@@ -125,7 +125,9 @@ export function buildDocumentReferenceProvider(
     async getFields(companyId, id): Promise<Record<string, unknown> | null> {
       try {
         const document = await findOwnedDocument(companyId, typeId, id);
-        return (document.data ?? {}) as Record<string, unknown>;
+        const fields = (document.data ?? {}) as Record<string, unknown>;
+        // A record that keeps the old line rounding keeps it wherever its lines are totalled.
+        return document.linePriceRoundedFirst ? { ...fields, linePriceRoundedFirst: true } : fields;
       } catch (error) {
         if (error instanceof NotFoundException) return null;
         throw error;

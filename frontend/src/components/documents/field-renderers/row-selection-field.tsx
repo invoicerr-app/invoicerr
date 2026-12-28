@@ -3,21 +3,45 @@ import { useTranslation } from "react-i18next"
 
 import { Button } from "@/components/ui/button"
 import { useDocumentFormReadOnly } from "@/components/documents/document-form-readonly"
+import { DocumentFieldValue } from "@/components/documents/field-value"
+import { isEmptyFieldValue } from "@/components/documents/list-fields"
 import { sourceIdFrom } from "@/components/documents/use-select-all-rows-of-source"
 import { FormField, FormGroup, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
-import { useSelectableRows } from "@/hooks/queries"
+import type { DocumentFieldDescriptor } from "@/components/documents/types"
+import { useDocumentType, useSelectableRows } from "@/hooks/queries"
 
 import { useConditionallyRequired } from "./primitive-fields"
 import type { FieldRendererProps } from "./registry"
 
-/** A generic, descriptor-agnostic preview of one source row — this renderer never fetches the source
- *  TYPE's own descriptor (that would couple it to knowing what an "invoice line" looks like), so it
- *  just lists the row's own values in the order the source stored them. */
-function previewRow(data: Record<string, unknown>): string {
-  const parts = Object.values(data)
-    .filter((value) => value !== undefined && value !== null && value !== "")
-    .map((value) => String(value))
-  return parts.join(" · ")
+/** One source row, read through the source type's own line fields: the text that names it first,
+ *  then every other value with its label. An optional number left at 0 (a discount) says nothing. */
+function SourceRow({
+  subFields,
+  data,
+}: Readonly<{
+  subFields: DocumentFieldDescriptor[]
+  data: Record<string, unknown>
+}>) {
+  const shown = subFields.filter((sub) => {
+    const value = data[sub.key]
+    if (sub.kind === "hiddenReference" || isEmptyFieldValue(value)) return false
+    return !(sub.kind === "number" && !sub.required && value === 0)
+  })
+  const name = shown.find((sub) => sub.kind === "text" || sub.kind === "longText")
+  return (
+    <span className="min-w-0">
+      {name && <span className="block">{String(data[name.key])}</span>}
+      <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">
+        {shown
+          .filter((sub) => sub !== name)
+          .map((sub) => (
+            <span key={sub.key}>
+              {sub.label} <DocumentFieldValue field={sub} value={data[sub.key]} data={data} />
+            </span>
+          ))}
+      </span>
+    </span>
+  )
 }
 
 /**
@@ -41,8 +65,15 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
   const required = useConditionallyRequired(field)
   const readOnly = useDocumentFormReadOnly()
 
-  const { data, isLoading } = useSelectableRows(documentTypeId, field.key, sourceId)
+  const { data, isLoading: rowsLoading } = useSelectableRows(documentTypeId, field.key, sourceId)
+  const { data: sourceDescriptor, isLoading: descriptorLoading } = useDocumentType(field.sourceEntity)
+  const isLoading = rowsLoading || descriptorLoading
+  // Without the rows or the descriptor that names them, nothing can be said about any line.
+  const unreadable = !!sourceId && !isLoading && (!sourceDescriptor || !data)
   const rows = data?.rows ?? []
+  const subFields = sourceDescriptor?.fields.find((f) => f.key === field.sourceArrayField)?.fields ?? []
+  // A source row's money is in the source's currency, which this document locks its own to.
+  const currency = watch("currency") as string | undefined
 
   return (
     <FormField
@@ -50,7 +81,8 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
       name={name}
       render={({ field: rhfField }) => {
         const selected: string[] = Array.isArray(rhfField.value) ? rhfField.value : []
-        const missing = selected.filter((id) => !rows.some((row) => row.id === id))
+        const missing =
+          isLoading || unreadable ? [] : selected.filter((id) => !rows.some((row) => row.id === id))
 
         const toggle = (id: string, checked: boolean) => {
           rhfField.onChange(checked ? [...selected, id] : selected.filter((existing) => existing !== id))
@@ -77,13 +109,22 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
               {sourceId && isLoading && (
                 <p className="text-sm text-muted-foreground">{t("documents.form.rowSelection.loading")}</p>
               )}
-              {sourceId && !isLoading && rows.length === 0 && (
+              {unreadable && (
+                <p
+                  role="alert"
+                  className="text-sm text-destructive"
+                  data-cy={`document-field-${field.key}-error`}
+                >
+                  {t("common.emptyState.loadErrorTitle")} {t("common.emptyState.loadErrorHint")}
+                </p>
+              )}
+              {sourceId && !isLoading && !unreadable && rows.length === 0 && (
                 <p className="text-sm text-muted-foreground" data-cy={`document-field-${field.key}-empty`}>
                   {t("documents.form.rowSelection.noRows")}
                 </p>
               )}
 
-              {rows.map((row) => (
+              {(isLoading || unreadable ? [] : rows).map((row) => (
                 <label
                   key={row.id}
                   className="flex items-center gap-2 text-sm"
@@ -97,7 +138,7 @@ export function RowSelectionField({ field, name, documentTypeId }: FieldRenderer
                     disabled={readOnly}
                     data-cy={`document-field-${field.key}-row-${row.id}-checkbox`}
                   />
-                  <span>{previewRow(row.data)}</span>
+                  <SourceRow subFields={subFields} data={{ ...row.data, currency }} />
                 </label>
               ))}
 

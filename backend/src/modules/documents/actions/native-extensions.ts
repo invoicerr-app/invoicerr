@@ -20,7 +20,11 @@ export function buildActionExtensionRegistry(actionRegistry: ActionRegistry): Ac
   registerDuplicateExtension('quote', registry, actionRegistry, {
     availableWhen: ['draft', 'sent', 'send_failed', 'signed', 'accepted', 'refused'],
   });
-  const invoiceDateRecalc = { anchorField: 'issueDate', dependentFields: ['dueDate'] };
+  const invoiceDateRecalc = {
+    anchorField: 'issueDate',
+    dependentFields: ['dueDate'],
+    clearedLineFields: ['date'],
+  };
   registerDuplicateExtension('invoice', registry, actionRegistry, {
     dateRecalc: invoiceDateRecalc,
     availableWhen: ['draft', 'validated', 'sent', 'send_failed', 'cancelled'],

@@ -51,6 +51,7 @@ import {
   assertIndividualIdentity,
 } from './client-validation';
 import { DUPLICATE_CANDIDATE_SELECT, duplicateCandidateWhere, duplicateIdentityKey } from './duplicate-match';
+import { contactSearchWhere, decryptClient, decryptContact } from './contacts/client-contact-codec';
 import { CONTACTS_INCLUDE, writeClientContacts } from './contacts/client-contacts';
 import { withDerivedContactFields } from './primary-contact';
 import { syntaxInvalidVerdict, vatVerdictData } from './vat-verdict';
@@ -71,7 +72,7 @@ export class ClientsService {
       where: { id, companyId },
       include: CLIENT_READ_INCLUDE,
     });
-    return client ? withDerivedContactFields(client) : null;
+    return client ? withDerivedContactFields(decryptClient(client)) : null;
   }
 
   /** The client's statement. The ownership check comes first: `resolveClientStatement` itself never
@@ -98,7 +99,6 @@ export class ClientsService {
     const skip = (pageNumber - 1) * pageSize;
 
     const term = filters.search?.trim();
-    const match = { contains: term, mode: 'insensitive' as const };
     const where = {
       companyId,
       ...(filters.status === 'active' ? { isActive: true } : {}),
@@ -107,10 +107,8 @@ export class ClientsService {
       ...(term
         ? {
             OR: [
-              { name: match },
-              { contacts: { some: { firstName: match } } },
-              { contacts: { some: { lastName: match } } },
-              { contacts: { some: { email: match } } },
+              { name: { contains: term, mode: 'insensitive' as const } },
+              ...(await contactSearchWhere(companyId, term, ['firstName', 'lastName', 'email'])),
             ],
           }
         : {}),
@@ -135,7 +133,7 @@ export class ClientsService {
     return {
       pageCount: Math.ceil(matching / pageSize),
       counts: { all, active, inactive: all - active, suppliers },
-      clients: clients.map(withDerivedContactFields),
+      clients: clients.map((client) => withDerivedContactFields(decryptClient(client))),
     };
   }
 
@@ -152,7 +150,7 @@ export class ClientsService {
         },
         include: CLIENT_READ_INCLUDE,
       });
-      return clients.map(withDerivedContactFields);
+      return clients.map((client) => withDerivedContactFields(decryptClient(client)));
     }
 
     const match = { contains: query, mode: 'insensitive' as const };
@@ -163,11 +161,8 @@ export class ClientsService {
         ...supplierFilter,
         OR: [
           { name: match },
-          // Contacts live on their own relation; `some` matches any of them, not only the primary.
-          { contacts: { some: { firstName: match } } },
-          { contacts: { some: { lastName: match } } },
-          { contacts: { some: { email: match } } },
-          { contacts: { some: { phone: match } } },
+          // Contacts live on their own relation; any of them matches, not only the primary.
+          ...(await contactSearchWhere(companyId, query)),
           { address: match },
           { postalCode: match },
           { city: match },
@@ -192,7 +187,7 @@ export class ClientsService {
       { message: 'Failed to dispatch CLIENT_SEARCHED webhook', category: 'client' },
     );
 
-    return results.map(withDerivedContactFields);
+    return results.map((client) => withDerivedContactFields(decryptClient(client)));
   }
 
   /** Duplicate detection only informs, never blocks: matching primary email, or name + country. An
@@ -220,7 +215,8 @@ export class ClientsService {
     });
 
     return rows.map((row) => {
-      const primaryEmail = row.contacts[0]?.email ?? null;
+      const primary = row.contacts[0] && decryptContact(row.contacts[0]);
+      const primaryEmail = primary?.email ?? null;
       const matchedOn: DuplicateMatchReason[] = [];
       if (email && primaryEmail && primaryEmail.toLowerCase() === email.toLowerCase()) {
         matchedOn.push('email');
@@ -338,7 +334,13 @@ export class ClientsService {
     const created = await prisma.$transaction(async (tx) => {
       const newClient = await tx.client.create({ data: { ...clientData, companyId } });
       // `data`, not `editClientsDto`: the blanking above must reach the contacts write too.
-      await writeClientContacts(tx, newClient.id, data as unknown as Record<string, unknown>, contacts);
+      await writeClientContacts(
+        tx,
+        companyId,
+        newClient.id,
+        data as unknown as Record<string, unknown>,
+        contacts,
+      );
       return newClient;
     });
 
@@ -377,7 +379,7 @@ export class ClientsService {
 
     const { identifiers, contacts, ...dataFields } = editClientsDto;
     const data = { ...dataFields } as any;
-    assertClientValuesValid({ ...dataFields, contacts });
+    assertClientValuesValid({ ...dataFields, contacts }, existingClient.currency);
     assertEditedAddressFormat(dataFields, existingClient);
     // Prefer explicit type in payload, otherwise fall back to existing client's type
     const type = data.type || existingClient.type || 'COMPANY';
@@ -432,6 +434,7 @@ export class ClientsService {
       });
       await writeClientContacts(
         tx,
+        companyId,
         updated.id,
         editClientsDto as unknown as Record<string, unknown>,
         contacts,

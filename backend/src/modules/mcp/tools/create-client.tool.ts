@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { ClientType, Currency } from '../../../../prisma/generated/prisma/client';
+import { ClientType } from '../../../../prisma/generated/prisma/client';
+import { CURRENCY_CODES } from '../../../utils/currencies';
 import { hasScope } from '@/utils/scope-check';
 import { ToolDescriptor } from './types';
 
@@ -16,7 +17,7 @@ const inputSchema = {
   city: z.string(),
   state: z.string().optional(),
   country: z.string(),
-  currency: z.enum(Currency),
+  currency: z.enum(CURRENCY_CODES),
   type: z.enum(ClientType).optional(),
   description: z.string().optional(),
   legalId: z.string().optional().describe('Legal identification number (SIRET, EIN, etc.)'),

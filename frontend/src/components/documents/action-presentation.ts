@@ -23,7 +23,7 @@ function transitionTargets(action: DocumentActionDescriptor, fromStatus: string 
  * Shared by the create dialog (document-create-dialog.tsx) and the detail page (document-detail.tsx)
  * so the two surfaces never disagree on what "the main thing to do next" is for the same record.
  *
- * Nothing here names a document TYPE. Two action IDS are named, deliberately, in `NEVER_PRIMARY`:
+ * Nothing here names a document TYPE. Action IDS are named, deliberately, in `NEVER_PRIMARY`:
  * the same convention document-list.tsx / document-form.tsx already hold for "cancel",
  * "download-xml" and "share-link" (an action id is a cross-type vocabulary the descriptors share;
  * a type id is not). A plugin's own action never hits that set and is presented like any other.
@@ -32,7 +32,7 @@ function transitionTargets(action: DocumentActionDescriptor, fromStatus: string 
 /** Actions that must never become the one highlighted button, whatever their position in the
  *  descriptor: an irreversible removal ("delete") or voiding ("cancel") is offered, but as a
  *  deliberate choice inside the menu, never as the thing a stray Enter or a fast click lands on. */
-const NEVER_PRIMARY = new Set(["delete", "cancel"])
+const NEVER_PRIMARY = new Set(["delete", "cancel", "cancel-receipt"])
 
 /**
  * "The save" for a record at `currentStatus`: the action whose declared transition lands the record

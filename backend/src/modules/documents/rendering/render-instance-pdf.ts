@@ -8,6 +8,7 @@ import {
   PrintedIdentifier,
   invoiceBuyer,
   invoiceSeller,
+  invoiceSupplyTypes,
   printedPartyIdentifiers,
 } from '../country-identifiers/printed-identifiers';
 import { findClientReferenceField } from '../descriptors/recipient-reference';
@@ -33,8 +34,9 @@ import {
 import { resolveEnabledPaymentMethodPresentations } from '../payment-methods/persistence';
 import { PaymentMethodPresentation } from '../payment-methods/types';
 import { EntityReferenceRegistry } from '../references/reference-registry';
-import { computeDocumentTotals, DocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, DocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { findLinkedCreditNote, LinkedCreditNote, linkedCreditNoteTotals } from '../totals/linked-credit-note';
+import { withRoundedUnitPrices } from '../totals/round-unit-prices';
 import { countryNameIn } from './language/country-name';
 import { RenderLanguage } from './language/supported-languages';
 import { resolveRecipientLanguage } from './language/resolve-recipient-language';
@@ -323,7 +325,11 @@ function linkedCreditNoteRenderInput(
     if (!sourceArrayField) continue;
     resolvedRowSelections[field.key] = {
       field: sourceArrayField,
-      rows: linked.pricingData.lines as Record<string, unknown>[],
+      rows: linked.invoice.linePriceRoundedFirst
+        ? (withRoundedUnitPrices(linked.pricingDescriptor, linked.pricingData)[
+            field.sourceArrayField
+          ] as Record<string, unknown>[])
+        : (linked.pricingData.lines as Record<string, unknown>[]),
     };
   }
   return {
@@ -402,6 +408,7 @@ export async function renderDocumentInstance(
     | 'vatNationalCurrencyRate'
     | 'vatNationalCurrencyRateAsOf'
     | 'buyerIdentifiers'
+    | 'linePriceRoundedFirst'
   >,
   // Issue #494: required, so every caller says which copy it renders. See `status-line-policy.ts`.
   purpose: RenderPurpose,
@@ -490,7 +497,11 @@ export async function renderDocumentInstance(
   // every line to 0% (`tax/resolve-invoice-tax.ts#applyDomesticTaxScheme`) — `sellerExemptVat` hides
   // the redundant VAT row on THIS PDF (draft preview or final) without waiting for that resolution,
   // and without touching a single net/vat/gross figure (see `DocumentTotals.showVat`'s own header).
-  const totalsOptions = { sellerExemptVat: company.exemptVat };
+  const totalsOptions = { sellerExemptVat: company.exemptVat, ...totalsRuleOf(instance) };
+  // A document issued with the price rounded first also prints it that way, so each row still adds up.
+  const printedData = instance.linePriceRoundedFirst
+    ? withRoundedUnitPrices(descriptor, instanceData)
+    : instanceData;
   // Issue #507 - a LINKED credit note owns no amounts: its total, and the rows its "Corrected lines"
   // prints, are the corrected invoice's selected rows priced with the invoice's own descriptor
   // (`totals/linked-credit-note.ts`, the one rule settlement and the XML export already read).
@@ -568,6 +579,7 @@ export async function renderDocumentInstance(
   const partyIdentifiers = printedPartyIdentifiers({
     seller,
     buyer: recipientClient ? invoiceBuyer(recipientClient) : undefined,
+    supplyTypes: invoiceSupplyTypes(instanceData),
     includeMissingRequired,
   });
   const companyLaw = companyLawMentions({
@@ -593,7 +605,7 @@ export async function renderDocumentInstance(
     instance: {
       id: instance.id,
       status: instance.status,
-      data: instanceData,
+      data: printedData,
       createdAt: instance.createdAt,
       displayNumber: instance.displayNumber,
       atcud: instance.atcud,

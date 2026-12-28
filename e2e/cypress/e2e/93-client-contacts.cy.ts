@@ -216,7 +216,7 @@ describe("Client contacts (#415)", () => {
 					cy.get('[data-cy="document-action-params-confirm"]').click();
 
 					cy.get(`[data-cy="document-list-row-${quoteId}"]`, { timeout: 15000 })
-						.find('[data-cy="document-status-badge"]')
+						.find('[data-cy="document-status-badge"]', { timeout: 15000 })
 						.should("contain.text", "Sent");
 
 					cy.getLastEmail().then((message: { To?: { Address?: string }[] }) => {
@@ -266,7 +266,7 @@ describe("Client contacts (#415)", () => {
 					);
 					cy.get('[data-cy="document-action-params-confirm"]').click();
 					cy.get(`[data-cy="document-list-row-${quoteId2}"]`, { timeout: 15000 })
-						.find('[data-cy="document-status-badge"]')
+						.find('[data-cy="document-status-badge"]', { timeout: 15000 })
 						.should("contain.text", "Sent");
 
 					cy.getLastEmail().then((message: { To?: { Address?: string }[] }) => {

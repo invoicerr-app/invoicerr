@@ -17,7 +17,12 @@ import { signRenderedPdfIfConfigured } from './signing/sign-instance-pdf';
 import { isArchivedPdfServable } from './rendering/archived-pdf-policy';
 import { renderDocumentInstance } from './rendering/render-instance-pdf';
 import { sellerTaxKind } from './rendering/tax-wording';
-import { computeDocumentTotals, DocumentTotals, ComputeTotalsOptions } from './totals/compute-totals';
+import {
+  computeDocumentTotals,
+  DocumentTotals,
+  ComputeTotalsOptions,
+  totalsRuleOf,
+} from './totals/compute-totals';
 import { ServerMessage } from './messages/server-message';
 import { DocumentTotalsView, resolveDocumentTotalsView } from './totals/document-totals-view';
 import { computeQuoteOptionTotals, isQuoteWithOptions, rejectStrayOptionTag } from './options/quote-options';
@@ -128,6 +133,8 @@ import {
   targetEntitiesOf,
   WidgetLocation,
 } from './descriptors/types';
+import { acceptCurrencies, keptCurrencies } from './descriptors/kept-currencies';
+import { WITHDRAWN_CURRENCY_CODES } from '../../utils/currencies';
 import { dropEmptyRows, stripSidecarKeys, validateAgainstDescriptor } from './descriptors/validate';
 import { dateOrderErrors } from './descriptors/date-order';
 import { DashboardPeriod } from './dto/dashboard-query.dto';
@@ -153,7 +160,11 @@ import {
   listDocumentsPage,
   ListDocumentsPageResult,
 } from './persistence';
-import { applyStockOnIssuance, decrementsStockOnIssuance } from './stock/apply-stock-on-issuance';
+import {
+  applyStockOnIssuance,
+  decrementsStockOnIssuance,
+  documentTookStock,
+} from './stock/apply-stock-on-issuance';
 import { buildUpcomingSchedulesWidget } from './schedules/schedule-widgets';
 import { listSchedules } from './schedules/schedule.persistence';
 import { DocumentSettlement } from './settlement/compute-settlement';
@@ -163,7 +174,7 @@ import { loadDocumentSettlement } from './settlement/load-settlement';
 import { DocumentPaymentResult, listPaymentsInRange } from './settlement/payments';
 import {
   filterUnsettledInvoices,
-  isIssuedInvoice,
+  isCashableInvoice,
   isOverdueInvoice,
   resolveUnsettledInvoiceBalances,
 } from './settlement/unsettled-invoices';
@@ -204,6 +215,7 @@ import {
   VAT_RATE_CATALOG_REGISTRY,
 } from './tokens';
 import { decryptCompany } from '@/modules/company/company-codec';
+import { decryptClient } from '../clients/contacts/client-contact-codec';
 
 /** One action, as `describeTypeForCompany` hands it to the frontend — the plain declared shape PLUS
  *  an optional, country-policy-derived reason it is currently blocked. See that method's own doc
@@ -602,11 +614,11 @@ export class DocumentsService implements OnModuleInit {
       invoices,
     );
     // Same rule as the "Collected" tiles (invoice-contributions.ts): a payment left on an invoice that
-    // is no longer issued, a cancelled one above all, is not money collected (issue #1282).
-    const issuedInvoiceIds = new Set(invoices.filter(isIssuedInvoice).map((invoice) => invoice.id));
+    // is a draft or cancelled, a cancelled one above all, is not money collected (issue #1282).
+    const cashableIds = new Set(invoices.filter(isCashableInvoice).map((invoice) => invoice.id));
     const payments = (
       await listPaymentsInRange(companyId, new Date(`${today.slice(0, 4)}-01-01T00:00:00.000Z`), new Date())
-    ).filter((payment) => issuedInvoiceIds.has(payment.documentId));
+    ).filter((payment) => cashableIds.has(payment.documentId));
     const clientIds = [
       ...balances.map(({ invoice }) => invoice),
       ...invoices.filter((invoice) => invoice.conformityRejectedAt),
@@ -677,10 +689,10 @@ export class DocumentsService implements OnModuleInit {
    */
   async listAvailableTypes(
     companyId: string,
-  ): Promise<{ types: { id: string; label: string; icon?: string }[]; reason?: string }> {
+  ): Promise<{ types: { id: string; label: string; icon?: string }[]; reason?: string; code?: string }> {
     const decision = await resolveAvailableDocumentTypes(companyId);
     if (decision.typeIds.length === 0) {
-      return { types: [], reason: decision.reason };
+      return { types: [], reason: decision.reason, code: decision.code };
     }
 
     // A country file may name a typeId that isn't (or isn't yet) registered on this build — skipped
@@ -1442,8 +1454,10 @@ export class DocumentsService implements OnModuleInit {
     let existingData: Record<string, unknown> | undefined = earlyReplayFetch
       ? ((earlyReplayFetch.data ?? {}) as Record<string, unknown>)
       : undefined;
+    let existingRecord: Awaited<ReturnType<typeof findOwnedDocument>> | undefined;
     if (!earlyReplayFetch && payload.documentId) {
       const existing = await findOwnedDocument(companyId, typeId, payload.documentId);
+      existingRecord = existing;
       currentStatus = existing.status;
       existingData = (existing.data ?? {}) as Record<string, unknown>;
     }
@@ -1617,8 +1631,22 @@ export class DocumentsService implements OnModuleInit {
       // keep an `option` key on a type whose descriptor never declares one. Refused here, loudly,
       // before that data is ever persisted - see `rejectStrayOptionTag`'s own header.
       rejectStrayOptionTag(fields, payload.data ?? {});
+      const kept = await keptCurrencies({
+        fields,
+        data: payload.data ?? {},
+        numbered: descriptor.numbering !== undefined,
+        existing: earlyReplayFetch ?? existingRecord,
+        findReferenced: (referencedTypeId, id) =>
+          prisma.documentInstance.findFirst({ where: { id, companyId, typeId: referencedTypeId } }),
+      });
+      // A supplier's invoice records what was received, so a withdrawn code on it is not refused.
+      if (typeId === 'received-invoice') kept.push(...WITHDRAWN_CURRENCY_CODES);
       const dataErrors = [
-        ...validateAgainstDescriptor(fields, payload.data ?? {}, this.fieldKindRegistry),
+        ...validateAgainstDescriptor(
+          acceptCurrencies(fields, kept),
+          payload.data ?? {},
+          this.fieldKindRegistry,
+        ),
         // A due date before the issue date is refused here, except on a received invoice: its dates are
         // the supplier's, and refusing them would only stop the company from recording what it got.
         ...(typeId === 'received-invoice' ? [] : dateOrderErrors(fields, payload.data ?? {}, existingData)),
@@ -1648,7 +1676,11 @@ export class DocumentsService implements OnModuleInit {
         existingData,
       });
       const paramErrors = action.params
-        ? validateAgainstDescriptor(action.params, payload.params ?? {}, this.fieldKindRegistry)
+        ? validateAgainstDescriptor(
+            acceptCurrencies(action.params, kept),
+            payload.params ?? {},
+            this.fieldKindRegistry,
+          )
         : [];
       if (
         dataErrors.length > 0 ||
@@ -1887,7 +1919,7 @@ export class DocumentsService implements OnModuleInit {
       descriptor,
       instance.data as Record<string, unknown>,
       instance.acceptedOption,
-      await this.totalsWording(companyId),
+      { ...totalsRuleOf(instance), ...(await this.totalsWording(companyId)) },
     );
   }
 
@@ -1989,7 +2021,7 @@ export class DocumentsService implements OnModuleInit {
     companyId: string,
     typeId: string,
     id: string,
-  ): Promise<CorrectionRoutesDecision> {
+  ): Promise<CorrectionRoutesDecision & { tookStock: boolean }> {
     this.resolveType(typeId); // 404s for a typeId nobody registered at all.
 
     if (typeId !== 'invoice') {
@@ -2020,7 +2052,7 @@ export class DocumentsService implements OnModuleInit {
               'Set an explicit country code in company settings.',
       );
     }
-    return decision;
+    return { ...decision, tookStock: await documentTookStock(companyId, id) };
   }
 
   /**
@@ -2216,14 +2248,12 @@ export class DocumentsService implements OnModuleInit {
     const instance = await findOwnedDocument(companyId, typeId, id);
 
     if (!isActionAvailable(action, instance.status)) {
-      // A dedicated message, not `runAction`'s generic one: "download-xml" refuses for exactly ONE
-      // structural reason (no number yet — see invoice.descriptor.ts's own comment), so the 409 says
-      // so directly rather than making the caller cross-reference `availableWhen` themselves. This IS
-      // the "a draft with no number refuses, and says so" behavior.
+      const reason = instance.displayNumber
+        ? ''
+        : ' An EN 16931 invoice requires a definitive invoice number (BT-1), assigned when it is ' +
+          'validated or sent.';
       throw new ConflictException(
-        `Cannot download a normalized XML export of a document with status "${instance.status}" — an ` +
-          'EN 16931 invoice requires a definitive invoice number (BT-1), only assigned once sending ' +
-          'actually starts.',
+        `Cannot download a normalized XML export of a document with status "${instance.status}".${reason}`,
       );
     }
     assertPolicyAllowsStatus(policyDecision, typeId, 'download-xml', instance.status);
@@ -2300,7 +2330,7 @@ export class DocumentsService implements OnModuleInit {
         'Cannot build a normalized XML export: this invoice has no valid client on file.',
       );
     }
-    const client = withIssuedBuyerIdentifiers(liveClient, instance);
+    const client = withIssuedBuyerIdentifiers(decryptClient(liveClient), instance);
 
     // Cross-border tax — invoice-only: the download is otherwise a generic
     // export shared by any future document type's own `download-xml`-style action. Reuses the
@@ -2335,7 +2365,11 @@ export class DocumentsService implements OnModuleInit {
         throw error;
       }
     }
-    const instanceForBuild = dataForBuild === instance.data ? instance : { ...instance, data: dataForBuild };
+    const sourceInstance = creditNoteSource
+      ? { ...instance, linePriceRoundedFirst: creditNoteSource.linePriceRoundedFirst }
+      : instance;
+    const instanceForBuild =
+      dataForBuild === instance.data ? sourceInstance : { ...sourceInstance, data: dataForBuild };
 
     let buildResult: DocumentFormatBuildResult;
     try {

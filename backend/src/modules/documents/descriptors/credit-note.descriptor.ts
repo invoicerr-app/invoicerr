@@ -309,6 +309,7 @@ export function buildCreditNoteDescriptor(): DocumentTypeDescriptor {
         label: 'Currency',
         required: true,
         options: CURRENCY_OPTIONS,
+        isCurrency: true,
         // A LINKED credit note has no business declaring a currency other than the
         // invoice it corrects: the amount it credits is structurally denominated in that invoice's
         // OWN currency (settlement/credits.ts's own header, and the "no conversion for

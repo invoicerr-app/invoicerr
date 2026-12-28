@@ -2,8 +2,8 @@
  * The demo seed's OWN way of putting a document straight into "sent" status with a real, sequential
  * number, WITHOUT ever calling `runAction(..., 'send', ...)`, which is what `documents.service.ts`
  * uses in production and which, for every type registered here, ends inside `actions/async-send.ts`'s
- * `deliver()` phase: a real transport/mail call `TransportRegistry`/`MailService` now refuse outright
- * in demo mode (`modules/demo/demo-blocked.ts`). A seed script must never depend on a working SMTP
+ * `deliver()` phase: a real transport/mail call, which demo mode only simulates
+ * (`modules/demo/demo-blocked.ts`). A seed script must never depend on a working SMTP
  * server or a connected e-invoicing channel existing in whatever namespace it runs in, demo mode or
  * not; a reset must succeed the same way whether or not this instance's mail is configured.
  *

@@ -1,3 +1,4 @@
+import type { DocumentFieldDescriptor } from "@/components/documents/types"
 import { byCodeUnit } from "@/lib/compare"
 
 /**
@@ -28,6 +29,27 @@ function normalize(value: unknown): unknown {
   return value
 }
 
-export function hasUnsavedChanges(values: unknown, baseline: unknown): boolean {
-  return JSON.stringify(normalize(values)) !== JSON.stringify(normalize(baseline))
+/**
+ * A `lockedFromReference` field the saved record left empty is filled from its source as the form
+ * opens: nobody typed it and nobody can change it, so it is not a change. Only while the saved
+ * source is still the one picked: without it the field is the user's to fill.
+ */
+function withoutLockFills(values: unknown, baseline: unknown, fields: DocumentFieldDescriptor[]): unknown {
+  const saved = (baseline ?? {}) as Record<string, unknown>
+  const current = { ...(values as Record<string, unknown>) }
+  for (const { key, lockedFromReference } of fields) {
+    if (!lockedFromReference || normalize(saved[key]) !== undefined) continue
+    const source = lockedFromReference.field
+    if (normalize(saved[source]) !== undefined && current[source] === saved[source]) delete current[key]
+  }
+  return current
+}
+
+export function hasUnsavedChanges(
+  values: unknown,
+  baseline: unknown,
+  fields: DocumentFieldDescriptor[] = [],
+): boolean {
+  const compared = withoutLockFills(values, baseline, fields)
+  return JSON.stringify(normalize(compared)) !== JSON.stringify(normalize(baseline))
 }
