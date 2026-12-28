@@ -19,7 +19,7 @@ permissions:
   pull-requests: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.event.workflow_run.head_branch }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && github.ref || github.event.workflow_run.conclusion == 'skipped' && github.run_id || github.event.workflow_run.head_branch }}
   cancel-in-progress: true
 
 jobs:
@@ -28,6 +28,7 @@ jobs:
       github.event_name == 'push' ||
       (github.event.workflow_run.event == 'pull_request' &&
        github.event.workflow_run.conclusion != 'cancelled' &&
+       github.event.workflow_run.conclusion != 'skipped' &&
        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     env:
