@@ -1,5 +1,4 @@
-import { TriangleAlert } from "lucide-react"
-import { useTranslation } from "react-i18next"
+import { useEffect } from "react"
 import { Navigate, Outlet, useLocation } from "react-router"
 import { OfflineBanner } from "@/components/offline-banner"
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -7,8 +6,6 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { BillingBanner } from "@/components/billing-banner"
 import { DemoBanner } from "@/components/demo-banner"
 import { ErrorTrackingConsentController } from "@/components/error-tracking-consent"
-import { Button } from "@/components/ui/button"
-import { EmptyState } from "@/components/ui/empty-state"
 import { LegalLinks, useLegalLinks } from "@/components/legal-links"
 import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { OnboardingDialogHost, OnboardingDialogProvider } from "@/components/onboarding"
@@ -16,6 +13,7 @@ import { PageHeaderProvider, usePageHeaderContext } from "@/components/page-head
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
 import { Sidebar } from "@/components/sidebar"
 import { NotEnoughSeatsScreen } from "@/components/not-enough-seats-screen"
+import { SeatCheckErrorScreen } from "@/components/seat-check-error-screen"
 import { MainContent, SkipToContentLink } from "@/components/skip-to-content"
 import { useDocumentEventsSse } from "@/hooks/use-document-events-sse"
 import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
@@ -23,6 +21,7 @@ import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
 import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
 import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
+import { clearModuleReloadFlag } from "@/lib/module-load-reload"
 import { useSessionUser } from "@/hooks/use-session-user"
 
 const ALLOWED_PATHS = ["/signature/[^/]+"]
@@ -61,34 +60,6 @@ const UnauthenticatedHeader = () => {
     <header className="p-4 bg-header border-b flex items-center gap-4">
       <PageHeaderTitle />
     </header>
-  )
-}
-
-/**
- * Rendered in place of the whole app shell when the no-free-seat gate's own query (`useSeats` below)
- * settles into a genuine error (a transient 500, a network drop) rather than the 404 that means "no
- * billing here at all". Blocking on `null` forever with nothing on screen left a member with no way
- * to tell "still loading" from "broken", and no recourse short of a manual page reload — this gives
- * them the same "what happened, try again" shape every other failed fetch in the app already gets.
- */
-const SeatCheckErrorScreen = ({ onRetry }: { onRetry: () => void }) => {
-  const { t } = useTranslation()
-
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6">
-      <EmptyState
-        icon={TriangleAlert}
-        tone="destructive"
-        title={t("seatGate.errorTitle")}
-        description={t("seatGate.errorDescription")}
-        action={
-          <Button type="button" variant="outline" onClick={onRetry} data-cy="seat-check-error-retry">
-            {t("common.emptyState.retry")}
-          </Button>
-        }
-        data-cy="seat-check-error-screen"
-      />
-    </div>
   )
 }
 
@@ -192,6 +163,9 @@ const UnauthenticatedLayout = () => {
 }
 
 const Layout = () => {
+  // Mounted means every lazy chunk of this route loaded: a later failure may reload once again.
+  useEffect(clearModuleReloadFlag, [])
+
   const location = useLocation()
   const { session, user, isPending } = useSessionUser()
   // `enabled: !!session` — no point asking before a session even exists, and this hook must never be
