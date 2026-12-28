@@ -48,15 +48,16 @@ numbering has already started, and nothing may silently move it.
 From the **Invoices** or **Credit notes** page, two entry points sit next to **Add New**:
 
 - **Import**: for one document at a time. Upload the original file (PDF, or the XML your previous
-  tool produced), then fill in the usual fields (client for an invoice, date, lines…) plus the
-  document's **original number** and, if you have it, **transmission evidence** (see below). A
-  Factur-X, CII or UBL e-invoice pre-fills the form, see below.
+  tool produced), then fill in the usual fields (client, date, lines…) plus the
+  document's **original number** and, if you have it, **transmission evidence** (see below). The
+  client is optional on a credit note. A Factur-X, CII or UBL e-invoice pre-fills the form, see below.
 - **Import CSV**: for many at once. Upload every original file first, then a CSV listing one row per
   document, each naming the file it goes with by filename. A preview shows which rows will be
   imported and which are rejected, with the reason, before anything is written. A CSV row carries at
   most one line item and a credit note imported this way is always a free one (not linked to a
-  specific invoice); a document with several lines, or a credit note linked to a specific invoice's
-  lines, needs the one-at-a-time **Import** form instead. The optional `lineSupplyType` column
+  specific invoice), and its `clientId` column is optional. A document with several lines, or a credit
+  note linked to a specific invoice's lines, needs the one-at-a-time **Import** form instead. The
+  optional `lineSupplyType` column
   (`GOODS` or `SERVICES`) says what the line is, so a payment on an imported invoice can be
   [declared](../declarations.md).
 
@@ -67,11 +68,12 @@ When the original you upload is a structured e-invoice, Invoicerr reads it and s
 - a **Factur-X PDF** (the CII XML embedded in the PDF), a bare **CII** XML, or a bare **UBL** XML;
 - the document number, issue date, due date when the file carries one, currency, notes, buyer
   reference, lines, VAT rates and totals;
-- for an **invoice**, the **client**, matched against your client book by VAT identifier first, then
-  by exact name. When nothing matches, the screen proposes the buyer it read (name, VAT, address,
-  country, currency) and offers to create that client before you confirm. When several clients match,
-  it says so and asks you to pick one: it never picks for you. A **credit note** has no client field
-  to fill (it corrects an invoice, or is free), so the pre-fill neither matches nor proposes one.
+- the **client**, matched against your client book by VAT identifier first, then by exact name. When
+  nothing matches, the screen proposes the buyer it read (name, VAT, address, country, currency) and
+  offers to create that client before you confirm. When several clients match, it says so and asks you
+  to pick one: it never picks for you. On a **credit note** the client is optional. If you choose the
+  invoice it corrects, the credit note takes that invoice's client. An imported document cannot be
+  edited, so set the client before you confirm.
 
 A rate the file writes `20.00` or `5.50` is read as `20` or `5.5`. A rate your list does not offer,
 such as a rate that is no longer in force, is kept as the file states it. You can also type one, from 0
