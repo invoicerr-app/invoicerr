@@ -42,7 +42,7 @@ const settled = "This obligation starts on 2026-09-01 at the earliest.";
 let settledId = "";
 let mixedId = "";
 
-describe("Pull request screenshots", () => {
+describe("Pull request screenshots", { retries: 2 }, () => {
 	before(() => {
 		cy.resetAndSeed();
 		cy.login();
@@ -76,38 +76,43 @@ describe("Pull request screenshots", () => {
 		cy.login();
 	});
 
+	// One test per screen, so one failure keeps the others. The status menu closes on resize, which
+	// a screenshot triggers: each filtered screen starts from a fresh visit.
 	for (const variant of VARIANTS) {
-		it(`captures ${variant.name}`, () => {
-			const shot = (name: string) => {
-				cy.wait(1000);
-				cy.screenshot(`pr-screens/${phase}-${variant.name}-${name}`, { capture: "viewport" });
-			};
-			const filterBy = (code: string) => {
-				cy.openSelect('[data-cy="declarations-status-filter"]', `[data-cy="declarations-status-option-${code}"]`);
-				cy.get(`[data-cy="declarations-status-option-${code}"]`).click();
-			};
-
+		const shot = (name: string) => {
+			cy.wait(1000);
+			cy.screenshot(`pr-screens/${phase}-${variant.name}-${name}`, { capture: "viewport" });
+		};
+		const declarations = () => {
 			visitVariant("/declarations", variant);
 			cy.get('[data-cy="declarations-table"]', { timeout: 20000 });
+			cy.wait(1500);
+		};
+		const filtered = (code: string, name: string) => {
+			declarations();
+			cy.openSelect('[data-cy="declarations-status-filter"]', `[data-cy="declarations-status-option-${code}"]`);
+			cy.get(`[data-cy="declarations-status-option-${code}"]`).click();
+			cy.get('[data-cy="declarations-status-filter"]').should("not.contain.text", "All statuses");
+			shot(name);
+		};
+		const invoice = (id: string, name: string) => {
+			visitVariant(`/documents/invoice/${id}`, variant);
+			cy.get('[data-cy="document-conformity-timeline"]', { timeout: 20000 });
+			cy.get('[data-cy="document-conformity-section"]').first().scrollIntoView({ offset: { top: -90, left: 0 } });
+			shot(name);
+		};
+
+		it(`${variant.name}: declarations`, () => {
+			declarations();
 			shot("1-declarations");
-			filterBy("report:blocked");
-			shot("2-filter-blocked");
-			if (phase === "after") {
-				visitVariant("/declarations", variant);
-				cy.get('[data-cy="declarations-table"]', { timeout: 20000 });
-				filterBy("report:not-required");
-				shot("2-filter-not-required");
-			}
-
-			for (const [name, id] of [
-				["3-invoice-settled", settledId],
-				["4-invoice-mixed", mixedId],
-			]) {
-				visitVariant(`/documents/invoice/${id}`, variant);
-				cy.get('[data-cy="document-conformity-timeline"]', { timeout: 20000 }).scrollIntoView();
-				shot(name);
-			}
-
+		});
+		it(`${variant.name}: blocked filter`, () => filtered("report:blocked", "2-filter-blocked"));
+		if (phase === "after") {
+			it(`${variant.name}: not required filter`, () => filtered("report:not-required", "2-filter-not-required"));
+		}
+		it(`${variant.name}: settled invoice`, () => invoice(settledId, "3-invoice-settled"));
+		it(`${variant.name}: mixed invoice`, () => invoice(mixedId, "4-invoice-mixed"));
+		it(`${variant.name}: list`, () => {
 			visitVariant("/documents/invoice", variant);
 			cy.get(`[data-cy="document-list-row-${mixedId}"]`, { timeout: 20000 });
 			shot("5-list");
