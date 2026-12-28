@@ -7,8 +7,7 @@ import { DATE_PARAM_PATTERN, dateValueInRange, dayMs, isValidIsoDay } from '../d
 import { buildCreditNoteDescriptor } from '../descriptors/credit-note.descriptor';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { findOwnedDocumentsByIds, listAllDocuments } from '../persistence';
-import { DocumentSettlement } from '../settlement/compute-settlement';
-import { DocumentCreditResult, listCreditNotes } from '../settlement/credits';
+import { listCreditNotes } from '../settlement/credits';
 import { listPaymentsInRange } from '../settlement/payments';
 import { resolveInvoiceBalances } from '../settlement/unsettled-invoices';
 import { computeDocumentTotals, DocumentTotals, totalsRuleOf } from '../totals/compute-totals';
@@ -50,6 +49,9 @@ const CREDIT_NOTE_DESCRIPTOR = buildCreditNoteDescriptor();
 /** Every status an issued, numbered invoice can be in, whatever happened to its delivery. */
 const EXPORTED_INVOICE_STATUSES = ['validated', 'sending', 'sent', 'send_failed'];
 
+/** The same for a credit note: settlement counts "sent" only, the ledger lists every issued one. */
+const EXPORTED_CREDIT_NOTE_STATUSES = ['sending', 'sent', 'send_failed'];
+
 /** Parses+validates one `from`/`to` query param — a 400 naming which one and why, never a silent
  *  fallback (this module's own "never guess" discipline, same posture `resolveAgingBucket` holds for
  *  a document's own malformed date, just surfaced as a client error here instead of a silent
@@ -72,22 +74,6 @@ function isoDatePart(value: unknown): string {
   if (typeof value === 'string') return value.slice(0, 10);
   if (value instanceof Date) return value.toISOString().slice(0, 10);
   return '';
-}
-
-/**
- * One issued invoice, resolved ONCE: its own totals, settlement (payments AND credits already netted
- * in), the credit notes that correct it, and its own client id. Resolved for EVERY issued invoice this
- * company has (up to the read cap), regardless of whether the INVOICE ITSELF falls in the requested
- * period: a credit note issued DURING the period can correct an invoice issued BEFORE it, and credit
- * notes are filtered by their OWN `issueDate` below, never their invoice's.
- */
-interface ResolvedInvoice {
-  invoice: DocumentInstanceResult;
-  data: Record<string, unknown>;
-  totals: DocumentTotals;
-  settlement: DocumentSettlement;
-  credits: DocumentCreditResult[];
-  clientId: string | null;
 }
 
 function creditNoteRow(
@@ -115,30 +101,36 @@ function creditNoteRow(
 }
 
 /**
- * Rows of the credit notes brought over from a previous tool. Settlement never counts them (only
- * "sent" notes reduce a balance), so they are priced here: from the corrected invoice's lines when
- * the note points at some, from its own lines otherwise.
+ * Priced from the corrected invoice's lines when the note points at some, from its own lines
+ * otherwise (a free or imported note). The invoice is loaded whatever its status, an imported one
+ * included.
  */
-async function importedCreditNoteRows(
+async function creditNoteRows(
   companyId: string,
   notes: readonly DocumentInstanceResult[],
 ): Promise<AccountingLedgerRow[]> {
   const linkedIds = notes
     .map((note) => (note.data as Record<string, unknown>).invoice)
-    .filter((id): id is string => typeof id === 'string');
+    .filter((id): id is string => typeof id === 'string' && id !== '');
   const invoices = await findOwnedDocumentsByIds(companyId, linkedIds);
   const invoicesById = new Map(invoices.map((invoice) => [invoice.id, invoice]));
 
-  return notes.map((note) => {
+  return notes.flatMap((note) => {
     const data = note.data as Record<string, unknown>;
     const invoice = invoicesById.get(data.invoice as string);
+    // A note issued here on an invoice that no longer exists has nothing to be priced from.
+    if (data.invoice && !invoice && note.status !== 'imported') return [];
     const invoiceData = (invoice?.data ?? {}) as Record<string, unknown>;
     const fromInvoice = invoice && Array.isArray(data.correctedLines) && data.correctedLines.length > 0;
     const totals = fromInvoice
-      ? computeDocumentTotals(INVOICE_DESCRIPTOR, linkedCreditNotePricingData(data, invoiceData))
-      : computeDocumentTotals(CREDIT_NOTE_DESCRIPTOR, data);
-    const client = data.client ?? invoiceData.client;
-    return creditNoteRow(note, typeof client === 'string' ? client : '', totals.currency ?? '', totals);
+      ? computeDocumentTotals(
+          INVOICE_DESCRIPTOR,
+          linkedCreditNotePricingData(data, invoiceData),
+          totalsRuleOf(invoice),
+        )
+      : computeDocumentTotals(CREDIT_NOTE_DESCRIPTOR, data, totalsRuleOf(note));
+    const client = invoiceData.client ?? data.client;
+    return [creditNoteRow(note, typeof client === 'string' ? client : '', totals.currency ?? '', totals)];
   });
 }
 
@@ -166,8 +158,6 @@ export async function buildAccountingExport(
     ? [...EXPORTED_INVOICE_STATUSES, 'imported']
     : EXPORTED_INVOICE_STATUSES;
 
-  // === Every issued invoice is resolved whatever its own date: a credit note dated inside the period
-  //     can correct an invoice issued before it. ===
   // Paged until exhausted: a capped read would silently drop older invoices from the period.
   const issuedInvoices = await listAllDocuments(companyId, {
     typeId: 'invoice',
@@ -176,76 +166,40 @@ export async function buildAccountingExport(
   const creditNotes = await listCreditNotes(companyId);
   const balances = await resolveInvoiceBalances(companyId, INVOICE_DESCRIPTOR, issuedInvoices, creditNotes);
 
-  const resolvedInvoices = new Map<string, ResolvedInvoice>();
-  for (const { invoice, totals, credits, settlement } of balances) {
-    const data = (invoice.data ?? {}) as Record<string, unknown>;
-    resolvedInvoices.set(invoice.id, {
-      invoice,
-      data,
-      totals,
-      settlement,
-      credits,
-      clientId: typeof data.client === 'string' ? data.client : null,
-    });
-  }
-
   const rows: AccountingLedgerRow[] = [];
 
   // === Invoice rows: the INVOICE's own issueDate must fall in the period. ===
-  for (const resolved of resolvedInvoices.values()) {
-    if (!dateValueInRange(resolved.data.issueDate, fromMs, toMs)) continue;
-    const currency = typeof resolved.data.currency === 'string' ? resolved.data.currency : '';
+  for (const { invoice, totals, settlement } of balances) {
+    const data = (invoice.data ?? {}) as Record<string, unknown>;
+    if (!dateValueInRange(data.issueDate, fromMs, toMs)) continue;
+    const currency = typeof data.currency === 'string' ? data.currency : '';
     rows.push({
       type: 'invoice',
-      reference: resolved.invoice.displayNumber ?? resolved.invoice.id,
-      date: isoDatePart(resolved.data.issueDate),
-      client: resolved.clientId ?? '', // resolved to a real label below, once every id is known
+      reference: invoice.displayNumber ?? invoice.id,
+      date: isoDatePart(data.issueDate),
+      // The raw id, resolved to a real label below, once every id is known.
+      client: typeof data.client === 'string' ? data.client : '',
       currency,
-      net: formatMinorFixed(resolved.totals.netMinor, currency),
-      vat: formatMinorFixed(resolved.totals.vatMinor, currency),
-      gross: formatMinorFixed(resolved.totals.grossMinor, currency),
+      net: formatMinorFixed(totals.netMinor, currency),
+      vat: formatMinorFixed(totals.vatMinor, currency),
+      gross: formatMinorFixed(totals.grossMinor, currency),
       paid: '',
       method: '',
-      status: resolved.settlement.settled ? 'settled' : 'outstanding',
+      status: settlement.settled ? 'settled' : 'outstanding',
     });
   }
 
-  // === Credit-note rows: the CREDIT NOTE's own issueDate must fall in the period — independent of
-  //     its invoice's own date (this file's own header, `ResolvedInvoice`). Status filtering is
-  //     delegated entirely to `creditsForInvoiceFromNotes` above: a note that isn't "sent", or whose
-  //     `data.invoice` doesn't match `resolved`'s own id, simply never appears in `resolved.credits`,
-  //     so the `.find()` below silently skips it — the exact "skipped, no warning" rule
-  //     `settlement/credits.ts`'s own header already holds for a credit pointing nowhere. ===
-  for (const note of creditNotes) {
-    const noteData = (note.data ?? {}) as Record<string, unknown>;
-    if (!dateValueInRange(noteData.issueDate, fromMs, toMs)) continue;
-    const invoiceId = typeof noteData.invoice === 'string' ? noteData.invoice : undefined;
-    const resolved = invoiceId ? resolvedInvoices.get(invoiceId) : undefined;
-    if (!resolved) continue;
-    const credit = resolved.credits.find((candidate) => candidate.id === note.id);
-    if (!credit) continue;
-
-    const totals = computeDocumentTotals(
-      INVOICE_DESCRIPTOR,
-      linkedCreditNotePricingData(noteData, resolved.data),
-      totalsRuleOf(resolved.invoice),
-    );
-    rows.push(
-      creditNoteRow(note, resolved.clientId ?? '', credit.currency, {
-        ...totals,
-        grossMinor: credit.amountMinor,
-      }),
-    );
-  }
-
-  if (includeImported) {
-    const imported = creditNotes.filter(
-      (note) =>
-        note.status === 'imported' &&
-        dateValueInRange((note.data as Record<string, unknown>).issueDate, fromMs, toMs),
-    );
-    rows.push(...(await importedCreditNoteRows(companyId, imported)));
-  }
+  // === Credit-note rows: the CREDIT NOTE's own issueDate must fall in the period, whatever its
+  //     invoice's date. ===
+  const creditNoteStatuses = includeImported
+    ? [...EXPORTED_CREDIT_NOTE_STATUSES, 'imported']
+    : EXPORTED_CREDIT_NOTE_STATUSES;
+  const exportedNotes = creditNotes.filter(
+    (note) =>
+      creditNoteStatuses.includes(note.status) &&
+      dateValueInRange((note.data as Record<string, unknown>).issueDate, fromMs, toMs),
+  );
+  rows.push(...(await creditNoteRows(companyId, exportedNotes)));
 
   // === Payment rows: `paidAt` is a real column — filtered in SQL (`listPaymentsInRange`), never in
   //     memory. Resolved through an UNCAPPED, exact-id lookup (`findOwnedDocumentsByIds`), never the

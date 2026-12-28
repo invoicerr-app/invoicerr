@@ -50,9 +50,11 @@ this one.
 
 ## In the accounting export
 
-A sent, linked credit note is one `credit-note` row of **Settings → Accounting export**, with the
-net, VAT and gross of the invoice lines it corrects. All three are **negative**, so adding up a column
-over invoices and credit notes gives the revenue and VAT of the period.
+An issued credit note is one `credit-note` row of **Settings → Accounting export**, even while its
+delivery is pending or has failed. A linked one has the net, VAT and gross of the invoice lines it
+corrects, a free one those of its own lines. All three are **negative**, so adding up a column over
+invoices and credit notes gives the revenue and VAT of the period. See
+[Accounting export](accounting-export.md#which-credit-notes-it-lists).
 
 ## Delivery
 
