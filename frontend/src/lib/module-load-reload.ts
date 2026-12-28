@@ -4,6 +4,13 @@ export const MODULE_RELOADED_KEY = "invoicerr-module-reloaded"
 const MODULE_LOAD_ERROR =
   /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|Unable to preload CSS/i
 
+// Firefox cancels pending imports as soon as the page starts to leave: reloading then would cancel
+// the navigation the user asked for. A navigation that ends up not happening only costs the recovery.
+let leaving = false
+window.addEventListener("beforeunload", () => {
+  leaving = true
+})
+
 /**
  * A lazy route whose chunk did not load (request cancelled by the browser, or a tab still on the
  * previous build) stays broken for this document, so the page is reloaded, once. Only the route error
@@ -15,7 +22,7 @@ const MODULE_LOAD_ERROR =
  * nothing could stop a loop, so the page is not reloaded.
  */
 export function reloadOnceOnModuleError(error: unknown): void {
-  if (!(error instanceof Error) || !MODULE_LOAD_ERROR.test(error.message)) return
+  if (leaving || !(error instanceof Error) || !MODULE_LOAD_ERROR.test(error.message)) return
   try {
     if (sessionStorage.getItem(MODULE_RELOADED_KEY) === "1") return
     sessionStorage.setItem(MODULE_RELOADED_KEY, "1")

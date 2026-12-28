@@ -59,9 +59,20 @@ describe("route error screen on a module that did not load", () => {
   })
 
   it("does not reload when storage is unavailable, as nothing would stop a loop", async () => {
-    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked")
+    vi.stubGlobal("sessionStorage", {
+      getItem: () => {
+        throw new Error("blocked")
+      },
     })
+
+    await renderFailingRoute(CHROME)
+
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  // Last: nothing un-leaves a document.
+  it("does not reload a page that is already leaving, which would cancel that navigation", async () => {
+    window.dispatchEvent(new Event("beforeunload"))
 
     await renderFailingRoute(CHROME)
 
