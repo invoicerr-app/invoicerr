@@ -186,8 +186,7 @@ export interface ObligationDeadlineException {
  * go with a deadline, and the first one that matches the operation wins.
  */
 export type ObligationTiming =
-  | { deadline: ObligationDeadline; exceptions?: ObligationDeadlineException[] }
-  | { period: ObligationPeriod };
+  { deadline: ObligationDeadline; exceptions?: ObligationDeadlineException[] } | { period: ObligationPeriod };
 
 export interface ReportingObligation {
   id: string;
