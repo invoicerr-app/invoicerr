@@ -67,10 +67,10 @@ jobs:
 
       # Biome is the only linter/formatter (eslint+prettier removed). biome ci = check without writes.
       - name: Lint backend (biome ci)
-        run: cd backend && { ./node_modules/.bin/biome ci . || { ./node_modules/.bin/biome format --write . >/dev/null; git diff; exit 1; }; }
+        run: cd backend && ./node_modules/.bin/biome ci .
 
       - name: Lint frontend (biome ci)
-        run: cd frontend && { ./node_modules/.bin/biome ci . || { ./node_modules/.bin/biome format --write . >/dev/null; git diff; exit 1; }; }
+        run: cd frontend && ./node_modules/.bin/biome ci .
 
       # The frontend unit tests (vitest + testing-library) ride along in this job rather than
       # claiming a runner of their own: they take seconds, and this is already the "static checks on
@@ -581,7 +581,7 @@ jobs:
           # `npm run demo:reset`, neither of which this job's stack ever has (every other spec here
           # assumes an ORDINARY, non-demo instance): see the dedicated `cypress-run-demo` job below,
           # this workflow's own `cypress-run-saas` pattern for an identical isolated-mode lane.
-          all=$(printf '%s\n' cypress/e2e/*.cy.ts | grep -v '^cypress/e2e/100-demo-mode\.cy\.ts$' | grep -v 'zz-1521' | LC_ALL=C sort)
+          all=$(printf '%s\n' cypress/e2e/*.cy.ts | grep -v '^cypress/e2e/100-demo-mode\.cy\.ts$' | LC_ALL=C sort)
           # Fails the job if the split misses or repeats a spec.
           specs=$(scripts/shard-specs.sh "$SHARD" 6 <<<"$all")
           # Empty is never legitimate here - the specs on disk split across six shards give dozens
@@ -673,7 +673,6 @@ jobs:
           SHARD: ${{ matrix.shard }}
           SPECS: ${{ steps.shard.outputs.spec }}
           CYPRESS_BIN: ./node_modules/.bin/cypress
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           mkdir -p "$GITHUB_WORKSPACE/logs"
           # The schema is already applied: the install step ran `prisma migrate deploy`
@@ -705,13 +704,6 @@ jobs:
           # `trashAssetsBeforeRuns=false`: each spec is its own `cypress run`, and Cypress empties the
           # screenshots folder at the start of every run, so a spec's screenshots (failure ones, and
           # the `pr-screens/` ones uploaded below) would be deleted by the next spec of the shard.
-          if [ "$SHARD" = "1" ]; then
-            SCREENS="cypress run --browser firefox --config trashAssetsBeforeRuns=false --spec cypress/e2e/zz-1521-pr-screens.cy.ts"
-            (cd "$GITHUB_WORKSPACE/e2e" && ./node_modules/.bin/$SCREENS --env PHASE=after) || echo "::warning::after screenshots failed"
-            git fetch --no-tags --depth=1 -q origin "$BASE_SHA" && git checkout "$BASE_SHA" -- frontend/src && sleep 10
-            (cd "$GITHUB_WORKSPACE/e2e" && ./node_modules/.bin/$SCREENS --env PHASE=before) || echo "::warning::before screenshots failed"
-            git checkout HEAD -- frontend/src && sleep 10
-          fi
           (cd "$GITHUB_WORKSPACE/e2e" && scripts/run-specs.sh "$SPECS" --browser firefox --config trashAssetsBeforeRuns=false)
 
       # Artifact names carry the shard: `actions/upload-artifact@v4` REFUSES a name another job in the
