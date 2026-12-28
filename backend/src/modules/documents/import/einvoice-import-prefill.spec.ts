@@ -148,3 +148,33 @@ describe('import pre-fill from a structured e-invoice', () => {
     expect(() => buildPrefillDraft('invoice', extraction)).toThrow(/not a recognized Factur-X, CII or UBL/);
   });
 });
+
+describe('import pre-fill, the way a file writes a VAT rate', () => {
+  it.each([
+    ['20.00', '20'],
+    ['20.0', '20'],
+    ['20,00', '20'],
+    ['5.50', '5.5'],
+    ['19.6', '19.6'],
+    ['0.00', '0'],
+  ])('reads %s as %s', async (written, expected) => {
+    const extraction = await extractImportFields(
+      readFixture('sample.cii.xml'),
+      'application/xml',
+      'sample.cii.xml',
+    );
+    const rate = Number(written.replace(',', '.'));
+    const draft = buildPrefillDraft('invoice', {
+      ...extraction,
+      fields: {
+        ...extraction.fields,
+        lines: [{ description: 'Work', quantity: 1, unitPrice: 100, vatRate: written }],
+        taxBreakdown: undefined,
+        netAmount: 100,
+        vatAmount: rate,
+        grossAmount: 100 + rate,
+      },
+    });
+    expect(draft.fields.lines).toMatchObject([{ vatRate: expected }]);
+  });
+});

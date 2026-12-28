@@ -25,4 +25,39 @@ describe("DocumentRowTitle", () => {
     expect(link).not.toHaveClass("truncate")
     expect(screen.getByRole("heading")).not.toHaveClass("truncate")
   })
+
+  it("keeps the number outside the truncation of a very long name", () => {
+    const name = "Northwind Industrial Equipment, Calibration and Maintenance Services International Ltd"
+    const descriptor = {
+      id: "received-invoice",
+      label: "Received invoice",
+      fields: [
+        { key: "supplier", kind: "text" },
+        { key: "supplierNumber", kind: "text" },
+      ],
+      listItem: { titleFields: ["supplier", "supplierNumber"] },
+    }
+    render(
+      <MemoryRouter>
+        <DocumentRowTitle
+          descriptor={descriptor as unknown as DocumentTypeDescriptor}
+          instance={
+            {
+              id: "cmbx12340000aaaa2222",
+              data: { supplier: name, supplierNumber: "INV-2026-0002" },
+            } as unknown as DocumentInstance
+          }
+        />
+      </MemoryRouter>,
+    )
+
+    const nameLine = screen.getByText(name).closest(".truncate")
+    const numberLine = screen.getByText("INV-2026-0002").closest(".truncate")
+    expect(nameLine).not.toBeNull()
+    expect(numberLine).not.toBeNull()
+    expect(numberLine).not.toBe(nameLine)
+    expect(nameLine).not.toHaveTextContent("INV-2026-0002")
+    expect(screen.getByRole("link")).not.toHaveClass("line-clamp-2")
+    expect(screen.getByRole("link")).not.toHaveTextContent("·")
+  })
 })

@@ -3,9 +3,9 @@ import { BadRequestException } from '@nestjs/common';
 import { fromMinor } from '@/utils/financial';
 
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
-import { deriveQuoteOptions } from '../options/quote-options';
+import { deriveQuoteOptions, resolveInvoiceableLines } from '../options/quote-options';
 import { findOwnedDocument, upsertDocument } from '../persistence';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { ActionRegistry, DocumentInstanceResult } from './action-registry';
 import { assertOnlyDepositRaised, invoicesRaisedFromQuote } from './quote-invoicing-guard';
 
@@ -274,12 +274,9 @@ export function computeMilestoneSplit(
 }
 
 /**
- * "request-installments" — from a SENT quote, generates N DRAFT invoices,
+ * "request-installments": from a sent, signed or accepted quote, generates N DRAFT invoices,
  * one per milestone, each due on its own date, whose gross totals sum to the quote's own gross (TTC)
- * EXACTLY (computeMilestoneSplit above). Only available once 'sent' — the same reasoning
- * request-deposit.ts's own header already holds ("one cannot ask for installments on a quote the
- * client hasn't even received"), and 'sent' is also this type's own `numbering.onEnterStatus`, so a
- * quote this action can run against is always already numbered.
+ * EXACTLY (computeMilestoneSplit above). All three statuses come after the quote is numbered.
  *
  * ## The single-VAT-rate constraint — a DELIBERATE divergence from request-deposit.ts
  *
@@ -331,23 +328,15 @@ export function registerRequestInstallmentsAction(registry: ActionRegistry): voi
     const raised = await invoicesRaisedFromQuote(companyId, quote.id);
     assertOnlyDepositRaised(raised, quoteLabel);
 
-    // Issue #373 ("quotes with options") - same refusal, same reasoning as request-deposit.ts's own:
-    // this action is only `availableWhen: ['sent']` (quote.descriptor.ts), a status neither
-    // acceptance path has reached yet, so a multi-option quote can never have a chosen total to split
-    // into milestones at the point this action is even reachable. Refused outright rather than
-    // inventing which option's total the milestones would sum to. The message states the real,
-    // permanent limitation - "generate them again once an option has been chosen" can never actually
-    // work, since choosing an option is exactly what moves the quote OFF "sent" (see
-    // request-deposit.ts's own identical fix for the full reasoning; installments after acceptance
-    // would be a separate feature, out of scope here).
+    // A quote with options is billed on the accepted one; with none accepted there is no total to split.
     const options = deriveQuoteOptions(quoteData);
-    if (options.length >= 2) {
+    if (options.length >= 2 && !quote.acceptedOption) {
       throw new BadRequestException(
-        `Quote "${quote.displayNumber ?? quote.id}" offers ${options.length} options ` +
-          `(${options.join(', ')}) - installments have no single total to split. Generating ` +
-          'installments is not supported for a quote with options.',
+        `Quote "${quoteLabel}" offers ${options.length} options (${options.join(', ')}) - mark it as ` +
+          'accepted with one of them before generating installments.',
       );
     }
+    const lines = resolveInvoiceableLines(quoteData, quote.acceptedOption, quoteLabel);
 
     const currency = typeof quoteData.currency === 'string' ? quoteData.currency : undefined;
     if (!currency) {
@@ -356,7 +345,7 @@ export function registerRequestInstallmentsAction(registry: ActionRegistry): voi
       );
     }
 
-    const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, quoteData);
+    const quoteTotals = computeDocumentTotals(QUOTE_DESCRIPTOR, { ...quoteData, lines }, totalsRuleOf(quote));
 
     // See this file's own header, "The single-VAT-rate constraint" — the honest refusal a per-
     // milestone unknown rate would otherwise force on us.

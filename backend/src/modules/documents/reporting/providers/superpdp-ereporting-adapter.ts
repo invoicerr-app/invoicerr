@@ -34,14 +34,13 @@ import {
 } from '../../transports/superpdp/superpdp-client';
 import { extractSuperPdpCredentials } from '../../transports/superpdp-transport';
 
-/** The four values the platform's `company_patch.vat_regime` enum accepts, keyed by the company
- *  profile's own French regime. A value outside this table is refused: the platform would reject it
+/** The platform's `company_patch.vat_regime` values a company can be declared under, keyed by the
+ *  company profile's own French regime. A value outside this table is refused: the platform would reject it
  *  anyway, and a default would silently declare under the wrong schedule. */
-const VAT_REGIME_BY_PROFILE: Record<string, 'monthly' | 'quarterly' | 'simplified' | 'vat_exemption'> = {
+const VAT_REGIME_BY_PROFILE: Record<string, 'monthly' | 'quarterly' | 'vat_exemption'> = {
   FRANCHISE: 'vat_exemption',
   REAL_MONTHLY: 'monthly',
   REAL_QUARTERLY: 'quarterly',
-  SIMPLIFIED: 'simplified',
 };
 
 function money(value: number): string {

@@ -13,10 +13,12 @@ import { DocumentTypeRegistry } from './descriptors/type-registry';
 import { FieldKindRegistry, registerCoreFieldKinds } from './descriptors/field-kinds';
 import * as persistence from './persistence';
 import { EntityReferenceRegistry } from './references/reference-registry';
+import * as stock from './stock/apply-stock-on-issuance';
 import { TransportRegistry } from './transports/transport-registry';
 
 vi.mock('./persistence');
 vi.mock('./country-policy/country-policy');
+vi.mock('./stock/apply-stock-on-issuance');
 
 /**
  * Proves `DocumentsService#getCorrectionRoutes` composes its FOUR gates (type
@@ -158,6 +160,18 @@ describe('DocumentsService#getCorrectionRoutes — the four gates', () => {
       }
     }
     expect(decision.routes.find((r) => r.routeId === 'CANCEL_AND_REPLACE')!.implemented).toBe(true);
+  });
+
+  it.each([true, false])('says whether the invoice took stock (%s)', async (tookStock) => {
+    (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FR');
+    (stock.documentTookStock as Mock).mockResolvedValue(tookStock);
+    mockDocument({});
+    const { service } = buildService();
+
+    const decision = await service.getCorrectionRoutes('company-1', 'invoice', 'doc-1');
+
+    expect(decision.tookStock).toBe(tookStock);
+    expect(stock.documentTookStock).toHaveBeenCalledWith('company-1', 'doc-1');
   });
 
   it('the happy path — PL seller: INTERNAL_CREDIT_NOTE is forbidden, the canonical FR/PL inversion, still surfaced (never hidden)', async () => {

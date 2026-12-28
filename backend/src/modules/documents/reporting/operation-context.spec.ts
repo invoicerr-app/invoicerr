@@ -59,6 +59,18 @@ describe('lineNaturesOf', () => {
     expect(lineNaturesOf(lines, natures)).toBeUndefined();
   });
 
+  it('reads the supply type declared on a line with no article', () => {
+    const lines = [{ supplyType: 'GOODS' }, { supplyType: 'SERVICES' }];
+
+    expect(lineNaturesOf(lines, natures)).toEqual(['goods', 'service']);
+  });
+
+  it('keeps the article nature over the supply type', () => {
+    const lines = [{ articleId: 'article-goods', supplyType: 'SERVICES' }];
+
+    expect(lineNaturesOf(lines, natures)).toEqual(['goods']);
+  });
+
   it('returns undefined when one line has no article', () => {
     const lines = [{ articleId: 'article-service' }, { label: 'free text' }];
 

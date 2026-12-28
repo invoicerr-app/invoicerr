@@ -168,4 +168,5 @@ export {
   type OwnershipTransferView,
 } from "./use-company-transfer"
 export { usePaymentTerms } from "./use-payment-terms"
+export { useUpdateWebhook } from "./use-webhooks"
 export { useCompanyCurrency, useCompanyCurrencySymbol } from "./use-company"

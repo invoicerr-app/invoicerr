@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest"
 import { Form } from "@/components/ui/form"
 import type { DocumentFieldDescriptor } from "@/components/documents/types"
 
-import { arrayRowFieldPath, legacyOptionLabels, TextField } from "./primitive-fields"
+import { arrayRowFieldPath, TextField } from "./primitive-fields"
+import { legacyOptionLabels } from "./select-options"
 
 /** Same shape `vat-rates/registry.ts#vatRateFieldOptions` sends: `options`/`legacyOptions` built
  *  together, same length and order, so index i names the same rate in both. */
