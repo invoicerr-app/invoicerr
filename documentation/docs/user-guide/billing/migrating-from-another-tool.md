@@ -78,6 +78,10 @@ such as a rate that is no longer in force, is kept as the file states it. You ca
 to 100, in the **VAT rate** field of the import form, including for a file that pre-fills nothing.
 Other document forms only offer the listed rates.
 
+On the form and on read-only views, a rate missing from your list shows as a percentage (`19.6%`). A
+rate of `0` shows as `0%`, without naming a VAT regime: the file does not say which one applies. Choose
+the regime in the list if you want it recorded.
+
 Every field stays editable and the original file is still stored unchanged as the legal archive.
 The pre-fill is a reading aid, never an automatic import.
 

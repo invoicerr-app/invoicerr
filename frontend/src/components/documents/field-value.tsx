@@ -6,6 +6,7 @@ import {
   type DocumentFieldDescriptor,
   type MultiTargetReferenceValue,
 } from "@/components/documents/types"
+import { selectLabelOptions } from "@/components/documents/field-renderers/select-options"
 import { isEmptyFieldValue } from "@/components/documents/list-fields"
 import { downloadAttachment, useReferenceResolve } from "@/hooks/queries"
 import { openBlob } from "@/lib/download"
@@ -131,7 +132,7 @@ export function DocumentFieldValue({ field, value, data }: DocumentFieldValuePro
       return <span>{value ? t("documents.list.fieldValue.yes") : t("documents.list.fieldValue.no")}</span>
 
     case "select": {
-      const option = field.options?.find((o) => o.value === value)
+      const option = selectLabelOptions(field, value).find((o) => o.value === value)
       return <span>{option?.label ?? String(value)}</span>
     }
 
