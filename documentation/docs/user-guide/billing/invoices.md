@@ -116,10 +116,11 @@ The KSeF FA(3) file states the delivery date only when it differs from the invoi
 
 - no line is dated, or every line has the invoice date: the file states no separate delivery date;
 - every line has the same other date: it is the invoice's delivery date (`P_6`);
-- the dates differ: each dated line states its own (`P_6A`), with no invoicing period.
+- the dates differ: each line dated other than the invoice date states its own (`P_6A`), with no
+  invoicing period.
 
-On a Polish corrective invoice (KOR), a line without a date counts as the corrected invoice's date. A
-KOR with no dated line therefore states that date as its delivery date.
+A Polish corrective invoice (KOR) states only the dates entered on its own lines, compared to its own
+invoice date. To show the work dates of the corrected invoice, enter them again on the KOR.
 
 FatturaPA files do not carry the work dates of the lines. They state the invoice date only.
 

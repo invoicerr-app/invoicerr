@@ -582,6 +582,13 @@ describe('fa3-provider - supply date (P_6, P_6A)', () => {
     expect(xml).not.toMatch(/<P_6>/);
   });
 
+  it('differing dates, one of them the issue date: P_6A on the other line only', async () => {
+    const xml = await buildDated(['2026-08-31', '2026-09-15']);
+
+    expect(lineSupplyDates(xml)).toEqual(['2026-08-31', undefined]);
+    expect(xml).not.toMatch(/<P_6>/);
+  });
+
   describe('on a KOR invoice', () => {
     beforeEach(() => {
       findOwnedDocument.mockResolvedValue({
@@ -593,19 +600,23 @@ describe('fa3-provider - supply date (P_6, P_6A)', () => {
     });
     const KOR = { correctsInvoiceId: 'orig-1' };
 
-    it('keeps the dates of the corrected lines, an undated one taking the corrected invoice date', async () => {
+    it('states only the dates entered on its own lines', async () => {
       const xml = await buildDated(['2026-08-31', undefined], KOR);
 
       expect(extractTag(xml, 'RodzajFaktury')).toBe('KOR');
-      expect(lineSupplyDates(xml)).toEqual(['2026-08-31', '2026-09-01']);
+      expect(lineSupplyDates(xml)).toEqual(['2026-08-31', undefined]);
       expect(xml).not.toMatch(/<P_6>/);
     });
 
-    it('with no dated line, states the corrected invoice date in P_6', async () => {
-      const xml = await buildDated([undefined], KOR);
+    it('with one date on every line, states it in P_6', async () => {
+      const xml = await buildDated(['2026-08-31', '2026-08-31'], KOR);
 
-      expect(extractTag(xml, 'P_6')).toBe('2026-09-01');
+      expect(extractTag(xml, 'P_6')).toBe('2026-08-31');
       expect(xml).not.toMatch(/<P_6A>/);
+    });
+
+    it('with no dated line, states neither P_6 nor P_6A', async () => {
+      expect(await buildDated([undefined], KOR)).not.toMatch(/<P_6/);
     });
   });
 });
