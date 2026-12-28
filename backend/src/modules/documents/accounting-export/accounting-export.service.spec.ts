@@ -38,6 +38,9 @@ function seedDocuments(rows: DocumentInstanceResult[]): void {
   listAllDocuments.mockImplementation(async (_companyId: string, options = {}) =>
     filterLikeListAllDocuments(rows, options),
   );
+  findOwnedDocumentsByIds.mockImplementation(async (_companyId: string, ids: string[]) =>
+    rows.filter((row) => ids.includes(row.id)),
+  );
 }
 
 const findOwnedDocumentsByIds = persistence.findOwnedDocumentsByIds as Mock;
@@ -286,6 +289,76 @@ describe('buildAccountingExport — credit notes', () => {
     const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
     expect(csv).toBe(HEADER);
   });
+
+  it.each(['sending', 'send_failed'])(
+    'a linked credit note in status "%s" appears, although it has not been delivered',
+    async (status) => {
+      seedDocuments([invoice({ data: invoiceData({ issueDate: '2026-02-01' }) })]);
+      listCreditNotes.mockResolvedValue([
+        creditNote({
+          status,
+          data: { invoice: 'inv-1', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-2'] },
+        }),
+      ]);
+
+      const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+      expect(csv.split('\n')).toEqual([
+        HEADER,
+        'credit-note,CN-2026-0001,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled',
+      ]);
+    },
+  );
+
+  it.each(['sending', 'sent', 'send_failed'])(
+    'a free credit note in status "%s" appears, priced from its own lines',
+    async (status) => {
+      listCreditNotes.mockResolvedValue([
+        creditNote({
+          status,
+          data: {
+            client: 'client-2',
+            issueDate: '2026-03-10',
+            currency: 'EUR',
+            lines: [{ description: 'Gesture', quantity: 1, unitPrice: 10, vatRate: '20' }],
+          },
+        }),
+      ]);
+
+      const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+
+      expect(csv.split('\n')).toEqual([
+        HEADER,
+        'credit-note,CN-2026-0001,2026-03-10,client-2,EUR,-10.00,-2.00,-12.00,,,settled',
+      ]);
+    },
+  );
+
+  it('a credit note on a CANCELLED invoice never appears, like the invoice itself', async () => {
+    seedDocuments([invoice({ status: 'cancelled', data: invoiceData() })]);
+    listCreditNotes.mockResolvedValue([
+      creditNote({
+        data: { invoice: 'inv-1', issueDate: '2026-03-20', currency: 'EUR', correctedLines: ['line-2'] },
+      }),
+    ]);
+
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+    expect(csv).toBe(HEADER);
+  });
+
+  it('a DRAFT credit note never appears, linked or free', async () => {
+    seedDocuments([invoice({ data: invoiceData({ issueDate: '2026-02-01' }) })]);
+    listCreditNotes.mockResolvedValue([
+      creditNote({
+        status: 'draft',
+        data: { invoice: 'inv-1', issueDate: '2026-03-10', currency: 'EUR', correctedLines: ['line-2'] },
+      }),
+      creditNote({ id: 'cn-free', status: 'draft', data: { issueDate: '2026-03-10', currency: 'EUR' } }),
+    ]);
+
+    const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
+    expect(csv).toBe(HEADER);
+  });
 });
 
 describe('buildAccountingExport — payments', () => {
@@ -377,11 +450,12 @@ describe('buildAccountingExport: imported documents', () => {
     );
   });
 
-  it('leaves them out by default, keeping their payments', async () => {
+  it('leaves them out by default, keeping their payments and the credit notes issued here', async () => {
     const csv = await buildAccountingExport('company-1', '2026-03-01', '2026-03-31');
 
     expect(csv.split('\n')).toEqual([
       HEADER,
+      'credit-note,CN-1,2026-03-10,client-1,EUR,-50.00,-10.00,-60.00,,,settled',
       'payment,OLD-1,2026-03-25,client-1,EUR,,,,120.00,bank_transfer,',
     ]);
   });

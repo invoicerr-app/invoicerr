@@ -58,7 +58,8 @@ From the **Invoices** or **Credit notes** page, two entry points sit next to **A
   specific invoice); a document with several lines, or a credit note linked to a specific invoice's
   lines, needs the one-at-a-time **Import** form instead. The optional `lineSupplyType` column
   (`GOODS` or `SERVICES`) says what the line is, so a payment on an imported invoice can be
-  [declared](../declarations.md).
+  [declared](../declarations.md). Leave it empty if you are not sure: when a declaration needs it, it
+  shows as blocked instead of being filed on a guess.
 
 ### Pre-filling from a Factur-X, CII or UBL file
 
@@ -77,6 +78,10 @@ A rate the file writes `20.00` or `5.50` is read as `20` or `5.5`. A rate your l
 such as a rate that is no longer in force, is kept as the file states it. You can also type one, from 0
 to 100, in the **VAT rate** field of the import form, including for a file that pre-fills nothing.
 Other document forms only offer the listed rates.
+
+On the form and on read-only views, a rate missing from your list shows as a percentage (`19.6%`). A
+rate of `0` shows as `0%`, without naming a VAT regime: the file does not say which one applies. Choose
+the regime in the list if you want it recorded.
 
 Every field stays editable and the original file is still stored unchanged as the legal archive.
 The pre-fill is a reading aid, never an automatic import.

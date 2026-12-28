@@ -79,16 +79,7 @@ export interface SuperPdpClientConfig {
  * deliberately absent from the create enum.
  */
 export type SuperPdpStatusCreate =
-  | 'fr:204'
-  | 'fr:205'
-  | 'fr:206'
-  | 'fr:207'
-  | 'fr:208'
-  | 'fr:209'
-  | 'fr:210'
-  | 'fr:211'
-  | 'fr:212'
-  | 'fr:220';
+  'fr:204' | 'fr:205' | 'fr:206' | 'fr:207' | 'fr:208' | 'fr:209' | 'fr:210' | 'fr:211' | 'fr:212' | 'fr:220';
 
 // --- SuperPDP proprietary types ---
 

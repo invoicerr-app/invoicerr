@@ -528,3 +528,95 @@ describe('fa3-provider - declarations of the seller and of the invoice (P_16, P_
     await expect(build(lines({ vatRate: 'pl-exempt-other' }))).rejects.toThrow(/"Exemption legal basis"/);
   });
 });
+
+describe('fa3-provider - supply date (P_6, P_6A)', () => {
+  // VALID_DATA is issued on 2026-09-15. One entry per line, `undefined` for an undated one.
+  async function buildDated(dates: (string | undefined)[], extra: Record<string, unknown> = {}) {
+    const data = {
+      ...VALID_DATA,
+      ...extra,
+      lines: dates.map((date) => ({
+        description: 'Item',
+        quantity: 1,
+        unit: 'szt',
+        unitPrice: 100,
+        vatRate: '23',
+        ...(date ? { date } : {}),
+      })),
+    };
+    const result = await fa3FormatProvider.build(descriptor, document(data), SELLER, BUYER, 'company-1');
+    expect(result.validation.errors).toEqual([]);
+    return new TextDecoder().decode(result.bytes);
+  }
+
+  const lineSupplyDates = (xml: string) =>
+    [...xml.matchAll(/<FaWiersz>[\s\S]*?<\/FaWiersz>/g)].map(([row]) => extractTag(row, 'P_6A'));
+
+  it('no dated line: neither P_6 nor P_6A', async () => {
+    expect(await buildDated([undefined, undefined])).not.toMatch(/<P_6|<OkresFa>/);
+  });
+
+  it('one date on every line, other than the issue date: P_6 right after P_2, no P_6A', async () => {
+    const xml = await buildDated(['2026-08-31T00:00:00.000Z', '2026-08-31']);
+
+    expect(xml).toMatch(/<\/P_2>\s*<P_6>2026-08-31<\/P_6>\s*<P_13_1>/);
+    expect(xml).not.toMatch(/<P_6A>|<OkresFa>/);
+  });
+
+  it('one date on every line, equal to the issue date: nothing', async () => {
+    expect(await buildDated(['2026-09-15', '2026-09-15'])).not.toMatch(/<P_6|<OkresFa>/);
+  });
+
+  it('differing dates: P_6A on each line, between NrWierszaFa and P_7, no P_6 and no OkresFa', async () => {
+    const xml = await buildDated(['2026-08-10', '2026-08-31']);
+
+    expect(lineSupplyDates(xml)).toEqual(['2026-08-10', '2026-08-31']);
+    expect(xml).toMatch(/<\/NrWierszaFa>\s*<P_6A>2026-08-10<\/P_6A>\s*<P_7>/);
+    expect(xml).not.toMatch(/<P_6>|<OkresFa>/);
+  });
+
+  it('partly dated: P_6A on the dated line only, the undated one counting as the issue date', async () => {
+    const xml = await buildDated(['2026-08-31', undefined]);
+
+    expect(lineSupplyDates(xml)).toEqual(['2026-08-31', undefined]);
+    expect(xml).not.toMatch(/<P_6>/);
+  });
+
+  it('differing dates, one of them the issue date: P_6A on the other line only', async () => {
+    const xml = await buildDated(['2026-08-31', '2026-09-15']);
+
+    expect(lineSupplyDates(xml)).toEqual(['2026-08-31', undefined]);
+    expect(xml).not.toMatch(/<P_6>/);
+  });
+
+  describe('on a KOR invoice', () => {
+    beforeEach(() => {
+      findOwnedDocument.mockResolvedValue({
+        id: 'orig-1',
+        displayNumber: 'FA-2026-0000',
+        channelProviderId: 'email',
+        data: { issueDate: '2026-09-01T00:00:00.000Z' },
+      });
+    });
+    const KOR = { correctsInvoiceId: 'orig-1' };
+
+    it('states only the dates entered on its own lines', async () => {
+      const xml = await buildDated(['2026-08-31', undefined], KOR);
+
+      expect(extractTag(xml, 'RodzajFaktury')).toBe('KOR');
+      expect(lineSupplyDates(xml)).toEqual(['2026-08-31', undefined]);
+      expect(xml).not.toMatch(/<P_6>/);
+    });
+
+    it('with one date on every line, states it in P_6', async () => {
+      const xml = await buildDated(['2026-08-31', '2026-08-31'], KOR);
+
+      expect(extractTag(xml, 'P_6')).toBe('2026-08-31');
+      expect(xml).not.toMatch(/<P_6A>/);
+    });
+
+    it('with no dated line, states neither P_6 nor P_6A', async () => {
+      expect(await buildDated([undefined], KOR)).not.toMatch(/<P_6/);
+    });
+  });
+});

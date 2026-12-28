@@ -203,8 +203,7 @@ export async function createDocumentArchive(
  *  the first that observes the same terminal status (see `verdictKey`'s own schema comment) — never
  *  logged as an error by the caller. */
 export type VerdictArchiveOutcome =
-  | { archived: true }
-  | { archived: false; reason: 'duplicate' | 'no-deposit-archive' };
+  { archived: true } | { archived: false; reason: 'duplicate' | 'no-deposit-archive' };
 
 export interface TerminalVerdictInput extends TerminalAuthorityVerdict {
   companyId: string;
@@ -718,8 +717,7 @@ export interface ArchiveMismatch {
 }
 
 export type ArchiveVerificationResult =
-  | { status: 'intact' }
-  | { status: 'corrupted'; details: ArchiveMismatch[] };
+  { status: 'intact' } | { status: 'corrupted'; details: ArchiveMismatch[] };
 
 /**
  * RE-HASHES the bytes actually present on disk and compares them to the RECORDED hash — never a

@@ -12,7 +12,6 @@ import {
 } from '../documents/payments/payment-sessions.service';
 import { logoDataUriFor } from '../documents/rendering/branding/logo-storage';
 import { ClientStatement, resolveClientStatement } from '../documents/settlement/client-statement';
-import { DELIVERED_INVOICE_STATUSES } from '../documents/settlement/unsettled-invoices';
 import { SignaturesService } from '../documents/signatures/signatures.service';
 import { computeDocumentTotals, totalsRuleOf } from '../documents/totals/compute-totals';
 import { acceptedOptionTotals, deriveQuoteOptions } from '../documents/options/quote-options';
@@ -112,11 +111,12 @@ export class PortalService {
   }
 
   /**
-   * The client's own balance, on delivered invoices only. No extra scoping is needed beyond THIS
+   * The client's own balance, on invoices whose PDF the portal serves. No extra scoping is needed beyond THIS
    * session's own `clientId`, which comes from a verified bearer token, never a request parameter.
    */
   async getStatement(companyId: string, clientId: string): Promise<ClientStatement> {
-    return resolveClientStatement(companyId, clientId, new Date(), DELIVERED_INVOICE_STATUSES);
+    const visible = clientVisibleStatusIds(this.documentsService.getType('invoice'));
+    return resolveClientStatement(companyId, clientId, new Date(), [...visible]);
   }
 
   /** Every quote this client may see — `clientVisible` statuses only (today: "sent", "signed",
