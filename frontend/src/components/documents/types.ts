@@ -4,6 +4,7 @@
 // not code.
 
 import type { ServerMessage } from "@/lib/server-message"
+import type { LineRoundingRecord } from "@/components/documents/line-rounding"
 
 export interface DocumentFieldOption {
   value: string
@@ -346,7 +347,7 @@ export interface DerivedDocumentTotals {
   showVat?: boolean
 }
 
-export interface DocumentInstance {
+export interface DocumentInstance extends LineRoundingRecord {
   id: string
   typeId: string
   status: string
@@ -360,10 +361,9 @@ export interface DocumentInstance {
   /** `number`, already formatted through the company's own pattern at the moment it was taken — see
    *  the backend's numbering/format-number.ts. Show this verbatim; never reformat `number` yourself. */
   displayNumber?: string | null
-  /** Portugal's ATCUD, frozen at issuance (or, for an imported document, at import time, issue
-   *  #340). Null for every other country/document. The raw JSON already carries this (the backend
-   *  returns the whole row, `findOwnedDocument`), typed here so `document-detail.tsx`'s "not
-   *  transmitted" warning can read it without a second, ATCUD-specific fetch. */
+  /** Portugal's ATCUD, frozen at issuance (at import time if imported, #340). Null for every other
+   *  country/document. The raw JSON already carries this (the backend returns the whole row,
+   *  `findOwnedDocument`); typed here for `document-detail.tsx`'s "not transmitted" warning. */
   atcud?: string | null
   /** Mirrors the backend's `DocumentInstance.lastActionError` — the error from the most recent
    *  FAILED asynchronous action (a "send" that ended in "send_failed"). Null/absent
@@ -671,12 +671,12 @@ export interface CorrectionRouteView {
   implemented: boolean
 }
 
-/** What `GET /documents/:id/correction-routes` returns — mirrors the backend's
- *  `CorrectionRoutesDecision`. `limitation` is always present, plain text (never an i18n key): the
- *  seller-only scope this read never pretends to answer for the buyer's side — see the
- *  backend's own `LIMITATION_TEXT` for the exact wording this always carries verbatim. */
+/** What `GET /documents/:id/correction-routes` returns. `limitation` is always present, plain text
+ *  (never an i18n key): this read covers the seller's side only. `tookStock` asks the backend whether
+ *  issuing took any article out of stock. */
 export interface CorrectionRoutesDecision {
   countryCode: string
   routes: CorrectionRouteView[]
   limitation: string
+  tookStock: boolean
 }

@@ -417,7 +417,7 @@ function scenario(n) {
   clientSteps(n, clientId);
 
   const webhookId = json(
-    send('POST /api/webhooks', 'POST', '/api/webhooks', { url: 'http://127.0.0.1:9/perf', events: [] }),
+    send('POST /api/webhooks', 'POST', '/api/webhooks', { url: 'http://127.0.0.1:9/perf', events: ['COMPANY_CREATED'] }),
     'data.id',
   );
   send('PATCH /api/webhooks/{id}', 'PATCH', `/api/webhooks/${webhookId}`, { url: 'http://127.0.0.1:9/perf-2' });

@@ -1,8 +1,9 @@
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
 import { resolveDateFieldKey } from '../list-filters';
+import { serverMessage } from '../messages/server-message';
 import { countDocuments, listAllDocuments, listRecentDocuments } from '../persistence';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, ComputeTotalsOptions, totalsRuleOf } from '../totals/compute-totals';
 import { acceptedOptionTotals, deriveQuoteOptions } from '../options/quote-options';
 import { fromMinor } from '@/utils/financial';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
@@ -49,6 +50,7 @@ const QUOTE_DATE_FIELD_KEY = resolveDateFieldKey(QUOTE_DESCRIPTOR);
 function quoteGrossTotal(
   data: Record<string, unknown>,
   acceptedOption?: string | null,
+  rule: ComputeTotalsOptions = {},
 ): {
   amount: number | null;
   currency: string;
@@ -57,7 +59,7 @@ function quoteGrossTotal(
   // Issue #479: once an option is accepted, the quote HAS a single total again - that option's own
   // (common lines folded in, `acceptedOptionTotals`' own header). Checked before the "N options"
   // branch below, which then only ever covers a choice not made yet (or no longer valid).
-  const accepted = acceptedOptionTotals(data, acceptedOption);
+  const accepted = acceptedOptionTotals(data, acceptedOption, rule);
   if (accepted) {
     const currency = accepted.currency ?? '';
     return { amount: fromMinor(accepted.grossMinor, currency || 'EUR'), currency };
@@ -75,7 +77,7 @@ function quoteGrossTotal(
     const currency = typeof data.currency === 'string' ? data.currency : '';
     return { amount: null, currency, optionsCount: options.length };
   }
-  const totals = computeDocumentTotals(QUOTE_DESCRIPTOR, data);
+  const totals = computeDocumentTotals(QUOTE_DESCRIPTOR, data, rule);
   const currency = totals.currency ?? '';
   // fromMinor needs SOME currency to pick a decimal count; an unresolved currency (totals.currency
   // is null) still needs an amount rendered, so it falls back to the same 2-decimal default
@@ -139,6 +141,9 @@ export const buildQuoteDashboardWidgets: ContributionHandler = async ({ companyI
       // "no number yet" when it does not — never a number fabricated from the id or the position
       // in the list. Same literal wording render-html.ts already uses for the identical fact.
       primary: quote.displayNumber ?? 'Draft — no number yet',
+      primaryMessage: quote.displayNumber
+        ? undefined
+        : serverMessage('documents.messages.widgets.draftNoNumber'),
       secondary: issueDate,
       status: quote.status,
     };
@@ -194,7 +199,11 @@ export const buildQuoteStatisticsWidgets: ContributionHandler = async ({ company
 
   const rows = quotes.map((quote) => {
     const data = (quote.data ?? {}) as Record<string, unknown>;
-    const { amount, currency, optionsCount } = quoteGrossTotal(data, quote.acceptedOption);
+    const { amount, currency, optionsCount } = quoteGrossTotal(
+      data,
+      quote.acceptedOption,
+      totalsRuleOf(quote),
+    );
     return {
       issueDate: typeof data.issueDate === 'string' ? data.issueDate : '',
       dueDate: typeof data.dueDate === 'string' ? data.dueDate : '',

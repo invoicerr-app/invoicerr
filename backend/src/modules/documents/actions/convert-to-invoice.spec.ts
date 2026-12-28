@@ -6,7 +6,9 @@ import {
   mockQuote,
   raisedInvoiceRow,
 } from '../__tests__/quote-action-fixtures';
+import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import * as persistence from '../persistence';
+import { computeDocumentTotals } from '../totals/compute-totals';
 import { ActionRegistry } from './action-registry';
 import { registerConvertToInvoiceAction } from './convert-to-invoice';
 
@@ -38,6 +40,21 @@ function runConvert() {
     params: {},
   });
 }
+
+/** Converts the mocked quote and returns the data of the invoice draft that was persisted. */
+async function convertedInvoiceData() {
+  (persistence.upsertDocument as Mock).mockResolvedValue({ id: 'invoice-1' });
+  await runConvert();
+  return (persistence.upsertDocument as Mock).mock.calls[0][4] as { lines: Array<Record<string, unknown>> };
+}
+
+const line = (quantity: number, option?: string) => ({
+  description: 'Service',
+  quantity,
+  unitPrice: 0.125,
+  vatRate: '20',
+  ...(option ? { option } : {}),
+});
 
 beforeEach(() => {
   mockNoInvoiceRaisedYet();
@@ -74,6 +91,39 @@ describe('convert-to-invoice', () => {
     await expect(runConvert()).rejects.toThrow(/Refusing to invoice the same quote twice/);
     expect(persistence.upsertDocument).not.toHaveBeenCalled();
   });
+
+  it.each([
+    {
+      name: 'old rounding rule, accepted option',
+      quote: {
+        linePriceRoundedFirst: true,
+        acceptedOption: 'Premium',
+        lines: [line(100), line(10, 'Basic'), line(1000, 'Premium')],
+      },
+      unitPrices: [0.13, 0.13],
+      grossMinor: 17160,
+    },
+    {
+      name: 'old rounding rule, no option',
+      quote: { linePriceRoundedFirst: true, lines: [line(1000)] },
+      unitPrices: [0.13],
+      grossMinor: 15600,
+    },
+    {
+      name: 'current rounding rule',
+      quote: { linePriceRoundedFirst: false, lines: [line(1000)] },
+      unitPrices: [0.125],
+      grossMinor: 15000,
+    },
+  ])('keeps the quote total on the invoice: $name', async ({ quote, unitPrices, grossMinor }) => {
+    mockQuote(quote);
+
+    const data = await convertedInvoiceData();
+
+    expect(data.lines.map((l) => l.unitPrice)).toEqual(unitPrices);
+    expect(computeDocumentTotals(buildInvoiceDescriptor(), data).grossMinor).toBe(grossMinor);
+  });
+
   it('writes no invoice from a quote in a currency that is not in force', async () => {
     mockQuote({
       currency: 'HRK',

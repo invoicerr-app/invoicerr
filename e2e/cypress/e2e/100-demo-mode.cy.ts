@@ -105,6 +105,34 @@ describe("Demo mode (issue #533)", () => {
 		{ name: "in the dark theme", theme: "dark", viewport: [1280, 720], suffix: "-dark" },
 		{ name: "on a phone", theme: "light", viewport: [375, 812], suffix: "-phone" },
 	] as const) {
+		it(`says sign-up is closed on the sign-up page ${name}`, () => {
+			cy.viewport(viewport[0], viewport[1]);
+			cy.intercept("GET", "**/api/invitations/can-register*", (req) => {
+				delete req.headers["if-none-match"];
+			}).as("canRegister");
+			cy.visit("/auth/sign-up", {
+				onBeforeLoad(win) {
+					win.localStorage.setItem("vite-ui-theme", theme);
+				},
+			});
+			cy.wait("@canRegister");
+			cy.get('[data-cy="auth-card"]').should("be.visible");
+			cy.get("html").should(theme === "dark" ? "have.class" : "not.have.class", "dark");
+			// The page redraws once the answer is in; let it settle before the capture.
+			cy.wait(500);
+			cy.screenshot(`pr-screens/1281-demo-sign-up${suffix}`, { capture: "viewport" });
+			cy.get('[data-cy="auth-signup-closed"]').should("be.visible");
+			cy.get('[data-cy="auth-invitation-code-input"]').should("not.exist");
+			cy.get('[data-cy="auth-signin-link"]').click();
+			cy.location("pathname").should("eq", "/auth/sign-in");
+		});
+	}
+
+	for (const { name, theme, viewport, suffix } of [
+		{ name: "in the light theme", theme: "light", viewport: [1280, 720], suffix: "" },
+		{ name: "in the dark theme", theme: "dark", viewport: [1280, 720], suffix: "-dark" },
+		{ name: "on a phone", theme: "light", viewport: [375, 812], suffix: "-phone" },
+	] as const) {
 		it(`disables invitation code creation ${name}`, () => {
 			cy.viewport(viewport[0], viewport[1]);
 			signInAsDemo();

@@ -49,6 +49,22 @@ describe.each([
     return { id, typeId, status: 'draft', data, createdAt: new Date(), updatedAt: new Date() };
   }
 
+  describe('getFields', () => {
+    it('says when the document keeps the old line rounding, so its lines total the same elsewhere', async () => {
+      (persistence.findOwnedDocument as Mock).mockResolvedValue({
+        ...document('d1', { currency: 'EUR' }),
+        linePriceRoundedFirst: true,
+      });
+
+      const provider = buildDocumentReferenceProvider(typeId, typeLabel, {} as never);
+
+      expect(await provider.getFields?.('company-1', 'd1')).toEqual({
+        currency: 'EUR',
+        linePriceRoundedFirst: true,
+      });
+    });
+  });
+
   describe('search', () => {
     it('labels each result from its client name and issue date, never a computed total', async () => {
       seedDocuments([document('d1', { client: 'client-1', issueDate: '2026-01-15', lines: [] })]);

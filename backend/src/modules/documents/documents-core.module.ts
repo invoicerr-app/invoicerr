@@ -52,6 +52,7 @@ import { FieldKindRegistry, registerCoreFieldKinds } from './descriptors/field-k
 import { DocumentTypeRegistry } from './descriptors/type-registry';
 import { buildInvoiceDescriptor } from './descriptors/invoice.descriptor';
 import { buildNativeDocumentTypeDescriptors } from './descriptors/native-types';
+import { PURCHASE_ORDER_PICKABLE_STATUSES } from './descriptors/purchase-order.descriptor';
 import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from './queue/document-webhooks';
 import { DocumentEventsPublisher } from './queue/document-events-publisher';
 import { DocumentQueueDispatcher } from './queue/document-queue.dispatcher';
@@ -623,7 +624,9 @@ function buildEntityReferenceRegistry(
   // one more call to the SAME generic factory, exactly like "quote"/"invoice" just above.
   registry.register(
     'purchase-order',
-    buildDocumentReferenceProvider('purchase-order', 'Purchase order', clientsService),
+    buildDocumentReferenceProvider('purchase-order', 'Purchase order', clientsService, {
+      statuses: PURCHASE_ORDER_PICKABLE_STATUSES,
+    }),
   );
   return registry;
 }

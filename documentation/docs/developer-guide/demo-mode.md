@@ -30,9 +30,9 @@ wrapped in `TransportRegistry.register`
 (`backend/src/modules/documents/transports/transport-registry.ts`), and the direct document e-mail
 (`backend/src/modules/documents/actions/send-document-email.ts`).
 
-The checks that run before a send still apply. The demo companies send by `email`, so a send that a
-country requires to go through another channel is still refused: for example a domestic French
-business invoice dated 2026-09-01 or later, or a domestic Italian business invoice.
+The checks that run before a send still apply, except the channel a country mandates: the demo companies
+send by `email`, so a domestic French or Italian business invoice goes through the simulated send, and the
+result says which channel a real instance would require. Outside demo mode it is refused.
 
 ### Every other outbound send is refused
 
@@ -71,7 +71,8 @@ While `DEMO_MODE` is on:
 - The company cannot be deleted.
 - Sign-up is closed outright, refused server-side
   (`backend/src/lib/registration-policy.ts#decideRegistration`), even with a valid invitation code and
-  even for the very first user. The sign-in page also hides its "Sign up" link.
+  even for the very first user. The sign-in page hides its "Sign up" link, and the sign-up page says
+  sign-ups are closed and sends the visitor to sign-in, with no form and no invitation code field.
 - API keys cannot be created or revoked.
 - Invitation codes cannot be created.
 - SSO cannot be configured, and no domain can be claimed for it.
