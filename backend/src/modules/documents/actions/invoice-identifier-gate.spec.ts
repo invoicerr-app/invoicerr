@@ -31,6 +31,7 @@ interface CountryFixture {
   city: string;
 }
 
+const BELGIUM: CountryFixture = { country: 'Belgium', countryCode: 'BE', city: 'Brussels' };
 const FRANCE: CountryFixture = { country: 'France', countryCode: 'FR', city: 'Paris' };
 const GERMANY: CountryFixture = { country: 'Germany', countryCode: 'DE', city: 'Berlin' };
 const POLAND: CountryFixture = { country: 'Poland', countryCode: 'PL', city: 'Warszawa' };
@@ -114,6 +115,44 @@ describe("Validate refuses an invoice missing an identifier its seller's country
   afterEach(() => vi.resetAllMocks());
 
   beforeEach(() => stubIssuanceCollaborators());
+
+  it('a VAT-registered Belgian seller without its VAT number is refused, naming it', async () => {
+    const company = await seller(BELGIUM, { LEGAL_ID: '0308357159' });
+    const client = await buyer(company.id, BELGIUM, 'COMPANY', { VAT: 'BE0308357159' });
+
+    const error = await rejection(run('validate', company.id, client.id));
+
+    expect(error.response).toMatchObject({
+      code: INVOICE_IDENTIFIERS_MISSING_CODE,
+      params: { missing: [{ party: 'SELLER', scheme: 'VAT', label: 'Numéro de TVA (BTW/TVA)' }] },
+    });
+    expect(takeNumber.takeDocumentNumberForTransitionWithStatus).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['in Belgium', BELGIUM],
+    ['in another member state', FRANCE],
+  ])('a Belgian seller is refused for a business buyer %s without its VAT number', async (_where, where) => {
+    const company = await seller(BELGIUM, { LEGAL_ID: '0308357159', VAT: 'BE0308357159' });
+    const client = await buyer(company.id, where, 'COMPANY', { LEGAL_ID: '552100554' });
+
+    const error = await rejection(run('validate', company.id, client.id));
+
+    expect(error.response).toMatchObject({
+      code: INVOICE_IDENTIFIERS_MISSING_CODE,
+      params: { missing: [expect.objectContaining({ party: 'BUYER', scheme: 'VAT' })] },
+    });
+    expect(takeNumber.takeDocumentNumberForTransitionWithStatus).not.toHaveBeenCalled();
+  });
+
+  it('a Belgian seller under the franchise validates for a private buyer without a VAT number', async () => {
+    const company = await seller(BELGIUM, { LEGAL_ID: '0308357159' }, true);
+    const client = await buyer(company.id, BELGIUM, 'INDIVIDUAL', {});
+
+    const result = await run('validate', company.id, client.id);
+
+    expect(result.changed).toBe(true);
+  });
 
   it('a French seller under the franchise en base validates without a VAT number', async () => {
     const company = await seller(FRANCE, { LEGAL_ID: '732829320' }, true);

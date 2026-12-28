@@ -363,8 +363,8 @@ function buildTransportRegistry(
   registry.register(INVOPOP_PROVIDER_ID, 'Invopop (GOBL)', buildInvopopTransport({ channelCredentials }));
 
   // "billit" (Belgium, and a Peppol access point for everyone else) - the FIRST transport in this
-  // registry that speaks generic Peppol rather than one country's own authority protocol, which is
-  // also what opens Belgium, a country this product does not otherwise ship. It deposits the SAME
+  // registry that speaks generic Peppol rather than one country's own authority protocol. It deposits
+  // the SAME
   // `peppolBisFormatProvider` artifact `download-xml` already serves (shared module-level instance:
   // that provider is a stateless object literal, unlike the `buildFacturxFormatProvider(...)`
   // factories above, so there is nothing to give it an instance of its own for). See

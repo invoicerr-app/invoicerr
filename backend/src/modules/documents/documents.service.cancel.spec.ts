@@ -216,8 +216,8 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
     // ES's own "forbidden" and MX's own "authority-bound, required" nuances (each pinned in detail by
     // correction-routes/cancel-policy.spec.ts, before their data/xx.json were removed by the
     // 5-country prune, 2026-09-10) no longer apply here: both countries now have NO correction-routes
-    // file at all, so they fall into the same generic "no file" refusal Belgium exercises just below
-    // — kept as their own test (rather than folded into Belgium's) to document that fact honestly.
+    // file at all, so they fall into the generic "no file" refusal, kept as their own test to document
+    // that fact.
     it('ES and MX: also refused with 403 — both correction-routes files were removed by the prune, so this is now the generic "no file" refusal', async () => {
       for (const countryCode of ['ES', 'MX']) {
         (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue(countryCode);

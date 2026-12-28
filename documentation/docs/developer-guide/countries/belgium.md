@@ -1,18 +1,25 @@
 ---
 title: "Belgium e-invoicing in Invoicerr"
-description: "Invoicerr ships Belgium country data: identifiers, VAT, retention and a default payment term. The Peppol transport is not implemented and no channel obligation is declared."
+description: "Invoicerr ships Belgium country data: identifiers, VAT, invoice mentions, retention and a default payment term. Peppol sending goes through Billit and no channel obligation is declared."
 sidebar_label: "Belgium (supported)"
 keywords: [Belgium e-invoicing, Peppol Belgium, BCE KBO, BOSA, SPF Finances]
 ---
 
 # Belgium e-invoicing in Invoicerr
 
-:::warning[Invoicerr does not transmit over Peppol]
+:::warning[Peppol goes through Billit, with limits]
 Belgian law requires a structured invoice over the Peppol network between VAT-registered businesses
-since 1 January 2026. Invoicerr has no `peppol` transport, so the country file declares **no channel
-obligation**: Validate and Send work for a domestic business invoice, and you remain responsible for
-getting it to the buyer over Peppol. The file declares no B2G routing rule, so an invoice to a client
-marked as a government body is refused by name.
+since 1 January 2026. Invoicerr sends over Peppol through [Billit](https://billit.be), once you
+connect that channel in your company settings. Without it, getting the invoice to the buyer over
+Peppol stays with you: the country file declares **no channel obligation**, so Validate and Send work
+for a domestic business invoice either way.
+
+Two limits apply. Invoicerr does not track delivery: it records that Billit accepted the document, not
+that the buyer received it. And the Billit API key Invoicerr uses is only allowed for non-commercial
+integrations, so it does not cover commercial production.
+
+The file declares no B2G routing rule, so an invoice to a client marked as a government body is
+refused by name.
 :::
 
 ## What is sourced
@@ -21,7 +28,12 @@ marked as a government body is refused by name.
   a business, from 1 January 2026. Code de la TVA art. 53, § 2bis, and Royal Decree n° 1, art. 13ter.
 - **Identifiers**: the seller's enterprise number (BCE/KBO, 10 digits, Peppol scheme `0208`) must be
   on the invoice (Code de droit économique, art. III.25). The company and client forms ask a business
-  for it; Validate does not require the buyer's. The VAT number is optional.
+  for it; Validate does not require the buyer's.
+- **VAT numbers** (Royal Decree n° 1, art. 5): Validate requires the seller's under the standard
+  regime, and the buyer's for a VAT-registered business in Belgium or another member state. A seller
+  under the small-business franchise must state its number too; Invoicerr does not enforce that.
+- **Mentions** (same article): the small-business franchise and reverse charge wordings are printed in
+  French and Dutch.
 - **Retention**: 7 years from the end of the year the invoice was issued.
 - **Payment term**: 30 days when none is agreed (law of 2 August 2002, art. 4).
 
@@ -30,7 +42,9 @@ marked as a government body is refused by name.
 - The VAT rates: 21% standard, 12% and 6% reduced come from the European Commission's rate table, and
   the Belgian text (Royal Decree n° 20) was not read.
 - The 0% rate, most document-action rules and every correction route except the credit note.
-- Mandatory invoice mentions, content requirements and reporting: no section.
+- Other mandatory invoice mentions, content requirements and reporting: no section.
+- The total VAT of an invoice in a foreign currency must also be stated in euros. Invoicerr does not
+  do this for Belgium.
 - The 60-day cap on an agreed payment term is not modelled.
 - The exception for a recipient that cannot technically receive a structured invoice is not
   modelled.
@@ -47,7 +61,7 @@ and Peppol BIS is the format
 ([SPF BOSA](https://bosa.belgium.be/fr/themes/marches-publics/la-facturation-electronique), read on
 2026-11-01; the page could not be re-read on 2026-12-22, and the Royal Decree itself was not read).
 
-Modelling this as a routing rule needs a Peppol transport first.
+No routing rule models this yet.
 
 ## Where this lives
 
