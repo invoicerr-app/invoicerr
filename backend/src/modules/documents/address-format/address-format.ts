@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 
 import { defaultComposedCountryCatalog } from '../countries/registry';
+import { serverMessage, withServerMessage } from '../messages/server-message';
 
 /** Refuses a postal code or state the country's own file does not allow. Empty values pass. */
 export function assertAddressFormat(
@@ -11,17 +12,27 @@ export function assertAddressFormat(
 ): void {
   const code = guessCountryCode(country);
   const format = code ? defaultComposedCountryCatalog.get(code)?.addressFormat : undefined;
-  if (!format) return;
+  if (!code || !format) return;
 
   const postalCode = address.postalCode?.trim();
   if (postalCode && !new RegExp(format.postalCode.pattern).test(postalCode)) {
-    throw new BadRequestException(
-      `Invalid postal code "${postalCode}" for ${code} (expected like ${format.postalCode.example}).`,
+    throw withServerMessage(
+      new BadRequestException(
+        `Invalid postal code "${postalCode}" for ${code} (expected like ${format.postalCode.example}).`,
+      ),
+      serverMessage('documents.messages.clientImport.invalidPostalCode', {
+        value: postalCode,
+        country: code,
+        example: format.postalCode.example,
+      }),
     );
   }
   const state = address.state?.trim();
   if (state && !format.subdivisions.includes(state.toUpperCase())) {
-    throw new BadRequestException(`Unknown state "${state}" for ${code}.`);
+    throw withServerMessage(
+      new BadRequestException(`Unknown state "${state}" for ${code}.`),
+      serverMessage('documents.messages.clientImport.unknownState', { value: state, country: code }),
+    );
   }
 }
 

@@ -87,6 +87,18 @@ describe('ClientsService: US ZIP code and state', () => {
     await expect(service.editClientsInfo(companyId, move as never)).rejects.toThrow(BadRequestException);
   });
 
+  it('keeps a retired currency editable but refuses a change to another one', async () => {
+    const created = await create({ name: 'Kuna Client' });
+    const id = created!.id;
+    await prisma.client.update({ where: { id }, data: { currency: 'HRK' } });
+    const edit = (currency: string) =>
+      service.editClientsInfo(companyId, { ...usClient, id, name: 'Kuna Client', currency } as never);
+
+    const kept = await edit('HRK');
+    expect(kept!.currency).toBe('HRK');
+    await expect(edit('BGN')).rejects.toThrow('BGN');
+  });
+
   it('rejects the row in the CSV import', async () => {
     const importer = new ClientImportService(webhooks, vat);
     const row = { ...usClient, name: 'Imported', rowNumber: 2, state: 'Narnia' };
