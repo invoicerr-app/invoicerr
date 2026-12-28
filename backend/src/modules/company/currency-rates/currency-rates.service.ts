@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 
-import { assertCurrencyInForce } from '@/utils/currencies';
+import { assertRateCurrency } from '@/utils/currencies';
 import {
   CreateCurrencyRateInput,
   CurrencyRateResult,
@@ -22,8 +22,8 @@ export class CurrencyRatesService {
   }
 
   async create(input: CreateCurrencyRateInput): Promise<CurrencyRateResult> {
-    assertCurrencyInForce(input.from);
-    assertCurrencyInForce(input.to);
+    assertRateCurrency(input.from);
+    assertRateCurrency(input.to);
     return createCurrencyRate(input);
   }
 

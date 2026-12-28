@@ -4012,6 +4012,7 @@
       "placeholder": "Select your currency",
       "searchPlaceholder": "Search currencies...",
       "noResults": "No currencies found",
+      "withdrawnOption": "{{name}} ({{code}}, withdrawn)",
       "retired": "{{code}} is not a currency in force (ISO 4217). Choose another one: new documents in it are refused."
     },
     "date-picker": {

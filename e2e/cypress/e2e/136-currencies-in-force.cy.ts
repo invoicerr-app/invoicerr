@@ -66,6 +66,35 @@ describe("Only currencies in force", () => {
 		cy.screenshot("pr-screens/currencies-search-kuna", { capture: "viewport" });
 	});
 
+	it("takes a withdrawn currency on an exchange rate, not a code ISO never had", () => {
+		openCompanySettings("light");
+		cy.openSearchSelect("currency-rate-to-select");
+		cy.get('[data-cy="currency-rate-to-select"] input').type("bitcoin");
+		cy.get('[data-cy="currency-rate-to-select-options"]').should("not.contain", "Bitcoin");
+		cy.get('[data-cy="currency-rate-to-select"] input').clear().type("kuna");
+		cy.get('[data-cy="currency-rate-to-select-options"]').should(
+			"contain",
+			"Croatian Kuna (HRK, withdrawn)",
+		);
+		cy.screenshot("pr-screens/currencies-rate-withdrawn", { capture: "viewport" });
+
+		cy.request({
+			method: "POST",
+			url: `${api}/api/company/currency-rates`,
+			body: { from: "EUR", to: "HRK", rate: 7.5345 },
+		})
+			.its("status")
+			.should("be.oneOf", [200, 201]);
+		cy.request({
+			method: "POST",
+			url: `${api}/api/company/currency-rates`,
+			body: { from: "EUR", to: "BTC", rate: 1 },
+			failOnStatusCode: false,
+		})
+			.its("status")
+			.should("eq", 400);
+	});
+
 	it("refuses a new document in the stored currency", () => {
 		cy.request({
 			method: "POST",

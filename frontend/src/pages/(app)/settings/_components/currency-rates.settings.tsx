@@ -193,6 +193,7 @@ export default function CurrencyRatesSettings() {
               value={from}
               onChange={(v) => setFrom(v as string)}
               data-cy="currency-rate-from-select"
+              allowWithdrawn
             />
           </div>
           <div className="space-y-1">
@@ -201,6 +202,7 @@ export default function CurrencyRatesSettings() {
               value={to}
               onChange={(v) => setTo(v as string)}
               data-cy="currency-rate-to-select"
+              allowWithdrawn
             />
           </div>
           <div className="space-y-1">

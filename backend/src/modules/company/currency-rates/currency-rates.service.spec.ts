@@ -19,6 +19,15 @@ describe('CurrencyRatesService.create', () => {
     expect(store.createCurrencyRate).not.toHaveBeenCalled();
   });
 
+  it('stores a rate with a withdrawn code on either side', async () => {
+    const service = new CurrencyRatesService();
+
+    await service.create(rate('EUR', 'BGN'));
+    await service.create(rate('HRK', 'EUR'));
+
+    expect(store.createCurrencyRate).toHaveBeenCalledTimes(2);
+  });
+
   it('stores a rate between two currencies in force', async () => {
     await new CurrencyRatesService().create(rate('EUR', 'USD'));
 

@@ -4,7 +4,13 @@ import { join } from 'node:path';
 import { BadRequestException } from '@nestjs/common';
 
 import { Currency } from '../../prisma/generated/prisma/client';
-import { assertCurrencyInForce, CURRENCY_CODES, RETIRED_CURRENCY_CODES } from './currencies';
+import {
+  assertCurrencyInForce,
+  assertRateCurrency,
+  CURRENCY_CODES,
+  RETIRED_CURRENCY_CODES,
+  WITHDRAWN_CURRENCY_CODES,
+} from './currencies';
 
 /** ISO 4217 list one (codes in force), published by SIX on 2026-09-17. */
 const ISO_4217_LIST_ONE = `
@@ -32,6 +38,12 @@ const screenCodes = [...screenMap.matchAll(/^ {2}(?:"([^"]+)"|([^\s:"]+)): \{/gm
   (match) => match[1] ?? match[2],
 );
 const screenRetiredCodes = [...screenRetired.matchAll(/"([A-Z]{3})"/g)].map((match) => match[1]);
+const screenWithdrawnCodes = [
+  ...readFileSync(
+    join(__dirname, '../../../frontend/src/lib/constants/withdrawn-currencies.ts'),
+    'utf8',
+  ).matchAll(/^ {2}([A-Z]{3}):/gm),
+].map((match) => match[1]);
 
 describe('currencies', () => {
   it('only offers codes ISO 4217 has in force', () => {
@@ -60,6 +72,19 @@ describe('currencies', () => {
 
   it('names the same retired codes on screen', () => {
     expect([...screenRetiredCodes].sort()).toEqual([...RETIRED_CURRENCY_CODES].sort());
+  });
+
+  it('names every withdrawn code on the exchange rate screen', () => {
+    expect([...screenWithdrawnCodes].sort()).toEqual([...WITHDRAWN_CURRENCY_CODES].sort());
+  });
+
+  it('takes a withdrawn code on an exchange rate, never one ISO 4217 did not have', () => {
+    for (const code of ['BGN', 'HRK', 'EUR']) {
+      expect(() => assertRateCurrency(code)).not.toThrow();
+    }
+    for (const code of ['BTC', 'GGP', 'IMP', 'JEP', 'XNO']) {
+      expect(() => assertRateCurrency(code)).toThrow(BadRequestException);
+    }
   });
 
   it('refuses a retired or unknown code', () => {

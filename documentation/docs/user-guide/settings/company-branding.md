@@ -172,11 +172,11 @@ once per document type, before that type's first Invoicerr document.
 
 ### Supported currencies
 
-Invoicerr works with the currencies [ISO 4217](https://www.six-group.com/en/products-services/financial-information/data-standards.html) has in force. Withdrawn codes (ANG, BGN, BYR, CUC, EEK, HRK, LTL, LVL, MRO, MTL, SLL, STD, VEF, ZMK, ZWL) and codes that were never part of it (BTC, GGP, IMP, JEP) cannot be chosen for a company, a client, a new document, an exchange rate or a CSV client import, through the screen or the API. The same applies to a document created from another one (a duplicate, a recurring occurrence, a quote conversion, a deposit or an installment plan) and to an invoice generated from tracked time: it is refused before anything is written, and a recurrence records the reason.
+Invoicerr works with the currencies [ISO 4217](https://www.six-group.com/en/products-services/financial-information/data-standards.html) has in force. Withdrawn codes (ANG, BGN, BYR, CUC, EEK, HRK, LTL, LVL, MRO, MTL, SLL, STD, VEF, ZMK, ZWL) and codes that were never part of it (BTC, GGP, IMP, JEP) cannot be chosen for a company, a client, a new document or a CSV client import, through the screen or the API. [Exchange rates](#multi-currency) are the one exception: they accept the withdrawn codes, never BTC, GGP, IMP or JEP. The same applies to a document created from another one (a duplicate, a recurring occurrence, a quote conversion, a deposit or an installment plan) and to an invoice generated from tracked time: it is refused before anything is written, and a recurrence records the reason.
 
 What happens to data that already uses one:
 
-- **Issued documents** stay readable and downloadable as PDF. Nothing is converted. You can still record a payment, resend them or credit them in their own currency. Recording a payment in another currency needs a rate that already exists, because a new rate in a withdrawn code is refused.
+- **Issued documents** stay readable and downloadable as PDF. Nothing is converted. You can still record a payment, resend them or credit them in their own currency. To record a payment in another currency, enter the exchange rate first (for a BGN invoice paid in EUR, a rate from EUR to BGN).
 - **Structured e-invoices** are not guaranteed for these documents: the PDF export always works, but a format whose code list no longer has the currency rejects the file.
 - **Supplier invoices** you receive keep the currency printed on them, including a withdrawn one sent through the API or a connected platform. The form does not offer withdrawn codes.
 - **Drafts** must be moved to a currency in force before they can be saved or sent. No number is taken until then.
@@ -201,7 +201,7 @@ The **Multi-currency** section's **Reference currency** field turns on one conso
 
 The **Exchange rates** section right below it lists the rates that consolidation, and payment currency conversion, use:
 
-- **Add it yourself**: enter a rate for any currency pair. Correcting one means adding a new rate dated later, since the most recently dated rate for a pair always wins; there is no edit or delete.
+- **Add it yourself**: enter a rate for any currency pair. Correcting one means adding a new rate dated later, since the most recently dated rate for a pair always wins; there is no edit or delete. Both lists also offer the withdrawn codes, marked "withdrawn", to convert amounts already held in them; the automatic refresh may not quote them, in which case the pair shows under **Gaps**.
 - **Refreshed automatically once a day**: a background job refreshes every pair you have already added, plus every pair your documents, clients and recorded payments actually use against your reference currency and against each other, from the European Central Bank first and, only for a currency the ECB does not quote, from exchangerate-api.com as a fallback (credited on the section when used). A currency neither source quotes stays unconverted until you add it by hand.
 - **Gaps**: a pair neither source has ever been able to refresh is listed separately in the section, so you know its rate is still only whatever you last typed by hand.
 

@@ -1,5 +1,6 @@
 import SearchSelect from "@/components/search-input"
 import { currencies, retiredCurrencyCodes } from "@/lib/constants/currencies"
+import { withdrawnCurrencies } from "@/lib/constants/withdrawn-currencies"
 import { useEffect, useId } from "react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -11,12 +12,15 @@ interface CurrencySelectProps {
   id?: string
   "aria-describedby"?: string
   "aria-invalid"?: boolean
+  /** Also offers the codes ISO 4217 has withdrawn, listed after the others. */
+  allowWithdrawn?: boolean
 }
 
 export default function CurrencySelect({
   value,
   onChange,
   "data-cy": dataCyValue,
+  allowWithdrawn,
   ...aria
 }: CurrencySelectProps) {
   const [currencySearch, setCurrencySearch] = useState("")
@@ -28,7 +32,14 @@ export default function CurrencySelect({
   >([])
 
   const { t } = useTranslation()
-  const retired = value && retiredCurrencyCodes.includes(value) ? value : undefined
+  const withdrawnOptions = allowWithdrawn
+    ? Object.entries(withdrawnCurrencies).map(([code, name]) => ({
+        label: t("component.currency-select.withdrawnOption", { name, code }),
+        value: code,
+      }))
+    : []
+  const offered = withdrawnOptions.some((option) => option.value === value)
+  const retired = value && !offered && retiredCurrencyCodes.includes(value) ? value : undefined
   const warningId = useId()
   const describedBy = [aria["aria-describedby"], retired && warningId].filter(Boolean).join(" ")
 
@@ -81,8 +92,17 @@ export default function CurrencySelect({
   return (
     <>
       <SearchSelect
-        options={searchedCurrencies}
-        allOptions={retired ? [...allOptions, { label: retired, value: retired }] : allOptions}
+        options={[
+          ...searchedCurrencies,
+          ...withdrawnOptions.filter(({ label }) =>
+            label.toLowerCase().includes(currencySearch.toLowerCase()),
+          ),
+        ]}
+        allOptions={[
+          ...allOptions,
+          ...withdrawnOptions,
+          ...(retired ? [{ label: retired, value: retired }] : []),
+        ]}
         value={value || undefined}
         multiple={false}
         onValueChange={onChange}

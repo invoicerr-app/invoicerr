@@ -49,3 +49,8 @@ export function assertCurrencyInForce(value: unknown, stored?: string | null): v
   if (value === undefined || value === null || value === '' || value === stored) return;
   if (!isCurrencyInForce(value)) throw new BadRequestException(notInForceMessage(value));
 }
+
+/** A rate converts amounts that already exist, so a withdrawn code stays a valid side of one. */
+export function assertRateCurrency(value: unknown): void {
+  if (!WITHDRAWN_CURRENCY_CODES.includes(value as Currency)) assertCurrencyInForce(value);
+}

@@ -2,6 +2,8 @@ import { vi, type Mock } from 'vitest';
 
 import { BadRequestException } from '@nestjs/common';
 
+import prisma from '@/prisma/prisma.service';
+
 import { ActionExtensionRegistry } from './actions/action-extensions';
 import { ActionRegistry } from './actions/action-registry';
 import { registerInvoiceActions } from './actions/invoice-actions';
@@ -20,11 +22,17 @@ import { DocumentsService } from './documents.service';
 import * as takeNumber from './numbering/take-number';
 import * as persistence from './persistence';
 import { EntityReferenceRegistry } from './references/reference-registry';
+import { ROW_ID_KEY } from './row-selection/row-selection';
 import { TransportRegistry } from './transports/transport-registry';
 
 vi.mock('./persistence');
 vi.mock('./numbering/take-number');
 vi.mock('./country-policy/country-policy');
+// The invoice a credit note names is read through Prisma, to know whether it was issued.
+vi.mock('@/prisma/prisma.service', () => ({
+  __esModule: true,
+  default: { documentInstance: { findFirst: vi.fn() } },
+}));
 
 const descriptor = buildInvoiceDescriptor();
 
@@ -209,6 +217,97 @@ describe('actions that must still accept a code that is no longer offered', () =
       service.runAction('company-1', 'received-invoice', 'receive', { data: { currency: 'BTC' } }),
     );
     expect(response).toMatchObject({ errors: [{ key: 'currency', message: currencyMessage('BTC') }] });
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a credit note in the withdrawn currency of the invoice it corrects', () => {
+  const linkedInvoice = (status: string, number: number | null) => ({
+    id: 'inv-1',
+    typeId: 'invoice',
+    status,
+    number,
+    data: {
+      ...invoice('HRK'),
+      lines: [{ [ROW_ID_KEY]: 'line-1', description: 'Widget', quantity: 2, unitPrice: 9.9 }],
+    },
+  });
+  const creditNote = {
+    invoice: 'inv-1',
+    issueDate: '2026-02-01',
+    currency: 'HRK',
+    correctedLines: ['line-1'],
+  };
+
+  function givenLinkedInvoice(stored: ReturnType<typeof linkedInvoice>) {
+    (prisma.documentInstance.findFirst as Mock).mockResolvedValue(stored);
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(stored);
+  }
+
+  const saveDraft = (data: Record<string, unknown>) => {
+    const { service, handler } = serviceWithHandler(buildCreditNoteDescriptor(), 'save-draft');
+    return { run: service.runAction('company-1', 'credit-note', 'save-draft', { data }), handler };
+  };
+
+  const hrkRefusal = {
+    errors: expect.arrayContaining([{ key: 'currency', message: currencyMessage('HRK') }]),
+  };
+
+  beforeEach(() => {
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+  });
+  afterEach(() => vi.resetAllMocks());
+
+  it('is saved when that invoice is issued', async () => {
+    givenLinkedInvoice(linkedInvoice('sent', 4));
+    const { run, handler } = saveDraft(creditNote);
+
+    await run;
+
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it('is refused while that invoice is still a draft', async () => {
+    givenLinkedInvoice(linkedInvoice('draft', null));
+    const { run, handler } = saveDraft(creditNote);
+
+    expect(await refusal(run)).toMatchObject(hrkRefusal);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it('is refused without a linked invoice', async () => {
+    const { run, handler } = saveDraft({ ...creditNote, invoice: undefined, correctedLines: [] });
+
+    expect(await refusal(run)).toMatchObject(hrkRefusal);
+    expect(handler).not.toHaveBeenCalled();
+  });
+});
+
+describe('a queued send that runs again after a failure', () => {
+  beforeEach(() => {
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+  });
+  afterEach(() => vi.resetAllMocks());
+
+  it('keeps the withdrawn currency of the numbered invoice it replays', async () => {
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      id: 'doc-1',
+      typeId: 'invoice',
+      status: 'send_failed',
+      number: 4,
+      data: invoice('HRK'),
+    });
+    const { service, handler } = serviceWithHandler(buildInvoiceDescriptor(), 'send');
+
+    await service.runAction(
+      'company-1',
+      'invoice',
+      'send',
+      { documentId: 'doc-1', data: invoice('HRK') },
+      undefined,
+      true, // isQueuedReplay
+    );
+
     expect(handler).toHaveBeenCalledTimes(1);
   });
 });
