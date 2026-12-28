@@ -5,11 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useDocumentAuthorityEvents } from "@/hooks/queries/use-document-types"
 import { cn } from "@/lib/utils"
 
-import {
-  type ConformityVerdict,
-  computeConformityVerdict,
-  DECLARATION_NOT_REQUIRED_CODE,
-} from "./conformity-verdict"
+import { type ConformityVerdict, computeConformityVerdict, DECLARATION_NOT_REQUIRED_CODE } from "./conformity-verdict"
 import { SectionCard } from "./section-card"
 import { type StatusPresentation, statusPresentation } from "./status-presentation"
 import type { DocumentAuthorityEvent } from "./types"
@@ -143,7 +139,10 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
               </p>
               {event.reason && (
                 <p
-                  className={cn("text-xs", failed ? "text-destructive-soft-foreground" : "text-muted-foreground")}
+                  className={cn(
+                    "text-xs",
+                    failed ? "text-destructive-soft-foreground" : "text-muted-foreground",
+                  )}
                   data-cy="document-conformity-event-reason"
                 >
                   {t("documents.conformity.timeline.reason", { reason: event.reason })}

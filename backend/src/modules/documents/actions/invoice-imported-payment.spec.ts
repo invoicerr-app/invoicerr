@@ -97,7 +97,9 @@ describe('"record-payment" on an imported invoice', () => {
   });
 
   it('refuses an answer that is not true or false', async () => {
-    await expect(recordOn('imported', { alreadyDeclared: 'yes' })).rejects.toBeInstanceOf(BadRequestException);
+    const refused = recordOn('imported', { alreadyDeclared: 'yes' });
+
+    await expect(refused).rejects.toBeInstanceOf(BadRequestException);
     expect(settlementPayments.recordPayment).not.toHaveBeenCalled();
   });
 
