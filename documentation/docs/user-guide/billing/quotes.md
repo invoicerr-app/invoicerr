@@ -16,7 +16,7 @@ The **Quotes** page is where you create estimates, send them to clients for sign
 - **Edit** (pencil icon) — available while the quote isn't signed
 - **Send for signature** (signature icon) — email the client a secure signing link; click again to resend
 - **Create invoice** (plus icon) — appears once a quote is **Signed**, turning it into an invoice
-- **Request deposit** / **Generate installment invoices** — once **Sent**, raise a deposit or a milestone-split invoice directly from the quote, without waiting for it to be signed first
+- **Request deposit** / **Generate installment invoices**: once **Sent**, **Signed** or **Accepted**, raise a deposit or milestone-split invoices directly from the quote. A quote with [options](#creating-a-quote) must be signed or accepted first, and the amounts follow the chosen option. A quote already converted into an invoice cannot be billed again
 
 - **Delete** - available only on a **Draft** quote, after a confirmation; see [Deleting a draft](#deleting-a-draft)
 
@@ -63,7 +63,7 @@ There is no per-document "Payment Method" field on a quote.
 
 1. Create a quote and click **Send for signature**.
 2. The client signs it online — see [Quote signing](quote-signing.md).
-3. Once **Signed**, click **Create invoice** to carry everything over to an [invoice](invoices.md).
+3. Once **Signed**, click **Create invoice** to carry everything over to an [invoice](invoices.md). A quote that was priced by rounding each unit price before multiplying it gets those rounded prices on the invoice (0.125 EUR becomes 0.13 EUR), as printed on the quote.
 
 ## First use
 
