@@ -89,9 +89,13 @@ function setTheme(theme: "light" | "dark") {
 	cy.window().then((win) => win.localStorage.setItem("vite-ui-theme", theme));
 }
 
-/** The Declarations table scrolls sideways: brings the reason column into the frame. */
-function captureDeclarations(name: string) {
+/** The Declarations table scrolls sideways: brings the reason column into the frame. The window the
+ *  suite runs in is 1280 wide, so a wider viewport would be cropped in the shot. */
+function captureDeclarations(name: string, width = 1280, height = 720) {
+	cy.viewport(width, height);
 	cy.visit("/declarations");
+	// The company switcher loads after the table; a phone has no sidebar to wait for.
+	if (width > 768) cy.contains("Acme Corp").should("be.visible");
 	cy.get('[data-cy="declarations-table"]', { timeout: 20000 }).should("contain.text", "Not required");
 	cy.get('[data-cy="declaration-error"]').first().scrollIntoView();
 	cy.screenshot(`pr-screens/${name}`, { capture: "viewport" });
@@ -262,9 +266,7 @@ describe("A payment on an imported invoice asks whether it was already declared"
 	it("shows what was declared and what was not required, in both themes and on a phone", () => {
 		captureDeclarations("1520-after-declarations");
 		cy.get('[data-cy="declarations-table"]').should("contain.text", "Blocked");
-		cy.viewport(390, 844);
-		captureDeclarations("1520-after-declarations-phone");
-		cy.viewport(1440, 900);
+		captureDeclarations("1520-after-declarations-phone", 390, 844);
 		setTheme("dark");
 		captureDeclarations("1520-after-declarations-dark");
 		cy.get("html").should("have.class", "dark");
