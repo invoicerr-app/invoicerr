@@ -49,8 +49,8 @@ const FA3_DOCUMENT = {
   },
 };
 
-/** Every shipped country, plus one with no data file and two the builders cannot resolve. */
-const COUNTRIES = [...defaultComposedCountryCatalog.countries(), 'NL', 'Atlantis', ''];
+/** Every shipped country, plus two the builders cannot resolve. */
+const COUNTRIES = [...defaultComposedCountryCatalog.countries(), 'Atlantis', ''];
 
 const PROVIDERS: DocumentFormatProvider[] = [
   ublFormatProvider,
