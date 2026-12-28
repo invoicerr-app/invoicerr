@@ -158,7 +158,7 @@ function addToAging(
  * `compute-settlement.ts` already knows how to compute, and the resulting aged totals.
  *
  * `statuses` defaults to the company's own view, the same set `settlement/unsettled-invoices.ts`
- * uses (never "draft", "sending" or "cancelled"); the client portal narrows it to what was delivered.
+ * uses (never "draft", "sending" or "cancelled"); the client portal narrows it to its client-visible ones.
  * Credit notes stay "sent" only: an IMPORTED credit note has no `client` to resolve against here, and
  * `credits.ts#creditsForInvoiceFromNotes` only ever matches a note against the INVOICE it corrects.
  *

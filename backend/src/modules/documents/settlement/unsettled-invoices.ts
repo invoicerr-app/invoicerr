@@ -96,7 +96,7 @@ export async function resolveInvoiceBalances(
   });
 }
 
-/** Sent by the app, or by the previous tool: what reminders chase and the client portal shows. */
+/** Sent by the app, or by the previous tool: what reminders chase. */
 export const DELIVERED_INVOICE_STATUSES: readonly string[] = ['sent', 'imported'];
 
 /** What "invoiced" figures and periodic e-reporting count: a failed send may mean never issued. */
