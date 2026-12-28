@@ -72,18 +72,14 @@ export interface ReconcileBankStatementLineVariables {
  * already tells the caller which invoice just gained a payment if it needs to react further.
  */
 export function useReconcileBankStatementLine(statementId: string) {
-  return useApiMutation<ReconcileBankStatementLineVariables, ReconciledLine>(
-    "POST",
-    "",
-    {
-      invalidateKeys: [queryKeys.bankStatements.lines(statementId), queryKeys.bankStatements.list()],
-      mutationFn: (vars) =>
-        answeringDeclarationQuestion((alreadyDeclared) =>
-          apiFetch<ReconciledLine>(`/api/bank-reconciliation/lines/${vars.lineId}/reconcile`, {
-            method: "POST",
-            body: JSON.stringify({ ...vars, alreadyDeclared }),
-          }),
-        ),
-    },
-  )
+  return useApiMutation<ReconcileBankStatementLineVariables, ReconciledLine>("POST", "", {
+    invalidateKeys: [queryKeys.bankStatements.lines(statementId), queryKeys.bankStatements.list()],
+    mutationFn: (vars) =>
+      answeringDeclarationQuestion((alreadyDeclared) =>
+        apiFetch<ReconciledLine>(`/api/bank-reconciliation/lines/${vars.lineId}/reconcile`, {
+          method: "POST",
+          body: JSON.stringify({ ...vars, alreadyDeclared }),
+        }),
+      ),
+  })
 }
