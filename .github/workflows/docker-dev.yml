@@ -132,7 +132,7 @@ jobs:
           exit-code: '0'
 
       - name: Upload Trivy report to the Security tab
-        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4 (4.38.2)
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4 (4.38.2)
         with:
           sarif_file: trivy-results.sarif
           category: trivy-dev
