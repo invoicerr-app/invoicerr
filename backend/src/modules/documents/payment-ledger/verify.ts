@@ -3,11 +3,7 @@ import prisma from '@/prisma/prisma.service';
 import { hashClosureRow, hashPaymentRow, isValidLedgerSignature } from './ledger-hash';
 
 export type LedgerProblemKind =
-  | 'unsealed'
-  | 'sequence-gap'
-  | 'previous-hash-mismatch'
-  | 'hash-mismatch'
-  | 'signature-mismatch';
+  'unsealed' | 'sequence-gap' | 'previous-hash-mismatch' | 'hash-mismatch' | 'signature-mismatch';
 
 export interface LedgerProblem {
   chain: 'payments' | 'closures';

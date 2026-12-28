@@ -15,7 +15,6 @@ Your business identity — this information appears on every document you issue.
 - **Address** — Street, Address Line 2, Postal Code, City, State / Province, Country
 - **Email** and **Phone**
 - **Currency** — default currency for new documents
-- **Date Format**
 - **Default document language** — the language a document (PDF and email) renders in for any client
   who hasn't set one of their own; see [Document Language](../document-language.md)
 
@@ -171,13 +170,38 @@ invoice or credit note continues from there instead of restarting at 1, usable o
 with [importing your past invoices](../billing/migrating-from-another-tool.md). It can only be used
 once per document type, before that type's first Invoicerr document.
 
+### Supported currencies
+
+Invoicerr works with the currencies [ISO 4217](https://www.six-group.com/en/products-services/financial-information/data-standards.html) has in force. Withdrawn codes (ANG, BGN, BYR, CUC, EEK, HRK, LTL, LVL, MRO, MTL, SLL, STD, VEF, ZMK, ZWL) and codes that were never part of it (BTC, GGP, IMP, JEP) cannot be chosen for a company, a client, a new document or a CSV client import, through the screen or the API. [Exchange rates](#multi-currency) are the one exception: they accept the withdrawn codes, never BTC, GGP, IMP or JEP. The same applies to a document created from another one (a duplicate, a recurring occurrence, a quote conversion, a deposit or an installment plan) and to an invoice generated from tracked time: it is refused before anything is written, and a recurrence records the reason.
+
+What happens to data that already uses one:
+
+- **Issued documents** stay readable and downloadable as PDF. Nothing is converted. You can still record a payment, resend them or credit them in their own currency. To record a payment in another currency, enter the exchange rate first (for a BGN invoice paid in EUR, a rate from EUR to BGN).
+- **Structured e-invoices** are not guaranteed for these documents: the PDF export always works, but a format whose code list no longer has the currency rejects the file.
+- **Supplier invoices** you receive keep the currency printed on them, including a withdrawn one sent through the API or a connected platform. The form does not offer withdrawn codes.
+- **Drafts** must be moved to a currency in force before they can be saved or sent. No number is taken until then.
+- **Companies and clients** keep their stored currency, and the screen asks you to choose another one. Nothing is replaced for you, and saving other fields still works.
+- **Past documents from another tool** can still be imported in a withdrawn code, from a CSV file or a structured e-invoice.
+
+:::info[Precious metals and funds]
+CLF, XAG, XAU, XDR, XPD and XPT are part of ISO 4217 and remain available on documents and through the API. They are meant for metals, funds and units of account, so check that your buyer and your tax authority accept them before invoicing in one.
+:::
+
+Some currencies in force are missing from the code list of an e-invoice format as Invoicerr ships it today. You can choose them and issue a PDF, but the structured file fails validation, possibly after the document has taken its number:
+
+| Format | Currencies in force it rejects |
+| --- | --- |
+| EN 16931 (UBL, CII) | STN |
+| Peppol BIS | STN, XCG |
+| KSeF FA(3) | SLE, VED, ZWG |
+
 ### Multi-currency
 
 The **Multi-currency** section's **Reference currency** field turns on one consolidated dashboard total, in the currency you pick, alongside your existing per-currency figures. Leave it empty to keep every total grouped by currency, unchanged.
 
 The **Exchange rates** section right below it lists the rates that consolidation, and payment currency conversion, use:
 
-- **Add it yourself**: enter a rate for any currency pair. Correcting one means adding a new rate dated later, since the most recently dated rate for a pair always wins; there is no edit or delete.
+- **Add it yourself**: enter a rate for any currency pair. Correcting one means adding a new rate dated later, since the most recently dated rate for a pair always wins; there is no edit or delete. Both lists also offer the withdrawn codes, marked "withdrawn", to convert amounts already held in them; the automatic refresh may not quote them, in which case the pair shows under **Gaps**.
 - **Refreshed automatically once a day**: a background job refreshes every pair you have already added, plus every pair your documents, clients and recorded payments actually use against your reference currency and against each other, from the European Central Bank first and, only for a currency the ECB does not quote, from exchangerate-api.com as a fallback (credited on the section when used). A currency neither source quotes stays unconverted until you add it by hand.
 - **Gaps**: a pair neither source has ever been able to refresh is listed separately in the section, so you know its rate is still only whatever you last typed by hand.
 

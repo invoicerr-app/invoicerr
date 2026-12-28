@@ -41,6 +41,8 @@ export interface DocumentImportCsvRow {
   lineUnitPrice?: string;
   lineVatRate?: string;
   lineDiscountPercent?: string;
+  /** `GOODS` or `SERVICES`. */
+  lineSupplyType?: string;
 
   // Invoice only.
   clientId?: string;

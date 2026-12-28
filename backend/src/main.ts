@@ -18,8 +18,12 @@ import { insecureAppUrlWarning } from './lib/app-url-scheme';
 import { redactLogValue } from './logger/redaction';
 import { initErrorTracking } from './error-tracking/error-tracking';
 import { initFieldEncryption } from './lib/field-encryption/boot';
-import { countStoredCiphertext, listStoredCiphertextKeyIds } from './lib/field-encryption/ciphertext-probe';
-import { backfillCompanyBankDetails } from './modules/company/company-bank-backfill';
+import {
+  countStoredCiphertext,
+  countStoredPlaintext,
+  listStoredCiphertextKeyIds,
+} from './lib/field-encryption/ciphertext-probe';
+import { runFieldEncryptionBackfills } from './modules/field-encryption-backfills';
 
 async function bootstrap() {
   initErrorTracking('api');
@@ -50,6 +54,7 @@ async function bootstrap() {
   await initFieldEncryption({
     countCiphertext: countStoredCiphertext,
     listStoredKeyIds: listStoredCiphertextKeyIds,
+    countPlaintext: countStoredPlaintext,
     log: new Logger('FieldEncryption'),
   });
 
@@ -87,7 +92,7 @@ async function bootstrap() {
   // Encrypts what was stored before field encryption was enabled, or with an older data key, while the
   // API already serves. No-op when encryption is off.
   const encryptionLog = new Logger('FieldEncryption');
-  void backfillCompanyBankDetails(encryptionLog).catch((err) =>
+  void runFieldEncryptionBackfills(encryptionLog).catch((err) =>
     encryptionLog.error(`Field encryption backfill failed: ${(err as Error).message}`),
   );
 }

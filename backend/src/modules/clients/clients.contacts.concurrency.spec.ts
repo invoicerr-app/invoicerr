@@ -116,7 +116,10 @@ describe('ClientsService - concurrent contact saves', () => {
 
     // Writer A replaces the contacts, then stays open (uncommitted) until told to commit.
     const writerA = prisma.$transaction(async (tx) => {
-      await writeClientContacts(tx, client.id, {}, [{ firstName: 'A-one' }, { firstName: 'A-two' }]);
+      await writeClientContacts(tx, companyId, client.id, {}, [
+        { firstName: 'A-one' },
+        { firstName: 'A-two' },
+      ]);
       firstWrote.resolve();
       await releaseFirst.promise;
     }, TX_OPTIONS);
@@ -125,7 +128,7 @@ describe('ClientsService - concurrent contact saves', () => {
 
     // Writer B starts while A holds uncommitted rows, including A's primary.
     const writerB = prisma.$transaction(
-      (tx) => writeClientContacts(tx, client.id, {}, [{ firstName: 'B-only', isPrimary: true }]),
+      (tx) => writeClientContacts(tx, companyId, client.id, {}, [{ firstName: 'B-only', isPrimary: true }]),
       TX_OPTIONS,
     );
 

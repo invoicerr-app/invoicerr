@@ -6,11 +6,13 @@ import {
   type DocumentFieldDescriptor,
   type MultiTargetReferenceValue,
 } from "@/components/documents/types"
+import { selectLabelOptions } from "@/components/documents/field-renderers/select-options"
 import { isEmptyFieldValue } from "@/components/documents/list-fields"
 import { downloadAttachment, useReferenceResolve } from "@/hooks/queries"
 import { openBlob } from "@/lib/download"
 import { formatMajor } from "@/lib/money"
-import { formatDate } from "@/lib/format"
+import { fromCalendarDate } from "@/lib/calendar-date"
+import { formatCalendarDate } from "@/lib/format"
 
 interface ReferenceValueProps {
   field: DocumentFieldDescriptor
@@ -122,15 +124,15 @@ export function DocumentFieldValue({ field, value, data }: DocumentFieldValuePro
     }
 
     case "date": {
-      const parsed = new Date(value as string)
-      return <span>{Number.isNaN(parsed.getTime()) ? String(value) : formatDate(parsed)}</span>
+      const day = fromCalendarDate(value)
+      return <span>{day ? formatCalendarDate(value as string) : String(value)}</span>
     }
 
     case "boolean":
       return <span>{value ? t("documents.list.fieldValue.yes") : t("documents.list.fieldValue.no")}</span>
 
     case "select": {
-      const option = field.options?.find((o) => o.value === value)
+      const option = selectLabelOptions(field, value).find((o) => o.value === value)
       return <span>{option?.label ?? String(value)}</span>
     }
 

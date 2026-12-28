@@ -165,8 +165,7 @@ export interface ObligationLegalBasis {
  * and no rule ever has to say what "the 31st of February" means.
  */
 export type ObligationDeadline =
-  | { daysAfterTrigger: number }
-  | { monthsAfterTrigger: number; dayOfMonth: number };
+  { daysAfterTrigger: number } | { monthsAfterTrigger: number; dayOfMonth: number };
 
 /** The facts of an operation that can move its deadline. Every declared one has to hold. */
 export interface ObligationDeadlineCondition {

@@ -4,6 +4,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { logger } from '@/logger/logger.service';
 import { resolveCompanyCurrency } from '@/modules/company/resolve-company-currency';
 import prisma from '@/prisma/prisma.service';
+import { assertCurrencyInForce } from '@/utils/currencies';
 import { fitsIntColumn } from '@/utils/financial';
 
 import { computeGeneratedInvoiceLines, TimeEntryForBilling } from './generate-invoice-lines';
@@ -297,6 +298,8 @@ export class TimeEntriesService {
     }
 
     const currency = await resolveCompanyCurrency(companyId);
+    // Before anything is written: the entries must not be marked billed by a refused invoice.
+    assertCurrencyInForce(currency);
     const forBilling: TimeEntryForBilling[] = entries.map((entry) => ({
       id: entry.id,
       projectName: entry.project.name,
