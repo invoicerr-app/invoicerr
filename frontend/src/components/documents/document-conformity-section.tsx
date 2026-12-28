@@ -37,7 +37,8 @@ const VERDICT_MARK: Record<ConformityVerdict, StatusPresentation> = {
   gaveUp: statusPresentation("cancelled"),
   pending: statusPresentation("pending"),
   declarationIssue: statusPresentation("pending"),
-  notRequired: statusPresentation("cancelled"),
+  // Not "cancelled": that one strikes the label through.
+  notRequired: { tone: "neutral", glyph: "open", struck: false },
 }
 
 const VERDICT_LABEL_KEY: Record<ConformityVerdict, string> = {
@@ -78,7 +79,7 @@ export function ConformityBadge({ events, className, dataCySuffix }: ConformityB
  *  declarative-reporting failure follows the SAME discipline — see
  *  `DECLARATION_ISSUE_CODES`'s own header on why that is its own verdict, never folded into
  *  "rejected"). An accepted or still-pending deposit shows nothing on the list row at all; the full
- *  timeline (all five states) lives in the section below, on the detail page. */
+ *  timeline (every state) lives in the section below, on the detail page. */
 export function DocumentConformityListIndicator({
   typeId,
   documentId,
@@ -91,6 +92,11 @@ export function DocumentConformityListIndicator({
   const verdict = computeConformityVerdict(events)
   if (verdict !== "rejected" && verdict !== "declarationIssue") return null
   return <ConformityBadge events={events} dataCySuffix={documentId} />
+}
+
+function eventPresentation(event: DocumentAuthorityEvent): StatusPresentation {
+  if (event.statusCode === DECLARATION_NOT_REQUIRED_CODE) return VERDICT_MARK.notRequired
+  return statusPresentation(event.reason ? "rejected" : event.statusCode)
 }
 
 interface ConformityTimelineProps {
@@ -111,9 +117,7 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
         // A "not required" entry carries a reason without being an error.
         const notRequired = event.statusCode === DECLARATION_NOT_REQUIRED_CODE
         const isError = !!event.reason && !notRequired
-        const presentation = notRequired
-          ? VERDICT_MARK.notRequired
-          : statusPresentation(isError ? "rejected" : event.statusCode)
+        const presentation = eventPresentation(event)
         return (
           <li
             key={event.id}

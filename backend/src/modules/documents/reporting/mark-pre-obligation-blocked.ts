@@ -5,11 +5,12 @@
  */
 import prisma from '@/prisma/prisma.service';
 
-import { journalSyntheticEvent } from '../conformity/authority-events.persistence';
+import type { CompanyProfileValues } from '../company-profile/schema';
+import { resolveCompanyProfile } from '../country-policy/country-policy';
 import { issuedBeforeObligationReason } from './classify';
 import { declarationProviderIds } from './list-declarations';
 import { defaultReportingObligationCatalogV2 } from './obligation-catalog';
-import { loadDeclarationOperation } from './operation-context';
+import { issueDateOf } from './operation-context';
 import {
   REPORT_BLOCKED_STATUS_CODE,
   REPORT_FAILED_STATUS_CODE,
@@ -19,58 +20,57 @@ import {
 const BATCH_SIZE = 200;
 
 interface BlockedRow {
+  id: string;
   companyId: string;
   documentId: string;
   providerId: string;
   subjectKey: string;
-  document: { typeId: string };
+  document: { typeId: string; data: unknown };
 }
 
-async function settle(row: BlockedRow): Promise<number> {
-  const { companyId, documentId, providerId, subjectKey } = row;
-  // Anything but a block or a failure means the subject was already answered or settled.
-  const answered = await prisma.documentAuthorityEvent.findFirst({
+type ReadProfile = (companyId: string) => Promise<CompanyProfileValues>;
+
+const subjectOf = (row: Pick<BlockedRow, 'documentId' | 'providerId' | 'subjectKey'>): string =>
+  JSON.stringify([row.documentId, row.providerId, row.subjectKey]);
+
+/** The subjects of these rows that were already declared or settled: anything but a block or a failure. */
+async function answeredSubjects(rows: BlockedRow[]): Promise<Set<string>> {
+  const answered = await prisma.documentAuthorityEvent.findMany({
     where: {
-      companyId,
-      documentId,
-      providerId,
-      subjectKey,
+      documentId: { in: rows.map((row) => row.documentId) },
       statusCode: { notIn: [REPORT_BLOCKED_STATUS_CODE, REPORT_FAILED_STATUS_CODE] },
     },
-    select: { id: true },
+    select: { documentId: true, providerId: true, subjectKey: true },
   });
-  if (answered) return 0;
+  return new Set(answered.map(subjectOf));
+}
 
+/** Why no obligation can cover this row's document, or undefined when one still could. */
+function notRequiredReason(row: BlockedRow, companyProfile: CompanyProfileValues): string | undefined {
   const obligations = defaultReportingObligationCatalogV2.obligationsForProvider(
-    providerId,
+    row.providerId,
     row.document.typeId,
   );
-  if (obligations.length === 0) return 0;
-  const operation = await loadDeclarationOperation({
-    companyId,
-    typeId: row.document.typeId,
-    documentId,
-  });
+  const operation = {
+    documentIssueDate: issueDateOf((row.document.data ?? {}) as Record<string, unknown>),
+    companyProfile: companyProfile as Record<string, string>,
+  };
   const reasons = obligations.map((obligation) => issuedBeforeObligationReason(obligation, operation));
-  // One obligation that could still cover the document keeps the block.
-  const reason = reasons[0];
-  if (!reason || reasons.some((other) => !other)) return 0;
-
-  return journalSyntheticEvent(
-    companyId,
-    documentId,
-    providerId,
-    REPORT_NOT_REQUIRED_STATUS_CODE,
-    reason,
-    undefined,
-    subjectKey,
-  );
+  return reasons.every(Boolean) ? reasons[0] : undefined;
 }
 
 /** Returns how many entries were added. A row that cannot be read is reported and skipped. */
 export async function markPreObligationBlockedDeclarations(
   onRowError: (documentId: string, error: unknown) => void,
+  readProfile: ReadProfile = resolveCompanyProfile,
 ): Promise<number> {
+  const profiles = new Map<string, Promise<CompanyProfileValues>>();
+  const profileOf = (companyId: string) => {
+    const profile = profiles.get(companyId) ?? readProfile(companyId);
+    profiles.set(companyId, profile);
+    return profile;
+  };
+
   let added = 0;
   let cursor: string | undefined;
   for (;;) {
@@ -86,17 +86,41 @@ export async function markPreObligationBlockedDeclarations(
         documentId: true,
         providerId: true,
         subjectKey: true,
-        document: { select: { typeId: true } },
+        document: { select: { typeId: true, data: true } },
       },
       orderBy: { id: 'asc' },
       take: BATCH_SIZE,
     });
+    if (rows.length === 0) return added;
+
+    const answered = await answeredSubjects(rows);
+    const entries = [];
     for (const row of rows) {
+      if (answered.has(subjectOf(row))) continue;
       try {
-        added += await settle(row);
+        const reason = notRequiredReason(row, await profileOf(row.companyId));
+        if (!reason) continue;
+        const { companyId, documentId, providerId, subjectKey } = row;
+        entries.push({
+          companyId,
+          documentId,
+          providerId,
+          subjectKey,
+          statusCode: REPORT_NOT_REQUIRED_STATUS_CODE,
+          reason,
+          observedAt: new Date(),
+        });
       } catch (error) {
         onRowError(row.documentId, error);
       }
+    }
+    // The unique index drops an entry another process added in the meantime.
+    if (entries.length > 0) {
+      const { count } = await prisma.documentAuthorityEvent.createMany({
+        data: entries,
+        skipDuplicates: true,
+      });
+      added += count;
     }
     if (rows.length < BATCH_SIZE) return added;
     cursor = rows[rows.length - 1].id;

@@ -6346,7 +6346,7 @@
       "provider": "Provider",
       "status": "Status",
       "date": "Date",
-      "error": "Error"
+      "error": "Reason"
     },
     "emptyState": {
       "noObligation": "This company's country has no declaration obligation handled by Invoicerr.",

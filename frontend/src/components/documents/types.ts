@@ -558,16 +558,15 @@ export type ArchiveVerificationResult =
   | { status: "intact" }
   | { status: "corrupted"; details: { role: string; expected: string; actual: string | null }[] }
 
-/** One row from `GET /documents/:id/authority-events` — mirrors the backend's
- *  `DocumentAuthorityEventResult` (post-deposit conformity tracking). Append-only, most recent
- *  (`observedAt`) first. `statusText`/`reason` are shown VERBATIM, never translated, the same convention `ActionResult.message`/
- *  `DocumentInstance.lastActionError` already hold: this is what the ISSUING PLATFORM itself said,
- *  not this app's own copy. `statusCode` is either a real platform code (`"fr:202"`, `"pl:200"`, …)
- *  or one of the two SWEEP-OWNED synthetic codes, `"poll:gave-up"`/`"poll:blocked"` — see
- *  `document-conformity-section.tsx`'s own `computeConformityVerdict` for how these map to a badge. */
+/** One row from `GET /documents/:id/authority-events`, mirrors the backend's
+ *  `DocumentAuthorityEventResult`. Append-only, most recent (`observedAt`) first. `statusText` and
+ *  `reason` are what the platform said, shown verbatim. `statusCode` is a platform code (`"fr:202"`,
+ *  `"pl:200"`) or a synthetic one (`"poll:gave-up"`, `"report:blocked"`), read by
+ *  `conformity-verdict.ts`. */
 export interface DocumentAuthorityEvent {
   id: string
   providerId: string
+  /** The payment a declaration is about, "" for the document itself. */
   subjectKey?: string
   statusCode: string
   statusText: string | null

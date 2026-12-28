@@ -32,13 +32,11 @@ const DECLARATION_ISSUE_CODE_SET = new Set<string>(Object.values(DECLARATION_ISS
 
 export const DECLARATION_NOT_REQUIRED_CODE = "report:not-required"
 
-/** Drops each blocked event that a later "not required" entry answers, for the same declared subject. */
-function withoutSettledBlocks(events: DocumentAuthorityEvent[]): DocumentAuthorityEvent[] {
+/** Drops the blocked and failed events of a declared subject that carries a "not required" entry. */
+function withoutSettledIssues(events: DocumentAuthorityEvent[]): DocumentAuthorityEvent[] {
   const subjectOf = (e: DocumentAuthorityEvent) => `${e.providerId}|${e.subjectKey ?? ""}`
   const settled = new Set(events.filter((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE).map(subjectOf))
-  return events.filter(
-    (e) => !(e.statusCode === DECLARATION_ISSUE_CODES.blocked && settled.has(subjectOf(e))),
-  )
+  return events.filter((e) => !(isDeclarationIssue(e.statusCode) && settled.has(subjectOf(e))))
 }
 
 function isAccepted(code: string): boolean {
@@ -58,14 +56,14 @@ function isDeclarationIssue(code: string): boolean {
 }
 
 /**
- * Pure — no events at all is deliberately NOT one of these five outcomes (the caller, the section
+ * Pure. No events at all is deliberately NOT one of these outcomes (the caller, the section
  * itself, renders nothing at all for an empty list, the same "no permanently-empty block" choice
  * `document-archive-section.tsx` already makes). Order matters: `gaveUp`/`declarationIssue`/`rejected`
  * are checked before `accepted` so a document that somehow carries both a stale intermediate code and
  * a later terminal one always reads by its OWN terminal fact, never an earlier, superseded one.
  */
 export function computeConformityVerdict(allEvents: DocumentAuthorityEvent[]): ConformityVerdict {
-  const events = withoutSettledBlocks(allEvents)
+  const events = withoutSettledIssues(allEvents)
   if (events.some((e) => e.statusCode === "poll:gave-up")) return "gaveUp"
   if (events.some((e) => isDeclarationIssue(e.statusCode))) return "declarationIssue"
   if (events.some((e) => isRejected(e.statusCode))) return "rejected"
