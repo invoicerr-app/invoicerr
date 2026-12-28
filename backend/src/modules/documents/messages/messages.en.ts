@@ -96,6 +96,8 @@ export const SERVER_MESSAGES_EN = {
     'Unknown kind: "{{value}}" (column "kind", expected BUSINESS or GOVERNMENT).',
   'documents.messages.clientImport.unknownBoolean':
     'Unknown value: "{{value}}" (column "isSupplier", expected true or false).',
+  'documents.messages.clientImport.retiredCurrency':
+    'Retired currency: "{{value}}" (column "currency", expected an ISO 4217 code in force).',
   'documents.messages.clientImport.unknownCurrency':
     'Unknown currency: "{{value}}" (column "currency", expected an ISO 4217 code).',
   'documents.messages.clientImport.invalidDate':

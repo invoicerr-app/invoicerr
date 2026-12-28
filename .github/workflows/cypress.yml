@@ -26,8 +26,12 @@ name: Tests
 # `backend/` alone and still need the run. The guard is a STEP-level `if:`, never a job-level one, for the
 # reason `tests-green`'s own comment gives below: a skipped job is a failed required check. The job always
 # runs and always reports `success`; only its steps are skipped. `merge_group` is never filtered.
+#
+# A draft pull request is the opposite case: without the `ci:full` label the three browser jobs are
+# skipped as JOBS, on purpose, so `tests-green` fails. `ready_for_review` then runs everything.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   merge_group:
     types: [checks_requested]
   push:
@@ -40,15 +44,17 @@ permissions:
   contents: read
 
 # A new commit on a pull request makes the earlier runs of that pull request pointless; other events keep every run.
+# A label this workflow ignores gets a group of its own, so it cancels nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !(github.event.action == 'labeled' && (github.event.label.name != 'ci:full' || !github.event.pull_request.draft)) && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
+    if: &label-accepted ${{ github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -102,9 +108,13 @@ jobs:
           retention-days: 3
 
   i18n-check:
+    if: *label-accepted
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The two checks against the base branch compare with HEAD^1.
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -114,11 +124,16 @@ jobs:
       - name: Check i18n catalogs (used keys must exist in EN)
         run: node frontend/scripts/i18n-check.mjs
 
-      # No frontend source file over 300 lines: files already over it are held at their current size
-      # by frontend/scripts/file-length-baseline.json, every other file must stay within the limit.
-      # Lives in this job because it is cheap, needs no install, and is already a required check.
+      # The two checks below compare with HEAD^1, the base of a pull request or merge queue entry.
+      # They are skipped towards `main`, which only receives what already passed them on `dev`.
+      # They live in this job because they are cheap, need no install, and it is already required.
       - name: Check frontend file length (max 300 lines, oversized files may not grow)
+        if: github.event_name != 'push' && github.base_ref != 'main'
         run: node frontend/scripts/file-length-check.mjs
+
+      - name: Check that a country file change adds a catalog revision
+        if: github.event_name != 'push' && github.base_ref != 'main'
+        run: node backend/scripts/catalog-revision-check.mjs
 
       # Same guard, same algorithm (backend/scripts/i18n-check.mjs is a parameterized copy of the
       # frontend's own script — see that file's own header for why a copy and not a shared import),
@@ -132,9 +147,10 @@ jobs:
   # see e2e/tsconfig.json's own comment). A type error in a Cypress spec was therefore only ever
   # found by running that spec. This job is cheap and needs no stack at all.
   e2e-typecheck:
+    if: *label-accepted
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -156,6 +172,7 @@ jobs:
         run: e2e/scripts/shard-specs.test.sh
 
   backend-tests:
+    if: *label-accepted
     runs-on: ubuntu-latest
     # This job used to run with no database at all, on the assumption that `npm test` is a unit
     # suite. It is not, entirely: 13 spec files -- received-invoices, supplier reconciliation, the
@@ -188,7 +205,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         # 24: vitest 5 needs >=22.12, and this now matches production too.
@@ -241,6 +258,7 @@ jobs:
           retention-days: 3
 
   queue-integration:
+    if: *label-accepted
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres@localhost:5432/invoicerr_test?schema=public
@@ -274,7 +292,7 @@ jobs:
           - "8025:8025"
           - "1025:1025"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         # 24: vitest 5 needs >=22.12, and this now matches production too.
@@ -439,6 +457,7 @@ jobs:
   # the reason its comment records — a spec that passes at position 7 and fails at position 2 is not
   # testing the product.
   cypress-run:
+    if: &e2e-wanted ${{ (github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft)) && (github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'ci:full')) }}
     runs-on: ubuntu-latest
     # 75, not 40: shard 1 legitimately needs more. On head 958ba09 its job 129059226500 started
     # 08:35:22Z and was still running 87-dashboard-collections at the 09:15:36Z cut, with every spec
@@ -501,7 +520,7 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
       # still paid a full stack build plus the browser shards to answer a question no application
@@ -761,6 +780,7 @@ jobs:
   # left billing off would fail the job outright instead of quietly reporting pending again.
   #
   cypress-run-saas:
+    if: *e2e-wanted
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -803,7 +823,7 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
       # still paid a full stack build plus the browser shards to answer a question no application
@@ -956,6 +976,7 @@ jobs:
   # the "Build & seed the demo dataset" step below reproduces it explicitly: `npm run build`, then a
   # copy of the raw script placed next to the compiled output it now runs from.
   cypress-run-demo:
+    if: *e2e-wanted
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -989,7 +1010,7 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
       # still paid a full stack build plus the browser shards to answer a question no application
@@ -1155,6 +1176,7 @@ jobs:
   # `merge_group` and `push` pass by construction: the queue builds `gh-readonly-queue/...` branches,
   # and a `push` to `main` is the merge commit the promotion already produced.
   main-promotion-only:
+    if: *label-accepted
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1193,15 +1215,14 @@ jobs:
   # PR forever rather than failing it closed. This job exists specifically to avoid that trap, so it
   # has to run no matter what its dependencies did, and decide pass/fail itself from their results.
   #
-  # None of the eight jobs above carries a job-level `if:` -- every one of them runs unconditionally
-  # off this workflow's own triggers -- so none of them has a legitimate reason to be skipped. A
-  # `skipped` result here can therefore only mean something external interrupted the run (e.g. the
-  # workflow run was cancelled), not an expected outcome, so it is treated the same as
-  # `failure`/`cancelled` below rather than being let through. The three browser jobs' own path guard
+  # A `skipped` result is treated the same as `failure`/`cancelled` below: the only job-level `if:`
+  # that can skip a dependency while this job runs is the draft one on the browser jobs, and a run
+  # that skipped them must not be green. The three browser jobs' own path guard
   # is a STEP-level one on purpose: a green `cypress-run` with every step after the guard skipped is an
   # expected outcome (docs-only change) and still a successful JOB, which is the only thing this job
   # reads.
   nats-integration:
+    if: *label-accepted
     runs-on: ubuntu-latest
     # The NATS JetStream job queue (`JOB_QUEUE_BACKEND=nats`) against a real server: publish, retry
     # and backoff, delay, id idempotency, global concurrency, repeat slots fired once across two
@@ -1211,7 +1232,7 @@ jobs:
     # credentials in the URL reach the server.
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Start NATS with JetStream
         run: |
@@ -1240,6 +1261,9 @@ jobs:
         run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism --testTimeout=30000 --hookTimeout=30000 src/lib/job-queue
 
   tests-green:
+    # A skipped check counts as passed, so an ignored label must not report under the required name.
+    # GitHub does not evaluate a skipped job's name: the checks list shows this expression as is.
+    name: ${{ github.event.action == 'labeled' && (github.event.label.name != 'ci:full' || !github.event.pull_request.draft) && 'tests-green (label ignored)' || 'tests-green' }}
     runs-on: ubuntu-latest
     needs:
       [
@@ -1254,12 +1278,16 @@ jobs:
         cypress-run-saas,
         cypress-run-demo,
       ]
-    if: always()
+    if: ${{ always() && (github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft)) }}
     steps:
       - name: Require every job above to have succeeded
         env:
+          E2E_WANTED: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
           ANY_NOT_SUCCESS: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
         run: |
+          if [ "$E2E_WANTED" != "true" ]; then
+            echo "::error::Cypress skipped on this draft pull request: add the ci:full label, or mark it ready for review."
+          fi
           if [ "$ANY_NOT_SUCCESS" = "true" ]; then
             exit 1
           fi

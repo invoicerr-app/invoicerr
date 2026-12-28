@@ -94,6 +94,12 @@ describe("mapRow - currency", () => {
   it("accepts a known ISO 4217 code case-insensitively", () => {
     expect(row({ currency: "eur" }).wire.currency).toBe("EUR")
   })
+  it("says that a retired code is no longer in force", () => {
+    const { shapeErrors } = row({ currency: "hrk" })
+    expect(shapeErrors).toEqual([
+      { key: "documents.messages.clientImport.retiredCurrency", params: { value: "hrk" } },
+    ])
+  })
   it("rejects an unknown code", () => {
     const { shapeErrors } = row({ currency: "ZZZ" })
     expect(shapeErrors).toEqual([
