@@ -57,4 +57,8 @@ describe('createClientTool', () => {
 
     expect(result.structuredContent).toEqual({ id: 'c1', name: 'Acme' });
   });
+  it('only takes a currency in force', () => {
+    expect(createClientTool.inputSchema.currency.safeParse('EUR').success).toBe(true);
+    expect(createClientTool.inputSchema.currency.safeParse('HRK').success).toBe(false);
+  });
 });

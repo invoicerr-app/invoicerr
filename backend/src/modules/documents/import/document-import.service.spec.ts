@@ -172,6 +172,23 @@ describe('DocumentImportService (issue #340, real Postgres)', () => {
     ).rejects.toThrow(DocumentImportValidationError);
   });
 
+  it('imports history in a withdrawn currency, and refuses a code ISO never had', async () => {
+    companyId = await createTestCompany('FR', 'France');
+    const service = buildService();
+    const originalFile = await uploadOriginal(service, companyId);
+    const inCurrency = (currency: string) => {
+      const input = invoiceInput(companyId, { originalFile });
+      input.data = { ...(input.data as Record<string, unknown>), currency };
+      return input;
+    };
+
+    await expect(service.importDocument(inCurrency('BTC'))).rejects.toMatchObject({
+      response: { errors: expect.arrayContaining([expect.objectContaining({ key: 'currency' })]) },
+    });
+    const result = await service.importDocument(inCurrency('HRK'));
+    expect(result.status).toBe('imported');
+  });
+
   it('refuses invalid business data (missing client), naming the field - the same check save-draft runs', async () => {
     companyId = await createTestCompany('FR', 'France');
     const service = buildService();

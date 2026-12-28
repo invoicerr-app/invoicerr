@@ -15,5 +15,5 @@ export function useCompanyCurrency(): string | undefined {
 /** The active company's currency symbol; `fallback` while the company (or its currency) is unknown. */
 export function useCompanyCurrencySymbol(fallback?: string): string | undefined {
   const { data: company } = useCompany()
-  return company?.currency ? currencies[company.currency]?.symbol : fallback
+  return company?.currency ? (currencies[company.currency]?.symbol ?? company.currency) : fallback
 }

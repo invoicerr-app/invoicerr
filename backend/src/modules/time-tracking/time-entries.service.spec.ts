@@ -336,6 +336,16 @@ describe('TimeEntriesService', () => {
       expect(mockedPrisma.$transaction).not.toHaveBeenCalled();
     });
 
+    it('writes nothing and bills no entry when the company currency is not in force', async () => {
+      mockedPrisma.company.findUnique.mockResolvedValueOnce({ currency: 'HRK' });
+      mockedPrisma.timeEntry.findMany.mockResolvedValue([entry({ hourlyRateMinor: 10000 })]);
+
+      await expect(
+        service.billToInvoice('company-1', { clientId: 'client-1', entryIds: ['entry-1'] }),
+      ).rejects.toThrow('"HRK" is not a currency in force');
+      expect(mockedPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
     it('happy path: creates ONE draft invoice with one line per entry, and claims every entry', async () => {
       const e1 = entry({ id: 'e1', durationMinutes: 60, hourlyRateMinor: 10000, description: 'Layout' });
       const e2 = entry({ id: 'e2', durationMinutes: 120, hourlyRateMinor: 10000, description: 'API' });

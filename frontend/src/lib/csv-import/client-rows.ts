@@ -9,7 +9,7 @@
  */
 import { buildClientSchema, type ClientSchemaIdentifierRequirement } from "@/lib/client-schema"
 import { authenticatedFetch } from "@/hooks/use-fetch"
-import { currencies } from "@/lib/constants/currencies"
+import { currencies, retiredCurrencyCodes } from "@/lib/constants/currencies"
 import { formatServerMessages, type ServerMessage } from "@/lib/server-message"
 import type { TFunction } from "i18next"
 
@@ -142,7 +142,8 @@ export function mapRow(
 
   const rawCurrency = get("currency")
   if (rawCurrency && !VALID_CURRENCIES.has(rawCurrency.toUpperCase())) {
-    shapeErrors.push(rowError("unknownCurrency", rawCurrency))
+    const retired = retiredCurrencyCodes.includes(rawCurrency.toUpperCase())
+    shapeErrors.push(rowError(retired ? "retiredCurrency" : "unknownCurrency", rawCurrency))
   }
 
   const rawFoundedAt = get("foundedAt")
