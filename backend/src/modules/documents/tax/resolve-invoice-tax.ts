@@ -289,17 +289,9 @@ export function resolveCountryCode(party: InvoiceTaxPartyInput): string | undefi
 
 /**
  * The invoice's OWN `issueDate` (`descriptors/invoice.descriptor.ts`'s required 'date' field,
- * `data.issueDate`) — never the server clock. `tax-engine.ts` does not read `TransactionContext
- * .issueDate` from any branch today (grepped), so this has no observable effect yet — but
- * `determineTax` still REQUIRES a `Date`, and passing `new Date()` there was silently building a
- * `TransactionContext` describing "the moment this function happened to run", never the invoice's own
- * legal date, exactly the class of bug `channel-policy/mandate.ts`'s own header holds a mandate
- * decision to (a worker retrying `deliver()` minutes or hours later must compute the EXACT SAME tax
- * treatment as the original preflight did — a clock-keyed value cannot promise that). A missing or
- * unparseable `issueDate` falls back to `new Date()` rather than a hard block: since nothing reads it
- * yet, refusing a send over an unreadable placeholder value would be inventing a new failure mode this
- * fix's own scope never asked for — promote this to a named hard block (matching the three this file's
- * header already documents) the day a real branch starts keying behaviour on it.
+ * `data.issueDate`) - never the server clock: a sales tax rate change applies from this date, and a
+ * retried delivery must compute the same treatment as the preflight did. A missing or unparseable
+ * `issueDate` falls back to `new Date()` rather than blocking the send.
  */
 export function extractIssueDate(data: Record<string, unknown>): Date {
   const raw = data.issueDate;

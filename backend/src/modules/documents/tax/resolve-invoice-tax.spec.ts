@@ -76,6 +76,27 @@ describe('resolveInvoiceCrossBorderTax: US domestic sales tax', () => {
     ]);
   });
 
+  it.each([
+    ['2027-06-30', '4.2'],
+    ['2027-07-01', '4.5'],
+  ])('a South Dakota sale issued on %s takes the base rate in force that day (%s%%)', (issueDate, rate) => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'SD' },
+      buyer: { countryCode: 'US', subdivision: 'SD' },
+      data: { ...usData(''), issueDate },
+    });
+    expect(lineOf(result.data).vatRate).toBe(rate);
+  });
+
+  it('a rate typed on the line stays as typed after a state rate change', () => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'SD' },
+      buyer: { countryCode: 'US', subdivision: 'SD' },
+      data: { ...usData('4.2'), issueDate: '2027-07-01' },
+    });
+    expect(lineOf(result.data).vatRate).toBe('4.2');
+  });
+
   it('a combined local rate looked up for the buyer replaces the base rate, and the warning names it', () => {
     const result = resolveInvoiceCrossBorderTax({
       seller: { countryCode: 'US', subdivision: 'CA' },

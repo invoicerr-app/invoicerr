@@ -24,7 +24,7 @@ invoicing application needs to issue one, and leaves out what no source establis
 |---|---|
 | `policy` | Every document action is allowed, with the number formats used when nothing else is configured. |
 | `identifiers` | Four optional schemes: the EIN (`LEGAL_ID`), a state sales-tax permit number (`STATE_TAX_ID`), the identification number an EU Member State allocates under the non-Union One-Stop-Shop (`OSS_ID`), and a client's sales tax exemption or resale certificate number (`SALES_TAX_EXEMPTION`). None is required, because no federal rule requires one on an invoice. |
-| `taxSystem` | `SALES_TAX`. Sales tax is levied by the states, not the federal government, and is not a VAT. `stateRates` holds each state's base rate; see [Sales tax](#sales-tax). |
+| `taxSystem` | `SALES_TAX`. Sales tax is levied by the states, not the federal government, and is not a VAT. `stateRates` holds each state's base rate and `scheduledStateRates` the enacted changes to it; see [Sales tax](#sales-tax). |
 | `correctionRoutes` | All eleven canonical routes, each `unverified`: there is no federal rule on how an issued invoice is corrected. A local cancel is therefore refused. |
 | `companyLookup` | The register search used by the onboarding wizard. |
 | `mentions` | No mention: the list is empty on purpose, with the statutes read quoted in its notes. It also declares the `remitTo` block. See [What a US document prints](#what-a-us-document-prints). |
@@ -74,6 +74,18 @@ order (`tax/tax-engine.ts`, `salesTax`, and `tax/resolve-invoice-tax.ts`, `apply
    (`Company.state`) always counts as nexus. The invoice screen warns with the rate it applied, and
    says when local taxes are not included.
 
+The engine picks the rate from the invoice's issue date. South Dakota's state rate goes from 4.2% to
+4.5% for invoices issued from July 1, 2027. A rate typed on a line is never changed. For an invoice
+issued from that date, type the rate on the line, with 4.2% as its state part plus any local tax, when:
+
+- it bills a service period that starts before July 1, 2027 and ends after it (the new rate applies to
+  the first billing period starting on or after that date);
+- it bills construction materials under a contract signed, or a bid submitted, on or before July 1, 2027;
+- the seller reports on a cash basis and was paid before July 1, 2027.
+
+For any other one-off sale made before July 1, 2027 and invoiced from that date, the State's sources do
+not settle which rate applies.
+
 A client with no state and no typed rate gets no tax and a warning asking for the state. A rate that
 is not a percentage between 0 and 100 blocks the send with a named error.
 
@@ -83,9 +95,13 @@ is not a percentage between 0 and 100 blocks the send with a named error.
 |---|---|---|
 | State base rates, 50 states and DC, as of July 1, 2026 | [Tax Foundation, State Sales Tax Rates, midyear 2026](https://taxfoundation.org/data/all/state/2026-sales-tax-rates-midyear/) | 2026-12-10 |
 | California (1.25%), Utah (1.25%) and Virginia (1%) rates include the mandatory statewide local add-on | Same table, footnotes | 2026-12-10 |
+| South Dakota: 4.5% from July 1, 2027 | [SDCL 10-45-2](https://sdlegislature.gov/api/Statutes/Statute/10-45-2), [SDCL 10-45-4](https://sdlegislature.gov/api/Statutes/Statute/10-45-4) | 2026-12-22 |
+| South Dakota: service periods that straddle a rate change | [ARSD 64:01:01:52](https://sdlegislature.gov/Rules/Administrative/64:01:01:52) | 2026-12-28 |
+| South Dakota: construction materials under an earlier bid or contract | [SDCL 10-45-2.2](https://sdlegislature.gov/Statutes/10-45-2.2) | 2026-12-28 |
+| South Dakota: cash-basis sellers, as stated for the 2023 rate change | [DOR, 2023 legislative updates](https://dor.sd.gov/businesses/taxes/sales-use-tax/2023-legislative-updates/) | 2026-12-28 |
 | DC stays at 6% through September 30, 2027 (increase to 7% postponed) | [DC Office of Tax and Revenue](https://otr.cfo.dc.gov/page/sales-tax-information-tax-law-and-guidance) | 2026-12-10 |
 | Economic nexus: a state may tax a remote seller with no physical presence | *South Dakota v. Wayfair, Inc.*, 585 U.S. 162 (2018); for example California's $500,000 threshold, [CDTFA](https://www.cdtfa.ca.gov/industry/wayfair.htm) | 2026-12-10 |
-| Exemption and resale certificates | [Streamlined Sales Tax Certificate of Exemption (F0003)](https://www.streamlinedsalestax.org/Certificate-of-Exemption), [MTC Uniform Sales & Use Tax Resale Certificate](https://www.mtc.gov/uniform-sales-use-tax-exemption-resale-certificate-multijurisdiction/) | 2026-12-10 |
+| Exemption and resale certificates | [Streamlined Sales Tax Certificate of Exemption (F0003)](https://www.streamlinedsalestax.org/for-businesses/exemptions), [MTC Uniform Sales & Use Tax Resale Certificate](https://www.mtc.gov/uniform-sales-use-tax-exemption-resale-certificate-multijurisdiction/) | 2026-12-10 |
 
 The rates are not sourced to law: the table is a secondary source, not each state's statute, and
 the `taxSystem` notes in `us.json` say so. The section's `legal` provenance covers the `SALES_TAX`
