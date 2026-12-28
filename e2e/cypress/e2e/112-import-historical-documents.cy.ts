@@ -537,8 +537,8 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 		createClient("Credit Buyer GmbH", "credit-buyer@example.com").then((clientId) => {
 			cy.intercept("POST", `${api}/api/documents/types/credit-note/import`).as("importCreditNoteRequest");
 			openCreditNoteXml({ buyer: "Credit Buyer GmbH", vatId: "DE811907980", number: "OLD-CN-MATCH-1" });
-			cy.screenshot("pr-screens/import-credit-note-matched", { capture: "viewport" });
 			cy.get('[data-cy="document-field-client-input"]').should("contain.text", "Credit Buyer GmbH");
+			cy.screenshot("pr-screens/import-credit-note-matched", { capture: "viewport" });
 			confirmCreditNoteAndReadClient(clientId);
 		});
 	});
