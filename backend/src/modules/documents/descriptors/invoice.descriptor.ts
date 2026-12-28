@@ -93,7 +93,8 @@ import {
  *    gets one shared column, the undated lines showing the ordinary em-dash placeholder, never a
  *    ragged or reflowed table. See that file's own comment on the 'array' case for the mechanism.
  *    The EN 16931 formats state it as the delivery date or, when lines differ, as invoicing periods
- *    (`formats/semantic/build-semantic-invoice.ts`). FA(3) and FatturaPA do not carry it.
+ *    (`formats/semantic/build-semantic-invoice.ts`). FA(3) states it as P_6 or P_6A
+ *    (`formats/national/fa3-provider.ts`). FatturaPA does not carry it.
  *
  *  - `articleId` (kind: 'hiddenReference', OPTIONAL) — basic stock management, added alongside the
  *    SEVEN business fields above, not an eighth one of them: it carries

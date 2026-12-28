@@ -112,7 +112,16 @@ without a date counts as the corrected invoice's date, never the credit note's.
 When the dates differ, and on an intra-Community supply, the file also states a delivery address: the
 buyer's city, post code and country. No field lets you enter another delivery address.
 
-FatturaPA and KSeF FA(3) files do not carry the work date yet.
+The KSeF FA(3) file states the delivery date only when it differs from the invoice date:
+
+- no line is dated, or every line has the invoice date: the file states no separate delivery date;
+- every line has the same other date: it is the invoice's delivery date (`P_6`);
+- the dates differ: each dated line states its own (`P_6A`), with no invoicing period.
+
+On a Polish corrective invoice (KOR), a line without a date counts as the corrected invoice's date.
+
+FatturaPA files do not carry the line work dates. Their invoice date is always the date of the
+document.
 
 ### Creating from a quote
 

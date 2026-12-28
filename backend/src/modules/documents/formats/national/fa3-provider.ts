@@ -138,9 +138,10 @@ function fa3BuyerIdentification(
   return { ...(buyerCountry ? { KodKraju: buyerCountry } : {}), NrID: (vatId ?? '').trim() };
 }
 
-function buildFaWiersz(line: NationalLine, rateCode: string, currency: string) {
+function buildFaWiersz(line: NationalLine, rateCode: string, currency: string, supplyDate?: string) {
   return {
     NrWierszaFa: line.index + 1,
+    ...(supplyDate ? { P_6A: supplyDate } : {}),
     P_7: line.description,
     PKWiU: '00',
     P_8A: line.unit || 'szt.',
@@ -209,6 +210,14 @@ async function build(
   const creationDt = (Number.isNaN(creationSource.getTime()) ? new Date() : creationSource)
     .toISOString()
     .split('.')[0];
+
+  // P_6 is one date shared by every line, P_6A one per line: never both (art. 106e ust. 1 pkt 6 ustawy
+  // o VAT). OkresFa is for the continuous supplies of art. 19a only, not for differing line dates.
+  // An undated line of a KOR keeps the corrected invoice's date.
+  const lineDates = lines.map((line) => line.deliveryDate ?? korContext?.originalIssueDate);
+  const distinctDates = [...new Set(lineDates.map((date) => date ?? issueDate))];
+  const datesDiffer = distinctDates.length > 1;
+  const commonDate = !datesDiffer && distinctDates[0] !== issueDate ? distinctDates[0] : undefined;
 
   const sellerNip = (getIdentifier(company, 'VAT') || '').replace(/^[A-Z]{2}/, '');
   const buyerIdentification = fa3BuyerIdentification(
@@ -341,6 +350,7 @@ async function build(
         KodWaluty: currency,
         P_1: issueDate,
         P_2: invoiceNumber,
+        ...(commonDate ? { P_6: commonDate } : {}),
         ...faSummary,
         P_15: Number(fromMinor(totals.grossMinor, currency).toFixed(2)),
         Adnotacje: {
@@ -355,7 +365,9 @@ async function build(
         },
         RodzajFaktury: korContext ? 'KOR' : 'VAT',
         ...korFields,
-        FaWiersz: lines.map((line, i) => buildFaWiersz(line, rateCodes[i], currency)),
+        FaWiersz: lines.map((line, i) =>
+          buildFaWiersz(line, rateCodes[i], currency, datesDiffer ? lineDates[i] : undefined),
+        ),
       },
       Stopka: {
         Informacje: { StopkaFaktury: `Faktura ${invoiceNumber}` },
