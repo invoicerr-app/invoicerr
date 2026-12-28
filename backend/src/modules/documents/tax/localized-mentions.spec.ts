@@ -36,6 +36,10 @@ const LEGACY_OVERRIDES: Partial<
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
   },
   exportGoods: {
+    CH: {
+      code: 'CH_VON_DER_STEUER_BEFREIT_EXPORT',
+      text: "Von der Steuer befreit (Art. 23 Abs. 2 MWSTG) / Exonéré de l'impôt (art. 23 al. 2 LTVA)",
+    },
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_EXPORT', text: 'operazione non imponibile' },
   },
   intraComm: {

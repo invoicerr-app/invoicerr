@@ -31,6 +31,7 @@ interface CountryFixture {
   city: string;
 }
 
+const SWITZERLAND: CountryFixture = { country: 'Switzerland', countryCode: 'CH', city: 'Bern' };
 const FRANCE: CountryFixture = { country: 'France', countryCode: 'FR', city: 'Paris' };
 const GERMANY: CountryFixture = { country: 'Germany', countryCode: 'DE', city: 'Berlin' };
 const POLAND: CountryFixture = { country: 'Poland', countryCode: 'PL', city: 'Warszawa' };
@@ -114,6 +115,28 @@ describe("Validate refuses an invoice missing an identifier its seller's country
   afterEach(() => vi.resetAllMocks());
 
   beforeEach(() => stubIssuanceCollaborators());
+
+  it('a VAT-registered Swiss seller without its VAT number is refused, naming it', async () => {
+    const company = await seller(SWITZERLAND, { LEGAL_ID: 'CHE-123.456.789' });
+    const client = await buyer(company.id, SWITZERLAND, 'COMPANY', {});
+
+    const error = await rejection(run('validate', company.id, client.id));
+
+    expect(error.response).toMatchObject({
+      code: INVOICE_IDENTIFIERS_MISSING_CODE,
+      params: { missing: [expect.objectContaining({ party: 'SELLER', scheme: 'VAT' })] },
+    });
+    expect(takeNumber.takeDocumentNumberForTransitionWithStatus).not.toHaveBeenCalled();
+  });
+
+  it('a VAT-registered Swiss seller validates for a buyer without any identifier', async () => {
+    const company = await seller(SWITZERLAND, { VAT: 'CHE-123.456.789 MWST' });
+    const client = await buyer(company.id, SWITZERLAND, 'COMPANY', {});
+
+    const result = await run('validate', company.id, client.id);
+
+    expect(result.changed).toBe(true);
+  });
 
   it('a French seller under the franchise en base validates without a VAT number', async () => {
     const company = await seller(FRANCE, { LEGAL_ID: '732829320' }, true);

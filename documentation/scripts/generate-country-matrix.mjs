@@ -1227,6 +1227,7 @@ const COUNTRY_NAMES = {
     SI: 'Slovenia',
     GB: 'United Kingdom',
     DZ: 'Algeria',
+    CH: 'Switzerland',
   },
   fr: {
     FR: 'France',
@@ -1264,6 +1265,7 @@ const COUNTRY_NAMES = {
     SI: 'Slovénie',
     GB: 'Royaume-Uni',
     DZ: 'Algérie',
+    CH: 'Suisse',
   },
 };
 assertSameShape(COUNTRY_NAMES.en, COUNTRY_NAMES.fr, 'COUNTRY_NAMES');
@@ -1282,6 +1284,7 @@ const FR_LAW_ADJECTIVE_BY_NAME = {
   Italie: 'italienne',
   Pologne: 'polonaise',
   Portugal: 'portugaise',
+  Suisse: 'suisse',
 };
 function frLawAdjective(name) {
   return FR_LAW_ADJECTIVE_BY_NAME[name] ?? `de ${name}`;
@@ -1299,12 +1302,12 @@ function transportWithModel(id, locale) {
   return `${label} (${STRINGS[locale].transportModel[model]})`;
 }
 
-// The 5 countries kept by the 2026-09-10 prune, plus Algeria (DZ, issue #558) and the United States. Every one of these
+// The 5 countries kept by the 2026-09-10 prune, plus Algeria (DZ, issue #558), the United States and Switzerland. Every one of these
 // gets a full two-part narrative page (Part 1 "In plain words" + Part 2 "The details");
 // `unionCountries` below is, as a direct consequence, ALSO exactly this set: there is no country
 // left with data in only some mechanisms and no page at all, unlike the pre-prune matrix, which had
 // rows with no detail page (a thin row for a country nobody had written a narrative for yet).
-const DETAIL_PAGES = ['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US'];
+const DETAIL_PAGES = ['CH', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US'];
 
 // =================================================================================================
 // TEXT / MDX HELPERS
