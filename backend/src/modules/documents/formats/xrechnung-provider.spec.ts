@@ -101,6 +101,35 @@ describe('xrechnung-provider — the master proof (fixture computed by hand)', (
     expect(xml).toContain('1785.00');
   }, 30_000);
 
+  it('an Intra-Community supply carries a deliver-to city and post code (BR-DE-10, BR-DE-11)', async () => {
+    const line = {
+      ...DOCUMENT_DATA.lines[0],
+      vatRate: '0',
+      __crossBorderCategory: 'K',
+      __crossBorderExemptionReason: 'VATEX-EU-IC',
+    };
+    const buyer: DocumentFormatParty = {
+      name: 'Dupont Consulting SARL',
+      address: '12 Rue de la Paix',
+      city: 'Paris',
+      postalCode: '75002',
+      country: 'France',
+      partyIdentifiers: [{ scheme: 'VAT', value: 'FR12345678901' }],
+    };
+    const result = await xrechnungFormatProvider.build(
+      descriptor,
+      { ...DOCUMENT, data: { ...DOCUMENT_DATA, lines: [line] } },
+      SELLER_DE_COMPLETE,
+      buyer,
+    );
+
+    expect(result.validation.errors).toEqual([]);
+    const xml = Buffer.from(result.bytes).toString('utf-8');
+    const address = /<cac:DeliveryLocation>[\s\S]*?<\/cac:DeliveryLocation>/.exec(xml)?.[0];
+    expect(address).toContain('>Paris<');
+    expect(address).toContain('>75002<');
+  }, 30_000);
+
   it('THE NAMED REFUSAL: the SAME invoice with NO IBAN on file refuses, citing BR-DE-1 — never a fabricated IBAN', async () => {
     const sellerNoIban: DocumentFormatParty = { ...SELLER_DE_COMPLETE, iban: undefined };
     const result = await xrechnungFormatProvider.build(descriptor, DOCUMENT, sellerNoIban, BUYER_DE_PUBLIC);

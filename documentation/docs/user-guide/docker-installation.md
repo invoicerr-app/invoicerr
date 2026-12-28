@@ -1,11 +1,14 @@
 ---
+title: "Self-host Invoicerr with Docker Compose"
+description: "Install Invoicerr on your own server with Docker Compose: prebuilt image for amd64 and arm64, quick start, environment variables and updates."
+sidebar_label: "Docker Installation (Recommended)"
 sidebar_position: 0.5
 ---
 
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-# Docker Installation (Recommended)
+# Self-host Invoicerr with Docker Compose
 
 The fastest way to run Invoicerr is using Docker Compose. A prebuilt image is available at [ghcr.io/invoicerr-app/invoicerr](https://ghcr.io/invoicerr-app/invoicerr).
 

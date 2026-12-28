@@ -12,6 +12,7 @@ import { buildQuoteDescriptor } from '../documents/descriptors/quote.descriptor'
 import { DocumentTypeRegistry } from '../documents/descriptors/type-registry';
 import { DocumentsService } from '../documents/documents.service';
 import * as persistence from '../documents/persistence';
+import * as settlementPayments from '../documents/settlement/payments';
 import { filterLikeListAllDocuments } from '../documents/__tests__/fake-document-instance-table';
 import { PaymentSessionsService } from '../documents/payments/payment-sessions.service';
 import * as clientStatement from '../documents/settlement/client-statement';
@@ -22,6 +23,7 @@ import { PortalService } from './portal.service';
 
 vi.mock('../documents/persistence');
 vi.mock('../documents/settlement/client-statement');
+vi.mock('../documents/settlement/payments');
 
 const listAllDocuments = persistence.listAllDocuments as Mock;
 
@@ -433,14 +435,49 @@ describe('PortalService — the client-portal security boundary', () => {
   });
 
   describe('getStatement', () => {
-    it('delegates VERBATIM to resolveClientStatement — never a second balance computation', async () => {
+    it('delegates to resolveClientStatement, never a second balance computation', async () => {
       const { service } = buildService();
       const fakeStatement = { clientId: CLIENT_A, documents: [], totals: [] };
       (clientStatement.resolveClientStatement as Mock).mockResolvedValue(fakeStatement);
 
       const result = await service.getStatement(COMPANY, CLIENT_A);
       expect(result).toBe(fakeStatement);
-      expect(clientStatement.resolveClientStatement).toHaveBeenCalledWith(COMPANY, CLIENT_A);
+      expect(clientStatement.resolveClientStatement).toHaveBeenCalledWith(
+        COMPANY,
+        CLIENT_A,
+        expect.any(Date),
+        ['sent', 'imported'],
+      );
+    });
+
+    it('leaves an invoice never delivered out of the rows and the totals', async () => {
+      const { service } = buildService();
+      const actual = await vi.importActual<typeof clientStatement>(
+        '../documents/settlement/client-statement',
+      );
+      (clientStatement.resolveClientStatement as Mock).mockImplementation(actual.resolveClientStatement);
+      (settlementPayments.sumPaidMinorByDocument as Mock).mockResolvedValue(new Map());
+      seedDocuments(
+        ['sent', 'validated', 'send_failed'].map((status) => ({
+          id: status,
+          typeId: 'invoice',
+          status,
+          data: {
+            client: CLIENT_A,
+            currency: 'EUR',
+            lines: [{ description: 'work', quantity: 1, unitPrice: 100, vatRate: '0' }],
+          },
+          createdAt: new Date('2026-01-01'),
+          updatedAt: new Date('2026-01-01'),
+        })),
+      );
+
+      const statement = await service.getStatement(COMPANY, CLIENT_A);
+
+      expect(statement.documents.map((row) => row.id)).toEqual(['sent']);
+      expect(statement.totals).toEqual([
+        expect.objectContaining({ currency: 'EUR', totalOutstandingMinor: 10000 }),
+      ]);
     });
   });
 });

@@ -124,6 +124,16 @@ the existing ones:
   and connection strings carry no password. The database is reachable only from the runner and is
   thrown away with the job.
 
+## How the specs are split across shards
+
+`cypress-run` has six shards. `e2e/scripts/shard-specs.sh` spreads the specs found on disk by
+duration: longest first, each onto the least loaded shard. The job fails if the split misses or
+repeats a spec.
+
+Durations are in `e2e/spec-durations.txt`. A new spec needs no entry: it runs with a default duration.
+When shard times drift apart, refresh the file from the shard logs of recent runs (the time between a
+spec's `##[group]` and `##[endgroup]` lines).
+
 ## External services in the required e2e lane
 
 The `cypress-run` shards gate every merge, so a spec there never waits on a public server it does not
@@ -296,6 +306,13 @@ it is answered from that file (`gzip_static`), a CSS file and a JSON response ov
 SSE stream, an `/api/auth` response, a body under 1 KB and a request without `Accept-Encoding` must
 come back uncompressed.
 
+## CSP audit of the built image
+
+`csp-audit.yml` runs on a pull request that touches `frontend/`, the Dockerfile, `entrypoint.sh` or
+`nginx.conf`. It builds the image (never pushed), seeds an account and fails on any
+Content-Security-Policy violation on a settings tab. See
+[Content Security Policy](./content-security-policy.md#the-automated-check).
+
 ## Docker image vulnerability scanning (Trivy)
 
 Every image this repository builds and pushes gets scanned for known OS package and Node
@@ -357,7 +374,7 @@ or no image for it on ghcr.io, the job fails and says so. Each of its three shar
 4. starts it (its migrations run at boot), waits for `/api/health`, signs in with the account from
    step 1 and fails if a table present on both sides has fewer rows;
 5. restarts the same image with `backend/.env.test`'s settings on port 4000 and runs its third of the
-   numbered e2e suite, split in three by the same modulo rule as `cypress-run`, with the frontend served from source by
+   numbered e2e suite, split in three by a modulo rule on the spec position, with the frontend served from source by
    `npm run start:test` (the image's bundle carries no `data-cy` attributes).
 
 `upgrade-green` aggregates the shards. The `upgrade-logs-shard-N` artifacts hold each container's

@@ -11,6 +11,8 @@ import {
   applyStockOnIssuance,
   computeStockDecrements,
   decrementsStockOnIssuance,
+  documentTookStock,
+  restoreStockOnCancellation,
 } from './apply-stock-on-issuance';
 
 // Mocked wholesale, same discipline `documents.service.*.spec.ts` already holds for `./persistence`/
@@ -24,6 +26,13 @@ vi.mock('@/prisma/prisma.service', () => ({
       findMany: vi.fn(),
       updateMany: vi.fn(),
     },
+    documentStockMovement: {
+      create: vi.fn(),
+      findMany: vi.fn(),
+      deleteMany: vi.fn(),
+      count: vi.fn(),
+    },
+    $transaction: vi.fn(),
   },
 }));
 
@@ -148,8 +157,34 @@ describe('decrementsStockOnIssuance - the gate for every registered document typ
   });
 });
 
+/** Runs both forms of `$transaction`: a list of writes, or a callback handed the client. */
+function runTransactions() {
+  (prisma.$transaction as Mock).mockImplementation((work: unknown) =>
+    typeof work === 'function' ? work(prisma) : Promise.all(work as Promise<unknown>[]),
+  );
+}
+
 describe('applyStockOnIssuance (thin Prisma writer)', () => {
+  beforeEach(runTransactions);
   afterEach(() => vi.resetAllMocks());
+
+  it('records what it took, so a cancellation can give exactly that back', async () => {
+    (prisma.article.findMany as Mock).mockResolvedValue([{ id: 'article-1' }]);
+
+    await applyStockOnIssuance('company-1', {
+      id: 'doc-1',
+      data: {
+        lines: [
+          { articleId: 'article-1', quantity: 4 },
+          { articleId: 'article-1', quantity: 1 },
+        ],
+      },
+    });
+
+    expect(prisma.documentStockMovement.create).toHaveBeenCalledWith({
+      data: { companyId: 'company-1', documentId: 'doc-1', articleId: 'article-1', quantity: 5 },
+    });
+  });
 
   it("reads only THIS company's stock-tracked, actually-referenced articles, then issues one ATOMIC updateMany per article", async () => {
     (prisma.article.findMany as Mock).mockResolvedValue([{ id: 'article-1' }]);
@@ -270,6 +305,61 @@ describe('applyStockOnIssuance (thin Prisma writer)', () => {
     expect(prisma.article.updateMany).toHaveBeenCalledWith({
       where: { id: 'article-1', companyId: 'company-1' },
       data: { quantity: { decrement: 2 } },
+    });
+  });
+});
+
+describe('restoreStockOnCancellation', () => {
+  beforeEach(runTransactions);
+  afterEach(() => vi.resetAllMocks());
+
+  it('gives back the recorded quantities, then forgets them', async () => {
+    (prisma.documentStockMovement.findMany as Mock).mockResolvedValue([
+      { articleId: 'article-1', quantity: 3 },
+      { articleId: 'article-2', quantity: 1 },
+    ]);
+
+    await restoreStockOnCancellation('company-1', 'doc-1');
+
+    expect(prisma.documentStockMovement.findMany).toHaveBeenCalledWith({
+      where: { companyId: 'company-1', documentId: 'doc-1' },
+    });
+    expect((prisma.article.updateMany as Mock).mock.calls.map(([args]) => args)).toEqual([
+      { where: { id: 'article-1', companyId: 'company-1' }, data: { quantity: { increment: 3 } } },
+      { where: { id: 'article-2', companyId: 'company-1' }, data: { quantity: { increment: 1 } } },
+    ]);
+    expect(prisma.documentStockMovement.deleteMany).toHaveBeenCalledWith({
+      where: { companyId: 'company-1', documentId: 'doc-1' },
+    });
+  });
+
+  it('writes no article for a document that never took any stock', async () => {
+    (prisma.documentStockMovement.findMany as Mock).mockResolvedValue([]);
+
+    await restoreStockOnCancellation('company-1', 'doc-1');
+
+    expect(prisma.article.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('never throws, the cancellation is already committed', async () => {
+    (prisma.documentStockMovement.findMany as Mock).mockRejectedValue(new Error('connection lost'));
+
+    await expect(restoreStockOnCancellation('company-1', 'doc-1')).resolves.toBeUndefined();
+  });
+});
+
+describe('documentTookStock', () => {
+  afterEach(() => vi.resetAllMocks());
+
+  it.each([
+    [0, false],
+    [2, true],
+  ])('with %i recorded movements answers %s, scoped to the company', async (count, expected) => {
+    (prisma.documentStockMovement.count as Mock).mockResolvedValue(count);
+
+    await expect(documentTookStock('company-1', 'doc-1')).resolves.toBe(expected);
+    expect(prisma.documentStockMovement.count).toHaveBeenCalledWith({
+      where: { companyId: 'company-1', documentId: 'doc-1' },
     });
   });
 });

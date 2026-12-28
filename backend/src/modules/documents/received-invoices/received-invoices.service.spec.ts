@@ -201,6 +201,11 @@ describe('ReceivedInvoicesService', () => {
       await expect(
         service.upload('company-1', { fileName: 'supplier-invoice.xml', mime: 'application/xml', bytes }),
       ).rejects.toThrow(/ri-existing/); // names WHICH document already has it
+      await expect(
+        service.upload('company-1', { fileName: 'supplier-invoice.xml', mime: 'application/xml', bytes }),
+      ).rejects.toMatchObject({
+        response: { serverMessage: { key: 'documents.messages.receivedInvoices.alreadyReceived' } },
+      });
       // Refused before persisting, before extraction, before anything OCR-related ever runs.
       expect(ocrDispatcher.enqueue).not.toHaveBeenCalled();
     });

@@ -60,7 +60,7 @@ import { DocumentStatusBadge } from "@/components/documents/document-status-badg
 import { formatTotal } from "@/components/documents/document-totals"
 import { RowAmountBasis } from "@/components/documents/row-amount-basis"
 import { LtrValue } from "@/components/ui/ltr-value"
-import { type RowAmount, resolveRowAmount } from "@/components/documents/list-amount"
+import { type RowAmount, resolveInstanceAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
 import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
 import { findCurrencyField } from "@/components/documents/totals-shape"
@@ -98,7 +98,7 @@ import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { demoDisabledTooltip, isDemoBlockedAction } from "@/lib/demo-actions"
+import { demoSimulatedNote, isDemoSimulatedAction } from "@/lib/demo-actions"
 import { cn } from "@/lib/utils"
 
 /** A row's grid — see DocumentListRow's own comment on why the desktop columns are fixed widths. */
@@ -319,13 +319,10 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
   } else if (settled) {
     primarySlot = <SettledMark dataCy={`document-row-settled-${instance.id}`} />
   } else if (primary) {
-    // Issue #592: a demo instance refuses every transmission server-side. Mark it blocked here
-    // before the click, the same pattern account deletion, password change and API keys already use.
-    const demoBlocked = isDemoBlockedAction(primary.id, demoMode)
-    // One boolean for both gates: the prose guard reads a bare `policyBlockedReason` in JSX as
-    // permanently rendered prose, and `x.policyBlockedReason || demoBlocked` defeats its `&&` test
-    // heuristic. Naming the test keeps the field out of the rendered expression.
-    const blocked = !!primary.policyBlockedReason || demoBlocked
+    const demoSimulated = isDemoSimulatedAction(primary.id, demoMode)
+    // One boolean: the prose guard reads a bare `policyBlockedReason` in JSX as permanently
+    // rendered prose. Naming the test keeps the field out of the rendered expression.
+    const blocked = !!primary.policyBlockedReason
     primarySlot = (
       // `ghost`, never `default`: the page's one filled button is "New <type>" in the header. A
       // disabled primary still shows, carrying its reason in a tooltip — a rule reads as a rule,
@@ -337,7 +334,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
           size="sm"
           className="flex-1 text-link hover:text-link sm:flex-none"
           disabled={blocked}
-          tooltip={demoDisabledTooltip(t, demoBlocked)}
+          tooltip={demoSimulatedNote(t, demoSimulated)}
           loading={isRunning && pendingAction === undefined}
           onClick={() => handleAction(primary)}
           dataCy={`document-row-action-${primary.id}-${instance.id}`}
@@ -351,8 +348,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
             describeTrigger
             dataCy={`document-row-blocked-reason-${primary.id}-${instance.id}`}
           >
-            {demoDisabledTooltip(t, demoBlocked) ??
-              t("documents.form.actionBlockedByPolicy", { reason: primary.policyBlockedReason })}
+            {t("documents.form.actionBlockedByPolicy", { reason: primary.policyBlockedReason })}
           </FieldLock>
         )}
       </span>
@@ -402,8 +398,8 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
         >
           {secondary.map((action) => {
             const hint = transitionHint(t, descriptor, action, instance.status)
-            const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-            const blocked = !!action.policyBlockedReason || demoBlocked
+            const demoNote = demoSimulatedNote(t, isDemoSimulatedAction(action.id, demoMode))
+            const blocked = !!action.policyBlockedReason
             return (
               <DropdownMenuItem
                 key={action.id}
@@ -419,9 +415,10 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
                       className="max-w-xs text-xs text-muted-foreground"
                       data-cy={`document-row-blocked-reason-${action.id}-${instance.id}`}
                     >
-                      {demoDisabledTooltip(t, demoBlocked) ?? t("documents.form.actionBlockedTitle")}
+                      {t("documents.form.actionBlockedTitle")}
                     </span>
                   )}
+                  {demoNote && <span className="max-w-xs text-xs text-muted-foreground">{demoNote}</span>}
                 </div>
               </DropdownMenuItem>
             )
@@ -996,11 +993,7 @@ export function DocumentList({
   // moved server-side — the one thing worth naming explicitly given that move.
   const amounts = useMemo(() => {
     const byId = new Map<string, RowAmount | null>()
-    for (const instance of items)
-      byId.set(
-        instance.id,
-        resolveRowAmount(descriptor, instance.data, instance.acceptedOption, instance.derivedTotals),
-      )
+    for (const instance of items) byId.set(instance.id, resolveInstanceAmount(descriptor, instance))
     return byId
   }, [descriptor, items])
 

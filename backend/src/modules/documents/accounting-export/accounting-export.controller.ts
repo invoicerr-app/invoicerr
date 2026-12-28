@@ -30,6 +30,12 @@ export class AccountingExportController {
   })
   @ApiQuery({ name: 'from', required: true, type: String, description: 'YYYY-MM-DD, inclusive' })
   @ApiQuery({ name: 'to', required: true, type: String, description: 'YYYY-MM-DD, inclusive' })
+  @ApiQuery({
+    name: 'includeImported',
+    required: false,
+    type: Boolean,
+    description: 'Also list documents imported from another tool (default false)',
+  })
   @ApiResponse({ status: 200, description: 'CSV generated', schema: { type: 'string', format: 'binary' } })
   @ApiResponse({ status: 400, description: '"from"/"to" missing, malformed, or "from" is after "to"' })
   async exportCsv(
@@ -37,8 +43,9 @@ export class AccountingExportController {
     @Query('from') from: string,
     @Query('to') to: string,
     @Res() res: Response,
+    @Query('includeImported') includeImported?: string,
   ): Promise<void> {
-    const csv = await buildAccountingExport(companyId, from, to);
+    const csv = await buildAccountingExport(companyId, from, to, includeImported === 'true');
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="accounting-export-${from}_${to}.csv"`);
     res.send(csv);

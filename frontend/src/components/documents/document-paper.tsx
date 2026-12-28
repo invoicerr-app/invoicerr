@@ -1,5 +1,5 @@
 import type React from "react"
-import { useMemo } from "react"
+import { useContext, useMemo } from "react"
 import { useTranslation } from "react-i18next"
 
 import { DocumentFieldValue } from "@/components/documents/field-value"
@@ -11,15 +11,16 @@ import {
   fromDerivedTotals,
 } from "@/components/documents/document-totals"
 import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
-import { countryName } from "@/lib/display-names"
-import { toMinor } from "@/lib/money"
+import { formatUnitPrice, LineRoundingContext } from "@/components/documents/line-rounding"
 import { paperLineGroups } from "@/components/documents/paper-line-groups"
 import type { ClientDocumentTotals } from "@/components/documents/totals-calculator"
 import { findLineArrayFields } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
+import type { LinkedLines } from "@/components/documents/use-linked-lines"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { useCompany } from "@/hooks/queries"
 import { useIsSalesTax } from "@/hooks/use-is-sales-tax"
+import { countryName } from "@/lib/display-names"
 import type { Company } from "@/types"
 
 interface DocumentPaperProps {
@@ -29,6 +30,8 @@ interface DocumentPaperProps {
   derivedTotals?: DocumentInstance["derivedTotals"]
   /** Replaces the sheet's own totals block, for a caller that already shows live totals. */
   totals?: React.ReactNode
+  /** Where the lines and their totals come from, when not from `data` (see useLinkedLines). */
+  linkedLines?: LinkedLines | null
 }
 
 /**
@@ -43,6 +46,7 @@ export function DocumentPaper({
   displayNumber,
   derivedTotals,
   totals: totalsSlot,
+  linkedLines,
 }: DocumentPaperProps) {
   const { t } = useTranslation()
   const { data: company } = useCompany()
@@ -51,9 +55,13 @@ export function DocumentPaper({
   const secondaryFields = resolveListFields(descriptor, descriptor.listItem?.secondaryFields).filter(
     (field) => !isEmptyFieldValue(data[field.key]),
   )
-  const lineField = findLineArrayFields(descriptor)[0]
+  const lineDescriptor = linkedLines?.descriptor ?? descriptor
+  const lineData = linkedLines?.data ?? data
+  const lineField = findLineArrayFields(lineDescriptor)[0]
   const rows =
-    lineField && Array.isArray(data[lineField.key]) ? (data[lineField.key] as Record<string, unknown>[]) : []
+    lineField && Array.isArray(lineData[lineField.key])
+      ? (lineData[lineField.key] as Record<string, unknown>[])
+      : []
   const describe =
     lineField?.fields?.find((field) => field.key === "description") ??
     lineField?.fields?.find((field) => field.kind === "text" || field.kind === "longText")
@@ -62,15 +70,30 @@ export function DocumentPaper({
   )
   const unitPrice = lineField?.fields?.find((field) => field.kind === "money")
 
-  const totals = useMemo(
-    () => (derivedTotals ? fromDerivedTotals(derivedTotals, t) : computeDocumentTotals(descriptor, data)),
-    [descriptor, data, derivedTotals, t],
-  )
+  const isSalesTax = useIsSalesTax()
+  const recordRoundedFirst = useContext(LineRoundingContext)
+  const priceRoundedFirst = linkedLines?.priceRoundedFirst ?? recordRoundedFirst
+  const totals = useMemo(() => {
+    if (linkedLines) {
+      return computeDocumentTotals(
+        linkedLines.descriptor,
+        linkedLines.data,
+        t,
+        company?.exemptVat,
+        isSalesTax,
+        { priceRoundedFirst },
+      )
+    }
+    return derivedTotals
+      ? fromDerivedTotals(derivedTotals, t)
+      : computeDocumentTotals(descriptor, data, undefined, undefined, undefined, { priceRoundedFirst })
+  }, [descriptor, data, derivedTotals, linkedLines, t, company?.exemptVat, isSalesTax, priceRoundedFirst])
   const currency = totals?.currency || ""
   // A quote with 2+ options is never summed across them: one group, and one total, per option.
   const optionTotals: DocumentOptionTotals[] | null = useMemo(
-    () => computeDocumentOptionTotals(descriptor, data, t, company?.exemptVat),
-    [descriptor, data, t, company?.exemptVat],
+    () =>
+      computeDocumentOptionTotals(descriptor, data, t, company?.exemptVat, undefined, { priceRoundedFirst }),
+    [descriptor, data, t, company?.exemptVat, priceRoundedFirst],
   )
   const groups = paperLineGroups(rows, optionTotals)
   const hasCommonGroup = groups.some((group) => group.isCommon)
@@ -148,7 +171,11 @@ export function DocumentPaper({
                         <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                           {String(row[quantity.key] ?? 1)} ×{" "}
                           <LtrValue>
-                            {formatTotal(toMinor(Number(row[unitPrice.key] ?? 0), currency), currency)}
+                            {formatUnitPrice(
+                              Number(row[unitPrice.key] ?? 0),
+                              currency || "\u2014",
+                              priceRoundedFirst,
+                            )}
                           </LtrValue>
                         </p>
                       )}
