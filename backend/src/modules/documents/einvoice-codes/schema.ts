@@ -210,11 +210,7 @@ export function assertValidEinvoiceCodes(file: CountryEinvoiceCodesFile, context
   assertValidPolicyProvenance(recipient.provenance, `${context} recipientCodes`, 'a recipient code');
 
   if (file.stampDuty) {
-    assertValidStampDuty(
-      file.stampDuty,
-      file.exemptionCodes.map((fact) => fact.code),
-      context,
-    );
+    assertValidStampDuty(file.stampDuty, file.exemptionCodes.map((fact) => fact.code), context);
   }
 }
 
