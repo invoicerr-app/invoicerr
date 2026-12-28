@@ -11,14 +11,14 @@ import {
 import { sumPaidMinorByDocument } from './payments';
 
 /**
- * The "sent/imported AND not settled" predicate that both invoice-contributions.ts's "pending
+ * The "issued AND not settled" predicate that both invoice-contributions.ts's "pending
  * invoices" dashboard tile and `GET /documents`'s own `settlement=unsettled` list filter
  * (list-documents.dto.ts, documents.service.ts) apply. Extracted here, out of
  * invoice-contributions.ts (where it was born), so a metric tile promising "click through to see
  * these" and the list behind that click can never independently drift on what "pending" means. A
  * "draft" is never pending (not yet issued), a "cancelled" invoice is excluded for free (a plain `in`
  * list, never a "not draft" negation, see invoice-contributions.ts's own header for why that
- * matters), and a "sent"/"imported" invoice already fully paid and/or credited
+ * matters), and an issued invoice already fully paid and/or credited
  * (`settlement/compute-settlement.ts`, `settlement/credits.ts`) is settled, not pending. "imported"
  * (issue #340) is included deliberately: recording a payment is one of the few actions the owner's
  * own decision allows on it, and a payment nobody can ever chase because the invoice never shows up
@@ -51,8 +51,8 @@ export async function resolveUnsettledInvoiceBalances(
   invoiceDescriptor: DocumentTypeDescriptor,
   invoices: readonly DocumentInstanceResult[],
 ): Promise<InvoiceBalance[]> {
-  const sentInvoices = invoices.filter(isIssuedInvoice);
-  const balances = await resolveInvoiceBalances(companyId, invoiceDescriptor, sentInvoices);
+  const issuedInvoices = invoices.filter(isIssuedInvoice);
+  const balances = await resolveInvoiceBalances(companyId, invoiceDescriptor, issuedInvoices);
   return balances.filter((balance) => !balance.settlement.settled);
 }
 
@@ -96,14 +96,28 @@ export async function resolveInvoiceBalances(
   });
 }
 
-/**
- * The invoice statuses whose amounts and payments count as this company's revenue: the dashboard's
- * figures and the cashed-revenue report both read this one list, so they cannot disagree.
- */
-export const ISSUED_INVOICE_STATUSES: readonly string[] = ['sent', 'imported'];
+/** Sent by the app, or by the previous tool: what reminders chase and the client portal shows. */
+export const DELIVERED_INVOICE_STATUSES: readonly string[] = ['sent', 'imported'];
+
+/** What "invoiced" figures and periodic e-reporting count: a failed send may mean never issued. */
+export const BILLED_INVOICE_STATUSES: readonly string[] = ['validated', ...DELIVERED_INVOICE_STATUSES];
+
+/** Numbered and owed until settled, whether or not the send went through. */
+export const ISSUED_INVOICE_STATUSES: readonly string[] = [...BILLED_INVOICE_STATUSES, 'send_failed'];
+
+/** Where money already received stays counted, including while the invoice is being sent. */
+export const CASHABLE_INVOICE_STATUSES: readonly string[] = [...ISSUED_INVOICE_STATUSES, 'sending'];
 
 export function isIssuedInvoice(invoice: DocumentInstanceResult): boolean {
   return ISSUED_INVOICE_STATUSES.includes(invoice.status);
+}
+
+export function isBilledInvoice(invoice: DocumentInstanceResult): boolean {
+  return BILLED_INVOICE_STATUSES.includes(invoice.status);
+}
+
+export function isCashableInvoice(invoice: DocumentInstanceResult): boolean {
+  return CASHABLE_INVOICE_STATUSES.includes(invoice.status);
 }
 
 /**

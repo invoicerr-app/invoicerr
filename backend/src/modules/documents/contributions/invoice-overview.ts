@@ -12,7 +12,7 @@ import { DAY_MS } from '@/lib/time';
 
 import { DocumentInstanceResult } from '../actions/action-registry';
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
-import { isIssuedInvoice } from '../settlement/unsettled-invoices';
+import { isBilledInvoice, isIssuedInvoice } from '../settlement/unsettled-invoices';
 import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
@@ -68,7 +68,7 @@ export interface InvoiceOverview {
   currency: string;
   /** `YYYY-MM` of today. */
   month: string;
-  /** Net, issued (sent or imported) invoices in `currency`. */
+  /** Net, billed (validated, sent or imported) invoices in `currency`. */
   invoicedThisMonth: number;
   invoicedLastMonth: number;
   months: OverviewMonth[];
@@ -118,7 +118,7 @@ export function buildInvoiceOverview(input: InvoiceOverviewInput): InvoiceOvervi
   let invoicedThisMonthMinor = 0;
   let invoicedLastMonthMinor = 0;
   for (const invoice of input.invoices) {
-    if (!isIssuedInvoice(invoice)) continue;
+    if (!isBilledInvoice(invoice)) continue;
     const data = dataOf(invoice);
     if (data.currency !== currency) continue;
     const issued = dateOnly(data.issueDate).slice(0, 7);

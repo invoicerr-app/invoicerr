@@ -253,9 +253,8 @@ import {
  * hand-typing a narrower `availableWhen` that drifts from it) would break that boot-time/request-time
  * consistency check for a cosmetic gain the DB-level claim already makes redundant.
  *
- * "record-payment" declares an explicit `availableWhen: ['sent']` (deliberately UNCHANGED by the async-send mechanism
- * — a payment is only meaningful once the invoice has genuinely been delivered, never while it is
- * still "sending" or after it "send_failed") and, DELIBERATELY, still NO
+ * "record-payment" declares an explicit `availableWhen` (numbered invoices that are not in flight) and,
+ * DELIBERATELY, still NO
  * `transitions` — even though it is now implemented. A payment reaching (or exceeding) the invoice's
  * total does NOT flip the status to some invented "paid": the STATUS stays the declared lifecycle
  * (draft/sent), and the BALANCE (settlement/compute-settlement.ts's `computeSettlement`) is a
@@ -548,15 +547,16 @@ export function buildInvoiceDescriptor(): DocumentTypeDescriptor {
       {
         id: 'record-payment',
         label: 'Record payment',
-        // Recording a payment only makes sense once the invoice has actually been sent — one cannot
-        // cash a draft. NO `transitions`: see this file's own lifecycle comment above for why —
-        // now IMPLEMENTED (actions/invoice-actions.ts), but its effect lands on a NEW DocumentPayment
+        // A numbered invoice can be handed over outside the app, so "validated" takes payments too,
+        // and so does one whose send failed.
+        // NO `transitions`: see this file's own lifecycle comment above for why. It is
+        // IMPLEMENTED (actions/invoice-actions.ts), but its effect lands on a NEW DocumentPayment
         // row and the projected balance, never on this record's own declared status.
         // Issue #340 - 'imported' added deliberately: the owner's own decision names "record a
         // payment" as one of the few actions allowed, one by one, on an imported invoice - it was
         // genuinely issued (by the previous tool), the money it is owed is exactly as real as a
         // "sent" invoice's, only the issuing software differs.
-        availableWhen: ['sent', 'imported'],
+        availableWhen: ['validated', 'sent', 'send_failed', 'imported'],
         params: RECORD_PAYMENT_PARAMS,
       },
       // "Available once numbered": EN 16931's BT-1 (Invoice number) has cardinality 1..1, so these are
