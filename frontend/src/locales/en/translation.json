@@ -6317,11 +6317,11 @@
       "events": "Filed declarations",
       "periods": "Periods"
     },
+    "reason": {
+      "notRequired": "Nothing was sent: this payment was marked as already declared."
+    },
     "periods": {
       "empty": "No period to declare yet.",
-      "reason": {
-        "notRequired": "Nothing was sent: this payment was marked as already declared."
-      },
       "table": {
         "period": "Period",
         "authority": "Authority",
