@@ -123,4 +123,14 @@ describe('convert-to-invoice', () => {
     expect(data.lines.map((l) => l.unitPrice)).toEqual(unitPrices);
     expect(computeDocumentTotals(buildInvoiceDescriptor(), data).grossMinor).toBe(grossMinor);
   });
+
+  it('writes no invoice from a quote in a currency that is not in force', async () => {
+    mockQuote({
+      currency: 'HRK',
+      lines: [{ description: 'Service', quantity: 1, unitPrice: 100, vatRate: '20' }],
+    });
+
+    await expect(runConvert()).rejects.toThrow('"HRK" is not a currency in force');
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+  });
 });

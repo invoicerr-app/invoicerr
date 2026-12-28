@@ -153,6 +153,7 @@ export function buildExpenseDescriptor(): DocumentTypeDescriptor {
         label: 'Currency',
         required: true,
         options: CURRENCY_OPTIONS,
+        isCurrency: true,
       },
       {
         key: 'date',

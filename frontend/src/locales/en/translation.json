@@ -4011,7 +4011,9 @@
     "currency-select": {
       "placeholder": "Select your currency",
       "searchPlaceholder": "Search currencies...",
-      "noResults": "No currencies found"
+      "noResults": "No currencies found",
+      "withdrawnOption": "{{name}} ({{code}}, withdrawn)",
+      "retired": "{{code}} is not a currency in force (ISO 4217). Choose another one: new documents in it are refused."
     },
     "date-picker": {
       "today": "Today",
@@ -6271,6 +6273,7 @@
         "unknownType": "Unknown type: \"{{value}}\" (column \"type\", expected COMPANY or INDIVIDUAL).",
         "unknownKind": "Unknown kind: \"{{value}}\" (column \"kind\", expected BUSINESS or GOVERNMENT).",
         "unknownBoolean": "Unknown value: \"{{value}}\" (column \"isSupplier\", expected true or false).",
+        "retiredCurrency": "Retired currency: \"{{value}}\" (column \"currency\", expected an ISO 4217 code in force).",
         "unknownCurrency": "Unknown currency: \"{{value}}\" (column \"currency\", expected an ISO 4217 code).",
         "invalidDate": "Invalid date: \"{{value}}\" (column \"foundedAt\", expected YYYY-MM-DD).",
         "invalidCalendarDay": "Invalid date: \"{{value}}\" (column \"foundedAt\") is not a real calendar day.",
