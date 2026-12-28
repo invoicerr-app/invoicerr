@@ -28,6 +28,7 @@ invoicing application needs to issue one, and leaves out what no source establis
 | `correctionRoutes` | All eleven canonical routes, each `unverified`: there is no federal rule on how an issued invoice is corrected. A local cancel is therefore refused. |
 | `companyLookup` | The register search used by the onboarding wizard. |
 | `mentions` | No mention: the list is empty on purpose, with the statutes read quoted in its notes. It also declares the `remitTo` block. See [What a US document prints](#what-a-us-document-prints). |
+| `addressFormat` | The ZIP code pattern and the state codes the API accepts for a client. |
 
 Nothing else is declared: no B2G routing, no channel mandate, no retention rule and no reporting
 obligation. Each of those is absent because no source gave it content, not because it was

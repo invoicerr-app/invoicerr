@@ -29,9 +29,12 @@ export function assertAddressFormat(
   }
   const state = address.state?.trim();
   if (state && !format.subdivisions.includes(state.toUpperCase())) {
+    const example = format.subdivisions[0];
     throw withServerMessage(
-      new BadRequestException(`Unknown state "${state}" for ${code}.`),
-      serverMessage('documents.messages.clientImport.unknownState', { value: state, country: code }),
+      new BadRequestException(
+        `Unknown state "${state}" for ${code} (expected a two-letter code like ${example}).`,
+      ),
+      serverMessage('documents.messages.clientImport.unknownState', { value: state, country: code, example }),
     );
   }
 }
@@ -46,7 +49,9 @@ type AddressFields = {
 /** Only what the edit changes is checked, so a row already holding a bad value stays editable. */
 export function assertEditedAddressFormat(next: AddressFields, stored: AddressFields): void {
   const before = guessCountryCode(stored.countryCode || stored.country);
-  const after = guessCountryCode(next.countryCode || next.country) ?? before;
+  // An edit that omits `countryCode` keeps the stored one, whatever `country` says.
+  const code = next.countryCode === undefined ? stored.countryCode : next.countryCode;
+  const after = guessCountryCode(code || next.country) ?? before;
   const edited = (value: string | null | undefined, current: string | null | undefined) => {
     if (after !== before) return value === undefined ? current : value;
     return value === current ? undefined : value;

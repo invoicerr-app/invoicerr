@@ -114,7 +114,8 @@ export const SERVER_MESSAGES_EN = {
   'documents.messages.clientImport.invalidCustomFields': 'Invalid custom field data',
   'documents.messages.clientImport.invalidPostalCode':
     'Invalid postal code "{{value}}" for {{country}} (expected like {{example}}).',
-  'documents.messages.clientImport.unknownState': 'Unknown state "{{value}}" for {{country}}.',
+  'documents.messages.clientImport.unknownState':
+    'Unknown state "{{value}}" for {{country}} (expected a two-letter code like {{example}}).',
   'documents.messages.clientImport.other': 'This row was refused: {{detail}}',
 
   'documents.messages.receivedInvoices.alreadyReceived':

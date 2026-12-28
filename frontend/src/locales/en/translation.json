@@ -6277,7 +6277,7 @@
         "invalidIdentifier": "Invalid {{label}} ({{scheme}}): expected {{expected}}; received \"{{value}}\".",
         "invalidCustomFields": "Invalid custom field data",
         "invalidPostalCode": "Invalid postal code \"{{value}}\" for {{country}} (expected like {{example}}).",
-        "unknownState": "Unknown state \"{{value}}\" for {{country}}.",
+        "unknownState": "Unknown state \"{{value}}\" for {{country}} (expected a two-letter code like {{example}}).",
         "other": "This row was refused: {{detail}}"
       },
       "receivedInvoices": {

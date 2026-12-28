@@ -74,6 +74,22 @@ describe('ClientsService: US ZIP code and state', () => {
     await expect(edit({ postalCode: '2' })).rejects.toThrow('postal code');
   });
 
+  it('still checks a US client when an edit sends another country name without a country code', async () => {
+    const created = await create({ name: 'Renamed Country Client' });
+    const edit = { ...usClient, id: created!.id, name: 'Renamed Country Client', state: 'ZZ' };
+
+    await expect(
+      service.editClientsInfo(companyId, { ...edit, country: 'France', countryCode: undefined } as never),
+    ).rejects.toThrow('state');
+  });
+
+  it('accepts a bad state when the address is trusted', async () => {
+    const trusted = { ...usClient, name: 'Trusted Client', state: 'ZZ' };
+    const created = await service.createClient(companyId, trusted as never, { trustAddress: true });
+
+    expect(created!.state).toBe('ZZ');
+  });
+
   it('checks the stored address when the country changes to the United States', async () => {
     const created = await create({
       name: 'Moving Client',
@@ -99,11 +115,16 @@ describe('ClientsService: US ZIP code and state', () => {
     await expect(edit('BGN')).rejects.toThrow('BGN');
   });
 
-  it('rejects the row in the CSV import', async () => {
+  it('rejects only the CSV row with an unknown state', async () => {
     const importer = new ClientImportService(webhooks, vat);
-    const row = { ...usClient, name: 'Imported', rowNumber: 2, state: 'Narnia' };
-    const preview = await importer.preview(companyId, [row]);
+    const bad = { ...usClient, name: 'Imported Bad', rowNumber: 2, state: 'Narnia' };
+    const good = { ...usClient, name: 'Imported Good', rowNumber: 3, state: 'SD' };
+    const preview = await importer.preview(companyId, [bad, good]);
 
-    expect(preview.rows[0]).toEqual(expect.objectContaining({ status: 'rejected' }));
+    expect(preview.rows[0].status).toBe('rejected');
+    expect(preview.rows[0].errorMessages).toContainEqual(
+      expect.objectContaining({ key: 'documents.messages.clientImport.unknownState' }),
+    );
+    expect(preview.rows[1].status).not.toBe('rejected');
   });
 });
