@@ -20,6 +20,9 @@ window.addEventListener("beforeunload", () => {
  * The flag is separate from the service worker's `WORKER_RELOADED_KEY`, which `main.tsx` clears on every
  * `load` and would let this loop. It is cleared once the app layout is on screen. Without storage
  * nothing could stop a loop, so the page is not reloaded.
+ *
+ * This holds because everything under the app layout loads with its route. A `React.lazy` below that
+ * layout would fail after it mounted and cleared the flag, and reload forever.
  */
 export function reloadOnceOnModuleError(error: unknown): void {
   if (leaving || !(error instanceof Error) || !MODULE_LOAD_ERROR.test(error.message)) return
