@@ -99,7 +99,7 @@ service level — the same best-effort basis the Terms of Service, Section 16.1 
 
 ## Part C — Public Websites
 
-### 8. No Cookies, Cookieless Measurement
+### 8. Cookies and Audience Measurement
 
 Our public marketing website at **invoicerr.app** and our documentation site at **docs.invoicerr.app**
 are both static sites served by **GitHub Pages** (GitHub, Inc. — see Privacy Policy, Section 10).

@@ -80,7 +80,7 @@ restent en France, chez OVHcloud.
   la durée de conservation légale n'est pas encore écoulée ; ils sont effacés à son terme. La
   conservation légale de vos factures reste à votre charge.
 - **Sauvegardes :** 35 jours.
-- **Statistiques de visite de invoicerr.app et docs.invoicerr.app :** 25 mois. Elles sont mesurées avec
+- **Statistiques de visite d'invoicerr.app et docs.invoicerr.app :** 25 mois. Elles sont mesurées avec
   un outil sans cookie que nous hébergeons, décrit sur la page [Website privacy](https://docs.invoicerr.app/website-privacy).
   L'application n'est pas mesurée.
 - **Nos factures et notre comptabilité :** 10 ans (C. com. art. L123-22).
