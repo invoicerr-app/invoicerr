@@ -15,8 +15,13 @@ const VIEWPORTS = {
   phone: { width: 390, height: 844, isMobile: true, hasTouch: true },
 }
 
+// What a failed load prints about its page, on top of what is logged as it happens.
+const diagnostics = new WeakMap()
+
 async function openPage(browser, { device, theme }, found) {
   const page = await browser.newPage()
+  const noted = []
+  diagnostics.set(page, noted)
   await page.setViewport(VIEWPORTS[device])
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }])
   await page.evaluateOnNewDocument(
@@ -34,8 +39,22 @@ async function openPage(browser, { device, theme }, found) {
     // A data: URL runs to tens of thousands of characters.
     const text = message.text().slice(0, 300)
     if (message.type() === 'error') console.log(`  console: ${text}`)
+    if (/^warn/.test(message.type())) noted.push(`console warning: ${text}`)
+    // An Error argument reads "JSHandle@error" in text(): its stack has to be asked from the page.
+    if (message.type() === 'error' && message.args().length) {
+      const parts = message.args().map((arg) => arg.evaluate((value) => String(value?.stack ?? value)))
+      noted.push(
+        Promise.all(parts).then(
+          (values) => `console error: ${values.join(' ').slice(0, 2000)}`,
+          () => `console error (arguments unreadable): ${text}`,
+        ),
+      )
+    }
     if (text.includes(MARKER) || /Content Security Policy/i.test(text)) found.push(text)
   })
+  page.on('requestfailed', (request) =>
+    noted.push(`request failed: ${request.url().slice(0, 300)} ${request.failure()?.errorText}`),
+  )
   // A throttled page renders no tab content, so its silence would prove nothing.
   page.on('response', (response) => {
     if (response.status() >= 400) console.log(`  HTTP ${response.status()} ${response.url()}`)
@@ -44,9 +63,30 @@ async function openPage(browser, { device, theme }, found) {
   return page
 }
 
+async function printDiagnostics(page) {
+  // textContent, not innerText: the error screen keeps its message in a folded <details>.
+  const details = await page
+    .$$eval('details', (blocks) =>
+      blocks.map((block) => [...block.children].map((child) => child.textContent).join(': ')),
+    )
+    .catch((error) => [`unreadable: ${error.message}`])
+  for (const text of details) console.log(`  details block: ${text.slice(0, 2000)}`)
+  for (const text of await Promise.all(diagnostics.get(page))) console.log(`  ${text}`)
+}
+
 async function load(page, path, theme) {
   await new Promise((resolve) => setTimeout(resolve, lastLoad + MIN_LOAD_INTERVAL_MS - Date.now()))
   lastLoad = Date.now()
+  try {
+    await render(page, path, theme)
+  } catch (error) {
+    console.log(`${path} (${theme}) failed to load`)
+    await printDiagnostics(page)
+    throw error
+  }
+}
+
+async function render(page, path, theme) {
   await page.goto(`${origin}${path}`, { waitUntil: 'load' })
   await page.waitForSelector('main', { timeout: 30000 }).catch(async (error) => {
     const seen = await page.evaluate(() => `${location.pathname}: ${document.body.innerText.slice(0, 400)}`)
@@ -104,6 +144,7 @@ async function main() {
         await load(page, path, variant.theme)
         console.log(`${variant.device} ${variant.theme} ${path}: ${found.length ? 'FAIL' : 'ok'}`)
         for (const text of found) console.log(`  ${text}`)
+        if (found.length) await printDiagnostics(page)
         failures += found.length
         if (index === paths.length - 1) await controlRefusal(page, found)
         await page.close()
