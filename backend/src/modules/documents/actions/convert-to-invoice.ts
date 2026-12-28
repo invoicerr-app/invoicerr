@@ -1,6 +1,10 @@
+import { buildQuoteDescriptor } from '../descriptors/quote.descriptor';
 import { resolveInvoiceableLines } from '../options/quote-options';
+import { withRoundedUnitPrices } from '../totals/round-unit-prices';
 import { ActionRegistry } from './action-registry';
 import { createDraftInvoiceFromQuote } from './quote-to-invoice';
+
+const QUOTE_DESCRIPTOR = buildQuoteDescriptor();
 
 /**
  * Implements the quote's "convert-to-invoice" action — declared on quote.descriptor.ts since the
@@ -32,6 +36,8 @@ import { createDraftInvoiceFromQuote } from './quote-to-invoice';
  *    lines (refusing with a 409 if none has been accepted yet - "signed"/"accepted" are the only two
  *    statuses this action is available from besides "draft"/"sent", and the refusal is exactly what
  *    stops a "draft"/"sent" multi-option quote from being converted before a choice exists).
+ *    Under `linePriceRoundedFirst` the unit prices are copied rounded to the currency, as the quote
+ *    prints them: the invoice does not carry that rule, so this keeps the quote's total.
  *  - `issueDate`: set to TODAY, not the quote's own issue date — the invoice is issued the day it is
  *    actually raised, which is the moment this handler runs, not whenever the quote happened to be
  *    written.
@@ -52,14 +58,19 @@ export function registerConvertToInvoiceAction(registry: ActionRegistry): void {
       companyId,
       documentId,
       'convert',
-      (quote, quoteData) => ({
-        client: quoteData.client,
-        issueDate: new Date().toISOString().slice(0, 10),
-        currency: quoteData.currency,
-        notes: quoteData.notes,
-        lines: resolveInvoiceableLines(quoteData, quote.acceptedOption, quote.displayNumber ?? quote.id),
-        origin: { entity: 'quote', id: quote.id },
-      }),
+      (quote, quoteData) => {
+        const priced = quote.linePriceRoundedFirst
+          ? withRoundedUnitPrices(QUOTE_DESCRIPTOR, quoteData)
+          : quoteData;
+        return {
+          client: quoteData.client,
+          issueDate: new Date().toISOString().slice(0, 10),
+          currency: quoteData.currency,
+          notes: quoteData.notes,
+          lines: resolveInvoiceableLines(priced, quote.acceptedOption, quote.displayNumber ?? quote.id),
+          origin: { entity: 'quote', id: quote.id },
+        };
+      },
       (quote, invoice) => `Invoice ${invoice.id} created from quote ${quote.id}.`,
     ),
   );

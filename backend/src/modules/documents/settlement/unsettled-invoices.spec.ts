@@ -4,7 +4,11 @@ import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentInstanceResult } from '../actions/action-registry';
 import * as settlementCredits from './credits';
 import * as settlementPayments from './payments';
-import { filterUnsettledInvoices, isOverdueInvoice } from './unsettled-invoices';
+import {
+  filterUnsettledInvoices,
+  isOverdueInvoice,
+  resolveUnsettledInvoiceBalances,
+} from './unsettled-invoices';
 
 /**
  * Proves the SHARED predicate `GET /documents`'s own `settlement=unsettled`/`overdue` list filter
@@ -63,6 +67,19 @@ describe('filterUnsettledInvoices', () => {
     const cancelled = invoice({ id: 'inv-cancelled', status: 'cancelled', data: invoiceData(100) });
     const result = await filterUnsettledInvoices('c1', INVOICE_DESCRIPTOR, [cancelled]);
     expect(result).toEqual([]);
+  });
+
+  it('includes a validated invoice: issued, even if never sent through the app', async () => {
+    const validated = invoice({ id: 'inv-validated', status: 'validated', data: invoiceData(100) });
+    const result = await filterUnsettledInvoices('c1', INVOICE_DESCRIPTOR, [validated]);
+    expect(result).toEqual([validated]);
+  });
+
+  it('keeps the balance owed on a partly paid invoice whose send failed', async () => {
+    sumPaidMinorByDocument.mockResolvedValue(new Map([['inv-failed', 40000]]));
+    const failed = invoice({ id: 'inv-failed', status: 'send_failed', data: invoiceData(1000) });
+    const [balance] = await resolveUnsettledInvoiceBalances('c1', INVOICE_DESCRIPTOR, [failed]);
+    expect(balance.settlement).toMatchObject({ paidMinor: 40000, outstandingMinor: 60000 });
   });
 
   it('includes a sent invoice with nothing paid or credited', async () => {

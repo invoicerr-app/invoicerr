@@ -63,7 +63,7 @@ There is no per-document "Payment Method" field on a quote.
 
 1. Create a quote and click **Send for signature**.
 2. The client signs it online — see [Quote signing](quote-signing.md).
-3. Once **Signed**, click **Create invoice** to carry everything over to an [invoice](invoices.md).
+3. Once **Signed**, click **Create invoice** to carry everything over to an [invoice](invoices.md). A quote that was priced by rounding each unit price before multiplying it gets those rounded prices on the invoice (0.125 EUR becomes 0.13 EUR), as printed on the quote.
 
 ## First use
 
