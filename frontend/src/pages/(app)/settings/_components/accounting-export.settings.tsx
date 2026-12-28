@@ -5,6 +5,7 @@ import { format } from "date-fns"
 
 import { DatePicker } from "@/components/date-picker"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { downloadBlob, fetchBlob } from "@/lib/download"
 
@@ -25,6 +26,7 @@ export default function AccountingExportSettings() {
   const { t } = useTranslation()
   const [from, setFrom] = useState<Date | null>(null)
   const [to, setTo] = useState<Date | null>(null)
+  const [includeImported, setIncludeImported] = useState(false)
   const [downloading, setDownloading] = useState(false)
 
   const handleDownload = async () => {
@@ -44,7 +46,8 @@ export default function AccountingExportSettings() {
 
     setDownloading(true)
     try {
-      const blob = await fetchBlob(`/api/accounting-export?from=${fromParam}&to=${toParam}`)
+      const imported = includeImported ? "&includeImported=true" : ""
+      const blob = await fetchBlob(`/api/accounting-export?from=${fromParam}&to=${toParam}${imported}`)
       downloadBlob(blob, `accounting-export-${fromParam}_${toParam}.csv`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("settings.accountingExport.messages.error"))
@@ -83,6 +86,17 @@ export default function AccountingExportSettings() {
             <Label>{t("settings.accountingExport.form.to")}</Label>
             <DatePicker value={to} onChange={setTo} data-cy="accounting-export-to" />
           </div>
+        </div>
+        <div className="mt-4 flex items-center gap-2" data-cy="accounting-export-include-imported-field">
+          <Checkbox
+            id="accounting-export-include-imported"
+            checked={includeImported}
+            onCheckedChange={(checked) => setIncludeImported(checked === true)}
+            data-cy="accounting-export-include-imported"
+          />
+          <Label htmlFor="accounting-export-include-imported">
+            {t("settings.accountingExport.form.includeImported")}
+          </Label>
         </div>
       </SettingsSection>
     </SettingsPage>

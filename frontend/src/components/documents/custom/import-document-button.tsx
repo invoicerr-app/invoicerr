@@ -10,7 +10,7 @@
  * Registered at "list-header-extra" for BOTH "invoice" and "credit-note" (custom-registrations.ts) -
  * one component, parameterized by `descriptor.id`, never two near-identical copies.
  */
-import { useMemo, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useTranslation } from "react-i18next"
@@ -18,12 +18,12 @@ import { useNavigate } from "react-router"
 import { toast } from "sonner"
 import { FileUp, Upload } from "lucide-react"
 
+import { importDefaultValues, useImportForm } from "@/components/documents/custom/import-document-schema"
 import {
   type DocumentCustomSlotProps,
   registerDocumentCustomComponent,
 } from "@/components/documents/custom-slots"
 import { DocumentField } from "@/components/documents/document-field"
-import { buildZodSchema, defaultValuesFor } from "@/components/documents/schema"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -68,36 +68,16 @@ function ImportDocumentButton({ descriptor }: DocumentCustomSlotProps) {
     invalidateKeys: [["clients"]],
   })
 
-  const fields = descriptor.fields
-  const schema = useMemo(() => buildZodSchema(fields), [fields])
-  // Untyped `useForm` - same posture `action-params-dialog.tsx` already holds for the identical
-  // reason: `buildZodSchema` builds its shape from a RUNTIME field list, so react-hook-form can never
-  // know the exact keys at compile time. The five import-only keys below (never part of `fields`)
-  // ride along the same untyped form instance.
-  const form = useForm({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      ...defaultValuesFor(fields),
-      originalNumber: "",
-      transmissionSdiId: "",
-      transmissionKsefNumber: "",
-      transmissionPaReference: "",
-      transmissionAtcud: "",
-    },
-  })
+  const { fields, schema } = useImportForm(descriptor.fields)
+  // Untyped `useForm` - same posture `action-params-dialog.tsx` already holds: `buildImportSchema`
+  // builds its shape from a RUNTIME field list, so the exact keys are unknown at compile time.
+  const form = useForm({ resolver: zodResolver(schema), defaultValues: importDefaultValues(fields) })
 
   const resetAll = () => {
     setOriginalFile(null)
     setPrefill(null)
     setPrefillError(null)
-    form.reset({
-      ...defaultValuesFor(fields),
-      originalNumber: "",
-      transmissionSdiId: "",
-      transmissionKsefNumber: "",
-      transmissionPaReference: "",
-      transmissionAtcud: "",
-    })
+    form.reset(importDefaultValues(fields))
     if (fileInputRef.current) fileInputRef.current.value = ""
   }
 
@@ -115,13 +95,9 @@ function ImportDocumentButton({ descriptor }: DocumentCustomSlotProps) {
         })
         setPrefill(seeded)
         form.reset({
-          ...defaultValuesFor(fields),
+          ...importDefaultValues(fields),
           ...seeded.fields,
           originalNumber: seeded.originalNumber,
-          transmissionSdiId: "",
-          transmissionKsefNumber: "",
-          transmissionPaReference: "",
-          transmissionAtcud: "",
         })
         for (const warning of seeded.warnings) toast.info(warning)
       } catch (error) {
@@ -130,14 +106,7 @@ function ImportDocumentButton({ descriptor }: DocumentCustomSlotProps) {
         const message = apiErrorMessage(error, t("documents.custom.importDocument.prefillError"))
         setPrefillError(message)
         toast.error(message)
-        form.reset({
-          ...defaultValuesFor(fields),
-          originalNumber: "",
-          transmissionSdiId: "",
-          transmissionKsefNumber: "",
-          transmissionPaReference: "",
-          transmissionAtcud: "",
-        })
+        form.reset(importDefaultValues(fields))
       }
       setFormDialogOpen(true)
     } catch (error) {

@@ -287,6 +287,8 @@ export async function evaluateCountryPolicyForActions(
 
 export interface AvailableDocumentTypesDecision {
   typeIds: string[];
+  /** Why `typeIds` is empty, for a client that words it itself. */
+  code?: 'COUNTRY_UNRESOLVED' | 'COUNTRY_NOT_SUPPORTED';
   /** Present, and `typeIds` empty, when the country cannot be resolved or has no document-type
    *  policy declared at all — plain text, same convention as CountryPolicyDecision.reason: never a
    *  silently empty list with no explanation. */
@@ -328,10 +330,10 @@ export async function resolveAvailableDocumentTypes(
   if (!resolvedCode) {
     return {
       typeIds: [],
+      code: 'COUNTRY_UNRESOLVED',
       reason:
-        `This company's country ("${company?.country ?? 'unknown'}") does not resolve to a ` +
-        'recognized ISO 3166-1 country code, so no document types can be determined for it. Set an ' +
-        'explicit country code in company settings, or use a recognized country name.',
+        `This company's country ("${company?.country ?? 'unknown'}") is not recognized, so no document ` +
+        'can be created. Choose the country in the company settings.',
     };
   }
 
@@ -339,11 +341,8 @@ export async function resolveAvailableDocumentTypes(
   if (typeIds.length === 0) {
     return {
       typeIds: [],
-      reason:
-        `No document types are declared for "${resolvedCode}" — every document type is hidden for ` +
-        `a company in this country until one is. To unblock it, add "documentTypes" to ` +
-        `${DATA_DIR_HINT}/${resolvedCode.toLowerCase()}.json (see fr.json/us.json in that directory ` +
-        'for the format).',
+      code: 'COUNTRY_NOT_SUPPORTED',
+      reason: `The country "${resolvedCode}" is not supported yet, so no document can be created.`,
     };
   }
 

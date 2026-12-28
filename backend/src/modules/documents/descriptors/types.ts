@@ -445,6 +445,9 @@ export interface DocumentFieldDescriptor {
    * accept. Absent for every field that never needed this migration.
    */
   legacyOptions?: { value: string; label: string }[];
+  /** 'select' only: a currency choice. A stored code may lie outside `options`, so the server alone
+   *  decides whether it is still accepted (`descriptors/kept-currencies.ts`). */
+  isCurrency?: boolean;
   /**
    * 'select' only: whether a value NOT among `options` is still accepted — but ONLY when `options`
    * is itself EMPTY, never as a way to bypass a known, non-empty list. This is the escape hatch for
@@ -785,6 +788,9 @@ export function findShareLinkAction(
 }
 
 export interface DocumentInstanceResult {
+  /** True for a document issued while the unit price was rounded before multiplying: its totals keep
+   *  that rule (`totals/compute-totals.ts#totalsRuleOf`). */
+  linePriceRoundedFirst?: boolean;
   id: string;
   typeId: string;
   status: string;

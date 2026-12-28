@@ -8,6 +8,9 @@
  *  is shown as is instead of the generic one. */
 export const COMPANY_BLOCKED_CODE = "COMPANY_BLOCKED"
 
+/** `backend/src/modules/webhooks/webhooks.service.ts#validateWebhookUrl` (400): the URL is not public. */
+export const WEBHOOK_URL_REFUSED_CODE = "WEBHOOK_URL_REFUSED"
+
 /** `backend/src/modules/documents/country-policy/domestic-currency-issuance.ts#DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE`
  *  (400). #566 review: the raw catalog quote and the bare country code must never reach the toast
  *  (#554, #563), only the translated, parameterized copy. */

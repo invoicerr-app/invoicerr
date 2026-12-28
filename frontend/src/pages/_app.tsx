@@ -14,7 +14,8 @@ export function Catch() {
       ? error.message
       : undefined
 
-  if (import.meta.env.DEV && error) {
+  // In production too: otherwise the message is only in the folded block on screen.
+  if (error) {
     console.error(error)
   }
 

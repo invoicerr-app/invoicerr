@@ -2,8 +2,8 @@
  * `extractNationalLines` is the ONE choke point BOTH national (non-EN16931) format providers build a
  * line from — FA(3)/KSeF (fa3-provider.ts, Poland) and FatturaPA (fatturapa-provider.ts, Italy) — see
  * this file's own header. Same discipline as `../shared-build.spec.ts` proves for the EN 16931
- * syntaxes: a fixed, named set of keys, no spread of the raw row, so an unmapped key (e.g. the
- * invoice/quote line's own `date` — issue #145) is structurally invisible to either national payload.
+ * syntaxes: a fixed, named set of keys, no spread of the raw row, so an unmapped key is
+ * structurally invisible to either national payload.
  */
 import { DocumentTotals } from '../../totals/compute-totals';
 import { extractNationalLines } from './national-lines';
@@ -19,7 +19,7 @@ const TOTALS: DocumentTotals = {
 };
 
 describe('extractNationalLines — the FA(3)/FatturaPA line whitelist', () => {
-  it('drops an unmapped `date` key entirely — issue #145 must not leak into KSeF/FatturaPA unless deliberately mapped', () => {
+  it('exposes the line `date` as `deliveryDate`, and no other key of the raw row', () => {
     const lines = extractNationalLines(
       {
         lines: [
@@ -38,6 +38,7 @@ describe('extractNationalLines — the FA(3)/FatturaPA line whitelist', () => {
 
     expect(lines).toHaveLength(1);
     expect(lines[0]).not.toHaveProperty('date');
+    expect(lines[0].deliveryDate).toBe('2026-05-01');
     expect(Object.keys(lines[0])).toEqual([
       'index',
       'description',
@@ -49,6 +50,7 @@ describe('extractNationalLines — the FA(3)/FatturaPA line whitelist', () => {
       'rawVatRate',
       'exemptionReason',
       'taxCategory',
+      'deliveryDate',
       'vatMinor',
       'grossMinor',
     ]);
