@@ -14,10 +14,14 @@ export function legacyOptionLabels(field: FreeRateField): Option[] {
     .filter((option): option is Option => option !== null)
 }
 
-/** The labels a stored value can be named by, including a typed rate the list does not offer. */
+/**
+ * The labels a stored value can be named by. On a rate field, a bare rate the list does not offer reads
+ * as a percentage, and so does "0": several regimes share it and the value names none of them.
+ */
 export function selectLabelOptions(field: FreeRateField, value: unknown): Option[] {
-  const labels = [...(field.options ?? []), ...legacyOptionLabels(field)]
-  if (!field.allowFreeRate || typeof value !== "string" || parseFreeRate(value) !== value) return labels
+  if (!field.legacyOptions?.length) return field.options ?? []
+  const labels = [...(field.options ?? []), ...legacyOptionLabels(field).filter(({ value }) => value !== "0")]
+  if (typeof value !== "string" || parseFreeRate(value) !== value) return labels
   if (labels.some((option) => option.value === value)) return labels
   return [...labels, { value, label: `${value}%` }]
 }

@@ -151,6 +151,14 @@ function withRateImport(buyer: string, email: string, body: () => void) {
 	});
 }
 
+// The page `confirmImportAndReadRate` lands on: the saved document's own rate field.
+function expectRateOnInvoicePage(screenshot: string, label: string) {
+	cy.get('[data-cy="document-field-vatRate-input"]', { timeout: 15000 }).scrollIntoView();
+	// Before the assertion, so a failing run still keeps the picture.
+	cy.screenshot(`pr-screens/${screenshot}`, { capture: "viewport" });
+	cy.get('[data-cy="document-field-vatRate-input"]').should("have.text", label);
+}
+
 function confirmImportAndReadRate(screenshot: string, expectedRate: string) {
 	cy.screenshot(`pr-screens/${screenshot}`, { capture: "viewport" });
 	cy.get('[data-cy="import-document-confirm"]').click();
@@ -486,6 +494,17 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 		withRateImport("Old Rate GmbH", "old-rate@example.com", () => {
 			importXmlWithRate("19.6", { buyer: "Old Rate GmbH", number: "OLD-RATE-1960", vat: "147.00", gross: "897.00" });
 			confirmImportAndReadRate("import-rate-19-6", "19.6");
+			expectRateOnInvoicePage("invoice-page-rate-19-6", "19.6%");
+		});
+	});
+
+	it("shows a 0% rate without naming a regime nobody chose", () => {
+		withRateImport("Zero Rate GmbH", "zero-rate@example.com", () => {
+			importXmlWithRate("0.00", { buyer: "Zero Rate GmbH", number: "OLD-RATE-0000", vat: "0.00", gross: "750.00" });
+			cy.screenshot("pr-screens/import-form-rate-0", { capture: "viewport" });
+			cy.get('[data-cy="document-field-vatRate-input"]').should("have.text", "0%");
+			confirmImportAndReadRate("import-rate-0", "0");
+			expectRateOnInvoicePage("invoice-page-rate-0", "0%");
 		});
 	});
 
