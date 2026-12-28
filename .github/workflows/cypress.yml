@@ -54,7 +54,7 @@ jobs:
     if: &label-accepted ${{ github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -111,7 +111,7 @@ jobs:
     if: *label-accepted
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -142,7 +142,7 @@ jobs:
     if: *label-accepted
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -197,7 +197,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         # 24: vitest 5 needs >=22.12, and this now matches production too.
@@ -284,7 +284,7 @@ jobs:
           - "8025:8025"
           - "1025:1025"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         # 24: vitest 5 needs >=22.12, and this now matches production too.
@@ -512,7 +512,7 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
       # still paid a full stack build plus the browser shards to answer a question no application
@@ -815,7 +815,7 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
       # still paid a full stack build plus the browser shards to answer a question no application
@@ -1002,7 +1002,7 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
       # still paid a full stack build plus the browser shards to answer a question no application
@@ -1224,7 +1224,7 @@ jobs:
     # credentials in the URL reach the server.
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Start NATS with JetStream
         run: |
