@@ -22,6 +22,9 @@ If Invoicerr cannot tell whether a declaration is due (for example the client ha
 company has not declared its size category), it does not guess: the declaration shows as blocked
 with the reason, and you can complete the missing information.
 
+An invoice issued before the date your company's obligation starts is never declared, even when it is
+paid after that date. This also applies to invoices imported from another tool.
+
 Whether a line is goods or a service comes from its catalog article, else from the line's
 **Supply type** when your company's invoices have that field. An invoice already imported or sent
 with neither cannot be completed afterwards.

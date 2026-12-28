@@ -168,6 +168,10 @@ VAT-group membership is undeclared, is journaled `report:blocked` with that reas
 guess. The classifier judges the window against the invoice's own issue date, never the server clock
 (`reporting/classify.ts`).
 
+A document issued before the start date is out, and the classifier says so before reading the client
+or the lines: before the company's own window when the profile tells which one it is, else before the
+earliest `from` of the obligation's windows. Such an invoice is never journaled `report:blocked`.
+
 The frequency is the platform's own: three transmissions per month for the réel normal mensuel
 regime, one per month for the réel normal trimestriel regime, and one per two
 calendar months under the franchise en base (CGI ann. II art. 242 nonies O and P, created by décret

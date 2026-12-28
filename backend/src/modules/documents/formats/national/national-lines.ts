@@ -12,6 +12,7 @@
  * `totals.lines[i]` are the same row, in the same order.
  */
 import { DocumentTotals } from '../../totals/compute-totals';
+import { toDateOnly } from '../shared-build';
 
 export interface NationalLine {
   index: number;
@@ -39,6 +40,8 @@ export interface NationalLine {
   /** The EN 16931 category (BT-151) the tax engine resolved for this line, when it ran: a 0 rate alone
    *  cannot tell an export from an intra-EU supply, a reverse charge or an exemption. */
   taxCategory: string | undefined;
+  /** The line's own service date, "yyyy-mm-dd". */
+  deliveryDate: string | undefined;
   vatMinor: number;
   grossMinor: number;
 }
@@ -59,6 +62,7 @@ export function extractNationalLines(data: Record<string, unknown>, totals: Docu
       exemptionReason:
         typeof row.__crossBorderExemptionReason === 'string' ? row.__crossBorderExemptionReason : undefined,
       taxCategory: typeof row.__crossBorderCategory === 'string' ? row.__crossBorderCategory : undefined,
+      deliveryDate: typeof row.date === 'string' && row.date ? toDateOnly(row.date) : undefined,
       vatMinor: lineTotal.vatMinor,
       grossMinor: lineTotal.grossMinor,
     };
