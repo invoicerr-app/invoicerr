@@ -92,7 +92,11 @@ export class BankReconciliationController {
   })
   @ApiParam({ name: 'id', type: String })
   @ApiBody({
-    schema: { type: 'object', properties: { documentId: { type: 'string' } }, required: ['documentId'] },
+    schema: {
+      type: 'object',
+      properties: { documentId: { type: 'string' }, alreadyDeclared: { type: 'boolean' } },
+      required: ['documentId'],
+    },
   })
   @ApiResponse({ status: 201, description: 'Reconciled — a DocumentPayment now exists for this line' })
   @ApiResponse({ status: 400, description: 'documentId missing, or the line is a debit (money-out) row' })
@@ -107,6 +111,6 @@ export class BankReconciliationController {
     if (!body?.documentId) {
       throw new BadRequestException('documentId is required');
     }
-    return this.bankReconciliation.reconcileLine(companyId, id, body.documentId, role);
+    return this.bankReconciliation.reconcileLine(companyId, id, body.documentId, role, body.alreadyDeclared);
   }
 }

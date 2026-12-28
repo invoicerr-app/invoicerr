@@ -5955,6 +5955,14 @@
         "signed": "Signed"
       }
     },
+    "declarationQuestion": {
+      "title": "Was this payment already declared?",
+      "description": "This invoice was imported, so the tool you used before may have declared this payment to the tax authority. If you are not sure, check there first: declaring it again would count it twice.",
+      "cancel": "Cancel",
+      "alreadyDeclared": "Record without declaring",
+      "declare": "Record and declare",
+      "cancelled": "Payment not recorded. Record it again once you know whether it was declared."
+    },
     "conformity": {
       "title": "Transmission",
       "badge": {
@@ -5962,7 +5970,8 @@
         "rejected": "Rejected",
         "pending": "Awaiting verdict",
         "gaveUp": "Abandoned",
-        "declarationIssue": "Declaration issue"
+        "declarationIssue": "Declaration issue",
+        "notRequired": "Declaration not required"
       },
       "timeline": {
         "reason": "Reason: {{reason}}",
@@ -6356,7 +6365,8 @@
       "submitted": "Submitted to the platform",
       "rejected": "Rejected",
       "blocked": "Blocked",
-      "failed": "Failed"
+      "failed": "Failed",
+      "notRequired": "Not required"
     }
   },
   "billing": {

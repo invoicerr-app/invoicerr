@@ -26,6 +26,23 @@ Whether a line is goods or a service comes from its catalog article, else from t
 **Supply type** when your company's invoices have that field. An invoice already imported or sent
 with neither cannot be completed afterwards.
 
+## Payments on imported invoices
+
+The tool you used before may already have declared a payment on an invoice you
+[imported](billing/migrating-from-another-tool.md). When such a payment would be declared, Invoicerr
+asks before recording it, whether you record it from the invoice or by
+[reconciling a bank statement](billing/bank-reconciliation.md):
+
+- **Record without declaring**: it was already declared. Nothing is sent, and the Declarations page
+  shows the payment as not required, with the reason.
+- **Record and declare**: it was not. It is declared like any other payment.
+- **Cancel**: nothing is recorded.
+
+Invoices issued in Invoicerr, and payments that are not declared anyway, are not asked about. Through
+the API or an automation, a `record-payment` without the answer is refused and nothing is recorded:
+send `alreadyDeclared` (`true` or `false`) in the action's `params`, or in the body of the bank
+reconciliation request. The refusal carries the code `DECLARATION_ANSWER_REQUIRED`.
+
 ## Following your declarations
 
 The **Declarations** page (route `/declarations`) lists every declaration attempt, most recent

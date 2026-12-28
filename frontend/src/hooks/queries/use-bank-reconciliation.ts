@@ -1,4 +1,5 @@
-import { useApiMutation, useApiQuery } from "@/hooks/use-api-query"
+import { apiFetch, useApiMutation, useApiQuery } from "@/hooks/use-api-query"
+import { answeringDeclarationQuestion } from "@/lib/declaration-question"
 import { queryKeys } from "@/lib/query-keys"
 import type {
   BankStatementSummary,
@@ -53,6 +54,11 @@ export function useBankStatementLines(statementId: string | null) {
   )
 }
 
+interface ReconciledLine {
+  id: string
+  status: string
+}
+
 export interface ReconcileBankStatementLineVariables {
   lineId: string
   documentId: string
@@ -66,11 +72,18 @@ export interface ReconcileBankStatementLineVariables {
  * already tells the caller which invoice just gained a payment if it needs to react further.
  */
 export function useReconcileBankStatementLine(statementId: string) {
-  return useApiMutation<ReconcileBankStatementLineVariables, { id: string; status: string }>(
+  return useApiMutation<ReconcileBankStatementLineVariables, ReconciledLine>(
     "POST",
-    (vars) => `/api/bank-reconciliation/lines/${vars.lineId}/reconcile`,
+    "",
     {
       invalidateKeys: [queryKeys.bankStatements.lines(statementId), queryKeys.bankStatements.list()],
+      mutationFn: (vars) =>
+        answeringDeclarationQuestion((alreadyDeclared) =>
+          apiFetch<ReconciledLine>(`/api/bank-reconciliation/lines/${vars.lineId}/reconcile`, {
+            method: "POST",
+            body: JSON.stringify({ ...vars, alreadyDeclared }),
+          }),
+        ),
     },
   )
 }

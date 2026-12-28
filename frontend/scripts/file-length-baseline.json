@@ -23,7 +23,7 @@
   "src/components/ui/rich-text-editor.tsx": 450,
   "src/components/ui/sidebar.tsx": 681,
   "src/components/ui/stepped-dialog.tsx": 412,
-  "src/hooks/queries/use-document-types.ts": 614,
+  "src/hooks/queries/use-document-types.ts": 595,
   "src/hooks/use-fetch.ts": 310,
   "src/index.css": 625,
   "src/lib/constants/currencies.tsx": 2425,
