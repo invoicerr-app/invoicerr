@@ -505,9 +505,7 @@
         "party": "SELLER",
         "scheme": "VAT",
         "when": {
-          "sellerVatRegime": [
-            "STANDARD"
-          ]
+          "sellerVatRegime": ["STANDARD"]
         },
         "provenance": {
           "kind": "legal",
@@ -520,13 +518,8 @@
         "party": "BUYER",
         "scheme": "VAT",
         "when": {
-          "buyerVatRegistered": [
-            true
-          ],
-          "buyerEstablishment": [
-            "DOMESTIC",
-            "OTHER_UNION_MEMBER"
-          ]
+          "buyerVatRegistered": [true],
+          "buyerEstablishment": ["DOMESTIC", "OTHER_UNION_MEMBER"]
         },
         "provenance": {
           "kind": "legal",

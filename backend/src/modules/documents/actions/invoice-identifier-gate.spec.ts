@@ -132,7 +132,7 @@ describe("Validate refuses an invoice missing an identifier its seller's country
   it.each([
     ['in Belgium', BELGIUM],
     ['in another member state', FRANCE],
-  ])('a Belgian seller is refused for a business buyer %s without its VAT number', async (_where, where) => {
+  ])('a Belgian seller is refused for a buyer %s without its VAT number', async (_where, where) => {
     const company = await seller(BELGIUM, { LEGAL_ID: '0308357159', VAT: 'BE0308357159' });
     const client = await buyer(company.id, where, 'COMPANY', { LEGAL_ID: '552100554' });
 
