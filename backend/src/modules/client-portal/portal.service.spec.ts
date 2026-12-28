@@ -446,11 +446,11 @@ describe('PortalService — the client-portal security boundary', () => {
         COMPANY,
         CLIENT_A,
         expect.any(Date),
-        ['sent', 'imported'],
+        ['sent'],
       );
     });
 
-    it('leaves an invoice never delivered out of the rows and the totals', async () => {
+    it('leaves an invoice the app never sent, imported included, out of the rows and the totals', async () => {
       const { service } = buildService();
       const actual = await vi.importActual<typeof clientStatement>(
         '../documents/settlement/client-statement',
@@ -458,7 +458,7 @@ describe('PortalService — the client-portal security boundary', () => {
       (clientStatement.resolveClientStatement as Mock).mockImplementation(actual.resolveClientStatement);
       (settlementPayments.sumPaidMinorByDocument as Mock).mockResolvedValue(new Map());
       seedDocuments(
-        ['sent', 'validated', 'send_failed'].map((status) => ({
+        ['sent', 'imported', 'validated', 'send_failed'].map((status) => ({
           id: status,
           typeId: 'invoice',
           status,
