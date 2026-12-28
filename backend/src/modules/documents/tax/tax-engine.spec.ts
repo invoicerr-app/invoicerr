@@ -97,42 +97,33 @@ describe('TaxEngine — domestic VAT (France)', () => {
     expect(t.buyerSelfAssess).toBe(false);
   });
 
-  it('FR→FR franchise en base (293 B): exempt, 0%, legal mention art. 293 B du CGI', () => {
-    const supplier = party('FR', 'B2B', { scheme: 'FRANCHISE_BASE' });
-    const t = determineLineTax(supplier, party('FR', 'B2C'), line('SERVICES'), prof('FR')!, vat, prof('FR'));
+  it.each([
+    ['FR', 'FR_293B', 'TVA non applicable, art. 293 B du CGI'],
+    ['PT', 'PT_REGIME_ISENCAO', 'IVA - regime de isenção'],
+    ['DE', 'DE_KLEINUNTERNEHMER', 'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG'],
+    ['PL', 'PL_ZWOLNIENIE_ART_113', 'Zwolnienie od podatku na podstawie art. 113 ust. 1 i 9 ustawy o VAT'],
+  ])('%s domestic small-business exemption: exempt, 0%, under %s', (country, code, text) => {
+    const supplier = party(country, 'B2B', { scheme: 'FRANCHISE_BASE' });
+    const buyer = party(country, 'B2C');
+    const t = determineLineTax(supplier, buyer, line('SERVICES'), prof(country)!, vat, prof(country));
     expect(t.components[0].category).toBe('E');
     expect(t.components[0].rate).toBe(0);
-    expect(t.mentions.map((m) => m.code)).toContain('FR_293B');
-    expect(t.mentions.map((m) => m.text)).toContain('TVA non applicable, art. 293 B du CGI');
+    expect(t.mentions.map((m) => m.code)).toContain(code);
+    expect(t.mentions.map((m) => m.text)).toContain(text);
   });
 
-  it('PT→PT small-business exemption: exempt, 0%, the CIVA art. 57.º n.º 2 wording, never the generic FR/EN one', () => {
-    const supplier = party('PT', 'B2B', { scheme: 'FRANCHISE_BASE' });
-    const t = determineLineTax(supplier, party('PT', 'B2C'), line('SERVICES'), prof('PT')!, vat, prof('PT'));
-    expect(t.components[0].category).toBe('E');
-    expect(t.components[0].rate).toBe(0);
-    expect(t.mentions.map((m) => m.code)).toContain('PT_REGIME_ISENCAO');
-    expect(t.mentions.map((m) => m.text)).toContain('IVA - regime de isenção');
-  });
-
-  it('DE→DE small-business exemption: exempt, 0%, the GENERIC mention — no sourced German wording yet', () => {
+  it('DE→FR goods from a small business: its own exemption, never an intra-Community supply', () => {
     const supplier = party('DE', 'B2B', { scheme: 'FRANCHISE_BASE' });
-    const t = determineLineTax(supplier, party('DE', 'B2C'), line('SERVICES'), prof('DE')!, vat, prof('DE'));
+    const t = determineLineTax(supplier, party('FR', 'B2B'), line('GOODS'), prof('DE')!, vat, prof('FR'));
     expect(t.components[0].category).toBe('E');
-    expect(t.components[0].rate).toBe(0);
-    expect(t.mentions.map((m) => m.code)).toContain('FRANCHISE');
-    expect(t.mentions.map((m) => m.text)).toContain('VAT exempt — small business scheme');
+    expect(t.reportingFlags).toEqual([]);
+    expect(t.mentions.map((m) => m.code)).toEqual(['DE_KLEINUNTERNEHMER']);
   });
 
-  it('PL→PL small-business exemption: exempt, 0%, the Polish art. 113 wording', () => {
-    const supplier = party('PL', 'B2B', { scheme: 'FRANCHISE_BASE' });
-    const t = determineLineTax(supplier, party('PL', 'B2C'), line('SERVICES'), prof('PL')!, vat, prof('PL'));
-    expect(t.components[0].category).toBe('E');
-    expect(t.components[0].rate).toBe(0);
-    expect(t.mentions.map((m) => m.code)).toContain('PL_ZWOLNIENIE_ART_113');
-    expect(t.mentions.map((m) => m.text)).toContain(
-      'Zwolnienie od podatku na podstawie art. 113 ust. 1 i 9 ustawy o VAT',
-    );
+  it('DE→FR services from a small business stay under reverse charge', () => {
+    const supplier = party('DE', 'B2B', { scheme: 'FRANCHISE_BASE' });
+    const t = determineLineTax(supplier, party('FR', 'B2B'), line('SERVICES'), prof('DE')!, vat, prof('FR'));
+    expect(t.components[0].category).toBe('AE');
   });
 
   it('uses a reduced-rate hint (5.5%) when the line declared one', () => {

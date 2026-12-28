@@ -1,3 +1,4 @@
+import { notInForceMessage } from '../../../utils/currencies';
 import { decimalsFor } from '@/utils/financial';
 import { registerRowSelectionFieldKind } from '../row-selection/row-selection';
 import { DocumentFieldDescriptor, isMultiTargetReference } from './types';
@@ -148,7 +149,7 @@ export function registerCoreFieldKinds(registry: FieldKindRegistry): void {
     ) {
       return null;
     }
-    return 'is not one of the offered choices.';
+    return field.isCurrency ? notInForceMessage(value) : 'is not one of the offered choices.';
   });
 
   // The referenced entity's existence is deliberately NOT checked here: that would need an async,

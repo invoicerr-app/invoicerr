@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { type FreeRateField, parseFreeRate } from "./free-rate"
 import type { DocumentFieldDescriptor } from "./types"
 
 // Built from a runtime field list, so no field type is known at compile time.
@@ -43,8 +44,11 @@ function baseSchemaFor(field: DocumentFieldDescriptor): FieldSchema {
       // configured" tolerance this schema already had); a NON-empty list is enforced regardless of
       // `allowCustomValue`, which only ever opens the escape hatch for an EMPTY list — `legacyOptions`
       // is a THIRD, independent way in, not gated on `allowCustomValue` either, same as the backend.
+      if (field.isCurrency) return z.string().min(1)
+      // `allowFreeRate` is set by the import form only: a past document keeps the rate it was issued with.
+      const isFreeRate = (v: string) => (field as FreeRateField).allowFreeRate && parseFreeRate(v) === v
       return values.length > 0
-        ? z.string().refine((v) => values.includes(v) || legacyValues.includes(v))
+        ? z.string().refine((v) => values.includes(v) || legacyValues.includes(v) || isFreeRate(v))
         : z.string()
     }
     case "reference":

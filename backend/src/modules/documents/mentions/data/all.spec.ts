@@ -39,10 +39,10 @@ describe('mentions/data -- the shipped FR catalog', () => {
     }
   });
 
-  it('FR’s late-payment rate table has both known semesters of 2026, each with a distinct value', () => {
+  it('FR’s late-payment rate table has every published semester, each with a distinct value', () => {
     const fr = ALL_MENTIONS_FILES.find((f) => f.countryCode === 'FR');
     const table = fr?.noteValues?.lateFeeRate ?? [];
-    expect(table.map((t) => t.value)).toEqual(['12,15 %', '12,40 %']);
+    expect(table.map((t) => t.value)).toEqual(['12,15 %', '12,40 %', '12,90 %']);
   });
 
   it('PMD declares a fallbackText -- issue #519, so a send is never blocked by lateFeeRate running out', () => {

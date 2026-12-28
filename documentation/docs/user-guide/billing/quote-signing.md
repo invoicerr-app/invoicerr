@@ -1,8 +1,10 @@
 ---
 sidebar_position: 3
+title: "Quote e-signature: sign quotes online with a one-time code"
+sidebar_label: Quote Signing
 ---
 
-# Quote Signing
+# Quote e-signature: sign quotes online with a one-time code
 
 The **Quote Signing** page is the client-facing side of the quote process. When you send a quote for signature, your client receives an email with a secure link to `/signature/[token]` — no account required.
 

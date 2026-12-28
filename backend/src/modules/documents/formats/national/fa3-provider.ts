@@ -71,7 +71,7 @@ import { getIdentifier } from '@/utils/entity-identifiers';
 import { fromMinor } from '@/utils/financial';
 
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
-import { computeDocumentTotals } from '../../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../../totals/compute-totals';
 import { requireDisplayNumber, toDateOnly } from '../shared-build';
 import {
   DocumentFormatBuildOptions,
@@ -138,9 +138,10 @@ function fa3BuyerIdentification(
   return { ...(buyerCountry ? { KodKraju: buyerCountry } : {}), NrID: (vatId ?? '').trim() };
 }
 
-function buildFaWiersz(line: NationalLine, rateCode: string, currency: string) {
+function buildFaWiersz(line: NationalLine, rateCode: string, currency: string, supplyDate?: string) {
   return {
     NrWierszaFa: line.index + 1,
+    ...(supplyDate ? { P_6A: supplyDate } : {}),
     P_7: line.description,
     PKWiU: '00',
     P_8A: line.unit || 'szt.',
@@ -153,7 +154,10 @@ function buildFaWiersz(line: NationalLine, rateCode: string, currency: string) {
 
 async function build(
   descriptor: DocumentTypeDescriptor,
-  document: Pick<DocumentInstanceResult, 'id' | 'data' | 'displayNumber' | 'status' | 'createdAt'>,
+  document: Pick<
+    DocumentInstanceResult,
+    'id' | 'data' | 'displayNumber' | 'status' | 'createdAt' | 'linePriceRoundedFirst'
+  >,
   company: DocumentFormatParty,
   client: DocumentFormatParty,
   // OPTIONAL, matching `DocumentFormatProvider.build`'s own 5th parameter (format-provider.ts) —
@@ -176,7 +180,7 @@ async function build(
     );
   }
   const data = (document.data ?? {}) as Record<string, unknown>;
-  const totals = computeDocumentTotals(descriptor, data);
+  const totals = computeDocumentTotals(descriptor, data, totalsRuleOf(document));
   const lines = extractNationalLines(data, totals);
   const currency = documentCurrencyOrSellerNational(totals.currency, company);
   const formatCountry = nationalFormatCountry(fa3FormatId);
@@ -206,6 +210,14 @@ async function build(
   const creationDt = (Number.isNaN(creationSource.getTime()) ? new Date() : creationSource)
     .toISOString()
     .split('.')[0];
+
+  // P_6 is one date shared by every line, P_6A one per line: never both (art. 106e ust. 1 pkt 6 ustawy
+  // o VAT), and only a date other than P_1 is stated. OkresFa is for the continuous supplies of art. 19a
+  // only, not for differing line dates.
+  const lineDates = lines.map((line) => line.deliveryDate ?? issueDate);
+  const datesDiffer = new Set(lineDates).size > 1;
+  const commonDate = !datesDiffer && lineDates[0] !== issueDate ? lineDates[0] : undefined;
+  const statedLineDates = lineDates.map((date) => (datesDiffer && date !== issueDate ? date : undefined));
 
   const sellerNip = (getIdentifier(company, 'VAT') || '').replace(/^[A-Z]{2}/, '');
   const buyerIdentification = fa3BuyerIdentification(
@@ -338,6 +350,7 @@ async function build(
         KodWaluty: currency,
         P_1: issueDate,
         P_2: invoiceNumber,
+        ...(commonDate ? { P_6: commonDate } : {}),
         ...faSummary,
         P_15: Number(fromMinor(totals.grossMinor, currency).toFixed(2)),
         Adnotacje: {
@@ -352,7 +365,7 @@ async function build(
         },
         RodzajFaktury: korContext ? 'KOR' : 'VAT',
         ...korFields,
-        FaWiersz: lines.map((line, i) => buildFaWiersz(line, rateCodes[i], currency)),
+        FaWiersz: lines.map((line, i) => buildFaWiersz(line, rateCodes[i], currency, statedLineDates[i])),
       },
       Stopka: {
         Informacje: { StopkaFaktury: `Faktura ${invoiceNumber}` },

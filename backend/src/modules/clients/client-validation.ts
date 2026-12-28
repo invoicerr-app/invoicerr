@@ -7,9 +7,10 @@ import { BadRequestException } from '@nestjs/common';
 import { isValidEmailAddress } from '@/mail/is-valid-email';
 import { ClientContactDto, IdentifierEntry } from '@/modules/clients/dto/clients.dto';
 import { ISO_COUNTRY_CODES } from '@/modules/company-lookup/data/iso-countries';
-import { Currency } from '../../../prisma/generated/prisma/client';
+import { assertCurrencyInForce } from '../../utils/currencies';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
 import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
+import { serverMessage, withServerMessage } from '../documents/messages/server-message';
 import { normalizeClientContacts } from './contacts/normalize-contacts';
 
 export interface ClientCreatableCheckInput {
@@ -61,12 +62,13 @@ function assertContactsShape(contacts: unknown): ClientContactDto[] {
  * Rejects values of the wrong type, and codes and addresses that exist nowhere. Empty values pass: every
  * one of these is optional.
  */
-export function assertClientValuesValid(data: ClientCreatableCheckInput): void {
+export function assertClientValuesValid(
+  data: ClientCreatableCheckInput,
+  storedCurrency?: string | null,
+): void {
   for (const field of TEXT_FIELDS) assertTextValue(data[field], field);
   const contacts = data.contacts === undefined ? undefined : assertContactsShape(data.contacts);
-  if (data.currency && !Object.hasOwn(Currency, data.currency)) {
-    throw new BadRequestException(`Unknown currency: "${data.currency}".`);
-  }
+  assertCurrencyInForce(data.currency, storedCurrency);
   if (data.countryCode && !ISO_COUNTRY_CODES.includes(data.countryCode.toUpperCase())) {
     throw new BadRequestException(`Unknown country code: "${data.countryCode}".`);
   }
@@ -74,7 +76,10 @@ export function assertClientValuesValid(data: ClientCreatableCheckInput): void {
   const emails = contacts ? contacts.map((contact) => contact.email) : [data.contactEmail];
   for (const email of emails) {
     if (email?.trim() && !isValidEmailAddress(email)) {
-      throw new BadRequestException(`Invalid email address: "${email}".`);
+      throw withServerMessage(
+        new BadRequestException(`Invalid email address: "${email}".`),
+        serverMessage('documents.messages.clientImport.invalidEmail', { value: email }),
+      );
     }
   }
 }
@@ -122,10 +127,16 @@ export function assertIndividualIdentity(
 ): void {
   const { firstName, lastName } = resolveIdentityContactNames(data);
   if (!firstName || firstName.trim() === '') {
-    throw new BadRequestException('First name is required for individual clients');
+    throw withServerMessage(
+      new BadRequestException('First name is required for individual clients'),
+      serverMessage('documents.messages.clientImport.firstNameRequired'),
+    );
   }
   if (!lastName || lastName.trim() === '') {
-    throw new BadRequestException('Last name is required for individual clients');
+    throw withServerMessage(
+      new BadRequestException('Last name is required for individual clients'),
+      serverMessage('documents.messages.clientImport.lastNameRequired'),
+    );
   }
   assertIndividualPrimaryMatchesIdentity(data, rawPayload);
 }
@@ -145,7 +156,10 @@ export async function assertClientCreatable(
     assertIndividualIdentity(data, data as unknown as Record<string, unknown>);
   } else {
     if (!data.name || data.name.trim() === '') {
-      throw new BadRequestException('Company name is required for company clients');
+      throw withServerMessage(
+        new BadRequestException('Company name is required for company clients'),
+        serverMessage('documents.messages.clientImport.companyNameRequired'),
+      );
     }
   }
 

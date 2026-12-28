@@ -3,6 +3,7 @@ import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
 import { utcDayMs } from '../date-params';
 import { findOwnedDocument, upsertDocument } from '../persistence';
+import { assertCurrencyInForce } from '../../../utils/currencies';
 
 /**
  * A THIRD-PARTY extension, deliberately kept in its own file: it never imports, and is never
@@ -59,6 +60,8 @@ export interface DuplicateDateRecalc {
   /** Every OTHER date field shifted by the same offset it already had from `anchorField` on the
    *  SOURCE document — e.g. ["dueDate"]. Absent/empty: only `anchorField` itself is overridden. */
   dependentFields?: string[];
+  /** Keys removed from every row of `lines` on an occurrence: they state facts about the source. */
+  clearedLineFields?: string[];
 }
 
 export interface RegisterDuplicateExtensionOptions {
@@ -115,6 +118,14 @@ export function applyDateRecalc(
   return result;
 }
 
+function clearLineFields(data: Record<string, unknown>, fields: string[] = []): Record<string, unknown> {
+  if (fields.length === 0 || !Array.isArray(data.lines)) return data;
+  const lines = (data.lines as Record<string, unknown>[]).map((line) =>
+    Object.fromEntries(Object.entries(line).filter(([key]) => !fields.includes(key))),
+  );
+  return { ...data, lines };
+}
+
 export function registerDuplicateExtension(
   typeId: string,
   extensions: ActionExtensionRegistry,
@@ -129,16 +140,8 @@ export function registerDuplicateExtension(
     // A record has to exist and be persisted before there is anything to copy.
     availableWhen,
     noRecurrenceFrom: NO_RECURRENCE_FROM,
-    params: [
-      {
-        key: 'occurrenceDate',
-        kind: 'date',
-        label: 'Occurrence date',
-        required: false,
-        helpText:
-          "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-      },
-    ],
+    // No `params` on purpose: a manual duplicate asks nothing. `occurrenceDate` is the schedule sweep's
+    // own contract with the handler below, passed by schedules/schedule-sweep-runner.ts, never typed.
   });
 
   actions.register(typeId, 'duplicate', async ({ companyId, documentId, params }) => {
@@ -156,9 +159,12 @@ export function registerDuplicateExtension(
       throw new ConflictException('A cancelled document cannot generate a scheduled occurrence.');
     }
     let clonedData = sourceData;
-    if (occurrenceDate && dateRecalc) clonedData = applyDateRecalc(sourceData, occurrenceDate, dateRecalc);
-    else if (!occurrenceDate && prepareManualCopy)
+    if (occurrenceDate && dateRecalc) {
+      const redated = applyDateRecalc(sourceData, occurrenceDate, dateRecalc);
+      clonedData = clearLineFields(redated, dateRecalc.clearedLineFields);
+    } else if (!occurrenceDate && prepareManualCopy)
       clonedData = await prepareManualCopy(companyId, sourceData);
+    assertCurrencyInForce(clonedData.currency);
 
     const document = await upsertDocument(companyId, typeId, undefined, 'draft', clonedData);
 

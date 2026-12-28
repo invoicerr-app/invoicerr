@@ -20,7 +20,7 @@ Click **Add Article** and fill in:
 - **Name** (required): what the line Designation suggestions match, show and copy
 - **Description** (optional, multi-line): supports `**bold**` and `*italic*`; kept in the catalog, not copied onto a line
 - **Type** — Hour, Day, Deposit, Service, or Product
-- **Unit Price** and **VAT Rate**
+- **Unit Price** and **VAT Rate** (a company in a sales tax country reads "sales tax" instead of "VAT")
 - **Quantity** and **Low stock threshold** (both optional) - see **Stock tracking** below
 
 ## Stock tracking
@@ -31,13 +31,19 @@ starts tracking stock from that number; **Low stock threshold** then controls wh
 low stock on the Articles page (leave it blank for no alert at all).
 
 :::info[Which documents move stock]
-Only **sending an invoice** decrements stock, by the quantity on every line that references a
-tracked article. Sending a quote, sending a credit note, and sending a purchase order never change
-stock, even when their own lines reference the same article: a quote is not a commitment to
-deliver, and a credit note corrects an invoice without moving goods a second time. Converting an
-accepted quote into an invoice and sending that invoice decrements stock exactly once, at the
-invoice's own send - never at the quote's.
+Only an **invoice** decrements stock, once, when it is issued: by validating it or by sending it,
+whichever comes first. The quantity of every line that references a tracked article is taken.
+Sending a quote, sending a credit note, and sending a purchase order never change stock, even when
+their own lines reference the same article: a quote is not a commitment to deliver, and a credit note
+corrects an invoice without moving goods a second time. Converting an accepted quote into an invoice
+decrements stock exactly once, when that invoice is issued, never at the quote's send.
 :::
+
+**Cancelling an invoice** that took stock shows a **Put the items back in stock** box in the
+confirmation, ticked by default: the quantities the invoice took are put back. Untick it when the
+goods really left and no replacement invoice follows: no quantity changes. An invoice issued before
+stock was recorded per invoice has no box and gives nothing back: correct its articles by hand. A
+validated invoice that was never sent cannot be cancelled.
 
 ## Using an article in a line
 

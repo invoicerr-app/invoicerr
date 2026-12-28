@@ -4,7 +4,7 @@ name: Verify Docker Build (PR)
 # stays. `workflow_dispatch` builds a branch with no pull request open, tagged with its name.
 #
 # Multi-arch, the same shape as docker-publish.yml: one job per platform on its own NATIVE runner
-# (the Scaleway nodes a branch image gets tested on are ARM, the dev instance is x86; emulating an
+# (the cluster nodes a branch image gets tested on can be ARM, the dev instance is x86; emulating an
 # ARM Node build through QEMU on an x86 runner multiplies its time several times over), each pushing
 # its image by digest, then `merge` assembles one manifest list under the tag. One tag, one digest,
 # pulled by either architecture. arm/v7 is not built anywhere any more (Node 26 ships no build for it).
@@ -91,7 +91,7 @@ jobs:
           - platform: linux/arm64
             runner: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
         with:

@@ -62,7 +62,8 @@ enabled on your instance, picking one fills the whole block.
   the franchise en base or an association outside the scope of VAT: the invoice then asks it for no
   VAT number, while its national identifier (a SIREN, for example) is still printed. A private client
   is never asked the question
-- **Currency**: overrides your company's default currency for this client
+- **Currency**: overrides your company's default currency for this client. Only
+  [currencies in force](settings/company-branding.md#supported-currencies) are offered
 - **Country-specific identifiers**: the identifiers your client's country asks for (for example a
   SIREN or SIRET in France, a NIF in Portugal). The ones marked as required must be filled in to save
   the client from this form. What is required depends on the client type: a French SIREN, a
