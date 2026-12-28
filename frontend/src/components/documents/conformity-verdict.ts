@@ -8,12 +8,7 @@ import type { DocumentAuthorityEvent } from "./types"
  */
 
 export type ConformityVerdict =
-  | "accepted"
-  | "rejected"
-  | "gaveUp"
-  | "pending"
-  | "declarationIssue"
-  | "notRequired"
+  "accepted" | "rejected" | "gaveUp" | "pending" | "declarationIssue" | "notRequired"
 
 /** The two REAL PDP codes proved live (`superpdp-conformity.live.spec.ts`, 2026-09-01):
  *  fr:202 ("Received by the platform") is the platform's own final ACCEPTANCE; fr:213 ("Rejected") is
