@@ -40,9 +40,7 @@ export const DECLARATION_NOT_REQUIRED_CODE = "report:not-required"
 /** Drops each blocked event that a later "not required" entry answers, for the same declared subject. */
 function withoutSettledBlocks(events: DocumentAuthorityEvent[]): DocumentAuthorityEvent[] {
   const subjectOf = (e: DocumentAuthorityEvent) => `${e.providerId}|${e.subjectKey ?? ""}`
-  const settled = new Set(
-    events.filter((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE).map(subjectOf),
-  )
+  const settled = new Set(events.filter((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE).map(subjectOf))
   return events.filter(
     (e) => !(e.statusCode === DECLARATION_ISSUE_CODES.blocked && settled.has(subjectOf(e))),
   )
