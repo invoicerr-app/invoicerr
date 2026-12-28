@@ -5,6 +5,7 @@
  */
 import prisma from '@/prisma/prisma.service';
 
+import type { Prisma } from '../../../../prisma/generated/prisma/client';
 import type { CompanyProfileValues } from '../company-profile/schema';
 import { resolveCompanyProfile } from '../country-policy/country-policy';
 import { issuedBeforeObligationReason } from './classify';
@@ -74,7 +75,8 @@ export async function markPreObligationBlockedDeclarations(
   let added = 0;
   let cursor: string | undefined;
   for (;;) {
-    const rows = await prisma.documentAuthorityEvent.findMany({
+    // Annotated: the cursor comes from these rows, which leaves the inferred type circular.
+    const rows: BlockedRow[] = await prisma.documentAuthorityEvent.findMany({
       where: {
         statusCode: REPORT_BLOCKED_STATUS_CODE,
         providerId: { in: declarationProviderIds() },
@@ -94,7 +96,7 @@ export async function markPreObligationBlockedDeclarations(
     if (rows.length === 0) return added;
 
     const answered = await answeredSubjects(rows);
-    const entries = [];
+    const entries: Prisma.DocumentAuthorityEventCreateManyInput[] = [];
     for (const row of rows) {
       if (answered.has(subjectOf(row))) continue;
       try {

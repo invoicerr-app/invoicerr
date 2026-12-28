@@ -9,7 +9,7 @@ const SQL = `
 const { Client } = require("pg");
 const { documents, events } = JSON.parse(Buffer.from(process.argv[1], "base64").toString());
 (async () => {
-	const client = new Client({ connectionString: process.env.DATABASE_URL || "postgresql://invoicerr:invoicerr@localhost:5433/invoicerr_db?schema=public" });
+	const client = new Client({ connectionString: process.env.DATABASE_URL || "postgresql://invoicerr:invoicerr@127.0.0.1:5433/invoicerr_db?schema=public" });
 	await client.connect();
 	for (const [id, number] of documents) {
 		await client.query('UPDATE "DocumentInstance" SET status = $2, "displayNumber" = $3 WHERE id = $1', [id, "sent", number]);
