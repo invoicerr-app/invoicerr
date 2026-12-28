@@ -28,10 +28,14 @@ import { TransportRegistry } from './transports/transport-registry';
 vi.mock('./persistence');
 vi.mock('./numbering/take-number');
 vi.mock('./country-policy/country-policy');
-// The invoice a credit note names is read through Prisma, to know whether it was issued.
+// The only two reads these paths make outside `persistence`: the invoice a credit note names, and the
+// company's custom fields. The latter is not a `vi.fn`, so `resetAllMocks` leaves it answering.
 vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,
-  default: { documentInstance: { findFirst: vi.fn() } },
+  default: {
+    documentInstance: { findFirst: vi.fn() },
+    companyCustomField: { findMany: async () => [] },
+  },
 }));
 
 const descriptor = buildInvoiceDescriptor();
@@ -98,12 +102,17 @@ async function refusal(run: Promise<unknown>) {
   return (error as BadRequestException).getResponse();
 }
 
-describe('a document in a currency that is not in force', () => {
-  beforeEach(() => {
-    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
-  });
-  afterEach(() => vi.resetAllMocks());
+/** An invoice as `persistence` returns it, numbered once it has left "draft". */
+function storedInvoice(status: string, data: Record<string, unknown>, number: number | null = 4) {
+  return { id: 'doc-1', typeId: 'invoice', status, number, displayNumber: null, data };
+}
 
+beforeEach(() => {
+  (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+});
+afterEach(() => vi.resetAllMocks());
+
+describe('a document in a currency that is not in force', () => {
   it('cannot be saved as a new draft', async () => {
     const response = await refusal(
       buildService().runAction('company-1', 'invoice', 'save-draft', { data: invoice('BTC') }),
@@ -114,14 +123,7 @@ describe('a document in a currency that is not in force', () => {
   });
 
   it('is refused on send before any number is taken, even as an existing draft', async () => {
-    (persistence.findOwnedDocument as Mock).mockResolvedValue({
-      id: 'doc-1',
-      typeId: 'invoice',
-      status: 'draft',
-      number: null,
-      displayNumber: null,
-      data: invoice('HRK'),
-    });
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(storedInvoice('draft', invoice('HRK'), null));
 
     const response = await refusal(
       buildService().runAction('company-1', 'invoice', 'send', {
@@ -183,19 +185,8 @@ describe('keptCurrencies', () => {
 });
 
 describe('actions that must still accept a code that is no longer offered', () => {
-  beforeEach(() => {
-    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
-  });
-  afterEach(() => vi.resetAllMocks());
-
   it('records the full payment of an issued invoice in its own withdrawn currency', async () => {
-    (persistence.findOwnedDocument as Mock).mockResolvedValue({
-      id: 'doc-1',
-      typeId: 'invoice',
-      status: 'sent',
-      number: 4,
-      data: invoice('HRK'),
-    });
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(storedInvoice('sent', invoice('HRK')));
     const { service, handler } = serviceWithHandler(buildInvoiceDescriptor(), 'record-payment');
 
     await service.runAction('company-1', 'invoice', 'record-payment', {
@@ -222,18 +213,17 @@ describe('actions that must still accept a code that is no longer offered', () =
 });
 
 describe('a credit note in the withdrawn currency of the invoice it corrects', () => {
-  const linkedInvoice = (status: string, number: number | null) => ({
-    id: 'inv-1',
-    typeId: 'invoice',
-    status,
-    number,
-    data: {
-      ...invoice('HRK'),
-      lines: [{ [ROW_ID_KEY]: 'line-1', description: 'Widget', quantity: 2, unitPrice: 9.9 }],
-    },
-  });
+  const linkedInvoice = (status: string, number: number | null) =>
+    storedInvoice(
+      status,
+      {
+        ...invoice('HRK'),
+        lines: [{ [ROW_ID_KEY]: 'line-1', description: 'Widget', quantity: 2, unitPrice: 9.9 }],
+      },
+      number,
+    );
   const creditNote = {
-    invoice: 'inv-1',
+    invoice: 'doc-1',
     issueDate: '2026-02-01',
     currency: 'HRK',
     correctedLines: ['line-1'],
@@ -252,11 +242,6 @@ describe('a credit note in the withdrawn currency of the invoice it corrects', (
   const hrkRefusal = {
     errors: expect.arrayContaining([{ key: 'currency', message: currencyMessage('HRK') }]),
   };
-
-  beforeEach(() => {
-    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
-  });
-  afterEach(() => vi.resetAllMocks());
 
   it('is saved when that invoice is issued', async () => {
     givenLinkedInvoice(linkedInvoice('sent', 4));
@@ -284,19 +269,8 @@ describe('a credit note in the withdrawn currency of the invoice it corrects', (
 });
 
 describe('a queued send that runs again after a failure', () => {
-  beforeEach(() => {
-    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
-  });
-  afterEach(() => vi.resetAllMocks());
-
   it('keeps the withdrawn currency of the numbered invoice it replays', async () => {
-    (persistence.findOwnedDocument as Mock).mockResolvedValue({
-      id: 'doc-1',
-      typeId: 'invoice',
-      status: 'send_failed',
-      number: 4,
-      data: invoice('HRK'),
-    });
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(storedInvoice('send_failed', invoice('HRK')));
     const { service, handler } = serviceWithHandler(buildInvoiceDescriptor(), 'send');
 
     await service.runAction(
