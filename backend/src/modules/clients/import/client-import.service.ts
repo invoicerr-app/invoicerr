@@ -13,6 +13,7 @@ import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
 import { guessCountryCode, vatIsoOf } from '@/utils/country-name-to-iso';
 
+import { CURRENCY_CODES, RETIRED_CURRENCY_CODES } from '../../../utils/currencies';
 import { ClientKind, ClientType, Currency, WebhookEvent } from '../../../../prisma/generated/prisma/client';
 import { resolveRequiredIdentifiers } from '../../documents/country-identifiers/country-identifiers';
 import { PartyType } from '../../documents/country-identifiers/schema';
@@ -43,7 +44,7 @@ import {
 // require() calls in source order, so a later enum import throws before initialization.
 
 /** ISO 4217 codes this Prisma schema declares, as a runtime set for a free-text CSV cell. */
-const VALID_CURRENCIES = new Set<string>(Object.values(Currency));
+const VALID_CURRENCIES = new Set<string>(CURRENCY_CODES);
 const VALID_TYPES = new Set<string>(Object.values(ClientType));
 const VALID_KINDS = new Set<string>(Object.values(ClientKind));
 /** The template's only accepted date shape; anything else is rejected, never guessed. */
@@ -205,8 +206,14 @@ export class ClientImportService {
         errors.push(serverMessage('documents.messages.clientImport.unknownKind', { value: row.kind }));
       }
       if (row.currency && !VALID_CURRENCIES.has(row.currency.toUpperCase())) {
+        const code = row.currency.toUpperCase();
         errors.push(
-          serverMessage('documents.messages.clientImport.unknownCurrency', { value: row.currency }),
+          serverMessage(
+            (RETIRED_CURRENCY_CODES as readonly string[]).includes(code)
+              ? 'documents.messages.clientImport.retiredCurrency'
+              : 'documents.messages.clientImport.unknownCurrency',
+            { value: row.currency },
+          ),
         );
       }
       if (row.foundedAt && !FOUNDED_AT_PATTERN.test(row.foundedAt)) {
