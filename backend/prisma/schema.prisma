@@ -34,6 +34,7 @@ enum Currency {
   BTC
   BTN
   BWP
+  BYN
   BYR
   BZD
   CAD
@@ -109,6 +110,7 @@ enum Currency {
   MNT
   MOP
   MRO
+  MRU
   MTL
   MUR
   MVR
@@ -142,10 +144,13 @@ enum Currency {
   SEK
   SGD
   SHP
+  SLE
   SLL
   SOS
   SRD
+  SSP
   STD
+  STN
   SVC
   SYP
   SZL
@@ -163,7 +168,9 @@ enum Currency {
   USD
   UYU
   UZS
+  VED
   VEF
+  VES
   VND
   VUV
   WST
@@ -171,6 +178,7 @@ enum Currency {
   XAG
   XAU
   XCD
+  XCG
   XDR
   XOF
   XPD
@@ -180,6 +188,7 @@ enum Currency {
   ZAR
   ZMK
   ZMW
+  ZWG
   ZWL
 }
 

@@ -168,6 +168,25 @@ describe('request-deposit', () => {
     expect(computeDocumentTotals(INVOICE_DESCRIPTOR, invoiceData).grossMinor).toBe(550);
   });
 
+  it('writes no deposit invoice from a quote in a currency that is not in force', async () => {
+    mockQuote({
+      currency: 'HRK',
+      lines: [{ description: 'A', quantity: 1, unitPrice: 100, vatRate: '20' }],
+    });
+    const handler = buildRegistry().resolve('quote', 'request-deposit')!;
+
+    await expect(
+      handler({
+        companyId: 'company-1',
+        typeId: 'quote',
+        documentId: 'quote-1',
+        data: {},
+        params: { percent: 10 },
+      }),
+    ).rejects.toThrow('"HRK" is not a currency in force');
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+  });
+
   it('refuses a percentage that is not strictly positive', async () => {
     mockQuote({ lines: [{ description: 'A', quantity: 1, unitPrice: 100, vatRate: '20' }] });
 

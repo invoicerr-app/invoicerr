@@ -266,6 +266,15 @@ describe('ClientImportService', () => {
       });
     });
 
+    it('rejects a currency that is no longer in force', async () => {
+      const result = await service.preview(companyId, [frRow({ currency: 'HRK' })]);
+      expect(result.rows[0].status).toBe('rejected');
+      expect(result.rows[0].errorMessages).toContainEqual({
+        key: 'documents.messages.clientImport.retiredCurrency',
+        params: { value: 'HRK' },
+      });
+    });
+
     it('leaves currency unset (never a silent EUR default) when the cell is empty', async () => {
       const row = frRow({ currency: undefined, name: 'No Currency Co' });
       const result = await service.confirm(companyId, [row]);
