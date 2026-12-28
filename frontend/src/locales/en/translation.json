@@ -5957,7 +5957,7 @@
     },
     "declarationQuestion": {
       "title": "Was this payment already declared?",
-      "description": "This invoice was imported, so the tool you used before may have declared this payment to the tax authority. If you are not sure, check there first: declaring it again would count it twice.",
+      "description": "This invoice was imported: your previous tool may have declared this payment to the tax authority. If unsure, check there first, or it could be counted twice.",
       "cancel": "Cancel",
       "alreadyDeclared": "Record without declaring",
       "declare": "Record and declare",
