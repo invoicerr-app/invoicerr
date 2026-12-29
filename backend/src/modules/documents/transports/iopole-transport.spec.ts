@@ -26,6 +26,7 @@ vi.mock('@/prisma/prisma.service', () => ({
 
 const mockAuthenticate = vi.fn();
 const mockSendInvoice = vi.fn();
+const mockSearch = vi.fn();
 
 vi.mock('./iopole/iopole-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./iopole/iopole-client')>();
@@ -36,7 +37,11 @@ vi.mock('./iopole/iopole-client', async (importOriginal) => {
     // do. Same trap `pdp-transport.spec.ts` documents for itself.
     // biome-ignore lint/complexity/useArrowFunction: must stay a function expression - an arrow function has no [[Construct]] and breaks `new IopoleClient(...)` under Vitest, see above.
     IopoleClient: vi.fn().mockImplementation(function () {
-      return { authenticate: mockAuthenticate, sendInvoice: mockSendInvoice };
+      return {
+        authenticate: mockAuthenticate,
+        sendInvoice: mockSendInvoice,
+        searchOutboundInvoices: mockSearch,
+      };
     }),
   };
 });
@@ -123,6 +128,7 @@ describe('IOPOLE_URLS', () => {
 describe('buildIopoleTransport', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSearch.mockResolvedValue([]);
     mockedPrisma.company.findUnique.mockResolvedValue({
       id: 'company-1',
       name: 'Dupont Consulting SARL',

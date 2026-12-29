@@ -102,6 +102,13 @@ export interface IopoleInvoiceMetadata {
   [key: string]: unknown;
 }
 
+/** One entry of `GET /v1.1/invoice/search` with `expand=businessData`, typed loosely: the shape comes
+ *  from the public documentation and every field is checked before it is trusted. */
+export interface IopoleSearchEntry {
+  metadata?: { invoiceId?: string; state?: string };
+  businessData?: { invoiceId?: string; referencedDocuments?: { invoiceId?: string }[] };
+}
+
 export class IopoleApiError extends Error {
   constructor(
     message: string,
@@ -122,6 +129,8 @@ interface TokenState {
 
 const DEFAULT_TIMEOUT = 30_000;
 const DEFAULT_MAX_RETRIES = 3;
+const SEARCH_PAGE_SIZE = 100;
+const SEARCH_MAX_PAGES = 20;
 
 /**
  * How early this client stops trusting a token it still holds. 60s against a 1740s token (see this
@@ -261,10 +270,17 @@ export class IopoleClient {
   async request<T>(
     method: string,
     path: string,
-    opts?: { body?: unknown; contentType?: string; formData?: FormData },
+    opts?: {
+      body?: unknown;
+      contentType?: string;
+      formData?: FormData;
+      /** `false` makes this call single-attempt: for a write with no idempotency key. */
+      retry?: boolean;
+    },
   ): Promise<T> {
+    const maxRetries = opts?.retry === false ? 0 : this.maxRetries;
     let lastError: unknown;
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (attempt > 0) {
         await sleep(backoffDelayMs(attempt));
       }
@@ -296,7 +312,7 @@ export class IopoleClient {
         const res = await fetch(`${this.apiBaseUrl}${path}`, fetchOpts);
         const respBody = await readResponseBody(res);
 
-        if (res.status >= 500 && attempt < this.maxRetries) {
+        if (res.status >= 500 && attempt < maxRetries) {
           lastError = new IopoleApiError(`Server error ${res.status}`, res.status, respBody, path);
           continue;
         }
@@ -318,7 +334,7 @@ export class IopoleClient {
         if (err instanceof IopoleApiError && err.status >= 400 && err.status < 500) {
           throw err;
         }
-        if (attempt < this.maxRetries) {
+        if (attempt < maxRetries) {
           lastError = err;
           continue;
         }
@@ -334,6 +350,9 @@ export class IopoleClient {
    * reads, not from a declared type. ASYNCHRONOUS by design: a 201 means the file was ACCEPTED for
    * processing and carries the invoice id to follow it by, never a conformity verdict - that arrives
    * later through `getStatusHistory()` below.
+   *
+   * Never retried: no idempotency key is documented, so a lost response or a 5xx may hide a deposit
+   * the platform already holds. The caller searches for it before depositing again.
    */
   async sendInvoice(
     content: Buffer | Uint8Array,
@@ -347,7 +366,36 @@ export class IopoleClient {
     const fileName = opts.fileName ?? `invoice.${extension}`;
     form.append('file', new Blob([bytes], { type: opts.mime }), fileName);
 
-    return this.request<IopoleCreatedElement>('POST', '/v1/invoice', { formData: form });
+    return this.request<IopoleCreatedElement>('POST', '/v1/invoice', {
+      formData: form,
+      retry: false,
+    });
+  }
+
+  /**
+   * `GET /v1.1/invoice/search` - every outbound invoice created on the platform since `createdSince`
+   * (`YYYY-MM-DD`, UTC). No filter on the invoice number is documented, so the caller compares it.
+   * Pages until an empty one, and throws rather than return a partial list.
+   */
+  async searchOutboundInvoices(createdSince: string): Promise<IopoleSearchEntry[]> {
+    const q = `invoice.direction:"OUTBOUND" AND invoice.createDate:>=${createdSince}`;
+    const entries: IopoleSearchEntry[] = [];
+    for (let page = 0; page < SEARCH_MAX_PAGES; page++) {
+      const query = new URLSearchParams({
+        q,
+        expand: 'businessData',
+        offset: String(entries.length),
+        limit: String(SEARCH_PAGE_SIZE),
+      });
+      const path = `/v1.1/invoice/search?${query}`;
+      const body = await this.request<{ data?: IopoleSearchEntry[] } | undefined>('GET', path);
+      if (!Array.isArray(body?.data)) {
+        throw new IopoleApiError('Unreadable search response', 200, body, path);
+      }
+      if (body.data.length === 0) return entries;
+      entries.push(...body.data);
+    }
+    throw new Error(`Iopole search returned more than ${SEARCH_MAX_PAGES} pages.`);
   }
 
   /**

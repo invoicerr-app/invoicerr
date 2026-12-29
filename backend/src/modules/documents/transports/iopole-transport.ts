@@ -38,6 +38,10 @@
  * `environment` comes from the channel ROW itself (`ResolvedChannelConfig.environment`), never a
  * second config field - the same convention `chorus-pro-transport.ts` documents for itself.
  *
+ * NEVER DEPOSITED TWICE ON PURPOSE. `POST /v1/invoice` is single-attempt, and every `send()` first
+ * searches the platform for the invoice number: already held, it is adopted; in doubt (search failed,
+ * ambiguous match), nothing is sent and the error says to verify.
+ *
  * Two distinct failure shapes, both loud, neither silent - the same split every transport here
  * documents:
  *  - `preflight()` - no Iopole channel connected for this company (or an incomplete config) - thrown
@@ -63,7 +67,13 @@ import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { IopoleClient, IopoleClientConfig, iopoleFileExtensionFor } from './iopole/iopole-client';
+import {
+  IopoleApiError,
+  IopoleClient,
+  IopoleClientConfig,
+  iopoleFileExtensionFor,
+} from './iopole/iopole-client';
+import { ExistingDeposit, findExistingDeposit } from './iopole/iopole-existing-deposit';
 import { failDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
@@ -190,6 +200,11 @@ function buildIopoleClient(credentials: IopoleCredentials): IopoleClient {
   return new IopoleClient(config);
 }
 
+/** A 4xx is the platform refusing the file. Anything else may have happened after it was received. */
+function isRefusal(error: unknown): boolean {
+  return error instanceof IopoleApiError && error.status >= 400 && error.status < 500;
+}
+
 export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTransport {
   return {
     // Runs BEFORE anything is persisted or queued - checks ONLY that a usable connection exists; the
@@ -235,16 +250,43 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
       const extension = iopoleFileExtensionFor(deps.facturxFormatProvider.mime);
       const fileName = `${(ctx.document.displayNumber ?? ctx.document.id).replace(/[^a-zA-Z0-9_-]/g, '_')}.${extension}`;
 
-      let invoiceId: string;
+      const number = buildInput.document.displayNumber?.trim();
+      const failureContext = { companyId: ctx.companyId, documentId: ctx.document.id };
+      // One day of margin: the platform's creation date and this database's clock are not the same.
+      const since = new Date(ctx.document.createdAt.getTime() - 86_400_000).toISOString().slice(0, 10);
+
+      let existing: ExistingDeposit;
       try {
         await iopoleClient.authenticate();
-        const created = await iopoleClient.sendInvoice(buildResult.bytes, {
-          mime: deps.facturxFormatProvider.mime,
-          fileName,
-        });
-        invoiceId = created?.id != null ? String(created.id) : '';
+        if (!number) throw new Error('the document has no number to search for');
+        const correctedNumber = ctx.formatSource?.options?.creditNote?.correctedInvoice?.displayNumber;
+        existing = findExistingDeposit(
+          await iopoleClient.searchOutboundInvoices(since),
+          number,
+          correctedNumber,
+        );
+        if (existing.outcome === 'to-verify') throw new Error(`to verify, ${existing.reason}`);
       } catch (error) {
-        failDeposit('Iopole', 'Iopole', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
+        failDeposit('Iopole', 'Iopole', failureContext, error);
+      }
+
+      let invoiceId: string;
+      if (existing.outcome === 'found') {
+        invoiceId = existing.invoiceId;
+      } else {
+        try {
+          const created = await iopoleClient.sendInvoice(buildResult.bytes, {
+            mime: deps.facturxFormatProvider.mime,
+            fileName,
+          });
+          invoiceId = created?.id != null ? String(created.id) : '';
+        } catch (error) {
+          const uncertain = !isRefusal(error) && error instanceof Error;
+          const reported = uncertain
+            ? new Error(`to verify, Iopole may have received the invoice (${error.message})`)
+            : error;
+          failDeposit('Iopole', 'Iopole', failureContext, reported);
+        }
       }
 
       if (!invoiceId) {
@@ -264,6 +306,7 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
           documentId: ctx.document.id,
           environment: credentials.environment,
           invoiceId,
+          alreadyHeld: existing.outcome === 'found',
         },
       });
 
