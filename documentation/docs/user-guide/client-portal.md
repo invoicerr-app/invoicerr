@@ -4,9 +4,10 @@ sidebar_position: 3.5
 
 # Client Portal
 
-The **Client Portal** gives one of your clients their own read-only window into their account with
+The **Client Portal** gives one of your clients their own window into their account with
 you — every document you've sent them and their balance, in one place, with no fresh email chain
-needed every time. Access is by invite only; there is no self-service sign-up.
+needed every time. They can answer quotes there and pay invoices online. Access is by invite only;
+there is no self-service sign-up.
 
 ## Inviting a client
 
@@ -21,7 +22,8 @@ needed every time. Access is by invite only; there is no self-service sign-up.
 
 - **Your balance** — every invoice you've sent them (and any credit note against one), with an
   outstanding total, and a **Download PDF** button on each document. Imported invoices are neither
-  listed nor counted in that total.
+  listed nor counted in that total. An invoice with an amount still due also has a **Pay** button
+  (see [Paying an invoice online](#paying-an-invoice-online)).
 - **Your quotes** — every quote you've sent them, its status, and an **Accept** / **Decline**
   button while it's awaiting a decision.
 
@@ -38,6 +40,22 @@ trigger; the signature guarantee is unchanged.
 
 Clicking **Decline** takes effect immediately, with no email and no code — it is a reversible
 preference, not a binding refusal document.
+
+## Paying an invoice online
+
+**Pay** opens the payment provider's checkout page in a new tab, for the amount still due on that
+invoice. The checkout opens only if all of these are true:
+
+- You connected Stripe, Mollie or PayPal in **Settings → Payments**. With several connected, the
+  **Active provider** is used (Stripe unless you choose another).
+- The invoice's status is **Sent**.
+- If you restricted this client's payment methods, the active provider is one of the allowed ones.
+
+Otherwise the button is still shown, but the client gets an error message and nothing is charged.
+
+The balance changes only once the provider confirms the payment to Invoicerr through its webhook.
+The payment is then recorded on the invoice. For Stripe and PayPal, register the webhook URL shown
+in **Settings → Payments** with the provider; for Mollie there is nothing to register.
 
 ## Managing invites
 
@@ -64,7 +82,6 @@ Deleting a client revokes all of its invites, and no new invite can be created f
 
 ## What the portal doesn't do
 
-- **No payments.** The portal shows the balance; it does not collect a payment.
 - **No profile editing.** A client can't change their own contact details or documents from here.
 - **No messaging.** There is no chat or comment thread — only documents and quote decisions.
 - **No self-service renewal.** An expired or revoked link cannot be reactivated by the client; you
