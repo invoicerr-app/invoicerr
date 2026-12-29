@@ -25,6 +25,10 @@ with the reason, and you can complete the missing information.
 An invoice issued before the date your company's obligation starts is never declared, even when it is
 paid after that date. This also applies to invoices imported from another tool.
 
+A declaration shown as blocked on such an invoice is marked **Not required** when Invoicerr starts.
+The blocked line stays in the history, and the invoice no longer shows a declaration issue. Lines
+blocked on invoices issued from the start date onwards do not change.
+
 Whether a line is goods or a service comes from its catalog article, else from the line's
 **Supply type** when your company's invoices have that field. An invoice already imported or sent
 with neither cannot be completed afterwards.

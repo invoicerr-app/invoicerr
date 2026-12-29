@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { ALL_REPORTING_OBLIGATION_FILES } from './data/all';
-import { classifyObligation, DeclarationOperation } from './classify';
+import { classifyObligation, DeclarationOperation, issuedBeforeObligationReason } from './classify';
 import { ReportingObligation } from './obligation-v2';
 
 const FR = ALL_REPORTING_OBLIGATION_FILES.find((file) => file.countryCode === 'FR');
@@ -450,5 +450,14 @@ describe('classifyObligation  -  windows and seller conditions', () => {
       reason: 'The company has not declared "vatRegime", which decides whether this obligation applies.',
     });
     expect(classifyObligation(conditioned, undefined).status).toBe('undetermined');
+  });
+});
+
+describe('issuedBeforeObligationReason', () => {
+  it('names the start date for an older document and nothing from that date on', () => {
+    expect(
+      issuedBeforeObligationReason(b2cObligation, operation({ documentIssueDate: '2025-01-01' })),
+    ).toContain('This obligation starts on');
+    expect(issuedBeforeObligationReason(b2cObligation, operation())).toBeUndefined();
   });
 });
