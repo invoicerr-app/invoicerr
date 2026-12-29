@@ -619,6 +619,10 @@ export async function renderDocumentInstance(
 
   const silentOnTax = mustNotReferToTax(companyTaxScheme(company), seller.countryCode ?? '');
   const printedDescriptor = silentOnTax ? withoutVatRateColumn(descriptor) : descriptor;
+  const printedCreditNote =
+    linkedCreditNote && silentOnTax
+      ? { ...linkedCreditNote, pricingDescriptor: withoutVatRateColumn(linkedCreditNote.pricingDescriptor) }
+      : linkedCreditNote;
 
   const html = renderDocumentHtml({
     descriptor: printedDescriptor,
@@ -640,17 +644,7 @@ export async function renderDocumentInstance(
       language,
     ),
     referenceLabels,
-    ...(linkedCreditNote
-      ? linkedCreditNoteRenderInput(
-          printedDescriptor,
-          silentOnTax
-            ? {
-                ...linkedCreditNote,
-                pricingDescriptor: withoutVatRateColumn(linkedCreditNote.pricingDescriptor),
-              }
-            : linkedCreditNote,
-        )
-      : {}),
+    ...(printedCreditNote ? linkedCreditNoteRenderInput(printedDescriptor, printedCreditNote) : {}),
     totals,
     // Issue #517, see `RenderDocumentHtmlInput.vatNationalCurrency`'s own header. `null`/absent for
     // every document that never froze one (no active country requirement, or same-currency invoice).
