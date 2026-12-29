@@ -550,6 +550,7 @@
         "label": "KVK-nummer",
         "required": true,
         "helpText": "Eight digits, for example 12345678.",
+        "helpTextKey": "settings.identifiers.help.NL.LEGAL_ID",
         "pattern": "^\\d{8}$",
         "iso6523Scheme": "0106",
         "provenance": {
