@@ -102,7 +102,7 @@ For a company in one of these countries, `GET /api/documents/available-types` re
 | [United Kingdom](./united-kingdom.md) | — |
 | [Vatican City](./vatican-city.md) | — |
 
-### Americas (20)
+### Americas (18)
 
 | Country | Local system |
 |---|---|

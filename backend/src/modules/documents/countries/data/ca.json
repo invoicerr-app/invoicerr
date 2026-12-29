@@ -82,8 +82,7 @@
         "provenance": {
           "kind": "unverified",
           "resolutionNote": "No Canadian text reviewed restricts this action or prescribes its form. Only the Excise Tax Act and its two information regulations (SOR/91-44, SOR/91-45) were read; provincial contract and tax law were not. What would settle it: a federal or provincial provision on this document."
-        },
-        "notes": "15 U.S.C. section 7001(a) (Electronic Signatures in Global and National Commerce Act), read on 2026-11-01 at law.cornell.edu/uscode/text/15/7001. The Act removes a form barrier; it does not create a signature method. 15 U.S.C. section 7001(b)(2) also says no person is required to accept electronic records or signatures, so the recipient's consent remains a commercial question this rule does not claim to settle."
+        }
       },
       {
         "typeId": "quote",
@@ -458,7 +457,7 @@
       {
         "scheme": "LEGAL_ID",
         "appliesTo": "BOTH",
-        "label": "Business number (BN)",
+        "label": "Business number (BN) / Numéro d'entreprise (NE)",
         "required": false,
         "pattern": "^\\d{9}$",
         "helpText": "9 digits, for example 123456789",
@@ -473,7 +472,7 @@
       {
         "scheme": "VAT",
         "appliesTo": "BOTH",
-        "label": "GST/HST number",
+        "label": "GST/HST number / N° de TPS/TVH",
         "required": false,
         "pattern": "^\\d{9}( ?[A-Z]{2} ?\\d{4})?$",
         "helpText": "Your 9-digit business number, optionally followed by the program account, for example 123456789 RT 0001",
