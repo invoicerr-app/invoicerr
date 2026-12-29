@@ -153,20 +153,14 @@ function addToAging(
 }
 
 /**
- * One client's full statement: every "sent"/"imported" invoice whose own `client` field names
+ * One client's full statement: every invoice in `statuses` whose own `client` field names
  * `clientId`, plus every "sent" credit note correcting one of them, each with the balance
  * `compute-settlement.ts` already knows how to compute, and the resulting aged totals.
  *
- * "sent"/"imported" for invoices, the exact same status set `settlement/unsettled-invoices.ts`'s own
- * `filterUnsettledInvoices` uses (never "draft", never "sending"/"send_failed" (not yet actually
- * issued), and never "cancelled" ("nothing is owed on a document that no longer legally exists")).
- * "imported" (issue #340) is included so a payment recorded against a historical invoice, one of the
- * few actions the owner's own decision allows on it, actually moves this client's balance, instead
- * of the invoice silently never appearing on their statement at all. Credit notes stay "sent" only:
- * v1 of #340 does not give an IMPORTED credit note a `client` to resolve against here (a free credit
- * note has none, and `credits.ts#creditsForInvoiceFromNotes` only ever matches a note against the
- * INVOICE it corrects, never a client directly). See `credits.ts`'s own rule for the untouched half
- * of this function.
+ * `statuses` defaults to the company's own view, the same set `settlement/unsettled-invoices.ts`
+ * uses (never "draft", "sending" or "cancelled"); the client portal narrows it to its client-visible ones.
+ * Credit notes stay "sent" only: an IMPORTED credit note has no `client` to resolve against here, and
+ * `credits.ts#creditsForInvoiceFromNotes` only ever matches a note against the INVOICE it corrects.
  *
  * `asOf` defaults to "now" but is an explicit parameter (same shape as invoice-contributions.ts's own
  * `recentMonths(now)`) so a test can pin the clock instead of racing the real one.
@@ -175,15 +169,16 @@ export async function resolveClientStatement(
   companyId: string,
   clientId: string,
   asOf: Date = new Date(),
+  statuses: readonly string[] = ISSUED_INVOICE_STATUSES,
 ): Promise<ClientStatement> {
-  // BOTH conditions go into SQL and the read pages until this client's sent invoices are exhausted
+  // BOTH conditions go into SQL and the read pages until this client's invoices are exhausted
   // (`listAllDocuments`). They used to be applied in memory over the 500 most recently touched
   // invoices of the WHOLE company: a client whose invoices had fallen out of that window contributed
   // nothing to `documents` AND nothing to `totals`, so the balance due came out UNDER-STATED with
   // nothing on the statement indicating a single row was missing.
   const invoices = await listAllDocuments(companyId, {
     typeId: 'invoice',
-    status: [...ISSUED_INVOICE_STATUSES],
+    status: [...statuses],
     dataEquals: { client: clientId },
   });
 

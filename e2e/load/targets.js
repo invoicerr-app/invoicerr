@@ -18,6 +18,7 @@ export const STEPS = [
   'invoice_pdf',
   'invoice_send',
   'invoice_pdf_issued',
+  'invoice_facturx',
   'poll_invoice',
   'ocr_upload',
   'poll_ocr',
@@ -27,8 +28,12 @@ const DEFAULT_TARGET = { p95: 500, p99: 1000 };
 
 // The draft PDF is a synchronous Chromium render in the api process, hence its own, looser target.
 // The issued invoice's PDF (`invoice_pdf_issued`) is the file stored at send time, so it keeps the
-// default target.
-const OWN_TARGETS = { invoice_pdf: { p95: 2000, p99: 4000 } };
+// default target. The Factur-X export (`invoice_facturx`) renders a PDF on demand too, so it gets
+// the same target as the draft PDF.
+const OWN_TARGETS = {
+  invoice_pdf: { p95: 2000, p99: 4000 },
+  invoice_facturx: { p95: 2000, p99: 4000 },
+};
 
 export function targetFor(step) {
   return OWN_TARGETS[step] ?? DEFAULT_TARGET;

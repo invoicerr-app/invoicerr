@@ -568,6 +568,12 @@ describe('DocumentsService — the invoice type, the SECOND descriptor-only type
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it.each(['validated', 'send_failed'])('offers "record-payment" on a numbered "%s" invoice', (status) => {
+    const action = buildInvoiceDescriptor().actions.find((candidate) => candidate.id === 'record-payment');
+
+    expect(action?.availableWhen).toContain(status);
+  });
+
   describe('"record-payment" — implemented: validates, persists, and hands back the balance', () => {
     const sentInvoice = {
       id: 'doc-1',
@@ -769,6 +775,7 @@ describe('DocumentsService — the invoice type, the SECOND descriptor-only type
         'doc-1',
         expect.anything(),
         validInvoiceData,
+        {},
       );
     });
 
@@ -812,6 +819,41 @@ describe('DocumentsService — the invoice type, the SECOND descriptor-only type
         // the DOCUMENT's own currency, never the payment's own USD.
         expect(result.message).toMatch(/14\.76 EUR/);
         expect(result.message).toMatch(/outstanding/i);
+      });
+
+      it('settles a BGN invoice paid in EUR at the rate entered for the pair', async () => {
+        const bgnInvoiceData = { ...validInvoiceData, currency: 'BGN' };
+        (persistence.findOwnedDocument as Mock).mockResolvedValue({ ...sentInvoice, data: bgnInvoiceData });
+        (currencyRatesStore.loadRatesSafely as Mock).mockResolvedValue([
+          { from: 'EUR', to: 'BGN', rate: 1.95583, asOf: new Date('2026-01-01'), source: 'manual' },
+        ]);
+        // 12.15 EUR * 1.95583 = 23.76 BGN, the whole gross.
+        (settlementPayments.listPayments as Mock).mockResolvedValue([
+          {
+            id: 'payment-1',
+            documentId: 'doc-1',
+            amountMinor: 1215,
+            currency: 'EUR',
+            documentAmountMinor: GROSS_MINOR,
+          },
+        ]);
+
+        const { service } = buildService();
+        const result = await service.runAction('company-1', 'invoice', 'record-payment', {
+          documentId: 'doc-1',
+          data: bgnInvoiceData,
+          params: { amount: 12.15, currency: 'EUR', paidAt: '2026-08-30' },
+        });
+
+        expect(settlementPayments.recordPayment).toHaveBeenCalledWith(
+          expect.objectContaining({
+            amountMinor: 1215,
+            currency: 'EUR',
+            documentAmountMinor: GROSS_MINOR,
+            conversionRate: 1.95583,
+          }),
+        );
+        expect(result.message).toMatch(/fully paid/i);
       });
 
       it('refuses, exactly as before T3, when no dated rate is configured for the pair — no silent guess', async () => {

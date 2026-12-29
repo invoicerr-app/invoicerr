@@ -8,14 +8,18 @@ The **Credit notes** page is where you correct an invoice you already sent. A cr
 
 ## Two kinds of credit note
 
-- **Linked** - corrects a specific invoice. Set **Invoice**, then pick the **Corrected lines**: the rows on that invoice this credit note credits. Amount, currency and the rendered PDF all come from the invoice's own selected rows, priced with the invoice's own per-line discount, so you never re-type figures. Every line of the invoice is checked as soon as the invoice is set, whether you start from the invoice's **Issue credit note** button or pick the invoice in a new credit note; picking another invoice checks all of its lines instead. Uncheck the ones you do not want to credit for a partial credit note.
+- **Linked** - corrects a specific invoice. Set **Invoice**, then pick the **Corrected lines**: the rows on that invoice this credit note credits. Amount, currency and the rendered PDF all come from the invoice's own selected rows, priced with the invoice's own per-line discount, so you never re-type figures. Each row is listed by its designation, followed by its labelled quantity, unit price, VAT rate and the other values it holds. Every line of the invoice is checked as soon as the invoice is set, whether you start from the invoice's **Issue credit note** button or pick the invoice in a new credit note; picking another invoice checks all of its lines instead. Uncheck the ones you do not want to credit for a partial credit note.
 - **Free** - no invoice to correct (an overpayment refund, a commercial gesture). Leave **Invoice** empty, choose the **Client** it is for, and fill in your own **Lines** instead, plus a **Reason** explaining the deduction. These lines have the same fields as an invoice line, Unit included. A free credit note is sent to its own client, through that client's transport, exactly like a linked one. It can still be saved as a draft before the client is chosen, but **Send** refuses it until then.
 
-A linked credit note's **Currency** always matches the invoice it corrects and isn't editable independently. Its **Client** is filled from that invoice and locked to it, so a linked credit note can never name a different recipient.
+A linked credit note's **Currency** always matches the invoice it corrects and isn't editable independently. Its **Client** is filled from that invoice and locked to it, so a linked credit note can never name a different recipient. Its PDF prints that client's name and address, and repeats the invoice's tax mentions, such as an exemption certificate.
+
+While you create or edit a linked credit note, the preview lists the corrected lines you have ticked, with their net, VAT and total, before anything is saved.
 
 :::info[Free credit notes are not legal everywhere]
 Some countries give sellers no credit-note instrument of their own, only a corrective invoice (Poland, for example). In those countries **Save draft** and **Send** refuse a free credit note and name the rule, rather than letting you issue a document that has no legal basis there.
 :::
+
+On a client's account statement and in the client portal, a credit note is named as such and its amount is shown as a deduction (negative), with no payment status.
 
 ## Actions
 
@@ -44,6 +48,14 @@ deleted, through the screen or the API; a mistake is corrected by a new document
 this one.
 :::
 
+## In the accounting export
+
+An issued credit note is one `credit-note` row of **Settings → Accounting export**, even while its
+delivery is pending or has failed. A linked one has the net, VAT and gross of the invoice lines it
+corrects, a free one those of its own lines. All three are **negative**, so adding up a column over
+invoices and credit notes gives the revenue and VAT of the period. See
+[Accounting export](accounting-export.md#which-credit-notes-it-lists).
+
 ## Delivery
 
 A linked credit note is delivered exactly the way the invoice it corrects would be delivered to the same client: by email with its own PDF attached, or through the connected e-invoicing channel (PDP, SdI, Chorus Pro, and so on), evaluated against the **credit note's own issue date** rather than the invoice's. On an e-invoicing channel it is built in that channel's own credit-note form (for example Factur-X 381, FatturaPA TD04) and names the invoice it corrects.
@@ -63,9 +75,11 @@ Before any number is spent, a credit note is refused rather than issued half-way
 | Situation | What you see |
 | --- | --- |
 | The invoice's channel has no lawful way to carry a credit note (for example a French domestic credit note by email after the e-invoicing mandate date) | Refused, naming the channel and the reason |
+| The invoice you're correcting is still a **Draft** | Not offered in **Invoice**, and refused on **Save draft** and **Send**: edit or delete the draft, or validate or send it first |
 | The invoice you're correcting has no number of its own | Refused: nothing to correct yet |
 | Your country gives sellers no credit-note instrument at all (Poland) | Refused: use a corrective invoice instead |
 | A linked credit note has no corrected lines selected | Refused: nothing to credit |
+| A corrected line is already on another issued credit note (**Sending**, **Sent** or **Send failed**) | Refused, naming that credit note: a line is credited once, so uncheck it |
 | A free credit note (no **Invoice**) with no **Client** | Refused: there is nobody to send it to |
 
 ## Statuses

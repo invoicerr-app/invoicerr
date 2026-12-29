@@ -3,6 +3,7 @@ import { BadRequestException } from '@nestjs/common';
 import prisma from '@/prisma/prisma.service';
 
 import { findMissingInvoiceIdentifiers } from './invoice-identifier-readiness';
+import { decryptContact } from '../../clients/contacts/client-contact-codec';
 
 export const CLIENT_INCOMPLETE_CODE = 'CLIENT_INCOMPLETE';
 
@@ -56,7 +57,11 @@ export async function assertClientReadyForInvoice(
       name: true,
       address: true,
       city: true,
-      contacts: { where: { isPrimary: true }, select: { firstName: true, lastName: true }, take: 1 },
+      contacts: {
+        where: { isPrimary: true },
+        select: { id: true, firstName: true, lastName: true },
+        take: 1,
+      },
     },
   });
   if (!client) return;
@@ -71,7 +76,7 @@ export async function assertClientReadyForInvoice(
       .map(({ scheme, label }) => ({ scheme, label })),
   };
 
-  const primary = client.contacts[0];
+  const primary = client.contacts[0] && decryptContact(client.contacts[0]);
   const clientName =
     client.name || [primary?.firstName, primary?.lastName].filter(Boolean).join(' ') || client.id;
   const params: ClientIncompleteParams = {

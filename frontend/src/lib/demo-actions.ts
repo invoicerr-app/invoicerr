@@ -1,18 +1,18 @@
 import type { TFunction } from "i18next"
 
 /**
- * Declared document actions that leave the instance and are refused server-side in demo mode
- * (`backend/src/modules/demo/demo-blocked.ts`). Disabling them in the UI is a pre-warning, never the
- * enforcement: the server still refuses every one of them.
- *
- * Only `send` names a transmission today. Recording a payment and validating a document stay local:
- * `validate` numbers and locks the record (it only routes through a transport for a seller whose
- * country mandates a channel, and the demo's own spec asserts that local validation still works).
+ * Declared document actions that would leave the instance and are only simulated in demo mode
+ * (`backend/src/modules/demo/demo-blocked.ts`): they stay usable, and the UI says that nothing is
+ * really sent. The server is what guarantees it.
  */
-const DEMO_BLOCKED_ACTION_IDS = new Set(["send"])
+const DEMO_SIMULATED_ACTION_IDS = new Set(["send"])
 
-export function isDemoBlockedAction(actionId: string, demoMode: boolean): boolean {
-  return demoMode && DEMO_BLOCKED_ACTION_IDS.has(actionId)
+export function isDemoSimulatedAction(actionId: string, demoMode: boolean): boolean {
+  return demoMode && DEMO_SIMULATED_ACTION_IDS.has(actionId)
+}
+
+export function demoSimulatedNote(t: TFunction, simulated: boolean): string | undefined {
+  return simulated ? t("demo.simulatedSend", "Demo: nothing is really sent.") : undefined
 }
 
 /** The one wording every control disabled by demo mode shows; `undefined` when it is not blocked. */

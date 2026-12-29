@@ -1,0 +1,21 @@
+{
+    "errorBoundary": {
+        "title": "發生錯誤",
+        "description": "載入此頁面時發生預期之外的錯誤，請嘗試重新載入頁面。",
+        "reload": "重新載入頁面",
+        "details": "詳細資料"
+    },
+    "clients": {
+        "search": {
+            "placeholder": "搜尋客戶..."
+        },
+        "actions": {
+            "addNew": "新增客戶"
+        },
+        "import": {
+            "button": "匯入 CSV",
+            "title": "從 CSV 匯入客戶",
+            "description": "請先下載範本，填妥後在此上載。在您確認前，系統不會建立任何資料。"
+        }
+    }
+}

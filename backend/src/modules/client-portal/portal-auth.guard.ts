@@ -85,11 +85,11 @@ export class PortalAuthGuard implements CanActivate {
     }
 
     const record = await findPortalTokenByHash(hashPortalToken(token));
-    // Unknown, expired, and revoked all answer the SAME 401, with the SAME message — the identical
-    // "never let a caller distinguish which of the three applies" discipline
+    // Unknown, expired, revoked and deleted-client all answer the SAME 401, with the SAME message: the
+    // identical "never let a caller distinguish which one applies" discipline
     // `ShareLinksService.resolvePublicToken`/`SignaturesService.resolveActiveOrThrow` already hold for
     // their own bearer-token flows.
-    if (!record || !isPortalTokenActive(record, new Date())) {
+    if (!record || !record.client.isActive || !isPortalTokenActive(record, new Date())) {
       throw new UnauthorizedException('This portal link is invalid, expired, or revoked.');
     }
 

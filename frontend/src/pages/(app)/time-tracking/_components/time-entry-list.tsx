@@ -17,7 +17,7 @@ import type { GenerateInvoiceFromTimeEntriesResult, Project, TimeEntry } from "@
 import { entryAmount, entryHours } from "./entry-amount"
 import { GenerateInvoiceDialog } from "./generate-invoice-dialog"
 import { TimeEntryUpsert } from "./time-entry-upsert"
-import { formatDate } from "@/lib/format"
+import { formatCalendarDate } from "@/lib/format"
 import { interfaceLocale } from "@/lib/interface-locale"
 
 const HOURS = { minimumFractionDigits: 2, maximumFractionDigits: 2 }
@@ -93,14 +93,16 @@ export function TimeEntryList({ project }: TimeEntryListProps) {
       title={project.name}
       description={project.client.name}
       action={
-        <Button
-          onClick={() => setCreateOpen(true)}
-          aria-label={t("timeTracking.entries.list.add")}
-          dataCy="time-entry-add-button"
-        >
-          <Plus className="h-4 w-4 me-0 md:me-2" aria-hidden="true" />
-          <span className="hidden md:inline-flex">{t("timeTracking.entries.list.add")}</span>
-        </Button>
+        project.isArchived ? undefined : (
+          <Button
+            onClick={() => setCreateOpen(true)}
+            aria-label={t("timeTracking.entries.list.add")}
+            dataCy="time-entry-add-button"
+          >
+            <Plus className="h-4 w-4 me-0 md:me-2" aria-hidden="true" />
+            <span className="hidden md:inline-flex">{t("timeTracking.entries.list.add")}</span>
+          </Button>
+        )
       }
     >
       {isLoading ? (
@@ -152,14 +154,14 @@ export function TimeEntryList({ project }: TimeEntryListProps) {
                       )}
                     </TableCell>
                     <TableCell dir="ltr" className="tabular-nums">
-                      {formatDate(entry.date)}
+                      {formatCalendarDate(entry.date)}
                     </TableCell>
                     <TableCell>{entry.description || "—"}</TableCell>
                     <TableCell dir="ltr" className="amount text-right">
                       {entryHours(entry).toLocaleString(interfaceLocale(), HOURS)}
                     </TableCell>
                     <TableCell dir="ltr" className="amount text-right">
-                      {formatMajor(entryAmount(entry), currency ?? "")}
+                      {formatMajor(entryAmount(entry, currency ?? ""), currency ?? "")}
                     </TableCell>
                     <TableCell>
                       {entry.invoiceId ? (

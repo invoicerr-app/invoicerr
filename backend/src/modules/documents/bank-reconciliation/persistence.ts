@@ -7,6 +7,7 @@ import {
   BankStatementLineStatus,
   Prisma,
 } from '../../../../prisma/generated/prisma/client';
+import { ImportedLine } from './already-imported';
 import { ParsedStatementLine } from './parse-csv';
 
 /**
@@ -70,6 +71,25 @@ function toLineResult(row: {
     reconciledPaymentId: row.reconciledPaymentId,
     reconciledAt: row.reconciledAt,
   };
+}
+
+/** What earlier statements of the same currency already hold on the given dates. */
+export async function listImportedLines(
+  companyId: string,
+  currency: string,
+  dates: Date[],
+): Promise<ImportedLine[]> {
+  const rows = await prisma.bankStatementLine.findMany({
+    where: { companyId, date: { in: dates }, statement: { currency } },
+    select: {
+      date: true,
+      amountMinor: true,
+      label: true,
+      reference: true,
+      statement: { select: { format: true } },
+    },
+  });
+  return rows.map(({ statement, ...line }) => ({ ...line, format: statement.format }));
 }
 
 /** Creates the statement AND every one of its lines in a single nested write — Prisma's own nested

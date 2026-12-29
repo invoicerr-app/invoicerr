@@ -13,7 +13,7 @@ name: Tests
 #
 # `dev` used to be listed here too, and that cost a full duplicate battery on every single push: this
 # repository keeps a permanent `dev -> main` pull request open, so every commit that lands on `dev`
-# is already tested by that PR's own run. Two identical three-shard Cypress runs, on the same commit,
+# is already tested by that PR's own run. Two identical six-shard Cypress runs, on the same commit,
 # answering the same question. If that permanent PR is ever closed for good, put `dev` back on this
 # line in the same commit — otherwise `dev` silently stops being tested, which is the failure this
 # whole comment exists to prevent.
@@ -22,12 +22,16 @@ name: Tests
 # decides whether the change can exercise Cypress at all, and guard their EXPENSIVE steps on it. A pull
 # request that touches neither `backend/`, nor `frontend/`, nor `e2e/` -- docs, root config, a dependency
 # bump alone -- now reports those jobs green in about twenty seconds instead of building a stack and
-# booting three browsers. Measured on 43 sampled pull requests: 13 were in that case, 28 touched
+# booting the browser stacks. Measured on 43 sampled pull requests: 13 were in that case, 28 touched
 # `backend/` alone and still need the run. The guard is a STEP-level `if:`, never a job-level one, for the
 # reason `tests-green`'s own comment gives below: a skipped job is a failed required check. The job always
 # runs and always reports `success`; only its steps are skipped. `merge_group` is never filtered.
+#
+# A draft pull request is the opposite case: without the `ci:full` label the three browser jobs are
+# skipped as JOBS, on purpose, so `tests-green` fails. `ready_for_review` then runs everything.
 on:
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
   merge_group:
     types: [checks_requested]
   push:
@@ -40,15 +44,17 @@ permissions:
   contents: read
 
 # A new commit on a pull request makes the earlier runs of that pull request pointless; other events keep every run.
+# A label this workflow ignores gets a group of its own, so it cancels nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !(github.event.action == 'labeled' && (github.event.label.name != 'ci:full' || !github.event.pull_request.draft)) && github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   lint:
+    if: &label-accepted ${{ github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -102,9 +108,13 @@ jobs:
           retention-days: 3
 
   i18n-check:
+    if: *label-accepted
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The two checks against the base branch compare with HEAD^1.
+          fetch-depth: 2
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -114,11 +124,16 @@ jobs:
       - name: Check i18n catalogs (used keys must exist in EN)
         run: node frontend/scripts/i18n-check.mjs
 
-      # No frontend source file over 300 lines: files already over it are held at their current size
-      # by frontend/scripts/file-length-baseline.json, every other file must stay within the limit.
-      # Lives in this job because it is cheap, needs no install, and is already a required check.
+      # The two checks below compare with HEAD^1, the base of a pull request or merge queue entry.
+      # They are skipped towards `main`, which only receives what already passed them on `dev`.
+      # They live in this job because they are cheap, need no install, and it is already required.
       - name: Check frontend file length (max 300 lines, oversized files may not grow)
+        if: github.event_name != 'push' && github.base_ref != 'main'
         run: node frontend/scripts/file-length-check.mjs
+
+      - name: Check that a country file change adds a catalog revision
+        if: github.event_name != 'push' && github.base_ref != 'main'
+        run: node backend/scripts/catalog-revision-check.mjs
 
       # Same guard, same algorithm (backend/scripts/i18n-check.mjs is a parameterized copy of the
       # frontend's own script — see that file's own header for why a copy and not a shared import),
@@ -132,9 +147,10 @@ jobs:
   # see e2e/tsconfig.json's own comment). A type error in a Cypress spec was therefore only ever
   # found by running that spec. This job is cheap and needs no stack at all.
   e2e-typecheck:
+    if: *label-accepted
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -152,7 +168,11 @@ jobs:
       - name: No literal localhost ports in the Cypress specs
         run: cd e2e && npm run check:ports
 
+      - name: Test the shard split
+        run: e2e/scripts/shard-specs.test.sh
+
   backend-tests:
+    if: *label-accepted
     runs-on: ubuntu-latest
     # This job used to run with no database at all, on the assumption that `npm test` is a unit
     # suite. It is not, entirely: 13 spec files -- received-invoices, supplier reconciliation, the
@@ -172,7 +192,7 @@ jobs:
       DATABASE_URL: postgresql://postgres@localhost:5432/invoicerr_test?schema=public
     services:
       postgres:
-        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -185,7 +205,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         # 24: vitest 5 needs >=22.12, and this now matches production too.
@@ -238,13 +258,14 @@ jobs:
           retention-days: 3
 
   queue-integration:
+    if: *label-accepted
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres@localhost:5432/invoicerr_test?schema=public
       REDIS_URL: redis://localhost:6379
     services:
       redis:
-        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
         ports:
           - "6379:6379"
         options: >-
@@ -253,7 +274,7 @@ jobs:
           --health-timeout 3s
           --health-retries 10
       postgres:
-        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_USER: postgres
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -271,7 +292,7 @@ jobs:
           - "8025:8025"
           - "1025:1025"
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Setup Node.js
         # 24: vitest 5 needs >=22.12, and this now matches production too.
@@ -423,7 +444,7 @@ jobs:
           MIGRATION_FRESH_TESTS: '1'
         run: cd backend && ./node_modules/.bin/vitest run prisma/migration-multi-company-orphans.spec.ts
 
-  # Three shards, three COMPLETE stacks. This job used to run all 73 specs back to back in one runner:
+  # Six shards, six COMPLETE stacks. This job used to run all 73 specs back to back in one runner:
   # 55, 56, 71, 73 and 73 minutes over the five most recent green runs, while every other job in this
   # workflow finished inside 8 — the whole workflow's wall time was this job's alone. Nothing about
   # the suite forced that: each job here already builds its own backend, frontend, Postgres, Redis and
@@ -436,6 +457,7 @@ jobs:
   # the reason its comment records — a spec that passes at position 7 and fails at position 2 is not
   # testing the product.
   cypress-run:
+    if: &e2e-wanted ${{ (github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft)) && (github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'ci:full')) }}
     runs-on: ubuntu-latest
     # 75, not 40: shard 1 legitimately needs more. On head 958ba09 its job 129059226500 started
     # 08:35:22Z and was still running 87-dashboard-collections at the 09:15:36Z cut, with every spec
@@ -449,7 +471,7 @@ jobs:
       # reported and the next push re-runs the whole thing to learn what it already could have known.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5, 6]
     env:
       # `npm run start:test:built` loads backend/.env.test, which pins REDIS_URL to 6399 -- the port the
       # LOCAL dev container publishes. Nothing listens there on a runner, and the backend refuses to
@@ -467,7 +489,7 @@ jobs:
       ADDRESS_AUTOCOMPLETE_URL: http://127.0.0.1:19876
     services:
       postgres-test:
-        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_USER: invoicerr
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -489,7 +511,7 @@ jobs:
       # too. Without this service the Nest app fails to boot and every e2e times out on a hung /api.
       # redisConnection() defaults to localhost:6379, so no backend env change is needed.
       redis:
-        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
         ports:
           - "6379:6379"
         options: >-
@@ -498,10 +520,10 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
-      # still paid a full stack build plus three browser shards to answer a question no application
+      # still paid a full stack build plus the browser shards to answer a question no application
       # line had asked. The other 28 touched `backend/` alone and DO need the specs -- they drive real
       # HTTP against the Nest app -- so the filter is "neither side", never "not both".
       #
@@ -517,7 +539,7 @@ jobs:
       #
       # `merge_group` always runs: in the merge queue the diff base is the head of the queue, not the
       # pull request's base, and a wrong "nothing to test" there would put an unexercised merge on
-      # `dev`. The queue is serial, one run at a time -- cheaper than a false green.
+      # `dev`. A full run there is cheaper than a false green.
       #
       # Any doubt (unresolvable base, new branch, fetch failure) resolves to RUN: a missed run is
       # invisible, a wasted one is a log line.
@@ -552,27 +574,15 @@ jobs:
           fi
 
 
-      # THE SPLIT RULE, and the one thing to know about it: sort every spec `e2e:run` would have run,
-      # number them from 1, and keep the ones whose number falls on this shard (`NR % 3 == shard % 3`).
-      # It is computed from the files ON DISK, at run time — so ADDING A SPEC REQUIRES NO CHANGE TO
-      # THIS FILE. A hand-written list of spec names here would be the opposite: the day someone adds
-      # a spec and does not think to edit CI, that spec silently stops being run by anything, and a
-      # suite nobody runs is a suite everyone believes is green — the exact failure this workflow's own
-      # header already refuses for the `push` trigger.
+      # THE SPLIT RULE: the specs `e2e:run` would run are spread over the six shards by duration
+      # (`e2e/scripts/shard-specs.sh`, durations in `e2e/spec-durations.txt`). The LIST comes from
+      # the files ON DISK, so ADDING A SPEC REQUIRES NO CHANGE: the durations file only steers the
+      # balance, and a spec missing from it runs with a default duration. A hand-written list of
+      # specs to run would let a forgotten one silently stop being run by anything.
       #
-      # `cypress/e2e/*.cy.ts` — ONE level, deliberately not `**` — is `e2e:run`'s own glob, and the
-      # reason it is not the config's `specPattern` (`cypress/e2e/**/*.cy.{js,ts}`):
-      # `cypress/e2e/scenarios/full-lifecycle.cy.ts` belongs to scenarios.yml's own six-leg matrix,
-      # which drives it once per country pair. Widening this glob would run it a seventh time here,
-      # with no `CYPRESS_scenario` set.
-      #
-      # Balance is a consequence of the rule, never a target: hand-tuning which spec lands where would
-      # reintroduce exactly the hand-written list this avoids. The only measured split is the six-shard
-      # one, run 35511926079 (73 specs then on disk, 48m38s of spec time serial): 6m20s–10m34s of spec
-      # time per shard, the long tail being 05-clients.cy.ts alone (4m52s). Those figures are the six-shard measurement; the three-shard split keeps the same
-      # modulo rule, so a spec still lands on the same shard from one run to the next.
-      # `LC_ALL=C sort` pins the ordering to bytes rather than to whatever locale the runner image
-      # happens to ship, so a given spec lands on the same shard here and on a developer machine.
+      # `cypress/e2e/*.cy.ts` is ONE level, deliberately not `**`: it is `e2e:run`'s own glob, and
+      # `cypress/e2e/scenarios/full-lifecycle.cy.ts` belongs to scenarios.yml's own matrix.
+      # `LC_ALL=C sort` pins the ordering to bytes rather than to the runner image's locale.
       - name: Select this shard's specs
         if: steps.scope.outputs.needed == 'true'
         id: shard
@@ -591,17 +601,18 @@ jobs:
           # assumes an ORDINARY, non-demo instance): see the dedicated `cypress-run-demo` job below,
           # this workflow's own `cypress-run-saas` pattern for an identical isolated-mode lane.
           all=$(printf '%s\n' cypress/e2e/*.cy.ts | grep -v '^cypress/e2e/100-demo-mode\.cy\.ts$' | LC_ALL=C sort)
-          specs=$(echo "$all" | awk -v shard="$SHARD" 'NR % 3 == shard % 3')
-          # Empty is never legitimate here - the specs on disk split across three shards give dozens
+          # Fails the job if the split misses or repeats a spec.
+          specs=$(scripts/shard-specs.sh "$SHARD" 6 <<<"$all")
+          # Empty is never legitimate here - the specs on disk split across six shards give dozens
           # each - so it means the glob matched nothing and `--spec ""` would have made Cypress run the
           # config's own pattern instead: a shard quietly running the WHOLE suite, or nothing at all.
           if [ -z "$specs" ]; then
-            echo "::error::shard $SHARD/3 selected no spec out of $(echo "$all" | wc -l): the glob is wrong, not the suite"
+            echo "::error::shard $SHARD/6 selected no spec out of $(echo "$all" | wc -l): the glob is wrong, not the suite"
             exit 1
           fi
-          # Printed in full, every run: the three job logs side by side ARE the proof that the split
-          # covers every spec exactly once, without anyone having to trust this awk.
-          echo "shard $SHARD/3: $(echo "$specs" | wc -l) of $(echo "$all" | wc -l) specs:"
+          # Printed in full, every run: the six job logs side by side ARE the proof that the split
+          # covers every spec exactly once, without anyone having to trust the script.
+          echo "shard $SHARD/6: $(echo "$specs" | wc -l) of $(echo "$all" | wc -l) specs:"
           echo "$specs"
           echo "spec=$(echo "$specs" | paste -sd, -)" >> "$GITHUB_OUTPUT"
 
@@ -639,13 +650,13 @@ jobs:
       # `chromium.executablePath()` with no env var needed (see that file's own comment for why that
       # rule exists and why it is checked before the conventional system paths).
       #
-      # All three shards share ONE cache key, on purpose: they want the identical browser, and a
-      # per-shard key would store three copies of the same ~150 MB. On a cold key the three runners race
+      # All six shards share ONE cache key, on purpose: they want the identical browser, and a
+      # per-shard key would store six copies of the same ~150 MB. On a cold key the six runners race
       # to save it — `actions/cache` resolves that by itself (the losers log "Unable to reserve cache
       # … already exists" and carry on), so it is noise in a log, never a failed job.
       - name: Cache Playwright Chromium
         if: steps.scope.outputs.needed == 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
@@ -715,8 +726,8 @@ jobs:
           (cd "$GITHUB_WORKSPACE/e2e" && scripts/run-specs.sh "$SPECS" --browser firefox --config trashAssetsBeforeRuns=false)
 
       # Artifact names carry the shard: `actions/upload-artifact@v4` REFUSES a name another job in the
-      # same run already uploaded (v3 merged them silently), so three shards uploading `backend-logs`
-      # would fail two of the three uploads - the same per-leg naming scenarios.yml already uses.
+      # same run already uploaded (v3 merged them silently), so six shards uploading `backend-logs`
+      # would fail five of the six uploads - the same per-leg naming scenarios.yml already uses.
       - name: Upload backend logs
         if: always() && steps.scope.outputs.needed == 'true'
         # Diagnostics only: an artifact storage outage must not turn green tests red.
@@ -769,6 +780,7 @@ jobs:
   # left billing off would fail the job outright instead of quietly reporting pending again.
   #
   cypress-run-saas:
+    if: *e2e-wanted
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -785,7 +797,7 @@ jobs:
       STRIPE_PRICE_STANDARD_YEARLY: price_e2e_saas_lane_standard_yearly
     services:
       postgres-test:
-        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_USER: invoicerr
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -802,7 +814,7 @@ jobs:
           - "8025:8025"
           - "1025:1025"
       redis:
-        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
         ports:
           - "6379:6379"
         options: >-
@@ -811,10 +823,10 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
-      # still paid a full stack build plus three browser shards to answer a question no application
+      # still paid a full stack build plus the browser shards to answer a question no application
       # line had asked. The other 28 touched `backend/` alone and DO need the specs -- they drive real
       # HTTP against the Nest app -- so the filter is "neither side", never "not both".
       #
@@ -830,7 +842,7 @@ jobs:
       #
       # `merge_group` always runs: in the merge queue the diff base is the head of the queue, not the
       # pull request's base, and a wrong "nothing to test" there would put an unexercised merge on
-      # `dev`. The queue is serial, one run at a time -- cheaper than a false green.
+      # `dev`. A full run there is cheaper than a false green.
       #
       # Any doubt (unresolvable base, new branch, fetch failure) resolves to RUN: a missed run is
       # invisible, a wasted one is a log line.
@@ -884,7 +896,7 @@ jobs:
 
       - name: Cache Playwright Chromium
         if: steps.scope.outputs.needed == 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
@@ -964,6 +976,7 @@ jobs:
   # the "Build & seed the demo dataset" step below reproduces it explicitly: `npm run build`, then a
   # copy of the raw script placed next to the compiled output it now runs from.
   cypress-run-demo:
+    if: *e2e-wanted
     runs-on: ubuntu-latest
     timeout-minutes: 40
     env:
@@ -971,7 +984,7 @@ jobs:
       DEMO_MODE: "true"
     services:
       postgres-test:
-        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_USER: invoicerr
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -988,7 +1001,7 @@ jobs:
           - "8025:8025"
           - "1025:1025"
       redis:
-        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
         ports:
           - "6379:6379"
         options: >-
@@ -997,10 +1010,10 @@ jobs:
           --health-retries 10
 
     steps:
-      - uses: actions/checkout@a37ce9120846195fa4ece8f58b268e6043cb2f26 # v3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       # Whether this run has anything to exercise at all. Measured on 43 sampled pull requests: 13
       # touched neither `backend/` nor `frontend/` (docs, root config, dependency bumps alone) and
-      # still paid a full stack build plus three browser shards to answer a question no application
+      # still paid a full stack build plus the browser shards to answer a question no application
       # line had asked. The other 28 touched `backend/` alone and DO need the specs -- they drive real
       # HTTP against the Nest app -- so the filter is "neither side", never "not both".
       #
@@ -1016,7 +1029,7 @@ jobs:
       #
       # `merge_group` always runs: in the merge queue the diff base is the head of the queue, not the
       # pull request's base, and a wrong "nothing to test" there would put an unexercised merge on
-      # `dev`. The queue is serial, one run at a time -- cheaper than a false green.
+      # `dev`. A full run there is cheaper than a false green.
       #
       # Any doubt (unresolvable base, new branch, fetch failure) resolves to RUN: a missed run is
       # invisible, a wasted one is a log line.
@@ -1069,7 +1082,7 @@ jobs:
 
       - name: Cache Playwright Chromium
         if: steps.scope.outputs.needed == 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ hashFiles('backend/package-lock.json') }}
@@ -1134,6 +1147,15 @@ jobs:
           name: frontend-logs-demo
           path: ${{ github.workspace }}/logs/frontend.log
 
+      - name: Upload pull request screenshots (demo lane)
+        if: always() && steps.scope.outputs.needed == 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pr-screenshots-demo
+          path: ${{ github.workspace }}/e2e/cypress/screenshots/**/pr-screens/**
+          if-no-files-found: ignore
+
       - name: Upload Cypress videos and screenshots (demo lane)
         if: failure() && steps.scope.outputs.needed == 'true'
         continue-on-error: true
@@ -1154,6 +1176,7 @@ jobs:
   # `merge_group` and `push` pass by construction: the queue builds `gh-readonly-queue/...` branches,
   # and a `push` to `main` is the merge commit the promotion already produced.
   main-promotion-only:
+    if: *label-accepted
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -1179,7 +1202,7 @@ jobs:
           exit 1
 
   # Branch protection can only require a STABLE list of check names, and this workflow's own names
-  # are not stable: `cypress-run` fans out into `cypress-run (1)` .. `(3)` through its own matrix, and
+  # are not stable: `cypress-run` fans out into `cypress-run (1)` .. `(6)` through its own matrix, and
   # reshaping that matrix breaks protection either way -- shrinking it leaves required shards that
   # never report again, which blocks every PR forever on "Expected -- Waiting for status
   # to be reported"; growing it silently leaves the new shards unrequired. This job is
@@ -1192,15 +1215,14 @@ jobs:
   # PR forever rather than failing it closed. This job exists specifically to avoid that trap, so it
   # has to run no matter what its dependencies did, and decide pass/fail itself from their results.
   #
-  # None of the eight jobs above carries a job-level `if:` -- every one of them runs unconditionally
-  # off this workflow's own triggers -- so none of them has a legitimate reason to be skipped. A
-  # `skipped` result here can therefore only mean something external interrupted the run (e.g. the
-  # workflow run was cancelled), not an expected outcome, so it is treated the same as
-  # `failure`/`cancelled` below rather than being let through. The three browser jobs' own path guard
+  # A `skipped` result is treated the same as `failure`/`cancelled` below: the only job-level `if:`
+  # that can skip a dependency while this job runs is the draft one on the browser jobs, and a run
+  # that skipped them must not be green. The three browser jobs' own path guard
   # is a STEP-level one on purpose: a green `cypress-run` with every step after the guard skipped is an
   # expected outcome (docs-only change) and still a successful JOB, which is the only thing this job
   # reads.
   nats-integration:
+    if: *label-accepted
     runs-on: ubuntu-latest
     # The NATS JetStream job queue (`JOB_QUEUE_BACKEND=nats`) against a real server: publish, retry
     # and backoff, delay, id idempotency, global concurrency, repeat slots fired once across two
@@ -1210,7 +1232,7 @@ jobs:
     # credentials in the URL reach the server.
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Start NATS with JetStream
         run: |
@@ -1239,6 +1261,9 @@ jobs:
         run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism --testTimeout=30000 --hookTimeout=30000 src/lib/job-queue
 
   tests-green:
+    # A skipped check counts as passed, so an ignored label must not report under the required name.
+    # GitHub does not evaluate a skipped job's name: the checks list shows this expression as is.
+    name: ${{ github.event.action == 'labeled' && (github.event.label.name != 'ci:full' || !github.event.pull_request.draft) && 'tests-green (label ignored)' || 'tests-green' }}
     runs-on: ubuntu-latest
     needs:
       [
@@ -1253,12 +1278,16 @@ jobs:
         cypress-run-saas,
         cypress-run-demo,
       ]
-    if: always()
+    if: ${{ always() && (github.event.action != 'labeled' || (github.event.label.name == 'ci:full' && github.event.pull_request.draft)) }}
     steps:
       - name: Require every job above to have succeeded
         env:
+          E2E_WANTED: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
           ANY_NOT_SUCCESS: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}
         run: |
+          if [ "$E2E_WANTED" != "true" ]; then
+            echo "::error::Cypress skipped on this draft pull request: add the ci:full label, or mark it ready for review."
+          fi
           if [ "$ANY_NOT_SUCCESS" = "true" ]; then
             exit 1
           fi

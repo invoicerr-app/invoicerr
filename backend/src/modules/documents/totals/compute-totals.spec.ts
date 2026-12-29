@@ -560,4 +560,39 @@ describe('computeDocumentTotals', () => {
       expect(result.showVat).toBe(false);
     });
   });
+
+  // A unit price finer than a cent is multiplied first and rounded once, on the line net (#1275).
+  it.each([
+    [0.004, 1000, 400],
+    [0.335, 3, 101],
+    [1.005, 1, 101],
+    [19.99, 3, 5997],
+  ])('line net of %f x %i is %i minor units', (unitPrice, quantity, expected) => {
+    const result = computeDocumentTotals(buildTestDescriptor(), {
+      currency: 'EUR',
+      lines: [{ description: 'Item', quantity, unitPrice, vatRate: '0' }],
+    });
+
+    expect(result.netMinor).toBe(expected);
+  });
+});
+
+describe('computeDocumentTotals: missing rate warning', () => {
+  const data = { currency: 'USD', lines: [{ description: 'Item', quantity: 1, unitPrice: 100 }] };
+
+  it('names a sales tax for a SALES_TAX seller', () => {
+    const result = computeDocumentTotals(buildTestDescriptor(), data, { taxKind: 'SALES_TAX' });
+
+    expect(result.warnings.map((warning) => warning.key)).toEqual([
+      'documents.messages.totals.salesTaxRateMissing',
+    ]);
+  });
+
+  it('names VAT by default', () => {
+    const result = computeDocumentTotals(buildTestDescriptor(), data);
+
+    expect(result.warnings.map((warning) => warning.key)).toEqual([
+      'documents.messages.totals.vatRateMissing',
+    ]);
+  });
 });

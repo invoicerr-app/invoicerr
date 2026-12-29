@@ -12,6 +12,7 @@ export interface CountryReadiness {
   complete: boolean
   present: string[]
   missing: string[]
+  taxSystemKind?: string
 }
 
 // Deliberately NOT scoped to the active company (there may not be one yet — this is read at

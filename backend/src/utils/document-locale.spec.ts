@@ -34,6 +34,10 @@ describe('formatDocumentDate', () => {
     expect(formatDocumentDate('2026-12-10')).toBe('2026-12-10');
   });
 
+  it('drops the time part of a stored timestamp without a locale', () => {
+    expect(formatDocumentDate('2026-10-31T00:00:00.000Z', null)).toBe('2026-10-31');
+  });
+
   it('returns a value that is not a calendar date unchanged', () => {
     expect(formatDocumentDate('next week', 'en-US')).toBe('next week');
     expect(formatDocumentDate('2026-02-30', 'en-US')).toBe('2026-02-30');

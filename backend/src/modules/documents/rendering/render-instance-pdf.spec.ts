@@ -91,6 +91,16 @@ describe('legalMentionsFor', () => {
     expect(mentions.find((m) => m.subjectCode === 'PMD')?.text).toContain('12,40 %');
   });
 
+  it('a company that declares VAT group membership gets that mention too', () => {
+    const mentions = legalMentionsFor(
+      invoiceDescriptor,
+      'France',
+      { issueDate: '2026-09-02' },
+      { reportingProfile: { vatGroupMember: 'MEMBER' } },
+    );
+    expect(mentions.map((m) => m.text)).toContain("Membre d'un assujetti unique");
+  });
+
   it('a document type that does not declare usesLegalMentions gets none, whatever its data says', () => {
     expect(legalMentionsFor(plainDescriptor, 'France', { issueDate: '2026-08-30' })).toEqual([]);
   });
@@ -109,21 +119,26 @@ describe('legalMentionsFor', () => {
     expect(legalMentionsFor(invoiceDescriptor, 'France', { issueDate: 'not-a-date' })).toEqual([]);
   });
 
-  // ISSUE #519: `lateFeeRate`'s own value table ends 2027-01-01 -- before this fix, both dates below
+  it('a French invoice dated in the first half of 2027 prints the 12,90 % rate', () => {
+    const mentions = legalMentionsFor(invoiceDescriptor, 'France', { issueDate: '2027-01-02' });
+    expect(mentions.find((m) => m.subjectCode === 'PMD')?.text).toContain('12,90 %');
+  });
+
+  // ISSUE #519: `lateFeeRate`'s own value table ends -- before this fix, both dates below
   // threw `UnresolvedInvoiceNotePlaceholderError` out of `legalMentionsFor` itself (caught by
   // `renderDocumentInstance` below and turned into a 400 -- see that describe block), refusing to send
   // ANY French invoice dated 2027 or later. They now resolve, printing PMD's own statutory rule
   // wording instead of a stale or invented number.
-  it('a French invoice dated 2027-01-02 (first half of 2027) still gets all three mentions, PMD falling back to the rule wording', () => {
-    const mentions = legalMentionsFor(invoiceDescriptor, 'France', { issueDate: '2027-01-02' });
+  it('a French invoice dated 2027-07-02 (second half of 2027) still gets all three mentions, PMD falling back to the rule wording', () => {
+    const mentions = legalMentionsFor(invoiceDescriptor, 'France', { issueDate: '2027-07-02' });
     expect(mentions.map((m) => m.subjectCode)).toEqual(['PMT', 'PMD', 'AAB']);
     const pmd = mentions.find((m) => m.subjectCode === 'PMD');
     expect(pmd?.text).toContain('Banque centrale européenne');
     expect(pmd?.text).not.toContain('{lateFeeRate}');
   });
 
-  it('a French invoice dated 2027-07-02 (second half of 2027) also falls back -- the gap has not been maintained either half', () => {
-    const mentions = legalMentionsFor(invoiceDescriptor, 'France', { issueDate: '2027-07-02' });
+  it('a French invoice dated 2028-01-02 (first half of 2028) also falls back -- the gap has not been maintained either half', () => {
+    const mentions = legalMentionsFor(invoiceDescriptor, 'France', { issueDate: '2028-01-02' });
     const pmd = mentions.find((m) => m.subjectCode === 'PMD');
     expect(pmd?.text).toContain('Banque centrale européenne');
   });
@@ -452,10 +467,10 @@ describe('renderDocumentInstance -- an unresolvable legal-mention placeholder be
 
   // ISSUE #519: same real entry point, now proven to SUCCEED for the two dates the issue names --
   // before this fix both rejected with the exact same `BadRequestException` as the pre-2026 test just
-  // above, because `lateFeeRate`'s own table ends 2027-01-01. `legalMentionsFor`'s own describe block
+  // above, because `lateFeeRate`'s own table had run out. `legalMentionsFor`'s own describe block
   // above already proves the fallback text itself; this proves the actual PDF/send entry point never
   // throws for it any more.
-  it('a French invoice dated 2027-01-02 renders successfully -- the send is no longer refused', async () => {
+  it('a French invoice dated 2027-07-02 renders successfully -- the send is no longer refused', async () => {
     mockedRenderPdf.mockResolvedValue(Buffer.from('pdf-bytes'));
 
     const result = await renderDocumentInstance(
@@ -465,7 +480,7 @@ describe('renderDocumentInstance -- an unresolvable legal-mention placeholder be
       {
         id: 'doc-2027-1',
         status: 'sent',
-        data: { issueDate: '2027-01-02', currency: 'EUR', lines: [] },
+        data: { issueDate: '2027-07-02', currency: 'EUR', lines: [] },
         createdAt: new Date(),
         displayNumber: 'INV-2027-0001',
         atcud: null,
@@ -480,7 +495,43 @@ describe('renderDocumentInstance -- an unresolvable legal-mention placeholder be
     expect(html).not.toContain('{lateFeeRate}');
   });
 
-  it('a French invoice dated 2027-07-02 renders successfully too -- the gap is not a one-off, it recurs every half-year', async () => {
+  it('prints the mentions for a stored country code whose country name is in another language', async () => {
+    mockedRenderPdf.mockClear();
+    mockedRenderPdf.mockResolvedValue(Buffer.from('pdf-bytes'));
+    (prisma.company.findUnique as Mock).mockResolvedValue({
+      name: 'Dupont Consulting',
+      address: '12 Rue de la Paix',
+      city: 'Paris',
+      postalCode: '75002',
+      country: 'Frankreich',
+      countryCode: 'FR',
+      iban: null,
+      language: null,
+      brandingAccentColor: null,
+      brandingFont: null,
+      brandingLogoId: null,
+    });
+
+    await renderDocumentInstance(
+      { referenceRegistry: new EntityReferenceRegistry() },
+      'company-1',
+      invoiceDescriptor,
+      {
+        id: 'doc-2027-3',
+        status: 'sent',
+        data: { issueDate: '2027-07-02', currency: 'EUR', lines: [] },
+        createdAt: new Date(),
+        displayNumber: 'INV-2027-0003',
+        atcud: null,
+      },
+      'on-demand',
+    );
+
+    const html = mockedRenderPdf.mock.calls[0][0];
+    expect(html).toContain('Banque centrale européenne');
+  });
+
+  it('a French invoice dated 2028-01-02 renders successfully too -- the gap is not a one-off, it recurs every half-year', async () => {
     mockedRenderPdf.mockResolvedValue(Buffer.from('pdf-bytes'));
 
     await renderDocumentInstance(
@@ -488,11 +539,11 @@ describe('renderDocumentInstance -- an unresolvable legal-mention placeholder be
       'company-1',
       invoiceDescriptor,
       {
-        id: 'doc-2027-2',
+        id: 'doc-2028-2',
         status: 'sent',
-        data: { issueDate: '2027-07-02', currency: 'EUR', lines: [] },
+        data: { issueDate: '2028-01-02', currency: 'EUR', lines: [] },
         createdAt: new Date(),
-        displayNumber: 'INV-2027-0002',
+        displayNumber: 'INV-2028-0002',
         atcud: null,
       },
       'on-demand',
@@ -642,9 +693,10 @@ describe('renderDocumentInstance - the status line follows the render purpose (i
     const html = await htmlFor('sending', 'delivery');
     expect(html).not.toContain('>Status:<');
     expect(html).not.toContain('sending');
-    // The rest of the header is untouched: the number and the date still print.
+    // The number still prints, and the issue date prints once, among the fields.
     expect(html).toContain('Q-2026-0001');
-    expect(html).toContain('>Date:<');
+    expect(html).toContain('2026-06-30');
+    expect(html).not.toContain('>Date:<');
   });
 
   it('an on-demand render of a draft still prints "Status: draft", the working copy\'s warning', async () => {

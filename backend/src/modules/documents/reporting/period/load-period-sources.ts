@@ -18,10 +18,10 @@ import { buildCreditNoteDescriptor } from '../../descriptors/credit-note.descrip
 import { buildInvoiceDescriptor } from '../../descriptors/invoice.descriptor';
 import { DocumentInstanceResult, DocumentTypeDescriptor } from '../../descriptors/types';
 import { findOwnedDocumentsByIds, listAllDocuments } from '../../persistence';
-import { ISSUED_INVOICE_STATUSES } from '../../settlement/unsettled-invoices';
+import { BILLED_INVOICE_STATUSES } from '../../settlement/unsettled-invoices';
 import { defaultTaxUnionRegistry } from '../../tax/tax-unions/registry';
 import { linkedCreditNotePricingData } from '../../totals/linked-credit-note';
-import { computeDocumentTotals } from '../../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf, ComputeTotalsOptions } from '../../totals/compute-totals';
 import { classifyObligation, DeclarationOperation, isFranchiseSeller, LineNature } from '../classify';
 import { isDateOnly } from '../date-only';
 import { ReportingObligation } from '../obligation-v2';
@@ -43,6 +43,7 @@ function issueDateOf(document: DocumentInstanceResult): string | undefined {
 interface Pricing {
   descriptor: DocumentTypeDescriptor;
   data: Record<string, unknown>;
+  rule: ComputeTotalsOptions;
 }
 
 interface Candidate {
@@ -81,7 +82,7 @@ async function loadCandidates(
 ): Promise<Candidate[]> {
   const candidates: Candidate[] = [];
   for (const typeId of obligation.scope.documentTypes) {
-    const documents = await listAllDocuments(companyId, { typeId, status: [...ISSUED_INVOICE_STATUSES] });
+    const documents = await listAllDocuments(companyId, { typeId, status: [...BILLED_INVOICE_STATUSES] });
     for (const document of documents) {
       const issueDate = issueDateOf(document);
       if (!issueDate) continue;
@@ -98,15 +99,21 @@ async function loadCandidates(
  */
 function pricingOf(
   document: DocumentInstanceResult,
-  invoices: Map<string, { data?: unknown }>,
+  invoices: Map<string, { data?: unknown; linePriceRoundedFirst?: boolean }>,
 ): Pricing | undefined {
   const data = dataOf(document);
-  if (document.typeId !== 'credit-note') return { descriptor: INVOICE_DESCRIPTOR, data };
+  if (document.typeId !== 'credit-note') {
+    return { descriptor: INVOICE_DESCRIPTOR, data, rule: totalsRuleOf(document) };
+  }
   const invoiceId = stringField(data, 'invoice');
-  if (!invoiceId) return { descriptor: CREDIT_NOTE_DESCRIPTOR, data };
+  if (!invoiceId) return { descriptor: CREDIT_NOTE_DESCRIPTOR, data, rule: totalsRuleOf(document) };
   const invoice = invoices.get(invoiceId);
   if (!invoice) return undefined;
-  return { descriptor: INVOICE_DESCRIPTOR, data: linkedCreditNotePricingData(data, dataOf(invoice)) };
+  return {
+    descriptor: INVOICE_DESCRIPTOR,
+    data: linkedCreditNotePricingData(data, dataOf(invoice)),
+    rule: totalsRuleOf(invoice),
+  };
 }
 
 async function priceCandidates(companyId: string, candidates: Candidate[]): Promise<PricedCandidate[]> {
@@ -114,7 +121,7 @@ async function priceCandidates(companyId: string, candidates: Candidate[]): Prom
     .filter(({ document }) => document.typeId === 'credit-note')
     .map(({ document }) => stringField(dataOf(document), 'invoice'))
     .filter((id): id is string => id !== undefined);
-  const invoices = new Map<string, { data?: unknown }>(
+  const invoices = new Map<string, { data?: unknown; linePriceRoundedFirst?: boolean }>(
     (await findOwnedDocumentsByIds(companyId, correctedInvoiceIds)).map((invoice) => [invoice.id, invoice]),
   );
   return candidates.map((candidate) => ({ ...candidate, pricing: pricingOf(candidate.document, invoices) }));
@@ -212,7 +219,7 @@ function toAggregationDocument(
   context: LoadContext,
 ): AggregationDocument | string | null {
   if (!pricing) return 'The invoice this credit note corrects cannot be found.';
-  const totals = computeDocumentTotals(pricing.descriptor, pricing.data);
+  const totals = computeDocumentTotals(pricing.descriptor, pricing.data, pricing.rule);
   const currency = totals.currency ?? stringField(pricing.data, 'currency');
   if (!currency) return 'The document has no currency.';
 

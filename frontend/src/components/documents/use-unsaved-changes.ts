@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import type { FieldValues, UseFormReturn } from "react-hook-form"
 
 import { hasUnsavedChanges } from "@/components/documents/form-dirty"
+import type { DocumentFieldDescriptor } from "@/components/documents/types"
 
 /**
  * "Does the form differ from `baseline`?" as a boolean that only changes when the ANSWER changes.
@@ -23,18 +24,21 @@ import { hasUnsavedChanges } from "@/components/documents/form-dirty"
  * The comparison itself is still `hasUnsavedChanges` (form-dirty.ts), by value, never RHF's own
  * `formState.isDirty`: see that file for why.
  */
+const NO_FIELDS: DocumentFieldDescriptor[] = []
+
 export function useUnsavedChanges<TValues extends FieldValues>(
   form: UseFormReturn<TValues>,
   baseline: Record<string, unknown>,
+  fields: DocumentFieldDescriptor[] = NO_FIELDS,
 ): boolean {
-  const [dirty, setDirty] = useState(() => hasUnsavedChanges(form.getValues(), baseline))
+  const [dirty, setDirty] = useState(() => hasUnsavedChanges(form.getValues(), baseline, fields))
 
   useEffect(() => {
-    const recompute = () => setDirty(hasUnsavedChanges(form.getValues(), baseline))
+    const recompute = () => setDirty(hasUnsavedChanges(form.getValues(), baseline, fields))
     recompute()
     const subscription = form.watch(recompute)
     return () => subscription.unsubscribe()
-  }, [form, baseline])
+  }, [form, baseline, fields])
 
   return dirty
 }

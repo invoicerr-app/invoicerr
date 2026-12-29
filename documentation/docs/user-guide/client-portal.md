@@ -20,7 +20,8 @@ needed every time. Access is by invite only; there is no self-service sign-up.
 ## What the client sees
 
 - **Your balance** — every invoice you've sent them (and any credit note against one), with an
-  outstanding total, and a **Download PDF** button on each document.
+  outstanding total, and a **Download PDF** button on each document. Imported invoices are neither
+  listed nor counted in that total.
 - **Your quotes** — every quote you've sent them, its status, and an **Accept** / **Decline**
   button while it's awaiting a decision.
 
@@ -48,6 +49,8 @@ date, and you can:
 - **Revoke all access** — deactivate every invite for that client at once.
 
 Revoking takes effect immediately: the very next request made with that link fails, permanently.
+
+Deleting a client revokes all of its invites, and no new invite can be created for a deleted client.
 
 ## Security
 

@@ -138,11 +138,11 @@ describe('received-invoice.descriptor — passes validateLifecycle and has the d
     ]);
   });
 
-  it('listItem leads with supplier/supplierNumber, then issueDate/grossAmount', () => {
+  it('listItem leads with supplier/supplierNumber, then issueDate/grossAmount/linked supplier', () => {
     const descriptor = buildReceivedInvoiceDescriptor();
     expect(descriptor.listItem).toEqual({
       titleFields: ['supplier', 'supplierNumber'],
-      secondaryFields: ['issueDate', 'grossAmount'],
+      secondaryFields: ['issueDate', 'grossAmount', 'supplierClient'],
     });
   });
 });
