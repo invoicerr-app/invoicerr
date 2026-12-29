@@ -30,6 +30,8 @@ type Asked = Record<PartyType, string[]>;
 
 /** What each country's law asks of a domestic client with no identifier on file, by client type. */
 const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
+  // The UAE asks no identifier of a client: the buyer's TRN is owed only where the buyer is a Registrant.
+  AE: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   BE: {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['VAT'], INDIVIDUAL: [] },
@@ -62,6 +64,7 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
 };
 
 const COUNTRY_NAMES: Record<string, string> = {
+  AE: 'United Arab Emirates',
   BE: 'Belgium',
   DE: 'Germany',
   DZ: 'Algeria',

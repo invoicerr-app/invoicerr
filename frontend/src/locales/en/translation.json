@@ -2577,6 +2577,10 @@
     },
     "identifiers": {
       "help": {
+        "AE": {
+          "TIN": "10 digits, the first 10 of your TRN",
+          "VAT": "15-digit Tax Registration Number"
+        },
         "BE": {
           "LEGAL_ID": "Your enterprise number from the Crossroads Bank for Enterprises (BCE/KBO): 10 digits, for example 0308357159. It is also your Peppol identifier.",
           "VAT": "The same 10 digits as your enterprise number with a BE prefix, for example BE0308357159."
@@ -6199,6 +6203,9 @@
         "options": {
           "goods": "Goods",
           "services": "Services"
+        },
+        "export": {
+          "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services."
         },
         "crossBorderTax": {
           "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services."
