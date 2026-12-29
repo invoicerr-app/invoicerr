@@ -22,6 +22,7 @@ const LEGACY_OVERRIDES: Partial<
 > = {
   franchise: {
     FR: { code: 'FR_293B', text: 'TVA non applicable, art. 293 B du CGI' },
+    NL: { code: 'NL_KOR', text: 'Vrijgesteld: kleineondernemersregeling toegepast' },
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
     DE: { code: 'DE_KLEINUNTERNEHMER', text: 'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG' },
     PL: {
@@ -48,7 +49,7 @@ function legacyResolve(situation: LocalizableSituation, countryCode: string) {
   return LEGACY_OVERRIDES[situation]?.[countryCode.toUpperCase()] ?? GENERIC[situation];
 }
 
-const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'ES', 'BE', 'XX', ''];
+const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'NL', 'ES', 'BE', 'XX', ''];
 
 describe('localizedMention: country data resolves exactly what the former in-code table did', () => {
   for (const situation of LOCALIZABLE_SITUATIONS) {

@@ -392,6 +392,15 @@
       },
       {
         "typeId": "goods-receipt",
+        "actionId": "cancel-receipt",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Cancelling a goods receipt recorded by mistake changes only its status: the receipt keeps its number and stays on file, and it is never sent to anyone. No text identified governs this internal correction. Research not specifically conducted for this type/action (2026-12-22), to be revisited if a real need arises."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
         "actionId": "delete",
         "allowed": true,
         "provenance": {
@@ -562,7 +571,7 @@
           "sourceText": "het btw-identificatienummer waaronder de ondernemer de goederenleveringen of de diensten heeft verricht",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel c, read on 2026-12-22. Conditioned on the standard VAT regime because a business under the KOR does not charge VAT."
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel c, read on 2026-12-22. Conditioned on the standard VAT regime because a business under the KOR does not charge VAT. Stricter than the law in one case: an invoice of EUR 100 or less may be simplified (article 34d, first paragraph, part a) and then only states the identity of the seller (article 35a, second paragraph, part b)."
       },
       {
         "party": "BUYER",
@@ -577,7 +586,7 @@
           "sourceText": "het btw-identificatienummer van de afnemer waaronder hij een goederenlevering of een dienst heeft afgenomen waarvoor hij tot voldoening van de belasting is gehouden of waaronder hij een goederenlevering als bedoeld in de bij deze wet behorende tabel II, onderdeel a, post 6, heeft afgenomen",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel d, read on 2026-12-22. An intra-Community acquisition makes the buyer liable for the tax, so its VAT number is required. The same provision also covers a domestic reverse-charge supply, a condition this schema cannot express; the file records the cross-border case only."
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel d, read on 2026-12-22. An intra-Community acquisition makes the buyer liable for the tax, so its VAT number is required. The same provision also covers a domestic reverse-charge supply, a condition this schema cannot express; the file records the cross-border case only. Stricter than the law in two cases: a seller under the KOR may issue a simplified invoice (article 34d, first paragraph, part c), and a supply taxed in the Netherlands without reverse charge does not make the buyer liable for the tax."
       }
     ],
     "notes": "Two identifiers. The btw-id is the number the invoice rules require of a VAT-registered seller. The KVK number is the trade-register number every registered business must print on its invoices under article 27 of the Handelsregisterwet 2007."
@@ -763,7 +772,7 @@
   "channelPolicy": {
     "countryCode": "NL",
     "facts": [],
-    "notes": "No channel is legally required of a Dutch seller on 2026-12-22. Article 35b, first paragraph, of the Wet op de omzetbelasting 1968 permits electronic invoicing subject to acceptance by the recipient. The government announced on 11 September 2026 that it intends to make e-invoicing and digital reporting mandatory for domestic and cross-border business-to-business transactions from 1 July 2030, with domestic reporting from 1 July 2031 and an exemption for businesses in the KOR; the bill is expected to be submitted to the Tweede Kamer before the summer of 2027, so it is not law and is not modelled as a mandate. Peppol is the network the government uses for its own purchases (a business-to-government practice, not a general business-to-business mandate)."
+    "notes": "No channel is legally required of a Dutch seller on 2026-12-22. Article 35b, first paragraph, of the Wet op de omzetbelasting 1968 permits electronic invoicing subject to acceptance by the recipient. The government announced on 11 September 2026 that it intends to make e-invoicing and digital reporting mandatory for domestic and cross-border business-to-business transactions from 1 July 2030, with domestic reporting from 1 July 2031 and an exemption for businesses in the KOR; the bill is expected to be submitted to the Tweede Kamer before the summer of 2027, so it is not law and is not modelled as a mandate. Peppol is the network the government uses for its own purchases (a business-to-government practice, not a general business-to-business mandate). Invoicerr can deposit a Peppol BIS invoice with a connected Billit access point. Billit's Peppol offer is listed for Belgium only, so a deposit for a Dutch seller is not confirmed."
   },
   "retention": {
     "countryCode": "NL",
@@ -781,6 +790,11 @@
   "localizedMentions": {
     "countryCode": "NL",
     "situations": {
+      "franchise": {
+        "code": "NL_KOR",
+        "text": "Vrijgesteld: kleineondernemersregeling toegepast",
+        "source": "Wet op de omzetbelasting 1968, artikel 25a, vierde lid, read on 2026-12-29: \"mag op de factuur op geen enkele wijze melding maken van omzetbelasting\". Belastingdienst, U maakt gebruik van de kleineondernemersregeling, read the same day: \"Als u dit toch doet, vermeldt u op de factuur dat u gebruik maakt van de kleineondernemersregeling.\" No literal wording is prescribed: this sentence is Invoicerr's, and it names no tax."
+      },
       "reverseCharge": {
         "code": "VATEX-EU-AE",
         "text": "btw verlegd",
