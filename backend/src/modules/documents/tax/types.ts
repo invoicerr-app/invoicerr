@@ -125,6 +125,8 @@ export interface DocumentLine {
   taxRateHint?: number;
   taxCategoryHint?: TaxCategoryCode;
   taxExemptionReasonHint?: string;
+  /** A domestic reverse-charge case of the seller's country applies to this line: the buyer owes the VAT. */
+  domesticReverseCharge?: boolean;
 }
 
 export interface TaxComponent {

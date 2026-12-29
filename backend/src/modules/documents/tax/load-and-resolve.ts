@@ -47,6 +47,8 @@ export interface CrossBorderTaxCompanyFacts {
 export interface CrossBorderTaxClientFacts {
   country: string | null;
   countryCode: string | null;
+  /** `Client.type`: with no VAT number, an individual is taken to be a private one. */
+  type?: string | null;
   /** `Client.state`: the buyer's state picks the sales tax rate. */
   state?: string | null;
   /** `Client.postalCode`: the address a destination-sourced sale is taxed at. */
@@ -109,6 +111,8 @@ export function buildCrossBorderTaxInput(
     // earlier — `client` is a required field) resolves to an unresolved buyer country, which is
     // EXACTLY the named hard block `resolve-invoice-tax.ts` requires — never a second, silent code path.
     buyer: {
+      // An individual with a VAT number on file is a taxable person (a sole trader), not a private one.
+      ...(client?.type === 'INDIVIDUAL' && !buyerVatRow?.value.trim() ? { isPrivateIndividual: true } : {}),
       country: client?.country,
       countryCode: client?.countryCode,
       subdivision: client?.state,
@@ -154,6 +158,7 @@ export async function resolveInvoiceCrossBorderTaxForCompany(
           // path just below (never a silent guess) - see this file's own header.
           where: { id: clientId, companyId },
           select: {
+            type: true,
             country: true,
             countryCode: true,
             state: true,
