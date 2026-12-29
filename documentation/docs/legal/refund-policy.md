@@ -83,15 +83,15 @@ resolved, the Terms of Service, Section 13 apply:
   action, including sending or issuing a document, is disabled (Section 13.1).
 - **Archive for your Owner.** At the end of those fourteen days, we email your Company's Owner the
   archive itself, as a zip file attachment, holding, for every document your Company holds, its stored
-  data and, where it can be rendered, a copy of it (Section 13.2).
+  data and, where it can be rendered, a copy of it, together with the original electronic files and your
+  recorded payments (Section 13.2).
 - **Deletion.** Your Company and all its data, archived documents included, are deleted no earlier
   than **thirty (30) days** after that archive is made available if it never had a paid subscription,
-  and no earlier than **one hundred eighty (180) days** after it if it did, except an archived document
-  whose statutory retention period has not yet run out, which is kept until that period ends; until
-  then, you can still subscribe again (Section 13.3).
+  and no earlier than **one hundred eighty (180) days** after it if it did. Nothing is deleted until
+  that archive has been delivered; until the deletion, you can still subscribe again (Section 13.3).
 - **Your invoices are yours to keep.** Keeping your invoices for any statutory retention period is your
-  responsibility alone (Section 13.4). We keep an archived copy only for the statutory retention period
-  the law imposes on us, then erase it.
+  responsibility alone (Section 13.4). After the deletion, we keep no copy beyond the backups,
+  which expire after thirty-five (35) days.
 
 ## 9. Exporting Your Data
 
@@ -167,3 +167,5 @@ this document; they create no separate or additional rights.
 - **2026-11-05**: Factual alignment with the code. Section 8: the end-of-subscription archive is a zip
   file attached to an email, not a download link; deletion covers archived documents except one whose
   statutory retention period has not yet run out, which is kept until it does.
+- **2026-12-29**: Section 8: the archive also holds the original electronic files and the recorded
+  payments, nothing is deleted until it has been delivered, and we keep no copy after the deletion.

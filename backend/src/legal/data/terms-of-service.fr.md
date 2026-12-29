@@ -59,7 +59,7 @@ pendant une période payée d'avance, dans les conditions du bon de précommande
 À la fin de l'abonnement, ou de l'essai non converti, le compte passe 14 jours en lecture seule. Le
 propriétaire reçoit ensuite l'archive de ses données en pièce jointe d'un e-mail. La suppression intervient au
 plus tôt 30 jours après cette archive pour un essai, 180 jours pour un abonnement payé, et couvre aussi
-les documents archivés, sauf ceux dont la durée de conservation légale n'est pas encore écoulée.
+les documents archivés. Rien n'est effacé tant que l'archive complète n'a pas été remise.
 **La conservation légale de vos factures reste à votre charge.**
 
 ## Responsabilité

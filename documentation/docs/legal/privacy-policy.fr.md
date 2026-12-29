@@ -76,8 +76,8 @@ restent en France, chez OVHcloud.
 
 - **Compte et entreprise :** tant que l'entreprise existe sur le Service, puis suppression au plus tôt
   30 jours après l'envoi de l'archive pour un essai non converti, 180 jours pour un abonnement payé.
-- **Suppression de l'entreprise :** tout est supprimé, y compris les documents archivés, sauf ceux dont
-  la durée de conservation légale n'est pas encore écoulée ; ils sont effacés à son terme. La
+- **Suppression de l'entreprise :** tout est supprimé, y compris les documents archivés, une fois que
+  l'archive complète de vos données vous a été remise ; rien n'est effacé avant. La
   conservation légale de vos factures reste à votre charge.
 - **Sauvegardes :** 35 jours.
 - **Statistiques de visite d'invoicerr.app et docs.invoicerr.app :** 25 mois. Elles sont mesurées avec

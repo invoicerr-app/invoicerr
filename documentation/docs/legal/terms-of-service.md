@@ -258,8 +258,10 @@ issuing a document — is disabled.
 
 13.2. **Data archive.** At the end of the 14-day read-only suspension, we generate an archive (a zip
 file) containing, for every document your Company holds, its stored data and, where the document can
-be rendered, a copy of it, and we email that archive to the Company's **Owner** as a zip file
-attachment. This is how we return Your Data to you, and your opportunity to retain a copy of your
+be rendered, a copy of it, together with the original electronic file of each document issued,
+transmitted or received in electronic form, and your recorded payments. We email that archive to the
+Company's **Owner** as a zip file attachment. If you delete your Company yourself, we email the same
+archive first. This is how we return Your Data to you, and your opportunity to retain a copy of your
 records before deletion.
 
 13.3. **Deletion.**
@@ -270,17 +272,17 @@ records before deletion.
    - If the Company had, at any point, an active paid subscription, its account and data are
      permanently deleted **no earlier than one hundred eighty (180) days after the archive is made
      available**, giving you a further window to reactivate your subscription before deletion.
-   - Deletion covers all of Your Data, including the archived copies of the documents you sent, except
-     an archived document whose statutory retention period has not yet run out. We keep that document,
-     with its expiry date and the legal provision it rests on recorded against it, until the period
-     ends, then erase it. The backups of the Service expire thirty-five (35) days after they are made.
+   - Deletion covers all of Your Data, including the archived copies of the documents you sent. We
+     erase nothing until the complete archive described in Section 13.2 has been delivered: if it could
+     not be built, is incomplete or could not be sent, Your Data stays in place. The backups of the
+     Service expire thirty-five (35) days after they are made.
 
-13.4. **You keep your invoices; we keep an archived copy only while the law requires.** **Retaining
+13.4. **You keep your invoices; we keep no copy after deletion.** **Retaining
 your invoices and related documents for any statutory retention period** (for example, ten (10) years
 for invoices under French law, or such other period applicable under the law of the relevant country)
 **is your responsibility alone**. We return Your Data to you (Sections 8.2 and 13.2) and then delete
-it (Section 13.3), except an archived document whose statutory retention period has not yet run out,
-which we keep until that period ends and then erase. We are not a depositary of your records.
+it (Section 13.3), archived copies included, even if that retention period is still running. We are not
+a depositary of your records.
 
 ## 14. Hosting and Subprocessors
 
@@ -643,3 +645,6 @@ concluding this Agreement. Nothing in this Section reduces a right that mandator
   intra-EU VAT number. Section 7.2: the company is not under the franchise en base (Art. 293 B of the
   French General Tax Code); French VAT at the applicable rate is added to the Fees, and the
   reverse-charge mechanism still applies to a business established in another member state.
+- **2026-12-29**: Sections 13.2, 13.3 and 13.4: the archive also holds the original electronic files and
+  the recorded payments, nothing is erased until it has been delivered, and deletion then covers every
+  archived document. The statutory-retention exception is removed.

@@ -405,13 +405,18 @@ Return of the personal data at the end of the provision of services (Clause 10(d
 which the Company's Owner receives as a zip file attached to an email (Terms of Service, Section 13.2),
 and the self-service export available at any time before (Terms of Service, Section 8.2), downloaded
 directly from the Service or, when it is too large for that, sent as a zip file attached to an email.
+The archive is complete when it holds, for every document of the Company, its stored data, its rendered
+copy where it can be rendered, the original electronic file of each document issued, transmitted or
+received in electronic form, and the recorded payments. When the Customer deletes its Company itself,
+that complete archive is emailed first.
 
-Deletion after return (Clause 10(d)): once the data has been returned, the Processor deletes all of it,
-including the archived copies of the documents the Customer sent, except an archived document whose
-statutory retention period has not yet run out. That document is kept until the period ends, with its
-expiry date and the legal provision it rests on recorded against it, then erased. The Customer alone
-keeps its invoices as its own records (Terms of Service, Section 13.4). Encrypted backup copies expire
-thirty-five (35) days after they are made.
+Deletion after return (Clause 10(d)): the archived copies of the documents the Customer sent are erased
+only once a complete archive has been delivered. If it could not be built, is incomplete or could not be
+sent, nothing is erased, and these Clauses continue to apply to the data. Once it has been delivered, and
+at the end of the periods above or when the Customer deletes its Company, the Processor deletes all of
+the data, archived copies included, and keeps none of it for a statutory retention period that applies to
+the Customer's documents. The Customer alone keeps its invoices for that period (Terms of Service,
+Section 13.4). Encrypted backup copies expire thirty-five (35) days after they are made.
 
 **For processing by (sub-) processors, also specify subject matter, nature and duration of the
 processing**
@@ -700,3 +705,7 @@ this document; they create no separate or additional rights.
   export when it is emailed, rather than text only. Annex IV: Resend's entry describes those
   attachments.
 - **2026-12-01**: INVOICERR is registered. Annex I gives its RCS Lyon number (133 235 085).
+- **2026-12-29**: The Clauses are unchanged. Annex II: the statutory-retention exception to the deletion
+  after return is removed. The Processor returns a complete archive (documents, original electronic files
+  and payments), erases nothing until it has been delivered, then deletes everything, archived copies
+  included. The Customer alone keeps its invoices.

@@ -148,14 +148,13 @@ the documents you create, or your Company's account and database records, involv
   (Section 13.3, second bullet — that same file's `PAID_ZIP_GRACE_DAYS` constant). Both figures are the
   minimum data-retrieval window Regulation (EU) 2023/2854 (the EU Data Act), Article 25(2)(g) requires
   before we may erase Your Data once you stop using the Service.
-- **Deleting your Company deletes everything, except what a statute still requires us to keep.**
+- **Deleting your Company deletes everything, once your data has been returned to you.**
   When your Company is deleted, by you, from your Company's settings, at any time and without us
   blocking your exit, or at the end of the schedule above, every record scoped to it and every stored
-  file goes, including the archived copies of the documents you sent, except an archived document whose
-  statutory retention period has not yet run out. We keep that document, with its expiry date and the
-  legal provision it rests on recorded against it, until the period ends, then erase it. We return your
-  data to you first (Terms of Service, Sections 8.2 and 13.2); keeping your invoices for any statutory
-  retention period remains your responsibility (Terms of Service, Section 13.4).
+  file goes, including the archived copies of the documents you sent. We return your data to you first
+  (Terms of Service, Sections 8.2 and 13.2), and erase nothing until that complete archive has been
+  delivered. Keeping your invoices for any statutory retention period is your responsibility alone
+  (Terms of Service, Section 13.4).
 - **Backups** are kept for **thirty-five (35) days**, then deleted automatically. Data
   deleted from the Service therefore disappears from the backups within thirty-five days.
 - **Our own invoices to your Company**, and the accounting records behind them, are kept for the period
@@ -197,8 +196,8 @@ have it corrected (**Art. 16**); have it erased (**Art. 17**); restrict its proc
 receive a portable copy of it (**Art. 20**); and object to processing based on our legitimate
 interest (**Art. 21**). You can exercise any of these by writing to **contact@invoicerr.app**; we
 will respond within the timeframe the GDPR sets for a controller. The right to erasure has the limits
-the GDPR itself sets: in particular, an archived document whose statutory retention period has not yet
-run out is kept until that period ends (Section 6; GDPR Article 17(3)(b)). You also have the right to
+the GDPR itself sets: in particular, the invoices we issue to your Company and our accounting records are
+kept for the period the law requires of us (Section 6; GDPR Article 17(3)(b)). You also have the right to
 lodge a complaint with the French data protection authority, the **CNIL** (www.cnil.fr), or with the
 supervisory authority of your own EU member state.
 
@@ -457,3 +456,6 @@ Nothing in this Section reduces a right the GDPR gives you.
 - **2026-12-28**: Section 10: invoicerr.app and docs.invoicerr.app no longer state that they load no
   analytics. Visits are measured with a self-hosted, cookieless tool, described on the Website privacy
   page, and the statistics are kept for 25 months. The application is not measured.
+- **2026-12-29**: Section 6: deleting a Company erases everything, archived documents included, once the
+  complete archive has been delivered. The statutory-retention exception is removed there and in Section
+  8, which now names our own invoices and accounting records as the limit on the right to erasure.
