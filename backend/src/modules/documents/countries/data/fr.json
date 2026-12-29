@@ -907,7 +907,7 @@
         "providerId": "pdp",
         "requirement": "mandated",
         "mandatedFrom": "2026-09-01",
-        "equivalentProviderIds": ["billit", "iopole", "invopop"],
+        "equivalentProviderIds": ["iopole", "invopop"],
         "scope": {
           "parties": "domestic",
           "buyerType": ["COMPANY"],
@@ -926,7 +926,7 @@
         "providerId": "pdp",
         "requirement": "mandated",
         "mandatedFrom": "2026-09-01",
-        "equivalentProviderIds": ["billit", "iopole", "invopop"],
+        "equivalentProviderIds": ["iopole", "invopop"],
         "scope": {
           "parties": "domestic",
           "buyerType": ["COMPANY"],
@@ -945,7 +945,7 @@
         "providerId": "pdp",
         "requirement": "mandated",
         "mandatedFrom": "2027-09-01",
-        "equivalentProviderIds": ["billit", "iopole", "invopop"],
+        "equivalentProviderIds": ["iopole", "invopop"],
         "scope": {
           "parties": "domestic",
           "buyerType": ["COMPANY"],

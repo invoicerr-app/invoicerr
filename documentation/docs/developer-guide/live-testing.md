@@ -613,7 +613,8 @@ carried before its own was built.
 Billit is a Belgian Peppol access point, also registered by the DGFiP as a French "plateforme
 agreee". This transport speaks **Peppol only** - it deposits a Peppol BIS Billing 3.0 UBL document
 through `POST /peppol/sendxml` and treats the `InboxItemID` that comes back as the delivery
-reference. Billit's French PA flow is a different set of endpoints and is deliberately out of scope.
+reference. Billit's French PA flow is a different set of endpoints and is deliberately out of scope, so
+Billit does not satisfy the French e-invoicing mandate.
 
 ### Credentials
 

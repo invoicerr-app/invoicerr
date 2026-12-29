@@ -76,6 +76,16 @@ describe('operator catalogue - loaded, not hard-coded', () => {
       expect(ALL_OPERATOR_FILES.filter((o) => o.id === 'acube')).toHaveLength(1);
     });
 
+    it('Billit emits through Peppol only, never through the French "pdp" channel', () => {
+      const emit = defaultOperatorCatalog
+        .byOperatorId('billit')
+        ?.offerings.map((o) => [o.legalChannel, o.capabilities.emit]);
+      expect(emit).toEqual([
+        ['pdp', false],
+        ['peppol', true],
+      ]);
+    });
+
     it('Billit appears under BOTH "pdp" and "peppol"', () => {
       expect(defaultOperatorCatalog.forLegalChannel('pdp').map((o) => o.id)).toContain('billit');
       expect(defaultOperatorCatalog.forLegalChannel('peppol').map((o) => o.id)).toContain('billit');

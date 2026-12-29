@@ -2926,9 +2926,9 @@
         "suggestedTitle": "Recommended transmission channel"
       },
       "blocked": {
-        "body": "This channel was connected before your country's current mandate took effect. It is refused at send time. You may disconnect it safely; invoices already sent stay archived.",
         "disconnect": "Disconnect {{operator}}",
-        "title": "{{operator}} no longer sends anything"
+        "refusedBody": "Invoices covered by your country's mandate must go through {{channel}}. {{operator}} does not qualify, so sending them is refused. Connect an operator listed under {{channel}} and choose it as your invoice transport. Disconnecting {{operator}} also stops any declaration it files for you.",
+        "refusedTitle": "{{operator}} cannot send your mandated invoices"
       },
       "declarations": {
         "description": "Not a delivery channel: a separate duty to declare invoice data to a tax authority.",

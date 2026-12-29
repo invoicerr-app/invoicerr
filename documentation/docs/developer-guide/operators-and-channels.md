@@ -54,6 +54,13 @@ on another, since each claim was researched independently. The entity's own top-
 is a narrower claim than either, "this named operator exists, as described", never a summary of its
 offerings.
 
+`capabilities.emit: false` means the offering cannot deliver: it is not listed on the Channels screen,
+and a connection relying on it does not satisfy a mandate. Billit's French offering is in that case.
+Its transport deposits through `/v1/peppol/sendxml`, which
+[Billit documents](https://docs.billit.be/docs/apis-supported-for-pa-france) as unusable for the
+French network. Its Belgian Peppol offering emits, and a French company that already connected Billit
+sees a warning on the Channels screen and is refused at send time for mandated invoices.
+
 **Provenance is mandatory**, the same discipline every sibling catalogue enforces at load time
 (`assertValidOperatorFact` in `operators/schema.ts`): `kind: 'legal'` needs a verbatim `sourceText`
 and a `sourceCheckedAt` date; `kind: 'unverified'` needs a `resolutionNote` saying what would settle
