@@ -755,3 +755,93 @@ describe('"received-invoice" - the same supplier invoice in another file (#1381)
     expect(persistence.updateDocumentStatus).not.toHaveBeenCalled();
   });
 });
+
+describe('"received-invoice" - what the supplier billed is recorded (#1545)', () => {
+  beforeEach(() => {
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+    (persistence.upsertDocument as Mock).mockResolvedValue(fakeRecord());
+  });
+  afterEach(() => vi.resetAllMocks());
+
+  const persisted = () => (persistence.upsertDocument as Mock).mock.calls[0][4] as Record<string, unknown>;
+
+  /** A deposit as the reception sweep submits it: the last argument keeps it despite a refusal. */
+  const receiveDeposit = (service: DocumentsService, data: Record<string, unknown>) =>
+    service.runAction(
+      'company-1',
+      'received-invoice',
+      'receive',
+      { data, params: {} },
+      undefined,
+      false,
+      undefined,
+      true,
+    );
+
+  it('accepts negative totals, quantity and unit price from a manual save', async () => {
+    const data = {
+      currency: 'EUR',
+      netAmount: -100,
+      vatAmount: -20,
+      grossAmount: -120,
+      lines: [
+        { description: 'Deposit deducted', quantity: -1, unitPrice: 100, vatRate: '20' },
+        { description: 'Rebate', quantity: 1, unitPrice: -10, vatRate: '20' },
+      ],
+    };
+
+    await buildService().service.runAction('company-1', 'received-invoice', 'receive', { data });
+
+    expect(persisted()).toMatchObject(data);
+    expect(persisted()).not.toHaveProperty('importWarnings');
+  });
+
+  it('keeps a refused deposit with its file, without the refused values and with a warning', async () => {
+    await receiveDeposit(buildService().service, {
+      supplier: 'Acme Supplies',
+      currency: 'XYZ',
+      issueDate: 'not a date',
+      grossAmount: 120,
+      fileRef: 'abc123',
+      pdpInboundId: '42',
+    });
+
+    expect(persisted()).toMatchObject({
+      supplier: 'Acme Supplies',
+      grossAmount: 120,
+      fileRef: 'abc123',
+      pdpInboundId: '42',
+    });
+    expect(persisted()).not.toHaveProperty('currency');
+    expect(persisted()).not.toHaveProperty('issueDate');
+    const warnings = formatServerMessages(persisted().importWarnings as never);
+    expect(warnings).toHaveLength(2);
+    expect(warnings.join(' ')).toContain('Issue date');
+    expect(warnings.join(' ')).toContain('Currency');
+  });
+
+  it('still refuses the same values from a manual save', async () => {
+    await expect(
+      buildService().service.runAction('company-1', 'received-invoice', 'receive', {
+        data: { currency: 'XYZ' },
+      }),
+    ).rejects.toThrow('Invalid document data');
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+  });
+
+  it('still throws a failure that is not a refusal, so the sweep retries the deposit', async () => {
+    (persistence.upsertDocument as Mock).mockRejectedValue(new Error('database unavailable'));
+
+    await expect(receiveDeposit(buildService().service, { pdpInboundId: '42' })).rejects.toThrow(
+      'database unavailable',
+    );
+  });
+
+  it('drops the import warnings once a user saves the record, and never takes them from a request', async () => {
+    await buildService().service.runAction('company-1', 'received-invoice', 'receive', {
+      data: { supplier: 'Acme', importWarnings: [{ key: 'forged' }] },
+    });
+
+    expect(persisted()).not.toHaveProperty('importWarnings');
+  });
+});

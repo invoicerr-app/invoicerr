@@ -274,7 +274,7 @@ function unitCodeOf(root: XmlNode, tagName: string): string | undefined {
 function toFloat(s: string | undefined): number | undefined {
   if (s === undefined) return undefined;
   const n = parseFloat(s.replace(',', '.'));
-  return Number.isNaN(n) ? undefined : n;
+  return Number.isFinite(n) ? n : undefined;
 }
 
 /** CII dates are `YYYYMMDD` (format="102") — normalised to ISO; passed through unchanged otherwise

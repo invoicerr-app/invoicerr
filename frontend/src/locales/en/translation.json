@@ -5674,6 +5674,7 @@
         }
       },
       "lineTotalWarningsTitle": "The lines do not add up to the stated totals",
+      "importWarningsTitle": "Some values were not imported",
       "editor": {
         "description": "Fill in the form; the document builds itself as you type.",
         "previewLabel": "Preview, as your client will read it",
@@ -6302,7 +6303,8 @@
         "other": "This row was refused: {{detail}}"
       },
       "receivedInvoices": {
-        "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate."
+        "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate.",
+        "importFieldRefused": "{{detail}} The field was left empty: check it against the original file."
       }
     },
     "fields": {

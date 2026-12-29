@@ -139,6 +139,10 @@ describe('SuperPdpReceptionSweepRunner.runSweep', () => {
         }),
         params: {},
       }),
+      undefined,
+      false,
+      undefined,
+      true,
     );
     expect(pushTakenInCharge).toHaveBeenCalledWith('company-a', '604667');
     expect(eventsPublisher.publish).toHaveBeenCalledWith('company-a', {
@@ -173,6 +177,10 @@ describe('SuperPdpReceptionSweepRunner.runSweep', () => {
       'received-invoice',
       'receive',
       expect.objectContaining({ data: expect.objectContaining({ supplierClient: 'client-9' }) }),
+      undefined,
+      false,
+      undefined,
+      true,
     );
   });
 

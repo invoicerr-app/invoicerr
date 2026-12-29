@@ -120,6 +120,8 @@ export const SERVER_MESSAGES_EN = {
 
   'documents.messages.receivedInvoices.alreadyReceived':
     'This exact file has already been received. Uploading it again is refused as a duplicate.',
+  'documents.messages.receivedInvoices.importFieldRefused':
+    '{{detail}} The field was left empty: check it against the original file.',
 
   'documents.messages.widgets.draftNoNumber': 'Draft, no number yet',
 } as const;

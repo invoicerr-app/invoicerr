@@ -130,6 +130,16 @@ Once the channel is connected, Invoicerr checks your SuperPDP inbox every 5 minu
 invoice you received as a **received invoice**, oldest first. Each check resumes after the last
 invoice already imported, so nothing is skipped, however many invoices arrived in between.
 
+Amounts are recorded as the supplier billed them, negative ones included: a deposit deducted as a
+line with quantity -1, or a negative total.
+
+If a value in an invoice cannot be recorded (an unknown currency code or an unreadable date, for
+example), the invoice is still imported with its original file. That value is left empty, and the
+invoice says **Some values were not imported**: check it against the file, fill it in and save.
+
+If the platform or your instance is temporarily unavailable, the check stops and the next one resumes
+from the same invoice.
+
 :::info[First connection]
 The first checks also import the invoices already waiting in your SuperPDP inbox, up to 1000 per
 check, until Invoicerr has caught up.

@@ -242,11 +242,19 @@ export class SuperPdpReceptionSweepRunner {
     // The EXACT SAME entry point the controller/queue-processor use for every other action — see this
     // file's own header. `documentId: undefined` — a brand-new record, the same "receive" create path
     // the manual upload dialog's own confirm button takes.
-    const result = await this.documentsService.runAction(companyId, TYPE_ID, 'receive', {
-      documentId: undefined,
-      data,
-      params: {},
-    });
+    // `keepRefusedDeposit` (last argument): a value this core refuses must not stop the deposit, or
+    // every later one, from being imported (#1545). Anything else that throws (network, database)
+    // still aborts this company's pass, so the next one retries from the same deposit.
+    const result = await this.documentsService.runAction(
+      companyId,
+      TYPE_ID,
+      'receive',
+      { documentId: undefined, data, params: {} },
+      undefined,
+      false,
+      undefined,
+      true,
+    );
 
     if (result.document) {
       await this.eventsPublisher?.publish(companyId, {
