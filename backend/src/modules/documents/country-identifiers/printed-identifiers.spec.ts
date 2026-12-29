@@ -124,3 +124,30 @@ describe('the VAT numbers a German invoice to another member state needs', () =>
     expect(invoiceSupplyTypes({ lines: [{}, { supplyType: 'GOODS' }] })).toEqual(['SERVICES', 'GOODS']);
   });
 });
+
+describe('the VAT numbers a Dutch KOR seller needs for a business in another member state', () => {
+  function asked(supplyTypes: ('GOODS' | 'SERVICES')[], vatRegistered = true) {
+    const printed = printedPartyIdentifiers({
+      seller: { countryCode: 'NL', vatRegime: 'FRANCHISE_BASE', identifiers: [] },
+      buyer: { countryCode: 'DE', type: 'COMPANY', vatRegistered, identifiers: [] },
+      supplyTypes,
+      includeMissingRequired: true,
+    });
+    return {
+      seller: printed.seller.map((identifier) => identifier.scheme).filter((scheme) => scheme === 'VAT'),
+      buyer: printed.buyer.map((identifier) => identifier.scheme),
+    };
+  }
+
+  it('asks for both once a line is a service, which the KOR does not cover', () => {
+    expect(asked(['SERVICES'])).toEqual({ seller: ['VAT'], buyer: ['VAT'] });
+  });
+
+  it('does not ask the seller for one when selling goods', () => {
+    expect(asked(['GOODS'])).toEqual({ seller: [], buyer: ['VAT'] });
+  });
+
+  it('asks neither for a buyer who is not VAT registered', () => {
+    expect(asked(['SERVICES'], false)).toEqual({ seller: [], buyer: [] });
+  });
+});

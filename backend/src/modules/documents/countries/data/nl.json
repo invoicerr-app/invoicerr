@@ -550,13 +550,14 @@
         "label": "KVK-nummer",
         "required": true,
         "helpText": "Eight digits, for example 12345678.",
+        "pattern": "^\\d{8}$",
         "iso6523Scheme": "0106",
         "provenance": {
           "kind": "legal",
           "sourceText": "De volgende in het handelsregister ingeschreven ondernemingen of rechtspersonen zorgen ervoor dat op alle van die onderneming of die rechtspersoon uitgaande brieven, orders, facturen, offertes en andere aankondigingen, met uitzondering van reclames, is vermeld onder welk nummer deze in het handelsregister is ingeschreven",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Handelsregisterwet 2007, artikel 27, eerste lid, read on 2026-12-22. The number is the eight-digit KVK number (KVK, KVK-nummer, read the same day). ISO 6523 ICD 0106 is the KVK scheme. An OIN (0190) is a separate identifier this product does not collect."
+        "notes": "Handelsregisterwet 2007, artikel 27, eerste lid, read on 2026-12-22. The number is the eight-digit KVK number (KVK, KVK-nummer, read the same day). ISO 6523 ICD 0106 is the KVK scheme. An OIN (0190) is a separate identifier this product does not collect. Article 27 only binds a business entered in the trade register, so a taxable person who is not entered has no number and cannot issue an invoice here."
       }
     ],
     "invoiceRequirements": [
@@ -584,6 +585,23 @@
         "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel c, read on 2026-12-22. Conditioned on the standard VAT regime because a business under the KOR does not charge VAT. Stricter than the law in one case: an invoice of EUR 100 or less may be simplified (article 34d, first paragraph, part a) and then only states the identity of the seller (article 35a, second paragraph, part b)."
       },
       {
+        "party": "SELLER",
+        "scheme": "VAT",
+        "when": {
+          "sellerVatRegime": ["FRANCHISE_BASE"],
+          "supplyType": ["SERVICES"],
+          "buyerType": ["COMPANY"],
+          "buyerEstablishment": ["OTHER_UNION_MEMBER"],
+          "buyerVatRegistered": [true]
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Een vereenvoudigde factuur wordt niet uitgereikt indien de factuur moet worden uitgereikt overeenkomstig artikel 34c, eerste lid, onderdelen b en c, of indien de belastbare goederenlevering of de belastbare dienst wordt verricht door een ondernemer die niet is gevestigd in de lidstaat waar de belasting verschuldigd is",
+          "sourceCheckedAt": "2026-12-29"
+        },
+        "notes": "Wet op de omzetbelasting 1968, artikelen 6, eerste lid, 25a, eerste lid, 34d, tweede lid, and 35a, eerste lid, onderdelen c, d and m, read on 2026-12-29. The KOR only covers supplies made in the Netherlands. A service to a business in another member state is located there and reverse charged, so it needs a full invoice with the seller's btw-id."
+      },
+      {
         "party": "BUYER",
         "scheme": "VAT",
         "when": {
@@ -596,7 +614,7 @@
           "sourceText": "het btw-identificatienummer van de afnemer waaronder hij een goederenlevering of een dienst heeft afgenomen waarvoor hij tot voldoening van de belasting is gehouden of waaronder hij een goederenlevering als bedoeld in de bij deze wet behorende tabel II, onderdeel a, post 6, heeft afgenomen",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel d, read on 2026-12-22. An intra-Community acquisition makes the buyer liable for the tax, so its VAT number is required. The same provision also covers a domestic reverse-charge supply, a condition this schema cannot express; the file records the cross-border case only. Stricter than the law in two cases: a seller under the KOR may issue a simplified invoice (article 34d, first paragraph, part c), and a supply taxed in the Netherlands without reverse charge does not make the buyer liable for the tax."
+        "notes": "Wet op de omzetbelasting 1968, artikel 35a, eerste lid, onderdeel d, read on 2026-12-22. An intra-Community acquisition makes the buyer liable for the tax, so its VAT number is required. The same provision also covers a domestic reverse-charge supply, a condition this schema cannot express; the file records the cross-border case only. Stricter than the law in two cases: a seller of goods under the KOR may issue a simplified invoice (article 34d, first paragraph, part c), and a supply taxed in the Netherlands without reverse charge does not make the buyer liable for the tax."
       }
     ],
     "notes": "Two identifiers. The btw-id is the number the invoice rules require of a VAT-registered seller. The KVK number is the trade-register number every registered business must print on its invoices under article 27 of the Handelsregisterwet 2007."
@@ -761,7 +779,7 @@
       "sourceText": "De belasting bedraagt 21 percent.",
       "sourceCheckedAt": "2026-12-22"
     },
-    "notes": "Wet op de omzetbelasting 1968, artikel 9, eerste lid, read on 2026-12-22. hasDomesticZeroRate is true because Tabel II zero-rates a list of domestic supplies. FRANCHISE_BASE stands for the small-business scheme (KOR) of article 25, which exempts a business below the turnover threshold from charging VAT; the government's announcement of 11 September 2026 states the threshold as EUR 20,000 per calendar year."
+    "notes": "Wet op de omzetbelasting 1968, artikel 9, eerste lid, read on 2026-12-22. hasDomesticZeroRate is true because Tabel II zero-rates a list of domestic supplies. FRANCHISE_BASE stands for the small-business scheme (KOR) of article 25a, whose first paragraph opens it to a business established in the Netherlands whose yearly turnover there does not exceed EUR 20,000."
   },
   "vatCurrency": {
     "countryCode": "NL",
@@ -792,7 +810,7 @@
         "years": 7,
         "origin": "fiscalYearEndUnknownSafe",
         "legalRef": "Algemene wet inzake rijksbelastingen, artikel 52, vierde lid",
-        "notes": "Algemene wet inzake rijksbelastingen, artikel 52, vierde lid, read on 2026-12-22: administration data must be kept for seven years. The Belastingdienst's page on administrative retention, read the same day, says the term starts when the data stops being current, which this product cannot resolve. That moment can fall after the issue date, and counting from the issue date would end the archive too early, so the term is counted from the issue date plus one calendar year (fiscalYearEndUnknownSafe). The same page records ten years for data on immovable property and ten years for supplies under the OSS union scheme; those are not invoice-retention rules and are not declared here."
+        "notes": "Algemene wet inzake rijksbelastingen, artikel 52, vierde lid, read on 2026-12-22: administration data must be kept for seven years. The Belastingdienst's page on administrative retention, read the same day, says the term starts when the data stops being current, which this product cannot resolve. That moment can fall after the issue date, and counting from the issue date would end the archive too early, so the term is counted from the issue date plus one calendar year (fiscalYearEndUnknownSafe). The same page records ten years for data on immovable property and ten years for supplies under the OSS union scheme; both periods also reach the invoices of those supplies (article 28sj, second paragraph, of the Wet op de omzetbelasting 1968 for the One-Stop-Shop). They are not declared here, because a rule cannot be limited to those supplies."
       }
     ],
     "notes": "One rule, the seven-year fiscal retention duty. Article 35c of the Wet op de omzetbelasting 1968 separately requires copies of issued and received invoices to be kept in the administration, without stating a duration."
@@ -849,7 +867,7 @@
         "timing": {
           "period": "month"
         },
-        "timingNote": "Monthly, due on the last day of the following month. A business within the turnover threshold of article 37a, third paragraph, may choose calendar quarters instead.",
+        "timingNote": "Monthly, due on the last day of the following month. A business within the turnover threshold of article 37a, third paragraph, may choose calendar quarters instead. A business supplying services reverse charged in another member state may also choose calendar quarters for them (article 37a, fourth paragraph).",
         "channels": [
           {
             "dischargedBy": "manual",
@@ -957,5 +975,35 @@
       "notes": "Burgerlijk Wetboek, artikel 6:119a, tweede lid, read on 2026-12-22. The 30 days run from the day after the debtor received the invoice, or from performance when the invoice date is unknown or the invoice arrived first."
     },
     "notes": "Burgerlijk Wetboek, artikel 6:119a, fifth paragraph, read on 2026-12-22, sets a default maximum of 60 days, with an express longer term allowed only when it is not manifestly unfair. The sixth paragraph lowers the maximum to 30 days when the debtor is a large legal person and the creditor is a small business or a natural person. Article 6:119b gives a public authority 30 days. The statute states one 60-day maximum and no separate end-of-month figure; the same 60 days is applied to the end-of-month variant so the warning can only fire earlier, never later. The cap is a default rule the parties can displace, not an absolute prohibition, which is why it is a warning rather than a block."
+  },
+  "companyProfile": {
+    "countryCode": "NL",
+    "attributes": [
+      {
+        "key": "vatRegime",
+        "label": "VAT status",
+        "help": "Whether the company applies the small-business scheme (KOR), which follows from the small-business VAT exemption setting. A KOR business files no opgaaf intracommunautaire prestaties.",
+        "values": [
+          {
+            "value": "REGULAR",
+            "label": "Regular VAT status"
+          },
+          {
+            "value": "SMALL_BUSINESS",
+            "label": "Small business (KOR)"
+          }
+        ],
+        "derived": {
+          "source": "exemptVat",
+          "whenTrue": "SMALL_BUSINESS",
+          "whenFalse": "REGULAR"
+        },
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Een ondernemer die in Nederland is gevestigd en van wie de jaaromzet in Nederland niet meer bedraagt dan € 20.000 kan kiezen voor toepassing van vrijstelling van belasting",
+          "sourceCheckedAt": "2026-12-29"
+        }
+      }
+    ]
   }
 }

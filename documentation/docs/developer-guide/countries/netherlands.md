@@ -16,7 +16,8 @@ established there. Support is per mechanism, not a single yes or no.
 
 - **Identifiers:** the KVK number is required in the company and company client forms (ISO 6523
   scheme `0106`), and on every invoice for the seller. The btw-id is required of a seller under the
-  standard VAT scheme and of a VAT-registered business buyer in another member state.
+  standard VAT scheme, of a KOR seller invoicing a service to a VAT-registered business in another
+  member state, and of that buyer.
 - **VAT:** 21, 9 and 0 percent, the standard and small-business (KOR) schemes, VAT stated in euro,
   the `btw verlegd` mention and the domestic reverse-charge categories.
 - **KOR mention:** `Vrijgesteld: kleineondernemersregeling toegepast`. It names no tax, because
@@ -52,7 +53,8 @@ established there. Support is per mechanism, not a single yes or no.
 - **Consumer:** wrong by default. The place of supply is where the seller is established (article 6,
   paragraph 2), so Dutch VAT is due. The main exceptions are digital services (article 6h), the
   services listed in article 6i (such as licences, advertising, consultancy, legal and accountancy
-  work) and services performed or located outside the Netherlands.
+  work), long-term hire of a means of transport (article 6g, paragraph 2), virtual events (article
+  6e) and services performed or located outside the Netherlands.
 
 **Services to a customer in another EU country.** A business with a valid VAT number is always
 reverse charged, and a consumer is charged Dutch VAT (digital services follow your distance-sales
@@ -64,11 +66,28 @@ See the [Wet op de omzetbelasting 1968](https://wetten.overheid.nl/BWBR0002629),
 **Small-business scheme (KOR).**
 
 - The 0% VAT rate still appears on the invoice lines, although a KOR invoice must not mention VAT.
-- Outside the domestic case and goods sent to an EU business, the mentions printed are the generic
-  English ones, which name VAT (for example `Export` of goods, or `VAT not applicable` for a service
-  outside the EU).
-- A business that only makes exempt supplies under article 11 has no matching setting: the standard
-  scheme asks for a btw-id, and the KOR mention is wrong for it.
+- For a service to a business in another EU country, the invoice states `btw verlegd`. The KOR does
+  not cover that service, so the invoice needs your btw-id and the customer's (articles 34d(2) and
+  35a).
+- For a service to a consumer in another EU country, and for goods or digital services to such a
+  consumer taxed in your own country, the KOR mention is printed, as it is for goods sent to an EU
+  business.
+- For exports of goods and services outside the EU, the mentions printed are the generic English
+  ones, which name VAT.
+
+**Exempt supplies (article 11).** There is no exempt rate, and the zero rate is not an exemption. A
+business that only makes exempt supplies has no matching setting either. Do not issue these invoices
+with Invoicerr.
+
+**Trade register.** The KVK number is required on every invoice, so a taxable person who is not
+entered in the trade register cannot issue one.
+
+**Ten-year retention.** Sales under the EU One-Stop-Shop and records on immovable property must be
+kept for ten years. Invoicerr does not apply that longer period: keep them yourself.
+
+**Payment term.** The maximum is 30 days when a small business or a self-employed person invoices a
+large company, and a longer clause is void (Civil Code, article 6:119a, paragraph 6). Invoicerr only
+warns above 60 days.
 
 **Identifiers stricter than the law.** A btw-id is asked of a standard-scheme seller even on an
 invoice of EUR 100 or less, and of a VAT-registered business buyer in another member state even when
@@ -87,8 +106,11 @@ confirmed, and the key is for non-commercial use.
 
 - A party with a btw-id and no Peppol address gets one built from that number (scheme `9944`), which
   does not prove it is registered. A party without a btw-id needs a Peppol address entered.
-- A KOR seller's invoice (category E, no VAT number) fails Peppol validation: send it by email.
+- A KOR seller's exempt invoice (category E) with no btw-id fails Peppol validation: send it by email.
 - A service to a customer outside the EU (category O) fails Peppol validation: send it by email.
+- Your IBAN must be filled in the company settings: a Dutch seller's invoice with an amount to pay is
+  refused without a payment means.
+- A credit note that is not linked to an invoice is refused.
 
 ## Invoicing the Dutch government
 
