@@ -1,6 +1,6 @@
 ---
 title: "Switzerland in Invoicerr"
-description: "Invoicerr ships Switzerland country data: policy, identifiers, VAT rates, correction routes, retention and company lookup. No Swiss QR-bill, eBill or transmission channel yet."
+description: "Invoicerr ships Switzerland country data: policy, identifiers, VAT rates, correction routes, retention and company lookup. No Swiss QR-bill or eBill yet."
 sidebar_label: "Switzerland (supported)"
 keywords: [Switzerland invoicing, Swiss VAT, MWST number, UID, QR-bill, eBill]
 ---
