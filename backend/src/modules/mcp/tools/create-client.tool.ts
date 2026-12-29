@@ -15,7 +15,7 @@ const inputSchema = {
   addressLine2: z.string().optional(),
   postalCode: z.string(),
   city: z.string(),
-  state: z.string().optional(),
+  state: z.string().optional().describe('State or region. For a US client, the two-letter code (e.g. SD).'),
   country: z.string(),
   currency: z.enum(CURRENCY_CODES),
   type: z.enum(ClientType).optional(),

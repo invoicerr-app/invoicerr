@@ -55,13 +55,11 @@ import { DAY_MS } from '@/lib/time';
  *    post-send declaration obligation distinct from their own transmission channel — an unresearched
  *    gap, not a finding that only Portugal has one.
  *  - `domestic-reverse-charge/` is excluded for a DIFFERENT reason than the six above: it is not
- *    conditional, nor a sourcing gap — it is sourced (DE/FR/IT/PT, 32 categories) but wired into
- *    NOTHING yet. `tax/tax-engine.ts` has no domestic-reverse-charge branch at all (see that catalog's
- *    own `DESIGN.md`, "Step 1 of the task brief… the only implementation this wave carries out"), so a
+ *    conditional, nor a sourcing gap: it is sourced (DE/FR/IT/PT, 33 categories) and read by
+ *    `tax/resolve-invoice-tax.ts`, but only Portugal offers the line field that reaches it, so a
  *    country having this catalog's file says nothing about what an actual invoice from that country
- *    does — unlike the six CORE_MECHANISMS below, every one of which IS read by a real request-serving
- *    code path today. Counting it as core would make "complete" claim a behaviour that does not exist
- *    yet; promote it once a tax-engine branch actually reads it.
+ *    does, unlike the six CORE_MECHANISMS below. Promote it once every in-scope country that has the
+ *    file also offers the field.
  *  - `vat-currency/` (issue #517) is genuinely CONDITIONAL, the same category `b2g-routing/` above
  *    is in, not a sourcing gap and not "unwired" (it IS read by a real request-serving path: the
  *    invoice "send" preflight, `vat-currency/vat-currency-issuance.ts`): it only matters for an invoice

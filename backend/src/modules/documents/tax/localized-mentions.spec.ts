@@ -25,6 +25,10 @@ const LEGACY_OVERRIDES: Partial<
   Record<LocalizableSituation, Record<string, { code: string; text: string } | { omit: true }>>
 > = {
   franchise: {
+    BE: {
+      code: 'BE_FRANCHISE',
+      text: 'Régime particulier de la franchise de taxe / Bijzondere vrijstellingsregeling van belasting',
+    },
     CH: { omit: true },
     FR: { code: 'FR_293B', text: 'TVA non applicable, art. 293 B du CGI' },
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
@@ -35,6 +39,7 @@ const LEGACY_OVERRIDES: Partial<
     },
   },
   reverseCharge: {
+    BE: { code: 'BE_AUTOLIQUIDATION', text: 'Autoliquidation / Btw verlegd' },
     PT: { code: 'PT_IVA_AUTOLIQUIDACAO', text: 'IVA - autoliquidação' },
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },

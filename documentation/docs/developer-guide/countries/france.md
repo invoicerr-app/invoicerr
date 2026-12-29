@@ -170,7 +170,8 @@ guess. The classifier judges the window against the invoice's own issue date, ne
 
 A document issued before the start date is out, and the classifier says so before reading the client
 or the lines: before the company's own window when the profile tells which one it is, else before the
-earliest `from` of the obligation's windows. Such an invoice is never journaled `report:blocked`.
+earliest `from` of the obligation's windows. Such an invoice is never journaled `report:blocked`, and
+an entry journaled before that rule existed gets a `report:not-required` entry beside it at boot.
 
 The frequency is the platform's own: three transmissions per month for the réel normal mensuel
 regime, one per month for the réel normal trimestriel regime, and one per two
@@ -235,6 +236,20 @@ not detected. Each paragraph also lets a decree set a later date (at the latest 
 2027-12-01); none was found. Reception is not modelled and is required of every company from
 2026-09-01.
 :::
+
+## Operation category (BT-23)
+
+BT-23 is written on every French structured invoice from 2026-09-01, whatever the seller's size
+(DGFiP rule G6.08, BR-FR-08, both in annex A of AFNOR XP Z12-012). The user is never asked for it:
+it is derived from the **Supply type** of the lines (`B1` goods, `S1` services, `M1` both). The
+`contentRequirements` section of `countries/data/fr.json` carries the start date.
+
+The later start date for an SME or micro-enterprise outside a VAT group applies to the legal mention
+of the operation category (CGI ann. II art. 242 nonies A, I, 8° bis), not to this field of the
+structured invoice.
+
+A line with no supply type is ignored, and an invoice with none at all gets `M1`. Rule G1.02 defines
+`M1` as goods and services that are not ancillary to each other, so set the supply type on every line.
 
 ## Validate and the PDP mandate
 

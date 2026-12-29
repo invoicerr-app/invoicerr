@@ -356,8 +356,8 @@ describe('resolveAvailableDocumentTypes', () => {
   // silently empty group — this is the "a country with no rules has no type, and its Documents
   // group must SAY so" requirement, proven against the real catalog rather than a mock of it. Germany used
   // to be this test's placeholder "uncovered" country; it then got a real, sourced policy
-  // file, so this fixture moved to Belgium (still genuinely absent from COUNTRY_FILES) rather than
-  // weakening what this test proves.
+  // file, so this fixture uses a country still absent from COUNTRY_FILES rather than weakening what
+  // this test proves.
   it('a country with no policy file at all has NO types, and says so by name — never a silent empty list', async () => {
     findCompany.mockResolvedValue({ country: 'Japan', countryCode: 'JP' });
 

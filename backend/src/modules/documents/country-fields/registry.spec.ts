@@ -37,7 +37,7 @@ describe('CountryFieldOverlayCatalog', () => {
 
   it('defaults to the real shipped catalog: every wired country ships a real overlay (see data/all.ts)', () => {
     const catalog = new CountryFieldOverlayCatalog();
-    expect(catalog.countries()).toEqual(['CH', 'DE', 'FR', 'IT', 'PL', 'PT']);
+    expect(catalog.countries()).toEqual(['BE', 'CH', 'DE', 'FR', 'IT', 'PL', 'PT']);
     const supplyType = {
       op: 'add',
       path: 'lines',
@@ -45,7 +45,15 @@ describe('CountryFieldOverlayCatalog', () => {
     };
     expect(catalog.operationsFor('FR', 'invoice')).toEqual([supplyType]);
     expect(catalog.operationsFor('IT', 'invoice')).toEqual([supplyType]);
-    expect(catalog.operationsFor('PT', 'invoice')).toEqual([supplyType]);
+    expect(catalog.operationsFor('PT', 'invoice')).toEqual([
+      supplyType,
+      {
+        op: 'add',
+        path: 'lines',
+        field: expect.objectContaining({ key: 'domesticReverseChargeCategory', kind: 'select' }),
+      },
+    ]);
+    expect(catalog.operationsFor('BE', 'invoice')).toEqual([supplyType]);
     expect(catalog.operationsFor('CH', 'invoice')).toEqual([supplyType]);
     expect(catalog.operationsFor('DE', 'invoice')).toEqual([
       {

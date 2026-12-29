@@ -33,6 +33,10 @@ trigger, classifies each against the operation (`classify.ts`), and enqueues the
 covers it. When none covers it but one could not be decided (no client type, no company size
 category), it journals `report:blocked` with the reason instead of declaring on a guess.
 
+At boot, each `report:blocked` entry on a document issued before the obligation starts gets a
+`report:not-required` entry beside it (`mark-pre-obligation-blocked.ts`). The journal is append-only:
+the blocked entry stays.
+
 A `sent` event also fires `issued` obligations, because a document sent straight from draft is
 issued by that send. A document validated first and sent later therefore fires the same obligation
 twice. The runner (`reporting-runner.ts`) declares it once: before declaring, it looks for an
@@ -246,4 +250,17 @@ with `UnknownPeriodExportFormatError`.
 | `POST /api/documents/declarations/periods/filed` | Marks the latest version as filed |
 
 Export and mark filed are for owners and admins.
+
+## Payments on imported invoices
+
+An imported invoice's payment may already have been declared elsewhere. The invoice's
+`record-payment` handler, which every way of recording a payment goes through, asks
+`wouldDeclarePayment` before writing anything: when an obligation covers the payment and
+`params.alreadyDeclared` is absent, it answers 400 `DECLARATION_ANSWER_REQUIRED` and records nothing.
+With `true`, the hook journals `report:not-required` under the payment and enqueues nothing. With
+`false`, the payment is declared as usual. The parameter is ignored on any other invoice. It is not in
+the action's declared `params`, so the generic dialog does not show it: the frontend asks only after
+the refusal (`lib/declaration-question.ts`).
+
+A payment checkout cannot reach this case: it is only offered on a `sent` invoice.
 
