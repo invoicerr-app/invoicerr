@@ -366,6 +366,15 @@
           "kind": "unverified",
           "resolutionNote": "No Canadian text reviewed restricts this action; it is a product step. What would settle it: a federal or provincial provision naming this step."
         }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "cancel-receipt",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Cancelling a goods receipt recorded by mistake changes only its status: the receipt keeps its number and stays on file, and it is never sent to anyone. No text identified governs this internal correction. Research not specifically conducted for this type/action (2026-12-22), to be revisited if a real need arises."
+        }
       }
     ],
     "numberFormats": {
@@ -474,7 +483,7 @@
           "sourceText": "Enter only the first nine digits of the GST/HST account number. Do not include letters.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "The full account form (BN, two letters, four digits) was not found verbatim on a CRA page, so the pattern also accepts the bare BN. The number is prescribed information at 100 dollars or more (SOR/91-45 s. 3(b)(i)), which the form cannot express; requiring it would block small suppliers who are not registered. Quebec QST and provincial PST numbers are not modelled. Source: CRA, Confirming a GST/HST account number, https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/confirming-a-gst-hst-account-number.html."
+        "notes": "The full account form (BN, two letters, four digits) was not found verbatim on a CRA page, so the pattern also accepts the bare BN. The number is prescribed information at 100 dollars or more (SOR/91-45 s. 3(b)(i)), and the supplier must give it on request (Excise Tax Act s. 223(2)). No invoice requirement is declared: no condition on the amount exists, so requiring it would block the invoices under 100 dollars that need none. Quebec QST and provincial PST numbers are not modelled. Source: CRA, Confirming a GST/HST account number, https://www.canada.ca/en/revenue-agency/services/e-services/digital-services-businesses/confirming-a-gst-hst-account-number.html."
       }
     ]
   },
@@ -660,7 +669,7 @@
       "sourceText": "Subject to this Part, every recipient of a taxable supply made in Canada shall pay to Her Majesty in right of Canada tax in respect of the supply calculated at the rate of 5% on the value of the consideration for the supply.",
       "sourceCheckedAt": "2026-12-22"
     },
-    "notes": "GST is a value-added tax; HST adds a provincial part in a participating province (Excise Tax Act s. 165(2)). Provincial taxes charged separately are not modelled. No small-supplier scheme is declared. Source: Excise Tax Act s. 165(1), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
+    "notes": "GST is a value-added tax; HST adds a provincial part in a participating province (Excise Tax Act s. 165(2)). Provincial taxes charged separately are not modelled. A small supplier who is not registered ticks the VAT exemption of the company settings (Excise Tax Act s. 166). Source: Excise Tax Act s. 165(1), https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml."
   },
   "vatCurrency": {
     "countryCode": "CA",
@@ -686,6 +695,147 @@
         "notes": "\"Every person required under this section to keep records shall retain them until the expiration of six years after the end of the year to which they relate or for such other period as may be prescribed.\" s. 286(3.1) requires electronic records to stay electronically readable for the same period. Checked 2026-12-22."
       }
     ]
+  },
+  "localizedMentions": {
+    "countryCode": "CA",
+    "situations": {
+      "franchise": {
+        "code": "CA_SMALL_SUPPLIER",
+        "text": "GST/HST not charged: small supplier not registered / TPS/TVH non facturée : petit fournisseur non inscrit",
+        "source": "Excise Tax Act s. 166: the consideration of a taxable supply made by \"a small supplier who is not a registrant\" \"shall not be included in calculating the tax payable\", except sales of real property and certain municipal property; s. 148(1) sets the threshold at $30,000 (https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml, read 2026-12-29). No provision read prescribes an invoice wording; this one is Invoicerr's, in English and French."
+      },
+      "exportGoods": {
+        "code": "CA_ZERO_RATED_EXPORT",
+        "text": "Export of goods: GST/HST zero-rated / Exportation de produits : détaxée (TPS/TVH)",
+        "source": "Excise Tax Act, Schedule VI, Part V: section 12 zero-rates goods the supplier ships, hands to a carrier or mails to a destination outside Canada, and section 1 goods a recipient other than a consumer exports, on conditions; s. 165(3) sets the rate at 0% (https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml, read 2026-12-29). No provision read prescribes an invoice wording; this one is Invoicerr's, in English and French."
+      }
+    }
+  },
+  "countryFields": {
+    "countryCode": "CA",
+    "overlays": [
+      {
+        "typeId": "invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "quote",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "credit-note",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "received-invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "The supplyType line subfield. On a sale abroad tax/resolve-invoice-tax.ts invoices goods as an export and services as outside the scope of the tax. Optional: a line that declares nothing is treated as a supply of services. The help text names no European Union rule: the seller is outside the Union."
   },
   "contentRequirements": {
     "countryCode": "CA",

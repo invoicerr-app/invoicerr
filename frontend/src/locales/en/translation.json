@@ -6184,6 +6184,9 @@
         },
         "billingFramework": {
           "helpText": "Whether this line is a delivery of goods or a supply of services: used to derive BT-23 (\"cadre de facturation\") on a French invoice. Optional: leave unset if unsure."
+        },
+        "export": {
+          "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services."
         }
       },
       "splitPayment": {

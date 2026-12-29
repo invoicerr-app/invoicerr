@@ -50,6 +50,8 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'taxSystem',
         'vatCurrency',
         'retention',
+        'localizedMentions',
+        'countryFields',
         'contentRequirements',
       ],
       DE: [

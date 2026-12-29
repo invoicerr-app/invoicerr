@@ -21,6 +21,10 @@ const LEGACY_OVERRIDES: Partial<
   Record<LocalizableSituation, Record<string, { code: string; text: string }>>
 > = {
   franchise: {
+    CA: {
+      code: 'CA_SMALL_SUPPLIER',
+      text: 'GST/HST not charged: small supplier not registered / TPS/TVH non facturée : petit fournisseur non inscrit',
+    },
     FR: { code: 'FR_293B', text: 'TVA non applicable, art. 293 B du CGI' },
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
     DE: { code: 'DE_KLEINUNTERNEHMER', text: 'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG' },
@@ -36,6 +40,10 @@ const LEGACY_OVERRIDES: Partial<
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
   },
   exportGoods: {
+    CA: {
+      code: 'CA_ZERO_RATED_EXPORT',
+      text: 'Export of goods: GST/HST zero-rated / Exportation de produits : détaxée (TPS/TVH)',
+    },
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_EXPORT', text: 'operazione non imponibile' },
   },
   intraComm: {
