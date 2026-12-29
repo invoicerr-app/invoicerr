@@ -4,25 +4,30 @@ sidebar_position: 0
 
 # Introduction
 
-Invoicerr is a simple, open-source invoicing application designed to help freelancers manage their quotes and invoices efficiently. It provides a clean interface for creating, sending, and tracking quotes and invoices.
+Open-source invoicing and e-invoicing for freelancers, small businesses and their accountants.
+
+Invoicerr provides a clean interface for creating, sending, and tracking quotes and invoices.
 
 ## Features
 
-- Create and manage invoices
-- Create and manage quotes (convertible to invoices)
-- Manage clients and their contact details
-- Track status of quotes and invoices (signed, paid, unread, etc.)
-- Built-in quote signing system with secure tokens
-- Generate and send quote/invoice emails directly from the app
-- Generate clean PDF documents (quotes, invoices, credit notes, and more)
-- Custom brand identity: logo, company name, VAT, and more
-- Authentication via JWT or OIDC (stored in cookies)
-- International-friendly: default English UI, customizable currencies
-- PostgreSQL database
-- Docker & docker-compose ready for self-hosting
-- Built with a modern stack: React, NestJS, Prisma
-- REST API backend, ready for future integrations (mobile & desktop apps)
-- Plugin system for community-made features
+- Quotes, invoices, credit notes, purchase orders, goods receipts, expenses and received invoices:
+  one document engine, one lifecycle, one list and detail screen for every type.
+- Payments, partial payments, deposits, instalments and settlement states computed from the record,
+  never stored on the document.
+- Clients with their own portal, account statements and aged balance.
+- An article catalogue with stock counts, project time tracking that turns into invoice lines, and
+  recurring documents.
+- Bank statement import (CSV/OFX) with reference and amount matching, plus online payment methods.
+- PDF generation, e-invoice XML (Factur-X, UBL, CII, XRechnung, Peppol BIS, FatturaPA, FA(3)) and
+  national transmission channels.
+- A legal archive per issued document, with the retention duration and its starting point taken from
+  the country's own rule.
+- Encrypted, scheduled backups of every archived document and uploaded file to a separate bucket,
+  with a key the storage provider never holds.
+- Sign-in by e-mail/password, OIDC/SSO (instance-wide or per company) or API key; multi-company,
+  role-based access; webhooks, a REST API, an MCP server and a plugin system.
+- 18 interface languages, per-recipient document language, multi-currency with rate history.
+- Installable as a PWA, light and dark themes.
 
 ## Tech stack
 
