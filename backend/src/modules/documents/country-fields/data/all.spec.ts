@@ -35,8 +35,8 @@ const TRUNK_INVOICE_FIELDS: DocumentFieldDescriptor[] = [
   TRUNK_LINES_FIELD,
 ];
 
-/** The five wired countries — `lines[].supplyType` is declared by every one of them. */
-const SUPPLY_TYPE_COUNTRIES = ['DE', 'FR', 'IT', 'PL', 'PT'] as const;
+/** The wired countries: `lines[].supplyType` is declared by every one of them. */
+const SUPPLY_TYPE_COUNTRIES = ['BE', 'DE', 'FR', 'IT', 'PL', 'PT'] as const;
 
 function supplyTypeFieldOf(countryCode: string) {
   const file = ALL_COUNTRY_FIELD_OVERLAY_FILES.find((f) => f.countryCode === countryCode)!;
@@ -79,9 +79,10 @@ function expectSameLineOverlays(file: (typeof ALL_COUNTRY_FIELD_OVERLAY_FILES)[n
   }
 }
 
-describe('country-fields/data — five countries ship a real overlay', () => {
-  it('ships exactly the five wired countries today', () => {
+describe('country-fields/data: the wired countries ship a real overlay', () => {
+  it('ships exactly the wired countries today', () => {
     expect(ALL_COUNTRY_FIELD_OVERLAY_FILES.map((f) => f.countryCode).sort()).toEqual([
+      'BE',
       'DE',
       'FR',
       'IT',
@@ -129,7 +130,7 @@ describe('country-fields/data — five countries ship a real overlay', () => {
     expect(helpTextKeyOf('quote')).toBe(`documents.countryFields.${REVERSE_CHARGE_KEY}.quoteHelpText`);
   });
 
-  it('the supply-type field is the SAME field in all five — only the help text may name a national consequence', () => {
+  it('the supply-type field is the SAME field in every one: only the help text may name a national consequence', () => {
     // The point of the assertion: a directive-level distinction (Directive 2006/112/EC arts. 33(a)
     // and 45, see each file's own `notes`) must not silently become five slightly different controls.
     const shapes = SUPPLY_TYPE_COUNTRIES.map((countryCode) => {
