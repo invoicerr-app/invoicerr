@@ -28,6 +28,7 @@ import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { dispatchDocumentWebhookSafely } from '../queue/dispatch-document-webhook';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { reportOnDocumentEvent } from '../reporting/on-document-event';
+import { checkDeclarationAnswer } from './imported-payment-declaration';
 import { computeSettlement, describeSettlement } from '../settlement/compute-settlement';
 import { resolvePaymentConversion } from '../settlement/convert-payment';
 import { resolveCreditsForDocument, toSettlementCreditInputs } from '../settlement/credits';
@@ -1074,6 +1075,15 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
 
     const method = typeof params.method === 'string' ? params.method : undefined;
     const note = typeof params.note === 'string' ? params.note : undefined;
+    const paidOn = paidAt.toISOString().slice(0, 10);
+
+    const declarationAnswer = await checkDeclarationAnswer({
+      companyId,
+      documentId,
+      status: document.status,
+      params,
+      payment: { amountMinor: conversion.documentAmountMinor, paidAt: paidOn },
+    });
 
     const newPayment = await recordPayment({
       companyId,
@@ -1148,6 +1158,7 @@ export function registerInvoiceActions(registry: ActionRegistry, deps: InvoiceAc
         amountMinor: newPayment.documentAmountMinor,
         paidAt: newPayment.paidAt.toISOString().slice(0, 10),
       },
+      ...declarationAnswer,
     });
 
     return {

@@ -247,3 +247,16 @@ with `UnknownPeriodExportFormatError`.
 
 Export and mark filed are for owners and admins.
 
+## Payments on imported invoices
+
+An imported invoice's payment may already have been declared elsewhere. The invoice's
+`record-payment` handler, which every way of recording a payment goes through, asks
+`wouldDeclarePayment` before writing anything: when an obligation covers the payment and
+`params.alreadyDeclared` is absent, it answers 400 `DECLARATION_ANSWER_REQUIRED` and records nothing.
+With `true`, the hook journals `report:not-required` under the payment and enqueues nothing. With
+`false`, the payment is declared as usual. The parameter is ignored on any other invoice. It is not in
+the action's declared `params`, so the generic dialog does not show it: the frontend asks only after
+the refusal (`lib/declaration-question.ts`).
+
+A payment checkout cannot reach this case: it is only offered on a `sent` invoice.
+

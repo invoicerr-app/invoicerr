@@ -177,6 +177,19 @@ describe('BankReconciliationService.reconcileLine', () => {
     expect(attachReconciledPayment).toHaveBeenCalledWith('company-1', 'line-1', 'pay-new');
   });
 
+  it('passes on the answer about an earlier declaration, which "record-payment" asks for', async () => {
+    findOwnedLine.mockResolvedValue(buildLine());
+    claimLineForReconciliation.mockResolvedValue(true);
+    findOwnedStatement.mockResolvedValue(buildStatement());
+    findOwnedDocument.mockResolvedValue({ id: 'inv-1', data: {} });
+    const { service, runAction } = buildService();
+    runAction.mockResolvedValue({ document: {}, changed: true, message: 'ok', createdPaymentId: 'pay-new' });
+
+    await service.reconcileLine('company-1', 'line-1', 'inv-1', undefined, true);
+
+    expect(runAction.mock.calls[0][3].params).toMatchObject({ alreadyDeclared: true });
+  });
+
   it('rolls back the claim when "record-payment" itself throws — the line is never left stuck reconciled', async () => {
     findOwnedLine.mockResolvedValue(buildLine());
     claimLineForReconciliation.mockResolvedValue(true);

@@ -2,7 +2,10 @@ import { Gavel, SearchX } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 
-import { DECLARATION_ISSUE_CODES } from "@/components/documents/conformity-verdict"
+import {
+  DECLARATION_ISSUE_CODES,
+  DECLARATION_NOT_REQUIRED_CODE,
+} from "@/components/documents/conformity-verdict"
 import BetterPagination from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -14,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useDeclarations } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
+import { cn } from "@/lib/utils"
 import { formatDateTime } from "@/lib/format"
 
 import PeriodsTab from "./_components/periods-tab"
@@ -34,7 +38,7 @@ import PeriodsTab from "./_components/periods-tab"
 
 interface StatusAppearance {
   labelKey: string
-  variant: "success" | "destructive" | "warning"
+  variant: "success" | "destructive" | "warning" | "secondary"
 }
 
 /** Each known status code's label key (kept as literal strings so the i18n check sees them) and chip
@@ -47,6 +51,7 @@ const STATUS_APPEARANCE: Record<string, StatusAppearance> = {
   REJECTED: { labelKey: "declarations.status.rejected", variant: "destructive" },
   [DECLARATION_ISSUE_CODES.blocked]: { labelKey: "declarations.status.blocked", variant: "warning" },
   [DECLARATION_ISSUE_CODES.failed]: { labelKey: "declarations.status.failed", variant: "warning" },
+  [DECLARATION_NOT_REQUIRED_CODE]: { labelKey: "declarations.status.notRequired", variant: "secondary" },
 }
 
 const ALL_STATUSES_VALUE = "all"
@@ -65,6 +70,11 @@ export default function DeclarationsPage() {
   function statusLabel(code: string): string {
     const key = STATUS_APPEARANCE[code]?.labelKey
     return key ? t(key) : code
+  }
+
+  // The server writes its reasons in English; this one is fully told by its code.
+  function reasonText(code: string, reason: string | null): string | null {
+    return code === DECLARATION_NOT_REQUIRED_CODE ? t("declarations.reason.notRequired") : reason
   }
 
   function handleStatusChange(value: string) {
@@ -147,7 +157,7 @@ export default function DeclarationsPage() {
                     <TableHead>{t("declarations.table.provider")}</TableHead>
                     <TableHead>{t("declarations.table.status")}</TableHead>
                     <TableHead>{t("declarations.table.date")}</TableHead>
-                    <TableHead>{t("declarations.table.error")}</TableHead>
+                    <TableHead>{t("declarations.table.reason")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -168,10 +178,16 @@ export default function DeclarationsPage() {
                       </TableCell>
                       <TableCell className="tabular-nums">{formatDateTime(declaration.observedAt)}</TableCell>
                       <TableCell
-                        className="max-w-[280px] truncate text-destructive"
+                        className={cn(
+                          "max-w-[280px] truncate",
+                          declaration.statusCode === DECLARATION_NOT_REQUIRED_CODE
+                            ? "text-muted-foreground"
+                            : "text-destructive",
+                        )}
+                        title={reasonText(declaration.statusCode, declaration.reason) ?? undefined}
                         data-cy="declaration-error"
                       >
-                        {declaration.reason ?? "-"}
+                        {reasonText(declaration.statusCode, declaration.reason) ?? "-"}
                       </TableCell>
                     </TableRow>
                   ))}
