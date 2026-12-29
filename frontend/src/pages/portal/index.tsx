@@ -150,11 +150,11 @@ function DocumentRow({ row }: { row: ClientStatementDocumentRow }) {
           )}
         </p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+      <div className="flex items-center justify-between gap-3 sm:justify-end">
         <span className="amount text-base font-semibold">
           {formatMinor(statementAmountMinor(row), row.currency)}
         </span>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="ghost"
@@ -248,7 +248,7 @@ function QuoteRow({ quote }: { quote: PortalQuoteRow }) {
         </div>
         <p className="text-xs text-muted-foreground">{statementDate(quote.issueDate)}</p>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:justify-end">
+      <div className="flex items-center justify-between gap-3 sm:justify-end">
         {/* Issue #373 ("quotes with options") - `amountMinor` is null for a quote offering 2+
             options (summing every option's lines together would be exactly the meaningless total
             this issue exists to stop printing); `optionCount` names how many instead. */}
@@ -257,7 +257,7 @@ function QuoteRow({ quote }: { quote: PortalQuoteRow }) {
             ? t("clientPortal.quotes.optionCount", { count: quote.optionCount })
             : formatMinor(quote.amountMinor, quote.currency)}
         </span>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <Button
             type="button"
             variant="ghost"
