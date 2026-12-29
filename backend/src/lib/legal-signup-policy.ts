@@ -22,7 +22,7 @@ export function legalAcceptanceRequiredAtSignup(billingEnabled: boolean, acceptL
 }
 
 /** Read off better-auth's own endpoint context the same defensive way
- *  `sso-policy.ts#providerIdFromEndpointContext` reads `context.body.provider` — `context` is a
+ *  `sso-policy.ts#providerIdFromEndpointContext` does: `context` is a
  *  third-party runtime shape (`Partial<EndpointContext>`), so a missing/malformed field here must mean
  *  "not accepted", never a crash inside a database hook. */
 export function acceptLegalFromEndpointContext(context: unknown): boolean {
