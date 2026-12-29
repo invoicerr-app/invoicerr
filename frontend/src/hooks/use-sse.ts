@@ -130,8 +130,6 @@ export function useSse<T = any>(url: string): useSseResult<T> {
 
     return () => {
       stoppedRef.current = true
-      window.removeEventListener("pagehide", suspend)
-      window.removeEventListener("pageshow", resume)
       disconnect()
     }
   }, [url, disconnect])

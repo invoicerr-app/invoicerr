@@ -212,6 +212,17 @@ describe("useSse: back/forward cache", () => {
     expect(openStreams()).toHaveLength(1)
   })
 
+  it("leaves no listener behind when the url changes", () => {
+    const { rerender } = renderHook(({ url }) => useSse(url), { initialProps: { url: "/api/first" } })
+    rerender({ url: "/api/second" })
+    act(() => {
+      pageTransition("pagehide", true)
+      pageTransition("pageshow", true)
+    })
+    expect(FakeEventSource.instances.filter((source) => source.url.includes("/api/first"))).toHaveLength(1)
+    expect(openStreams()).toHaveLength(1)
+  })
+
   it("stops listening once unmounted", () => {
     const { unmount } = renderHook(() => useSse("/api/documents/events"))
     unmount()
