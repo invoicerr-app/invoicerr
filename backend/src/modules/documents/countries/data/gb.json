@@ -568,7 +568,7 @@
           "sourceText": "the name, address and registration number of the supplier",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Value Added Tax Regulations 1995, regulation 14(1)(d), read on 2026-12-22. Conditioned on the seller being VAT-registered (STANDARD regime) because regulation 14 only binds a registered person providing a VAT invoice."
+        "notes": "Value Added Tax Regulations 1995, regulation 14(1)(d), read on 2026-12-22. Conditioned on the seller being VAT-registered (STANDARD regime) because regulation 14 only binds a registered person providing a VAT invoice. The requirement is stricter than the law in two cases: regulation 13(1) does not require a VAT invoice for a domestic supply to a person who is not a taxable person, and regulation 20 disapplies regulations 13 and 14 to most zero-rated supplies made in the United Kingdom (both read on 2026-12-29 on https://www.legislation.gov.uk/uksi/1995/2518)."
       }
     ],
     "notes": "The United Kingdom has no single identifier that applies to every organisation, and the HMRC roadmap of 28 October 2026 says the identifier set to be accepted on the Peppol network will be decided between October 2027 and April 2028. The VAT number is the identifier the VAT invoice rules themselves require of a registered seller."
@@ -770,8 +770,8 @@
       },
       "exportGoods": {
         "code": "GB_ZERO_RATED_EXPORT",
-        "text": "Export of goods: zero-rated, VAT Act 1994 section 30(6)",
-        "source": "Value Added Tax Act 1994, section 30(6), zero-rates a supply of goods where the Commissioners are satisfied that the supplier \"has exported them\" (https://www.legislation.gov.uk/ukpga/1994/23/section/30, read 2026-12-29). No invoice wording was found in VAT Notice 703, read the same day; this one is Invoicerr's."
+        "text": "Export of goods: zero-rated, VAT Act 1994 section 30",
+        "source": "Value Added Tax Act 1994, section 30(6), zero-rates a supply of goods where the Commissioners are satisfied that the supplier \"has exported them\", and section 30(8) lets regulations zero-rate goods that \"have been or are to be exported\" (https://www.legislation.gov.uk/ukpga/1994/23/section/30). VAT Notice 703, paragraph 1.3, uses the first for direct exports and the second, with regulation 129 of the Value Added Tax Regulations 1995, for indirect exports (https://www.gov.uk/guidance/vat-on-goods-exported-from-the-uk-notice-703). Read on 2026-12-29. No invoice wording was found in the Notice; this one is Invoicerr's and names the section covering both."
       }
     }
   },

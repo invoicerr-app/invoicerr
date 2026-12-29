@@ -122,8 +122,7 @@ describe('format output per seller and buyer country', () => {
   it.each(COUNTRIES.map((country) => [country || 'none', country]))(
     'seller %s: every format is byte-identical to the pinned output',
     async (_label, sellerCountry) => {
-      const outcomes = await outcomesFor(sellerCountry);
-      expect(outcomes).toMatchSnapshot();
+      expect(await outcomesFor(sellerCountry)).toMatchSnapshot();
     },
     60_000,
   );

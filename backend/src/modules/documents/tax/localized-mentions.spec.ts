@@ -38,7 +38,7 @@ const LEGACY_OVERRIDES: Partial<
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
   },
   exportGoods: {
-    GB: { code: 'GB_ZERO_RATED_EXPORT', text: 'Export of goods: zero-rated, VAT Act 1994 section 30(6)' },
+    GB: { code: 'GB_ZERO_RATED_EXPORT', text: 'Export of goods: zero-rated, VAT Act 1994 section 30' },
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_EXPORT', text: 'operazione non imponibile' },
   },
   intraComm: {
