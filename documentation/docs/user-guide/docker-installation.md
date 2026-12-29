@@ -407,7 +407,8 @@ before, plain text, with zero outbound requests. Setting it points this instance
 built for type-ahead - Nominatim's own usage policy explicitly forbids autocomplete). Your browser
 never talks to Photon directly: the frontend calls this backend, which proxies the request to
 whichever server you configured, so the choice below stays server-side and the request is
-authenticated and rate-limited like any other endpoint.
+authenticated and rate-limited like any other endpoint. The suggestion list credits OpenStreetMap
+("© OpenStreetMap contributors", linked to its copyright page), as its licence requires.
 
 Two options:
 
