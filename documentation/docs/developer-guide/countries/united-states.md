@@ -28,6 +28,7 @@ invoicing application needs to issue one, and leaves out what no source establis
 | `correctionRoutes` | All eleven canonical routes, each `unverified`: there is no federal rule on how an issued invoice is corrected. A local cancel is therefore refused. |
 | `companyLookup` | The register search used by the onboarding wizard. |
 | `mentions` | No mention: the list is empty on purpose, with the statutes read quoted in its notes. It also declares the `remitTo` block. See [What a US document prints](#what-a-us-document-prints). |
+| `addressFormat` | The ZIP code pattern and the state codes the API accepts for a client. |
 
 Nothing else is declared: no B2G routing, no channel mandate, no retention rule and no reporting
 obligation. Each of those is absent because no source gave it content, not because it was
@@ -49,8 +50,8 @@ Sales tax on a sale inside the United States is described under [Sales tax](#sal
 | --- | --- | --- |
 | Currency | USD, preselected when the company is created or its country is changed to the United States. | `currency` in `frontend/src/lib/reference/countries.json` |
 | Number and date format (`Company.documentLocale`) | `en-US`, preselected the same way: amounts print as `1,234.56 USD` and dates as `12/31/2026`. | `documentLocale` in `frontend/src/lib/reference/countries.json` |
-| State | A picker of the 50 states, DC and the territories. Required in the company settings; the PDF prints the locality as `City, ST ZIP`. | `frontend/src/lib/reference/subdivisions.json` |
-| ZIP code | Five digits or ZIP+4 (`94105`, `94105-1234`), for the company and its clients. Checked by the forms, not by the API. | `postalCode` in `frontend/src/lib/reference/countries.json` |
+| State | A picker of the 50 states, DC and the territories. Required in the company settings; the PDF prints the locality as `City, ST ZIP`. The API also refuses an unknown state for a client, not for the company. | `frontend/src/lib/reference/subdivisions.json` for the picker, `addressFormat` in `backend/src/modules/documents/countries/data/us.json` for the API |
+| ZIP code | Five digits or ZIP+4 (`94105`, `94105-1234`), for the company and its clients. Checked by the forms; the API also checks a client's ZIP code, not the company's. On an edit, the API checks only what changes, or both values when the country changes. | `postalCode` in `frontend/src/lib/reference/countries.json` for the forms, `addressFormat` in `backend/src/modules/documents/countries/data/us.json` for the API |
 | EIN (`LEGAL_ID`) | Optional. Nine digits written `XX-XXXXXXX`, the hyphen optional on input (26 CFR 301.6109-1(a)(1)(i)). The API refuses any other shape for a company or a client. | `identifiers` in `backend/src/modules/documents/countries/data/us.json` |
 
 ## Sales tax
