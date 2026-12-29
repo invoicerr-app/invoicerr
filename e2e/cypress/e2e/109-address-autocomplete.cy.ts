@@ -62,6 +62,7 @@ describe("Address autocomplete (#197)", () => {
 		cy.get('[name="address"]').clear().type("12 rue de la pa");
 
 		cy.get('[data-cy="client-address-input-suggestions"]', { timeout: 8000 }).should("be.visible");
+		cy.screenshot("pr-screens/address-suggestions", { capture: "viewport" });
 		cy.get('[data-cy="client-address-input-suggestion-0"]')
 			.should("contain.text", "12 Rue de la Paix, 75002 Paris, France")
 			.click();
