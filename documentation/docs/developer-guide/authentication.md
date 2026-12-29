@@ -141,6 +141,9 @@ Saving assigns the company a fixed provider id, **`c_<companyId>`**, and a fixed
 live better-auth instance immediately (`SsoRegistrarService`), no restart required, and de-registered
 immediately on removal or deactivation.
 
+A new user is attached to that company (as `MEMBER`) only when the account is created by
+`/api/auth/callback/c_<companyId>` or by the id token flow of `/api/auth/sign-in/social`.
+
 ### Reaching a company's own provider
 
 A company's provider is never offered generically on the sign-in page the way the instance-wide button

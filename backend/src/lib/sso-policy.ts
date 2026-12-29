@@ -427,8 +427,9 @@ export const SSO_PROVISIONED_ROLE: CompanyRole = CompanyRole.MEMBER;
  * two endpoints that can create an OAuth user is running:
  *  - `/callback/:id`, the browser redirect flow — `params.id`;
  *  - `/sign-in/social`, the id_token flow — `body.provider`.
- * Returns null for every other path (email/password signup above all), which is what keeps the
- * invitation flow untouched.
+ * Returns null for every other route, and when the route is unknown.
+ *
+ * The route decides which field is read. `context.path` is the route pattern, not the request URL.
  *
  * Takes `unknown` and walks it defensively: this is a third-party runtime shape, typed as a `Partial`
  * by better-auth itself, and a missing field here must mean "not an OAuth signup", never a crash
@@ -436,19 +437,16 @@ export const SSO_PROVISIONED_ROLE: CompanyRole = CompanyRole.MEMBER;
  */
 export function providerIdFromEndpointContext(context: unknown): string | null {
   if (typeof context !== 'object' || context === null) return null;
-  const { params, body } = context as { params?: unknown; body?: unknown };
+  const { path, params, body } = context as { path?: unknown; params?: unknown; body?: unknown };
 
-  if (typeof params === 'object' && params !== null) {
-    const id = (params as { id?: unknown }).id;
-    if (typeof id === 'string' && id.length > 0) return id;
+  let id: unknown;
+  if (path === '/callback/:id') {
+    id = (params as { id?: unknown } | null | undefined)?.id;
+  } else if (path === '/sign-in/social') {
+    id = (body as { provider?: unknown } | null | undefined)?.provider;
   }
 
-  if (typeof body === 'object' && body !== null) {
-    const provider = (body as { provider?: unknown }).provider;
-    if (typeof provider === 'string' && provider.length > 0) return provider;
-  }
-
-  return null;
+  return typeof id === 'string' && id.length > 0 ? id : null;
 }
 
 /**
