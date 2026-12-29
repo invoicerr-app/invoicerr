@@ -15,6 +15,7 @@
  * a SIXTH country's file has to update the one place asserting what is shipped, same discipline
  * either way.
  */
+import { defaultCatalog } from '../../domestic-reverse-charge/registry';
 import { applyFieldOverlay } from '../apply-overlay';
 import { DocumentFieldDescriptor } from '../../descriptors/types';
 import { validateAgainstDescriptor } from '../../descriptors/validate';
@@ -46,14 +47,35 @@ function supplyTypeFieldOf(countryCode: string) {
 
 const LINE_DOCUMENT_TYPES = ['invoice', 'quote', 'credit-note', 'received-invoice'];
 
-/** Every non-invoice overlay adds exactly the invoice's own line operations, so a line keeps its fields
- *  from one document to the next. */
+const REVERSE_CHARGE_KEY = 'domesticReverseChargeCategory';
+
+type Operations = (typeof ALL_COUNTRY_FIELD_OVERLAY_FILES)[number]['overlays'][number]['operations'];
+
+function isReverseChargeAdd(op: Operations[number]) {
+  return op.op === 'add' && op.field.key === REVERSE_CHARGE_KEY;
+}
+
+/** The operations without the reverse charge's help text, which a quote words differently. */
+function withoutReverseChargeHelp(operations: Operations) {
+  return operations.map((op) =>
+    op.op === 'add' && isReverseChargeAdd(op)
+      ? { ...op, field: { ...op.field, helpText: undefined, helpTextKey: undefined } }
+      : op,
+  );
+}
+
+/** Every non-invoice overlay adds the invoice's own line operations, so a line keeps its fields from one
+ *  document to the next. The reverse charge is the exception: only an invoice and a quote offer it. */
 function expectSameLineOverlays(file: (typeof ALL_COUNTRY_FIELD_OVERLAY_FILES)[number]) {
   const invoiceLineOps = file.overlays
     .find((o) => o.typeId === 'invoice')!
     .operations.filter((op) => op.path === 'lines');
   for (const overlay of file.overlays.filter((o) => o.typeId !== 'invoice')) {
-    expect(overlay.operations, overlay.typeId).toEqual(invoiceLineOps);
+    const expected =
+      overlay.typeId === 'quote' ? invoiceLineOps : invoiceLineOps.filter((op) => !isReverseChargeAdd(op));
+    expect(withoutReverseChargeHelp(overlay.operations), overlay.typeId).toEqual(
+      withoutReverseChargeHelp(expected),
+    );
   }
 }
 
@@ -82,6 +104,30 @@ describe('country-fields/data — five countries ship a real overlay', () => {
       expect(supplyType.options).toHaveLength(2);
     },
   );
+
+  // Issue #1311: the options are the keys of the country's own domestic reverse-charge catalogue.
+  it('PT offers on a line exactly the domestic reverse-charge categories it catalogues', () => {
+    const file = ALL_COUNTRY_FIELD_OVERLAY_FILES.find((f) => f.countryCode === 'PT')!;
+    const operations = file.overlays.find((o) => o.typeId === 'invoice')!.operations;
+    const field = applyFieldOverlay([TRUNK_LINES_FIELD], operations)
+      .find((f) => f.key === 'lines')!
+      .fields!.find((f) => f.key === 'domesticReverseChargeCategory')!;
+
+    expect(field.required).toBeFalsy();
+    expect(field.options?.map((o) => o.value)).toEqual(defaultCatalog.categoriesFor('PT').map((c) => c.key));
+  });
+
+  it('PT offers the reverse charge on invoices and quotes only', () => {
+    const file = ALL_COUNTRY_FIELD_OVERLAY_FILES.find((f) => f.countryCode === 'PT')!;
+    const carriers = file.overlays.filter((o) => o.operations.some(isReverseChargeAdd));
+    expect(carriers.map((o) => o.typeId)).toEqual(['invoice', 'quote']);
+
+    const helpTextKeyOf = (typeId: string) => {
+      const op = carriers.find((o) => o.typeId === typeId)!.operations.find(isReverseChargeAdd)!;
+      return op.op === 'add' ? op.field.helpTextKey : undefined;
+    };
+    expect(helpTextKeyOf('quote')).toBe(`documents.countryFields.${REVERSE_CHARGE_KEY}.quoteHelpText`);
+  });
 
   it('the supply-type field is the SAME field in all five — only the help text may name a national consequence', () => {
     // The point of the assertion: a directive-level distinction (Directive 2006/112/EC arts. 33(a)

@@ -21,3 +21,21 @@ describe('CSV import row, supply type column', () => {
     expect(lineFromRow('')).not.toHaveProperty('supplyType');
   });
 });
+
+describe('CSV import row, client column', () => {
+  const dataFor = (typeId: 'invoice' | 'credit-note', clientId?: string) =>
+    buildImportInputFromCsvRow(
+      'company-1',
+      typeId,
+      { rowNumber: 2, originalFileName: 'a.pdf', clientId },
+      FILES as never,
+    ).data;
+
+  it.each(['invoice', 'credit-note'] as const)('carries the client of a %s', (typeId) => {
+    expect(dataFor(typeId, ' client-1 ')).toMatchObject({ client: 'client-1' });
+  });
+
+  it('leaves a credit note without a client when the cell is empty', () => {
+    expect(dataFor('credit-note', '  ').client).toBeUndefined();
+  });
+});

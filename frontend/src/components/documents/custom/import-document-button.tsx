@@ -299,8 +299,7 @@ function ImportDocumentButton({ descriptor }: DocumentCustomSlotProps) {
               </ProseHelp>
             ) : null}
 
-            {descriptor.id === "invoice" &&
-            prefill?.clientProposal &&
+            {prefill?.clientProposal &&
             prefill.clientMatch?.outcome !== "matched" &&
             !form.watch("client") ? (
               <div

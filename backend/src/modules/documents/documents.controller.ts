@@ -874,7 +874,12 @@ export class DocumentsController {
   @ApiParam({ name: 'typeId', type: String })
   @ApiParam({ name: 'actionId', type: String })
   @ApiResponse({ status: 200, description: 'Action ran, a result envelope (document/changed/message)' })
-  @ApiResponse({ status: 400, description: "Document data, or the action's own params, are invalid" })
+  @ApiResponse({
+    status: 400,
+    description:
+      "Document data, or the action's own params, are invalid. DECLARATION_ANSWER_REQUIRED: the payment " +
+      'of an imported invoice needs params.alreadyDeclared',
+  })
   @ApiResponse({ status: 404, description: 'Unknown type, or action not declared on it' })
   @ApiResponse({
     status: 403,

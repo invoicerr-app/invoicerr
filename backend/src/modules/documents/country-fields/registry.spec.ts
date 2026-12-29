@@ -45,7 +45,14 @@ describe('CountryFieldOverlayCatalog', () => {
     };
     expect(catalog.operationsFor('FR', 'invoice')).toEqual([supplyType]);
     expect(catalog.operationsFor('IT', 'invoice')).toEqual([supplyType]);
-    expect(catalog.operationsFor('PT', 'invoice')).toEqual([supplyType]);
+    expect(catalog.operationsFor('PT', 'invoice')).toEqual([
+      supplyType,
+      {
+        op: 'add',
+        path: 'lines',
+        field: expect.objectContaining({ key: 'domesticReverseChargeCategory', kind: 'select' }),
+      },
+    ]);
     expect(catalog.operationsFor('DE', 'invoice')).toEqual([
       {
         op: 'add',

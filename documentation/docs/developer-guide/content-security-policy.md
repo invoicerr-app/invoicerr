@@ -82,7 +82,8 @@ in the log. It also injects one inline script per variant and fails if that one 
 listener that stopped working cannot pass as a clean page. It runs on pull requests that touch
 `frontend/`, the Dockerfile, `entrypoint.sh` or `nginx.conf`, and by hand (`workflow_dispatch`). It
 does not cover what only an operator's setup adds: a browser extension, a rewriting proxy, or the
-`SENTRY_FRONTEND_DSN` origin.
+`SENTRY_FRONTEND_DSN` origin. When a tab reloads itself because a script did not load, the script
+raises a `::warning::` and prints the script requests. That warning does not fail the job.
 
 `e2e/cypress/e2e/130-settings-no-inline-script.cy.ts` opens every settings tab the test user can
 reach and fails if the page holds an inline `<script>`, an inline event handler attribute or a

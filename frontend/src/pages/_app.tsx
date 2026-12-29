@@ -1,8 +1,10 @@
 import { AlertTriangle, RefreshCw } from "lucide-react"
+import { useEffect } from "react"
 import { isRouteErrorResponse, useRouteError } from "react-router"
 
 import { Button } from "@/components/ui/button"
 import { useTranslation } from "react-i18next"
+import { reloadOnceOnModuleError } from "@/lib/module-load-reload"
 
 export function Catch() {
   const error = useRouteError()
@@ -18,6 +20,8 @@ export function Catch() {
   if (error) {
     console.error(error)
   }
+
+  useEffect(() => reloadOnceOnModuleError(error), [error])
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-background p-6 text-center">
