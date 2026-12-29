@@ -165,6 +165,64 @@ describe('assertPublicOutboundUrl', () => {
   });
 });
 
+describe('reserved ranges', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  const urlFor = (address: string) => `https://${address.includes(':') ? `[${address}]` : address}/`;
+
+  it.each([
+    '192.0.0.0',
+    '192.0.0.255',
+    '198.18.0.0',
+    '198.19.255.255',
+    '224.0.0.0',
+    '239.255.255.255',
+    '240.0.0.0',
+    '255.255.255.255',
+    '168.63.129.16',
+    'ff00::1',
+    'ff02::1',
+    'fec0::1',
+    'feff:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
+    '64:ff9b:1::',
+    '64:ff9b:1:ffff:ffff:ffff:ffff:ffff',
+    '64:ff9b::a9fe:a9fe', // 169.254.169.254 behind NAT64
+    '64:ff9b::a83f:8110', // 168.63.129.16 behind NAT64
+    '2002:a9fe:a9fe::1', // 169.254.169.254 behind 6to4
+    '2002:a00:1::1', // 10.0.0.1 behind 6to4
+    '::ffff:198.18.0.1',
+  ])('refuses %s, as a literal and as a DNS answer', async (address) => {
+    await expect(assertPublicOutboundUrl(urlFor(address))).rejects.toMatchObject({
+      reason: 'literal address is private/internal',
+    });
+
+    lookup.mockResolvedValue([{ address, family: address.includes(':') ? 6 : 4 }]);
+    await expect(assertPublicOutboundUrl('https://public.example.com/')).rejects.toMatchObject({
+      reason: 'hostname resolves to a private/internal address',
+    });
+  });
+
+  it.each([
+    '191.255.255.255',
+    '192.0.1.0',
+    '198.17.255.255',
+    '198.20.0.0',
+    '223.255.255.255',
+    '168.63.129.15',
+    '168.63.129.17',
+    '64:ff9b::808:808', // 8.8.8.8 behind NAT64
+    '64:ff9b:0:ffff:ffff:ffff:ffff:ffff',
+    '64:ff9b:2::1',
+    '2003::1',
+    '2002:808:808::1', // 8.8.8.8 behind 6to4
+  ])('allows the neighbouring or public address %s', async (address) => {
+    await expect(assertPublicOutboundUrl(urlFor(address))).resolves.not.toBeNull();
+
+    lookup.mockResolvedValue([{ address, family: address.includes(':') ? 6 : 4 }]);
+    await expect(assertPublicOutboundUrl('https://public.example.com/')).resolves.toMatchObject({ address });
+  });
+});
+
 /**
  * The host+port entry point, for endpoints that are not spelled as a URL — a company's own SMTP
  * server, the SdI PEC mailbox. It shares `assertPublicHostname` with `assertPublicOutboundUrl` above,
