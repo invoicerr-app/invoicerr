@@ -5,6 +5,7 @@ import "./lib/zod-messages"
 import { QueryClientProvider } from "@tanstack/react-query"
 import { Routes } from "@generouted/react-router/lazy"
 import { CauseDayFavicon } from "@/brand/cause-day-favicon"
+import { DeclarationQuestionDialog } from "@/components/declaration-question-dialog"
 import { ThemeProvider } from "./components/theme-provider"
 import { Toaster } from "@/components/ui/sonner"
 import { createRoot } from "react-dom/client"
@@ -66,6 +67,7 @@ async function bootstrap() {
       <QueryClientProvider client={queryClient}>
         <CauseDayFavicon />
         <Routes />
+        <DeclarationQuestionDialog />
         <Toaster position="top-right" />
       </QueryClientProvider>
     </ThemeProvider>,

@@ -17,7 +17,7 @@ import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { ciiFormatProvider } from '../formats/cii-provider';
 import { DocumentFormatParty } from '../formats/format-provider';
-import { resolveInvoiceCrossBorderTaxForCompany } from './load-and-resolve';
+import { buildCrossBorderTaxInput, resolveInvoiceCrossBorderTaxForCompany } from './load-and-resolve';
 import { UnresolvedBuyerCountryError } from './resolve-invoice-tax';
 
 vi.mock('@/prisma/prisma.service', () => ({
@@ -194,5 +194,25 @@ describe("resolveInvoiceCrossBorderTaxForCompany — data.client cannot resolve 
     expect(result.crossBorder).toBe(false);
     const lines = result.data.lines as Record<string, unknown>[];
     expect(lines[0].vatRate).toBe('20');
+  });
+});
+
+describe('buildCrossBorderTaxInput: private individual (issue #1311)', () => {
+  const buyerOf = (type: string, vat?: string) =>
+    buildCrossBorderTaxInput(
+      { country: 'Portugal', countryCode: 'PT', exemptVat: false, distanceSalesRegime: null },
+      { type, country: 'Portugal', countryCode: 'PT' },
+      vat === undefined ? undefined : { value: vat, validationStatus: null },
+      {},
+    ).buyer;
+
+  it('marks an individual with no VAT number as private', () => {
+    expect(buyerOf('INDIVIDUAL').isPrivateIndividual).toBe(true);
+    expect(buyerOf('INDIVIDUAL', '  ').isPrivateIndividual).toBe(true);
+  });
+
+  it('does not mark a sole trader with a VAT number, nor a company', () => {
+    expect(buyerOf('INDIVIDUAL', 'PT123456789').isPrivateIndividual).toBeUndefined();
+    expect(buyerOf('COMPANY').isPrivateIndividual).toBeUndefined();
   });
 });

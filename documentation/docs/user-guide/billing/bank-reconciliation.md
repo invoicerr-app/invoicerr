@@ -42,6 +42,9 @@ nothing was suggested. This is the only action in this feature that writes anyth
 real payment on that invoice, the same kind the invoice's own **Mark as paid** action creates, and
 the invoice's balance and status update accordingly.
 
+For an [imported invoice](migrating-from-another-tool.md) whose payment would be declared, Invoicerr
+first asks [whether it was already declared](../declarations.md#payments-on-imported-invoices).
+
 ## What stays unmatched
 
 A line with no confirmed match simply stays pending — there is no "ignore" or dismiss action, and

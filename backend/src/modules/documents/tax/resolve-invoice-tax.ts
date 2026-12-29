@@ -128,6 +128,8 @@
  */
 import { guessCountryCode } from '@/utils/country-name-to-iso';
 
+import { isCategoryInForce } from '../domestic-reverse-charge/in-force';
+import { defaultCatalog, DomesticReverseChargeCatalog } from '../domestic-reverse-charge/registry';
 import { extractSupplyType } from '../formats/semantic/supply-type';
 import { ServerMessage, serverMessage } from '../messages/server-message';
 
@@ -153,6 +155,8 @@ export class UnsupportedOssDestinationError extends Error {}
 export class UndeclaredDistanceSalesRegimeError extends Error {}
 export class ForeignVatRateError extends Error {}
 export class InvalidSalesTaxRateError extends Error {}
+export class DomesticReverseChargeBuyerError extends Error {}
+export class DomesticReverseChargeNotInForceError extends Error {}
 
 /** Every NAMED hard-block this module can throw — callers (`invoice-actions.ts`'s preflight,
  *  `documents.service.ts#downloadDocumentFormat`) turn any of these into a 400: a data problem the
@@ -166,7 +170,9 @@ export function isInvoiceTaxBlockError(error: unknown): error is Error {
     error instanceof UnsupportedOssDestinationError ||
     error instanceof UndeclaredDistanceSalesRegimeError ||
     error instanceof ForeignVatRateError ||
-    error instanceof InvalidSalesTaxRateError
+    error instanceof InvalidSalesTaxRateError ||
+    error instanceof DomesticReverseChargeBuyerError ||
+    error instanceof DomesticReverseChargeNotInForceError
   );
 }
 
@@ -215,6 +221,8 @@ export interface InvoiceTaxPartyInput {
    *  why it is threaded there too even though it is currently inert on that branch.
    */
   taxScheme?: TaxScheme;
+  /** BUYER side only: the client is an individual with no VAT number on file. */
+  isPrivateIndividual?: boolean;
   /** SELLER side only — `Company.distanceSalesRegime`, the seller's own declaration of where its
    *  intra-Community distance sales to consumers are taxed (`types.ts#DistanceSalesRegime` quotes
    *  Directive 2006/112/EC arts. 32, 33(a) and 59c in full). `undefined` is "never declared", which is
@@ -550,6 +558,96 @@ function applyDomesticTaxScheme(
   };
 }
 
+/**
+ * A domestic sale with lines flagged `domesticReverseChargeCategory`: those go out at 0%, category AE,
+ * with the country's reverse-charge mention. Returns `undefined` when no line names a catalogued
+ * category, so the caller keeps its ordinary domestic path. The `__domesticReverseChargeCategory`
+ * sidecar is what a declaration reads; the legal conditions on seller and buyer are not checked,
+ * beyond refusing a private individual.
+ */
+function applyDomesticReverseCharge(
+  input: ResolveInvoiceCrossBorderTaxInput,
+  sellerCC: string,
+  rows: Record<string, unknown>[],
+  deps: {
+    catalog: DomesticReverseChargeCatalog;
+    taxSystemRegistry: TaxSystemRegistry;
+    vatRateCatalog: VatRateCatalog;
+    vatValidator: VatValidator;
+  },
+): ResolveInvoiceCrossBorderTaxResult | undefined {
+  const flagged = rows.flatMap((row, index) => {
+    const key = row.domesticReverseChargeCategory;
+    const category = typeof key === 'string' ? deps.catalog.categoryFor(sellerCC, key) : undefined;
+    return category ? [{ row, index, category }] : [];
+  });
+  if (flagged.length === 0) return undefined;
+
+  const sellerProfile = deps.taxSystemRegistry.resolve(sellerCC);
+  if (!sellerProfile || (sellerProfile.taxSystem.kind !== 'VAT' && sellerProfile.taxSystem.kind !== 'GST')) {
+    return undefined;
+  }
+  if (input.buyer.isPrivateIndividual) {
+    throw new DomesticReverseChargeBuyerError(
+      `Line ${flagged[0].index + 1} is under the domestic reverse charge, but the client is an individual ` +
+        'with no VAT number. If the client is a taxable person, add their VAT number to the client record; ' +
+        'otherwise clear the reverse charge on the line.',
+    );
+  }
+  const issueDate = extractIssueDate(input.data);
+  for (const { index, category } of flagged) {
+    if (!isCategoryInForce(category, issueDate)) {
+      throw new DomesticReverseChargeNotInForceError(
+        `The domestic reverse charge chosen on line ${index + 1} (${category.legalRef}) does not apply on ` +
+          "this invoice's issue date.",
+      );
+    }
+  }
+
+  // Blank the flagged rows so the rate guard skips them while line numbers stay right.
+  const flaggedRows = new Set(flagged.map(({ index }) => index));
+  assertDomesticRatesKnown(
+    sellerCC,
+    rows.map((row, index) => (flaggedRows.has(index) ? {} : row)),
+    deps.vatRateCatalog,
+  );
+
+  const supplier: PartyTaxProfile = {
+    legalName: 'seller',
+    countryCode: sellerCC,
+    role: 'B2B',
+    identifiers: [],
+  };
+  const buyer: PartyTaxProfile = { legalName: 'buyer', countryCode: sellerCC, role: 'B2B', identifiers: [] };
+  const lines: DocumentLine[] = flagged.map(({ index }) => ({
+    id: String(index),
+    description: '',
+    quantity: 1,
+    unitNetMinor: 0,
+    supplyType: 'SERVICES',
+    domesticReverseCharge: true,
+  }));
+  const result = determineTax(
+    { supplier, buyer, lines, issueDate, currency: extractCurrency(input.data) },
+    sellerProfile,
+    deps.vatValidator,
+  );
+  const applied = applyTaxResult(
+    flagged.map(({ row }) => row),
+    result,
+  );
+  const clonedRows = [...rows];
+  flagged.forEach(({ index, category }, position) => {
+    clonedRows[index] = { ...applied.rows[position], __domesticReverseChargeCategory: category.key };
+  });
+
+  return {
+    data: { ...input.data, lines: clonedRows, __crossBorderMentions: applied.mentions },
+    crossBorder: false,
+    warnings: [],
+  };
+}
+
 /** A typed sales tax rate: blank is "no rate typed" (the state rate applies), anything else must be a
  *  plain percentage between 0 and 100. Sales tax countries ship no rate catalog, so a catalog id
  *  (`fr-standard`) or free text is refused, named, rather than silently read as 0. */
@@ -667,6 +765,7 @@ export function resolveInvoiceCrossBorderTax(
     vatValidator?: VatValidator;
     taxSystemRegistry?: TaxSystemRegistry;
     vatRateCatalog?: VatRateCatalog;
+    domesticReverseChargeCatalog?: DomesticReverseChargeCatalog;
   } = {},
 ): ResolveInvoiceCrossBorderTaxResult {
   const vatValidator = deps.vatValidator ?? new TrustFlagVatValidator();
@@ -724,6 +823,13 @@ export function resolveInvoiceCrossBorderTax(
     if (sellerProfile?.taxSystem.kind === 'SALES_TAX') {
       return applyDomesticSalesTax(input, sellerCC, rows, sellerProfile, vatValidator);
     }
+    const reverseCharged = applyDomesticReverseCharge(input, sellerCC, rows, {
+      catalog: deps.domesticReverseChargeCatalog ?? defaultCatalog,
+      taxSystemRegistry,
+      vatRateCatalog,
+      vatValidator,
+    });
+    if (reverseCharged) return reverseCharged;
     assertDomesticRatesKnown(sellerCC, rows, vatRateCatalog);
     return { data: input.data, crossBorder: false, warnings: [] };
   }

@@ -23,6 +23,10 @@ export const CLIENT_INCOMPLETE_CODE = "CLIENT_INCOMPLETE"
  *  (400). */
 export const INVOICE_IDENTIFIERS_MISSING_CODE = "INVOICE_IDENTIFIERS_MISSING"
 
+/** `backend/src/modules/documents/reporting/report-job.ts#DECLARATION_ANSWER_REQUIRED_CODE` (400): the
+ *  payment of an imported invoice would be declared and nobody said whether it already was. */
+export const DECLARATION_ANSWER_REQUIRED_CODE = "DECLARATION_ANSWER_REQUIRED"
+
 /** `backend/src/lib/legal-signup-policy.ts#LEGAL_ACCEPTANCE_REQUIRED_CODE`: refused by the global
  *  `LegalAcceptanceGuard` (hosted-billing mode only) before `POST /account/transfers/:id/accept` runs. */
 export const LEGAL_ACCEPTANCE_REQUIRED_CODE = "LEGAL_ACCEPTANCE_REQUIRED"

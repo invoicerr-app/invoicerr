@@ -250,6 +250,7 @@ export class BankReconciliationService {
     lineId: string,
     documentId: string,
     role?: CompanyRole,
+    alreadyDeclared?: boolean,
   ): Promise<BankStatementLineResult> {
     const line = await findOwnedLine(companyId, lineId);
     if (line.status === 'RECONCILED') {
@@ -294,6 +295,7 @@ export class BankReconciliationService {
             paidAt: line.date.toISOString(),
             method: 'bank_transfer',
             note: `Bank reconciliation: ${line.label}`.trim(),
+            ...(alreadyDeclared === undefined ? {} : { alreadyDeclared }),
           },
         },
         role,

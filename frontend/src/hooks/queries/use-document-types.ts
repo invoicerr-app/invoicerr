@@ -8,7 +8,6 @@ import { translateDocumentTypeDescriptor, translateDocumentTypeSummary } from "@
 import { queryKeys } from "@/lib/query-keys"
 
 import type {
-  ActionResult,
   ActionTransmissionPreview,
   ArchiveVerificationResult,
   CorrectionRoutesDecision,
@@ -355,25 +354,7 @@ export function useDocumentAuthorityEvents(typeId: string | undefined, id: strin
   )
 }
 
-interface RunActionVariables {
-  typeId: string
-  actionId: string
-  documentId?: string
-  data: Record<string, unknown>
-  /** The action's OWN params (see DocumentActionDescriptor.params) — a separate namespace from `data`. */
-  params?: Record<string, unknown>
-}
-
-/** Runs one declared action of one document type (e.g. "save-draft"), native or attached by a third
- *  party — this hook never knows which. A 501 means the action is declared on the descriptor but has
- *  no implementation registered yet — see ApiError.status. */
-export function useRunDocumentAction() {
-  return useApiMutation<RunActionVariables, ActionResult>(
-    "POST",
-    (vars) => `/api/documents/types/${vars.typeId}/actions/${vars.actionId}`,
-    { invalidateKeys: [queryKeys.documents.all()] },
-  )
-}
+export { useRunDocumentAction } from "./use-run-document-action"
 
 interface ActionParamsDefaultsVariables {
   typeId: string

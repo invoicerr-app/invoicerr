@@ -1,5 +1,7 @@
 import {
   applyTaxResult,
+  DomesticReverseChargeBuyerError,
+  DomesticReverseChargeNotInForceError,
   extractCurrency,
   extractIssueDate,
   ForeignVatRateError,
@@ -794,5 +796,70 @@ describe('applyTaxResult — invariant guards against a misaligned or malformed 
     const result = fakeResult([{ lineId: '0', treatment: twoComponents }]);
 
     expect(() => applyTaxResult(rows, result)).toThrow(/returned 2 tax component\(s\) for line 1/);
+  });
+});
+
+describe('resolveInvoiceCrossBorderTax: domestic reverse charge (issue #1311)', () => {
+  const WASTE = 'waste-and-scrap-materials';
+  const flagged = (key: string) => ({
+    description: 'x',
+    quantity: 1,
+    unitPrice: 100,
+    vatRate: '23',
+    domesticReverseChargeCategory: key,
+  });
+  const plain = { description: 'y', quantity: 1, unitPrice: 100, vatRate: '23' };
+  const resolve = (
+    lines: Record<string, unknown>[],
+    extra: { issueDate?: string; exempt?: boolean; isPrivateIndividual?: boolean } = {},
+  ) =>
+    resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'PT', ...(extra.exempt ? { taxScheme: 'FRANCHISE_BASE' as const } : {}) },
+      buyer: { countryCode: 'PT', isPrivateIndividual: extra.isPrivateIndividual },
+      data: dataWithLines(lines, { issueDate: extra.issueDate ?? '2026-09-01' }),
+    });
+  const rowsOf = (data: Record<string, unknown>) => data.lines as Record<string, unknown>[];
+
+  it('sends the flagged line at 0% AE with the reverse-charge mention, the other line untouched', () => {
+    const result = resolve([plain, flagged(WASTE)]);
+
+    expect(result.crossBorder).toBe(false);
+    expect(rowsOf(result.data)[0]).toEqual(plain);
+    expect(rowsOf(result.data)[1]).toMatchObject({
+      vatRate: '0',
+      __crossBorderCategory: 'AE',
+      __crossBorderExemptionReason: 'VATEX-EU-AE',
+      __domesticReverseChargeCategory: WASTE,
+    });
+    expect((result.data.__crossBorderMentions as { text: string }[]).map((m) => m.text)).toEqual([
+      'IVA - autoliquidação',
+    ]);
+  });
+
+  it('refuses a private individual', () => {
+    expect(() => resolve([flagged(WASTE)], { isPrivateIndividual: true })).toThrow(
+      DomesticReverseChargeBuyerError,
+    );
+  });
+
+  it('refuses the verba 2.42 works before 2 July 2026, and accepts them from that day', () => {
+    const line = flagged('pt-construction-list-i-item-2-42');
+    expect(() => resolve([line], { issueDate: '2026-07-01' })).toThrow(DomesticReverseChargeNotInForceError);
+    expect(rowsOf(resolve([line], { issueDate: '2026-07-02' }).data)[0].vatRate).toBe('0');
+  });
+
+  it('leaves a franchise seller on the franchise treatment', () => {
+    const row = rowsOf(resolve([flagged(WASTE)], { exempt: true }).data)[0];
+    expect(row.__crossBorderCategory).toBe('E');
+    expect(row).not.toHaveProperty('__domesticReverseChargeCategory');
+  });
+
+  it('ignores a category the seller country does not catalogue', () => {
+    const lines = [flagged('not-a-category')];
+    expect(rowsOf(resolve(lines).data)).toEqual(lines);
+  });
+
+  it('still refuses a foreign rate on an ordinary line, naming its own number', () => {
+    expect(() => resolve([flagged(WASTE), { ...plain, vatRate: '19' }])).toThrow(/19% chosen on line 2/);
   });
 });
