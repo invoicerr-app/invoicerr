@@ -5,7 +5,7 @@ sidebar_position: 3.5
 # Client Portal
 
 The **Client Portal** gives one of your clients their own window into their account with
-you — every document you've sent them and their balance, in one place, with no fresh email chain
+you: every document you've sent them and their balance, in one place, with no fresh email chain
 needed every time. They can answer quotes there and pay invoices online. Access is by invite only;
 there is no self-service sign-up.
 
