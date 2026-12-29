@@ -55,7 +55,9 @@ refused by name.
   in Belgium are still invoiced as a sale abroad.
 - An EU business whose VAT number is not validated is invoiced as a consumer.
 - A distance sale taxed in the customer's country is charged that country's standard rate, even for
-  goods it taxes at a reduced rate.
+  goods it taxes at a reduced rate. If Invoicerr has no data file for that country, the invoice is refused.
+- Goods and services sold abroad at 0% on the same invoice fail Peppol validation: issue two
+  invoices.
 - A franchise seller's sale to a customer outside the EU prints the generic English export or
   outside-the-scope mention, which names VAT, instead of the franchise one.
 - The intra-Community supply and export mentions are generic English ones, not French and Dutch.
