@@ -23,6 +23,8 @@ describe("Client CSV import", () => {
 		cy.resetAndSeed();
 		cy.login();
 		cy.visit("/clients");
+		// The page renders blank until the app has loaded, which can outlast the default timeout.
+		cy.get('[data-cy="clients-import-button"]', { timeout: 10000 }).should("be.visible");
 	});
 
 	it("downloads the template with the expected header line", () => {

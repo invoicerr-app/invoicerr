@@ -93,6 +93,9 @@ export interface TimeSeriesPoint {
   /** Plain text — e.g. "Jan 26" — not a machine-parseable date, since nothing downstream needs to
    *  re-derive one; the contribution already chose the bucketing (month, week, ...). */
   label: string;
+  /** `YYYY-MM` when the point is a calendar month, so the screen can name it in the reader's own
+   *  language; `label` stays the fallback. */
+  key?: string;
   value: number;
 }
 
@@ -108,6 +111,8 @@ export interface ShortListItem {
    *  without inventing an index, and gives a future "click through" something real to navigate to. */
   id: string;
   primary: string;
+  /** Set when `primary` is a sentence rather than the record's own data: the screen translates it. */
+  primaryMessage?: ServerMessage;
   /** Optional second line — e.g. a due date, a status. */
   secondary?: string;
   /** The record's own status id (`DocumentInstance.status`), so the dashboard row can carry the
@@ -168,11 +173,7 @@ export interface UnimplementedContributionWidget extends WidgetBase {
 }
 
 export type Widget =
-  | MetricWidget
-  | TimeSeriesWidget
-  | ShortListWidget
-  | TableWidget
-  | UnimplementedContributionWidget;
+  MetricWidget | TimeSeriesWidget | ShortListWidget | TableWidget | UnimplementedContributionWidget;
 
 export function unimplementedContributionWidget(
   typeId: string,

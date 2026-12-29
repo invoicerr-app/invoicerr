@@ -1,4 +1,4 @@
-import * as cronParser from 'cron-parser';
+import { CronExpressionParser } from 'cron-parser';
 
 export type BackoffOption = number | { type: string; delay?: number };
 
@@ -25,7 +25,7 @@ export interface RepeatSpec {
 export function currentSlot(repeat: RepeatSpec, now: number): number {
   if (repeat.every) return Math.floor(now / repeat.every) * repeat.every;
   if (repeat.pattern) {
-    const expression = cronParser.parseExpression(repeat.pattern, {
+    const expression = CronExpressionParser.parse(repeat.pattern, {
       currentDate: new Date(now + 1),
       tz: repeat.tz ?? undefined,
     });
@@ -38,7 +38,7 @@ export function currentSlot(repeat: RepeatSpec, now: number): number {
 export function nextSlot(repeat: RepeatSpec, slot: number): number {
   if (repeat.every) return slot + repeat.every;
   if (repeat.pattern) {
-    const expression = cronParser.parseExpression(repeat.pattern, {
+    const expression = CronExpressionParser.parse(repeat.pattern, {
       currentDate: new Date(slot),
       tz: repeat.tz ?? undefined,
     });

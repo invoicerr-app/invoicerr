@@ -41,6 +41,8 @@ export const SERVER_MESSAGES_EN = {
   'documents.messages.totals.nonNumericUnitPrice':
     'line {{line}} has a non-numeric unit price (received {{value}}), counted as 0',
   'documents.messages.totals.vatRateMissing': 'line {{line}} has no usable VAT rate, counted in net only',
+  'documents.messages.totals.salesTaxRateMissing':
+    'line {{line}} has no usable sales tax rate, counted in net only',
 
   'documents.messages.lineTotals.mismatchNet':
     "Line total mismatch (net / HT): the {{lines}} line(s) sum to {{computed}} but the document states {{stated}}, a difference of {{difference}}, beyond the {{tolerance}} rounding tolerance for this many line(s). Kept as entered: this is the supplier's own document, not recomputed.",
@@ -80,6 +82,42 @@ export const SERVER_MESSAGES_EN = {
     'No retention rule declared for this country, so no duration is invented.',
   'documents.messages.retention.noneForCountry':
     'No retention rule declared for {{country}}, so no duration is invented.',
+
+  'documents.messages.clientImport.countryRequired':
+    'Country is required (column "country" or "countryCode").',
+  'documents.messages.clientImport.unknownCountryCode':
+    'Unknown country code: "{{value}}" (column "countryCode").',
+  'documents.messages.clientImport.unknownCountry': 'Unknown country: "{{value}}" (column "country").',
+  'documents.messages.clientImport.countryMismatch':
+    'Country "{{name}}" (column "country") and country code "{{code}}" (column "countryCode") do not match.',
+  'documents.messages.clientImport.unknownType':
+    'Unknown type: "{{value}}" (column "type", expected COMPANY or INDIVIDUAL).',
+  'documents.messages.clientImport.unknownKind':
+    'Unknown kind: "{{value}}" (column "kind", expected BUSINESS or GOVERNMENT).',
+  'documents.messages.clientImport.unknownBoolean':
+    'Unknown value: "{{value}}" (column "isSupplier", expected true or false).',
+  'documents.messages.clientImport.retiredCurrency':
+    'Retired currency: "{{value}}" (column "currency", expected an ISO 4217 code in force).',
+  'documents.messages.clientImport.unknownCurrency':
+    'Unknown currency: "{{value}}" (column "currency", expected an ISO 4217 code).',
+  'documents.messages.clientImport.invalidDate':
+    'Invalid date: "{{value}}" (column "foundedAt", expected YYYY-MM-DD).',
+  'documents.messages.clientImport.invalidCalendarDay':
+    'Invalid date: "{{value}}" (column "foundedAt") is not a real calendar day.',
+  'documents.messages.clientImport.invalidEmail': 'Invalid email address: "{{value}}".',
+  'documents.messages.clientImport.firstNameRequired': 'First name is required for individual clients',
+  'documents.messages.clientImport.lastNameRequired': 'Last name is required for individual clients',
+  'documents.messages.clientImport.companyNameRequired': 'Company name is required for company clients',
+  'documents.messages.clientImport.identifierRequired': '{{label}} is required',
+  'documents.messages.clientImport.invalidIdentifier':
+    'Invalid {{label}} ({{scheme}}): expected {{expected}}; received "{{value}}".',
+  'documents.messages.clientImport.invalidCustomFields': 'Invalid custom field data',
+  'documents.messages.clientImport.other': 'This row was refused: {{detail}}',
+
+  'documents.messages.receivedInvoices.alreadyReceived':
+    'This exact file has already been received. Uploading it again is refused as a duplicate.',
+
+  'documents.messages.widgets.draftNoNumber': 'Draft, no number yet',
 } as const;
 
 export type ServerMessageKey = keyof typeof SERVER_MESSAGES_EN;

@@ -5,7 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useDocumentAuthorityEvents } from "@/hooks/queries/use-document-types"
 import { cn } from "@/lib/utils"
 
-import { type ConformityVerdict, computeConformityVerdict } from "./conformity-verdict"
+import {
+  type ConformityVerdict,
+  computeConformityVerdict,
+  DECLARATION_NOT_REQUIRED_CODE,
+} from "./conformity-verdict"
 import { SectionCard } from "./section-card"
 import { type StatusPresentation, statusPresentation } from "./status-presentation"
 import type { DocumentAuthorityEvent } from "./types"
@@ -33,6 +37,7 @@ const VERDICT_MARK: Record<ConformityVerdict, StatusPresentation> = {
   gaveUp: statusPresentation("cancelled"),
   pending: statusPresentation("pending"),
   declarationIssue: statusPresentation("pending"),
+  notRequired: statusPresentation("draft"),
 }
 
 const VERDICT_LABEL_KEY: Record<ConformityVerdict, string> = {
@@ -41,6 +46,7 @@ const VERDICT_LABEL_KEY: Record<ConformityVerdict, string> = {
   gaveUp: "documents.conformity.badge.gaveUp",
   pending: "documents.conformity.badge.pending",
   declarationIssue: "documents.conformity.badge.declarationIssue",
+  notRequired: "documents.conformity.badge.notRequired",
 }
 
 interface ConformityBadgeProps {
@@ -97,12 +103,21 @@ interface ConformityTimelineProps {
  *  `DocumentConformitySection` below so `document-conformity-section.spec.tsx` can render it directly
  *  with hardcoded events, no query client/network mocking needed. Most-recent-first — the API's own order
  *  (`listAuthorityEvents`), never re-sorted here. */
+function eventPresentation(event: DocumentAuthorityEvent): StatusPresentation {
+  if (event.statusCode === DECLARATION_NOT_REQUIRED_CODE) return VERDICT_MARK.notRequired
+  return statusPresentation(event.reason ? "rejected" : event.statusCode)
+}
+
 export function ConformityTimeline({ events, createdAt }: ConformityTimelineProps) {
   const { t } = useTranslation()
   return (
     <ol className="relative" data-cy="document-conformity-timeline">
       {events.map((event, index) => {
-        const presentation = statusPresentation(event.reason ? "rejected" : event.statusCode)
+        const notRequired = event.statusCode === DECLARATION_NOT_REQUIRED_CODE
+        const failed = !!event.reason && !notRequired
+        const presentation = eventPresentation(event)
+        // The server writes this reason in English: the code says enough to translate it.
+        const reason = notRequired ? t("declarations.reason.notRequired") : event.reason
         return (
           <li
             key={event.id}
@@ -115,10 +130,12 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
             <StatusMark {...presentation} className="mt-0.5 gap-0" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p
-                className={cn("font-semibold", event.reason && "text-destructive-soft-foreground")}
+                className={cn("font-semibold", failed && "text-destructive-soft-foreground")}
                 data-cy="document-conformity-event-text"
               >
-                {event.statusText || t("documents.conformity.timeline.statusUpdate")}
+                {notRequired
+                  ? t("documents.conformity.badge.notRequired")
+                  : event.statusText || t("documents.conformity.timeline.statusUpdate")}
               </p>
               <p className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
                 {/* The platform's own code stays out of sight: the person reads the label above. */}
@@ -131,10 +148,13 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
               </p>
               {event.reason && (
                 <p
-                  className="text-xs text-destructive-soft-foreground"
+                  className={cn(
+                    "text-xs",
+                    failed ? "text-destructive-soft-foreground" : "text-muted-foreground",
+                  )}
                   data-cy="document-conformity-event-reason"
                 >
-                  {t("documents.conformity.timeline.reason", { reason: event.reason })}
+                  {t("documents.conformity.timeline.reason", { reason })}
                 </p>
               )}
             </div>

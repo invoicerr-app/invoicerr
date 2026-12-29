@@ -34,6 +34,7 @@ const RECORD = {
   expiresAt: new Date(Date.now() + 60_000),
   revokedAt: null,
   lastUsedAt: null,
+  client: { isActive: true },
 };
 
 describe('PortalAuthGuard', () => {
@@ -81,6 +82,15 @@ describe('PortalAuthGuard', () => {
     await expect(guard.canActivate(contextWithAuthHeader(`Bearer ${RAW_TOKEN}`))).rejects.toBeInstanceOf(
       UnauthorizedException,
     );
+  });
+
+  it('401s on a valid token whose client has been deleted', async () => {
+    (persistence.findPortalTokenByHash as Mock).mockResolvedValue({ ...RECORD, client: { isActive: false } });
+    const guard = new PortalAuthGuard();
+    await expect(guard.canActivate(contextWithAuthHeader(`Bearer ${RAW_TOKEN}`))).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    expect(persistence.touchPortalTokenLastUsed).not.toHaveBeenCalled();
   });
 
   it('resolves a valid token onto request.portal and touches lastUsedAt', async () => {

@@ -52,6 +52,8 @@ export interface MetricWidget extends WidgetBase {
 
 export interface TimeSeriesPoint {
   label: string
+  /** `YYYY-MM` when the point is a calendar month. */
+  key?: string
   value: number
 }
 
@@ -64,6 +66,8 @@ export interface TimeSeriesWidget extends WidgetBase {
 export interface ShortListItem {
   id: string
   primary: string
+  /** Translatable form of `primary`, when it is a sentence rather than the record's own data. */
+  primaryMessage?: ServerMessage
   secondary?: string
   /** The record's own status id — rendered through the same `DocumentStatusBadge` every document
    *  list already uses, so a status looks identical whichever screen it is read on. */

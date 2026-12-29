@@ -77,8 +77,7 @@ export interface SubscriptionInvoiceRecord {
 }
 
 export type ParsedPaidInvoice =
-  | { kind: 'ignored'; reason: string }
-  | { kind: 'paid'; record: SubscriptionInvoiceRecord };
+  { kind: 'ignored'; reason: string } | { kind: 'paid'; record: SubscriptionInvoiceRecord };
 
 const customerIdOf = (customer: PaidStripeInvoice['customer']): string =>
   typeof customer === 'string' ? customer : (customer?.id ?? '');

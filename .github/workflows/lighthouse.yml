@@ -36,7 +36,7 @@ jobs:
       LH_EMAIL: john.doe@acme.org
     services:
       postgres-test:
-        image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_USER: invoicerr
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -53,7 +53,7 @@ jobs:
           - "8025:8025"
           - "1025:1025"
       redis:
-        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+        image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
         ports:
           - "6379:6379"
         options: >-
@@ -61,7 +61,7 @@ jobs:
           --health-interval 2s
           --health-retries 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
@@ -122,6 +122,7 @@ jobs:
             --additive \
             --url="$base/dashboard" \
             --url="$base/documents/invoice" \
+            --url="$base/documents/invoice/new" \
             --url="$base/documents/quote" \
             --url="$base/documents/invoice/$LH_INVOICE_ID" \
             --url="$base/documents/quote/$LH_QUOTE_ID" \

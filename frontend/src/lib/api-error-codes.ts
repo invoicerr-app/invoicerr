@@ -8,6 +8,9 @@
  *  is shown as is instead of the generic one. */
 export const COMPANY_BLOCKED_CODE = "COMPANY_BLOCKED"
 
+/** `backend/src/modules/webhooks/webhooks.service.ts#validateWebhookUrl` (400): the URL is not public. */
+export const WEBHOOK_URL_REFUSED_CODE = "WEBHOOK_URL_REFUSED"
+
 /** `backend/src/modules/documents/country-policy/domestic-currency-issuance.ts#DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE`
  *  (400). #566 review: the raw catalog quote and the bare country code must never reach the toast
  *  (#554, #563), only the translated, parameterized copy. */
@@ -19,6 +22,10 @@ export const CLIENT_INCOMPLETE_CODE = "CLIENT_INCOMPLETE"
 /** `backend/src/modules/documents/actions/invoice-identifier-readiness.ts#INVOICE_IDENTIFIERS_MISSING_CODE`
  *  (400). */
 export const INVOICE_IDENTIFIERS_MISSING_CODE = "INVOICE_IDENTIFIERS_MISSING"
+
+/** `backend/src/modules/documents/reporting/report-job.ts#DECLARATION_ANSWER_REQUIRED_CODE` (400): the
+ *  payment of an imported invoice would be declared and nobody said whether it already was. */
+export const DECLARATION_ANSWER_REQUIRED_CODE = "DECLARATION_ANSWER_REQUIRED"
 
 /** `backend/src/lib/legal-signup-policy.ts#LEGAL_ACCEPTANCE_REQUIRED_CODE`: refused by the global
  *  `LegalAcceptanceGuard` (hosted-billing mode only) before `POST /account/transfers/:id/accept` runs. */

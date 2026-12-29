@@ -6,13 +6,15 @@ import { toast } from "sonner"
 
 import { actionLocksDocument } from "@/components/documents/action-presentation"
 import type { DocumentActionDescriptor, DocumentInstance } from "@/components/documents/types"
+import { DeclarationCancelledError } from "@/lib/declaration-question"
 import { countryName, currencyName } from "@/lib/display-names"
 import {
   type InvoiceIdentifiersMissingParams,
   invoiceIdentifiersMissingNotice,
 } from "@/components/documents/invoice-identifiers-missing"
+import { useSingleFlight } from "@/components/documents/use-single-flight"
 import { useResolveActionParamsDefaults, useRunDocumentAction } from "@/hooks/queries"
-import { ApiError, apiErrorCode, apiErrorMessage } from "@/hooks/use-api-query"
+import { apiErrorCode, apiErrorMessage, apiErrorParams } from "@/hooks/use-api-query"
 import {
   CLIENT_INCOMPLETE_CODE,
   DOMESTIC_INVOICE_CURRENCY_MISMATCH_CODE,
@@ -53,11 +55,6 @@ function deleteRefusalMessage(t: TFunction, error: unknown): string | undefined 
       : "",
     number: params.displayNumber ?? t("documents.form.deleteRefused.unnumbered"),
   })
-}
-
-function apiErrorParams<T>(error: unknown): T | undefined {
-  if (!(error instanceof ApiError)) return undefined
-  return (error.body as { params?: T } | undefined)?.params
 }
 
 interface UseDocumentActionRunnerOptions {
@@ -137,7 +134,7 @@ export function useDocumentActionRunner({
   const runAction = useRunDocumentAction()
   const resolveDefaults = useResolveActionParamsDefaults()
 
-  const executeAction = async (actionId: string, params: Record<string, unknown>) => {
+  const executeAction = useSingleFlight(async (actionId: string, params: Record<string, unknown>) => {
     try {
       const result = await runAction.mutateAsync({
         typeId,
@@ -232,12 +229,11 @@ export function useDocumentActionRunner({
         toast.error(deleteRefusal)
         return
       }
-      // The message IS the point here: a 501 means the action is declared on this document type but
-      // nobody registered an implementation for it yet — say exactly that, never fail silently.
-      const message = apiErrorMessage(error, t("documents.form.messages.actionError"))
-      toast.error(message)
+      if (error instanceof DeclarationCancelledError) return
+      // The message IS the point here: a 501 (declared, not implemented) must never fail silently.
+      toast.error(apiErrorMessage(error, t("documents.form.messages.actionError")))
     }
-  }
+  })
 
   // Everything `handleAction` used to do once past the lock check (below) — split out so the lock
   // confirmation's own "Confirm" button can resume exactly here, without re-running `validate()` a

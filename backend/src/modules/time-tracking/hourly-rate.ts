@@ -1,4 +1,6 @@
-import { fromMinor, toMinor } from '@/utils/financial';
+import { BadRequestException } from '@nestjs/common';
+
+import { fitsIntColumn, fromMinor, toMinor } from '@/utils/financial';
 
 /*
  * Every rate this module stores (Project's default hourly rate, a TimeEntry's own override) is
@@ -12,7 +14,11 @@ import { fromMinor, toMinor } from '@/utils/financial';
 /** A rate as typed (MAJOR units) to its stored minor-unit integer. Both `null` and an omitted rate
  *  store `null`: what a create wants, where there is no current value to keep. */
 export function rateToMinor(rate: number | null | undefined, currency: string): number | null {
-  return rate != null ? toMinor(rate, currency) : null;
+  if (rate == null) return null;
+  if (typeof rate !== 'number' || rate < 0 || !fitsIntColumn(toMinor(rate, currency))) {
+    throw new BadRequestException('Hourly rate must be a positive number within the supported range.');
+  }
+  return toMinor(rate, currency);
 }
 
 /** The stored rate after a PATCH. `!== undefined` (never `??`): an explicit `null` clears the rate,

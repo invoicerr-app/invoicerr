@@ -40,6 +40,15 @@ const DOCUMENT_DATA = {
 
 const DOCUMENT = { id: 'doc-1', data: DOCUMENT_DATA, displayNumber: 'INV-2026-0001', status: 'sent' };
 
+/** FA(3) refuses a rate Poland does not have, so it is pinned on the same document at 23 %. */
+const FA3_DOCUMENT = {
+  ...DOCUMENT,
+  data: {
+    ...DOCUMENT_DATA,
+    lines: [{ ...DOCUMENT_DATA.lines[0], vatRate: '23' }, DOCUMENT_DATA.lines[1]],
+  },
+};
+
 /** Every shipped country, plus one with no data file and two the builders cannot resolve. */
 const COUNTRIES = [...defaultComposedCountryCatalog.countries(), 'NL', 'Atlantis', ''];
 
@@ -95,7 +104,8 @@ async function outcomesFor(sellerCountry: string): Promise<Record<string, string
     const buyer = party('Buyer', buyerCountry);
     for (const provider of PROVIDERS) {
       result[`${buyerCountry || 'none'} ${provider.id}`] = await outcome(async () => {
-        const built = await provider.build(descriptor, DOCUMENT, seller, buyer);
+        const document = provider === fa3FormatProvider ? FA3_DOCUMENT : DOCUMENT;
+        const built = await provider.build(descriptor, document, seller, buyer);
         return built.bytes;
       });
     }

@@ -4,6 +4,7 @@
 // not code.
 
 import type { ServerMessage } from "@/lib/server-message"
+import type { LineRoundingRecord } from "@/components/documents/line-rounding"
 
 export interface DocumentFieldOption {
   value: string
@@ -66,9 +67,9 @@ export interface DocumentFieldDescriptor {
    *  `vat-rates/registry.ts#vatRateFieldOptions` switched `options`'s own `value` to each rate's
    *  stable catalog id). Read by this file's own `schema.ts` (client-side validation) and
    *  `totals-calculator.ts#resolveVatRatePercent` (resolving a catalog id back to its percentage via
-   *  the matching index) — never by a field renderer, which only ever iterates `options`. Absent for
-   *  every field that never needed this migration. */
+   *  the matching index), never offered by a field renderer. */
   legacyOptions?: DocumentFieldOption[]
+  isCurrency?: boolean // a currency select: the server decides which stored code is still accepted
   /** 'select' only: whether a value NOT among `options` is still accepted — but ONLY when `options`
    *  is itself EMPTY (no known catalog for this field at all, e.g. no VAT rate list for the active
    *  company's country — see the backend's vat-rates/). A select with zero options is a dead
@@ -188,13 +189,13 @@ export interface DocumentActionDescriptor {
   transitions?: DocumentActionTransition[]
   /**
    * Mirrors the backend's `DocumentActionDescriptor.lockedStatuses` (descriptors/types.ts, issue
-   * #468) - statuses of an EXISTING record from which the TYPE ITSELF refuses this action, no matter
-   * what any country policy says (e.g. "save-draft" on an issued invoice/credit-note, or a
-   * signed/accepted quote). A SEPARATE fact from `policyRestrictedToStatuses`: this one can never be
-   * widened by country data, so the screen must never offer the action, and must explain why, when
-   * this fires - see `document-detail.tsx`'s `document-save-locked-notice`.
+   * #468): statuses from which the TYPE ITSELF refuses this action (e.g. "save-draft" on an issued
+   * invoice, or on a signed or accepted quote). Country data can never widen it, so the screen must
+   * never offer the action and must say why: see `document-detail.tsx`'s `document-save-locked-notice`.
    */
   lockedStatuses?: string[]
+  /** Statuses of a source record that may run this action by hand but cannot feed a recurrence. */
+  noRecurrenceFrom?: string[]
 }
 
 /** One entry of `DocumentActionDescriptor.transitions` — see that field's own comment. */
@@ -245,6 +246,8 @@ export interface DocumentTypeDescriptor {
   fields: DocumentFieldDescriptor[]
   actions: DocumentActionDescriptor[]
   listItem?: DocumentListItemHint
+  /** Mirrors the backend's `DocumentTypeDescriptor.statedTotalField`. */
+  statedTotalField?: string
   /** The type's lifecycle — see the backend's `DocumentTypeDescriptor.statuses`/`initialStatus`.
    *  Absent for a type that never declared one (the backend's own opt-out). */
   statuses?: DocumentStatusDescriptor[]
@@ -344,7 +347,7 @@ export interface DerivedDocumentTotals {
   showVat?: boolean
 }
 
-export interface DocumentInstance {
+export interface DocumentInstance extends LineRoundingRecord {
   id: string
   typeId: string
   status: string
@@ -358,10 +361,9 @@ export interface DocumentInstance {
   /** `number`, already formatted through the company's own pattern at the moment it was taken — see
    *  the backend's numbering/format-number.ts. Show this verbatim; never reformat `number` yourself. */
   displayNumber?: string | null
-  /** Portugal's ATCUD, frozen at issuance (or, for an imported document, at import time, issue
-   *  #340). Null for every other country/document. The raw JSON already carries this (the backend
-   *  returns the whole row, `findOwnedDocument`), typed here so `document-detail.tsx`'s "not
-   *  transmitted" warning can read it without a second, ATCUD-specific fetch. */
+  /** Portugal's ATCUD, frozen at issuance (at import time if imported, #340). Null for every other
+   *  country/document. The raw JSON already carries this (the backend returns the whole row,
+   *  `findOwnedDocument`); typed here for `document-detail.tsx`'s "not transmitted" warning. */
   atcud?: string | null
   /** Mirrors the backend's `DocumentInstance.lastActionError` — the error from the most recent
    *  FAILED asynchronous action (a "send" that ended in "send_failed"). Null/absent
@@ -653,32 +655,6 @@ export function resolveTransitionTarget(
   return undefined
 }
 
-/**
- * A RECURRENCE — mirrors the backend's `DocumentScheduleRecord`
- * (schedules/schedule.persistence.ts). "Replay `actionId` on `sourceDocumentId`, on this cadence" —
- * generic, the same way `DocumentInstance` names no document type: the invoice case (cadence ===
- * "monthly", actionId === "duplicate") is the FIRST consumer, never something this shape hard-codes.
- */
-export interface DocumentSchedule {
-  id: string
-  typeId: string
-  sourceDocumentId: string
-  actionId: string
-  /** One of "weekly" | "monthly" | "quarterly" | "yearly" — plain string, same convention as
-   *  `DocumentInstance.status`: closed at the backend's own cadence.ts, not typed as a union here. */
-  cadence: string
-  anchorDay: number | null
-  nextRunAt: string
-  lastRunAt: string | null
-  /** The most recent occurrence's failure, if any — VISIBLE, never a silent gap (see the backend's
-   *  `DocumentSchedule.lastError` schema comment). Cleared by the next SUCCESSFUL occurrence. */
-  lastError: string | null
-  enabled: boolean
-  /** Today, only `{ thenSend?: boolean }` — see the backend's duplicate-extension.ts. */
-  params: Record<string, unknown> | null
-  createdAt: string
-}
-
 /** One of the eleven canonical correction routes, as `GET .../correction-routes` hands it back for
  *  ONE document's own seller country — mirrors the backend's `CorrectionRouteView`
  *  (correction-routes/correction-routes.ts). `status` is the closed
@@ -695,12 +671,12 @@ export interface CorrectionRouteView {
   implemented: boolean
 }
 
-/** What `GET /documents/:id/correction-routes` returns — mirrors the backend's
- *  `CorrectionRoutesDecision`. `limitation` is always present, plain text (never an i18n key): the
- *  seller-only scope this read never pretends to answer for the buyer's side — see the
- *  backend's own `LIMITATION_TEXT` for the exact wording this always carries verbatim. */
+/** What `GET /documents/:id/correction-routes` returns. `limitation` is always present, plain text
+ *  (never an i18n key): this read covers the seller's side only. `tookStock` asks the backend whether
+ *  issuing took any article out of stock. */
 export interface CorrectionRoutesDecision {
   countryCode: string
   routes: CorrectionRouteView[]
   limitation: string
+  tookStock: boolean
 }

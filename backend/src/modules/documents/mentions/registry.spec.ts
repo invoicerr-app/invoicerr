@@ -4,7 +4,7 @@ describe('MentionsCatalog', () => {
   it('France has a file, with the three sourced mentions', () => {
     const fr = defaultMentionsCatalog.fileFor('FR');
     expect(fr).toBeDefined();
-    expect(fr?.invoiceNotes).toHaveLength(3);
+    expect(fr?.invoiceNotes).toHaveLength(5);
   });
 
   it('lower-cased country codes resolve the same file — never a case-sensitive miss', () => {

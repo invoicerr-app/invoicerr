@@ -203,8 +203,13 @@ describe("Issue #516 - dated consolidation, revenue basis, cashed-revenue view",
 
 	it("the revenue-basis setting shows the FR default (cashed, URSSAF) and is genuinely editable", () => {
 		setLightTheme();
+		cy.intercept("GET", "**/api/documents/company-law*").as("companyLaw");
+		cy.intercept("GET", "**/api/documents/required-identifiers*").as("identifiers");
 		cy.visit("/settings/company");
-		cy.get('[data-cy="company-name-input"]', { timeout: 15000 }).should("be.visible");
+		// The inputs are visible while still empty. These two requests only start once the company row
+		// has arrived, and each adds content above this section: wait for them before touching it.
+		cy.wait(["@companyLaw", "@identifiers"], { timeout: 15000 });
+		cy.get('[data-cy="company-name-input"]').should("not.have.value", "");
 
 		cy.get('[data-cy="company-revenue-basis-select"]').scrollIntoView();
 		cy.get('[data-cy="company-revenue-basis-select"]').should("contain.text", "Use the default");

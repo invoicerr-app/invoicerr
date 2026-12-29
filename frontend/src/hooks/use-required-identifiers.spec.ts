@@ -3,7 +3,7 @@ import { join } from "node:path"
 
 import { describe, expect, it } from "vitest"
 
-import { type IdentifierRequirement, identifierHelpText } from "./use-required-identifiers"
+import { type IdentifierRequirement, identifierHelpText, withVatIdentifier } from "./use-required-identifiers"
 
 const COUNTRY_DATA_DIR = join(
   __dirname,
@@ -81,5 +81,15 @@ describe("identifier help text keys", () => {
   it("has no English help text that no country file points to", () => {
     const defined = leafKeys(EN.settings.identifiers.help, "settings.identifiers.help")
     expect(defined.filter((key) => !declared.includes(key))).toEqual([])
+  })
+})
+
+describe("withVatIdentifier", () => {
+  it("offers a VAT number where the catalog names none", () => {
+    expect(withVatIdentifier([], "VAT Number", "help")?.map((r) => r.scheme)).toEqual(["VAT"])
+  })
+
+  it("offers none in a sales tax country", () => {
+    expect(withVatIdentifier([], "VAT Number", "help", "SALES_TAX")).toEqual([])
   })
 })

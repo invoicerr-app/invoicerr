@@ -27,6 +27,8 @@
  *   - an enqueue failure (a Redis hiccup) is journaled `report:failed`, the same code the runner uses
  *     once every retry is exhausted: from the screen's point of view both mean "this declaration will
  *     not happen on its own".
+ *   - a payment the person marked as already declared is journaled `report:not-required`, and one that
+ *     became declarable after it was let through unasked is journaled `report:blocked`.
  * Resolving whether an obligation exists at all failing is only logged: there is no provider id yet
  * to journal it under.
  *
@@ -41,7 +43,12 @@ import { classifyObligation, DeclarationOperation, needsOperationFacts } from '.
 import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from './obligation-catalog';
 import { ObligationTrigger } from './obligation-v2';
 import { loadDeclarationOperation } from './operation-context';
-import { declarationSubjectKey, REPORT_BLOCKED_STATUS_CODE, REPORT_FAILED_STATUS_CODE } from './report-job';
+import {
+  declarationSubjectKey,
+  REPORT_BLOCKED_STATUS_CODE,
+  REPORT_FAILED_STATUS_CODE,
+  REPORT_NOT_REQUIRED_STATUS_CODE,
+} from './report-job';
 
 export type DocumentEvent = 'issued' | 'sent' | 'payment';
 
@@ -60,6 +67,10 @@ export interface DocumentEventInput {
   queueDispatcher: DocumentActionQueueDispatcher;
   /** Required for a `payment` event: the recorded payment the declaration is about. */
   payment?: { paymentId: string; amountMinor: number; paidAt: string };
+  /** The user's answer that the declaration was already filed elsewhere: journaled, never sent. */
+  alreadyDeclared?: boolean;
+  /** Set when the payment needed no answer at the time it was recorded: it must then never be sent. */
+  answerMissing?: boolean;
 }
 
 /** How each event names itself in a log line. */
@@ -68,6 +79,82 @@ const EVENT_LABEL: Record<DocumentEvent, string> = {
   sent: 'a successful send',
   payment: 'a recorded payment',
 };
+
+export const ALREADY_DECLARED_REASON = 'Nothing was sent: this payment was marked as already declared.';
+
+export const ANSWER_MISSING_REASON =
+  'Nothing was sent: this payment became declarable while it was being recorded, so nobody was asked ' +
+  'whether it was already declared. Reverse it and record it again to answer.';
+
+interface ObligationResolution {
+  /** The provider the first covering obligation names. */
+  providerId?: string;
+  /** The first obligation that could not be classified, when none covers the operation. */
+  blocked?: { providerId: string; reason: string };
+}
+
+interface ResolveObligationInput {
+  event: DocumentEvent;
+  companyId: string;
+  typeId: string;
+  documentId: string;
+  payment?: { amountMinor: number; paidAt: string };
+}
+
+async function resolveObligation(
+  { event, companyId, typeId, documentId, payment }: ResolveObligationInput,
+  catalog: ReportingObligationCatalogV2,
+): Promise<ObligationResolution> {
+  const countryCode = await resolveCompanyCountryCode(companyId);
+  if (!countryCode) return {};
+  const triggers = TRIGGERS_FIRED_BY[event];
+  const candidates = catalog
+    .providerObligationsFor(countryCode, typeId)
+    .filter((candidate) => triggers.includes(candidate.trigger))
+    .flatMap((candidate) => {
+      const id = ReportingObligationCatalogV2.providerChannelId(candidate);
+      return id ? [{ candidate, providerId: id }] : [];
+    });
+  if (candidates.length === 0) return {};
+
+  // An unscoped obligation with no window and no seller condition (Portugal's) needs no operation
+  // facts, so it never reads the client or the articles. A payment always does: its classifier
+  // judges the invoice's lines and the seller's VAT-on-collection option.
+  const needsOperation =
+    event === 'payment' || candidates.some(({ candidate }) => needsOperationFacts(candidate));
+  const operation: DeclarationOperation | undefined = needsOperation
+    ? await loadDeclarationOperation({
+        companyId,
+        typeId,
+        documentId,
+        kind: event === 'payment' ? 'payment' : 'invoice',
+        payment: payment ? { amountMinor: payment.amountMinor, paidAt: payment.paidAt } : undefined,
+      })
+    : undefined;
+  let blocked: ObligationResolution['blocked'];
+  for (const candidate of candidates) {
+    const verdict = classifyObligation(candidate.candidate, operation);
+    if (verdict.status === 'in') return { providerId: candidate.providerId };
+    // A later obligation may still cover the operation: only the absence of ANY covering one makes
+    // this a blocked declaration.
+    if (verdict.status === 'undetermined' && !blocked) {
+      blocked = { providerId: candidate.providerId, reason: verdict.reason };
+    }
+  }
+  return { blocked };
+}
+
+/** Whether recording this payment would send a declaration. Reads only, and throws when it cannot
+ *  tell, so the caller records nothing rather than send on a guess. */
+export async function wouldDeclarePayment(
+  input: Omit<ResolveObligationInput, 'event' | 'payment'> & {
+    payment: { amountMinor: number; paidAt: string };
+  },
+  catalog: ReportingObligationCatalogV2 = defaultReportingObligationCatalogV2,
+): Promise<boolean> {
+  const { providerId } = await resolveObligation({ ...input, event: 'payment' }, catalog);
+  return providerId !== undefined;
+}
 
 export async function reportOnDocumentEvent(
   input: DocumentEventInput,
@@ -86,52 +173,31 @@ export async function reportOnDocumentEvent(
     return;
   }
 
-  let providerId: string | undefined;
-  let blocked: { providerId: string; reason: string } | undefined;
+  let resolution: ObligationResolution;
   try {
-    const countryCode = await resolveCompanyCountryCode(companyId);
-    if (!countryCode) return;
-    const triggers = TRIGGERS_FIRED_BY[event];
-    const candidates = catalog
-      .providerObligationsFor(countryCode, typeId)
-      .filter((candidate) => triggers.includes(candidate.trigger))
-      .flatMap((candidate) => {
-        const id = ReportingObligationCatalogV2.providerChannelId(candidate);
-        return id ? [{ candidate, providerId: id }] : [];
-      });
-    if (candidates.length === 0) return;
-
-    // An unscoped obligation with no window and no seller condition (Portugal's) needs no operation
-    // facts, so it never reads the client or the articles. A payment always does: its classifier
-    // judges the invoice's lines and the seller's VAT-on-collection option.
-    const needsOperation =
-      event === 'payment' || candidates.some(({ candidate }) => needsOperationFacts(candidate));
-    const operation: DeclarationOperation | undefined = needsOperation
-      ? await loadDeclarationOperation({
-          companyId,
-          typeId,
-          documentId,
-          kind: event === 'payment' ? 'payment' : 'invoice',
-          payment: payment ? { amountMinor: payment.amountMinor, paidAt: payment.paidAt } : undefined,
-        })
-      : undefined;
-    for (const candidate of candidates) {
-      const verdict = classifyObligation(candidate.candidate, operation);
-      if (verdict.status === 'in') {
-        providerId = candidate.providerId;
-        break;
-      }
-      // A later obligation may still cover the operation: only the absence of ANY covering one makes
-      // this a blocked declaration.
-      if (verdict.status === 'undetermined' && !blocked) {
-        blocked = { providerId: candidate.providerId, reason: verdict.reason };
-      }
-    }
+    resolution = await resolveObligation(input, catalog);
   } catch (error) {
     logger.error(`Failed to resolve a reporting obligation after ${EVENT_LABEL[event]}`, {
       category: 'documents',
       details: { ...details, message: error instanceof Error ? error.message : String(error) },
     });
+    return;
+  }
+  const { providerId, blocked } = resolution;
+
+  if (input.alreadyDeclared) {
+    const target = providerId ?? blocked?.providerId;
+    if (target) {
+      await journalOrLog(
+        companyId,
+        documentId,
+        target,
+        REPORT_NOT_REQUIRED_STATUS_CODE,
+        ALREADY_DECLARED_REASON,
+        { ...details, providerId: target },
+        declarationSubjectKey(payment?.paymentId),
+      );
+    }
     return;
   }
 
@@ -150,6 +216,19 @@ export async function reportOnDocumentEvent(
         declarationSubjectKey(payment?.paymentId),
       );
     }
+    return;
+  }
+
+  if (input.answerMissing) {
+    await journalOrLog(
+      companyId,
+      documentId,
+      providerId,
+      REPORT_BLOCKED_STATUS_CODE,
+      ANSWER_MISSING_REASON,
+      { ...details, providerId },
+      declarationSubjectKey(payment?.paymentId),
+    );
     return;
   }
 

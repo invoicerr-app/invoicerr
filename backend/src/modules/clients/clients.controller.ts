@@ -21,9 +21,18 @@ export class ClientsController {
     type: String,
     description: 'Page number (1-indexed) of the paginated client list. Defaults to 1.',
   })
+  @ApiQuery({ name: 'search', required: false, type: String, description: 'Name, contact or e-mail' })
+  @ApiQuery({ name: 'status', required: false, enum: ['active', 'inactive'] })
+  @ApiQuery({ name: 'role', required: false, enum: ['supplier'] })
   @ApiResponse({ status: 200, description: 'Clients retrieved' })
-  async getClients(@ActiveCompany() companyId: string, @Query('page') page: string) {
-    return this.clientsService.getClients(companyId, page);
+  async getClients(
+    @ActiveCompany() companyId: string,
+    @Query('page') page: string,
+    @Query('search') search?: string,
+    @Query('status') status?: string,
+    @Query('role') role?: string,
+  ) {
+    return this.clientsService.getClients(companyId, page, { search, status, role });
   }
 
   @Get('search')

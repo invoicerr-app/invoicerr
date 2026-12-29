@@ -2,7 +2,7 @@ import { ConflictException } from '@nestjs/common';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { findInvoicesRaisedFromQuote } from '../persistence';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { DocumentInstanceResult } from './action-registry';
 
 /**
@@ -52,7 +52,11 @@ export async function invoicesRaisedFromQuote(
     .reduce(
       (sum, invoice) =>
         sum +
-        computeDocumentTotals(INVOICE_DESCRIPTOR, (invoice.data ?? {}) as Record<string, unknown>).grossMinor,
+        computeDocumentTotals(
+          INVOICE_DESCRIPTOR,
+          (invoice.data ?? {}) as Record<string, unknown>,
+          totalsRuleOf(invoice),
+        ).grossMinor,
       0,
     );
   return { invoices, depositGrossMinor };

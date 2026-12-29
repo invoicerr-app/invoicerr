@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { ServerMessage } from "@/lib/server-message"
 import { DocumentTaxWarnings, DocumentTaxWarningsSection } from "./document-tax-warnings"
@@ -8,9 +8,10 @@ import { DocumentTaxWarnings, DocumentTaxWarningsSection } from "./document-tax-
 // English text they render is the catalog the backend also uses for its PDF.
 vi.mock("@/hooks/queries", () => ({
   useDocumentTaxWarnings: vi.fn(),
+  useCompany: vi.fn(() => ({ data: undefined })),
 }))
 
-import { useDocumentTaxWarnings } from "@/hooks/queries"
+import { useCompany, useDocumentTaxWarnings } from "@/hooks/queries"
 
 const mockedUseDocumentTaxWarnings = vi.mocked(useDocumentTaxWarnings)
 
@@ -32,6 +33,15 @@ describe("<DocumentTaxWarnings>: what the seller reads next to the amounts", () 
     expect(status).toHaveClass("bg-warning")
     expect(screen.getByText("Check how VAT was applied")).toBeVisible()
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("names a sales tax in the status of a sales tax country", () => {
+    vi.mocked(useCompany).mockReturnValueOnce({
+      data: { taxSystemKind: "SALES_TAX" },
+    } as ReturnType<typeof useCompany>)
+    render(<DocumentTaxWarnings warnings={[UNCONFIRMED_VAT_WARNING]} />)
+
+    expect(screen.getByText("Check how sales tax was applied")).toBeVisible()
   })
 
   it("opens the unconfirmed-VAT warning in full, so the reader learns the sale was taxed as B2C", () => {
@@ -63,6 +73,9 @@ describe("<DocumentTaxWarnings>: what the seller reads next to the amounts", () 
 
 describe("<DocumentTaxWarningsSection>: the fetching half, wired to the endpoint", () => {
   afterEach(() => vi.resetAllMocks())
+  beforeEach(() => {
+    vi.mocked(useCompany).mockReturnValue({ data: undefined } as ReturnType<typeof useCompany>)
+  })
 
   function answer(warnings: ServerMessage[] | undefined) {
     mockedUseDocumentTaxWarnings.mockReturnValue({

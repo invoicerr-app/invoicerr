@@ -290,6 +290,33 @@ You receive a list of interface strings, each with its English source, the scree
 - Use the formal register the language uses in business software, and the target language's typography (quotes, spaces before punctuation).
 - Return every requested key once, and no other key.`
 
+/** One glossary file: empty when absent, and empty with a warning naming it when it is not valid. */
+export function parseGlossary(
+  path: string,
+  text: string | undefined,
+  warn: (message: string) => void,
+): Record<string, string> {
+  if (text === undefined) return {}
+  try {
+    const parsed: unknown = JSON.parse(text)
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, string>
+    }
+    warn(`${path}: not a JSON object, ignored`)
+  } catch (error) {
+    warn(`${path}: invalid JSON, ignored (${(error as Error).message})`)
+  }
+  return {}
+}
+
+/** The committed glossary wins; a drafted one only fills the terms it lacks. */
+export function mergeGlossaries(
+  committed: Record<string, string>,
+  drafted: Record<string, string>,
+): Record<string, string> {
+  return { ...drafted, ...committed }
+}
+
 export interface BatchRequest {
   custom_id: string
   params: Record<string, unknown>
@@ -329,6 +356,38 @@ export function buildRequest(options: {
       messages: [{ role: "user", content: JSON.stringify({ strings: options.contexts }, null, 1) }],
     },
   }
+}
+
+/** The keys a translation request asked for, read back from its payload. */
+export function requestedKeys(request: BatchRequest): string[] {
+  const { messages } = request.params as { messages: { content: string }[] }
+  const { strings } = JSON.parse(messages[0].content) as { strings: KeyContext[] }
+  return strings.map((context) => context.key)
+}
+
+export interface Reply {
+  stop_reason?: string
+  content: { type: string; text?: string }[]
+}
+
+/** The text of a finished reply; null when it was cut short, refused or empty, so it is never parsed. */
+function finishedText(reply: Reply): string | null {
+  if (reply.stop_reason !== "end_turn") return null
+  return reply.content.find((block) => block.type === "text")?.text || null
+}
+
+/** The strings a reply holds. An unfinished one holds none, so all its keys are rejected. */
+export function answerOf(reply: Reply): Answer {
+  const text = finishedText(reply)
+  return text ? (JSON.parse(text) as { translations: Answer }).translations : []
+}
+
+/** The glossary a reply drafted; null for an unfinished one, which must not be written. */
+export function glossaryOf(reply: Reply): Record<string, string> | null {
+  const text = finishedText(reply)
+  if (!text) return null
+  const { terms } = JSON.parse(text) as { terms: { term: string; translation: string }[] }
+  return Object.fromEntries(terms.map((entry) => [entry.term, entry.translation]))
 }
 
 /** A rough cost before submitting: four characters per token, output about the size of the input

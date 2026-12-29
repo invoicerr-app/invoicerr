@@ -1,5 +1,4 @@
-import { TriangleAlert } from "lucide-react"
-import { useTranslation } from "react-i18next"
+import { useEffect } from "react"
 import { Navigate, Outlet, useLocation } from "react-router"
 import { OfflineBanner } from "@/components/offline-banner"
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
@@ -7,23 +6,23 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { BillingBanner } from "@/components/billing-banner"
 import { DemoBanner } from "@/components/demo-banner"
 import { ErrorTrackingConsentController } from "@/components/error-tracking-consent"
-import { Button } from "@/components/ui/button"
-import { EmptyState } from "@/components/ui/empty-state"
 import { LegalLinks, useLegalLinks } from "@/components/legal-links"
-import { isNewDocumentPath, MobileTabBar } from "@/components/mobile-tab-bar"
+import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { OnboardingDialogHost, OnboardingDialogProvider } from "@/components/onboarding"
 import { PageHeaderProvider, usePageHeaderContext } from "@/components/page-header-provider"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
 import { Sidebar } from "@/components/sidebar"
 import { NotEnoughSeatsScreen } from "@/components/not-enough-seats-screen"
+import { SeatCheckErrorScreen } from "@/components/seat-check-error-screen"
+import { MainContent, SkipToContentLink } from "@/components/skip-to-content"
 import { useDocumentEventsSse } from "@/hooks/use-document-events-sse"
 import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
 import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
 import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
 import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
+import { clearModuleReloadFlag } from "@/lib/module-load-reload"
 import { useSessionUser } from "@/hooks/use-session-user"
-import { cn } from "@/lib/utils"
 
 const ALLOWED_PATHS = ["/signature/[^/]+"]
 
@@ -64,34 +63,6 @@ const UnauthenticatedHeader = () => {
   )
 }
 
-/**
- * Rendered in place of the whole app shell when the no-free-seat gate's own query (`useSeats` below)
- * settles into a genuine error (a transient 500, a network drop) rather than the 404 that means "no
- * billing here at all". Blocking on `null` forever with nothing on screen left a member with no way
- * to tell "still loading" from "broken", and no recourse short of a manual page reload — this gives
- * them the same "what happened, try again" shape every other failed fetch in the app already gets.
- */
-const SeatCheckErrorScreen = ({ onRetry }: { onRetry: () => void }) => {
-  const { t } = useTranslation()
-
-  return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-6">
-      <EmptyState
-        icon={TriangleAlert}
-        tone="destructive"
-        title={t("seatGate.errorTitle")}
-        description={t("seatGate.errorDescription")}
-        action={
-          <Button type="button" variant="outline" onClick={onRetry} data-cy="seat-check-error-retry">
-            {t("common.emptyState.retry")}
-          </Button>
-        }
-        data-cy="seat-check-error-screen"
-      />
-    </div>
-  )
-}
-
 const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null }) => {
   // Mounted exactly ONCE, for the whole authenticated app: opens
   // the SSE connection (documents.controller.ts's `events` route) the moment a session exists, and
@@ -108,7 +79,6 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
 
   // Signed-in only: on a public page it would pull the whole app for an anonymous visitor.
   useRoutePrefetch()
-  const { pathname } = useLocation()
 
   // Decides whether the footer strip below even exists — see that element's own comment for why a
   // `<footer>` wrapper can't just contain `<LegalLinks/>` and rely on it rendering `null`.
@@ -117,6 +87,7 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
   return (
     <OnboardingDialogProvider>
       <SidebarProvider>
+        <SkipToContentLink />
         <PageHeaderProvider>
           <section className="flex flex-col min-h-screen h-screen max-h-screen w-full max-w-screen overflow-y-auto overflow-x-hidden">
             <main className="flex flex-1 h-full w-full max-w-screen overflow-y-auto overflow-x-hidden">
@@ -130,14 +101,9 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
                   <SidebarTrigger className="-ms-1.5 hidden text-muted-foreground md:inline-flex" />
                   <PageHeaderTitle />
                 </header>
-                <section
-                  className={cn(
-                    "h-full overflow-y-auto overflow-x-hidden md:pb-0",
-                    !isNewDocumentPath(pathname) && "pb-20",
-                  )}
-                >
+                <MainContent>
                   <Outlet />
-                </section>
+                </MainContent>
                 {/* Signed-in users had no route back to the terms they accepted (or any other legal
                     document) once past the sign-in/sign-up screens — those are the only other place
                     `<LegalLinks/>` renders. A thin, permanent line here (a flex sibling of `header`
@@ -197,6 +163,9 @@ const UnauthenticatedLayout = () => {
 }
 
 const Layout = () => {
+  // Mounted means every lazy chunk of this route loaded: a later failure may reload once again.
+  useEffect(clearModuleReloadFlag, [])
+
   const location = useLocation()
   const { session, user, isPending } = useSessionUser()
   // `enabled: !!session` — no point asking before a session even exists, and this hook must never be

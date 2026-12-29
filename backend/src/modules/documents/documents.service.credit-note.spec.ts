@@ -170,7 +170,7 @@ function invoiceDocument(id: string, lineRowIds: string[]) {
   return {
     id,
     typeId: 'invoice',
-    status: 'draft',
+    status: 'sent',
     data: {
       client: 'client-1',
       issueDate: '2026-01-15',
@@ -186,6 +186,16 @@ function invoiceDocument(id: string, lineRowIds: string[]) {
     createdAt: new Date(),
     updatedAt: new Date(),
   };
+}
+
+/** The invoice being corrected, and the draft credit note that corrects it: `findOwnedDocument` reads
+ *  both, told apart by type since a credit note is only accepted on an invoice that left "draft". */
+function givenStoredInvoice(invoice: Omit<ReturnType<typeof invoiceDocument>, 'data'> & { data: unknown }) {
+  (persistence.findOwnedDocument as Mock).mockImplementation((_companyId, typeId) =>
+    Promise.resolve(
+      typeId === 'invoice' ? invoice : { ...invoice, id: 'cn-1', typeId: 'credit-note', status: 'draft' },
+    ),
+  );
 }
 
 const validCreditNoteData = {
@@ -257,16 +267,11 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
   });
 
   it('"send" (phase 1): draft -> sending, enqueued — no params, no email, no delivery yet', async () => {
-    // A single shared mock, exploited the same way the rest of this file already does: runAction's
-    // own status gate-check, the row-selection cross-check against the referenced invoice, AND
-    // async-send.ts's own re-read of the credit note ALL call `findOwnedDocument` — none of them
-    // reads `.typeId` off what comes back, only `.status`/`.data`, so one fixture (status "draft")
-    // serves every purpose here, exactly like the pre-existing coverage already relied on.
     const invoice = invoiceDocument('invoice-doc-1', ['line-1']);
     (invoice.data.lines[0] as Record<string, unknown>).articleId = 'article-1';
-    (persistence.findOwnedDocument as Mock).mockResolvedValue(invoice);
+    givenStoredInvoice(invoice);
     // PR #473 review point 1: the status write and the number are now ONE atomic call - this
-    // fixture's `existing.status` ("draft", from `invoiceDocument` above) is eligible for it, so
+    // fixture's `existing.status` ("draft", from `givenStoredInvoice` above) is eligible for it, so
     // `runAsyncSendAction` (async-send.ts) calls THIS instead of `persistence.upsertDocument`.
     (takeNumber.takeDocumentNumberForTransitionWithStatus as Mock).mockResolvedValue({
       document: {
@@ -446,7 +451,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
   });
 
   it('"send" (phase 1) of a LINKED credit note is refused before numbering when its channel cannot carry one', async () => {
-    (persistence.findOwnedDocument as Mock).mockResolvedValue(invoiceDocument('invoice-doc-1', ['line-1']));
+    givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
     (getCompanyInvoiceTransportId as Mock).mockResolvedValue('invoice-only');
     const { service, queueDispatcher, transportRegistry } = buildService();
     // A channel that exists but declares no `deliversCreditNotes` (today: "ksef", "invopop").
@@ -633,7 +638,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
   });
 
   it('a complete credit note, correcting a line that genuinely exists on the invoice, is persisted', async () => {
-    (persistence.findOwnedDocument as Mock).mockResolvedValue(invoiceDocument('invoice-doc-1', ['line-1']));
+    givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
     (persistence.upsertDocument as Mock).mockResolvedValue({
       id: 'cn-1',
       typeId: 'credit-note',
@@ -690,7 +695,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
   // mechanism but never actually called it from runAction would pass every test in that file while
   // failing this one.
   it('blocks saving a credit note whose corrected line no longer exists on the invoice — never a silent save', async () => {
-    (persistence.findOwnedDocument as Mock).mockResolvedValue(invoiceDocument('invoice-doc-1', ['line-1']));
+    givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
 
     const dataWithGhostLine = { ...validCreditNoteData, correctedLines: ['a-line-that-was-removed'] };
 
@@ -744,7 +749,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
     });
 
     it("accepts a credit note whose currency is IDENTICAL to its invoice's own", async () => {
-      (persistence.findOwnedDocument as Mock).mockResolvedValue(invoiceDocument('invoice-doc-1', ['line-1']));
+      givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
 
       const { service } = buildService();
       const result = await service.runAction('company-1', 'credit-note', 'save-draft', {
@@ -766,7 +771,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
     it("BLOCKS a credit note whose currency does NOT match its invoice's own — named 400, nothing persisted", async () => {
       // invoiceDocument() is always "EUR" (this file's own fixture) — declaring "USD" here is the
       // mismatch this guard exists to catch.
-      (persistence.findOwnedDocument as Mock).mockResolvedValue(invoiceDocument('invoice-doc-1', ['line-1']));
+      givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
       const mismatchedData = { ...validCreditNoteData, currency: 'USD' };
 
       let caught: unknown;
@@ -784,7 +789,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
     });
 
     it('is enforced on a RE-EDIT too, not just at creation — an existing draft cannot be saved into a mismatch', async () => {
-      (persistence.findOwnedDocument as Mock).mockResolvedValue(invoiceDocument('invoice-doc-1', ['line-1']));
+      givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
       const mismatchedData = { ...validCreditNoteData, currency: 'USD' };
 
       await expect(
@@ -799,7 +804,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
     it('does not block when the invoice itself has no currency yet (a country-less-safe draft) — nothing to compare against', async () => {
       const currencyLessInvoice = invoiceDocument('invoice-doc-1', ['line-1']);
       delete (currencyLessInvoice.data as { currency?: string }).currency;
-      (persistence.findOwnedDocument as Mock).mockResolvedValue(currencyLessInvoice);
+      givenStoredInvoice(currencyLessInvoice);
 
       const { service } = buildService();
       const result = await service.runAction('company-1', 'credit-note', 'save-draft', {
@@ -810,13 +815,43 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
       expect(persistence.upsertDocument).toHaveBeenCalled();
     });
 
+    // Issue #1347: the picker no longer offers a draft, but the API is what decides.
+    it.each(['save-draft', 'send'])('"%s" refuses a credit note on a DRAFT invoice', async (actionId) => {
+      givenStoredInvoice({ ...invoiceDocument('invoice-doc-1', ['line-1']), status: 'draft' });
+
+      const { service, queueDispatcher } = buildService();
+      const attempt = service.runAction('company-1', 'credit-note', actionId, {
+        documentId: 'cn-1',
+        data: validCreditNoteData,
+      });
+
+      await expect(attempt).rejects.toBeInstanceOf(BadRequestException);
+      await expect(attempt).rejects.toThrow(/still a draft/);
+      expect(persistence.upsertDocument).not.toHaveBeenCalled();
+      expect(takeNumber.takeDocumentNumberForTransitionWithStatus).not.toHaveBeenCalled();
+      expect(queueDispatcher.enqueueAction).not.toHaveBeenCalled();
+    });
+
+    it.each(['validated', 'sending', 'sent', 'send_failed', 'cancelled', 'imported'])(
+      'still accepts a credit note on a "%s" invoice',
+      async (status) => {
+        givenStoredInvoice({ ...invoiceDocument('invoice-doc-1', ['line-1']), status });
+
+        const result = await buildService().service.runAction('company-1', 'credit-note', 'save-draft', {
+          data: validCreditNoteData,
+        });
+
+        expect(result.document?.status).toBe('draft');
+      },
+    );
+
     // THE BYPASS this guard would otherwise leave open: "send" (unlike every other action) persists
     // whatever `data` IT is called with, at its own phase-1 preflight — a scripted client could
     // skip "save-draft" entirely and call "send" directly with a mismatched currency. Proven through
     // the REAL wired path (runAction -> credit-note-actions.ts's "send" registration), never just
     // the pure guard function's own unit behavior.
     it('"send" (phase 1) is ALSO guarded — a scripted client cannot bypass "save-draft" to sneak a mismatch straight to "send"', async () => {
-      (persistence.findOwnedDocument as Mock).mockResolvedValue(invoiceDocument('invoice-doc-1', ['line-1']));
+      givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
       const mismatchedData = { ...validCreditNoteData, currency: 'USD' };
 
       let caught: unknown;
@@ -909,7 +944,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
     });
 
     it('refuses BOTH an invoice and free lines together — never two disagreeing sources of the same amount', async () => {
-      (persistence.findOwnedDocument as Mock).mockResolvedValue(invoiceDocument('invoice-doc-1', ['line-1']));
+      givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
       const dataWithBoth = { ...validCreditNoteData, lines: freeCreditNoteData.lines };
 
       let caught: unknown;
@@ -965,9 +1000,7 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
 
       it('is ALSO BLOCKED for a Polish seller (LINKED shape) - a credit note referencing an invoice is still not the faktura korygująca', async () => {
         (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('PL');
-        (persistence.findOwnedDocument as Mock).mockResolvedValue(
-          invoiceDocument('invoice-doc-1', ['line-1']),
-        );
+        givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
 
         let caught: unknown;
         try {
@@ -999,12 +1032,8 @@ describe('DocumentsService — the credit note type, the THIRD descriptor-only t
       it('"send" (phase 1) is ALSO guarded - no bypass through the async preflight, for either shape', async () => {
         (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('PL');
         // runAction's own status-gate needs a CURRENT record to check "from draft" against before it
-        // ever reaches the preflight - same shared fixture/comment as the currency guard's own
-        // identical "send (phase 1)" bypass test above (`.status`, not `.typeId`, is all either call
-        // site reads off it).
-        (persistence.findOwnedDocument as Mock).mockResolvedValue(
-          invoiceDocument('invoice-doc-1', ['line-1']),
-        );
+        // ever reaches the preflight.
+        givenStoredInvoice(invoiceDocument('invoice-doc-1', ['line-1']));
 
         let caught: unknown;
         try {

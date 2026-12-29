@@ -342,7 +342,7 @@ export class DocumentsController {
     summary: "List document types available for the active company's country",
     description:
       'Which document types the Documents sidebar group should show, id and label only — see ' +
-      "country-policy/country-policy.ts's resolveAvailableDocumentTypes. `reason` is present, and " +
+      "country-policy/country-policy.ts's resolveAvailableDocumentTypes. `code` and `reason` are present, and " +
       '`types` empty, when the country cannot be resolved or has no document-type policy declared ' +
       'at all — never a silently empty list.',
   })
@@ -874,7 +874,12 @@ export class DocumentsController {
   @ApiParam({ name: 'typeId', type: String })
   @ApiParam({ name: 'actionId', type: String })
   @ApiResponse({ status: 200, description: 'Action ran, a result envelope (document/changed/message)' })
-  @ApiResponse({ status: 400, description: "Document data, or the action's own params, are invalid" })
+  @ApiResponse({
+    status: 400,
+    description:
+      "Document data, or the action's own params, are invalid. DECLARATION_ANSWER_REQUIRED: the payment " +
+      'of an imported invoice needs params.alreadyDeclared',
+  })
   @ApiResponse({ status: 404, description: 'Unknown type, or action not declared on it' })
   @ApiResponse({
     status: 403,

@@ -177,6 +177,19 @@ describe('BankReconciliationService.reconcileLine', () => {
     expect(attachReconciledPayment).toHaveBeenCalledWith('company-1', 'line-1', 'pay-new');
   });
 
+  it('passes on the answer about an earlier declaration, which "record-payment" asks for', async () => {
+    findOwnedLine.mockResolvedValue(buildLine());
+    claimLineForReconciliation.mockResolvedValue(true);
+    findOwnedStatement.mockResolvedValue(buildStatement());
+    findOwnedDocument.mockResolvedValue({ id: 'inv-1', data: {} });
+    const { service, runAction } = buildService();
+    runAction.mockResolvedValue({ document: {}, changed: true, message: 'ok', createdPaymentId: 'pay-new' });
+
+    await service.reconcileLine('company-1', 'line-1', 'inv-1', undefined, true);
+
+    expect(runAction.mock.calls[0][3].params).toMatchObject({ alreadyDeclared: true });
+  });
+
   it('rolls back the claim when "record-payment" itself throws — the line is never left stuck reconciled', async () => {
     findOwnedLine.mockResolvedValue(buildLine());
     claimLineForReconciliation.mockResolvedValue(true);
@@ -346,5 +359,37 @@ describe('BankReconciliationService.getStatementLines', () => {
     // Resolved even though the invoice is no longer in `candidates` (it may since have settled) —
     // see this method's own header on why `candidates` alone is never a reliable source for this.
     expect(reconciled.reconciledInvoiceLabel).toBe('INV-2026-0002');
+  });
+});
+
+describe('BankReconciliationService.importStatement', () => {
+  const ofx = `<OFX><STMTTRN><DTPOSTED>20260815<TRNAMT>-45.90<FITID>F1<NAME>Cafe</STMTTRN></OFX>`;
+  const base64 = Buffer.from(ofx).toString('base64');
+
+  it('refuses a file whose every line was already imported, and creates no statement', async () => {
+    (persistence.listImportedLines as Mock).mockResolvedValue([
+      {
+        date: new Date(Date.UTC(2026, 7, 15)),
+        amountMinor: -4590,
+        label: 'Cafe',
+        reference: 'F1',
+        format: 'OFX',
+      },
+    ]);
+    const { service } = buildService();
+
+    await expect(service.importStatement('company-1', 'a.ofx', base64, 'EUR')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(persistence.createBankStatement).not.toHaveBeenCalled();
+  });
+
+  it('imports new lines and reports none skipped', async () => {
+    (persistence.listImportedLines as Mock).mockResolvedValue([]);
+    const { service } = buildService();
+
+    const result = await service.importStatement('company-1', 'a.ofx', base64, 'EUR');
+    expect(result.alreadyImported).toBe(0);
+    expect(persistence.createBankStatement).toHaveBeenCalledTimes(1);
   });
 });

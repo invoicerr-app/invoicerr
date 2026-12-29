@@ -117,6 +117,23 @@ describe('TimeEntriesService', () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
+    it.each([
+      ['an impossible calendar date', { date: '2026-02-31' }],
+      ['a negative hourly rate', { hourlyRate: -10 }],
+    ])('refuses %s', async (_label, invalid) => {
+      mockedPrisma.project.findFirst.mockResolvedValue(project());
+
+      await expect(
+        service.create('company-1', {
+          projectId: 'project-1',
+          date: '2026-06-01',
+          durationMinutes: 60,
+          ...invalid,
+        }),
+      ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockedPrisma.timeEntry.create).not.toHaveBeenCalled();
+    });
+
     it('404s for a project belonging to another company', async () => {
       mockedPrisma.project.findFirst.mockResolvedValue(null);
       await expect(
@@ -192,6 +209,17 @@ describe('TimeEntriesService', () => {
       });
 
       expect(result.effectiveHourlyRate).toBeNull();
+    });
+  });
+
+  describe('archived project', () => {
+    it('create() 409s and writes nothing', async () => {
+      mockedPrisma.project.findFirst.mockResolvedValue(project({ isArchived: true }));
+
+      await expect(
+        service.create('company-1', { projectId: 'project-1', date: '2026-06-01', durationMinutes: 60 }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(mockedPrisma.timeEntry.create).not.toHaveBeenCalled();
     });
   });
 
@@ -305,6 +333,16 @@ describe('TimeEntriesService', () => {
       await expect(
         service.billToInvoice('company-1', { clientId: 'client-1', entryIds: ['entry-1'] }),
       ).rejects.toBeInstanceOf(BadRequestException);
+      expect(mockedPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing and bills no entry when the company currency is not in force', async () => {
+      mockedPrisma.company.findUnique.mockResolvedValueOnce({ currency: 'HRK' });
+      mockedPrisma.timeEntry.findMany.mockResolvedValue([entry({ hourlyRateMinor: 10000 })]);
+
+      await expect(
+        service.billToInvoice('company-1', { clientId: 'client-1', entryIds: ['entry-1'] }),
+      ).rejects.toThrow('"HRK" is not a currency in force');
       expect(mockedPrisma.$transaction).not.toHaveBeenCalled();
     });
 
