@@ -660,9 +660,7 @@
   "taxSystem": {
     "countryCode": "CH",
     "domesticTerritories": {
-      "countries": [
-        "LI"
-      ],
+      "countries": ["LI"],
       "provenance": {
         "kind": "legal",
         "sourceText": "Inland: das schweizerische Staatsgebiet mit den Zollanschlussgebieten nach Artikel 3 Absatz 2 des Zollgesetzes vom 18. März 2005 (ZG);",

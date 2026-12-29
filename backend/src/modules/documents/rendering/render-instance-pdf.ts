@@ -310,8 +310,6 @@ function clientIdFromData(
   return typeof clientId === 'string' && clientId !== '' ? clientId : undefined;
 }
 
-/** What `render-html.ts` needs to print a linked credit note: the corrected invoice's number and
- *  date in the header, and its selected rows as the invoice's own line table. */
 /** The line table without its tax rate column, for a seller that must not refer to the tax. */
 function withoutVatRateColumn(descriptor: DocumentTypeDescriptor): DocumentTypeDescriptor {
   return {
@@ -327,6 +325,8 @@ function withoutVatRateColumn(descriptor: DocumentTypeDescriptor): DocumentTypeD
   };
 }
 
+/** What `render-html.ts` needs to print a linked credit note: the corrected invoice's number and
+ *  date in the header, and its selected rows as the invoice's own line table. */
 function linkedCreditNoteRenderInput(
   descriptor: DocumentTypeDescriptor,
   linked: LinkedCreditNote,

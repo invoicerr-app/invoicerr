@@ -847,4 +847,3 @@ describe('resolveInvoiceCrossBorderTax: a territory inside the seller country ta
     expect(result.crossBorder).toBe(true);
   });
 });
-

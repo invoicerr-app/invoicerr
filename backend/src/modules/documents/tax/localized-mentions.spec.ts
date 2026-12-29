@@ -110,4 +110,3 @@ describe('assertValidLocalizedMentions: a situation printed as nothing', () => {
     expect(() => assertValidLocalizedMentions(file(situations), 'test')).toThrow();
   });
 });
-

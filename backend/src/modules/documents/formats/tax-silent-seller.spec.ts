@@ -55,6 +55,7 @@ describe('a seller outside the tax: the XML says "not subject" and words nothing
     expect(validateSchematron(xml, EN16931_UBL_SCH).errors).toEqual([]);
     expect(xml).toContain('VATEX-EU-O');
     expect(xml).not.toContain('cbc:Percent');
-    expect(xml).not.toContain('DE123456789');
+    // The buyer's number may still be their Peppol address; it is not declared as a VAT identifier.
+    expect(xml).not.toContain('PartyTaxScheme');
   }, 30_000);
 });

@@ -97,10 +97,7 @@ export function assertValidTaxSystemProvenance(fact: CountryTaxSystemFact, conte
     const territoryProblem = provenanceProblem(fact.domesticTerritories.provenance);
     if (territoryProblem) {
       throw new InvalidTaxSystemProvenanceError(
-        TAX_SYSTEM_PROVENANCE_MESSAGES[territoryProblem](
-          `${context}.domesticTerritories`,
-          fact.countryCode,
-        ),
+        TAX_SYSTEM_PROVENANCE_MESSAGES[territoryProblem](`${context}.domesticTerritories`, fact.countryCode),
       );
     }
   }
