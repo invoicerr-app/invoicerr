@@ -45,12 +45,18 @@ export const createClientTool: ToolDescriptor<typeof inputSchema> = {
   isRegistered: (scopes) => hasScope({ scopes }, 'clients:write'),
   inputSchema,
   outputSchema,
-  handler: async (ctx, input) => {
+  handler: async (ctx, { legalId, VAT, ...input }) => {
+    const identifiers = [
+      { scheme: 'LEGAL_ID', value: legalId },
+      { scheme: 'VAT', value: VAT },
+    ].filter((entry): entry is { scheme: string; value: string } => !!entry.value);
+
     const client = await ctx.services.clientsService.createClient(ctx.companyId, {
       ...input,
       id: '', // ignored on create — required by the DTO type, not by the service
       isActive: true,
       foundedAt: input.foundedAt ? new Date(input.foundedAt) : undefined,
+      identifiers,
     });
 
     return {
