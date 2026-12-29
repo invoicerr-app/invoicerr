@@ -43,6 +43,17 @@ established there. Support is per mechanism, not a single yes or no.
 
 ## Limits to know before invoicing
 
+**Goods or services.** Set the supply type on each line of a sale abroad. A line that declares
+nothing is treated as a service.
+
+**Goods sold abroad.**
+
+- The customer's country stands for where the goods go: goods sold to a customer abroad but delivered
+  in the Netherlands are still invoiced as a sale abroad.
+- An EU business whose VAT number is not validated is invoiced as a consumer.
+- A distance sale taxed in the customer's country is charged that country's standard rate, even for
+  goods it taxes at a reduced rate.
+
 **Services to a customer outside the EU.** Invoicerr always charges 0%.
 
 - **Business customer:** usually right, because the place of supply is where the customer is
@@ -57,21 +68,22 @@ established there. Support is per mechanism, not a single yes or no.
   6e) and services performed or located outside the Netherlands.
 
 **Services to a customer in another EU country.** A business with a valid VAT number is always
-reverse charged, and a consumer is charged Dutch VAT (digital services follow your distance-sales
-setting). Both are wrong for the exceptions above when the property, the transport or the event is in
-another place than that rule assumes.
+reverse charged, and a consumer is charged Dutch VAT. That includes digital services, which Invoicerr
+cannot mark as such: wrong when they are taxed where the consumer lives. Both can be wrong for the
+exceptions above. For a consumer in another EU country, long-term hire of a means of transport and
+virtual events are taxed where the consumer lives. Article 6i does not apply: it only covers consumers
+outside the EU.
 
 See the [Wet op de omzetbelasting 1968](https://wetten.overheid.nl/BWBR0002629), articles 6 to 6j.
 
 **Small-business scheme (KOR).**
 
 - The 0% VAT rate still appears on the invoice lines, although a KOR invoice must not mention VAT.
-- For a service to a business in another EU country, the invoice states `btw verlegd`. The KOR does
-  not cover that service, so the invoice needs your btw-id and the customer's (articles 34d(2) and
-  35a).
-- For a service to a consumer in another EU country, and for goods or digital services to such a
-  consumer taxed in your own country, the KOR mention is printed, as it is for goods sent to an EU
-  business.
+- For a service to a business with a valid VAT number in another EU country, the invoice states
+  `btw verlegd`. The KOR does not cover that service, so the invoice needs your btw-id and the
+  customer's (articles 34d(2) and 35a).
+- For a service to a consumer in another EU country, and for goods sold to such a consumer and taxed in
+  your own country, the KOR mention is printed, as it is for goods sent to an EU business.
 - For exports of goods and services outside the EU, the mentions printed are the generic English
   ones, which name VAT.
 
@@ -82,12 +94,13 @@ with Invoicerr.
 **Trade register.** The KVK number is required on every invoice, so a taxable person who is not
 entered in the trade register cannot issue one.
 
-**Ten-year retention.** Sales under the EU One-Stop-Shop and records on immovable property must be
-kept for ten years. Invoicerr does not apply that longer period: keep them yourself.
+**Ten-year retention.** Sales under the EU One-Stop-Shop (Union or import scheme) and records on
+immovable property must be kept for ten years. Invoicerr does not apply that longer period: keep them
+yourself.
 
-**Payment term.** The maximum is 30 days when a small business or a self-employed person invoices a
-large company, and a longer clause is void (Civil Code, article 6:119a, paragraph 6). Invoicerr only
-warns above 60 days.
+**Payment term.** The maximum is 30 days when a small or medium-sized business or a self-employed
+person invoices a large company, and a longer clause is void (Civil Code, article 6:119a, paragraph
+6). Invoicerr only warns above 60 days.
 
 **Identifiers stricter than the law.** A btw-id is asked of a standard-scheme seller even on an
 invoice of EUR 100 or less, and of a VAT-registered business buyer in another member state even when

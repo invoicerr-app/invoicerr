@@ -597,7 +597,7 @@
         },
         "provenance": {
           "kind": "legal",
-          "sourceText": "Een vereenvoudigde factuur wordt niet uitgereikt indien de factuur moet worden uitgereikt overeenkomstig artikel 34c, eerste lid, onderdelen b en c, of indien de belastbare goederenlevering of de belastbare dienst wordt verricht door een ondernemer die niet is gevestigd in de lidstaat waar de belasting verschuldigd is",
+          "sourceText": "Een vereenvoudigde factuur wordt niet uitgereikt indien de factuur moet worden uitgereikt overeenkomstig artikel 34c, eerste lid, onderdelen b en c, of indien de belastbare goederenlevering of de belastbare dienst wordt verricht door een ondernemer die niet is gevestigd in de lidstaat waar de belasting verschuldigd is of van wie geen inrichting op het grondgebied van die lidstaat bij het verrichten van de goederenlevering of de dienst is betrokken in de zin van artikel 192bis van de BTW-richtlijn 2006, en de tot de voldoening van de belasting gehouden persoon degene is voor wie de goederenlevering of dienst wordt verricht",
           "sourceCheckedAt": "2026-12-29"
         },
         "notes": "Wet op de omzetbelasting 1968, artikelen 6, eerste lid, 25a, eerste lid, 34d, tweede lid, and 35a, eerste lid, onderdelen c, d and m, read on 2026-12-29. The KOR only covers supplies made in the Netherlands. A service to a business in another member state is located there and reverse charged, so it needs a full invoice with the seller's btw-id."
@@ -952,6 +952,132 @@
     ],
     "notes": "Six sourced categories. The catalog is inert in this product today; it records the statutory carve-outs, not an implemented computation. Article 24ba also covers the transfer of a secured asset, an immovable property supplied with the VAT option, and gas and electricity certificates; those are not declared here because they were not read in enough detail to state their scope."
   },
+  "countryFields": {
+    "countryCode": "NL",
+    "overlays": [
+      {
+        "typeId": "invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "quote",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "credit-note",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "received-invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "The supplyType line subfield. tax/resolve-invoice-tax.ts reads it on a sale to another country, where Directive 2006/112/EC treats goods (arts. 32, 33(a), 59c and 138) and services (arts. 44 and 45) differently. Optional: a line that declares nothing is treated as a supply of services."
+  },
   "companyLookup": {
     "countryCode": "NL",
     "providers": ["nl-kvk", "eu-vies"]
@@ -975,7 +1101,7 @@
       },
       "notes": "Burgerlijk Wetboek, artikel 6:119a, tweede lid, read on 2026-12-22. The 30 days run from the day after the debtor received the invoice, or from performance when the invoice date is unknown or the invoice arrived first."
     },
-    "notes": "Burgerlijk Wetboek, artikel 6:119a, fifth paragraph, read on 2026-12-22, sets a default maximum of 60 days, with an express longer term allowed only when it is not manifestly unfair. The sixth paragraph lowers the maximum to 30 days when the debtor is a large legal person and the creditor is a small business or a natural person. Article 6:119b gives a public authority 30 days. The statute states one 60-day maximum and no separate end-of-month figure; the same 60 days is applied to the end-of-month variant so the warning can only fire earlier, never later. The cap is a default rule the parties can displace, not an absolute prohibition, which is why it is a warning rather than a block."
+    "notes": "Burgerlijk Wetboek, artikel 6:119a, fifth paragraph, read on 2026-12-22, sets a default maximum of 60 days, with an express longer term allowed only when it is not manifestly unfair. The sixth paragraph lowers the maximum to 30 days when the debtor is a large legal person and the creditor is a small or medium-sized business or a natural person. Article 6:119b gives a public authority 30 days. The statute states one 60-day maximum and no separate end-of-month figure; the same 60 days is applied to the end-of-month variant so the warning can only fire earlier, never later. The cap is a default rule the parties can displace, not an absolute prohibition, which is why it is a warning rather than a block."
   },
   "companyProfile": {
     "countryCode": "NL",
