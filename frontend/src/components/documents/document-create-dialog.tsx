@@ -8,14 +8,12 @@ import { ActionParamsDialog } from "@/components/documents/action-params-dialog"
 import { actionAssignsNumber } from "@/components/documents/action-presentation"
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { DocumentField } from "@/components/documents/document-field"
-import { DocumentPaper } from "@/components/documents/document-paper"
-import { BlockedActionReason, LineTotalWarnings } from "@/components/documents/document-form"
 import {
-  DocumentTotals,
-  formatTotal,
-  useDocumentOptionTotals,
-  useDocumentTotals,
-} from "@/components/documents/document-totals"
+  DocumentFooterTotal,
+  DocumentLivePreview,
+  isLinesKind,
+} from "@/components/documents/document-create-preview"
+import { BlockedActionReason, LineTotalWarnings } from "@/components/documents/document-form"
 import type {
   DocumentFieldDescriptor,
   DocumentInstance,
@@ -24,12 +22,11 @@ import type {
 import { findClientReferenceField } from "@/components/documents/types"
 import { useDocumentForm, type LineTotalWarning } from "@/components/documents/use-document-form"
 import { Button } from "@/components/ui/button"
-import { LtrValue } from "@/components/ui/ltr-value"
 import { type FormPageSection, FormPageDialog } from "@/components/ui/form-page-dialog"
 import { cn } from "@/lib/utils"
-import { useClient, useCompany, useDemoMode, useReferenceResolve } from "@/hooks/queries"
+import { useClient, useCompany, useDemoMode } from "@/hooks/queries"
 import { useDomesticInvoiceCurrencyRule } from "@/hooks/use-domestic-invoice-currency"
-import { isDemoBlockedAction } from "@/lib/demo-actions"
+import { isDemoSimulatedAction } from "@/lib/demo-actions"
 
 interface DocumentCreateDialogProps {
   descriptor: DocumentTypeDescriptor
@@ -56,14 +53,6 @@ interface DocumentCreateDialogProps {
   notice?: React.ReactNode
   /** "page" when the form is the content of the new-record route rather than a modal. */
   presentation?: "dialog" | "page"
-}
-
-/** Whether a field is "table-shaped" — a set of ROWS rather than one scalar value: 'array' (line
- *  items) and 'rowSelection' (a credit note's own "which lines does this correct" picker) are the
- *  two kinds today. Both get their own "Lines" step, regardless of `required` — see `buildSteps`'s
- *  own header for the full criterion. */
-function isLinesKind(field: DocumentFieldDescriptor): boolean {
-  return field.kind === "array" || field.kind === "rowSelection"
 }
 
 /**
@@ -135,88 +124,6 @@ function FieldsSection({
       <div className="sm:col-span-2 empty:hidden">
         <LineTotalWarnings warnings={lineTotalWarnings} />
       </div>
-    </div>
-  )
-}
-
-/** The live sheet beside the form: what the client will read, rebuilt on every change. */
-/** The running total in the footer on a phone. A quote with options has no single total to show. */
-function DocumentFooterTotal({ descriptor }: { descriptor: DocumentTypeDescriptor }) {
-  const { t } = useTranslation()
-  const totals = useDocumentTotals(descriptor)
-  const optionTotals = useDocumentOptionTotals(descriptor)
-  if (!totals || optionTotals) return null
-  return (
-    <div data-cy="document-create-footer-total">
-      <p className="text-xs text-muted-foreground">{t("documents.totals.gross")}</p>
-      <p className="amount text-xl leading-tight">
-        <LtrValue>{formatTotal(totals.grossMinor, totals.currency)}</LtrValue>
-      </p>
-    </div>
-  )
-}
-
-function DocumentLivePreview({ descriptor }: { descriptor: DocumentTypeDescriptor }) {
-  const { t } = useTranslation()
-  const totals = useDocumentTotals(descriptor)
-  // Scoped to this component so a keystroke re-renders the preview, never the whole dialog.
-  const values = useWatch() as Record<string, unknown>
-
-  const clientField = findClientReferenceField(descriptor)
-  const clientId = clientField ? (values[clientField.key] as string | undefined) : undefined
-  const { data: resolvedClient } = useReferenceResolve(
-    clientField ? "client" : undefined,
-    clientId || undefined,
-  )
-
-  const lineFields = descriptor.fields.filter(isLinesKind)
-  const lineCount = lineFields.reduce((sum, field) => {
-    const rows = values[field.key]
-    return sum + (Array.isArray(rows) ? rows.length : 0)
-  }, 0)
-
-  const notesField = descriptor.fields.find((field) => field.key === "notes" && field.kind === "longText")
-  const notes = notesField ? (values[notesField.key] as string | undefined) : undefined
-
-  return (
-    <div className="space-y-5">
-      <DocumentPaper
-        descriptor={descriptor}
-        data={values}
-        totals={
-          totals ? (
-            <DocumentTotals descriptor={descriptor} />
-          ) : (
-            <p className="text-sm text-muted-foreground">{t("documents.form.stepped.recap.noTotals")}</p>
-          )
-        }
-      />
-      <dl className="space-y-2 text-sm" data-cy="document-create-recap">
-        {clientField && (
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-muted-foreground">{t("documents.form.stepped.recap.clientLabel")}</dt>
-            <dd className="font-medium text-foreground" data-cy="document-create-recap-client">
-              {resolvedClient?.label ?? t("documents.form.stepped.recap.noClient")}
-            </dd>
-          </div>
-        )}
-        {lineFields.length > 0 && (
-          <div className="flex items-center justify-between gap-4">
-            <dt className="text-muted-foreground">{t("documents.form.stepped.recap.lineCountLabel")}</dt>
-            <dd className="font-medium text-foreground" data-cy="document-create-recap-line-count">
-              {t("documents.form.stepped.recap.lineCountValue", { count: lineCount })}
-            </dd>
-          </div>
-        )}
-        {notesField && notes && (
-          <div className="space-y-1">
-            <dt className="text-muted-foreground">{t("documents.form.stepped.recap.notesTitle")}</dt>
-            <dd className="whitespace-pre-wrap text-foreground" data-cy="document-create-recap-notes">
-              {notes}
-            </dd>
-          </div>
-        )}
-      </dl>
     </div>
   )
 }
@@ -311,7 +218,7 @@ export function DocumentCreateDialog({
   // The first runnable action is the ONE filled button (the type's own "Save draft"/"Save");
   // anything else a never-saved record can already run is offered at the start of the footer.
   const primaryAction = state.availableActions.find((action) => !action.policyBlockedReason)
-  const primaryDemoBlocked = !!primaryAction && isDemoBlockedAction(primaryAction.id, demoMode)
+  const simulatedAction = state.availableActions.find((action) => isDemoSimulatedAction(action.id, demoMode))
   const secondaryActions = state.availableActions.filter((action) => action.id !== primaryAction?.id)
   const pendingAction = state.runner.pendingAction
 
@@ -364,46 +271,38 @@ export function DocumentCreateDialog({
         footerSummary={<DocumentFooterTotal descriptor={effectiveDescriptor} />}
         footerStart={
           <>
+            {secondaryActions.map((action) => (
+              <Button
+                key={action.id}
+                type="button"
+                variant="ghost"
+                loading={state.runner.isRunning && state.runner.pendingAction === undefined}
+                disabled={!!action.policyBlockedReason}
+                tooltip={action.policyBlockedReason ? t("documents.form.actionBlockedTitle") : undefined}
+                onClick={() => state.runner.handleAction(action)}
+                dataCy={`document-action-${action.id}`}
+              >
+                {action.label}
+              </Button>
+            ))}
             {secondaryActions.map((action) => {
-              const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-              return (
-                <Button
-                  key={action.id}
-                  type="button"
-                  variant="ghost"
-                  loading={state.runner.isRunning && state.runner.pendingAction === undefined}
-                  disabled={!!action.policyBlockedReason || demoBlocked}
-                  tooltip={action.policyBlockedReason ? t("documents.form.actionBlockedTitle") : undefined}
-                  onClick={() => state.runner.handleAction(action)}
-                  dataCy={`document-action-${action.id}`}
-                >
-                  {action.label}
-                </Button>
-              )
+              // One boolean: the prose guard reads a bare `policyBlockedReason` in JSX as
+              // permanently rendered prose, and naming the test keeps the field out of it.
+              const blocked = !!action.policyBlockedReason
+              return blocked && <BlockedActionReason key={action.id} action={action} />
             })}
-            {secondaryActions.map((action) => {
-              const demoBlocked = isDemoBlockedAction(action.id, demoMode)
-              // One boolean for both gates: the prose guard reads a bare `policyBlockedReason` in
-              // JSX as permanently rendered prose, and naming the test keeps the field out of it.
-              const blocked = !!action.policyBlockedReason || demoBlocked
-              return (
-                blocked && <BlockedActionReason key={action.id} action={action} demoBlocked={demoBlocked} />
-              )
-            })}
-            {primaryDemoBlocked && primaryAction && (
-              // The footer's one filled button has no room for a caption of its own, so its demo
-              // refusal sits here, beside the secondary actions and still visible before submitting.
-              <BlockedActionReason action={primaryAction} demoBlocked />
+            {simulatedAction && (
+              // Beside the secondary actions, so it is visible before submitting.
+              <BlockedActionReason action={simulatedAction} demoSimulated />
             )}
           </>
         }
         submitLabel={primaryAction?.label ?? t("common.save")}
         submitDataCy={primaryAction ? `document-action-${primaryAction.id}` : undefined}
         submitting={state.runner.isRunning && state.runner.pendingAction === undefined}
-        submitDisabled={!primaryAction || primaryDemoBlocked}
-        // No submit tooltip: a disabled button cannot be hovered or focused, so the reason is the
-        // visible BlockedActionReason above instead (demo refusal or country policy, same as the
-        // secondary actions).
+        submitDisabled={!primaryAction}
+        // No submit tooltip: a touch screen never opens one, so the reason is the visible
+        // BlockedActionReason above instead (country policy, same as the secondary actions).
         onSubmit={() => {
           // handleAction reports every failure through a toast.
           if (primaryAction) void state.runner.handleAction(primaryAction)

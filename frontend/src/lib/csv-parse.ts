@@ -184,9 +184,7 @@ export function parseCsv(
 
 /** Why `readCsvFile` refused a file before anything reached the server. */
 export type CsvFileRefusal =
-  | { refused: "tooLarge" }
-  | { refused: "empty" }
-  | { refused: "tooManyRows"; count: number }
+  { refused: "tooLarge" } | { refused: "empty" } | { refused: "tooManyRows"; count: number }
 
 /**
  * Reads, decodes and parses an import file in one go, refusing it locally when it is over `maxBytes`

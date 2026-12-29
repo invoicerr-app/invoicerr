@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useQueryClient } from "@tanstack/react-query"
-import { format } from "date-fns"
 import { Loader2, Search } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { type DefaultValues, type FieldValues, type UseFormReturn, useForm } from "react-hook-form"
@@ -13,6 +12,7 @@ import CountryReadinessAlert from "@/components/country-readiness-alert"
 import CountrySelect from "@/components/country-select"
 import { useDisabledSellerCountries } from "@/hooks/use-country-readiness"
 import CurrencySelect from "@/components/currency-select"
+import { ExemptVatField } from "./exempt-vat-field"
 import StateInput from "@/components/state-input"
 import DocumentLocaleSelect from "@/components/document-locale-select"
 import DocumentLanguageSelect from "@/components/document-language-select"
@@ -70,7 +70,7 @@ import { type LookupScheme, useCompanyLookup } from "@/hooks/use-company-lookup"
 import {
   identifierHelpText,
   useRequiredIdentifiers,
-  withVatIdentifier,
+  useVatIdentifier,
 } from "@/hooks/use-required-identifiers"
 import type { Company, ResolvedRevenueSettings } from "@/types"
 import { FieldLabel, fieldHelpId, fieldLockId } from "@/components/ui/field-help"
@@ -105,16 +105,6 @@ const UNDECLARED_DISTANCE_SALES_REGIME = "__undeclared__"
 const USE_DEFAULT_REVENUE_BASIS = "__default_basis__"
 const USE_DEFAULT_REVENUE_PERIOD = "__default_period__"
 const UNDECLARED_PROFILE_VALUE = "__undeclared__"
-
-const ALLOWED_DATE_FORMATS = [
-  "dd/MM/yyyy",
-  "MM/dd/yyyy",
-  "yyyy/MM/dd",
-  "dd.MM.yyyy",
-  "dd-MM-yyyy",
-  "yyyy-MM-dd",
-  "EEEE, dd MMM yyyy",
-]
 
 // One list drives both the schema check and the select options. The i18n keys stay literal so the
 // i18n check still sees them.
@@ -197,13 +187,6 @@ export default function CompanySettings() {
     invoicePDFFormat: z.string().refine((val) => {
       return INVOICE_PDF_FORMATS.some((format) => format.value === val.toLowerCase())
     }, t("settings.company.form.invoicePDFFormat.errors.format")),
-    dateFormat: z
-      .string()
-      .min(1, t("settings.company.form.dateFormat.errors.required"))
-      .max(50, t("settings.company.form.dateFormat.errors.maxLength"))
-      .refine((val) => {
-        return ALLOWED_DATE_FORMATS.includes(val)
-      }, t("settings.company.form.dateFormat.errors.format")),
     exemptVat: z.boolean().optional(),
     // Where this company's intra-Community distance sales to consumers are taxed. "" means "not
     // declared", which is a valid state to be in and to return to — it is not a default the product
@@ -473,18 +456,17 @@ export default function CompanySettings() {
 
   const countryCodeValue = form.watch("countryCode")
   const { data: requiredIdentifiersResult } = useRequiredIdentifiers(countryCodeValue || undefined, "COMPANY")
-  // Always offer a VAT field — see withVatIdentifier's own header for why this is a format
-  // requirement, not a country one, and is never duplicated for a country whose catalog (FR/DE/PT
-  // today) already declares its own VAT scheme.
-  const requiredIdentifiers = withVatIdentifier(
+  // A VAT field, except in a sales tax country: see withVatIdentifier's own header.
+  const requiredIdentifiers = useVatIdentifier(
+    countryCodeValue,
     requiredIdentifiersResult?.requirements,
     t("settings.company.form.vat.label", "VAT Number"),
     t("settings.company.form.vat.description", "Your company's VAT identification number"),
   )
   // Present only when the country has NO identifier-requirements file at all — see
   // use-required-identifiers.ts's own RequiredIdentifiersResult. Still shown as a caption below the
-  // block above (which, thanks to withVatIdentifier, is never actually empty any more) — it remains
-  // true that this country's OWN catalog has nothing to add beyond the universal VAT field.
+  // block above: this country's OWN catalog has nothing to add beyond the universal VAT field, which
+  // a sales tax country does not get.
   const requiredIdentifiersReason = requiredIdentifiersResult?.reason
 
   useEffect(() => {
@@ -645,10 +627,6 @@ export default function CompanySettings() {
     } finally {
       setIsLoading(false)
     }
-  }
-
-  const getDateFormatOption = (dateFormat: string) => {
-    return `${format(new Date(), dateFormat)} - (${dateFormat})`
   }
 
   return (
@@ -846,10 +824,8 @@ export default function CompanySettings() {
                   })}
                 </div>
                 {requiredIdentifiersReason && (
-                  // `requiredIdentifiers` is never actually empty any more (withVatIdentifier always
-                  // adds a VAT field), but this reason is still worth surfacing: it says the
-                  // country's OWN catalog has nothing else to add beyond that universal field, which
-                  // is why only VAT (and no country-specific scheme) appears above.
+                  // The country's OWN catalog declares nothing, so at most the universal VAT field
+                  // appears above (none in a sales tax country).
                   <p className="text-xs text-muted-foreground" data-cy="company-identifiers-unknown-country">
                     {t(
                       "settings.company.form.identifiers.unknownCountry",
@@ -1278,37 +1254,6 @@ export default function CompanySettings() {
 
             <FormField
               control={form.control}
-              name="dateFormat"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel description={t("settings.company.form.dateFormat.description")} required>
-                    {t("settings.company.form.dateFormat.label")}
-                  </FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
-                    <FormControl>
-                      <SelectTrigger className="w-full" data-cy="company-dateformat-select">
-                        <SelectValue placeholder={t("settings.company.form.dateFormat.placeholder")} />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent data-cy="company-dateformat-options">
-                      {ALLOWED_DATE_FORMATS.map((format) => (
-                        <SelectItem
-                          key={format}
-                          value={format}
-                          data-cy={`company-dateformat-option-${format.replace(/\//g, "-")}`}
-                        >
-                          {getDateFormatOption(format)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
               name="language"
               render={({ field }) => (
                 <FormItem>
@@ -1347,25 +1292,7 @@ export default function CompanySettings() {
               )}
             />
 
-            <FormField
-              control={form.control}
-              name="exemptVat"
-              render={({ field }) => (
-                <FormItem className="flex flex-col space-y-3">
-                  <FormLabel description={t("settings.company.form.exemptVat.description")}>
-                    {t("settings.company.form.exemptVat.label")}
-                  </FormLabel>
-                  <FormControl>
-                    <Switch
-                      checked={!!field.value}
-                      onCheckedChange={(val) => field.onChange(val)}
-                      data-cy="company-exemptvat-switch"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <ExemptVatField countryCode={countryCodeValue} />
 
             <FormField
               control={form.control}

@@ -7,7 +7,7 @@ import { companyLawFor } from "../fixtures/company-law";
  *
  *  1. the banner states this company's OWN country situation, sourced from
  *     `channel-policy/data/<cc>.json` via the backend (`channels.service.ts#legalChannels`), never
- *     recomputed in the frontend - a mandated country (FR), a merely-suggested one (PL), and a country
+ *     recomputed in the frontend - a mandated country (FR), one mandated from 2027-01-01 (PL), and a country
  *     with NO channel mandate at all (DE) each get a truthful banner, never an empty screen;
  *  2. level 1 (legal channels) and level 2 (the operators implementing the selected one, from the
  *     operator catalogue, issue #526) render as two distinct levels, with a search field above level 2;
@@ -242,17 +242,19 @@ describe("Channels settings - legal channel, then operator (issue #527)", () => 
 		cy.get('[data-cy="channel-nav-elster-zm-csv-v3"]').should("not.exist");
 	});
 
-	it("PL (suggested, not mandated): the banner and nav both say \"recommended\", never \"mandatory\" - the data genuinely stops short of a mandate", () => {
+	it("PL (mandated from 2027-01-01): the banner and nav both announce the mandate and its date", () => {
 		setCompanyCountry("Poland", "PL", [{ scheme: "VAT", value: "PL5260001246" }]);
 		cy.visit("/settings/channels");
 
+		// The banner announces the mandate before its date and states it from that date on.
+		const lead = new Date() < new Date("2027-01-01") ? "From" : "Since";
 		cy.get('[data-cy="channels-banner"]', { timeout: 15000 })
 			.should("contain.text", "Poland")
-			.and("contain.text", "recommends");
+			.and("contain.text", `${lead} January 1, 2027`)
+			.and("contain.text", "must go through");
 		cy.get('[data-cy="channel-nav-ksef"]').click();
 		cy.get('[data-cy="channel-nav-ksef-badge"]')
-			.should("contain.text", "Recommended for your country")
-			.and("not.contain.text", "Mandatory");
+			.should("contain.text", "Mandatory from 2027-01-01");
 		cy.get('[data-cy="operator-ksef-connect-button"]').should("not.be.disabled");
 	});
 

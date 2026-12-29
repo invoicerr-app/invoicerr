@@ -28,7 +28,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DEMO_MODE_FLAG_NAME } from './demo-flag';
-import { DemoModeBlockedError } from './demo-blocked';
+import { DEMO_SIMULATED_SEND_MESSAGE, DemoModeBlockedError } from './demo-blocked';
 
 const ORIGINAL_ENV = { ...process.env };
 
@@ -44,7 +44,7 @@ afterEach(() => {
   process.env = { ...ORIGINAL_ENV };
 });
 
-describe('demo mode blocks every registered transport (TransportRegistry)', () => {
+describe('demo mode delivers through no registered transport (TransportRegistry)', () => {
   it.each([
     ['email', { send: vi.fn().mockResolvedValue({ message: 'ok' }) }],
     ['pdp', { send: vi.fn().mockResolvedValue({ message: 'ok' }) }],
@@ -58,17 +58,47 @@ describe('demo mode blocks every registered transport (TransportRegistry)', () =
     ['billit', { send: vi.fn().mockResolvedValue({ message: 'ok' }) }],
     // A transport this test has never heard of: proves the block is NOT keyed on a known id list.
     ['a-third-party-transport-added-tomorrow', { send: vi.fn().mockResolvedValue({ message: 'ok' }) }],
-  ] as const)('transport "%s" is refused in demo mode and allowed otherwise', async (id, transport) => {
-    const { TransportRegistry } = await import('../documents/transports/transport-registry');
-    const registry = new TransportRegistry();
-    registry.register(id, id, transport);
-    const ctx = { companyId: 'c1', document: {} as never, label: 'Invoice' };
+  ] as const)(
+    'transport "%s" is only simulated in demo mode and really sends otherwise',
+    async (id, transport) => {
+      const { TransportRegistry } = await import('../documents/transports/transport-registry');
+      const registry = new TransportRegistry();
+      registry.register(id, id, transport);
+      const ctx = { companyId: 'c1', document: {} as never, label: 'Invoice' };
 
-    setDemoMode(false);
-    await expect(registry.resolve(id).send(ctx)).resolves.toEqual({ message: 'ok' });
+      setDemoMode(false);
+      await expect(registry.resolve(id).send(ctx)).resolves.toEqual({ message: 'ok' });
 
+      setDemoMode(true);
+      transport.send.mockClear();
+      await expect(registry.resolve(id).send(ctx)).resolves.toEqual({ message: DEMO_SIMULATED_SEND_MESSAGE });
+      expect(transport.send).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe('demo mode never mails a document (sendDocumentInstanceEmail)', () => {
+  it('answers a simulated send without reaching the mail service', async () => {
+    const { sendDocumentInstanceEmail } = await import('../documents/actions/send-document-email');
+    const sendForCompany = vi.fn();
     setDemoMode(true);
-    await expect(registry.resolve(id).send(ctx)).rejects.toBeInstanceOf(DemoModeBlockedError);
+
+    const result = await sendDocumentInstanceEmail(
+      {
+        mailService: { sendForCompany },
+        typeRegistry: { resolve: () => ({ numbering: { onEnterStatus: 'sending' } }) },
+      } as never,
+      {
+        companyId: 'c1',
+        typeId: 'quote',
+        document: { id: 'q1', status: 'sending', number: 1, data: {} },
+        recipient: 'client@example.com',
+        label: 'Quote',
+      } as never,
+    );
+
+    expect(result.message).toBe(DEMO_SIMULATED_SEND_MESSAGE);
+    expect(sendForCompany).not.toHaveBeenCalled();
   });
 });
 

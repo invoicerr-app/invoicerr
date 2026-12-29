@@ -6,21 +6,7 @@ import { WidgetGrid } from "@/components/widgets/widget-grid"
 import type { TableWidget, Widget } from "@/components/widgets/types"
 import { useStatisticsWidgets } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
-
-type Period = "thisMonth" | "last3Months" | "last12Months" | "allTime"
-
-const PERIODS: Period[] = ["thisMonth", "last3Months", "last12Months", "allTime"]
-
-/** The ISO cutoff a period reaches back to from today, or `null` for "allTime" (no cutoff). Months
- *  are counted calendar-wise from the 1st, so "this month" means exactly that, not "last 30 days". */
-function periodStartIso(period: Period): string | null {
-  if (period === "allTime") return null
-  const now = new Date()
-  const monthsBack = period === "thisMonth" ? 0 : period === "last3Months" ? 3 : 12
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - monthsBack, 1))
-    .toISOString()
-    .slice(0, 10)
-}
+import { isInPeriod, type Period, PERIODS } from "@/lib/statistics-period"
 
 /** The first column whose values look like an ISO date (`YYYY-MM-DD…`) — a generic, KIND-based
  *  heuristic, never a document-type rule: any statistics table a future contribution adds is
@@ -42,15 +28,14 @@ function dateColumnKey(table: TableWidget): string | null {
  * disagree with the number the backend itself computed.
  */
 function applyPeriod(widgets: Widget[], period: Period): Widget[] {
-  const startIso = periodStartIso(period)
-  if (!startIso) return widgets
+  if (period === "allTime") return widgets
 
   return widgets.map((widget) => {
     if (widget.kind !== "table") return widget
     const table = widget as TableWidget
     const key = dateColumnKey(table)
     if (!key) return table
-    return { ...table, rows: table.rows.filter((row) => String(row[key] ?? "") >= startIso) }
+    return { ...table, rows: table.rows.filter((row) => isInPeriod(String(row[key] ?? ""), period)) }
   })
 }
 

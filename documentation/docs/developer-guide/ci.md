@@ -70,6 +70,30 @@ helper whose single line carries it (see `execPrisma` in `backend/src/prisma/syn
 Archived load-test results under `e2e/load/results/**` are kept as evidence of past campaigns and are
 not maintained code. They are excluded from the analysis in `sonar-project.properties`, not edited.
 
+## Draft pull requests and the `ci:full` label
+
+A draft pull request does not run Cypress (`cypress-run`, `cypress-run-saas`, `cypress-run-demo`) or
+the Business Scenarios matrix, so that drafts do not hold the runners the merge queue needs. The other
+jobs of `cypress.yml` run as usual.
+
+| Pull request | Cypress and scenarios | `tests-green` and `scenarios-green` |
+| --- | --- | --- |
+| draft without `ci:full` | skipped | fail |
+| draft with `ci:full` | run | follow the results |
+| ready for review | run | follow the results |
+
+- **A red aggregator on a draft is expected.** The skipped jobs make it fail, with an error naming the
+  label, so it cannot pass for a run that tested nothing.
+- **To get a green CI before marking a pull request ready**, add `ci:full`: it starts the full run,
+  and later pushes keep running it. Removing the label takes effect at the next push.
+- **Marking the pull request ready** starts the full run by itself (`ready_for_review`).
+- `merge_group` and `push` runs are not affected.
+
+Adding any other label starts a run in which every job is skipped, and it cancels nothing. GitHub does
+not evaluate the name of a skipped job, so the two aggregators of that run are listed as their raw
+name expression, not as `tests-green` and `scenarios-green`: they report nothing under the required
+names. Keep it that way, a skipped required check counts as passed.
+
 ## Promotion to main
 
 `main` only receives `dev`: a pull request targeting `main` has to come from this repository's `dev`
@@ -117,12 +141,22 @@ the existing ones:
   `schedule` and `workflow_dispatch` get a group of their own and are never cancelled, so the merge
   queue and `dev` are not affected. A workflow added later with a `pull_request` trigger copies the
   same block. A workflow that also listens to `labeled` or `unlabeled` sends any label it does not act
-  on to a group of its own (`docker-pr.yml`, `api-latency.yml`, `load-profile.yml`,
-  `migration-safety.yml`): automation labels a pull request seconds after it opens, and in the pull
+  on to a group of its own (`cypress.yml`, `scenarios.yml`, `docker-pr.yml`, `api-latency.yml`,
+  `load-profile.yml`, `migration-safety.yml`): automation labels a pull request seconds after it opens, and in the pull
   request's group that run would cancel the opened run.
 - **CI Postgres runs with trust auth.** Service containers set `POSTGRES_HOST_AUTH_METHOD: trust`
   and connection strings carry no password. The database is reachable only from the runner and is
   thrown away with the job.
+
+## How the specs are split across shards
+
+`cypress-run` has six shards. `e2e/scripts/shard-specs.sh` spreads the specs found on disk by
+duration: longest first, each onto the least loaded shard. The job fails if the split misses or
+repeats a spec.
+
+Durations are in `e2e/spec-durations.txt`. A new spec needs no entry: it runs with a default duration.
+When shard times drift apart, refresh the file from the shard logs of recent runs (the time between a
+spec's `##[group]` and `##[endgroup]` lines).
 
 ## External services in the required e2e lane
 
@@ -158,14 +192,24 @@ The real round trip with each authority belongs in a `*.live.spec.ts` run by `co
 
 `.github/release.yml` groups pull requests into the categories GitHub's "Generate release notes"
 uses, by label: Features (`feature`), Fixes (`bug`), Per-country compliance (`compliance`),
-Documentation (`documentation`), Dependencies (`dependencies`), and everything else under Other
-Changes.
+Documentation (`documentation` or `docs`), Dependencies (`dependencies`), and everything else under
+Other Changes.
 
-:::info[This only works once pull requests carry these labels]
-As of this page's last update, merged pull requests in this repository did not carry labels, so
-every entry lands in "Other Changes" until that changes. Label a pull request with one of the five
-above (or leave it unlabeled for "Other") before it merges if you want it to show up under the
-right heading in the next release's notes.
+`release-labels.yml` adds one of these labels when a pull request is opened, reopened or edited:
+
+| Pull request | Label |
+| --- | --- |
+| `deps` scope | `dependencies` |
+| `feat`, `fix` or `docs` touching a country data file or a country page | `compliance` |
+| `feat` | `feature` |
+| `fix` | `bug` |
+| `docs` | `documentation` |
+
+:::info[Setting the label by hand]
+A category label already on the pull request is left alone, including one the workflow added itself:
+the first label stays. Change it by hand after a retitle (`feat` to `fix`) or a change of scope (a
+country file pushed after the label was added). Set it yourself for a pull request from a fork, which
+the workflow skips, or when the title does not describe the change.
 :::
 
 A published **pre-release** is announced on Discord by the `announce` job of `docker-publish.yml`,
@@ -286,6 +330,13 @@ it is answered from that file (`gzip_static`), a CSS file and a JSON response ov
 SSE stream, an `/api/auth` response, a body under 1 KB and a request without `Accept-Encoding` must
 come back uncompressed.
 
+## CSP audit of the built image
+
+`csp-audit.yml` runs on a pull request that touches `frontend/`, the Dockerfile, `entrypoint.sh` or
+`nginx.conf`. It builds the image (never pushed), seeds an account and fails on any
+Content-Security-Policy violation on a settings tab. See
+[Content Security Policy](./content-security-policy.md#the-automated-check).
+
 ## Docker image vulnerability scanning (Trivy)
 
 Every image this repository builds and pushes gets scanned for known OS package and Node
@@ -347,7 +398,7 @@ or no image for it on ghcr.io, the job fails and says so. Each of its three shar
 4. starts it (its migrations run at boot), waits for `/api/health`, signs in with the account from
    step 1 and fails if a table present on both sides has fewer rows;
 5. restarts the same image with `backend/.env.test`'s settings on port 4000 and runs its third of the
-   numbered e2e suite, split exactly like `cypress-run`, with the frontend served from source by
+   numbered e2e suite, split in three by a modulo rule on the spec position, with the frontend served from source by
    `npm run start:test` (the image's bundle carries no `data-cy` attributes).
 
 `upgrade-green` aggregates the shards. The `upgrade-logs-shard-N` artifacts hold each container's
@@ -386,11 +437,9 @@ script (`.github/lighthouse/login.cjs`) and audits:
 
 - `/dashboard`
 - `/documents/invoice` and `/documents/quote` (the lists)
+- `/documents/invoice/new` (the form for a new invoice)
 - `/documents/invoice/:id` (a draft invoice, which is the invoice editor) and `/documents/quote/:id`
 - `/settings/company`
-
-The "new document" dialog opens from a button and has no URL of its own, so it cannot be audited by a
-page load.
 
 It runs on every pull request into `dev` or `main` that touches `frontend/`, `backend/` or the
 Lighthouse files, and by hand: open the Actions tab, pick **Lighthouse CI** and use **Run workflow**

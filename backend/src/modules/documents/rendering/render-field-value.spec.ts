@@ -46,9 +46,9 @@ describe('renderFieldValue, one case per kind', () => {
     expect(render(money, 'abc', { currency: 'EUR' })).toBe('abc');
   });
 
-  it('date: the stored text, escaped even when it parses as a date', () => {
+  it('date: the calendar day of a timestamp, else the stored text, always escaped', () => {
     expect(render(field('date'), '2026-12-13')).toBe('2026-12-13');
-    expect(render(field('date'), new Date('2026-12-13T00:00:00.000Z'))).toBe('2026-12-13T00:00:00.000Z');
+    expect(render(field('date'), new Date('2026-12-13T00:00:00.000Z'))).toBe('2026-12-13');
     expect(render(field('date'), 'Sat May 31 2026 (<script>alert(1)</script>)')).toBe(
       'Sat May 31 2026 (&lt;script&gt;alert(1)&lt;/script&gt;)',
     );

@@ -60,9 +60,22 @@ its address:
 Art. 106ga ust. 2 pkt 4 of the VAT act lifts the KSeF obligation for an invoice « na rzecz nabywcy
 towarów lub usług będącego osobą fizyczną nieprowadzącą działalności gospodarczej », a natural
 person not carrying on a business. The `ksef` fact in the `channelPolicy` section of
-`countries/data/pl.json` records it with `scope.buyerType: ["COMPANY"]`. The fact is `suggested`,
-so the scope has no effect today; it keeps an invoice to a private client outside KSeF if the fact
-is ever made `mandated`.
+`countries/data/pl.json` records it with `scope.buyerType: ["COMPANY"]`. The fact is `mandated`
+from 2027-01-01, and the scope keeps an invoice to a private client outside KSeF.
+
+## Cash method, split payment and exemption basis
+
+Three facts no invoice line can tell are declared by the user, all described in
+`countries/data/pl.json`:
+
+- the `cashAccounting` attribute of the `companyProfile` section;
+- the `splitPayment` invoice field and the `exemptionBasis` line field of the `countryFields` section;
+- the `pl-exempt-other` rate of the `vatRates` section, whose `exemptionBasisField` names that line
+  field. The art. 113 rate states its own `exemptionBasis`.
+
+The `mentions` section turns them into the printed wording, and `fa3-provider.ts` reads the same
+rules to set `P_16` and `P_18A`, so the PDF and the FA(3) file agree. A corrective invoice goes
+through the same rules. `P_17` (self-billing) is always `2`: the seller issues every invoice.
 
 ## Fallback payment term
 

@@ -3,6 +3,7 @@ import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import {GlobExcludeDefault} from '@docusaurus/utils';
 import complianceContentPlugin from './plugins/compliance-content-plugin';
+import countryRedirects from './plugins/country-redirects';
 import {umamiScripts} from './scripts/umami.mjs';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
@@ -29,6 +30,8 @@ const config: Config = {
   // Set the /<baseUrl>/ pathname under which your site is served
   // For GitHub pages deployment, it is often '/<projectName>/'
   baseUrl: '/',
+  // GitHub Pages redirects a directory URL without the slash, so canonicals and the sitemap carry it.
+  trailingSlash: true,
 
   // GitHub pages deployment config.
   // If you aren't using GitHub pages, you don't need these.
@@ -100,6 +103,7 @@ const config: Config = {
 
   plugins: [
     complianceContentPlugin,
+    ['@docusaurus/plugin-client-redirects', {createRedirects: countryRedirects}],
     // `/llms.txt` (an index of every page) and `/llms-full.txt` (every page's text in one file),
     // per https://llmstxt.org. Generated from the same markdown at each build, so it can't drift
     // from the site. The legal translations are excluded for the same reason the docs preset
@@ -109,7 +113,7 @@ const config: Config = {
       {
         title: 'Invoicerr',
         description:
-          'Open-source invoicing software (AGPL-3.0): quotes, invoices, payments and country e-invoicing for France, Germany, Italy, Poland and Portugal. Self-hosted with Docker, or hosted.',
+          'Open-source invoicing software (AGPL-3.0): quotes, invoices, payments and country e-invoicing for France, Germany, Italy, Poland and Portugal. Self-hosted with Docker or Helm. A hosted version is coming soon.',
         ignoreFiles: ['legal/*.{fr,de,it,pl,pt}.md'],
         includeOrder: ['user-guide/**', 'developer-guide/**', 'legal/**'],
         excludeImports: true,
@@ -229,6 +233,11 @@ const config: Config = {
           position: 'left',
         },
         {
+          href: 'https://invoicerr.app/',
+          label: 'invoicerr.app',
+          position: 'right',
+        },
+        {
           href: 'https://github.com/invoicerr-app/invoicerr',
           label: 'GitHub',
           position: 'right',
@@ -237,11 +246,13 @@ const config: Config = {
           href: 'https://discord.gg/6sDwqXFqnK',
           label: 'Discord',
           position: 'right',
+          className: 'navbar-wide-only',
         },
         {
           href: 'https://github.com/sponsors/invoicerr-app',
           label: 'Sponsor',
           position: 'right',
+          className: 'navbar-wide-only',
         },
       ],
     },
@@ -285,6 +296,10 @@ const config: Config = {
         {
           title: 'More',
           items: [
+            {
+              label: 'invoicerr.app',
+              href: 'https://invoicerr.app/',
+            },
             {
               label: 'Website privacy',
               to: '/website-privacy',

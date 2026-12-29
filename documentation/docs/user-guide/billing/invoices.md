@@ -62,9 +62,9 @@ its message under it. Fill in:
 - **Client** (required): pick an existing client, or use **Create new client** to add one on the spot
   with just a name and a country. The client must be complete before the invoice is validated or sent;
   see [Clients](../clients.md#completing-a-client-before-invoicing)
-- **Date** and **Due date** (both required). The due date is filled in as soon as you pick the date, from your [payment terms](../settings/payment-terms.md); you can still change it
+- **Date** and **Due date** (both required). The due date is filled in as soon as you pick the date, from your [payment terms](../settings/payment-terms.md); you can still change it. The due date cannot be before the invoice date: an invoice with an earlier due date is refused when you save it
 - **Currency** (required)
-- **Origin document** and **Corrects invoice** (optional) — links back to the quote/invoice this one was raised from, or the invoice it corrects
+- **Origin document** and **Corrects invoice** (optional) - links back to the quote/invoice this one was raised from, or the invoice it corrects. Draft invoices are not offered
 - **Client reference / PO number** (optional) — the buyer's own reference, shown only once you fill it in
 - **Line items** — Designation, Quantity, Unit, Unit price, VAT rate, and a per-line **Discount %**; drag to reorder, or add a line straight from your [article catalog](../articles.md)
 - **Notes** (optional)
@@ -96,6 +96,34 @@ running, and the list says so when nothing in the catalog matches.
 
 There is no per-document "Payment Method" field: every enabled [payment method](../billing/payment-methods.md) your company has turned on is printed on the invoice automatically - unless the client has its own [restriction](../clients.md#restricting-payment-methods-for-a-client), in which case only the methods you allowed for that client are printed. The one actually used is only recorded afterwards, when you record the payment.
 
+### Work date and delivery date
+
+A line's work date is printed on the PDF and carried into the CII, UBL, Factur-X, XRechnung and
+Peppol files:
+
+- no line is dated: the delivery date is the invoice date;
+- every line has the same date: that date is the delivery date;
+- the dates differ: the file states an invoicing period from the earliest to the latest, and each
+  line its own date. A line without a date counts as the invoice date.
+
+A credit note linked to an invoice keeps the work dates of the lines it corrects. There, a line
+without a date counts as the corrected invoice's date, never the credit note's.
+
+When the dates differ, and on an intra-Community supply, the file also states a delivery address: the
+buyer's city, post code and country. No field lets you enter another delivery address.
+
+The KSeF FA(3) file states the delivery date only when it differs from the invoice date:
+
+- no line is dated, or every line has the invoice date: the file states no separate delivery date;
+- every line has the same other date: it is the invoice's delivery date (`P_6`);
+- the dates differ: each line dated other than the invoice date states its own (`P_6A`), with no
+  invoicing period.
+
+A Polish corrective invoice (KOR) states only the dates entered on its own lines, compared to its own
+invoice date. To show the work dates of the corrected invoice, enter them again on the KOR.
+
+FatturaPA files do not carry the work dates of the lines. They state the invoice date only.
+
 ### Creating from a quote
 
 Once a quote is **Signed**, click **Create invoice** on the quote. The client, currency, notes and
@@ -104,13 +132,22 @@ its due date is filled from your [payment terms](../settings/payment-terms.md), 
 quote's validity date. You can adjust everything before finalising.
 
 **Duplicate** on an invoice makes a new draft dated today, with its due date recalculated the same
-way.
+way. It is offered on draft, validated, sent, send failed and cancelled invoices, but not while an
+invoice is being sent, and not on an imported one. Quotes offer it on draft, sent, send failed, signed,
+accepted and refused.
 
 ### Recurring invoices
 
 There is no "recurring" choice at creation time. Once an invoice exists, its row menu offers a
 **duplicate/recurrence** action that schedules a fresh copy on a cadence you set (with an optional
 "then send" step) — see the row's own action menu on an existing invoice.
+
+A recurrence can be created from any status that offers **Duplicate**, except cancelled: a cancelled
+invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
+cancelled, its next occurrences are refused.
+
+Each occurrence is dated on its own day, with the due date moved by the same delay. The work date of
+the source lines is not copied: it describes a service already billed.
 
 ## Deleting a draft
 
@@ -140,7 +177,7 @@ Click the scale icon on a **Validated**, **Sent** or **Send failed** invoice to 
 - **Not established** routes are shown but not choosable: the law hasn't settled whether this country allows them.
 - Routes your country's law forbids outright are never shown. If every route for this country is forbidden, the dialog says so in one sentence instead of leaving an empty list.
 
-Choosing a local cancellation asks you to confirm first: it is irreversible, and the invoice's number is never reused.
+Choosing a local cancellation asks you to confirm first: it is irreversible, and the invoice's number is never reused. If the invoice took stock, the confirmation also lets you choose whether to put the items back; see [Stock tracking](../articles.md#stock-tracking).
 
 ## Rejected by the e-invoicing platform
 
@@ -157,22 +194,48 @@ A rejection does not cancel what your client owes you, so a rejected invoice sti
 
 The mark disappears on its own once the platform accepts the invoice, or accepts the credit note or corrective document issued for it.
 
+## The same supplier invoice twice
+
+Saving a received invoice is refused when the same supplier invoice is already on record, for example
+when you upload the UBL file and then the Factur-X of one invoice. Two records match when they have:
+
+- the same supplier invoice number,
+- the same supplier: the linked supplier when both records have one, the printed name otherwise,
+- an issue date in the same year, when both records have a date.
+
+Rejected records never block.
+
+An invoice deposited by your accredited platform (PDP) is never refused on arrival, because it was
+legally delivered. It is checked when you approve it, and approval is refused if the same invoice is
+already approved.
+
+When you are refused, open the record named in the message. Keep one of the two, and reject or delete
+the other.
+
 ## Statuses
 
 | Status | Meaning |
 | --- | --- |
 | **Draft** | Created, not yet sent — editable |
+| **Validated** | Numbered and locked, not sent from Invoicerr. The balance is tracked from here |
 | **Sending** | Send in progress |
-| **Sent** | Delivered to the client. This is also when the balance starts being tracked (**Unpaid**, **Partially paid**, **Settled**), shown alongside the status rather than replacing it |
-| **Send failed** | The last delivery attempt failed |
+| **Sent** | Delivered to the client. The balance (**Unpaid**, **Partially paid**, **Settled**) is shown alongside the status rather than replacing it |
+| **Send failed** | The last delivery attempt failed. The invoice is still owed |
 | **Cancelled** | Voided; no longer legally in force |
 
 ## Recording payments
 
-**Record payment** is offered on a sent invoice, in its row and on its own page, for as long as
-something is still owed. An invoice can be paid in several instalments: each payment is listed in the
-invoice's settlement panel, and the settlement mark reads **Partially paid** (a half-filled circle) until
-the balance reaches zero.
+**Record payment** is offered on a validated, sent, send failed or imported invoice, in its row and on
+its own page, for as long as something is still owed. An invoice can be paid in several instalments: each
+payment is listed in the invoice's settlement panel, and the settlement mark reads **Partially paid** (a
+half-filled circle) until the balance reaches zero.
+
+A **Validated** or **Send failed** invoice can be paid without being delivered by Invoicerr, for example
+when you downloaded the PDF and mailed it yourself. It counts as unpaid or overdue like a sent one, but
+automatic reminders never email it and it does not appear in the [client portal](../client-portal.md).
+
+The same payment sent twice within a few seconds (for instance by a double-clicked **Confirm**) is recorded
+once: the second request is refused.
 
 An invoice with nothing paid yet whose due date has passed reads **Late**, with a triangle, in the list
 and on its page.
@@ -200,6 +263,8 @@ then shows the amount paid on top as an **Excess**, so you can refund it or issu
 | **FatturaPA** | Italian SdI national schema |
 | **Peppol BIS Billing 3.0** | Pan-European Peppol network format |
 | **XRechnung** | German public-sector e-invoicing (KoSIT) |
+
+The XML formats are available once the invoice has its number: validated, sending, sent or send failed.
 
 ### PDF file name
 
@@ -270,7 +335,21 @@ agreed term. The line is printed in the language of the document.
 The PDF names the tax the way your company's country levies it. A country with a sales tax instead
 of a VAT (its country file declares a `SALES_TAX` tax system) prints **Sales tax 8.25% on ...** in the
 totals and **Sales tax rate** as the line column, on every document type; every VAT country keeps
-**VAT**. The wording follows the language of the document.
+**VAT**. On a received invoice, the net amount, tax amount, gross amount and unit price say **sales
+tax** too. The wording follows the language of the document.
+
+In a sales tax country the same name is used on screen, on the form and in the totals. On an invoice
+only, a blank **Sales tax rate** is filled with the buyer's state rate when the invoice is sent. Until
+then, the totals exclude sales tax for that line. On a credit note, the rate is required. On a quote
+and a received invoice, it is optional, and no state rate is filled in. On an invoice, quote or credit
+note for a sale within your own country, each tax line of the PDF also names the buyer's state, for
+example **Sales tax (CA) 7.25% on ...**.
+
+## Amounts in the email
+
+The amounts in the covering email and in payment reminders are written in your company's document
+locale, the same way as on the PDF. A company with no document locale keeps the plain form, such as
+**1379.00 USD**.
 
 ## VAT in your own country's currency
 

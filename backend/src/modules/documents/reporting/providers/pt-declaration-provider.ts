@@ -54,7 +54,7 @@ import {
 } from '../declaration-provider';
 import { lookupIn, UnmappedCodeError } from '../../code-lists/lookup';
 import { defaultComposedCountryCatalog } from '../../countries/registry';
-import { isAtcudTypeId, SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID } from '../../numbering/atcud';
+import { saftDocumentTypeFor } from '../../numbering/saft-document-type';
 import {
   buildPtAtClient,
   describePtAtCodigoResposta,
@@ -100,13 +100,14 @@ export function extractPtAtCredentials(resolved: ResolvedChannelConfig): PtAtCre
 }
 
 /** "NIF nacional: Número de Identificação Fiscal português (sem qualquer prefixo do país)" (Aspetos
- *  Específicos §2.1.1.1, fields 1.3 and 1.6.6) — this codebase's own party identifiers sometimes carry
- *  a "PT" ISO-alpha2 prefix (e.g. "PT123456789", the same convention `formats/` VAT numbers use
- *  elsewhere); AT wants the bare 9-digit number. Strips it when present, passes through unchanged
- *  otherwise (a NIF that never had one is already in the shape AT wants). */
-export function stripPtNifPrefix(vatNumber: string | undefined): string | undefined {
+ *  Específicos §2.1.1.1, fields 1.3 and 1.6.6): a stored VAT number may carry the seller country's
+ *  ISO prefix, which the AT does not want. */
+export function stripCountryPrefix(vatNumber: string | undefined, countryCode: string): string | undefined {
   if (!vatNumber) return undefined;
-  return vatNumber.replace(/^PT/i, '').trim() || undefined;
+  const value = vatNumber.toUpperCase().startsWith(countryCode.toUpperCase())
+    ? vatNumber.slice(countryCode.length)
+    : vatNumber;
+  return value.trim() || undefined;
 }
 
 /** Field 1.6.6 (CustomerTaxID)'s own documented placeholder: "Quando não tenha sido recolhido no
@@ -114,13 +115,20 @@ export function stripPtNifPrefix(vatNumber: string | undefined): string | undefi
  *  convention for "no buyer NIF on file", never an invented fallback. */
 const PT_AT_UNKNOWN_CONSUMER_NIF = '999999990';
 
-/** Field 1.6.4 (InvoiceType): "FT" for the invoice, "NC" for the credit note. The codes come from
- *  `numbering/atcud.ts#SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID`, the one table (sourced there to Portaria
- *  n.º 302/2016, field 4.1.4.8, read first-hand on the AT portal for issue #497) that also decides
- *  which series type an ATCUD is registered under. Any type outside that table keeps the "FT" it
- *  always had. */
-export function ptAtInvoiceTypeFor(typeId: string): string {
-  return isAtcudTypeId(typeId) ? SAFT_PT_DOCUMENT_TYPE_BY_TYPE_ID[typeId] : 'FT';
+/** Field 1.6.4 (InvoiceType), the same SAF-T (PT) type the ATCUD series is registered under. */
+export function ptAtInvoiceTypeFor(typeId: string, countryCode: string): string {
+  return saftDocumentTypeFor(typeId, countryCode);
+}
+
+/** The seller's country selects every code table, so a document without one is refused. */
+function ptAtSellerCountryOf(invoice: DeclaredInvoice): string {
+  const countryCode = invoice.seller.countryCode;
+  if (!countryCode) {
+    throw new PtAtUndeclarableDocumentError(
+      `Refusing to declare ${invoice.typeId} ${invoice.number} to the AT: the seller has no country.`,
+    );
+  }
+  return countryCode;
 }
 
 /** The `codeLists` tables (`countries/data/pt.json`) fields 1.6.14.7.3 and 1.6.14.8 are read from. */
@@ -277,7 +285,7 @@ function ptAtCorrectedInvoiceReferenceFor(invoice: DeclaredInvoice): string {
 export function buildPtAtLineSummaries(invoice: DeclaredInvoice): Record<string, unknown>[] {
   const isCreditNote = invoice.typeId === 'credit-note';
   const reference = isCreditNote ? ptAtCorrectedInvoiceReferenceFor(invoice) : undefined;
-  const taxCountryRegion = invoice.seller.countryCode ?? 'PT';
+  const taxCountryRegion = ptAtSellerCountryOf(invoice);
   return groupPtAtLines(invoice.lines, taxCountryRegion).map((group) => ({
     'doc:TaxPointDate': invoice.issueDate,
     ...(reference ? { 'doc:Reference': reference } : {}),
@@ -318,11 +326,15 @@ const PT_AT_AUDIT_FILE_VERSION = '1.04_01';
  * document's own (`ptAtAtcudFor`), and throws `PtAtUndeclarableDocumentError` when it has none.
  */
 export function buildPtAtInvoiceRequestFields(invoice: DeclaredInvoice): Record<string, unknown> {
-  const sellerNif = stripPtNifPrefix(invoice.seller.vatNumber) ?? invoice.seller.legalId ?? '';
+  const sellerCountry = ptAtSellerCountryOf(invoice);
+  const sellerNif =
+    stripCountryPrefix(invoice.seller.vatNumber, sellerCountry) ?? invoice.seller.legalId ?? '';
   const buyerCountry = invoice.buyer.countryCode ?? '';
-  const isDomesticBuyer = buyerCountry.toUpperCase() === 'PT';
+  const isDomesticBuyer = buyerCountry.toUpperCase() === sellerCountry.toUpperCase();
   const buyerNif = isDomesticBuyer
-    ? (stripPtNifPrefix(invoice.buyer.vatNumber) ?? invoice.buyer.legalId ?? PT_AT_UNKNOWN_CONSUMER_NIF)
+    ? (stripCountryPrefix(invoice.buyer.vatNumber, sellerCountry) ??
+      invoice.buyer.legalId ??
+      PT_AT_UNKNOWN_CONSUMER_NIF)
     : (invoice.buyer.vatNumber ?? invoice.buyer.legalId ?? PT_AT_UNKNOWN_CONSUMER_NIF);
   // `InvoiceStatusDate`/`SystemEntryDate` (fields 1.6.8.2/1.6.13) are documented as the DateTime "of
   // the last save"/"of signature" — `DeclaredInvoice` only carries a date-only `issueDate` (see
@@ -345,11 +357,11 @@ export function buildPtAtInvoiceRequestFields(invoice: DeclaredInvoice): Record<
       // The document's own ATCUD, "<code>-<sequential>": see `ptAtAtcudFor` for why not "0".
       'doc:ATCUD': ptAtAtcudFor(invoice),
       'doc:InvoiceDate': invoice.issueDate,
-      'doc:InvoiceType': ptAtInvoiceTypeFor(invoice.typeId),
+      'doc:InvoiceType': ptAtInvoiceTypeFor(invoice.typeId, sellerCountry),
       // "1" se autofaturação, "0" caso contrário (field 1.6.5) — this product never self-bills.
       'doc:SelfBillingIndicator': '0',
       'doc:CustomerTaxID': buyerNif,
-      'doc:CustomerTaxIDCountry': buyerCountry || 'PT',
+      'doc:CustomerTaxIDCountry': buyerCountry || sellerCountry,
       'doc:DocumentStatus': {
         // "N – Normal" (field 1.6.8.1) — the only status a freshly-issued invoice can carry.
         'doc:InvoiceStatus': 'N',

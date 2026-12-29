@@ -20,6 +20,21 @@ export function toMinor(amount: number, currency: string): number {
   return Math.round(amount * 10 ** decimalsFor(currency));
 }
 
+/** `price * factor` in minor units, rounded ONCE on the product: a unit price may carry more decimals
+ *  than its currency (0.004 EUR), so it is never rounded before being multiplied. The 15 significant
+ *  digits drop binary noise (`1.005 * 100` = `100.49999999999999`) before rounding. */
+export function productToMinor(price: number, factor: number, currency: string): number {
+  return Math.round(Number((price * factor * 10 ** decimalsFor(currency)).toPrecision(15)));
+}
+
+/** How many decimals a unit price is written with: the currency's own, more only when the price
+ *  really has them (8 at most). */
+export function unitPriceDecimals(price: number, currency: string): number {
+  let decimals = decimalsFor(currency);
+  while (decimals < 8 && Number(price.toFixed(decimals)) !== price) decimals += 1;
+  return decimals;
+}
+
 export function fromMinor(minor: number, currency: string): number {
   return minor / 10 ** decimalsFor(currency);
 }
@@ -48,4 +63,9 @@ export function formatAmount(amount: number, currency: string, locale?: string |
 export function formatMinor(minor: number, currency: string, locale?: string | null): string {
   if (!locale) return `${formatMinorFixed(minor, currency)} ${currency}`;
   return `${formatAmount(fromMinor(minor, currency), currency, locale)} ${currency}`;
+}
+
+/** Whether a minor-unit amount fits the database's 32-bit integer columns. */
+export function fitsIntColumn(value: number): boolean {
+  return Number.isFinite(value) && Math.abs(value) <= 2_147_483_647;
 }

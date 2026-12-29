@@ -67,7 +67,7 @@ describe("downloadDocumentPdf", () => {
       t,
     )
 
-    expect(saved).toEqual(["Quote Draft 0f3c9a1e.pdf"])
+    expect(saved).toEqual(["Quote Draft 2e4f5a6b.pdf"])
   })
 
   it("never lets a number's separator split the file name into folders", async () => {

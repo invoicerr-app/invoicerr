@@ -169,6 +169,17 @@ describe('ReminderSweepRunner.runSweep', () => {
     });
   });
 
+  it("writes the outstanding amount in the company's document locale", async () => {
+    companyFindMany.mockResolvedValue([{ id: 'company-1', name: 'Acme Corp', documentLocale: 'de-DE' }]);
+    seedDocuments([invoice({ data: invoiceData({ currency: 'USD' }) })]);
+
+    const mailService = buildMailService();
+    await new ReminderSweepRunner(mailService).runSweep(NOW);
+
+    const [, sendArgs] = (mailService.sendForCompany as Mock).mock.calls[0];
+    expect(sendArgs.text).toContain('120,00 USD');
+  });
+
   // Multilingual client-facing mail (step 4 of the multilingual-mail plan) — proves the runner
   // actually RESOLVES a recipient language and threads it into `buildReminderEmail`, not just that
   // the pure builder itself can translate (already proven by reminder-sweep.spec.ts).
@@ -276,6 +287,17 @@ describe('ReminderSweepRunner.runSweep', () => {
     expect(reminderCreate).toHaveBeenCalledWith({
       data: { companyId: 'company-1', documentId: 'inv-1', tier: 7 },
     });
+  });
+
+  it.each(['validated', 'send_failed'])('never chases a "%s" invoice, never delivered', async (status) => {
+    companyFindMany.mockResolvedValue([{ id: 'company-1', name: 'Acme Corp' }]);
+    seedDocuments([invoice({ status, data: invoiceData() })]);
+
+    const mailService = buildMailService();
+    const result = await new ReminderSweepRunner(mailService).runSweep(NOW);
+
+    expect(result).toEqual({ companiesProcessed: 1, remindersSent: 0, skipped: 0 });
+    expect(mailService.sendForCompany).not.toHaveBeenCalled();
   });
 
   it('does not email a fully paid invoice at all, even if its due date is long past', async () => {

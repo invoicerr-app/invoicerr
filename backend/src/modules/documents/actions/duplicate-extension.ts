@@ -1,6 +1,9 @@
+import { ConflictException } from '@nestjs/common';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
+import { utcDayMs } from '../date-params';
 import { findOwnedDocument, upsertDocument } from '../persistence';
+import { assertCurrencyInForce } from '../../../utils/currencies';
 
 /**
  * A THIRD-PARTY extension, deliberately kept in its own file: it never imports, and is never
@@ -57,10 +60,14 @@ export interface DuplicateDateRecalc {
   /** Every OTHER date field shifted by the same offset it already had from `anchorField` on the
    *  SOURCE document — e.g. ["dueDate"]. Absent/empty: only `anchorField` itself is overridden. */
   dependentFields?: string[];
+  /** Keys removed from every row of `lines` on an occurrence: they state facts about the source. */
+  clearedLineFields?: string[];
 }
 
 export interface RegisterDuplicateExtensionOptions {
   dateRecalc?: DuplicateDateRecalc;
+  /** The statuses of this type that offer "duplicate". Defaults to draft and sent. */
+  availableWhen?: string[];
   /** Reshapes the copy made by a manual duplicate (no `occurrenceDate`), e.g. to date it today. */
   prepareManualCopy?: (
     companyId: string,
@@ -68,8 +75,13 @@ export interface RegisterDuplicateExtensionOptions {
   ) => Promise<Record<string, unknown>>;
 }
 
+// A cancelled document can be copied by hand, but must not keep a recurrence billing.
+const NO_RECURRENCE_FROM = ['cancelled'];
+
 /** Applies `dateRecalc` to a clone of `sourceData`, given the occurrence's own anchor value — pure,
- *  and exported for direct unit testing without going through the whole action machinery. No-op
+ *  and exported for direct unit testing without going through the whole action machinery. The dates
+ *  it writes are calendar dates (`YYYY-MM-DD`, read in UTC), even though the sweep hands over a full
+ *  ISO timestamp: a document stores, and a PDF prints, a day. No-op
  *  (returns `sourceData` verbatim) when `dateRecalc` is absent, or when the source itself doesn't
  *  carry a parseable value for `anchorField`. */
 export function applyDateRecalc(
@@ -88,15 +100,30 @@ export function applyDateRecalc(
     return sourceData;
   }
 
-  const result: Record<string, unknown> = { ...sourceData, [dateRecalc.anchorField]: occurrenceDate };
+  const toCalendarDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+  // Whole days only: a stored time of day would make the offset lose one once sliced.
+  const anchorDayMs = utcDayMs(new Date(anchorMs));
+  const occurrenceDayMs = utcDayMs(new Date(occurrenceMs));
+  const result: Record<string, unknown> = {
+    ...sourceData,
+    [dateRecalc.anchorField]: toCalendarDate(occurrenceDayMs),
+  };
   for (const field of dateRecalc.dependentFields ?? []) {
     const dependentRaw = sourceData[field];
     const dependentMs = typeof dependentRaw === 'string' ? Date.parse(dependentRaw) : NaN;
     if (Number.isNaN(dependentMs)) continue; // e.g. the quote's optional dueDate, unset
-    const offsetMs = dependentMs - anchorMs;
-    result[field] = new Date(occurrenceMs + offsetMs).toISOString();
+    const offsetMs = utcDayMs(new Date(dependentMs)) - anchorDayMs;
+    result[field] = toCalendarDate(occurrenceDayMs + offsetMs);
   }
   return result;
+}
+
+function clearLineFields(data: Record<string, unknown>, fields: string[] = []): Record<string, unknown> {
+  if (fields.length === 0 || !Array.isArray(data.lines)) return data;
+  const lines = (data.lines as Record<string, unknown>[]).map((line) =>
+    Object.fromEntries(Object.entries(line).filter(([key]) => !fields.includes(key))),
+  );
+  return { ...data, lines };
 }
 
 export function registerDuplicateExtension(
@@ -105,23 +132,16 @@ export function registerDuplicateExtension(
   actions: ActionRegistry,
   options: RegisterDuplicateExtensionOptions = {},
 ): void {
-  const { dateRecalc, prepareManualCopy } = options;
+  const { dateRecalc, prepareManualCopy, availableWhen = ['draft', 'sent'] } = options;
 
   extensions.register(typeId, {
     id: 'duplicate',
     label: 'Duplicate',
     // A record has to exist and be persisted before there is anything to copy.
-    availableWhen: ['draft', 'sent'],
-    params: [
-      {
-        key: 'occurrenceDate',
-        kind: 'date',
-        label: 'Occurrence date',
-        required: false,
-        helpText:
-          "Set by a scheduled recurrence to recompute this document's dates on the duplicate. Left empty for an ordinary, manual duplicate.",
-      },
-    ],
+    availableWhen,
+    noRecurrenceFrom: NO_RECURRENCE_FROM,
+    // No `params` on purpose: a manual duplicate asks nothing. `occurrenceDate` is the schedule sweep's
+    // own contract with the handler below, passed by schedules/schedule-sweep-runner.ts, never typed.
   });
 
   actions.register(typeId, 'duplicate', async ({ companyId, documentId, params }) => {
@@ -135,10 +155,16 @@ export function registerDuplicateExtension(
     const source = await findOwnedDocument(companyId, typeId, documentId);
     const sourceData = source.data as Record<string, unknown>;
     const occurrenceDate = typeof params.occurrenceDate === 'string' ? params.occurrenceDate : undefined;
+    if (occurrenceDate && NO_RECURRENCE_FROM.includes(source.status)) {
+      throw new ConflictException('A cancelled document cannot generate a scheduled occurrence.');
+    }
     let clonedData = sourceData;
-    if (occurrenceDate && dateRecalc) clonedData = applyDateRecalc(sourceData, occurrenceDate, dateRecalc);
-    else if (!occurrenceDate && prepareManualCopy)
+    if (occurrenceDate && dateRecalc) {
+      const redated = applyDateRecalc(sourceData, occurrenceDate, dateRecalc);
+      clonedData = clearLineFields(redated, dateRecalc.clearedLineFields);
+    } else if (!occurrenceDate && prepareManualCopy)
       clonedData = await prepareManualCopy(companyId, sourceData);
+    assertCurrencyInForce(clonedData.currency);
 
     const document = await upsertDocument(companyId, typeId, undefined, 'draft', clonedData);
 

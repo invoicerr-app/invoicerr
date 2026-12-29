@@ -16,11 +16,11 @@
  * 775, isap.sejm.gov.pl, checked 2026-09-16) makes the FIRST branch mandatory ONLY "z wyjątkiem faktur
  * korygujących wystawianych do faktur, dla których nie został nadany numer identyfikujący w Krajowym
  * Systemie e-Faktur" — "EXCEPT for corrective invoices issued for invoices which were NOT assigned an
- * identifying number in KSeF" — a real, statutory exception, not a gap this code invented. And KSeF
- * itself is only `requirement: 'suggested'` for Poland today (`countries/data/pl.json (section "channelPolicy")`
- * — that file's own header: arming it as `mandated` today "WOULD REFUSE invoices that are still
- * perfectly lawful"), so an original invoice legitimately sent by "email" (or any other channel) and
- * carrying no KSeF number at all is a real, LAWFUL case, not a data-quality bug to refuse.
+ * identifying number in KSeF" - a real, statutory exception, not a gap this code invented. The KSeF
+ * mandate (`countries/data/pl.json`, section "channelPolicy") binds only an invoice dated 2027-01-01
+ * or later that is made out to a business. An original dated earlier, or made out to a private client,
+ * may therefore lawfully have been sent by "email" (or any other channel) and carry no KSeF number at
+ * all: a real, LAWFUL case, not a data-quality bug to refuse.
  *
  * So this resolver branches on the ORIGINAL's own `channelProviderId` (`DocumentInstance` — see that
  * column's own schema comment):

@@ -100,7 +100,7 @@ function switchCompanyToPoland() {
 }
 
 /** A business buyer in Germany: cross-border for a Polish seller, so plain email transport is always
- *  available (Poland carries no domestic channel mandate in this catalog). */
+ *  available before 2027-01-01, when Poland's KSeF mandate starts to bind business buyers. */
 function createGermanBuyer() {
 	return cy
 		.request({
@@ -122,6 +122,31 @@ function createGermanBuyer() {
 		})
 		.then((res) => {
 			expect(res.status, "buyer created").to.be.oneOf([200, 201]);
+			return res.body.id as string;
+		});
+}
+
+/** A private buyer: exempt from the Polish KSeF mandate, so an invoice dated 2027 can still go by
+ *  plain email. */
+function createPrivateBuyer() {
+	return cy
+		.request({
+			method: "POST",
+			url: `${api}/api/clients`,
+			body: {
+				type: "INDIVIDUAL",
+				currency: "EUR",
+				country: "Germany",
+				countryCode: "DE",
+				address: "Alexanderplatz 1",
+				city: "Berlin",
+				postalCode: "10178",
+				isActive: true,
+				contacts: [{ firstName: "Lena", lastName: "Verbraucher", email: "lena@example.com", isPrimary: true }],
+			},
+		})
+		.then((res) => {
+			expect(res.status, "private buyer created").to.be.oneOf([200, 201]);
 			return res.body.id as string;
 		});
 }
@@ -305,9 +330,11 @@ describe("Issue #515 - a Polish invoice (reset: never) never restarts, whatever 
 			sendInvoice(clientId, "2026-11-01", 100).then((inv1) => {
 				expect(inv1.displayNumber, "2026 Polish invoice").to.eq("INVOICE-2026-0001");
 			});
-			sendInvoice(clientId, "2027-02-01", 100).then((inv2) => {
-				// NEVER "INVOICE-2027-0001" - Poland stays on the one continuous counter.
-				expect(inv2.displayNumber, "2027 Polish invoice - no restart").to.eq("INVOICE-2027-0002");
+			createPrivateBuyer().then((privateClientId) => {
+				sendInvoice(privateClientId, "2027-02-01", 100).then((inv2) => {
+					// NEVER "INVOICE-2027-0001" - Poland stays on the one continuous counter.
+					expect(inv2.displayNumber, "2027 Polish invoice - no restart").to.eq("INVOICE-2027-0002");
+				});
 			});
 
 			cy.request({ url: `${api}/api/company/number-formats` })

@@ -1,6 +1,6 @@
 import { vi, type Mock } from 'vitest';
 
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
 
 import { MailService } from '@/mail/mail.service';
@@ -45,6 +45,7 @@ vi.mock('@/prisma/prisma.service', () => {
       id: string;
       companyId: string;
       name: string;
+      isActive: boolean;
       contacts: { email: string | null; isPrimary: boolean }[];
       language?: string | null;
     }
@@ -53,12 +54,14 @@ vi.mock('@/prisma/prisma.service', () => {
       id: 'client-1',
       companyId: 'company-1',
       name: 'Acme Client',
+      isActive: true,
       contacts: [{ email: 'client@example.com', isPrimary: true }],
     },
     'client-no-email': {
       id: 'client-no-email',
       companyId: 'company-1',
       name: 'No Email Client',
+      isActive: true,
       contacts: [],
     },
     // Multilingual client-facing mail (step 4 of the multilingual-mail plan) — a client with its own
@@ -67,8 +70,16 @@ vi.mock('@/prisma/prisma.service', () => {
       id: 'client-italian',
       companyId: 'company-1',
       name: 'Cliente Italiano',
+      isActive: true,
       contacts: [{ email: 'cliente@example.it', isPrimary: true }],
       language: 'it',
+    },
+    'client-deleted': {
+      id: 'client-deleted',
+      companyId: 'company-1',
+      name: 'Deleted Client',
+      isActive: false,
+      contacts: [{ email: 'deleted@example.com', isPrimary: true }],
     },
   };
   const companies: Record<string, { id: string; name: string; language?: string | null }> = {
@@ -178,6 +189,13 @@ describe('PortalTokensService', () => {
   it('404s inviting a client that does not belong to this company', async () => {
     const service = buildService(vi.fn());
     await expect(service.create('other-company', 'client-1')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('refuses to invite a deleted client, and sends nothing', async () => {
+    const sendMail = vi.fn();
+    const service = buildService(sendMail);
+    await expect(service.create('company-1', 'client-deleted')).rejects.toBeInstanceOf(ConflictException);
+    expect(sendMail).not.toHaveBeenCalled();
   });
 
   it('mints a high-entropy token, persists ONLY its hash, and emails the invite', async () => {

@@ -1,5 +1,6 @@
 import { DocumentTypeRegistry } from './type-registry';
-import { buildPurchaseOrderDescriptor } from './purchase-order.descriptor';
+import { buildPurchaseOrderDescriptor, PURCHASE_ORDER_PICKABLE_STATUSES } from './purchase-order.descriptor';
+import { isActionAvailable } from './types';
 
 /**
  * Purchase orders & goods receipts ("bons de commande") — the descriptor's own shape, independent of
@@ -56,6 +57,11 @@ describe('purchase-order.descriptor — passes validateLifecycle and has the dec
     expect(buildPurchaseOrderDescriptor().numbering).toEqual({ onEnterStatus: 'sending' });
   });
 
+  it('offers every status but "cancelled" to a picker', () => {
+    const statuses = (buildPurchaseOrderDescriptor().statuses ?? []).map((status) => status.id);
+    expect(PURCHASE_ORDER_PICKABLE_STATUSES).toEqual(statuses.filter((status) => status !== 'cancelled'));
+  });
+
   it('declares exactly four actions: save-draft, send, cancel-order, delete, and deliberately NOT "cancel"', () => {
     const descriptor = buildPurchaseOrderDescriptor();
     expect(descriptor.actions.map((a) => a.id).sort()).toEqual(
@@ -66,6 +72,13 @@ describe('purchase-order.descriptor — passes validateLifecycle and has the dec
     // filter out `action.id === "cancel"` unconditionally, on the assumption of a dedicated
     // custom-slot button this type does not have).
     expect(descriptor.actions.map((a) => a.id)).not.toContain('cancel');
+  });
+
+  it('"save-draft" cannot take a sent or cancelled order back to draft', () => {
+    const save = buildPurchaseOrderDescriptor().actions.find((a) => a.id === 'save-draft');
+    expect(save?.lockedStatuses).toEqual(['sending', 'sent', 'cancelled']);
+    expect(save && isActionAvailable(save, 'sent')).toBe(false);
+    expect(save && isActionAvailable(save, 'send_failed')).toBe(true);
   });
 
   it('"cancel-order" is only available from "sent"/"send_failed", and never declares a "cancel" status name conflict', () => {

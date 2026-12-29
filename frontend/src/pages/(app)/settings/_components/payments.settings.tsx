@@ -10,9 +10,10 @@ import { FieldLabel, fieldHelpId } from "@/components/ui/field-help"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { useCompanies } from "@/hooks/queries"
-import { apiUrl, useGet, usePost, usePut, useDelete } from "@/hooks/use-fetch"
+import { useGet, usePost, usePut, useDelete } from "@/hooks/use-fetch"
 import { useMutationWithToast } from "@/hooks/use-mutation-with-toast"
 import { copyToClipboard } from "@/lib/clipboard"
+import { publicUrlFor } from "@/lib/public-url"
 import type { Company } from "@/types"
 import type { ChannelEnvironment, ChannelsResponse } from "@/types/channels"
 
@@ -232,9 +233,8 @@ function PaymentProviderCard({
   const [environment, setEnvironment] = useState<ChannelEnvironment>("TEST")
   const [values, setValues] = useState<Record<string, string>>({})
 
-  const webhookUrl = activeCompanyId
-    ? apiUrl(`/api/public/payments/${provider.id}/${activeCompanyId}/webhook`)
-    : ""
+  const webhookPath = `/api/public/payments/${provider.id}/${activeCompanyId}/webhook`
+  const webhookUrl = activeCompanyId ? publicUrlFor(webhookPath) : ""
 
   const { trigger: upsert, loading: connecting } = useMutationWithToast(
     usePut(`/api/company/channels/${provider.id}`),

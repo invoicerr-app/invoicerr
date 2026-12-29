@@ -700,3 +700,58 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
     });
   });
 });
+
+describe('"received-invoice" - the same supplier invoice in another file (#1381)', () => {
+  const invoice = { supplier: 'Acme Supplies', supplierNumber: 'INV-2026-0001', issueDate: '2026-08-20' };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+    (persistence.upsertDocument as Mock).mockResolvedValue(fakeRecord());
+    (persistence.listAllDocuments as Mock).mockResolvedValue([fakeRecord({ id: 'first', data: invoice })]);
+  });
+
+  const receive = (data: Record<string, unknown>) =>
+    buildService().service.runAction('company-1', 'received-invoice', 'receive', { data });
+
+  it('refuses a second record with the same supplier and number', async () => {
+    await expect(receive({ ...invoice, fileRef: 'other-file' })).rejects.toThrow(ConflictException);
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['another supplier', { supplier: 'Other Supplies' }],
+    ['the same number a year later', { issueDate: '2027-01-05' }],
+    ['a PDP deposit, which must reach the inbox', { pdpInboundId: '42' }],
+  ])('accepts %s', async (_label, overrides) => {
+    await receive({ ...invoice, ...overrides });
+    expect(persistence.upsertDocument).toHaveBeenCalled();
+  });
+
+  it('saves the supplier number without its surrounding spaces, so a later twin is found', async () => {
+    (persistence.listAllDocuments as Mock).mockResolvedValue([]);
+
+    await receive({ ...invoice, supplierNumber: ' INV-2026-0001 ' });
+
+    expect(persistence.upsertDocument).toHaveBeenCalledWith(
+      'company-1',
+      'received-invoice',
+      undefined,
+      'received',
+      expect.objectContaining({ supplierNumber: 'INV-2026-0001' }),
+      ['received'],
+    );
+  });
+
+  it('refuses to approve a twin of an already approved invoice', async () => {
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(fakeRecord({ data: invoice }));
+
+    await expect(
+      buildService().service.runAction('company-1', 'received-invoice', 'approve', {
+        documentId: 'ri-1',
+        data: {},
+      }),
+    ).rejects.toThrow(ConflictException);
+    expect(persistence.updateDocumentStatus).not.toHaveBeenCalled();
+  });
+});

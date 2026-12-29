@@ -88,11 +88,16 @@ export async function revokeAllPortalTokens(companyId: string, clientId: string)
 /**
  * The PUBLIC resolution path — looked up by `tokenHash` (a unique index, an O(1) exact match — see
  * portal-token.ts's own header on why this closes off any timing side-channel). Returns the raw
- * record regardless of expiry/revocation; deciding those is `PortalAuthGuard`'s job, not this
+ * record regardless of expiry, revocation or client deletion; deciding those is `PortalAuthGuard`'s job, not this
  * function's — the same split `share-link.persistence.ts#findShareLinkTokenByHash` already holds.
  */
-export async function findPortalTokenByHash(tokenHash: string): Promise<PortalTokenRecord | null> {
-  return prisma.clientPortalToken.findUnique({ where: { tokenHash } });
+export async function findPortalTokenByHash(
+  tokenHash: string,
+): Promise<(PortalTokenRecord & { client: { isActive: boolean } }) | null> {
+  return prisma.clientPortalToken.findUnique({
+    where: { tokenHash },
+    include: { client: { select: { isActive: true } } },
+  });
 }
 
 /** Fire-and-forget — a portal session touching its own `lastUsedAt` must never fail, or slow down,

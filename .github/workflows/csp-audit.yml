@@ -1,0 +1,89 @@
+name: CSP audit (built image)
+
+# Builds the production image (server-image plus nginx.conf), signs in and loads every settings tab in
+# Chrome, desktop and phone, light and dark. It fails on any Content-Security-Policy violation. The e2e
+# stack cannot see one: it runs the Vite dev server, which sends no policy.
+on:
+  pull_request:
+    paths:
+      - frontend/**
+      - Dockerfile
+      - entrypoint.sh
+      - nginx.conf
+      - .github/csp/**
+      - .github/lighthouse/seed.sh
+      - .github/lighthouse/login.cjs
+      - .github/workflows/csp-audit.yml
+  workflow_dispatch:
+
+concurrency:
+  group: csp-audit-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      IMAGE: invoicerr:csp
+      LH_API_URL: http://localhost:8080
+      LH_APP_URL: http://localhost:8080
+      LH_EMAIL: john.doe@acme.org
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
+
+      # Reads the Docker smoke test's layer cache and writes none of its own.
+      - name: Build the image
+        uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha,scope=docker-smoke
+
+      - name: Start Postgres, Redis and invoicerr
+        run: |
+          docker network create csp
+          docker run -d --name db --network csp \
+            -e POSTGRES_USER=invoicerr -e POSTGRES_PASSWORD=csp -e POSTGRES_DB=invoicerr_db postgres:15
+          docker run -d --name redis --network csp redis:7
+          docker run -d --name app --network csp -p 8080:80 \
+            -e DATABASE_URL=postgresql://invoicerr:csp@db:5432/invoicerr_db \
+            -e APP_URL="$LH_APP_URL" \
+            -e BETTER_AUTH_SECRET=csp-audit-secret-not-used-anywhere-else \
+            -e REDIS_HOST=redis -e REDIS_PORT=6379 -e WORKER_INLINE=true \
+            "$IMAGE"
+          for _ in $(seq 1 90); do
+            curl -fsS "$LH_APP_URL/api/health" && exit 0
+            sleep 2
+          done
+          exit 1
+
+      - name: The policy is sent and allows no inline script or eval
+        run: |
+          policy=$(curl -sSI "$LH_APP_URL/settings/company" | tr -d '\r' | grep -i '^content-security-policy:')
+          echo "$policy"
+          grep -q "script-src 'self';" <<<"$policy"
+
+      - name: Seed the audit account
+        run: |
+          secret="Aa1!$(openssl rand -hex 16)"
+          echo "LH_PASSWORD=$secret" >> "$GITHUB_ENV"
+          LH_PASSWORD="$secret" .github/lighthouse/seed.sh
+
+      # The runner's own Chrome is used, nothing is downloaded.
+      - name: Install puppeteer-core, pinned and without lifecycle scripts
+        run: npm install --prefix /tmp/ci-tools --no-save --ignore-scripts puppeteer-core@24.10.0
+
+      - name: Load every settings tab and fail on a CSP violation
+        run: |
+          CHROME_PATH="$(command -v google-chrome)" NODE_PATH=/tmp/ci-tools/node_modules node .github/csp/audit.cjs
+
+      - name: Container logs
+        if: failure()
+        run: docker logs app 2>&1 | tail -150

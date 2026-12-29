@@ -81,4 +81,6 @@ export interface ImportBankStatementResult {
   statement: BankStatement
   /** Rows the parser could not read — the import still succeeds for every other row. */
   errors: string[]
+  /** Lines left out because an earlier statement already holds them. */
+  alreadyImported: number
 }
