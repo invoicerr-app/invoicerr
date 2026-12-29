@@ -16,11 +16,12 @@ const GENERIC: Record<LocalizableSituation, { code: string; text: string }> = {
 };
 
 // The per-(situation, country) overrides exactly as `tax-engine.ts` held them before they moved into
-// each country's data file.
+// each country's data file. The GB entries were never in that table: gb.json declares them.
 const LEGACY_OVERRIDES: Partial<
   Record<LocalizableSituation, Record<string, { code: string; text: string }>>
 > = {
   franchise: {
+    GB: { code: 'GB_NOT_VAT_REGISTERED', text: 'Not registered for VAT' },
     FR: { code: 'FR_293B', text: 'TVA non applicable, art. 293 B du CGI' },
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
     DE: { code: 'DE_KLEINUNTERNEHMER', text: 'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG' },
@@ -30,7 +31,6 @@ const LEGACY_OVERRIDES: Partial<
     },
   },
   reverseCharge: {
-    // Never in the in-code table: declared by gb.json from the start.
     GB: { code: 'VATEX-EU-AE', text: 'Reverse charge' },
     PT: { code: 'PT_IVA_AUTOLIQUIDACAO', text: 'IVA - autoliquidação' },
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
@@ -38,6 +38,7 @@ const LEGACY_OVERRIDES: Partial<
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
   },
   exportGoods: {
+    GB: { code: 'GB_ZERO_RATED_EXPORT', text: 'Export of goods: zero-rated, VAT Act 1994 section 30(6)' },
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_EXPORT', text: 'operazione non imponibile' },
   },
   intraComm: {

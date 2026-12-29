@@ -392,6 +392,15 @@
       },
       {
         "typeId": "goods-receipt",
+        "actionId": "cancel-receipt",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Cancelling a goods receipt recorded by mistake changes only its status: the receipt keeps its number and stays on file, and it is never sent to anyone. No text identified governs this internal correction. Research not specifically conducted for this type/action (2026-12-22), to be revisited if a real need arises."
+        }
+      },
+      {
+        "typeId": "goods-receipt",
         "actionId": "delete",
         "allowed": true,
         "provenance": {
@@ -753,6 +762,16 @@
         "code": "VATEX-EU-AE",
         "text": "Reverse charge",
         "source": "Value Added Tax Regulations 1995, regulation 14(1)(o), read on 2026-12-22: “where a VAT invoice relates in whole or part to a supply where the person supplied is liable to pay the tax, the reference “reverse charge””. The VATEX code is the EN 16931 code for a reverse-charge supply, not a code the UK statute names."
+      },
+      "franchise": {
+        "code": "GB_NOT_VAT_REGISTERED",
+        "text": "Not registered for VAT",
+        "source": "No UK provision read prescribes a wording for a seller outside the VAT register; this sentence is Invoicerr's. Finance Act 2008, Schedule 41, paragraph 2, penalises an unregistered person who \"issues an invoice showing an amount as being value added tax or as including an amount attributable to value added tax\" (https://www.legislation.gov.uk/ukpga/2008/9/schedule/41/paragraph/2, read 2026-12-29)."
+      },
+      "exportGoods": {
+        "code": "GB_ZERO_RATED_EXPORT",
+        "text": "Export of goods: zero-rated, VAT Act 1994 section 30(6)",
+        "source": "Value Added Tax Act 1994, section 30(6), zero-rates a supply of goods where the Commissioners are satisfied that the supplier \"has exported them\" (https://www.legislation.gov.uk/ukpga/1994/23/section/30, read 2026-12-29). No invoice wording was found in VAT Notice 703, read the same day; this one is Invoicerr's."
       }
     }
   },

@@ -60,7 +60,7 @@ For a company in one of these countries, `GET /api/documents/available-types` re
 | `COUNTRY_NOT_SUPPORTED` | The country is recognized but declares no document type. |
 | `COUNTRY_UNRESOLVED` | The company's country does not match any ISO 3166-1 country. |
 
-### Europe (37)
+### Europe (36)
 
 | Country | Local system |
 |---|---|

@@ -26,10 +26,21 @@ goods, and its `XI` prefix, are not modelled.
 | `correctionRoutes` | A credit note for a price decrease and a debit note for a price increase (VAT Regulations 1995, regulation 15C). The other routes are `unverified`. |
 | `vatRates` and `taxSystem` | VAT at 20%, 5% and 0%. |
 | `retention` | Six years, for VAT records and for company accounting records. |
-| `localizedMentions` | "Reverse charge". |
+| `localizedMentions` | "Reverse charge", an export of goods wording, and "Not registered for VAT" for a seller outside the VAT register. Only the first is a wording UK law prescribes. |
 | `domesticReverseCharge` | Construction services. |
 | `companyLookup` | Companies House. |
 | `paymentTerms` | 30 days, used to prefill a due date when none is agreed. |
+
+## Sending an invoice
+
+Invoicerr sends a PDF by email, or a Peppol BIS invoice through [Billit](https://www.billit.be) if a
+Billit account is connected, with these limits:
+
+- The seller and the customer each need a Peppol address entered in Invoicerr. No UK VAT address
+  scheme (`9932`) is offered; a GLN (scheme `0088`) can be entered.
+- Billit's Peppol offering is listed for Belgium. Sending for a UK seller is not confirmed.
+- No delivery tracking: a deposit accepted by Billit counts as sent.
+- The Billit API key is allowed for non-commercial integrations only.
 
 ## What it leaves out
 
@@ -37,6 +48,21 @@ goods, and its `XI` prefix, are not modelled.
   rates are not a rate source Invoicerr implements, so no `vatCurrency` section is declared.
 - **E-invoicing.** The government has announced mandatory e-invoicing over Peppol from 1 April 2029
   ([roadmap](https://www.gov.uk/government/publications/e-invoicing-implementation-roadmap/roadmap-for-e-invoicing-implementation)).
-  The legislation is not made yet and Invoicerr has no Peppol transport, so no `channelPolicy`
-  section is declared.
+  The legislation is not made yet, so no `channelPolicy` section is declared.
 - **Making Tax Digital.** VAT returns are not submitted by Invoicerr.
+- **Isle of Man.** It is part of the UK for VAT
+  ([VAT Notice 703, paragraph 2.7](https://www.gov.uk/guidance/vat-on-goods-exported-from-the-uk-notice-703)),
+  but Invoicerr treats a customer with an Isle of Man address as foreign: goods are printed as an
+  export and services as outside the scope. A sale there must be taxed as a UK sale. The Channel
+  Islands are outside the UK VAT area.
+- **Seller not registered for VAT.** Tick the VAT exemption in the company settings. The invoice still
+  prints a VAT rate of 0%, and a sale of goods abroad still prints the zero-rated export wording.
+- **Services to a customer abroad.** Invoicerr always charges 0%. This is wrong for services whose
+  place of supply is the UK
+  ([VAT Notice 741A](https://www.gov.uk/guidance/vat-place-of-supply-of-services-notice-741a)):
+  services related to UK land (including construction and hotel accommodation), admission to UK
+  events, and, for consumers, work performed in the UK such as catering or work on goods. The printed
+  mention refers to EU VAT, not to UK VAT.
+- **Export of goods.** The export wording is printed for every sale of goods to a customer abroad,
+  even when the goods stay in the United Kingdom. Zero rating requires the goods to be exported.
+- **Construction reverse charge.** It is listed only: invoices do not apply it.

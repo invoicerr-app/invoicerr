@@ -9,6 +9,7 @@
  * `numbering` field) - see the last `it` below.
  */
 import { buildCreditNoteDescriptor } from '../../descriptors/credit-note.descriptor';
+import { buildInvoiceDescriptor } from '../../descriptors/invoice.descriptor';
 import { ATCUD_TYPE_IDS } from '../../numbering/atcud';
 import { saftDocumentTypeFor } from '../../numbering/saft-document-type';
 import { ALL_COUNTRY_POLICY_FILES } from './all';
