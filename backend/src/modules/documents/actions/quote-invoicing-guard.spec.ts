@@ -1,9 +1,6 @@
 import { vi } from 'vitest';
 
-import {
-  documentInstanceRow,
-  seedDocumentInstances,
-} from '../__tests__/fake-document-instance-table';
+import { documentInstanceRow, seedDocumentInstances } from '../__tests__/fake-document-instance-table';
 import { ROW_ID_KEY } from '../row-selection/row-selection';
 import { ActionRegistry } from './action-registry';
 import { registerConvertToInvoiceAction } from './convert-to-invoice';
@@ -91,8 +88,7 @@ const installments = () =>
     ],
   });
 
-const billedUnitPrices = () =>
-  created.map((data) => (data.lines as { unitPrice: number }[])[0].unitPrice);
+const billedUnitPrices = () => created.map((data) => (data.lines as { unitPrice: number }[])[0].unitPrice);
 
 beforeEach(() => {
   created.length = 0;

@@ -73,6 +73,8 @@ export interface RegisterDuplicateExtensionOptions {
     companyId: string,
     sourceData: Record<string, unknown>,
   ) => Promise<Record<string, unknown>>;
+  /** Removes what states a fact about the source alone, on a manual copy and on an occurrence. */
+  detachCopy?: (data: Record<string, unknown>) => Record<string, unknown>;
 }
 
 // A cancelled document can be copied by hand, but must not keep a recurrence billing.
@@ -132,7 +134,7 @@ export function registerDuplicateExtension(
   actions: ActionRegistry,
   options: RegisterDuplicateExtensionOptions = {},
 ): void {
-  const { dateRecalc, prepareManualCopy, availableWhen = ['draft', 'sent'] } = options;
+  const { dateRecalc, prepareManualCopy, detachCopy, availableWhen = ['draft', 'sent'] } = options;
 
   extensions.register(typeId, {
     id: 'duplicate',
@@ -164,6 +166,7 @@ export function registerDuplicateExtension(
       clonedData = clearLineFields(redated, dateRecalc.clearedLineFields);
     } else if (!occurrenceDate && prepareManualCopy)
       clonedData = await prepareManualCopy(companyId, sourceData);
+    if (detachCopy) clonedData = detachCopy(clonedData);
     assertCurrencyInForce(clonedData.currency);
 
     const document = await upsertDocument(companyId, typeId, undefined, 'draft', clonedData);
