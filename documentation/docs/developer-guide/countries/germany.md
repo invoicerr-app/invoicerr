@@ -131,3 +131,9 @@ turnover.
 
 None of this is carried as data: `channelPolicy.facts` describes a mandated transmission channel, and
 German law imposes a format with no channel. It is recorded in the notes of `channelPolicy`.
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)
+- [XRechnung explained, in German](https://invoicerr.app/e-rechnung/xrechnung/)

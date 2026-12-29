@@ -152,3 +152,9 @@ Company**. Your invoices then carry no VAT, and the FatturaPA file declares the 
 
 - [Fattura Elettronica official portal](https://fatturaelettronica.agenziaentrate.gov.it)
 - [SDI technical specifications](https://www.agenziaentrate.gov.it/portale/web/guest/specifiche-tecniche-fattura-elettronica)
+
+---
+
+## See also
+
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)

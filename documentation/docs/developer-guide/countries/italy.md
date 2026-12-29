@@ -314,3 +314,8 @@ names, not a distinct REA number. No second field is declared.
 Text read on 2026-10-31 at fatturapa.gov.it,
 https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Specifiche_tecniche_del_formato_FatturaPA_V1.4.pdf
 (§3.3.4, pages 42-43).
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)
