@@ -79,7 +79,7 @@ Legend — **Repo:** ✅ set · 🟡 partial · 🔴 missing
 
 | # | Platform | Country | Repo | Realistic effort / hardest blocker |
 |--:|----------|---------|:----:|------------------------------------|
-| 1 | KSeF | 🇵🇱 Poland | ✅ | Already set. Token auth sunsets end-2026 → certificate path later |
+| 1 | KSeF | 🇵🇱 Poland | ✅ | Already set. Token auth continues in 2027, with limited token lifetimes |
 | 2 | PDP (superpdp) | 🇫🇷 France | 🟡 | Sandbox set; routing IDs optional; prod = commercial PDP contract |
 | 3 | Chorus Pro (PISTE) | 🇫🇷 France | ✅ | Qualification round-trip proven live 2026-09-14 (deposit reached terminal `IN_INTEGRE`); production needs a dedicated production PISTE app + Chorus Pro production raccordement, neither attempted |
 | 4 | SdI (SDICoop/SDIFTP) | 🇮🇹 Italy | 🔴 | Partita IVA on Entratel + channel accreditation (collaudo) |
@@ -151,7 +151,10 @@ matter for the country whose live leg you actually run.
 **Cost, lead time & blockers**
 - The KSeF service and token generation themselves are free; test-environment access is instant with no registration or company verification (fictitious NIP allowed).
 - Production blockers are all on the identity/authorization side, not the API: obtaining a Trusted Profile is free but needs a Polish e-ID/bank confirmation or in-person visit; a qualified certificate/seal is a paid commercial product (issued by providers such as KIR, Certum, EuroCert, Sigillum) and involves identity vetting that can take days; for companies, ZAW-FA must be filed with and processed by the tax office (turnaround varies, must be signed by a properly authorized company representative).
-- **Forward-looking blocker:** KSeF tokens are being sunset — the ability to *generate* new tokens is withdrawn from 31 Dec 2026, and from 1 Jan 2027 existing tokens stop working entirely; only KSeF certificates (qualified/organizational certificate-based XAdES signing) remain a supported authentication method. Any integration relying purely on `KSEF_AUTH_TOKEN` will need a certificate-based auth path before that cutover.
+- **Token lifetimes from 2027** (regulation of 21 December 2026, [Dz.U. 2026 poz. 1771](https://www.dziennikustaw.gov.pl/DU/2026/1771)):
+  - a token of the 2021 kind ("ciąg znaków alfanumerycznych") generated before 1 January 2027 is valid until 30 November 2027 (§ 13 ust. 3 pkt 1);
+  - one generated from 1 January to 30 September 2027 is valid for 90 days (§ 13 ust. 3 pkt 2);
+  - from 1 January 2027 the "token KSeF" is also an authentication method of its own, valid for the period chosen at generation, at most 365 days, and 90 days when none is chosen (§ 6 ust. 1 pkt 5 and ust. 2d). Not tried with Invoicerr yet.
 - Mandatory rollout timeline (Act of 5 Aug 2025, Journal of Laws item 852): 1 Feb 2026 for large taxpayers (>200M PLN 2024 VAT sales), 1 Apr 2026 for all other businesses (minor statutory exclusions), 1 Jan 2027 for "digitally excluded" taxpayers. 2026 is treated as a penalty-free transition year for KSeF-related errors/non-adaptation.
 
 **Official sources**
