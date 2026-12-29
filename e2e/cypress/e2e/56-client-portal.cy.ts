@@ -355,6 +355,7 @@ describe("Client portal at phone width", () => {
 				cy.get(accept, { timeout: 15000 }).should("contain.text", "Accepter");
 				cy.get(pay, { timeout: 15000 }).should("exist");
 				// Taken before the assertions, so a failing layout is captured too.
+				cy.get('[data-cy="portal-dashboard"]').scrollTo("bottom", { ensureScrollable: false });
 				cy.screenshot(`pr-screens/1473-portal-${width}-${theme}`, { capture: "viewport" });
 
 				// The page shell is the scroll container, not the document.
