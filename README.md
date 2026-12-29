@@ -160,7 +160,7 @@ Germany, France, Italy, Poland and Portugal ship with their catalogues filled in
 
 | Channel | Country | Used for |
 | --- | --- | --- |
-| PDP | France | B2B e-invoicing through an accredited platform |
+| Accredited platform (plateforme agréée, PA) | France | B2B e-invoicing through a registered platform |
 | Chorus Pro | France | B2G invoices to public buyers |
 | KSeF | Poland | National clearance |
 | SdI | Italy | National clearance (web service) |

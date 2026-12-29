@@ -16,7 +16,7 @@ always shows the company you are currently working in.
 ## Trial
 
 A new company starts with a 14-day trial. Everything works during the trial except sending documents
-(email, and deposits on e-invoicing platforms such as a PDP, Chorus Pro or KSeF). A banner at the top of
+(email, and deposits on an accredited platform (plateforme agréée, PA), Chorus Pro or KSeF). A banner at the top of
 the app counts the days left.
 
 If the company has not subscribed when the trial ends, it becomes read-only for 14 days. A full export of
