@@ -5,6 +5,8 @@ import {
   actionAssignsNumber,
   actionLocksDocument,
   canCreateDocument,
+  extraActionGates,
+  pickPrimaryAction,
   presentActions,
   saveDraftLockNotice,
 } from "./action-presentation"
@@ -289,5 +291,30 @@ describe("presentActions", () => {
     expect(presented.primary?.id).toBe("export-accounting")
     expect(presented.settled).toBe(false)
     expect(ids(presented.secondary)).toEqual(["cancel"])
+  })
+})
+
+describe("pickPrimaryAction - cancelling a recorded goods receipt", () => {
+  it("never highlights cancel-receipt, even when it is the only action left", () => {
+    const cancel: DocumentActionDescriptor = {
+      id: "cancel-receipt",
+      label: "Cancel",
+      availableWhen: ["recorded"],
+    }
+    expect(pickPrimaryAction([cancel], "recorded", false)).toBeUndefined()
+  })
+})
+
+describe("extraActionGates", () => {
+  const duplicate: DocumentActionDescriptor = {
+    id: "duplicate",
+    label: "Duplicate",
+    availableWhen: ["sent", "cancelled"],
+    noRecurrenceFrom: ["cancelled"],
+  }
+
+  it("offers no recurrence on a status that cannot feed one, even though duplicate is offered", () => {
+    expect(extraActionGates(descriptor([duplicate]), "cancelled").recurrence).toBe(false)
+    expect(extraActionGates(descriptor([duplicate]), "sent").recurrence).toBe(true)
   })
 })

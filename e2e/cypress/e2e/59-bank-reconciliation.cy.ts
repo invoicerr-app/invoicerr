@@ -32,6 +32,69 @@ function csvContents(displayNumber: string): string {
 	return ["Date;Montant;Libelle", `20/08/2026;1200,00;VIR ${displayNumber}`].join("\n");
 }
 
+/** Opens the import dialog and walks it up to its last step, without submitting. */
+function importUpToRecap(csv: string): void {
+	cy.get('[data-cy="bank-reconciliation-import-button"]').click();
+	cy.get('[data-cy="bank-reconciliation-import-dialog"]', { timeout: 10000 }).should("be.visible");
+
+	// Step 1/4, File: drop the file, then the currency, through the real searchable picker.
+	cy.get('[data-cy="bank-reconciliation-import-file-input"]').selectFile(
+		{
+			contents: Cypress.Buffer.from(csv),
+			fileName: "releve.csv",
+			mimeType: "text/csv",
+		},
+		{ force: true },
+	);
+	cy.get('[data-cy="bank-reconciliation-import-format"]', { timeout: 10000 }).should(
+		"contain.text",
+		"CSV",
+	);
+
+	// Same `SearchSelect` primitive `cy.openSearchSelect` (support/commands.ts) already opens with
+	// bounded, event-driven retries: a fixed `cy.wait(300)` here would either waste time on a
+	// healthy run or, under CI contention, still not be enough.
+	cy.openSearchSelect("bank-reconciliation-import-currency");
+	cy.get('[data-cy="bank-reconciliation-import-currency"] input').type("EUR");
+	cy.get('[data-cy="bank-reconciliation-import-currency-options"] button').first().click();
+
+	cy.get('[data-cy="bank-reconciliation-import-dialog-continue"]').click();
+
+	// Step 2/4, Columns: a CSV file (never OFX) gets its own mapping screen, populated from the
+	// file's OWN header row, never typed freehand.
+	cy.get('[data-cy="bank-reconciliation-import-mapping"]', { timeout: 10000 }).should("exist");
+
+	// `cy.openSelect` (support/commands.ts) already opens a Radix `Select` with bounded,
+	// event-driven retries (polls for the option, retries the trigger click if a sibling layer's
+	// still-detaching listener swallowed it), the exact race a fixed `cy.wait(200)` only papers
+	// over on a good day. `:first` matters here specifically: a bounded retry can (and, run once,
+	// did) leave a transient SECOND matching node mid-animation, and `cy.get(...).click()` refuses
+	// to click a multi-element subject outright rather than guess which one was meant.
+	cy.openSelect(
+		'[data-cy="bank-reconciliation-import-mapping-date"]',
+		'[role="option"]:contains("Date"):first',
+	);
+	cy.openSelect(
+		'[data-cy="bank-reconciliation-import-mapping-amount"]',
+		'[role="option"]:contains("Montant"):first',
+	);
+	cy.openSelect(
+		'[data-cy="bank-reconciliation-import-mapping-label"]',
+		'[role="option"]:contains("Libelle"):first',
+	);
+
+	// dateFormat (DD/MM/YYYY) and decimalSeparator (,) are already the dialog's own defaults,
+	// which happen to match this fixture, left untouched on purpose.
+
+	cy.get('[data-cy="bank-reconciliation-import-dialog-continue"]').click();
+
+	// Step 3/4, Preview: the one line this file would produce, before anything is imported.
+	cy.get('[data-cy="bank-reconciliation-import-preview-table"]', { timeout: 10000 }).should("exist");
+	cy.get('[data-cy="bank-reconciliation-import-preview-row-0"]').should("contain.text", uiMoney(1200));
+
+	cy.get('[data-cy="bank-reconciliation-import-dialog-continue"]').click();
+}
+
 describe("Bank reconciliation — import a statement through the screen, confirm a match, refuse a second reconciliation", () => {
 	let invoiceId: string;
 	let displayNumber: string;
@@ -92,65 +155,7 @@ describe("Bank reconciliation — import a statement through the screen, confirm
 	});
 
 	it("importing a CSV suggests the match by reference, confirming it creates a real payment, and a replayed reconciliation is refused", () => {
-		cy.get('[data-cy="bank-reconciliation-import-button"]').click();
-		cy.get('[data-cy="bank-reconciliation-import-dialog"]', { timeout: 10000 }).should("be.visible");
-
-		// Step 1/4 — File: drop the file, then the currency, through the real searchable picker.
-		cy.get('[data-cy="bank-reconciliation-import-file-input"]').selectFile(
-			{
-				contents: Cypress.Buffer.from(csvContents(displayNumber)),
-				fileName: "releve.csv",
-				mimeType: "text/csv",
-			},
-			{ force: true },
-		);
-		cy.get('[data-cy="bank-reconciliation-import-format"]', { timeout: 10000 }).should(
-			"contain.text",
-			"CSV",
-		);
-
-		// Same `SearchSelect` primitive `cy.openSearchSelect` (support/commands.ts) already opens with
-		// bounded, event-driven retries — a fixed `cy.wait(300)` here would either waste time on a
-		// healthy run or, under CI contention, still not be enough.
-		cy.openSearchSelect("bank-reconciliation-import-currency");
-		cy.get('[data-cy="bank-reconciliation-import-currency"] input').type("EUR");
-		cy.get('[data-cy="bank-reconciliation-import-currency-options"] button').first().click();
-
-		cy.get('[data-cy="bank-reconciliation-import-dialog-continue"]').click();
-
-		// Step 2/4 — Columns: a CSV file (never OFX) gets its own mapping screen, populated from the
-		// file's OWN header row, never typed freehand.
-		cy.get('[data-cy="bank-reconciliation-import-mapping"]', { timeout: 10000 }).should("exist");
-
-		// `cy.openSelect` (support/commands.ts) already opens a Radix `Select` with bounded,
-		// event-driven retries (polls for the option, retries the trigger click if a sibling layer's
-		// still-detaching listener swallowed it) — the exact race a fixed `cy.wait(200)` only papers
-		// over on a good day. `:first` matters here specifically: a bounded retry can (and, run once,
-		// did) leave a transient SECOND matching node mid-animation, and `cy.get(...).click()` refuses
-		// to click a multi-element subject outright rather than guess which one was meant.
-		cy.openSelect(
-			'[data-cy="bank-reconciliation-import-mapping-date"]',
-			'[role="option"]:contains("Date"):first',
-		);
-		cy.openSelect(
-			'[data-cy="bank-reconciliation-import-mapping-amount"]',
-			'[role="option"]:contains("Montant"):first',
-		);
-		cy.openSelect(
-			'[data-cy="bank-reconciliation-import-mapping-label"]',
-			'[role="option"]:contains("Libelle"):first',
-		);
-
-		// dateFormat (DD/MM/YYYY) and decimalSeparator (,) are already the dialog's own defaults,
-		// which happen to match this fixture — left untouched on purpose.
-
-		cy.get('[data-cy="bank-reconciliation-import-dialog-continue"]').click();
-
-		// Step 3/4 — Preview: the one line this file would produce, before anything is imported.
-		cy.get('[data-cy="bank-reconciliation-import-preview-table"]', { timeout: 10000 }).should("exist");
-		cy.get('[data-cy="bank-reconciliation-import-preview-row-0"]').should("contain.text", uiMoney(1200));
-
-		cy.get('[data-cy="bank-reconciliation-import-dialog-continue"]').click();
+		importUpToRecap(csvContents(displayNumber));
 
 		// Step 4/4 — Import: the primary button reads "Import N lines", then the SAME button shows the
 		// outcome in place and becomes "Finish" — the dialog only closes on the second click.
@@ -226,5 +231,33 @@ describe("Bank reconciliation — import a statement through the screen, confirm
 							.should("eq", GROSS_MINOR);
 					});
 			});
+	});
+
+	it("refuses a second import of the same file, and counts the known lines of a file that also has new ones", () => {
+		cy.get("html").should("not.have.class", "dark");
+		importUpToRecap(csvContents(displayNumber));
+		cy.get('[data-cy="bank-reconciliation-import-submit"]').click();
+
+		cy.get("[data-sonner-toast]", { timeout: 10000 })
+			.should("contain.text", "already imported")
+			// Not "be.visible": the modal sets pointer-events: none on body, so Cypress reports the toast as covered.
+			.and("have.css", "opacity", "1");
+		cy.get('[data-cy="bank-reconciliation-import-recap"]').should("exist");
+		cy.get('[data-cy="bank-reconciliation-import-result"]').should("not.exist");
+		cy.screenshot("pr-screens/1286-reimport-refused", { capture: "viewport", overwrite: true });
+		cy.request({ url: `${api}/api/bank-reconciliation/statements` })
+			.its("body")
+			.should("have.length", 1);
+
+		cy.visit("/bank-reconciliation");
+		importUpToRecap(`${csvContents(displayNumber)}\n21/08/2026;50,00;VIR NEW LINE`);
+		cy.get('[data-cy="bank-reconciliation-import-submit"]').click();
+
+		cy.get('[data-cy="bank-reconciliation-import-result-imported"]', { timeout: 10000 }).should(
+			"have.text",
+			"1",
+		);
+		cy.get('[data-cy="bank-reconciliation-import-result"]').should("contain.text", "Already imported");
+		cy.screenshot("pr-screens/1286-reimport-known-lines", { capture: "viewport", overwrite: true });
 	});
 });

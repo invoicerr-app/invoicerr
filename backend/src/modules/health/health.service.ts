@@ -25,8 +25,7 @@ export interface HealthReport {
 }
 
 export type HealthFailure =
-  | { status: 'error'; database: 'down' }
-  | { status: 'error'; database: 'up'; redis: 'down' };
+  { status: 'error'; database: 'down' } | { status: 'error'; database: 'up'; redis: 'down' };
 
 export type HealthResult = { healthy: true; report: HealthReport } | { healthy: false; body: HealthFailure };
 

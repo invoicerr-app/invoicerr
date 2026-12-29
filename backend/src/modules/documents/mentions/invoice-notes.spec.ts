@@ -79,26 +79,19 @@ describe('resolveInvoiceNotes -- France, against the real shipped data', () => {
   // exactly this shape of gap (`invoice-notes.ts#hasTableRunOut`): the send still succeeds, printing
   // the statute's own rate-setting RULE (C. com. art. L441-10 II, quoted verbatim) instead of a
   // number nobody has entered yet -- never the raw `{lateFeeRate}` token, and never a throw.
-  it("an issue date on/after the last lateFeeRate window's own validTo (an un-maintained catalog) falls back to the statutory rule wording instead of refusing to send", () => {
-    const notes = resolveInvoiceNotes(fr, new Date('2027-01-01'));
-    const pmd = notes.find((n) => n.subjectCode === 'PMD');
-    expect(pmd?.text).toContain('Banque centrale européenne');
-    expect(pmd?.text).toContain('majoré de 10 points de pourcentage');
-    expect(pmd?.text).not.toContain('{lateFeeRate}');
-    // The other two mentions (PMT, AAB) are entirely unaffected -- only PMD's own placeholder is
-    // unresolved on this date.
-    expect(notes.map((n) => n.subjectCode)).toEqual(['PMT', 'PMD', 'AAB']);
+  it('an invoice issued in the first half of 2027 prints the 12,90 % rate', () => {
+    for (const issueDate of ['2027-01-01', '2027-06-30']) {
+      const pmd = resolveInvoiceNotes(fr, new Date(issueDate)).find((n) => n.subjectCode === 'PMD');
+      expect(pmd?.text).toContain('au taux de 12,90 %');
+    }
   });
 
-  // THE EXACT TWO DATES ISSUE #519 NAMES: a real French invoice dated the day after the table's last
-  // window ends (first half of 2027), and one dated mid-2027 (second half) -- both must actually be
-  // SENDABLE, which for this resolver means "resolves without throwing", proven the same way every
-  // other date in this file already is: against the REAL shipped `data/fr.json`.
-  it('a French invoice dated 2027-01-02 (first half of 2027, no table entry yet) sends -- PMD falls back to the rule wording', () => {
-    const notes = resolveInvoiceNotes(fr, new Date('2027-01-02'));
+  // Past the last window's `validTo`, PMD prints the statute's own rate-setting rule: the send still
+  // succeeds, with neither a stale figure nor the raw token.
+  it('a French invoice dated after the last rate window falls back to the statutory rule wording', () => {
+    const notes = resolveInvoiceNotes(fr, new Date('2027-07-01'));
     expect(notes.map((n) => n.subjectCode)).toEqual(['PMT', 'PMD', 'AAB']);
-    const pmd = notes.find((n) => n.subjectCode === 'PMD');
-    expect(pmd?.text).toBe(
+    expect(notes.find((n) => n.subjectCode === 'PMD')?.text).toBe(
       "Tout retard de paiement entraîne des pénalités calculées au taux d'intérêt appliqué par la " +
         'Banque centrale européenne à son opération de refinancement la plus récente, majoré de 10 ' +
         'points de pourcentage, exigibles le jour suivant la date de règlement figurant sur la ' +
@@ -110,7 +103,7 @@ describe('resolveInvoiceNotes -- France, against the real shipped data', () => {
     expect(notes.find((n) => n.subjectCode === 'AAB')?.text).toBe('Escompte pour paiement anticipé : néant');
   });
 
-  it('a French invoice dated 2027-07-02 (second half of 2027, still no table entry) sends -- same fallback wording', () => {
+  it('a French invoice dated 2027-07-02 (second half of 2027, no table entry yet) sends with the fallback wording', () => {
     const notes = resolveInvoiceNotes(fr, new Date('2027-07-02'));
     const pmd = notes.find((n) => n.subjectCode === 'PMD');
     expect(pmd?.text).toContain('Banque centrale européenne');
@@ -185,7 +178,34 @@ describe('toUblNote', () => {
 });
 
 describe('data/all.ts -- the shipped catalog', () => {
-  it('loads France and the United States', () => {
-    expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR', 'US']);
+  it('loads France, Poland and the United States', () => {
+    expect(ALL_MENTIONS_FILES.map((f) => f.countryCode)).toEqual(['FR', 'PL', 'US']);
+  });
+});
+
+describe('resolveInvoiceNotes -- France, mentions that depend on the seller profile', () => {
+  const group = "Membre d'un assujetti unique";
+  const debits = "Option pour le paiement de la taxe d'après les débits";
+  const texts = (date: string, seller: Record<string, string>) =>
+    resolveInvoiceNotes(fr, new Date(date), seller).map((n) => n.text);
+
+  it('prints neither for a seller who declared nothing', () => {
+    expect(texts('2027-10-01', {})).not.toContain(group);
+    expect(texts('2027-10-01', {})).not.toContain(debits);
+  });
+
+  it('prints the VAT group mention for a declared member only', () => {
+    expect(texts('2026-09-01', { vatGroupMember: 'MEMBER' })).toContain(group);
+    expect(texts('2026-09-01', { vatGroupMember: 'NOT_MEMBER' })).not.toContain(group);
+  });
+
+  it.each([
+    ['2026-08-31', { sizeCategory: 'LARGE' }, false],
+    ['2026-09-01', { sizeCategory: 'LARGE' }, true],
+    ['2027-08-31', { sizeCategory: 'SME', vatGroupMember: 'NOT_MEMBER' }, false],
+    ['2027-09-01', { sizeCategory: 'SME', vatGroupMember: 'NOT_MEMBER' }, true],
+    ['2026-09-01', { sizeCategory: 'MICRO', vatGroupMember: 'MEMBER' }, true],
+  ])('debits option on %s for %o: %s', (date, seller, printed) => {
+    expect(texts(date, { ...seller, vatDebitsOption: 'EXERCISED' }).includes(debits)).toBe(printed);
   });
 });

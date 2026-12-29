@@ -5,7 +5,7 @@ import sanitizeHtml = require('sanitize-html');
 import { escapeHtml } from '@/mail/escape-html';
 import { mailT } from '@/mail/i18n';
 import { EMAIL_NON_TEXT_TAGS } from '@/mail/sanitize-email-html';
-import { formatMinorFixed } from '@/utils/financial';
+import { formatMinor, formatMinorFixed } from '@/utils/financial';
 
 import { DocumentEmailTemplate, DocumentTypeDescriptor, findShareLinkAction } from '../descriptors/types';
 import { DEFAULT_RENDER_LANGUAGE, RenderLanguage } from '../rendering/language/supported-languages';
@@ -302,14 +302,12 @@ export function resolveEmailTemplateSource(
  *  totals `computeDocumentTotals` already produced, never a second computation. `currency: null`
  *  (compute-totals.ts's own "document currency not found" case) formats with the 2-decimal default,
  *  the same way `decimalsFor('')` already does everywhere else in this module. */
-function formatGrossTotal(totals: DocumentTotals): string {
-  return formatEmailAmount(totals.grossMinor, totals.currency);
+function formatGrossTotal(totals: DocumentTotals, locale?: string | null): string {
+  return formatEmailAmount(totals.grossMinor, totals.currency, locale);
 }
 
-function formatEmailAmount(minor: number, currency: string | null): string {
-  const code = currency ?? '';
-  const amount = formatMinorFixed(minor, code);
-  return code ? `${amount} ${code}` : amount;
+function formatEmailAmount(minor: number, currency: string | null, locale?: string | null): string {
+  return currency ? formatMinor(minor, currency, locale) : formatMinorFixed(minor, '');
 }
 
 /**
@@ -352,6 +350,8 @@ export function buildEmailTemplateParts(input: {
    * (`totalGross`), neither of which is prose to translate.
    */
   language?: RenderLanguage;
+  /** `Company.documentLocale`: amounts are written the way the attached PDF writes them. */
+  documentLocale?: string | null;
 }): Record<string, string> {
   const language = input.language ?? DEFAULT_RENDER_LANGUAGE;
   const parts: Record<string, string> = {
@@ -367,7 +367,7 @@ export function buildEmailTemplateParts(input: {
     // like the rest of the email it is embedded in.
     totalGross: input.multipleOptions
       ? mailT(language)('documents.multipleOptionsTotal')
-      : formatGrossTotal(input.totals),
+      : formatGrossTotal(input.totals, input.documentLocale),
   };
 
   const clientField = findClientReferenceField(input.descriptor);
@@ -381,8 +381,12 @@ export function buildEmailTemplateParts(input: {
   }
   if (hasEmailSettlement(input.descriptor)) {
     const settlement = input.settlement;
-    parts.amountPaid = settlement ? formatEmailAmount(settlement.paidMinor, settlement.currency) : '';
-    parts.amountDue = settlement ? formatEmailAmount(settlement.outstandingMinor, settlement.currency) : '';
+    parts.amountPaid = settlement
+      ? formatEmailAmount(settlement.paidMinor, settlement.currency, input.documentLocale)
+      : '';
+    parts.amountDue = settlement
+      ? formatEmailAmount(settlement.outstandingMinor, settlement.currency, input.documentLocale)
+      : '';
   }
   if (findShareLinkAction(input.descriptor)) {
     parts.viewUrl = input.viewUrl ?? '';

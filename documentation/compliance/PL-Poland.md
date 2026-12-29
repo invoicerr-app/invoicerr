@@ -17,24 +17,39 @@ KSeF is Poland's national clearance system, and this app builds and validates th
 XML format against the official schema and submits it through a dedicated KSeF client. What follows
 is how confident this app's own data is about the mandate, and how the channel is proven to work.
 
-## The KSeF mandate is sourced to the law, and kept suggested on purpose
+## The KSeF mandate, from 2027-01-01
 
-This app's `channelPolicy` section records the `ksef` channel as `requirement: "suggested"`, with
-provenance `legal`: art. 106ga ust. 1 of the VAT act (ustawa o podatku od towarów i usług, consolidated
-text Dz.U. 2025 poz. 775), quoted verbatim in `pl.json` and checked on 2026-10-24, obliges taxpayers
-to issue structured invoices through KSeF. The rollout dates were re-verified on 2026-09-28 against the
-Ministry of Finance's own tax explanatory note of 28 January 2026: taxpayers above 200 000 000 zł of
-2024 sales have been bound since **2026-02-01**, every other taxpayer since **2026-04-01**.
+This app's `channelPolicy` section records the `ksef` channel as `requirement: "mandated"` with
+`mandatedFrom: "2027-01-01"` and provenance `legal`: art. 106ga of the VAT act (ustawa o podatku od
+towarów i usług, consolidated text Dz.U. 2026 poz. 1263), quoted in `pl.json` and checked on
+2026-12-22. An invoice to a business client dated 2027-01-01 or later must go through KSeF, and another
+transport such as email is refused. This includes a buyer established abroad, who receives the
+structured invoice in an agreed way (art. 106gb ust. 4).
 
-The fact stays `suggested` rather than `mandated` because the law still allows a plain invoice in
-some cases. Art. 145m ust. 1 lets every obligated taxpayer issue invoices outside KSeF for up to
-10 000 zł of sales a month until **2026-12-31**; making the channel mandatory today would refuse those
-lawful invoices.
+The statutory rollout started earlier, on 2026-02-01 and 2026-04-01. The app does not enforce it
+before 2027 because art. 145m and art. 145l keep ordinary invoices lawful for some sellers until then,
+which a single date cannot express. The penalties of art. 106ni are deferred to 2028 (Dz.U. 2026
+poz. 1745), not the obligation.
 
-Art. 106ga ust. 2 also lists six exemptions. The one this app models is pkt 4, an invoice to a natural
-person not carrying on a business: the fact carries `scope.buyerType: ["COMPANY"]`, so a private
-client stays outside KSeF once the fact is ever made `mandated`. While it is `suggested`, the scope has
-no effect.
+Art. 106ga ust. 2 lists exemptions. The one that depends on the client is pkt 4, an invoice to a
+natural person not carrying on a business: the fact carries `scope.buyerType: ["COMPANY"]`, so a
+private client (client type Individual) stays outside KSeF. pkt 1, 2 and 6 concern sellers with no
+seat in Poland and the art. 113a exemption; pkt 3 (special procedures) and pkt 5 (supplies listed by
+regulation) are not modelled.
+
+## Declarations on the invoice (art. 106e ust. 1)
+
+Text read in Dz.U. 2026 poz. 1263 on 2026-12-25 and quoted in `pl.json`.
+
+| Point | Mention | Declared by | FA(3) |
+| --- | --- | --- | --- |
+| pkt 16 | "metoda kasowa" | company profile `cashAccounting`; not on an invoice of intra-Community supplies only (art. 21 ust. 6 pkt 2 lit. b) | `P_16` |
+| pkt 18a | "mechanizm podzielonej płatności" | the invoice field `splitPayment` | `P_18A` |
+| pkt 19 | the legal basis of the exemption | the line field `exemptionBasis` on the rate `pl-exempt-other`; fixed for art. 113 | `P_19`, `P_19A` |
+| pkt 17 | "samofakturowanie" | never: the seller issues every invoice | `P_17 = 2` |
+
+Not modelled: the other supplies of art. 19a ust. 5 pkt 1 and of regulations under art. 19a ust. 12
+(pkt 16), a check of the annex 15 and PLN 15 000 conditions, and `P_19B` and `P_19C`.
 
 ## Proven live, every day
 

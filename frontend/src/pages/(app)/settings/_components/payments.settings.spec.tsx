@@ -47,6 +47,20 @@ describe("<PaymentsSettings> — copy outcome", () => {
   afterEach(() => {
     Object.defineProperty(navigator, "clipboard", { value: originalClipboard, configurable: true })
     document.execCommand = originalExecCommand
+    vi.unstubAllEnvs()
+  })
+
+  it("shows and copies an absolute webhook URL when the API shares the frontend's origin", async () => {
+    vi.stubEnv("VITE_BACKEND_URL", "")
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true })
+    const expected = `${window.location.origin}/api/public/payments/stripe/company-1/webhook`
+
+    render(<PaymentsSettings />)
+    fireEvent.click(await screen.findByTestId("payment-webhook-url-stripe-copy-button"))
+
+    expect(screen.getByTestId("payment-webhook-url-stripe")).toHaveValue(expected)
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expected))
   })
 
   // The regression this guards: a rejected clipboard write (no permission, no focus, no secure

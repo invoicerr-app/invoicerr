@@ -12,8 +12,12 @@ import { renderMetrics, startDefaultMetrics } from './observability/metrics';
 import { resolveMetricsConfig } from './observability/observability-config';
 import { SERVICE_NAME } from './observability/service-name';
 import { initFieldEncryption } from './lib/field-encryption/boot';
-import { countStoredCiphertext, listStoredCiphertextKeyIds } from './lib/field-encryption/ciphertext-probe';
-import { backfillCompanyBankDetails } from './modules/company/company-bank-backfill';
+import {
+  countStoredCiphertext,
+  countStoredPlaintext,
+  listStoredCiphertextKeyIds,
+} from './lib/field-encryption/ciphertext-probe';
+import { runFieldEncryptionBackfills } from './modules/field-encryption-backfills';
 
 /**
  * Bootstrap for the dedicated document-action queue worker process (ROLE=worker).
@@ -40,6 +44,7 @@ async function bootstrap() {
   await initFieldEncryption({
     countCiphertext: countStoredCiphertext,
     listStoredKeyIds: listStoredCiphertextKeyIds,
+    countPlaintext: countStoredPlaintext,
     log: new Logger('FieldEncryption'),
   });
   const app = await NestFactory.createApplicationContext(WorkerModule);
@@ -71,7 +76,7 @@ async function bootstrap() {
 
   // Same backfill as the API process: idempotent, each row is written only if unchanged since it was read.
   const encryptionLog = new Logger('FieldEncryption');
-  void backfillCompanyBankDetails(encryptionLog).catch((err) =>
+  void runFieldEncryptionBackfills(encryptionLog).catch((err) =>
     encryptionLog.error(`Field encryption backfill failed: ${(err as Error).message}`),
   );
 

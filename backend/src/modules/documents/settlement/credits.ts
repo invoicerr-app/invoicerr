@@ -2,7 +2,7 @@ import { DocumentInstanceResult } from '../actions/action-registry';
 import { DocumentTypeDescriptor } from '../descriptors/types';
 import { ServerMessage, serverMessage } from '../messages/server-message';
 import { listAllDocuments } from '../persistence';
-import { computeDocumentTotals } from '../totals/compute-totals';
+import { ComputeTotalsOptions, computeDocumentTotals } from '../totals/compute-totals';
 import { linkedCreditNotePricingData } from '../totals/linked-credit-note';
 import { SettlementCreditInput } from './compute-settlement';
 
@@ -82,11 +82,16 @@ function computeCreditedAmountMinor(
   invoiceDescriptor: DocumentTypeDescriptor,
   invoiceData: Record<string, unknown>,
   noteData: Record<string, unknown>,
+  // The INVOICE's rule, so a full credit note settles its invoice to exactly zero.
+  invoiceRule: ComputeTotalsOptions,
 ): number {
   // Issue #507: the selection and the pricing data are `totals/linked-credit-note.ts`'s, the same
   // object the credit note's own PDF, email, totals card, list row and XML are priced from.
-  return computeDocumentTotals(invoiceDescriptor, linkedCreditNotePricingData(noteData, invoiceData))
-    .grossMinor;
+  return computeDocumentTotals(
+    invoiceDescriptor,
+    linkedCreditNotePricingData(noteData, invoiceData),
+    invoiceRule,
+  ).grossMinor;
 }
 
 /**
@@ -131,6 +136,7 @@ export function creditsForInvoiceFromNotes(
   invoiceId: string,
   invoiceDescriptor: DocumentTypeDescriptor,
   invoiceData: Record<string, unknown>,
+  invoiceRule: ComputeTotalsOptions = {},
 ): CreditsForDocument {
   const invoiceCurrency = typeof invoiceData.currency === 'string' ? invoiceData.currency : undefined;
 
@@ -156,7 +162,7 @@ export function creditsForInvoiceFromNotes(
       );
     }
 
-    const amountMinor = computeCreditedAmountMinor(invoiceDescriptor, invoiceData, noteData);
+    const amountMinor = computeCreditedAmountMinor(invoiceDescriptor, invoiceData, noteData, invoiceRule);
 
     credits.push({
       id: note.id,
@@ -176,6 +182,27 @@ export function creditsForInvoiceFromNotes(
 }
 
 /**
+ * Which credit notes already credit one of `lineIds` on this invoice (issue #1276). A correction takes
+ * a whole line (`correctedLines` carries no quantity), so a second one on the same line can only
+ * credit more than was billed. Every ISSUED note counts, not only "sent" ones: one still "sending" or
+ * "send_failed" already holds a number and will reach "sent". A draft reserves nothing. `noteId` is
+ * the note being saved or sent, which never conflicts with itself.
+ */
+export function creditNotesAlreadyCrediting(
+  creditNotes: readonly DocumentInstanceResult[],
+  invoiceId: string,
+  lineIds: readonly unknown[],
+  noteId: string | undefined,
+): DocumentInstanceResult[] {
+  return creditNotes.filter((note) => {
+    if (note.id === noteId || note.status === 'draft') return false;
+    const noteData = (note.data ?? {}) as Record<string, unknown>;
+    if (noteData.invoice !== invoiceId || !Array.isArray(noteData.correctedLines)) return false;
+    return noteData.correctedLines.some((lineId) => lineIds.includes(lineId));
+  });
+}
+
+/**
  * The one entry point `documents.service.ts`'s `getSettlement` and `invoice-actions.ts`'s
  * "record-payment" both call — see this file's header for why "invoice" is, today, hardcoded as the
  * only correctable type: every OTHER document type simply has no credits, ever, the same way
@@ -188,10 +215,11 @@ export async function resolveCreditsForDocument(
   documentId: string,
   descriptor: DocumentTypeDescriptor,
   data: Record<string, unknown>,
+  invoiceRule: ComputeTotalsOptions = {},
 ): Promise<CreditsForDocument> {
   if (typeId !== 'invoice') return { credits: [], warnings: [] };
   const creditNotes = await listCreditNotes(companyId);
-  return creditsForInvoiceFromNotes(creditNotes, documentId, descriptor, data);
+  return creditsForInvoiceFromNotes(creditNotes, documentId, descriptor, data, invoiceRule);
 }
 
 /** `DocumentCreditResult[]` -> what `computeSettlement` actually needs — the exact same shape a

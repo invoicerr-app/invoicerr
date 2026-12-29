@@ -27,8 +27,8 @@ const WORKING_COPY_STATUSES: Record<string, string[]> = {
   invoice: ['draft'],
   'credit-note': ['draft'],
   quote: ['draft', 'sending', 'sent', 'send_failed', 'refused'],
-  'purchase-order': ['draft', 'sending', 'sent', 'send_failed', 'cancelled'],
-  'goods-receipt': ['draft', 'recorded'],
+  'purchase-order': ['draft', 'send_failed'],
+  'goods-receipt': ['draft'],
   expense: ['draft'],
   'received-invoice': ['received', 'approved', 'rejected'],
 };

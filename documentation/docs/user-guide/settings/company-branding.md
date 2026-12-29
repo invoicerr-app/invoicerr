@@ -15,7 +15,6 @@ Your business identity — this information appears on every document you issue.
 - **Address** — Street, Address Line 2, Postal Code, City, State / Province, Country
 - **Email** and **Phone**
 - **Currency** — default currency for new documents
-- **Date Format**
 - **Default document language** — the language a document (PDF and email) renders in for any client
   who hasn't set one of their own; see [Document Language](../document-language.md)
 
@@ -72,7 +71,15 @@ Some rules of your country depend on facts about your company that only you can 
 country asks for any, the company settings show a **Company profile** section with one choice per
 question. A country that asks nothing shows no section.
 
-France asks two questions today.
+France asks about your company size category and VAT group membership, described below. A company
+that is not VAT exempt is also asked its **VAT regime**, and its **option for VAT on debits**.
+
+Some answers also print a legal mention on your invoices, on the PDF and in the electronic invoice:
+
+- a declared member of a VAT group gets "Membre d'un assujetti unique";
+- a company that exercised the option for VAT on debits gets "Option pour le paiement de la taxe
+  d'après les débits", on invoices issued from 1 September 2026, or from 1 September 2027 for a PME or
+  micro-enterprise that declared it is not a member of a VAT group.
 
 The **Company size category** is large enterprise, intermediate-sized enterprise (ETI), small or
 medium-sized enterprise (PME) or micro-enterprise, the categories of the loi de modernisation de
@@ -163,13 +170,38 @@ invoice or credit note continues from there instead of restarting at 1, usable o
 with [importing your past invoices](../billing/migrating-from-another-tool.md). It can only be used
 once per document type, before that type's first Invoicerr document.
 
+### Supported currencies
+
+Invoicerr works with the currencies [ISO 4217](https://www.six-group.com/en/products-services/financial-information/data-standards.html) has in force. Withdrawn codes (ANG, BGN, BYR, CUC, EEK, HRK, LTL, LVL, MRO, MTL, SLL, STD, VEF, ZMK, ZWL) and codes that were never part of it (BTC, GGP, IMP, JEP) cannot be chosen for a company, a client, a new document or a CSV client import, through the screen or the API. [Exchange rates](#multi-currency) are the one exception: they accept the withdrawn codes, never BTC, GGP, IMP or JEP. The same applies to a document created from another one (a duplicate, a recurring occurrence, a quote conversion, a deposit or an installment plan) and to an invoice generated from tracked time: it is refused before anything is written, and a recurrence records the reason.
+
+What happens to data that already uses one:
+
+- **Issued documents** stay readable and downloadable as PDF. Nothing is converted. You can still record a payment, resend them or credit them in their own currency. To record a payment in another currency, enter the exchange rate first (for a BGN invoice paid in EUR, a rate from EUR to BGN).
+- **Structured e-invoices** are not guaranteed for these documents: the PDF export always works, but a format whose code list no longer has the currency rejects the file.
+- **Supplier invoices** you receive keep the currency printed on them, including a withdrawn one sent through the API or a connected platform. The form does not offer withdrawn codes.
+- **Drafts** must be moved to a currency in force before they can be saved or sent. No number is taken until then.
+- **Companies and clients** keep their stored currency, and the screen asks you to choose another one. Nothing is replaced for you, and saving other fields still works.
+- **Past documents from another tool** can still be imported in a withdrawn code, from a CSV file or a structured e-invoice.
+
+:::info[Precious metals and funds]
+CLF, XAG, XAU, XDR, XPD and XPT are part of ISO 4217 and remain available on documents and through the API. They are meant for metals, funds and units of account, so check that your buyer and your tax authority accept them before invoicing in one.
+:::
+
+Some currencies in force are missing from the code list of an e-invoice format as Invoicerr ships it today. You can choose them and issue a PDF, but the structured file fails validation, possibly after the document has taken its number:
+
+| Format | Currencies in force it rejects |
+| --- | --- |
+| EN 16931 (UBL, CII) | STN |
+| Peppol BIS | STN, XCG |
+| KSeF FA(3) | SLE, VED, ZWG |
+
 ### Multi-currency
 
 The **Multi-currency** section's **Reference currency** field turns on one consolidated dashboard total, in the currency you pick, alongside your existing per-currency figures. Leave it empty to keep every total grouped by currency, unchanged.
 
 The **Exchange rates** section right below it lists the rates that consolidation, and payment currency conversion, use:
 
-- **Add it yourself**: enter a rate for any currency pair. Correcting one means adding a new rate dated later, since the most recently dated rate for a pair always wins; there is no edit or delete.
+- **Add it yourself**: enter a rate for any currency pair. Correcting one means adding a new rate dated later, since the most recently dated rate for a pair always wins; there is no edit or delete. Both lists also offer the withdrawn codes, marked "withdrawn", to convert amounts already held in them; the automatic refresh may not quote them, in which case the pair shows under **Gaps**.
 - **Refreshed automatically once a day**: a background job refreshes every pair you have already added, plus every pair your documents, clients and recorded payments actually use against your reference currency and against each other, from the European Central Bank first and, only for a currency the ECB does not quote, from exchangerate-api.com as a fallback (credited on the section when used). A currency neither source quotes stays unconverted until you add it by hand.
 - **Gaps**: a pair neither source has ever been able to refresh is listed separately in the section, so you know its rate is still only whatever you last typed by hand.
 
@@ -204,7 +236,8 @@ its source, and a period where nothing was cashed still shows as zero rather tha
 A payment recorded on an invoice imported from another tool counts here exactly as it does in the
 dashboard's **Collected** figure; a payment left on a cancelled invoice counts in neither.
 Export the whole thing as a CSV for your own records; the view and the export both say plainly that
-this is an aid, never your official declaration.
+this is an aid, never your official declaration. On screen, months are named in your interface
+language; the CSV identifies each period as `2026-08` or `2026-Q3`.
 
 ## Branding
 
@@ -236,8 +269,10 @@ The order of the content is the same for every company and every template, and c
 mentions and identifiers each country requires, and one fixed layout is what keeps that reliable. A
 document reads, from top to bottom:
 
-1. **Header**: your logo on the left; the document type, its number and its date on the right (with
-   the Atelier template, the logo sits above the large document title instead).
+1. **Header**: your logo on the left; the document type and its number on the right (with the
+   Atelier template, the logo sits above the large document title instead). The date you entered on
+   the document prints once, with its other fields. A document with no issue date shows its creation
+   date in the header.
 2. **Parties**: your company, its company-law mentions and its address on the left, the client (or the supplier, on a purchase
    order or a received invoice) and its address on the right, each followed by the identifiers filled
    in for it (see [Identifiers on the PDF](../billing/invoices.md#identifiers-on-the-pdf)).

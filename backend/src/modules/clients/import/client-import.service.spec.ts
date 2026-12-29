@@ -105,6 +105,18 @@ describe('ClientImportService', () => {
     });
   });
 
+  describe('contact email', () => {
+    it('rejects a row with a malformed email, like create and edit do', async () => {
+      const result = await service.preview(companyId, [frRow({ contactEmail: 'not-an-email' })]);
+      expect(result.rows[0].status).toBe('rejected');
+      expect(result.rows[0].errors?.some((m) => /Invalid email address/.test(m))).toBe(true);
+      expect(result.rows[0].errorMessages).toContainEqual({
+        key: 'documents.messages.clientImport.invalidEmail',
+        params: { value: 'not-an-email' },
+      });
+    });
+  });
+
   describe('duplicate detection', () => {
     it('flags a row matching an existing active client by email', async () => {
       await prisma.client.create({
@@ -248,6 +260,19 @@ describe('ClientImportService', () => {
       const result = await service.preview(companyId, [row]);
       expect(result.rows[0].status).toBe('rejected');
       expect(result.rows[0].errors?.some((m) => m.includes('Unknown currency: "ZZZ"'))).toBe(true);
+      expect(result.rows[0].errorMessages).toContainEqual({
+        key: 'documents.messages.clientImport.unknownCurrency',
+        params: { value: 'ZZZ' },
+      });
+    });
+
+    it('rejects a currency that is no longer in force', async () => {
+      const result = await service.preview(companyId, [frRow({ currency: 'HRK' })]);
+      expect(result.rows[0].status).toBe('rejected');
+      expect(result.rows[0].errorMessages).toContainEqual({
+        key: 'documents.messages.clientImport.retiredCurrency',
+        params: { value: 'HRK' },
+      });
     });
 
     it('leaves currency unset (never a silent EUR default) when the cell is empty', async () => {

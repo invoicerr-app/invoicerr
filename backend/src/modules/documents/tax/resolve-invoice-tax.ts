@@ -800,13 +800,8 @@ export function resolveInvoiceCrossBorderTax(
     countryCode: sellerCC,
     role: 'B2B',
     identifiers: [],
-    // Threaded through for completeness — a `PartyTaxProfile` should never assert less than what is
-    // actually known about the party — but currently INERT on THIS branch specifically:
-    // `determineLineTax`'s `sameCountry` check is always false here (this is the CROSS-BORDER branch,
-    // reached only once the domestic early-return above has already ruled that out), and
-    // `tax-engine.ts` only ever reads `supplier.taxScheme` from its own `sameCountry` branch
-    // (`domesticVat`). See `applyDomesticTaxScheme` above for where this field actually does
-    // something for the SAME seller on a domestic invoice.
+    // Read on this cross-border branch only for goods sold to a business in the union
+    // (`intraUnionVat`): a small business's supply is not an exempt intra-Community supply.
     taxScheme: input.seller.taxScheme,
     // Read by `determineLineTax`'s intra-union B2C distance-sales branch, and by nothing else. Never
     // `undefined` by the time a real send reaches it for a line that branch governs — the block above

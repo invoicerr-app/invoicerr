@@ -136,6 +136,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'vatCurrency',
         'channelPolicy',
         'retention',
+        'mentions',
         'localizedMentions',
         'reporting',
         'countryFields',

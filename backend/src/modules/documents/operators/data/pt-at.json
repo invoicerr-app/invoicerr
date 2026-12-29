@@ -19,8 +19,8 @@
         "eReporting": true
       },
       "sandbox": {
-        "available": false,
-        "notes": "Portuguese NIF, subutilizador and an X.509 certificate signed by the AT are the blockers -- purely administrative to obtain (no accreditation gate), but not obtained by this session."
+        "available": true,
+        "notes": "The AT runs a test endpoint (port 723). It needs a test certificate and the authentication public key, which only the software producer can request (asi-cd@at.gov.pt). This provider has not made a round trip on it."
       },
       "provenance": {
         "kind": "legal",

@@ -8,6 +8,7 @@ import { CanRegisterResponseDto } from './dto/can-register.dto';
 import { ActiveCompany } from '@/decorators/active-company.decorator';
 import { CompanyRole } from '../../../prisma/generated/prisma/client';
 import { Roles } from '@/decorators/roles.decorator';
+import { DemoRestricted } from '@/decorators/demo-restricted.decorator';
 import { User } from '@/decorators/user.decorator';
 import { CurrentUser } from '@/types/user';
 import { Public } from '@thallesp/nestjs-better-auth';
@@ -93,6 +94,8 @@ export class InvitationsController {
   }
 
   @Post()
+  // A demo instance closes sign-up, so a code created there could never be used.
+  @DemoRestricted()
   @Roles(CompanyRole.OWNER, CompanyRole.ADMIN)
   @RequiresScope('company:write')
   @ApiOperation({

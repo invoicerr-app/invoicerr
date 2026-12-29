@@ -16,6 +16,21 @@ function metric(overrides: Partial<MetricWidget> = {}): MetricWidget {
   } as MetricWidget
 }
 
+describe("MetricWidgetRenderer amounts", () => {
+  it("keeps the currency's decimals on the figure and on the difference", () => {
+    render(<MetricWidgetRenderer widget={metric({ value: 1234.5, previousValue: 0 })} />)
+
+    expect(screen.getByText("1,234.50")).toBeInTheDocument()
+    expect(screen.getByTestId("widget-invoice:issued-this-month:EUR-trend")).toHaveTextContent("1,234.50")
+  })
+
+  it("leaves a count without decimals", () => {
+    render(<MetricWidgetRenderer widget={metric({ value: 4, unit: undefined })} />)
+
+    expect(screen.getByText("4")).toBeInTheDocument()
+  })
+})
+
 describe("MetricWidgetRenderer variation chip", () => {
   it("shows the variation against the previous period", () => {
     render(<MetricWidgetRenderer widget={metric({ previousValue: 100 })} />)

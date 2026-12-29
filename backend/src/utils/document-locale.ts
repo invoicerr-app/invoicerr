@@ -25,16 +25,17 @@ export function normalizeDocumentLocale(value: string | null | undefined): strin
 
 /**
  * A stored calendar date (`YYYY-MM-DD`, or anything starting with it) written the way `locale`
- * writes a numeric date (`2026-12-10` in "en-US" -> `12/10/2026`). Without a locale, or for a value
- * that is not such a date, the value is returned as given. The date is read as a calendar date, never
+ * writes a numeric date (`2026-12-10` in "en-US" -> `12/10/2026`). Without a locale the date stays
+ * `YYYY-MM-DD`, with any time part dropped (recurrences used to store full ISO timestamps). A value
+ * that is not such a date is returned as given. The date is read as a calendar date, never
  * shifted by a time zone.
  */
 export function formatDocumentDate(value: string, locale?: string | null): string {
-  if (!locale) return value;
   const match = /^(\d{4})-(\d{2})-(\d{2})(?:$|T)/.exec(value);
   if (!match) return value;
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
   if (Number.isNaN(date.getTime()) || date.getUTCDate() !== Number(match[3])) return value;
+  if (!locale) return value.slice(0, 10);
   return new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',

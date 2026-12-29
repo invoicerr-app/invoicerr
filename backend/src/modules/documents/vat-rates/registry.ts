@@ -85,6 +85,10 @@ export interface VatRateOptionsResolution {
   known: boolean;
 }
 
+export function vatRateLabel(rate: VatRateFact): string {
+  return `${rate.rate}% \u2014 ${rate.label}`;
+}
+
 /**
  * Turns a country's VAT rate catalog into the `options` a 'select' field descriptor can offer.
  *
@@ -113,11 +117,11 @@ export function vatRateFieldOptions(catalog: VatRateCatalog, countryCode: string
     known,
     options: rates.map((rate) => ({
       value: rate.id,
-      label: `${rate.rate}% — ${rate.label}`,
+      label: vatRateLabel(rate),
     })),
     legacyOptions: rates.map((rate) => ({
       value: String(rate.rate),
-      label: `${rate.rate}% — ${rate.label}`,
+      label: vatRateLabel(rate),
     })),
   };
 }

@@ -39,7 +39,7 @@ Portugal-specific branch: `countries/data/pt.json`'s own `policy.documentValidat
 fact `actions/atcud-issuance.ts`, `company/company.service.ts` and both frontend readers
 (`settings/-[tab].tsx`, `settings/_components/atcud.settings.tsx`) check, through
 `GET /api/company/info`'s own `documentValidationCode` field - see [Adding a
-country](../docs/developer-guide/adding-a-country.md)'s own maintainer note on that fact for the
+country](/docs/developer-guide/adding-a-country/)'s own maintainer note on that fact for the
 full design. Another country would turn the feature on for itself by declaring the same fact under
 its own scheme name, never by adding a second country-code branch here.
 

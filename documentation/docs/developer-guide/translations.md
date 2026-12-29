@@ -22,7 +22,7 @@ unless that change is made first.
 
 ## The machine translation job
 
-Three files at the root of `frontend/`:
+Files at the root of `frontend/`:
 
 - `translate.ts`: the logic, with no network and no file writes (missing keys, context, validation,
   the batch request). Unit tested in `translate.spec.ts`.
@@ -30,6 +30,10 @@ Three files at the root of `frontend/`:
   Message Batches API and Hosted Weblate, and keeps its state in `frontend/.translate/` (gitignored).
 - `translate-glossary.json`: the English domain terms (invoice, credit note, reverse charge,
   accredited platform...) every language must translate the same way on every screen.
+- `translate-glossaries/<code>.json`: the translation of those terms in each language. They were
+  machine drafted, following the existing Weblate translations where there were any, so a speaker
+  should correct them there by pull request. `kab.json` only holds the terms with a known Kabyle
+  translation.
 
 ### What each string is sent with
 
@@ -58,15 +62,17 @@ From `frontend/`, with Node 26 (it runs the TypeScript files directly):
 
 ```bash
 node translate-run.ts plan                      # contexts and a cost estimate, no network
-node translate-run.ts glossary                  # batch: draft each language's glossary
+node translate-run.ts glossary                  # batch: draft a glossary for a new language or term
 node translate-run.ts collect <batchId>         # once the batch has ended (up to 24 hours)
-# a speaker reviews .translate/<code>/glossary.json
+# .translate/<code>/glossary.json only fills terms absent from translate-glossaries/<code>.json
 node translate-run.ts submit                    # batch: the missing strings
 node translate-run.ts collect <batchId>
 node translate-run.ts submit --retry-rejected   # optional, for rejected keys
 node translate-run.ts upload --component <slug> --dry-run
 node translate-run.ts upload --component <slug>
 ```
+
+To keep a drafted term, copy it into `translate-glossaries/<code>.json`.
 
 `--locales de,es` limits any command to some languages. Environment: `ANTHROPIC_API_KEY` for the
 batch commands, `WEBLATE_TOKEN` for `upload` (a Weblate account token with permission to suggest),

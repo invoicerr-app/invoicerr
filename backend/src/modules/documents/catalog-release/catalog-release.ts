@@ -17,8 +17,7 @@ export interface TransactionalClient {
 }
 
 export type CatalogReleaseResult<T> =
-  | { applied: true; result: T }
-  | { applied: false; databaseRevision: number };
+  { applied: true; result: T } | { applied: false; databaseRevision: number };
 
 /**
  * Runs `apply` only if this process's catalog is not older than the one already written to the

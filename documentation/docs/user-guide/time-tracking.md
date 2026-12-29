@@ -15,8 +15,9 @@ two engagements for the same client can track and bill them separately.
 
 - **New project** — create one under a client: **Name**, an optional **Description**, and an
   optional default **Hourly Rate** used for entries that don't set their own.
-- **Archive** / **Unarchive** — a project has no delete. Archiving hides it from new time entries
-  while keeping every entry it has already billed.
+- **Archive** / **Unarchive**: a project has no delete. Archiving hides it from the list and stops
+  new time being logged on it, while keeping every entry it has already billed. Turn on **Show
+  archived projects** to see archived ones, their entries, and to unarchive them.
 
 ## Logging time
 

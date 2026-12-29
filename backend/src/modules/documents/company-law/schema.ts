@@ -69,9 +69,7 @@ export interface CountryCompanyLawFile {
 }
 
 export type CompanyLawPlaceholder =
-  | { kind: 'legalForm' }
-  | { kind: 'field'; key: string }
-  | { kind: 'identifier'; scheme: string };
+  { kind: 'legalForm' } | { kind: 'field'; key: string } | { kind: 'identifier'; scheme: string };
 
 export type TemplatePart = { text: string } | { placeholder: CompanyLawPlaceholder };
 

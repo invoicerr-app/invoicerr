@@ -1,15 +1,22 @@
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 import { describe, expect, it } from "vitest"
 import {
+  answerOf,
   buildContexts,
   buildRequest,
   DEFAULT_MODEL,
   estimateCost,
   findUsages,
   flatten,
+  glossaryOf,
+  mergeGlossaries,
   missingKeys,
+  parseGlossary,
   placeholders,
   pluralBase,
   pluralForms,
+  requestedKeys,
   screenOf,
   sourceFor,
   unflatten,
@@ -227,5 +234,98 @@ describe("upload helpers", () => {
     expect(weblateLanguage("pt-BR")).toBe("pt_BR")
     expect(weblateLanguage("zh-Hans")).toBe("zh_Hans")
     expect(weblateLanguage("de")).toBe("de")
+  })
+})
+
+describe("committed glossaries", () => {
+  const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"))
+  const terms: string[] = readJson("translate-glossary.json").map((entry: { term: string }) => entry.term)
+  const files = readdirSync("translate-glossaries")
+  // Terms without an established Kabyle translation are left to a speaker.
+  const PARTIAL = ["kab.json"]
+
+  it("has a glossary for every locale folder but the source one", () => {
+    const locales = readdirSync("src/locales", { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name !== "en")
+      .map((entry) => `${entry.name}.json`)
+    // zh-Hant's glossary is committed ahead of its locale folder, which Weblate adds (#1212).
+    expect(files.sort()).toEqual([...new Set([...locales, "zh-Hant.json"])].sort())
+  })
+
+  it.each(files)("%s translates known terms only, with no empty value", (file) => {
+    const glossary: Record<string, string> = readJson(join("translate-glossaries", file))
+    expect(Object.keys(glossary).filter((term) => !terms.includes(term))).toEqual([])
+    expect(Object.values(glossary).filter((translation) => !translation.trim())).toEqual([])
+    if (!PARTIAL.includes(file)) expect(Object.keys(glossary).sort()).toEqual([...terms].sort())
+  })
+})
+
+describe("glossary merge", () => {
+  const merge = (committed: string | undefined, drafted: string | undefined) => {
+    const warnings: string[] = []
+    const warn = (message: string) => warnings.push(message)
+    const glossary = mergeGlossaries(
+      parseGlossary("committed.json", committed, warn),
+      parseGlossary("drafted.json", drafted, warn),
+    )
+    return { glossary, warnings }
+  }
+
+  it("lets the committed term win and the draft fill the gaps", () => {
+    const { glossary, warnings } = merge('{"quote":"devis"}', '{"quote":"citation","receipt":"reçu"}')
+    expect(glossary).toEqual({ quote: "devis", receipt: "reçu" })
+    expect(warnings).toEqual([])
+  })
+
+  it("accepts a missing file silently", () => {
+    expect(merge(undefined, '{"quote":"devis"}')).toEqual({ glossary: { quote: "devis" }, warnings: [] })
+  })
+
+  it("ignores a broken file, names it and keeps the other one", () => {
+    const { glossary, warnings } = merge("{", '{"quote":"devis"}')
+    expect(glossary).toEqual({ quote: "devis" })
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]).toContain("committed.json")
+  })
+})
+
+describe("batch replies", () => {
+  const source = new Map([
+    ["menu.save", "Save"],
+    ["menu.cancel", "Cancel"],
+  ])
+  const contexts = buildContexts([...source.keys()], source, new Map())
+  const request = buildRequest({
+    customId: "t-fr-0",
+    locale: "fr",
+    languageName: "French",
+    glossary: [],
+    localGlossary: {},
+    contexts,
+    model: DEFAULT_MODEL,
+  })
+  const reply = (stop_reason: string, text: string) => ({ stop_reason, content: [{ type: "text", text }] })
+
+  it("reads back the keys a request asked for", () => {
+    expect(requestedKeys(request)).toEqual(["menu.save", "menu.cancel"])
+  })
+
+  it("returns the strings of a finished reply", () => {
+    const translations = [{ key: "menu.save", text: "Enregistrer" }]
+    expect(answerOf(reply("end_turn", JSON.stringify({ translations })))).toEqual(translations)
+  })
+
+  it.each(["max_tokens", "refusal"])("holds no string when the reply stopped on %s", (stop) => {
+    expect(answerOf(reply(stop, '{"translations":[{'))).toEqual([])
+  })
+
+  it("returns the glossary of a finished reply", () => {
+    const text = JSON.stringify({ terms: [{ term: "quote", translation: "devis" }] })
+    expect(glossaryOf(reply("end_turn", text))).toEqual({ quote: "devis" })
+  })
+
+  it("drafts no glossary from a cut reply, nor from a refusal without text", () => {
+    expect(glossaryOf(reply("max_tokens", '{"terms":[{'))).toBeNull()
+    expect(glossaryOf({ stop_reason: "refusal", content: [] })).toBeNull()
   })
 })

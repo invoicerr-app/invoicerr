@@ -755,6 +755,32 @@ describe('DocumentsService — the quote type, wired exactly as documents.module
       );
     });
 
+    it('creates one copy when the same request arrives twice while the first is still running', async () => {
+      const record = { typeId: 'quote', status: 'draft', data: validQuoteData };
+      (persistence.findOwnedDocument as Mock).mockResolvedValue({ ...record, id: 'doc-1' });
+      (persistence.upsertDocument as Mock).mockResolvedValue({ ...record, id: 'doc-2' });
+      const actor = { id: 'user-1', name: 'Jane Doe', email: 'jane@example.com' };
+
+      const { service } = buildService();
+      const duplicate = () =>
+        service.runAction(
+          'company-1',
+          'quote',
+          'duplicate',
+          { documentId: 'doc-1', data: { ...validQuoteData } },
+          undefined,
+          false,
+          actor,
+        );
+      const [first, second] = await Promise.all([duplicate(), duplicate()]);
+      expect(second).toBe(first);
+      expect(persistence.upsertDocument).toHaveBeenCalledTimes(1);
+
+      // A later, deliberate second copy is still made.
+      await duplicate();
+      expect(persistence.upsertDocument).toHaveBeenCalledTimes(2);
+    });
+
     it('still gets refused by the 409 status check — extension actions are not a shortcut', async () => {
       (persistence.findOwnedDocument as Mock).mockResolvedValue({
         id: 'doc-1',

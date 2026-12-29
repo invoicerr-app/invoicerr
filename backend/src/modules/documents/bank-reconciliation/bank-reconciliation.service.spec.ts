@@ -348,3 +348,35 @@ describe('BankReconciliationService.getStatementLines', () => {
     expect(reconciled.reconciledInvoiceLabel).toBe('INV-2026-0002');
   });
 });
+
+describe('BankReconciliationService.importStatement', () => {
+  const ofx = `<OFX><STMTTRN><DTPOSTED>20260815<TRNAMT>-45.90<FITID>F1<NAME>Cafe</STMTTRN></OFX>`;
+  const base64 = Buffer.from(ofx).toString('base64');
+
+  it('refuses a file whose every line was already imported, and creates no statement', async () => {
+    (persistence.listImportedLines as Mock).mockResolvedValue([
+      {
+        date: new Date(Date.UTC(2026, 7, 15)),
+        amountMinor: -4590,
+        label: 'Cafe',
+        reference: 'F1',
+        format: 'OFX',
+      },
+    ]);
+    const { service } = buildService();
+
+    await expect(service.importStatement('company-1', 'a.ofx', base64, 'EUR')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
+    expect(persistence.createBankStatement).not.toHaveBeenCalled();
+  });
+
+  it('imports new lines and reports none skipped', async () => {
+    (persistence.listImportedLines as Mock).mockResolvedValue([]);
+    const { service } = buildService();
+
+    const result = await service.importStatement('company-1', 'a.ofx', base64, 'EUR');
+    expect(result.alreadyImported).toBe(0);
+    expect(persistence.createBankStatement).toHaveBeenCalledTimes(1);
+  });
+});

@@ -41,8 +41,12 @@ describe('archived-pdf-policy (issue #490)', () => {
       expect([...issuedStatusesOf(buildQuoteDescriptor())].sort()).toEqual(['accepted', 'signed']);
     });
 
-    it('a type whose save-draft locks nothing (purchase order): none', () => {
-      expect(issuedStatusesOf(buildPurchaseOrderDescriptor())).toEqual([]);
+    it('purchase order: "sending", "sent" and "cancelled" ("send_failed" stays editable)', () => {
+      expect([...issuedStatusesOf(buildPurchaseOrderDescriptor())].sort()).toEqual([
+        'cancelled',
+        'sending',
+        'sent',
+      ]);
     });
   });
 
