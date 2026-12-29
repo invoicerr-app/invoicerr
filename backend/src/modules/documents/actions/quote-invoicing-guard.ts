@@ -2,6 +2,7 @@ import { ConflictException } from '@nestjs/common';
 
 import { buildInvoiceDescriptor } from '../descriptors/invoice.descriptor';
 import { findInvoicesRaisedFromQuote } from '../persistence';
+import { issuedCreditedMinor, listCreditNotes } from '../settlement/credits';
 import { computeDocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { DocumentInstanceResult } from './action-registry';
 
@@ -35,9 +36,10 @@ export const QUOTE_DEPOSIT_PERCENT_KEY = 'depositPercent';
 const INVOICE_DESCRIPTOR = buildInvoiceDescriptor();
 
 export interface QuoteInvoicesRaised {
-  /** Every invoice carrying `origin = { entity: 'quote', id: quoteId }`, oldest first. */
+  /** Every invoice carrying `origin = { entity: 'quote', id: quoteId }` and not cancelled, oldest first. */
   invoices: DocumentInstanceResult[];
-  /** What the client has ALREADY been asked to pay as a deposit against this quote, minor units. */
+  /** What the client is still asked to pay as a deposit against this quote, net of its issued credit
+   *  notes, minor units. */
   depositGrossMinor: number;
 }
 
@@ -47,18 +49,15 @@ export async function invoicesRaisedFromQuote(
   quoteId: string,
 ): Promise<QuoteInvoicesRaised> {
   const invoices = await findInvoicesRaisedFromQuote(companyId, quoteId);
-  const depositGrossMinor = invoices
-    .filter(isDepositInvoice)
-    .reduce(
-      (sum, invoice) =>
-        sum +
-        computeDocumentTotals(
-          INVOICE_DESCRIPTOR,
-          (invoice.data ?? {}) as Record<string, unknown>,
-          totalsRuleOf(invoice),
-        ).grossMinor,
-      0,
-    );
+  const deposits = invoices.filter(isDepositInvoice);
+  const creditNotes = deposits.length > 0 ? await listCreditNotes(companyId) : [];
+  const depositGrossMinor = deposits.reduce((sum, invoice) => {
+    const data = (invoice.data ?? {}) as Record<string, unknown>;
+    const rule = totalsRuleOf(invoice);
+    const gross = computeDocumentTotals(INVOICE_DESCRIPTOR, data, rule).grossMinor;
+    const credited = issuedCreditedMinor(creditNotes, invoice.id, INVOICE_DESCRIPTOR, data, rule);
+    return sum + Math.max(0, gross - credited);
+  }, 0);
   return { invoices, depositGrossMinor };
 }
 
@@ -71,6 +70,14 @@ export async function invoicesRaisedFromQuote(
 export function isDepositInvoice(invoice: DocumentInstanceResult): boolean {
   const data = (invoice.data ?? {}) as Record<string, unknown>;
   return typeof data[QUOTE_DEPOSIT_PERCENT_KEY] === 'number';
+}
+
+/** The data a COPY of an invoice starts from: a copy did not bill the quote its source was raised from,
+ *  so it keeps neither the deposit marker nor that link. An `origin` naming an invoice stays. */
+export function withoutQuoteBilling(data: Record<string, unknown>): Record<string, unknown> {
+  const { [QUOTE_DEPOSIT_PERCENT_KEY]: _marker, origin, ...rest } = data;
+  const fromQuote = (origin as { entity?: unknown } | undefined)?.entity === 'quote';
+  return origin === undefined || fromQuote ? rest : { ...rest, origin };
 }
 
 /** 409 unless this quote has never been invoiced at all - the rule "convert-to-invoice" and

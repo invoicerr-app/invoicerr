@@ -53,6 +53,7 @@ function compareValues(left: unknown, right: unknown): number {
 }
 
 function matchesCondition(actual: unknown, condition: Record<string, unknown>): boolean {
+  if ('not' in condition) return actual !== condition.not;
   if ('in' in condition) return (condition.in as unknown[]).includes(actual);
   if ('gt' in condition) return compareValues(actual, condition.gt) > 0;
   if ('gte' in condition) return compareValues(actual, condition.gte) >= 0;
@@ -67,7 +68,10 @@ function matchesCondition(actual: unknown, condition: Record<string, unknown>): 
 
 function matchesJsonPath(row: Row, condition: Record<string, unknown>): boolean {
   const path = condition.path as string[];
-  const actual = (row.data as Record<string, unknown> | null)?.[path[0]];
+  const actual = path.reduce<unknown>(
+    (value, key) => (value as Record<string, unknown> | null | undefined)?.[key],
+    row.data,
+  );
   if ('equals' in condition) return actual === condition.equals;
   if ('string_contains' in condition) {
     return (

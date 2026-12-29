@@ -1,6 +1,7 @@
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
 import { applyDateRecalc, registerDuplicateExtension } from './duplicate-extension';
+import { withoutQuoteBilling } from './quote-invoicing-guard';
 import { withDefaultDueDate } from './quote-to-invoice';
 
 /**
@@ -27,6 +28,7 @@ export function buildActionExtensionRegistry(actionRegistry: ActionRegistry): Ac
   };
   registerDuplicateExtension('invoice', registry, actionRegistry, {
     dateRecalc: invoiceDateRecalc,
+    detachCopy: withoutQuoteBilling,
     availableWhen: ['draft', 'validated', 'sent', 'send_failed', 'cancelled'],
     prepareManualCopy: async (companyId, sourceData) => {
       const today = new Date().toISOString().slice(0, 10);
