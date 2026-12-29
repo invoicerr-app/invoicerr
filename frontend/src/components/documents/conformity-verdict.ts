@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next"
+
 import type { DocumentAuthorityEvent } from "./types"
 
 /**
@@ -30,7 +32,16 @@ const KSEF_CODE = /^pl:(\d+)$/
 export const DECLARATION_ISSUE_CODES = { blocked: "report:blocked", failed: "report:failed" } as const
 const DECLARATION_ISSUE_CODE_SET = new Set<string>(Object.values(DECLARATION_ISSUE_CODES))
 
+/** Nothing was sent and nothing will be: there is no verdict to wait for. */
 export const DECLARATION_NOT_REQUIRED_CODE = "report:not-required"
+
+/** The server's sentence for a payment declared before it was recorded here, as it writes it. */
+const ALREADY_DECLARED_REASON = "Nothing was sent: this payment was marked as already declared."
+
+/** That one reason has a translation. The others are shown as the server wrote them. */
+export function declarationReason(t: TFunction, reason: string): string {
+  return reason === ALREADY_DECLARED_REASON ? t("declarations.reason.notRequired") : reason
+}
 
 /** Drops the blocked and failed events of a declared subject that carries a "not required" entry. */
 function withoutSettledIssues(events: DocumentAuthorityEvent[]): DocumentAuthorityEvent[] {
@@ -56,7 +67,7 @@ function isDeclarationIssue(code: string): boolean {
 }
 
 /**
- * Pure. No events at all is deliberately NOT one of these outcomes (the caller, the section
+ * Pure: no events at all is deliberately NOT one of these outcomes (the caller, the section
  * itself, renders nothing at all for an empty list, the same "no permanently-empty block" choice
  * `document-archive-section.tsx` already makes). Order matters: `gaveUp`/`declarationIssue`/`rejected`
  * are checked before `accepted` so a document that somehow carries both a stale intermediate code and
@@ -64,12 +75,12 @@ function isDeclarationIssue(code: string): boolean {
  */
 export function computeConformityVerdict(allEvents: DocumentAuthorityEvent[]): ConformityVerdict {
   const events = withoutSettledIssues(allEvents)
+  if (events.length > 0 && events.every((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE)) {
+    return "notRequired"
+  }
   if (events.some((e) => e.statusCode === "poll:gave-up")) return "gaveUp"
   if (events.some((e) => isDeclarationIssue(e.statusCode))) return "declarationIssue"
   if (events.some((e) => isRejected(e.statusCode))) return "rejected"
   if (events.some((e) => isAccepted(e.statusCode))) return "accepted"
-  if (events.length > 0 && events.every((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE)) {
-    return "notRequired"
-  }
   return "pending"
 }

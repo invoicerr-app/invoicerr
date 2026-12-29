@@ -177,3 +177,39 @@ describe("a declaration that is not required, rendered", () => {
     expect(computeConformityVerdict([failed])).toBe("declarationIssue")
   })
 })
+
+describe("a declaration that is not required", () => {
+  const notRequired = event({
+    providerId: "fr-pa",
+    statusCode: "report:not-required",
+    statusText: null,
+    reason: "Nothing was sent: this payment was marked as already declared.",
+  })
+
+  it("has its own verdict, never a declaration issue", () => {
+    expect(computeConformityVerdict([notRequired])).toBe("notRequired")
+    expect(computeConformityVerdict([notRequired, event({ id: "2", statusCode: "report:blocked" })])).toBe(
+      "declarationIssue",
+    )
+  })
+
+  it("shows its reason in a neutral tone", () => {
+    render(<ConformityTimeline events={[notRequired]} />)
+
+    expect(screen.getByTestId("document-conformity-event-reason")).toHaveClass("text-muted-foreground")
+    expect(screen.getByTestId("document-conformity-event-text")).not.toHaveClass(
+      "text-destructive-soft-foreground",
+    )
+  })
+})
+
+describe("the reason of an entry that is not required", () => {
+  it.each([
+    "This obligation starts on 2026-09-01 at the earliest.",
+    "This obligation starts on 2027-09-01.",
+  ])("keeps the server's own sentence: %s", (reason) => {
+    render(<ConformityTimeline events={[event({ statusCode: "report:not-required", reason })]} />)
+    expect(screen.getByTestId("document-conformity-event-reason")).toHaveTextContent(reason)
+    expect(screen.getByTestId("document-conformity-event-reason")).not.toHaveTextContent("already declared")
+  })
+})

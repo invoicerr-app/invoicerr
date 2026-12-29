@@ -9,6 +9,7 @@ import { PanelSection } from "../../_shared/data-list"
 import { EmptyState } from "@/components/ui/empty-state"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { DeclarationCancelledError } from "@/lib/declaration-question"
 import { formatMinor } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { ApiError, apiErrorMessage } from "@/hooks/use-api-query"
@@ -52,6 +53,7 @@ export function StatementLines({ statementId }: StatementLinesProps) {
       await reconcile.mutateAsync({ lineId, documentId })
       toast.success(t("bankReconciliation.lines.reconcileSuccess"))
     } catch (error) {
+      if (error instanceof DeclarationCancelledError) return
       toast.error(
         error instanceof ApiError && error.status === 409
           ? t("bankReconciliation.lines.alreadyReconciled")

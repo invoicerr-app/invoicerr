@@ -49,6 +49,12 @@ export function declarationSubjectKey(paymentId?: string): string {
  *  vocabularies staying visually distinct in the timeline matters). */
 export const REPORT_BLOCKED_STATUS_CODE = 'report:blocked';
 
+/** Nothing is sent and nothing is due: the reason says why. */
+export const REPORT_NOT_REQUIRED_STATUS_CODE = 'report:not-required';
+
+/** 400: a payment on an imported invoice would be declared and nobody said whether it already was. */
+export const DECLARATION_ANSWER_REQUIRED_CODE = 'DECLARATION_ANSWER_REQUIRED';
+
 /**
  * Journaled ONCE every BullMQ retry is exhausted for a genuine declaration failure (network error, a
  * malformed response, the platform itself rejecting the submission) — see `mark-send-failed.ts`'s own
@@ -58,6 +64,3 @@ export const REPORT_BLOCKED_STATUS_CODE = 'report:blocked';
  * "send" action itself failed — the invoice genuinely left, only its DECLARATION did not land).
  */
 export const REPORT_FAILED_STATUS_CODE = 'report:failed';
-
-/** Appended beside a `report:blocked` row whose document predates the obligation. */
-export const REPORT_NOT_REQUIRED_STATUS_CODE = 'report:not-required';

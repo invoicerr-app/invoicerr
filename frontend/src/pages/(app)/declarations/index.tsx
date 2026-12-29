@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import {
   DECLARATION_ISSUE_CODES,
   DECLARATION_NOT_REQUIRED_CODE,
+  declarationReason,
 } from "@/components/documents/conformity-verdict"
 import BetterPagination from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
@@ -17,8 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useDeclarations } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
-import { formatDateTime } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import { formatDateTime } from "@/lib/format"
 
 import PeriodsTab from "./_components/periods-tab"
 
@@ -152,7 +153,7 @@ export default function DeclarationsPage() {
                     <TableHead>{t("declarations.table.provider")}</TableHead>
                     <TableHead>{t("declarations.table.status")}</TableHead>
                     <TableHead>{t("declarations.table.date")}</TableHead>
-                    <TableHead>{t("declarations.table.error")}</TableHead>
+                    <TableHead>{t("declarations.table.reason")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -179,9 +180,10 @@ export default function DeclarationsPage() {
                             ? "text-muted-foreground"
                             : "text-destructive",
                         )}
+                        title={declaration.reason ? declarationReason(t, declaration.reason) : undefined}
                         data-cy="declaration-error"
                       >
-                        {declaration.reason ?? "-"}
+                        {declaration.reason ? declarationReason(t, declaration.reason) : "-"}
                       </TableCell>
                     </TableRow>
                   ))}

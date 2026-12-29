@@ -44,8 +44,10 @@ export interface DocumentImportCsvRow {
   /** `GOODS` or `SERVICES`. */
   lineSupplyType?: string;
 
-  // Invoice only.
+  /** Required for an invoice, optional for a credit note. */
   clientId?: string;
+
+  // Invoice only.
   dueDate?: string;
   clientReference?: string;
 

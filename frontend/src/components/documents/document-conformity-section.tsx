@@ -9,6 +9,7 @@ import {
   type ConformityVerdict,
   computeConformityVerdict,
   DECLARATION_NOT_REQUIRED_CODE,
+  declarationReason,
 } from "./conformity-verdict"
 import { SectionCard } from "./section-card"
 import { type StatusPresentation, statusPresentation } from "./status-presentation"
@@ -37,8 +38,7 @@ const VERDICT_MARK: Record<ConformityVerdict, StatusPresentation> = {
   gaveUp: statusPresentation("cancelled"),
   pending: statusPresentation("pending"),
   declarationIssue: statusPresentation("pending"),
-  // Not "cancelled": that one strikes the label through.
-  notRequired: { tone: "neutral", glyph: "open", struck: false },
+  notRequired: statusPresentation("draft"),
 }
 
 const VERDICT_LABEL_KEY: Record<ConformityVerdict, string> = {
@@ -114,10 +114,10 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
   return (
     <ol className="relative" data-cy="document-conformity-timeline">
       {events.map((event, index) => {
-        // A "not required" entry carries a reason without being an error.
         const notRequired = event.statusCode === DECLARATION_NOT_REQUIRED_CODE
-        const isError = !!event.reason && !notRequired
+        const failed = !!event.reason && !notRequired
         const presentation = eventPresentation(event)
+        const reason = event.reason && declarationReason(t, event.reason)
         return (
           <li
             key={event.id}
@@ -130,7 +130,7 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
             <StatusMark {...presentation} className="mt-0.5 gap-0" aria-hidden="true" />
             <div className="min-w-0 space-y-0.5">
               <p
-                className={cn("font-semibold", isError && "text-destructive-soft-foreground")}
+                className={cn("font-semibold", failed && "text-destructive-soft-foreground")}
                 data-cy="document-conformity-event-text"
               >
                 {notRequired
@@ -150,11 +150,11 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
                 <p
                   className={cn(
                     "text-xs",
-                    isError ? "text-destructive-soft-foreground" : "text-muted-foreground",
+                    failed ? "text-destructive-soft-foreground" : "text-muted-foreground",
                   )}
                   data-cy="document-conformity-event-reason"
                 >
-                  {t("documents.conformity.timeline.reason", { reason: event.reason })}
+                  {t("documents.conformity.timeline.reason", { reason })}
                 </p>
               )}
             </div>
