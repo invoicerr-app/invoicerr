@@ -72,7 +72,12 @@ async function requireCredentials(
   return credentials;
 }
 
-function categoryCodeOf(invoice: DeclaredInvoice): 'TLB1' | 'TPS1' | 'TMA1' {
+type LineNature = NonNullable<DeclaredInvoice['lineNatures']>[number];
+
+const CATEGORY_BY_NATURE: Record<LineNature, 'TLB1' | 'TPS1'> = { goods: 'TLB1', service: 'TPS1' };
+
+/** `mixed` is not a platform category: there is none (`TMA1` is the VAT margin scheme, DGFiP rule G1.68). */
+function categoryOf(invoice: DeclaredInvoice): 'TLB1' | 'TPS1' | 'mixed' {
   const natures = invoice.lineNatures;
   if (!natures || natures.length === 0) {
     throw new Error(
@@ -80,17 +85,18 @@ function categoryCodeOf(invoice: DeclaredInvoice): 'TLB1' | 'TPS1' | 'TMA1' {
         'so it cannot be classified as goods (TLB1) or services (TPS1).',
     );
   }
-  const services = natures.filter((nature) => nature === 'service').length;
-  if (services === natures.length) return 'TPS1';
-  if (services === 0) return 'TLB1';
-  // A mixed invoice keeps both categories in one declaration: the AFNOR Z12-012 transaction category
-  // for a mixed operation is TMA1. Amounts stay grouped by VAT rate, exactly as the platform expects.
-  return 'TMA1';
+  if (natures.every((nature) => nature === natures[0])) return CATEGORY_BY_NATURE[natures[0]];
+  return 'mixed';
 }
 
-function transactionPayload(invoice: DeclaredInvoice): SuperPdpB2cTransactionInput {
+function transactionPayload(
+  invoice: DeclaredInvoice,
+  categoryCode: 'TLB1' | 'TPS1',
+  lines: DeclaredInvoice['lines'],
+  totals: { net: number; vat: number },
+): SuperPdpB2cTransactionInput {
   const groups = new Map<number, { taxable: number; tax: number }>();
-  for (const line of invoice.lines) {
+  for (const line of lines) {
     if (line.vatRatePercent === null) {
       throw new Error(
         `Cannot declare invoice ${invoice.number}: a line has no resolvable VAT rate, and the ` +
@@ -107,9 +113,9 @@ function transactionPayload(invoice: DeclaredInvoice): SuperPdpB2cTransactionInp
     date: invoice.issueDate,
     currency: invoice.currency,
     role_code: 'SE',
-    category_code: categoryCodeOf(invoice),
-    tax_exclusive_amount: money(invoice.netTotal),
-    tax_total: money(invoice.vatTotal),
+    category_code: categoryCode,
+    tax_exclusive_amount: money(totals.net),
+    tax_total: money(totals.vat),
     tax_subtotals: [...groups.entries()]
       .sort(([left], [right]) => left - right)
       .map(([rate, group]) => ({
@@ -120,26 +126,61 @@ function transactionPayload(invoice: DeclaredInvoice): SuperPdpB2cTransactionInp
   };
 }
 
+/** One declaration per category: a mixed invoice is declared twice, goods then services. */
+function transactionPayloads(invoice: DeclaredInvoice): SuperPdpB2cTransactionInput[] {
+  const category = categoryOf(invoice);
+  if (category !== 'mixed') {
+    const totals = { net: invoice.netTotal, vat: invoice.vatTotal };
+    return [transactionPayload(invoice, category, invoice.lines, totals)];
+  }
+  return (['goods', 'service'] as const).map((nature) => {
+    const lines = invoice.lines.filter((_, index) => invoice.lineNatures?.[index] === nature);
+    const totals = {
+      net: lines.reduce((sum, line) => sum + line.netAmount, 0),
+      vat: lines.reduce((sum, line) => sum + line.vatAmount, 0),
+    };
+    return transactionPayload(invoice, CATEGORY_BY_NATURE[nature], lines, totals);
+  });
+}
+
+/**
+ * Only the services part of a payment is declared (CGI art. 290 A: VAT due on collection). No official
+ * rule splits a partial payment of a mixed invoice, so each rate's received amount is prorated by the
+ * services share of that rate's gross.
+ */
 function paymentPayload(payment: DeclaredPayment): {
   date: string;
-  subtotals: {
-    category_code: 'TLB1' | 'TPS1' | 'TMA1';
-    tax_percent: string;
-    amount: string;
-    currency_code: string;
-  }[];
+  subtotals: { category_code: 'TPS1'; tax_percent: string; amount: string; currency_code: string }[];
 } {
-  const category = categoryCodeOf(payment.invoice);
-  return {
-    date: payment.paidAt,
-    subtotals: payment.subtotals.map((subtotal) => ({
-      category_code: category,
-      tax_percent: percent(subtotal.vatRatePercent),
-      // The platform's subtotal amount is the gross amount received at that rate.
-      amount: money(subtotal.taxableAmount + subtotal.vatAmount),
-      currency_code: payment.currency,
-    })),
-  };
+  const { invoice } = payment;
+  // Refuses an unclassified invoice before anything is split.
+  categoryOf(invoice);
+  const subtotals = payment.subtotals.flatMap((subtotal) => {
+    let gross = 0;
+    let servicesGross = 0;
+    invoice.lines.forEach((line, index) => {
+      if (line.vatRatePercent !== subtotal.vatRatePercent) return;
+      gross += line.grossAmount;
+      if (invoice.lineNatures?.[index] === 'service') servicesGross += line.grossAmount;
+    });
+    if (gross === 0 || servicesGross === 0) return [];
+    // The platform's subtotal amount is the gross amount received at that rate.
+    const amount = (subtotal.taxableAmount + subtotal.vatAmount) * (servicesGross / gross);
+    return [
+      {
+        category_code: 'TPS1' as const,
+        tax_percent: percent(subtotal.vatRatePercent),
+        amount: money(amount),
+        currency_code: payment.currency,
+      },
+    ];
+  });
+  if (subtotals.length === 0) {
+    throw new Error(
+      `Cannot declare a payment for invoice ${invoice.number}: it has no services part to declare.`,
+    );
+  }
+  return { date: payment.paidAt, subtotals };
 }
 
 /** The lifecycle codes this adapter may send as a payment status: the platform's own create enum
@@ -211,7 +252,7 @@ function refuseUnknownFlow(flow: string): never {
 }
 
 function businessProcessOf(invoice: DeclaredInvoice): string {
-  const category = categoryCodeOf(invoice);
+  const category = categoryOf(invoice);
   if (category === 'TPS1') return 'S1';
   if (category === 'TLB1') return 'B1';
   return 'M1';
@@ -271,7 +312,7 @@ function internationalInvoicePayload(invoice: DeclaredInvoice): SuperPdpB2bIntIn
         'both parties, and one could not be resolved.',
     );
   }
-  const servicesOnCollection = categoryCodeOf(invoice) === 'TPS1' && invoice.vatOnCollection === true;
+  const servicesOnCollection = categoryOf(invoice) === 'TPS1' && invoice.vatOnCollection === true;
   return {
     direction: 'out',
     number: invoice.number,
@@ -328,7 +369,13 @@ function internationalPaymentPayload(payment: DeclaredPayment): SuperPdpB2bIntPa
 function submitted(
   reference: string,
   rawPayload: unknown,
-  label: 'transaction' | 'payment' | 'payment status' | 'international invoice' | 'international payment',
+  label:
+    | 'transaction'
+    | 'transactions'
+    | 'payment'
+    | 'payment status'
+    | 'international invoice'
+    | 'international payment',
 ): DeclarationResult {
   return {
     statusCode: 'SUBMITTED',
@@ -379,16 +426,20 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
         }
         return submitted(String(record.id), record, 'international invoice');
       }
+      const payloads = transactionPayloads(invoice);
       const client = await clientFor(companyId);
-      const created = await client.createB2cTransactions([transactionPayload(invoice)]);
-      const record = created[0];
-      if (!record || typeof record.id !== 'number') {
+      // One request for both categories of a mixed invoice, so a retry never resends only one of them.
+      const created = await client.createB2cTransactions(payloads);
+      if (created.length < payloads.length || created.some((record) => typeof record.id !== 'number')) {
         throw new Error(
           'The accredited platform accepted the B2C declaration without returning a record id  -  ' +
             'refusing to journal a reference nobody can look up.',
         );
       }
-      return submitted(String(record.id), record, 'transaction');
+      const reference = created.map((record) => record.id).join(', ');
+      return created.length === 1
+        ? submitted(reference, created[0], 'transaction')
+        : submitted(reference, created, 'transactions');
     },
 
     async declarePayment(companyId, payment) {

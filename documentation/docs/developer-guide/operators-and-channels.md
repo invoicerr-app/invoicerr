@@ -195,6 +195,12 @@ SuperPDP OpenAPI routes `POST /v1.beta/b2c_transactions`, `POST /v1.beta/b2c_pay
 `DeclarationResult.referenceKind` is `platform`, never `authority`. Its live round-trip is gated by `SUPERPDP_LIVE` (see
 [Live testing](./live-testing.md)); the unit spec checks the published wire shapes only.
 
+A B2C transaction is declared as `TLB1` (goods) or `TPS1` (services). There is no category for a mixed
+invoice (`TMA1` is the VAT margin scheme, DGFiP rule G1.68), so it is sent as two declarations in one
+request, each with its own amounts per VAT rate, and the journaled reference lists both record ids. A
+B2C payment declares the services part only, as `TPS1`. No official rule splits a partial payment of a
+mixed invoice: the amount received at each rate is prorated by the services share of that rate.
+
 Billit has no dedicated e-reporting route: it reports what it stores.
 `reporting/providers/billit-ereporting-adapter.ts` saves a B2C income order (`POST /v1/orders`, the
 customer a private person who is not VAT liable), resolves the order of a payment by its number
