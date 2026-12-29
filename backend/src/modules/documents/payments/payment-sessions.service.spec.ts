@@ -39,9 +39,12 @@ function buildService() {
     getSettlement: vi.fn(),
     runAction: vi.fn(),
   };
-  const channelCredentials = { resolveActive: vi.fn() };
+  const channelCredentials = { resolveActive: vi.fn(), listCompanyChannels: vi.fn().mockResolvedValue([]) };
   const provider = { id: 'stripe', createCheckoutSession: vi.fn(), parseWebhookEvent: vi.fn() };
-  const providerRegistry = { resolve: vi.fn().mockReturnValue(provider) };
+  const providerRegistry = {
+    resolve: vi.fn().mockReturnValue(provider),
+    list: vi.fn().mockReturnValue(['stripe', 'mollie', 'paypal']),
+  };
 
   const service = new PaymentSessionsService(
     documentsService as unknown as DocumentsService,
@@ -306,6 +309,47 @@ describe('PaymentSessionsService.createInvoiceCheckoutSession — provider selec
     await expect(service.createInvoiceCheckoutSession('company-1', 'inv-1', INPUT)).rejects.toThrow(
       /paypal.*not connected/,
     );
+  });
+});
+
+describe('PaymentSessionsService.createInvoiceCheckoutSession - connected provider resolution', () => {
+  const INPUT = {
+    successUrl: 'https://app.example.com/portal?payment=success',
+    cancelUrl: 'https://app.example.com/portal?payment=cancelled',
+  };
+
+  it.each([
+    { chosen: null, connected: ['mollie'], expected: 'mollie' },
+    { chosen: null, connected: ['paypal'], expected: 'paypal' },
+    { chosen: null, connected: ['paypal', 'mollie', 'stripe'], expected: 'stripe' },
+    { chosen: 'stripe', connected: ['mollie'], expected: 'mollie' },
+    { chosen: 'paypal', connected: ['paypal', 'stripe'], expected: 'paypal' },
+  ])('chosen $chosen, connected $connected: opens on $expected', async ({ chosen, connected, expected }) => {
+    const { service, documentsService, channelCredentials, provider, providerRegistry } = buildService();
+    documentsService.getDocument.mockResolvedValue({
+      id: 'inv-1',
+      status: 'sent',
+      data: { currency: 'EUR' },
+    });
+    documentsService.getSettlement.mockResolvedValue({ settlement: { outstandingMinor: 5000 } });
+    resolveCompanyPaymentProviderId.mockResolvedValue(chosen);
+    channelCredentials.listCompanyChannels.mockResolvedValue(
+      // A disconnected Stripe row must not count as connected.
+      [
+        ...(connected.includes('stripe') ? [] : [{ providerId: 'stripe', isActive: false }]),
+        ...connected.map((providerId) => ({ providerId, isActive: true })),
+      ],
+    );
+    channelCredentials.resolveActive.mockResolvedValue({ config: {} });
+    findPendingSessionForDocument.mockResolvedValue(null);
+    provider.createCheckoutSession.mockResolvedValue({ providerSessionId: 'id-1', checkoutUrl: 'https://x' });
+    createCheckoutSession.mockResolvedValue({ checkoutUrl: 'https://x' });
+
+    await service.createInvoiceCheckoutSession('company-1', 'inv-1', INPUT);
+
+    expect(providerRegistry.resolve).toHaveBeenCalledWith(expected);
+    expect(channelCredentials.resolveActive).toHaveBeenCalledWith('company-1', expected);
+    expect(createCheckoutSession).toHaveBeenCalledWith(expect.objectContaining({ providerId: expected }));
   });
 });
 

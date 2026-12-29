@@ -95,3 +95,24 @@ describe("<PaymentsSettings> — copy outcome", () => {
     expect(toast.error).not.toHaveBeenCalled()
   })
 })
+
+describe("<PaymentsSettings> active provider", () => {
+  it.each([
+    { chosen: null, connected: ["mollie"], shown: "Mollie" },
+    { chosen: "stripe", connected: ["paypal"], shown: "PayPal" },
+    { chosen: null, connected: ["mollie", "stripe"], shown: "Stripe" },
+    { chosen: "paypal", connected: ["stripe", "paypal"], shown: "PayPal" },
+  ])("chosen $chosen, connected $connected: shows $shown", async ({ chosen, connected, shown }) => {
+    installFetchMock({
+      "GET /api/company/channels": () => ({
+        body: { configured: connected.map((providerId) => ({ providerId, isActive: true })) },
+      }),
+      "GET /api/company/info": () => ({ body: { paymentProviderId: chosen } }),
+    })
+
+    render(<PaymentsSettings />)
+
+    const select = await screen.findByTestId("payment-active-provider-select")
+    await waitFor(() => expect(select).toHaveTextContent(shown))
+  })
+})
