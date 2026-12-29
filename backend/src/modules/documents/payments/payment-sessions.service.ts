@@ -25,12 +25,7 @@ import {
   resolveCompanyPaymentProviderId,
 } from './payment-sessions.persistence';
 
-/** The FALLBACK when a company has never set its own `Company.paymentProviderId` (null/empty) — see
- *  that column's own schema.prisma comment: "stripe" was the sole hardcoded provider before Mollie/
- *  PayPal existed (2026-09-15), so an untouched company must keep resolving to it, never silently lose
- *  its payment provider the day this became a real per-company choice. A company that HAS picked one
- *  (Settings → Payments' own small selector) always uses that choice instead — see
- *  `createInvoiceCheckoutSession` below. */
+/** Named in the "not connected" refusal when a company has no provider connected and never chose one. */
 const DEFAULT_PROVIDER_ID = 'stripe';
 
 /** Display label used only inside the "Paid via …" note attached to a webhook-confirmed payment (see
@@ -145,9 +140,7 @@ export class PaymentSessionsService {
       throw new ConflictException(`Invoice "${documentId}" has no currency recorded.`);
     }
 
-    // This company's OWN choice (Settings → Payments) — falls back to `DEFAULT_PROVIDER_ID` when
-    // never set, see that constant's own header.
-    const providerId = (await resolveCompanyPaymentProviderId(companyId)) || DEFAULT_PROVIDER_ID;
+    const providerId = await this.resolveProviderId(companyId);
 
     // Issue #416 ("payment methods per client") - the SAME id `payment-methods/built-in.ts`'s own
     // registered descriptor uses for this provider (see `handleWebhookEvent`'s own comment on that
@@ -212,6 +205,16 @@ export class PaymentSessionsService {
     });
 
     return { checkoutUrl: session.checkoutUrl };
+  }
+
+  /** The company's choice when it is connected, else the first connected provider in registration
+   *  order (Stripe first). The settings selector applies the same rule. */
+  private async resolveProviderId(companyId: string): Promise<string> {
+    const chosen = await resolveCompanyPaymentProviderId(companyId);
+    const channels = await this.channelCredentials.listCompanyChannels(companyId);
+    const connected = new Set(channels.filter((c) => c.isActive).map((c) => c.providerId));
+    if (chosen && connected.has(chosen)) return chosen;
+    return this.providerRegistry.list().find((id) => connected.has(id)) ?? (chosen || DEFAULT_PROVIDER_ID);
   }
 
   /** Staff-facing read — see `payment-sessions.persistence.ts#listSessionsForDocument`'s own header;

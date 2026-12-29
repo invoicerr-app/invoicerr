@@ -333,13 +333,10 @@ describe('PaymentSessionsService.createInvoiceCheckoutSession - connected provid
     });
     documentsService.getSettlement.mockResolvedValue({ settlement: { outstandingMinor: 5000 } });
     resolveCompanyPaymentProviderId.mockResolvedValue(chosen);
-    channelCredentials.listCompanyChannels.mockResolvedValue(
-      // A disconnected Stripe row must not count as connected.
-      [
-        ...(connected.includes('stripe') ? [] : [{ providerId: 'stripe', isActive: false }]),
-        ...connected.map((providerId) => ({ providerId, isActive: true })),
-      ],
-    );
+    const rows = connected.map((providerId) => ({ providerId, isActive: true }));
+    // A disconnected Stripe row must not count as connected.
+    if (!connected.includes('stripe')) rows.push({ providerId: 'stripe', isActive: false });
+    channelCredentials.listCompanyChannels.mockResolvedValue(rows);
     channelCredentials.resolveActive.mockResolvedValue({ config: {} });
     findPendingSessionForDocument.mockResolvedValue(null);
     provider.createCheckoutSession.mockResolvedValue({ providerSessionId: 'id-1', checkoutUrl: 'https://x' });

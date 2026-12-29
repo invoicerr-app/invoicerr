@@ -149,11 +149,9 @@ describe("Online payment — Mollie", () => {
 		cy.get('[data-cy="payment-provider-mollie-connect-button"]').click();
 		cy.get('[data-cy="payment-provider-mollie-status"]', { timeout: 15000 }).should("contain", "Connected");
 
-		// Connecting credentials alone never makes a provider the ACTIVE one the portal's Pay link
-		// opens (`Company.paymentProviderId` — bring-your-own-account lets more than one provider be
-		// connected at once, see `payments.settings.tsx`'s own `ActiveProviderSelector` header) — this
-		// selector is the "own small selector on the Payments settings screen" that column's own
-		// schema.prisma comment always promised.
+		cy.screenshot("pr-screens/1536-active-provider-after", { capture: "viewport" });
+
+		// Picks Mollie even when another provider is already connected.
 		cy.get('[data-cy="payment-active-provider-select"]').click();
 		cy.get('[data-cy="payment-active-provider-option-mollie"]').click();
 		cy.get('[data-cy="payment-active-provider-select"]').should("contain", "Mollie");

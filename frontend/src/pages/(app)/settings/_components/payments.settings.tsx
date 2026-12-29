@@ -65,12 +65,6 @@ export default function PaymentsSettings() {
   )
 }
 
-/** The backend's own `DEFAULT_PROVIDER_ID` (`payments/payment-sessions.service.ts`), mirrored here so
- *  this selector shows what the Pay link actually opens TODAY for a company that never explicitly
- *  chose — never a blank/undefined value that would look like nothing is active when something,
- *  in fact, silently is. */
-const DEFAULT_PAYMENT_PROVIDER_ID = "stripe"
-
 /**
  * Which CONNECTED provider's Pay link a client actually sees (`Company.paymentProviderId`) — a
  * DIFFERENT question from "is provider X connected" (each `PaymentProviderCard` above, independently):
@@ -78,9 +72,9 @@ const DEFAULT_PAYMENT_PROVIDER_ID = "stripe"
  * testing Mollie alongside an already-live Stripe), so which one is ACTIVE for the portal's Pay link
  * must be its own explicit choice — see `Company.paymentProviderId`'s own schema.prisma comment,
  * which already promised "its own small selector on the Payments settings screen" that this component
- * is. Hidden entirely until at least one provider is connected: there is nothing to choose between
- * before then, and the fallback (`DEFAULT_PAYMENT_PROVIDER_ID`) is already exactly what an untouched
- * company gets.
+ * is. Hidden until at least one provider is connected. It shows what the Pay link opens: the chosen
+ * provider when connected, else the first connected one in `PAYMENT_PROVIDERS` order, the same rule as
+ * `payment-sessions.service.ts`.
  */
 function ActiveProviderSelector({ channels }: { channels: ChannelsResponse | null | undefined }) {
   const { t } = useTranslation()
@@ -93,9 +87,11 @@ function ActiveProviderSelector({ channels }: { channels: ChannelsResponse | nul
   const connectedIds = new Set(
     (channels?.configured ?? []).filter((c) => c.isActive).map((c) => c.providerId),
   )
-  if (connectedIds.size === 0) return null
+  const connected = PAYMENT_PROVIDERS.filter((provider) => connectedIds.has(provider.id))
+  if (connected.length === 0) return null
 
-  const current = company?.paymentProviderId || DEFAULT_PAYMENT_PROVIDER_ID
+  const chosen = company?.paymentProviderId
+  const current = chosen && connectedIds.has(chosen) ? chosen : connected[0].id
 
   const handleChange = async (value: string) => {
     const result = await save({ paymentProviderId: value })
@@ -118,7 +114,7 @@ function ActiveProviderSelector({ channels }: { channels: ChannelsResponse | nul
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {PAYMENT_PROVIDERS.filter((provider) => connectedIds.has(provider.id)).map((provider) => (
+          {connected.map((provider) => (
             <SelectItem
               key={provider.id}
               value={provider.id}
