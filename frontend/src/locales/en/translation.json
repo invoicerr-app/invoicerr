@@ -2947,7 +2947,7 @@
         },
         "pdp": {
           "explanation": "For an invoice to another business established in France, the accredited platform that delivers it also passes its data to the tax administration: you have nothing more to declare. (CGI art. 289 E)",
-          "label": "Accredited platform (PDP)"
+          "label": "Accredited platform (plateforme agréée, PA)"
         },
         "title": "Declarations",
         "dischargedByTransport": "Declared by the delivery itself: nothing more to do.",

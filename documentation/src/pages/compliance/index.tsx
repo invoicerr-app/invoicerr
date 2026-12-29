@@ -363,7 +363,7 @@ const features: FeatureItem[] = [
     icon: '🔁',
     label: (
       <Translate id="compliance.page.criteria.pdp">
-        Allow sending/receiving invoices through accredited PDPs.
+        Send and receive invoices through your own account with an accredited platform (plateforme agréée, PA). Beta; reception currently works with SUPER PDP only.
       </Translate>
     ),
   },
@@ -438,7 +438,7 @@ function PdpBanner(): ReactNode {
               ),
             }}>
             {
-              'Invoicerr ensures compliance through {link}, an accredited Plateforme de Dématérialisation Partenaire (PDP), which handles transmission and validation on your behalf.'
+              'Invoicerr is not an accredited platform. It connects to {link}, a platform registered by the French tax administration (plateforme agréée, PA), using an account you open with them under their own terms and fees. The platform, not Invoicerr, transmits your invoices. This connection is in beta.'
             }
           </Translate>
         </p>
