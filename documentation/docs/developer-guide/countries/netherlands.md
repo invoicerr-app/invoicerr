@@ -52,7 +52,9 @@ nothing is treated as a service.
   in the Netherlands are still invoiced as a sale abroad.
 - An EU business whose VAT number is not validated is invoiced as a consumer.
 - A distance sale taxed in the customer's country is charged that country's standard rate, even for
-  goods it taxes at a reduced rate.
+  goods it taxes at a reduced rate. If Invoicerr has no data file for that country, the invoice is refused.
+- Goods and services sold abroad at 0% on the same invoice fail Peppol validation: issue two
+  invoices.
 
 **Services to a customer outside the EU.** Invoicerr always charges 0%.
 
@@ -120,6 +122,8 @@ confirmed, and the key is for non-commercial use.
 - A party with a btw-id and no Peppol address gets one built from that number (scheme `9944`), which
   does not prove it is registered. A party without a btw-id needs a Peppol address entered.
 - A KOR seller's exempt invoice (category E) with no btw-id fails Peppol validation: send it by email.
+- An export of goods (category G) by a KOR seller with no btw-id fails Peppol validation: send it by
+  email.
 - A service to a customer outside the EU (category O) fails Peppol validation: send it by email.
 - Your IBAN must be filled in the company settings: a Dutch seller's invoice with an amount to pay is
   refused without a payment means.
