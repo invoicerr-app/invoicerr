@@ -79,6 +79,7 @@ export function buildImportInputFromCsvRow(
       : {
           // Always FREE - see document-import-csv.types.ts's own header: a CSV row never carries
           // "invoice"/"correctedLines", only the per-document form does.
+          client: row.clientId?.trim() || undefined,
           issueDate: row.issueDate?.trim(),
           currency: row.currency?.trim() || 'EUR',
           notes: row.notes?.trim() || undefined,
