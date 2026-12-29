@@ -2,23 +2,25 @@ import { useEffect, useRef } from "react"
 
 import { useCompanies } from "@/hooks/queries"
 import { authenticatedFetch } from "@/hooks/use-fetch"
+import { useSessionUser } from "@/hooks/use-session-user"
 
-/** Reloads a page Back restored from the back/forward cache when another company is active by now. */
+/** Reloads a page Back restored from the back/forward cache when the user or company has changed. */
 export function useReloadOnCompanyChange(): void {
   const { activeCompanyId } = useCompanies()
-  // The first company this document showed: the session refreshes itself on restore, the screen does not.
-  const shownRef = useRef<string | null>(null)
-  shownRef.current ??= activeCompanyId
+  const { user } = useSessionUser()
+  // What this document first showed: the session refreshes itself on restore, the screen does not.
+  const shownRef = useRef({ companyId: activeCompanyId, userId: user?.id })
 
   useEffect(() => {
     async function check(event: PageTransitionEvent) {
+      if (!event.persisted) return
       const shown = shownRef.current
-      if (!event.persisted || !shown) return
       try {
         const response = await authenticatedFetch("/api/auth/get-session")
         if (!response.ok) return
         const session = await response.json()
-        if (session?.activeCompanyId !== shown) window.location.reload()
+        const companyId = session?.activeCompanyId ?? null
+        if (companyId !== shown.companyId || session?.user?.id !== shown.userId) window.location.reload()
       } catch {
         // Offline: the restored page stays.
       }
