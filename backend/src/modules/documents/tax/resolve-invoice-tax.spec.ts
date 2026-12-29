@@ -149,6 +149,22 @@ describe('resolveInvoiceCrossBorderTax: US domestic sales tax', () => {
 // merely deep-equal. `tax-engine.spec.ts` already proves the underlying ENGINE branch
 // (`domesticVat`'s FRANCHISE_BASE case) in isolation; these tests prove the WIRING actually reaches it
 // for a real domestic send, which is exactly the gap that let an exempt company be charged VAT.
+describe('resolveInvoiceCrossBorderTax: US seller, Canadian customer', () => {
+  it('stays outside US sales tax and tells the buyer to self-assess, Canada having a GST catalog', () => {
+    const resolved = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'CA' },
+      buyer: { countryCode: 'CA' },
+      data: { lines: [{ description: 'Consulting', quantity: 1, unitPrice: 100 }] },
+    });
+
+    const line = (resolved.data.lines as Record<string, unknown>[])[0];
+    expect(line.__crossBorderCategory).toBe('O');
+    expect(resolved.data.__crossBorderMentions).toContainEqual(
+      expect.objectContaining({ code: 'IMPORT_SELF_ASSESS' }),
+    );
+  });
+});
+
 describe('resolveInvoiceCrossBorderTax — domestic seller under a non-STANDARD tax scheme (franchise/exempt)', () => {
   it('FR→FR, seller taxScheme FRANCHISE_BASE: every line is rewritten to 0%, category E, art. 293 B mention', () => {
     const data = dataWithLines([

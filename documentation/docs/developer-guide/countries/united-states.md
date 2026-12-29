@@ -150,6 +150,12 @@ TaxJar). California is not in the origin list because its district taxes follow 
 - **Rates must be re-checked every quarter.** States change rates on January 1, April 1, July 1 and
   October 1.
 
+## Customer in Canada
+
+The invoice says the buyer self-assesses VAT on import. For goods, the importer pays GST at customs
+instead ([Excise Tax Act s. 212](https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml)). For services, a business that uses them exclusively in its
+commercial activities does not self-assess ([ss. 217 and 218](https://raw.githubusercontent.com/justicecanada/laws-lois-xml/main/eng/acts/E-15.xml)).
+
 ## What a US document prints
 
 No federal statute prescribes the content of an invoice, and no state statute read so far does

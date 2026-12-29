@@ -42,6 +42,18 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
     }
 
     expect(matrix).toEqual({
+      CA: [
+        'policy',
+        'identifiers',
+        'correctionRoutes',
+        'vatRates',
+        'taxSystem',
+        'vatCurrency',
+        'retention',
+        'localizedMentions',
+        'countryFields',
+        'contentRequirements',
+      ],
       DE: [
         'policy',
         'identifiers',
@@ -158,8 +170,8 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
     });
   });
 
-  it('every one of the seven shipped countries has at least a policy section (the minimum to be "supported" at all)', () => {
-    for (const code of ['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']) {
+  it('every one of the eight shipped countries has at least a policy section (the minimum to be "supported" at all)', () => {
+    for (const code of ['CA', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']) {
       expect(composedFor(code).policy).toBeDefined();
     }
   });
