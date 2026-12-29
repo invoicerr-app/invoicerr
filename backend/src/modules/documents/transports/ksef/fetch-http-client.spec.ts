@@ -88,4 +88,18 @@ describe('FetchKsefHttpClient', () => {
     await expect(client.request({ method: 'GET', path: 'https://ksef.example/api' })).rejects.toBe(failure);
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it.each([
+    ['a 5xx', () => Promise.resolve(jsonResponse(502, {}))],
+    ['a network error', () => Promise.reject(new Error('socket hang up'))],
+  ])('makes a single attempt on %s when the request says so', async (_name, answer) => {
+    fetchMock.mockImplementation(answer);
+    const client = new FetchKsefHttpClient({ maxRetries: 3 });
+
+    await client
+      .request({ method: 'POST', path: 'https://ksef.example/api', retry: false })
+      .catch(() => undefined);
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
 });
