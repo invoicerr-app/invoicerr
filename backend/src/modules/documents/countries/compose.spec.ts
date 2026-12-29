@@ -104,6 +104,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'retention',
         'localizedMentions',
         'domesticReverseCharge',
+        'countryFields',
         'companyLookup',
         'paymentTerms',
       ],

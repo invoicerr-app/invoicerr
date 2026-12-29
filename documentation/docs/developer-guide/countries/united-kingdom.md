@@ -48,6 +48,8 @@ Billit account is connected, with these limits:
 
 ## What it leaves out
 
+- **Goods or services.** Set the supply type on each line of a sale abroad. A line that declares
+  nothing is treated as a service.
 - **VAT in sterling.** An invoice in another currency must state its VAT in sterling. HMRC exchange
   rates are not a rate source Invoicerr implements, so no `vatCurrency` section is declared.
 - **E-invoicing.** The government has announced mandatory e-invoicing over Peppol from 1 April 2029
