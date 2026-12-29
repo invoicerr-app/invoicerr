@@ -45,7 +45,7 @@ services:
 
       # Optional: countries this instance refuses as a company's own country (comma-separated ISO
       # codes). Buyers there stay invoiceable. Left unset, every supported country stays available.
-      # - DISABLED_SELLER_COUNTRIES=
+      - DISABLED_SELLER_COUNTRIES=${DISABLED_SELLER_COUNTRIES:-}
 
       # OIDC. Endpoints come EITHER from discovery OR from the manual variables, never both:
       # OIDC_DISCOVERY_URL is checked first, and when it is set the three manual endpoints are not
@@ -105,6 +105,16 @@ services:
       # plus every received invoice. Hence these paths and the named volume at the bottom of the file.
       - DOCUMENTS_ARCHIVE_DIR=/data/documents-archive
       - DOCUMENTS_INBOUND_DIR=/data/documents-inbound
+
+      # Optional S3-compatible legal archive storage — configure in `.env` (see `.env.example`).
+      # Unset/empty keeps the default local disk storage under DOCUMENTS_ARCHIVE_DIR above.
+      - ARCHIVE_STORAGE=${ARCHIVE_STORAGE:-}
+      - ARCHIVE_S3_BUCKET=${ARCHIVE_S3_BUCKET:-}
+      - ARCHIVE_S3_ENDPOINT=${ARCHIVE_S3_ENDPOINT:-}
+      - ARCHIVE_S3_REGION=${ARCHIVE_S3_REGION:-}
+      - ARCHIVE_S3_ACCESS_KEY_ID=${ARCHIVE_S3_ACCESS_KEY_ID:-}
+      - ARCHIVE_S3_SECRET_ACCESS_KEY=${ARCHIVE_S3_SECRET_ACCESS_KEY:-}
+      - ARCHIVE_S3_FORCE_PATH_STYLE=${ARCHIVE_S3_FORCE_PATH_STYLE:-}
 
       # Document-action async queue (BullMQ/Redis) — an async "send" and, later, recurring documents
       # both go through it. Redis is REQUIRED for the backend to boot at all,
