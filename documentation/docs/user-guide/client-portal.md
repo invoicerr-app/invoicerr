@@ -46,8 +46,8 @@ preference, not a binding refusal document.
 **Pay** opens the payment provider's checkout page in a new tab, for the amount still due on that
 invoice. The checkout opens only if all of these are true:
 
-- You connected Stripe, Mollie or PayPal in **Settings → Payments**. With several connected, the
-  **Active provider** is used (Stripe unless you choose another).
+- The **Active provider** in **Settings → Payments** is connected. It is Stripe until you choose
+  another, so if you connect only Mollie or PayPal, select it there.
 - The invoice's status is **Sent**.
 - If you restricted this client's payment methods, the active provider is one of the allowed ones.
 
