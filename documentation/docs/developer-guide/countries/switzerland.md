@@ -52,6 +52,8 @@ Each rule names its source, or the question that would settle it, in the data fi
 
 - **Goods or services.** Set the supply type on each line of a sale abroad. A line that declares
   nothing is treated as a service.
+- Goods and services sold abroad at 0% on the same invoice fail Peppol validation: issue two
+  invoices.
 - **Federal suppliers.** Contracts above CHF 5,000 must be invoiced electronically
   ([federal rule](https://www.vtg.admin.ch/de/e-rechnung)). The Federal Finance Administration accepts a
   [PDF by email or a structured invoice through a service provider](https://www.efv.admin.ch/de/e-rechnungen-zustellen).
