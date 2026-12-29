@@ -1,141 +1,146 @@
-// Diagnostic for #1498: full loads of distinct settings pages in ONE tab of a real Chrome against the
-// production image (plain HTTP/1.1), recording load times, open sockets and back/forward cache use.
+// Temporary proof for #1498 against the production image: full loads in one tab, then what Back restores.
 const { execSync } = require('node:child_process')
-const fs = require('node:fs')
 const puppeteer = require('puppeteer-core')
 const login = require('../lighthouse/login.cjs')
 
 const origin = process.env.LH_APP_URL
-const LOADS = 12
-const TIMEOUT_MS = 90_000
-const STALL_MS = 10_000
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const failures = []
 
-const MODES = [
-  { name: 'reused-tab', gap: 3000 },
-  { name: 'reused-tab-no-service-worker', gap: 3000, bypassWorker: true },
-  { name: 'reused-tab-bfcache-off', gap: 3000, args: ['--disable-features=BackForwardCache'] },
-  { name: 'reused-tab-no-eventsource', gap: 3000, inject: 'stub' },
-  { name: 'reused-tab-close-on-pagehide', gap: 3000, inject: 'close' },
-  { name: 'reused-tab-25s-between-loads', gap: 25_000 },
-  { name: 'reused-tab-reload', gap: 3000, reload: true },
-  { name: 'new-tab-per-load', gap: 3000, newTab: true },
-  { name: 'reused-tab-same-url', gap: 3000, sameUrl: true },
-]
-
-function inject(kind) {
-  if (kind === 'stub') {
-    window.EventSource = class {
-      close() {}
-    }
-    return
-  }
-  const Native = window.EventSource
-  const open = []
-  window.EventSource = class extends Native {
-    constructor(...args) {
-      super(...args)
-      open.push(this)
-    }
-  }
-  window.addEventListener('pagehide', () => {
-    for (const source of open) source.close()
-  })
-}
-
-const count = (command) => Number(execSync(command).toString().trim())
-// Chrome's own sockets to the app, and nginx's upstream connections to the API inside the container.
-const browserSockets = () => count("ss -Htn state established '( dport = :8080 )' | wc -l")
-const upstreamSockets = () =>
-  count(
-    `docker exec app sh -c 'cat /proc/net/tcp /proc/net/tcp6' | awk '$4=="01" && $3 ~ /:0BB8$/' | wc -l`,
+// nginx's connections to the API: one per open event stream.
+const upstream = () =>
+  Number(
+    execSync(
+      `docker exec app sh -c 'cat /proc/net/tcp /proc/net/tcp6' | awk '$4=="01" && $3 ~ /:0BB8$/' | wc -l`,
+    )
+      .toString()
+      .trim(),
   )
 
-// Counts the requests Chrome parked because the origin already had six sockets in use.
-function netLogStalls(file) {
-  const raw = fs.readFileSync(file, 'utf8')
-  const id = raw.match(/"SOCKET_POOL_STALLED_MAX_SOCKETS_PER_GROUP":(\d+)/)?.[1]
-  if (!id) return 'unreadable'
-  return raw.split('\n').filter((line) => new RegExp(`"type":${id}[,}]`).test(line)).length
+async function load(page, path) {
+  const started = Date.now()
+  await page.goto(`${origin}${path}`, { waitUntil: 'load', timeout: 90_000 })
+  await page.waitForSelector('main', { timeout: 90_000 })
+  const ms = Date.now() - started
+  await sleep(2000)
+  return ms
 }
 
-async function openTab(browser, mode) {
-  const page = await browser.newPage()
-  if (mode.inject) await page.evaluateOnNewDocument(inject, mode.inject)
-  // sessionStorage, not the console: a message logged while a document unloads is not delivered.
-  await page.evaluateOnNewDocument(() => {
-    window.addEventListener('pagehide', (e) => sessionStorage.setItem('pagehide', String(e.persisted)))
+async function api(page, path, body) {
+  const result = await page.evaluate(
+    async (url, payload) => {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      return { status: res.status, text: await res.text() }
+    },
+    path,
+    body,
+  )
+  if (result.status >= 300) throw new Error(`POST ${path}: ${result.status} ${result.text.slice(0, 300)}`)
+  return JSON.parse(result.text || '{}')
+}
+
+const seen = (page) =>
+  page.evaluate(() => {
+    const values = [...document.querySelectorAll('input')].map((input) => input.value)
+    const text = `${document.body.innerText} ${values.join(' ')}`
+    return {
+      path: location.pathname,
+      restored: sessionStorage.getItem('restored'),
+      main: Boolean(document.querySelector('main')),
+      acme: text.includes('Acme Corp'),
+      beta: text.includes('Beta Corp'),
+    }
   })
-  const cdp = await page.createCDPSession()
-  await cdp.send('Network.enable')
-  if (mode.bypassWorker) await cdp.send('Network.setBypassServiceWorker', { bypass: true })
+
+async function back(page, label) {
+  const requests = []
+  const note = (request) => {
+    const { pathname } = new URL(request.url())
+    if (pathname.startsWith('/api/')) requests.push(pathname)
+  }
+  page.on('request', note)
+  await page.evaluate(() => {
+    sessionStorage.removeItem('restored')
+    history.back()
+  })
+  for (const wait of [1000, 7000]) {
+    await sleep(wait)
+    console.log(`  ${label}, after ${wait === 1000 ? 1 : 8}s: ${JSON.stringify(await seen(page))} upstream=${upstream()}`)
+  }
+  page.off('request', note)
+  console.log(`  ${label}, API requests: ${requests.join(' ') || 'none'}`)
+}
+
+async function openTab(browser) {
+  const page = await browser.newPage()
+  await page.evaluateOnNewDocument(() => {
+    window.addEventListener('pageshow', (e) => sessionStorage.setItem('restored', String(e.persisted)))
+  })
   return page
 }
 
-async function run(mode, cookies, paths) {
-  const netLog = `/tmp/netlog-${mode.name}.json`
-  const browser = await puppeteer.launch({
-    executablePath: process.env.CHROME_PATH,
-    args: ['--no-sandbox', `--log-net-log=${netLog}`, ...(mode.args ?? [])],
-  })
-  console.log(`\n=== ${mode.name} (Chrome ${await browser.version()})`)
-  console.log(
-    `  cache flags: ${browser.process().spawnargs.filter((a) => /features|back-forward/i.test(a)).join(' ')}`,
-  )
-  await browser.setCookie(...cookies)
-  const durations = []
-  let page = await openTab(browser, mode)
-  for (let i = 1; i <= LOADS; i += 1) {
-    if (mode.newTab && i > 1) {
-      await page.close()
-      page = await openTab(browser, mode)
-    }
-    const path = mode.sameUrl || mode.reload ? paths[0] : paths[(i - 1) % paths.length]
-    const started = Date.now()
-    let outcome = 'ok'
-    try {
-      if (mode.reload && i > 1) await page.reload({ waitUntil: 'load', timeout: TIMEOUT_MS })
-      else await page.goto(`${origin}${path}`, { waitUntil: 'load', timeout: TIMEOUT_MS })
-      await page.waitForSelector('main', { timeout: TIMEOUT_MS })
-    } catch (error) {
-      outcome = error.message.split('\n')[0]
-    }
-    const ms = Date.now() - started
-    durations.push(ms)
-    await sleep(mode.gap)
-    const left = await page
-      .evaluate(() => `persisted=${sessionStorage.getItem('pagehide')} history=${history.length}`)
-      .catch(() => 'unreadable')
-    console.log(
-      `  load ${i} ${path}: ${ms} ms ${outcome}; browser sockets=${browserSockets()} upstream=${upstreamSockets()}; ${left}`,
-    )
-  }
-  await browser.close()
-  const stalled = durations.map((ms, i) => (ms > STALL_MS ? i + 1 : null)).filter(Boolean)
-  return { mode: mode.name, stalled: stalled.join(',') || 'none', maxMs: Math.max(...durations), netLogStalls: netLogStalls(netLog) }
-}
-
 async function main() {
-  const first = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] })
-  await login(first, { url: origin })
-  const page = await first.newPage()
-  await page.goto(`${origin}/settings/company`, { waitUntil: 'load' })
-  await page.waitForSelector('a[href^="/settings/"]')
-  const hrefs = await page.$$eval('a[href^="/settings/"]', (links) => links.map((a) => a.getAttribute('href')))
-  // The log page polls every second, a second stream that would blur the count.
-  const paths = [...new Set(hrefs)].filter((path) => path !== '/settings/logs')
-  console.log(`paths: ${paths.join(' ')}`)
-  const cookies = await first.cookies()
-  await first.close()
+  const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] })
+  console.log(`Chrome ${await browser.version()}`)
+  await login(browser, { url: origin })
+  const page = await openTab(browser)
 
-  const results = []
-  for (const mode of MODES) {
-    results.push(await run(mode, cookies, paths))
-    // Lets the per-minute API throttle and the previous browser's sockets drain.
-    await sleep(60_000)
+  console.log('\n=== eight full loads, then Back')
+  await load(page, '/settings/company')
+  const hrefs = await page.$$eval('a[href^="/settings/"]', (links) => links.map((a) => a.getAttribute('href')))
+  const paths = [...new Set(hrefs)].filter((path) => path !== '/settings/logs').slice(0, 8)
+  for (const [index, path] of paths.entries()) {
+    const ms = await load(page, path)
+    const streams = upstream()
+    console.log(`  load ${index + 1} ${path}: ${ms} ms upstream=${streams}`)
+    if (streams !== 1) failures.push(`${streams} streams after load ${index + 1}`)
+    if (ms > 10_000) failures.push(`load ${index + 1} took ${ms} ms`)
   }
-  console.log('\n=== summary')
-  console.table(results)
+  await back(page, 'Back')
+  if ((await seen(page)).restored !== 'true') failures.push('Back was not a cache restore')
+  if (upstream() !== 1) failures.push(`${upstream()} streams after Back`)
+
+  console.log('\n=== Back after a company switch')
+  await load(page, '/settings/company')
+  const first = await page.evaluate(async () => (await fetch('/api/company/info')).json())
+  const beta = await api(page, '/api/companies', {
+    name: 'Beta Corp',
+    description: 'A second fictional company',
+    phone: '+33123456780',
+    email: 'contact@beta.org',
+    address: '456 Main St',
+    city: 'Paris',
+    postalCode: '75001',
+    country: 'France',
+    countryCode: 'FR',
+    currency: 'EUR',
+    identifiers: [
+      { scheme: 'LEGAL_ID', value: '73282932000074' },
+      { scheme: 'VAT', value: 'FR44732829320' },
+    ],
+  })
+  const betaId = beta.id ?? beta.company?.id
+  if (!betaId || !first.id) throw new Error(`no company id: ${Object.keys(beta)} / ${Object.keys(first)}`)
+  await api(page, '/api/companies/switch', { companyId: first.id })
+  await load(page, '/settings/company')
+  console.log(`  before the switch: ${JSON.stringify(await seen(page))}`)
+  await api(page, '/api/companies/switch', { companyId: betaId })
+  await load(page, '/dashboard')
+  await back(page, 'Back')
+
+  console.log('\n=== Back after a sign-out')
+  await load(page, '/settings/company')
+  await load(page, '/settings/branding')
+  await api(page, '/api/auth/sign-out', {})
+  await load(page, '/auth/sign-in').catch(() => {})
+  await back(page, 'Back')
+
+  await browser.close()
+  if (failures.length) throw new Error(failures.join('; '))
 }
 
 main().catch((error) => {
