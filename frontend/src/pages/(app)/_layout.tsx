@@ -18,6 +18,7 @@ import { MainContent, SkipToContentLink } from "@/components/skip-to-content"
 import { useDocumentEventsSse } from "@/hooks/use-document-events-sse"
 import { useApplyAccountLocale } from "@/hooks/use-apply-account-locale"
 import { useRoutePrefetch } from "@/hooks/use-route-prefetch"
+import { useReloadOnCompanyChange } from "@/hooks/use-reload-on-company-change"
 import { ApiError, apiErrorCode } from "@/hooks/use-api-query"
 import { useCompanies, useLegalStatus, useSeats } from "@/hooks/queries"
 import { SEAT_REQUIRED_CODE } from "@/lib/api-error-codes"
@@ -64,11 +65,10 @@ const UnauthenticatedHeader = () => {
 }
 
 const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null }) => {
-  // Mounted exactly ONCE, for the whole authenticated app: opens
-  // the SSE connection (documents.controller.ts's `events` route) the moment a session exists, and
-  // invalidates whichever document queries a status/conformity change concerns, regardless of which
-  // screen the user currently has open. See that hook's own header for the full reasoning.
+  // Mounted ONCE for the whole authenticated app: the document events stream, and the reload of a page
+  // Back restores under another company.
   useDocumentEventsSse()
+  useReloadOnCompanyChange()
 
   // The account's own language preference wins over whatever this browser had already guessed —
   // mounted here, once, so it applies to every authenticated screen regardless of which one this

@@ -2240,7 +2240,7 @@
           },
           "profession": {
             "label": "Health professional",
-            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional.",
+            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional for domestic invoices to private individuals only: copies of invoices to private individuals abroad wait for the answer.",
             "options": {
               "HEALTH": "Health professional",
               "OTHER": "Not a health professional"
@@ -2577,6 +2577,10 @@
     },
     "identifiers": {
       "help": {
+        "BE": {
+          "LEGAL_ID": "Your enterprise number from the Crossroads Bank for Enterprises (BCE/KBO): 10 digits, for example 0308357159. It is also your Peppol identifier.",
+          "VAT": "The same 10 digits as your enterprise number with a BE prefix, for example BE0308357159."
+        },
         "DE": {
           "VAT": "Your German EU VAT number: DE followed by 9 digits, for example DE123456789. Needed to qualify as a business (B2B) for cross-border VAT treatment.",
           "LEGAL_ID": "Your commercial register number: the registering court (Amtsgericht) plus the register number, for example HRB 12345 München."
@@ -2942,7 +2946,7 @@
           "label": "French accredited platform (PA)"
         },
         "sdi": {
-          "explanation": "Each invoice to a business established outside Italy must also reach the SdI (the \"esterometro\"). Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
+          "explanation": "Each invoice to a buyer established outside Italy must also reach the SdI (the \"esterometro\"), except a health professional's invoices to private individuals. Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
           "label": "Italian exchange system (SdI)"
         },
         "pdp": {
@@ -6177,6 +6181,19 @@
           "helpText": "The recipient's own service code inside Chorus Pro. Some public entities require one, others do not; leave it empty when you have none."
         }
       },
+      "domesticReverseChargeCategory": {
+        "label": "Domestic reverse charge",
+        "options": {
+          "wasteAndScrap": "Waste and scrap (art. 2(1)(i))",
+          "construction": "Construction works (art. 2(1)(j))",
+          "certificates": "Emission and energy certificates (art. 2(1)(l))",
+          "corkAndWood": "Cork, wood, pine cones (art. 2(1)(m))",
+          "selfConsumptionElectricity": "Self-consumption electricity (art. 2(1)(n))",
+          "housingWorks": "Housing works, list I item 2.42 (art. 2(1)(j))"
+        },
+        "helpText": "Set it when the buyer owes the VAT under the Portuguese domestic reverse charge: the line is sent at 0% with the reverse-charge mention. Check the legal conditions on you and your buyer first; they are not verified here.",
+        "quoteHelpText": "Copied to the invoice when this quote is converted: the line is then sent at 0% with the reverse-charge mention. The quote itself keeps the VAT rate you type. Check the legal conditions on you and your buyer first; they are not verified here."
+      },
       "supplyType": {
         "label": "Supply type",
         "options": {
@@ -6284,6 +6301,8 @@
         "identifierRequired": "{{label}} is required",
         "invalidIdentifier": "Invalid {{label}} ({{scheme}}): expected {{expected}}; received \"{{value}}\".",
         "invalidCustomFields": "Invalid custom field data",
+        "invalidPostalCode": "Invalid postal code \"{{value}}\" for {{country}} (expected like {{example}}).",
+        "unknownState": "Unknown state \"{{value}}\" for {{country}} (expected a two-letter code like {{example}}).",
         "other": "This row was refused: {{detail}}"
       },
       "receivedInvoices": {

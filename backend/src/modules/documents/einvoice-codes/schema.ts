@@ -33,10 +33,19 @@ export interface LineManagementDataFact {
   notes?: string;
 }
 
+export interface LegalReferenceSuccessor {
+  /** ISO date (YYYY-MM-DD). */
+  from: string;
+  legalReference: string;
+  provenance: PolicyProvenance;
+}
+
 export interface ExemptionCodeFact {
   code: string;
   /** The legal basis printed next to the code on the document. */
   legalReference: string;
+  /** Replaces `legalReference` on a document dated `from` or later. */
+  successor?: LegalReferenceSuccessor;
   appliesTo?: ExemptionCodeSelector;
   lineManagementData?: LineManagementDataFact[];
   provenance: PolicyProvenance;
@@ -131,7 +140,16 @@ function assertValidSelector(fact: ExemptionCodeFact, context: string): void {
   for (const scheme of selector.sellerTaxSchemes ?? []) assertTaxScheme(scheme, `${context} ${fact.code}`);
 }
 
-/** Every selector value may point at one code only, or the code a line gets would depend on file order. */
+function assertValidSuccessor(fact: ExemptionCodeFact, context: string): void {
+  const successor = fact.successor;
+  if (!successor) return;
+  const label = `exemption code "${fact.code}" successor`;
+  if (Number.isNaN(Date.parse(successor.from)) || !/^\d{4}-\d{2}-\d{2}$/.test(successor.from))
+    throw new InvalidEinvoiceCodesError(`${context}: ${label}.from must be an ISO date.`);
+  assertCode(successor.legalReference, `${label}.legalReference`, context);
+  assertValidPolicyProvenance(successor.provenance, `${context} ${label}`, 'a legal reference');
+}
+
 function assertValidLineManagementData(fact: ExemptionCodeFact, context: string): void {
   for (const entry of fact.lineManagementData ?? []) {
     assertCode(entry.type, `exemption code "${fact.code}" lineManagementData type`, context);
@@ -155,6 +173,7 @@ function assertValidLineManagementData(fact: ExemptionCodeFact, context: string)
   }
 }
 
+/** Every selector value may point at one code only, or the code a line gets would depend on file order. */
 function assertSelectorsDisjoint(facts: ExemptionCodeFact[], context: string): void {
   for (const key of ['exemptionReasons', 'sellerTaxSchemes', 'vatRateIds'] as const) {
     assertUnique(
@@ -172,6 +191,7 @@ export function assertValidEinvoiceCodes(file: CountryEinvoiceCodesFile, context
   for (const fact of file.exemptionCodes) {
     assertCode(fact.code, 'an exemption code', context);
     assertCode(fact.legalReference, `exemption code "${fact.code}" legalReference`, context);
+    assertValidSuccessor(fact, context);
     assertValidSelector(fact, context);
     assertValidLineManagementData(fact, context);
     assertValidPolicyProvenance(

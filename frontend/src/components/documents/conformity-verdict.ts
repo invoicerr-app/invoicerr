@@ -1,7 +1,9 @@
+import type { TFunction } from "i18next"
+
 import type { DocumentAuthorityEvent } from "./types"
 
 /**
- * The five outcomes of post-deposit conformity tracking, and the two PURE readers every consumer
+ * The outcomes of post-deposit conformity tracking, and the two PURE readers every consumer
  * (the section, the list indicator, and `use-document-types.ts#useDocumentAuthorityEvents`'s polling
  * decision) computes from. Framework-free on purpose: it lives apart from the React section so a
  * data hook never has to import a component module.
@@ -33,6 +35,21 @@ const DECLARATION_ISSUE_CODE_SET = new Set<string>(Object.values(DECLARATION_ISS
 /** Nothing was sent and nothing will be: there is no verdict to wait for. */
 export const DECLARATION_NOT_REQUIRED_CODE = "report:not-required"
 
+/** The server's sentence for a payment declared before it was recorded here, as it writes it. */
+const ALREADY_DECLARED_REASON = "Nothing was sent: this payment was marked as already declared."
+
+/** That one reason has a translation. The others are shown as the server wrote them. */
+export function declarationReason(t: TFunction, reason: string): string {
+  return reason === ALREADY_DECLARED_REASON ? t("declarations.reason.notRequired") : reason
+}
+
+/** Drops the blocked and failed events of a declared subject that carries a "not required" entry. */
+function withoutSettledIssues(events: DocumentAuthorityEvent[]): DocumentAuthorityEvent[] {
+  const subjectOf = (e: DocumentAuthorityEvent) => `${e.providerId}|${e.subjectKey ?? ""}`
+  const settled = new Set(events.filter((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE).map(subjectOf))
+  return events.filter((e) => !(isDeclarationIssue(e.statusCode) && settled.has(subjectOf(e))))
+}
+
 function isAccepted(code: string): boolean {
   if (ACCEPTED_CODES.has(code)) return true
   const ksef = KSEF_CODE.exec(code)
@@ -56,7 +73,8 @@ function isDeclarationIssue(code: string): boolean {
  * are checked before `accepted` so a document that somehow carries both a stale intermediate code and
  * a later terminal one always reads by its OWN terminal fact, never an earlier, superseded one.
  */
-export function computeConformityVerdict(events: DocumentAuthorityEvent[]): ConformityVerdict {
+export function computeConformityVerdict(allEvents: DocumentAuthorityEvent[]): ConformityVerdict {
+  const events = withoutSettledIssues(allEvents)
   if (events.length > 0 && events.every((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE)) {
     return "notRequired"
   }

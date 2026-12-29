@@ -16,13 +16,14 @@
  * to "highest/lowest AMONG THE KEPT COUNTRIES" instead of deleted outright, since PL/PT/DE's own real
  * rates still support a narrower, still-true version of the same observation.
  */
+import { ALL_VAT_RATE_FILES } from '../../../vat-rates/data/all';
 import { assertValidTaxSystemProvenance, InvalidTaxSystemProvenanceError } from '../schema';
 import { ALL_TAX_SYSTEM_FILES } from './all';
 
 describe('tax-systems/data — coverage', () => {
-  it('loads exactly the seven shipped countries (DE/DZ/FR/IT/PL/PT/US)', () => {
+  it('loads exactly the eight shipped countries (BE/DE/DZ/FR/IT/PL/PT/US)', () => {
     const codes = ALL_TAX_SYSTEM_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['BE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit)', () => {
@@ -172,6 +173,16 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
       // over as-is, per this task's own instruction, rather than bumped to match them.
       expect(pt.provenance.sourceCheckedAt).toBe('2026-09-04');
     }
+  });
+
+  it('a VAT country with no explicit standardRate takes it from vatRates, whose own provenance is pinned', () => {
+    const derived = ALL_TAX_SYSTEM_FILES.filter((f) => f.kind === 'VAT' && f.standardRate === undefined).map(
+      (f) => {
+        const rates = ALL_VAT_RATE_FILES.find((v) => v.countryCode === f.countryCode)?.rates;
+        return [f.countryCode, rates?.find((r) => r.category === 'STANDARD')?.provenance.kind];
+      },
+    );
+    expect(Object.fromEntries(derived)).toEqual({ BE: 'unverified', FR: 'legal' });
   });
 
   it('every `legal` standard-rate provenance in this catalog quotes a statute, never an API response body — the positive invariant that replaces the old TEDB-citation assertion now that IT/PL/PT no longer have one', () => {

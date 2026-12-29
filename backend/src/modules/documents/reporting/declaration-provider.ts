@@ -39,6 +39,8 @@ export interface DeclaredInvoiceLine {
   vatCategory?: string;
   /** The exemption reason the tax engine resolved with that category, when it gave one. */
   exemptionReason?: string;
+  /** Set when the line is under a domestic reverse charge: its key in the seller country's catalogue. */
+  domesticReverseChargeCategory?: string;
 }
 
 /** One party's identity, as far as a declarative provider needs it — deliberately narrower than

@@ -327,7 +327,7 @@ function selectWindow(
  */
 function outBecauseIssuedBeforeStart(
   windows: ApplicabilityWindow[] | undefined,
-  operation: DeclarationOperation,
+  operation: Pick<DeclarationOperation, 'documentIssueDate' | 'companyProfile'>,
 ): string | undefined {
   if (!windows || windows.length === 0 || !operation.documentIssueDate) return undefined;
   const own = selectWindow(windows, operation.companyProfile ?? {}).window?.from;
@@ -336,6 +336,18 @@ function outBecauseIssuedBeforeStart(
   return own
     ? `This obligation starts on ${start} for this company.`
     : `This obligation starts on ${start} at the earliest.`;
+}
+
+/** Why this obligation never applies to a document issued on that date, or undefined when it may. */
+export function issuedBeforeObligationReason(
+  obligation: ReportingObligation,
+  operation: Pick<DeclarationOperation, 'documentIssueDate' | 'companyProfile'>,
+): string | undefined {
+  const windows = obligation.applicability?.map((window) => ({
+    from: window.from,
+    companyProfile: window.when?.companyProfile,
+  }));
+  return outBecauseIssuedBeforeStart(windows, operation);
 }
 
 function classifyRule(

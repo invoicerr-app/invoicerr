@@ -17,9 +17,9 @@ describe('correction-routes/data/all.ts', () => {
   // correction-routes rules for DE/FR/IT/PL/PT only — every other country the YAML or a later
   // direct-reading lot ever covered (AT/BE/BG/CY/CZ/DK/EE/ES/FI/GR/HR/HU/IE/LT/LU/LV/MT/MX/NL/RO/
   // SE/SI/SK/US) was `git rm`'d along with its data/xx.json.
-  it('ships exactly the seven shipped-country files (DE/DZ/FR/IT/PL/PT/US)', () => {
+  it('ships exactly the eight shipped-country files (BE/DE/DZ/FR/IT/PL/PT/US)', () => {
     const countries = ALL_CORRECTION_ROUTES_FILES.map((f) => f.countryCode).sort();
-    expect(countries).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(countries).toEqual(['BE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('every shipped route carries either legal or unverified provenance, never anything else', () => {
@@ -123,10 +123,6 @@ describe('correction-routes/data/all.ts', () => {
   // THE LOAD-TIME GATE, proven against an INVENTED eighth country - moved to
   // `countries/data/all.spec.ts` (issue #603 step 6): see this file's own header.
 });
-
-// BE's own correction-routes data file (Belgium) was removed by the 5-country prune
-// (2026-09-10) along with every other country outside FR/PL/IT/PT/DE —
-// it was never registered in data/all.ts to begin with, so nothing here re-anchors it.
 
 // The "drop-in invariant" that used to live here (re-reading this directory's own `*.json` listing
 // against `ALL_CORRECTION_ROUTES_FILES`) tested a mechanism that moved: `data/all.ts` no longer reads
