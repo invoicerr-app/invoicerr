@@ -182,7 +182,7 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
         return [f.countryCode, rates?.find((r) => r.category === 'STANDARD')?.provenance.kind];
       },
     );
-    expect(Object.fromEntries(derived)).toEqual({ BE: 'unverified', FR: 'legal' });
+    expect(Object.fromEntries(derived)).toEqual({ BE: 'unverified', CH: 'legal', FR: 'legal' });
   });
 
   it('every `legal` standard-rate provenance in this catalog quotes a statute, never an API response body — the positive invariant that replaces the old TEDB-citation assertion now that IT/PL/PT no longer have one', () => {

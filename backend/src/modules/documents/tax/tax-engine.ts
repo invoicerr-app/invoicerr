@@ -367,7 +367,7 @@ function domesticVat(line: DocumentLine, sys: VatSystemSpec, supplier: PartyTaxP
       },
       true,
       [],
-      [localizedMention('reverseCharge', supplier.countryCode)],
+      localizedMentions('reverseCharge', supplier.countryCode),
     );
   }
   const rate = zeroByHint(line) ? 0 : (line.taxRateHint ?? sys.standardRate);
