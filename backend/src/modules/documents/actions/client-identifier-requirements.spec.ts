@@ -44,9 +44,10 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['VAT'], INDIVIDUAL: ['LEGAL_ID'] },
     issuance: { COMPANY: ['VAT'], INDIVIDUAL: ['LEGAL_ID'] },
   },
+  // The form asks a company client for its KVK number, an invoice only asks the seller for one.
   NL: {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
-    issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
+    issuance: { COMPANY: [], INDIVIDUAL: [] },
   },
   PL: {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },

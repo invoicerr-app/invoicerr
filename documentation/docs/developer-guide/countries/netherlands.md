@@ -14,9 +14,9 @@ established there. Support is per mechanism, not a single yes or no.
 
 ## What the file covers
 
-- **Identifiers:** the KVK number is required of a company (ISO 6523 scheme `0106`); the btw-id is
-  required of a seller under the standard VAT scheme and of a VAT-registered business buyer in
-  another member state.
+- **Identifiers:** the KVK number is required in the company and company client forms (ISO 6523
+  scheme `0106`), and on every invoice for the seller. The btw-id is required of a seller under the
+  standard VAT scheme and of a VAT-registered business buyer in another member state.
 - **VAT:** 21, 9 and 0 percent, the standard and small-business (KOR) schemes, VAT stated in euro,
   the `btw verlegd` mention and the domestic reverse-charge categories.
 - **KOR mention:** `Vrijgesteld: kleineondernemersregeling toegepast`. It names no tax, because
@@ -72,8 +72,8 @@ See the [Wet op de omzetbelasting 1968](https://wetten.overheid.nl/BWBR0002629),
 
 **Identifiers stricter than the law.** A btw-id is asked of a standard-scheme seller even on an
 invoice of EUR 100 or less, and of a VAT-registered business buyer in another member state even when
-that buyer does not owe the tax. A KVK number is asked of every Dutch company client, which the law
-does not require of a buyer.
+that buyer does not owe the tax. The client form asks a KVK number of every Dutch company client,
+which the law does not require of a buyer.
 
 **Territory.** The Netherlands means its European part for VAT. Bonaire, Sint Eustatius, Saba,
 Aruba, Curaçao and Sint Maarten have their own country codes and are treated as outside the EU, so

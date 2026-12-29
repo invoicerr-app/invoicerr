@@ -162,7 +162,7 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
     // Every one of the five kept countries (FR/DE/IT/PL/PT) sources this narrowing today — the
     // longer list this test used to carry (BE/NL/AT/EE/GR/CY/…) was removed by the
     // 5-country prune (2026-09-10) along with those countries' own data/xx.json files.
-    const COUNTRIES_WITH_SOURCED_SAVE_DRAFT_NARROWING = ['FR', 'DE', 'IT', 'PL', 'PT', 'DZ', 'US'];
+    const COUNTRIES_WITH_SOURCED_SAVE_DRAFT_NARROWING = ['FR', 'DE', 'IT', 'NL', 'PL', 'PT', 'DZ', 'US'];
     const isKnownNarrowing = (countryCode: string, typeId: string, actionId: string) =>
       (typeId === 'invoice' &&
         actionId === 'save-draft' &&

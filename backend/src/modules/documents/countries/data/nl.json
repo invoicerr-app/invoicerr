@@ -562,6 +562,16 @@
     "invoiceRequirements": [
       {
         "party": "SELLER",
+        "scheme": "LEGAL_ID",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "op alle van die onderneming of die rechtspersoon uitgaande brieven, orders, facturen, offertes en andere aankondigingen, met uitzondering van reclames, is vermeld onder welk nummer deze in het handelsregister is ingeschreven",
+          "sourceCheckedAt": "2026-12-29"
+        },
+        "notes": "Handelsregisterwet 2007, artikel 27, eerste lid, read on 2026-12-29. A registered business states its KVK number on every outgoing invoice. It binds the sender only: a buyer's number is not required."
+      },
+      {
+        "party": "SELLER",
         "scheme": "VAT",
         "when": {
           "sellerVatRegime": ["STANDARD"]

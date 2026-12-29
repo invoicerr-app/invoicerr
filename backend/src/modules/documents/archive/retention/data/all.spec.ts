@@ -53,9 +53,7 @@ describe('archive/retention/data — the shipped catalog', () => {
 
   it('NL declares the fiscal obligation, 7y from an origin that cannot end before the issue year does', () => {
     const nl = ALL_RETENTION_FILES.find((f) => f.countryCode === 'NL');
-    expect(nl?.rules).toEqual([
-      expect.objectContaining({ years: 7, origin: 'fiscalYearEndUnknownSafe' }),
-    ]);
+    expect(nl?.rules).toEqual([expect.objectContaining({ years: 7, origin: 'fiscalYearEndUnknownSafe' })]);
   });
 
   it('PT declares the CIVA obligation, 10y from the end of the calendar year of issue', () => {
