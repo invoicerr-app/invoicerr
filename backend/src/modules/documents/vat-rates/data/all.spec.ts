@@ -17,9 +17,9 @@ describe('vat-rates/data - the shipped AE/DE/FR/IT/PL/PT catalog', () => {
   // facts keep their EXPLICIT `standardRate` regardless (see tax-systems/registry.ts#toTaxSystemSpec:
   // an explicit rate always wins over a derived one), so this addition changes nothing there — it
   // only populates the vat-rates dropdown these three countries lacked until now.
-  it('loads exactly BE, DE, DZ, FR, IT, PL and PT', () => {
+  it('loads exactly AE, BE, DE, DZ, FR, IT, PL and PT', () => {
     const codes = ALL_VAT_RATE_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['BE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+    expect(codes).toEqual(['AE', 'BE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
   });
 
   it('every rate in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit)', () => {

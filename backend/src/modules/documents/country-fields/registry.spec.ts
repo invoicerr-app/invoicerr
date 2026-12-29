@@ -37,7 +37,7 @@ describe('CountryFieldOverlayCatalog', () => {
 
   it('defaults to the real shipped catalog: every wired country ships a real overlay (see data/all.ts)', () => {
     const catalog = new CountryFieldOverlayCatalog();
-    expect(catalog.countries()).toEqual(['BE', 'DE', 'FR', 'IT', 'PL', 'PT']);
+    expect(catalog.countries()).toEqual(['AE', 'BE', 'DE', 'FR', 'IT', 'PL', 'PT']);
     const supplyType = {
       op: 'add',
       path: 'lines',
@@ -54,6 +54,7 @@ describe('CountryFieldOverlayCatalog', () => {
       },
     ]);
     expect(catalog.operationsFor('BE', 'invoice')).toEqual([supplyType]);
+    expect(catalog.operationsFor('AE', 'invoice')).toEqual([supplyType]);
     expect(catalog.operationsFor('DE', 'invoice')).toEqual([
       {
         op: 'add',
