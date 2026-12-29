@@ -24,6 +24,8 @@ syntax. A Swiss seller has to add the payment part with another tool.
 Invoicerr sends a PDF by email, or a Peppol BIS invoice through [Billit](https://www.billit.be) if a
 Billit account is connected, with these limits:
 
+- The seller and the customer each need a Peppol address entered in Invoicerr. Without it the
+  invoice is refused. No Swiss address scheme is offered; a GLN (scheme 0088) can be entered.
 - Billit's Peppol offering is listed for Belgium. Sending for a Swiss seller is not confirmed.
 - No delivery tracking: a deposit accepted by Billit counts as sent.
 - The Billit API key is allowed for non-commercial integrations only.
@@ -34,12 +36,12 @@ Billit account is connected, with these limits:
 |---|---|
 | `policy` | Every document action is allowed, with number formats. Only sending an invoice and a credit note rest on the VAT Act; the other rules are `unverified`. |
 | `identifiers` | The UID (`CHE-123.456.789`) and the VAT number (the UID followed by MWST, TVA or IVA). The VAT number is required on the invoice of a registered seller. |
-| `vatRates` | 8.1% standard, 2.6% reduced, 3.8% for accommodation. |
-| `taxSystem` | `VAT`; the rates are those of `vatRates`. |
-| `correctionRoutes` | Credit note and corrective invoice rest on art. 27 al. 4 MWSTG: a document that refers to the original invoice and revokes it. Partial credits are not addressed. Cancelling an issued invoice locally is refused. |
+| `vatRates` | 8.1% standard, 2.6% reduced, 3.8% for accommodation, and 0% for supplies exempt without credit (art. 21 MWSTG), with no mention printed. |
+| `taxSystem` | `VAT`; the rates are those of `vatRates`. Liechtenstein is inside the Swiss VAT territory: a sale there is taxed as a domestic sale. |
+| `correctionRoutes` | Credit note and corrective invoice rest on art. 27 al. 4 MWSTG: a document that refers to the original invoice and revokes it. ESTV practice also accepts a document that supplements the original, so a partial credit is covered. Cancelling an issued invoice locally is refused. |
 | `vatCurrency` | CHF, no conversion requirement declared (`unverified`). |
 | `channelPolicy` | No mandate. |
-| `localizedMentions` | An export of goods states the exemption of art. 23 al. 2 MWSTG, in German and French. |
+| `localizedMentions` | An export of goods states the exemption of art. 23 al. 2 MWSTG, in German and French. A seller outside the VAT register prints nothing about the tax. |
 | `retention` | Ten years, under both the VAT Act and the Code of Obligations. |
 | `domesticReverseCharge` | Transfer of emission rights and energy certificates. Listed only: invoices do not apply it yet. |
 | `companyLookup` | Zefix. The instance needs `ZEFIX_USER` and `ZEFIX_PASSWORD`. |
@@ -52,13 +54,20 @@ Each rule names its source, or the question that would settle it, in the data fi
   ([federal rule](https://www.vtg.admin.ch/de/e-rechnung)). The Federal Finance Administration accepts a
   [PDF by email or a structured invoice through a service provider](https://www.efv.admin.ch/de/e-rechnungen-zustellen).
   Invoicerr has no route to such a provider.
-- **Seller not in the VAT register.** Such a seller must not refer to the tax on an invoice (art. 27 al. 1
-  MWSTG). With the VAT exemption setting on, Invoicerr still prints the generic small business exemption
-  mention on a domestic invoice.
-- **Services to a customer abroad.** The invoice says the supply is outside the scope of EU VAT, not of
-  Swiss VAT.
-- **Not verified.** The accommodation rate after 2031, the conversion rules for foreign currency
-  invoices, the evidentiary value of the product's signature on quotes, and whether practice
-  requires an invoice number.
+- **Services to a customer abroad.** Invoicerr always charges 0%. This is wrong for services taxed
+  where they are supplied in Switzerland (art. 8 al. 2 MWSTG): accommodation, catering, care given in
+  person, events, and services related to Swiss real estate. The printed mention refers to EU VAT, not
+  to Swiss VAT.
+- **Büsingen.** The German commune is inside the Swiss VAT territory, but its address is German, so
+  Invoicerr treats a sale there as an export.
+- **Export of goods.** The exemption mention is printed for every sale of goods to a customer abroad,
+  even when the goods are delivered in Switzerland. The exemption requires them to be sent directly
+  abroad.
+- **Emission rights and energy certificates.** The customer owes this tax. Do not charge VAT on such a
+  line: a seller who shows it owes it (art. 27 al. 2 MWSTG).
+- **Foreign currency.** The tax is computed in CHF at the rate published by the ESTV (art. 45 MWSTV).
+  Invoicerr does not do this conversion.
+- **Not verified.** The accommodation rate after 2031 and the evidentiary value of the product's
+  signature on quotes.
 
 See [Adding a country](../adding-a-country.md) for what each section has to prove.

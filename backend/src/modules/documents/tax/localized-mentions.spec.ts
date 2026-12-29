@@ -1,5 +1,9 @@
 import { localizedMention } from './tax-engine';
-import { LOCALIZABLE_SITUATIONS, LocalizableSituation } from './localized-mentions';
+import {
+  assertValidLocalizedMentions,
+  LOCALIZABLE_SITUATIONS,
+  LocalizableSituation,
+} from './localized-mentions';
 import { ALL_COMPOSED_COUNTRY_FILES } from '../countries/data/all';
 
 const GENERIC: Record<LocalizableSituation, { code: string; text: string }> = {
@@ -18,9 +22,10 @@ const GENERIC: Record<LocalizableSituation, { code: string; text: string }> = {
 // The per-(situation, country) overrides exactly as `tax-engine.ts` held them before they moved into
 // each country's data file.
 const LEGACY_OVERRIDES: Partial<
-  Record<LocalizableSituation, Record<string, { code: string; text: string }>>
+  Record<LocalizableSituation, Record<string, { code: string; text: string } | { omit: true }>>
 > = {
   franchise: {
+    CH: { omit: true },
     FR: { code: 'FR_293B', text: 'TVA non applicable, art. 293 B du CGI' },
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
     DE: { code: 'DE_KLEINUNTERNEHMER', text: 'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG' },
@@ -48,10 +53,12 @@ const LEGACY_OVERRIDES: Partial<
 };
 
 function legacyResolve(situation: LocalizableSituation, countryCode: string) {
-  return LEGACY_OVERRIDES[situation]?.[countryCode.toUpperCase()] ?? GENERIC[situation];
+  const override = LEGACY_OVERRIDES[situation]?.[countryCode.toUpperCase()];
+  if (!override) return GENERIC[situation];
+  return 'omit' in override ? undefined : override;
 }
 
-const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'ES', 'BE', 'XX', ''];
+const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'ES', 'BE', 'CH', 'XX', ''];
 
 describe('localizedMention: country data resolves exactly what the former in-code table did', () => {
   for (const situation of LOCALIZABLE_SITUATIONS) {
@@ -65,11 +72,12 @@ describe('localizedMention: country data resolves exactly what the former in-cod
   }
 
   it('the data declares exactly the legacy overrides, no more and no fewer', () => {
-    const declared: Record<string, Record<string, { code: string; text: string }>> = {};
+    const declared: Record<string, Record<string, { code: string; text: string } | { omit: true }>> = {};
     for (const file of ALL_COMPOSED_COUNTRY_FILES) {
       for (const [situation, fact] of Object.entries(file.localizedMentions?.situations ?? {})) {
         declared[situation] ??= {};
-        declared[situation][file.countryCode] = { code: fact.code, text: fact.text };
+        declared[situation][file.countryCode] =
+          'omit' in fact ? { omit: fact.omit } : { code: fact.code, text: fact.text };
       }
     }
     expect(declared).toEqual(LEGACY_OVERRIDES);
@@ -83,3 +91,23 @@ describe('localizedMention: country data resolves exactly what the former in-cod
     }
   });
 });
+
+describe('assertValidLocalizedMentions: a situation printed as nothing', () => {
+  const file = (situations: object) => ({ countryCode: 'XX', situations }) as never;
+  const source = 'A statute that forbids the wording.';
+
+  it('accepts it for the small business exemption', () => {
+    expect(() =>
+      assertValidLocalizedMentions(file({ franchise: { omit: true, source } }), 'test'),
+    ).not.toThrow();
+  });
+
+  it.each([
+    ['another situation', { exportGoods: { omit: true, source } }],
+    ['a wording beside it', { franchise: { omit: true, text: 'x', source } }],
+    ['no source', { franchise: { omit: true } }],
+  ])('refuses %s', (_case, situations) => {
+    expect(() => assertValidLocalizedMentions(file(situations), 'test')).toThrow();
+  });
+});
+

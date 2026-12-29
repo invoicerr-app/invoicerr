@@ -514,7 +514,7 @@
           "sourceText": "Die nachträgliche Korrektur einer Rechnung kann innerhalb des handelsrechtlich Zulässigen durch ein empfangsbedürftiges Dokument erfolgen, das auf die ursprüngliche Rechnung verweist und diese widerruft.",
           "sourceCheckedAt": "2026-12-22"
         },
-        "notes": "Art. 27 al. 4 MWSTG (https://fedlex.data.admin.ch/eli/cc/2009/615), read on 2026-12-22. A credit note that refers to the original invoice and revokes it is the correcting document of this paragraph. A partial credit is not addressed, nor is the layout. Art. 27 al. 3 is not the basis: it concerns the Gutschrift that the recipient can object to, which ESTV practice (MWST-Branchen-Info 01, section 10.1) describes as a document drawn up by the buyer (self-billing)."
+        "notes": "Art. 27 al. 4 MWSTG (https://fedlex.data.admin.ch/eli/cc/2009/615), read on 2026-12-22. A credit note that refers to the original invoice and revokes it is the correcting document of this paragraph. The layout is not addressed. ESTV practice (MWST-Info 16, ch. 2.5.1, read on 2026-12-29) accepts a document that refers to the original invoice and revokes or supplements it (\"widerruft oder ergänzt\"), including for a change of consideration, so a partial credit is covered. Art. 27 al. 3 is not the basis: it concerns the Gutschrift that the recipient can object to, which ESTV practice (MWST-Branchen-Info 01, section 10.1) describes as a document drawn up by the buyer (self-billing)."
       },
       {
         "routeId": "CORRECTIVE_INVOICE",
@@ -641,12 +641,34 @@
           "sourceCheckedAt": "2026-11-01"
         },
         "notes": "Art. 25 al. 4 MWSTG, read on 2026-11-01. It applies to the granting of accommodation including breakfast. REFORM: Parliament adopted on 2 October 2026 (final votes in both chambers) an amendment extending the special rate to the end of 2031; the consolidated Fedlex text read on 2026-11-01 still carries the 31 December 2027 end date, so the extension was not yet reflected in the consolidation. Primary record: Swiss Parliament, business 20260026, final votes of 2 October 2026, https://ws-old.parlament.ch/affairsummaries/20260026?lang=de; Federal Council dispatch of 15 April 2026, https://www.admin.ch/de/newnsb/YeHeAeRjBLyDNc7n_u0ZD. This catalog entry applies the rate in force on 2026-11-01 and does not date the future extension, which is not yet in the consolidated Act."
+      },
+      {
+        "id": "ch-exempt",
+        "rate": 0,
+        "label": "Exempt without credit (art. 21 MWSTG)",
+        "category": "EXEMPT",
+        "provenance": {
+          "kind": "legal",
+          "sourceText": "Eine Leistung, die von der Steuer ausgenommen ist und für deren Versteuerung nicht nach Artikel 22 optiert wird, ist nicht steuerbar.",
+          "sourceCheckedAt": "2026-12-29"
+        },
+        "notes": "Art. 21 al. 1 MWSTG (https://www.fedlex.admin.ch/eli/cc/2009/615/de), read on 2026-12-29. For the supplies art. 21 al. 2 lists, such as education, medical treatment and the letting of property. This catalog carries the rate, not the list. No mention is printed for it."
       }
     ],
     "notes": "Three rates are in force on 2026-11-01: 8.1 per cent standard, 2.6 per cent reduced, 3.8 per cent special rate for accommodation. Art. 25 al. 4 is time-limited and was the subject of a parliamentary amendment adopted on 2 October 2026 (business 20260026)."
   },
   "taxSystem": {
     "countryCode": "CH",
+    "domesticTerritories": {
+      "countries": [
+        "LI"
+      ],
+      "provenance": {
+        "kind": "legal",
+        "sourceText": "Inland: das schweizerische Staatsgebiet mit den Zollanschlussgebieten nach Artikel 3 Absatz 2 des Zollgesetzes vom 18. März 2005 (ZG);",
+        "sourceCheckedAt": "2026-12-29"
+      }
+    },
     "kind": "VAT",
     "schemes": ["STANDARD"],
     "provenance": {
@@ -654,11 +676,15 @@
       "sourceText": "Die Steuer beträgt 8,1 Prozent (Normalsatz); vorbehalten bleiben die Absätze 2 und 3.",
       "sourceCheckedAt": "2026-11-01"
     },
-    "notes": "Art. 25 MWSTG, read on Fedlex on 2026-11-01. Switzerland is not an EU member state and is not in the EU VAT area; the Swiss VAT is a national tax. The standard and reduced rates are not copied here: they are derived from the vatRates section, which holds 2.6 per cent (art. 25 al. 2) and 3.8 per cent (art. 25 al. 4). No domestic zero rate is declared: the Act knows exemptions (art. 21) and zero-rated exports, not a general zero rate."
+    "notes": "Art. 25 MWSTG, read on Fedlex on 2026-11-01. Switzerland is not an EU member state and is not in the EU VAT area; the Swiss VAT is a national tax. The standard and reduced rates are not copied here: they are derived from the vatRates section, which holds 2.6 per cent (art. 25 al. 2) and 3.8 per cent (art. 25 al. 4). No domestic zero rate is declared: the Act knows exemptions (art. 21) and zero-rated exports, not a general zero rate. Domestic territory: art. 3 let. a MWSTG counts the foreign customs enclaves of art. 3 al. 2 ZG as domestic, which ESTV MWST-Info 06, ch. 2 (read on 2026-12-29) names as Liechtenstein and the German commune of Büsingen. Büsingen is addressed as Germany, so it is not modelled."
   },
   "localizedMentions": {
     "countryCode": "CH",
     "situations": {
+      "franchise": {
+        "omit": true,
+        "source": "MWSTG art. 27 al. 1, read on Fedlex on 2026-12-29 (https://www.fedlex.admin.ch/eli/cc/2009/615/de): \"Wer nicht im Register der steuerpflichtigen Personen eingetragen ist oder wer das Meldeverfahren nach Artikel 38 anwendet, darf in Rechnungen nicht auf die Steuer hinweisen.\" The invoice of a seller outside the register prints no mention of the tax."
+      },
       "exportGoods": {
         "code": "CH_VON_DER_STEUER_BEFREIT_EXPORT",
         "text": "Von der Steuer befreit (Art. 23 Abs. 2 MWSTG) / Exonéré de l'impôt (art. 23 al. 2 LTVA)",
@@ -675,7 +701,7 @@
       "rateSource": "none",
       "provenance": {
         "kind": "unverified",
-        "resolutionNote": "Art. 26 al. 2 MWSTG, read in full on 2026-11-01, lists the mandatory elements of an invoice and does not name a currency or require a conversion into CHF. The Act was not read for the question whether an invoice issued in a foreign currency must show a CHF equivalent: the provisions on the VAT return and on currency conversion (art. 71 et seq. and the ESTV practice) were not read. What would settle it: the ESTV practice on foreign-currency invoices and the conversion rate applicable to the reporting period, read in full."
+        "resolutionNote": "Art. 26 al. 2 MWSTG, read in full on 2026-11-01, lists the mandatory elements of an invoice and does not name a currency or require a conversion into CHF. MWSTV art. 45 (https://www.fedlex.admin.ch/eli/cc/2009/828/de, read on 2026-12-29) makes the seller convert a foreign-currency consideration into CHF to compute the tax, at the rate the ESTV publishes (monthly average or daily), kept for at least one tax period. It does not require the CHF amount on the invoice. What would settle that last point: ESTV practice on the content of a foreign-currency invoice."
       },
       "notes": "The Swiss currency is the Swiss franc (CHF). No provision read for this file requires an invoice to be denominated in CHF, so `requiredOnInvoice` and `taxableAmountRequiredOnInvoice` are both false. This is an absence of a rule found, not a finding that a foreign-currency invoice is unproblematic: the amount declared in the VAT return is a separate question."
     }
@@ -683,7 +709,7 @@
   "channelPolicy": {
     "countryCode": "CH",
     "facts": [],
-    "notes": "No transmission channel is legally required for a seller established in Switzerland on 2026-11-01, so no `mandated` fact is declared. Market practice, not law: the Federal Finance Administration (EFV) states that invoices to the federal administration must be submitted electronically, either as a PDF by e-mail or as a structured record through a service provider, and names PostFinance and Swisscom as its providers (EFV, \"E-Rechnungen in Kürze\" and \"E-Rechnung dem Bund zustellen\", read on 2026-11-01 at https://www.efv.admin.ch/de/kurze-einfuehrung and https://www.efv.admin.ch/de/e-rechnungen-zustellen). That is a B2G supplier obligation, not a general B2B mandate. The QR-bill is a payment-slip layout maintained by SIX, not a transmission channel: in circulation since June 2020, it definitively replaced the old payment slips on 1 October 2022, and the Swiss Implementation Guidelines version 2.3 entered into force on 22 November 2025 (SIX, QR-bill page, read on 2026-11-01 at https://www.six-group.com/en/products-services/banking-services/payment-standardization/standards/qr-bill.html). Peppol is used through commercial access points, for example Btwentyfour AG in Switzerland is listed as an AP Certified provider by OpenPeppol (list read on 2026-11-01), but Switzerland has no designated Peppol Authority: the OpenPeppol list of Peppol Authorities does not include Switzerland and states that OpenPeppol acts as the authority where no national one exists (https://peppol.org/about/peppol-authorities/, read on 2026-11-01). Invoicerr can deposit a Peppol BIS invoice through a connected Billit account; Billit's Peppol offering is listed for Belgium only in the operator catalogue, so sending for a Swiss seller is not confirmed. No `suggested` fact is declared: nothing read for this file recommends a channel to every Swiss seller."
+    "notes": "No transmission channel is legally required for a seller established in Switzerland on 2026-11-01, so no `mandated` fact is declared. The Federal Finance Administration (EFV) states that invoices to the federal administration must be submitted electronically, either as a PDF by e-mail or as a structured record through a service provider, and names PostFinance and Swisscom as its providers (EFV, \"E-Rechnungen in Kürze\" and \"E-Rechnung dem Bund zustellen\", read on 2026-11-01 at https://www.efv.admin.ch/de/kurze-einfuehrung and https://www.efv.admin.ch/de/e-rechnungen-zustellen). The Federal Council made e-invoicing compulsory for federal suppliers above a contract value of CHF 5,000 from 1 January 2016 (DDPS, https://www.vtg.admin.ch/de/e-rechnung, read on 2026-12-29). That is a B2G supplier obligation, not a general B2B mandate. The QR-bill is a payment-slip layout maintained by SIX, not a transmission channel: in circulation since June 2020, it definitively replaced the old payment slips on 1 October 2022, and the Swiss Implementation Guidelines version 2.3 entered into force on 22 November 2025 (SIX, QR-bill page, read on 2026-11-01 at https://www.six-group.com/en/products-services/banking-services/payment-standardization/standards/qr-bill.html). Peppol is used through commercial access points, for example Btwentyfour AG in Switzerland is listed as an AP Certified provider by OpenPeppol (list read on 2026-11-01), but Switzerland has no designated Peppol Authority: the OpenPeppol list of Peppol Authorities does not include Switzerland and states that OpenPeppol acts as the authority where no national one exists (https://peppol.org/about/peppol-authorities/, read on 2026-11-01). Invoicerr can deposit a Peppol BIS invoice through a connected Billit account; Billit's Peppol offering is listed for Belgium only in the operator catalogue, so sending for a Swiss seller is not confirmed. No `suggested` fact is declared: nothing read for this file recommends a channel to every Swiss seller."
   },
   "retention": {
     "countryCode": "CH",

@@ -46,6 +46,9 @@ export interface CountryTaxSystemFact {
    *  established", never a guessed `true`. */
   hasDomesticZeroRate?: boolean;
   schemes?: ('STANDARD' | 'FRANCHISE_BASE' | 'EXEMPT')[];
+  /** VAT/GST only: other countries (ISO alpha-2) inside this country's tax territory. A sale from this
+   *  country to one of them is taxed as a domestic sale. */
+  domesticTerritories?: { countries: string[]; provenance: TaxSystemProvenance };
   /** SALES_TAX only (`kind: 'SALES_TAX'`, the United States today). */
   stateRates?: Record<string, number>;
   nexusSubdivisions?: string[];
@@ -89,6 +92,17 @@ export function assertValidTaxSystemProvenance(fact: CountryTaxSystemFact, conte
     throw new InvalidTaxSystemProvenanceError(
       TAX_SYSTEM_PROVENANCE_MESSAGES[problem](context, fact.countryCode),
     );
+  }
+  if (fact.domesticTerritories) {
+    const territoryProblem = provenanceProblem(fact.domesticTerritories.provenance);
+    if (territoryProblem) {
+      throw new InvalidTaxSystemProvenanceError(
+        TAX_SYSTEM_PROVENANCE_MESSAGES[territoryProblem](
+          `${context}.domesticTerritories`,
+          fact.countryCode,
+        ),
+      );
+    }
   }
   if (fact.localRates) {
     const localProblem = provenanceProblem(fact.localRates.provenance);

@@ -34,6 +34,8 @@ import {
 import { resolveEnabledPaymentMethodPresentations } from '../payment-methods/persistence';
 import { PaymentMethodPresentation } from '../payment-methods/types';
 import { EntityReferenceRegistry } from '../references/reference-registry';
+import { companyTaxScheme } from '../tax/resolve-invoice-tax';
+import { mustNotReferToTax } from '../tax/tax-engine';
 import { computeDocumentTotals, DocumentTotals, totalsRuleOf } from '../totals/compute-totals';
 import { findLinkedCreditNote, LinkedCreditNote, linkedCreditNoteTotals } from '../totals/linked-credit-note';
 import { withRoundedUnitPrices } from '../totals/round-unit-prices';
@@ -310,6 +312,21 @@ function clientIdFromData(
 
 /** What `render-html.ts` needs to print a linked credit note: the corrected invoice's number and
  *  date in the header, and its selected rows as the invoice's own line table. */
+/** The line table without its tax rate column, for a seller that must not refer to the tax. */
+function withoutVatRateColumn(descriptor: DocumentTypeDescriptor): DocumentTypeDescriptor {
+  return {
+    ...descriptor,
+    fields: descriptor.fields.map((field) =>
+      field.fields
+        ? {
+            ...field,
+            fields: field.fields.map((sub) => (sub.key === 'vatRate' ? { ...sub, notPrinted: true } : sub)),
+          }
+        : field,
+    ),
+  };
+}
+
 function linkedCreditNoteRenderInput(
   descriptor: DocumentTypeDescriptor,
   linked: LinkedCreditNote,
@@ -600,8 +617,11 @@ export async function renderDocumentInstance(
       ? recipientClient?.state?.trim().toUpperCase() || undefined
       : undefined;
 
+  const silentOnTax = mustNotReferToTax(companyTaxScheme(company), seller.countryCode ?? '');
+  const printedDescriptor = silentOnTax ? withoutVatRateColumn(descriptor) : descriptor;
+
   const html = renderDocumentHtml({
-    descriptor,
+    descriptor: printedDescriptor,
     instance: {
       id: instance.id,
       status: instance.status,
@@ -620,7 +640,17 @@ export async function renderDocumentInstance(
       language,
     ),
     referenceLabels,
-    ...(linkedCreditNote ? linkedCreditNoteRenderInput(descriptor, linkedCreditNote) : {}),
+    ...(linkedCreditNote
+      ? linkedCreditNoteRenderInput(
+          printedDescriptor,
+          silentOnTax
+            ? {
+                ...linkedCreditNote,
+                pricingDescriptor: withoutVatRateColumn(linkedCreditNote.pricingDescriptor),
+              }
+            : linkedCreditNote,
+        )
+      : {}),
     totals,
     // Issue #517, see `RenderDocumentHtmlInput.vatNationalCurrency`'s own header. `null`/absent for
     // every document that never froze one (no active country requirement, or same-currency invoice).
