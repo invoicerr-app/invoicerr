@@ -21,6 +21,18 @@ describe('assertAddressFormat', () => {
     expect(() => assertAddressFormat({ state: 'ZZ' }, 'United States')).toThrow(BadRequestException);
   });
 
+  it.each([
+    ['AA', '34001'],
+    ['AE', '09001'],
+    ['AP', '96201'],
+    ['aa', '34001-1234'],
+    ['ae', '09001'],
+    ['ap', '96201'],
+  ])('accepts US military postal state code %s with ZIP %s', (state, postalCode) => {
+    expect(() => assertAddressFormat({ postalCode, state }, 'US')).not.toThrow();
+    expect(() => assertAddressFormat({ postalCode, state }, 'United States')).not.toThrow();
+  });
+
   it('leaves a country without address rules alone', () => {
     expect(() => assertAddressFormat({ postalCode: 'ABCDE', state: 'Narnia' }, 'FR')).not.toThrow();
     expect(() => assertAddressFormat({ postalCode: 'ABCDE' }, undefined)).not.toThrow();
