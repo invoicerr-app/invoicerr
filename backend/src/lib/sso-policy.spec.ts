@@ -336,13 +336,10 @@ describe('providerIdFromEndpointContext', () => {
     { path: '/callback/:id' },
     { path: '/callback/:id', params: { id: '' } },
     { path: '/sign-in/social', body: null },
-  ])(
-    'never throws and returns null for %p',
-    (context) => {
-      expect(() => providerIdFromEndpointContext(context)).not.toThrow();
-      expect(providerIdFromEndpointContext(context)).toBeNull();
-    },
-  );
+  ])('never throws and returns null for %p', (context) => {
+    expect(() => providerIdFromEndpointContext(context)).not.toThrow();
+    expect(providerIdFromEndpointContext(context)).toBeNull();
+  });
 });
 
 describe('companyForOAuthSignup — the company a brand-new OAuth user belongs to', () => {
