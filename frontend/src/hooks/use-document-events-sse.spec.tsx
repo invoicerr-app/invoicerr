@@ -3,8 +3,8 @@ import { renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 
-import * as useFetchModule from "./use-fetch"
 import { useDocumentEventsSse } from "./use-document-events-sse"
+import * as useSseModule from "./use-sse"
 
 /**
  * Proves the hook's OWN contract in isolation: on a message the
@@ -17,12 +17,9 @@ import { useDocumentEventsSse } from "./use-document-events-sse"
  * fallback alone — see `use-document-types.ts`'s own `SENDING_POLL_INTERVAL_MS` comment for why that
  * timing is what makes SSE provable at all).
  */
-vi.mock("./use-fetch", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("./use-fetch")>()
-  return { ...actual, useSse: vi.fn() }
-})
+vi.mock("./use-sse", () => ({ useSse: vi.fn() }))
 
-const mockedUseSse = vi.mocked(useFetchModule.useSse)
+const mockedUseSse = vi.mocked(useSseModule.useSse)
 
 function buildWrapper(queryClient: QueryClient) {
   return function Wrapper({ children }: { children: ReactNode }) {
@@ -30,8 +27,10 @@ function buildWrapper(queryClient: QueryClient) {
   }
 }
 
-function sseResult(data: useFetchModule.useSseResult["data"]): useFetchModule.useSseResult {
-  return { data, loading: false, error: null, close: vi.fn() }
+type Result = useSseModule.useSseResult
+
+function sseResult(data: Result["data"], resumeCount = 0): Result {
+  return { data, loading: false, error: null, resumeCount, close: vi.fn() }
 }
 
 describe("useDocumentEventsSse", () => {
@@ -88,5 +87,16 @@ describe("useDocumentEventsSse", () => {
 
     expect(invalidateSpy).toHaveBeenCalledTimes(2)
     expect(invalidateSpy).toHaveBeenNthCalledWith(2, { queryKey: ["documents", "invoice"] })
+  })
+
+  it("refetches documents and declarations once a restored page is listening again", () => {
+    const queryClient = new QueryClient()
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries")
+    mockedUseSse.mockReturnValue(sseResult(null, 1))
+
+    renderHook(() => useDocumentEventsSse(), { wrapper: buildWrapper(queryClient) })
+
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["documents"] })
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["declarations"] })
   })
 })

@@ -33,6 +33,10 @@ trigger, classifies each against the operation (`classify.ts`), and enqueues the
 covers it. When none covers it but one could not be decided (no client type, no company size
 category), it journals `report:blocked` with the reason instead of declaring on a guess.
 
+At boot, each `report:blocked` entry on a document issued before the obligation starts gets a
+`report:not-required` entry beside it (`mark-pre-obligation-blocked.ts`). The journal is append-only:
+the blocked entry stays.
+
 A `sent` event also fires `issued` obligations, because a document sent straight from draft is
 issued by that send. A document validated first and sent later therefore fires the same obligation
 twice. The runner (`reporting-runner.ts`) declares it once: before declaring, it looks for an

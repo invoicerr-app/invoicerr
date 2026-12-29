@@ -28,7 +28,7 @@ function natureOfSupplyType(value: unknown): LineNature | undefined {
   return supplyType === 'GOODS' ? 'goods' : 'service';
 }
 
-function issueDateOf(data: Record<string, unknown>): string {
+export function issueDateOf(data: Record<string, unknown>): string {
   const raw = data.issueDate;
   if (typeof raw === 'string' && raw.trim()) return raw.slice(0, 10);
   if (raw instanceof Date) return raw.toISOString().slice(0, 10);

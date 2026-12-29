@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next"
 import {
   DECLARATION_ISSUE_CODES,
   DECLARATION_NOT_REQUIRED_CODE,
+  declarationReason,
 } from "@/components/documents/conformity-verdict"
 import BetterPagination from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
@@ -70,11 +71,6 @@ export default function DeclarationsPage() {
   function statusLabel(code: string): string {
     const key = STATUS_APPEARANCE[code]?.labelKey
     return key ? t(key) : code
-  }
-
-  // The server writes its reasons in English; this one is fully told by its code.
-  function reasonText(code: string, reason: string | null): string | null {
-    return code === DECLARATION_NOT_REQUIRED_CODE ? t("declarations.reason.notRequired") : reason
   }
 
   function handleStatusChange(value: string) {
@@ -184,10 +180,10 @@ export default function DeclarationsPage() {
                             ? "text-muted-foreground"
                             : "text-destructive",
                         )}
-                        title={reasonText(declaration.statusCode, declaration.reason) ?? undefined}
+                        title={declaration.reason ? declarationReason(t, declaration.reason) : undefined}
                         data-cy="declaration-error"
                       >
-                        {reasonText(declaration.statusCode, declaration.reason) ?? "-"}
+                        {declaration.reason ? declarationReason(t, declaration.reason) : "-"}
                       </TableCell>
                     </TableRow>
                   ))}

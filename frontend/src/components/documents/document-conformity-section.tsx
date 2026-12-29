@@ -9,6 +9,7 @@ import {
   type ConformityVerdict,
   computeConformityVerdict,
   DECLARATION_NOT_REQUIRED_CODE,
+  declarationReason,
 } from "./conformity-verdict"
 import { SectionCard } from "./section-card"
 import { type StatusPresentation, statusPresentation } from "./status-presentation"
@@ -78,7 +79,7 @@ export function ConformityBadge({ events, className, dataCySuffix }: ConformityB
  *  declarative-reporting failure follows the SAME discipline — see
  *  `DECLARATION_ISSUE_CODES`'s own header on why that is its own verdict, never folded into
  *  "rejected"). An accepted or still-pending deposit shows nothing on the list row at all; the full
- *  timeline (all five states) lives in the section below, on the detail page. */
+ *  timeline (every state) lives in the section below, on the detail page. */
 export function DocumentConformityListIndicator({
   typeId,
   documentId,
@@ -93,6 +94,11 @@ export function DocumentConformityListIndicator({
   return <ConformityBadge events={events} dataCySuffix={documentId} />
 }
 
+function eventPresentation(event: DocumentAuthorityEvent): StatusPresentation {
+  if (event.statusCode === DECLARATION_NOT_REQUIRED_CODE) return VERDICT_MARK.notRequired
+  return statusPresentation(event.reason ? "rejected" : event.statusCode)
+}
+
 interface ConformityTimelineProps {
   events: DocumentAuthorityEvent[]
   /** When the record was created: closes the history at its bottom, below every platform event. */
@@ -103,11 +109,6 @@ interface ConformityTimelineProps {
  *  `DocumentConformitySection` below so `document-conformity-section.spec.tsx` can render it directly
  *  with hardcoded events, no query client/network mocking needed. Most-recent-first — the API's own order
  *  (`listAuthorityEvents`), never re-sorted here. */
-function eventPresentation(event: DocumentAuthorityEvent): StatusPresentation {
-  if (event.statusCode === DECLARATION_NOT_REQUIRED_CODE) return VERDICT_MARK.notRequired
-  return statusPresentation(event.reason ? "rejected" : event.statusCode)
-}
-
 export function ConformityTimeline({ events, createdAt }: ConformityTimelineProps) {
   const { t } = useTranslation()
   return (
@@ -116,8 +117,7 @@ export function ConformityTimeline({ events, createdAt }: ConformityTimelineProp
         const notRequired = event.statusCode === DECLARATION_NOT_REQUIRED_CODE
         const failed = !!event.reason && !notRequired
         const presentation = eventPresentation(event)
-        // The server writes this reason in English: the code says enough to translate it.
-        const reason = notRequired ? t("declarations.reason.notRequired") : event.reason
+        const reason = event.reason && declarationReason(t, event.reason)
         return (
           <li
             key={event.id}

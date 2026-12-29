@@ -13,8 +13,8 @@ describe('archive/retention/data — the shipped catalog', () => {
   // newly sourced. Italy joined with issue #1310 (Civil Code art. 2220 as a floor, DPR 600/1973
   // art. 22). Update this list deliberately, alongside the delivered work, never loosen it to
   // "contains" or "at least".
-  it('loads exactly DE, DZ, FR, IT, PL and PT today', () => {
-    expect(ALL_RETENTION_FILES.map((f) => f.countryCode)).toEqual(['DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
+  it('loads exactly BE, DE, DZ, FR, IT, PL and PT today', () => {
+    expect(ALL_RETENTION_FILES.map((f) => f.countryCode)).toEqual(['BE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT']);
   });
 
   it('IT declares the Civil Code 10 years, from the safe fiscal-year-close approximation', () => {
