@@ -184,9 +184,9 @@ describe('SuperPDP e-reporting adapter  -  B2C transaction', () => {
 
   it('refuses a mixed declaration for which only one record id came back', async () => {
     const createB2cTransactions = vi.fn().mockResolvedValue([{ id: 8 }]);
-    await expect(
-      adapter({ createB2cTransactions }).declareTransaction('company-1', mixed),
-    ).rejects.toThrow(/without returning a record id/);
+    await expect(adapter({ createB2cTransactions }).declareTransaction('company-1', mixed)).rejects.toThrow(
+      /without returning a record id/,
+    );
   });
 
   it('refuses a line with no article rather than guessing its category', async () => {
