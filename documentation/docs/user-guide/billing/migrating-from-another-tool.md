@@ -59,7 +59,8 @@ From the **Invoices** or **Credit notes** page, two entry points sit next to **A
   lines, needs the one-at-a-time **Import** form instead. The optional `lineSupplyType` column
   (`GOODS` or `SERVICES`) says what the line is, so a payment on an imported invoice can be
   [declared](../declarations.md). Leave it empty if you are not sure: when a declaration needs it, it
-  shows as blocked instead of being filed on a guess.
+  shows as blocked instead of being filed on a guess. Recording such a payment first asks
+  [whether your previous tool already declared it](../declarations.md#payments-on-imported-invoices).
 
 ### Pre-filling from a Factur-X, CII or UBL file
 

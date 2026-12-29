@@ -5958,6 +5958,13 @@
         "signed": "Signed"
       }
     },
+    "declarationQuestion": {
+      "title": "Was this payment already declared?",
+      "description": "This invoice was imported: your previous tool may have declared this payment to the tax authority. If unsure, check there first, or it could be counted twice.",
+      "cancel": "Cancel",
+      "alreadyDeclared": "Record without declaring",
+      "declare": "Record and declare"
+    },
     "conformity": {
       "title": "Transmission",
       "badge": {
@@ -5965,7 +5972,8 @@
         "rejected": "Rejected",
         "pending": "Awaiting verdict",
         "gaveUp": "Abandoned",
-        "declarationIssue": "Declaration issue"
+        "declarationIssue": "Declaration issue",
+        "notRequired": "Declaration not required"
       },
       "timeline": {
         "reason": "Reason: {{reason}}",
@@ -6312,6 +6320,9 @@
       "events": "Filed declarations",
       "periods": "Periods"
     },
+    "reason": {
+      "notRequired": "Nothing was sent: this payment was marked as already declared."
+    },
     "periods": {
       "empty": "No period to declare yet.",
       "table": {
@@ -6348,7 +6359,7 @@
       "provider": "Provider",
       "status": "Status",
       "date": "Date",
-      "error": "Error"
+      "reason": "Reason"
     },
     "emptyState": {
       "noObligation": "This company's country has no declaration obligation handled by Invoicerr.",
@@ -6360,7 +6371,8 @@
       "submitted": "Submitted to the platform",
       "rejected": "Rejected",
       "blocked": "Blocked",
-      "failed": "Failed"
+      "failed": "Failed",
+      "notRequired": "Not required"
     }
   },
   "billing": {
