@@ -59,6 +59,8 @@ export function raisedInvoiceRow(overrides: {
  *  been invoiced from it before the action under test runs. */
 export function mockInvoicesRaisedFromQuote(rows: unknown[]) {
   (persistence.findInvoicesRaisedFromQuote as Mock).mockResolvedValue(rows);
+  // The guard reads the credit notes of a deposit; none of these specs has one.
+  (persistence.listAllDocuments as Mock).mockResolvedValue([]);
 }
 
 /** The ordinary case: nothing has been invoiced from this quote yet. */
