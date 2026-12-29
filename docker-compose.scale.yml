@@ -56,6 +56,7 @@ services:
       - ARCHIVE_S3_ACCESS_KEY_ID=${ARCHIVE_S3_ACCESS_KEY_ID:-}
       - ARCHIVE_S3_SECRET_ACCESS_KEY=${ARCHIVE_S3_SECRET_ACCESS_KEY:-}
       - ARCHIVE_S3_FORCE_PATH_STYLE=${ARCHIVE_S3_FORCE_PATH_STYLE:-}
+      - DISABLED_SELLER_COUNTRIES=${DISABLED_SELLER_COUNTRIES:-}
       - DATABASE_URL=postgresql://invoicerr:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in a .env file next to docker-compose.yml, see .env.example}@invoicerr_db:5432/invoicerr_db
       - BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in a .env file next to docker-compose.yml, see .env.example}
       # MUST be byte-for-byte the same value as the `invoicerr` service above — which is exactly what

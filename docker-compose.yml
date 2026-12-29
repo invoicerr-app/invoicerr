@@ -106,7 +106,7 @@ services:
       - DOCUMENTS_ARCHIVE_DIR=/data/documents-archive
       - DOCUMENTS_INBOUND_DIR=/data/documents-inbound
 
-      # Optional S3-compatible legal archive storage — configure in `.env` (see `.env.example`).
+      # Optional S3-compatible legal archive storage: configure in `.env` (see `.env.example`).
       # Unset/empty keeps the default local disk storage under DOCUMENTS_ARCHIVE_DIR above.
       - ARCHIVE_STORAGE=${ARCHIVE_STORAGE:-}
       - ARCHIVE_S3_BUCKET=${ARCHIVE_S3_BUCKET:-}
