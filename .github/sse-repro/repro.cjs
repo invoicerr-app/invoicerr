@@ -1,4 +1,4 @@
-// Diagnostic for #1498: full loads of one settings page in ONE tab of a real Chrome against the
+// Diagnostic for #1498: full loads of distinct settings pages in ONE tab of a real Chrome against the
 // production image (plain HTTP/1.1), recording load times, open sockets and back/forward cache use.
 const { execSync } = require('node:child_process')
 const fs = require('node:fs')
@@ -6,7 +6,7 @@ const puppeteer = require('puppeteer-core')
 const login = require('../lighthouse/login.cjs')
 
 const origin = process.env.LH_APP_URL
-const LOADS = 10
+const LOADS = 12
 const TIMEOUT_MS = 90_000
 const STALL_MS = 10_000
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -20,6 +20,7 @@ const MODES = [
   { name: 'reused-tab-25s-between-loads', gap: 25_000 },
   { name: 'reused-tab-reload', gap: 3000, reload: true },
   { name: 'new-tab-per-load', gap: 3000, newTab: true },
+  { name: 'reused-tab-same-url', gap: 3000, sameUrl: true },
 ]
 
 function inject(kind) {
@@ -58,20 +59,20 @@ function netLogStalls(file) {
   return raw.split('\n').filter((line) => new RegExp(`"type":${id}[,}]`).test(line)).length
 }
 
-async function openTab(browser, mode, events) {
+async function openTab(browser, mode) {
   const page = await browser.newPage()
   if (mode.inject) await page.evaluateOnNewDocument(inject, mode.inject)
+  // sessionStorage, not the console: a message logged while a document unloads is not delivered.
   await page.evaluateOnNewDocument(() => {
-    window.addEventListener('pagehide', (e) => console.log(`PAGEHIDE persisted=${e.persisted}`))
+    window.addEventListener('pagehide', (e) => sessionStorage.setItem('pagehide', String(e.persisted)))
   })
-  page.on('console', (m) => m.text().startsWith('PAGEHIDE') && events.push(m.text()))
   const cdp = await page.createCDPSession()
   await cdp.send('Network.enable')
   if (mode.bypassWorker) await cdp.send('Network.setBypassServiceWorker', { bypass: true })
   return page
 }
 
-async function run(mode, cookies) {
+async function run(mode, cookies, paths) {
   const netLog = `/tmp/netlog-${mode.name}.json`
   const browser = await puppeteer.launch({
     executablePath: process.env.CHROME_PATH,
@@ -82,19 +83,19 @@ async function run(mode, cookies) {
     `  cache flags: ${browser.process().spawnargs.filter((a) => /features|back-forward/i.test(a)).join(' ')}`,
   )
   await browser.setCookie(...cookies)
-  const events = []
   const durations = []
-  let page = await openTab(browser, mode, events)
+  let page = await openTab(browser, mode)
   for (let i = 1; i <= LOADS; i += 1) {
     if (mode.newTab && i > 1) {
       await page.close()
-      page = await openTab(browser, mode, events)
+      page = await openTab(browser, mode)
     }
+    const path = mode.sameUrl || mode.reload ? paths[0] : paths[(i - 1) % paths.length]
     const started = Date.now()
     let outcome = 'ok'
     try {
       if (mode.reload && i > 1) await page.reload({ waitUntil: 'load', timeout: TIMEOUT_MS })
-      else await page.goto(`${origin}/settings/company`, { waitUntil: 'load', timeout: TIMEOUT_MS })
+      else await page.goto(`${origin}${path}`, { waitUntil: 'load', timeout: TIMEOUT_MS })
       await page.waitForSelector('main', { timeout: TIMEOUT_MS })
     } catch (error) {
       outcome = error.message.split('\n')[0]
@@ -102,8 +103,11 @@ async function run(mode, cookies) {
     const ms = Date.now() - started
     durations.push(ms)
     await sleep(mode.gap)
+    const left = await page
+      .evaluate(() => `persisted=${sessionStorage.getItem('pagehide')} history=${history.length}`)
+      .catch(() => 'unreadable')
     console.log(
-      `  load ${i}: ${ms} ms ${outcome}; browser sockets=${browserSockets()} upstream=${upstreamSockets()}; ${events.splice(0).join(', ')}`,
+      `  load ${i} ${path}: ${ms} ms ${outcome}; browser sockets=${browserSockets()} upstream=${upstreamSockets()}; ${left}`,
     )
   }
   await browser.close()
@@ -114,12 +118,19 @@ async function run(mode, cookies) {
 async function main() {
   const first = await puppeteer.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] })
   await login(first, { url: origin })
+  const page = await first.newPage()
+  await page.goto(`${origin}/settings/company`, { waitUntil: 'load' })
+  await page.waitForSelector('a[href^="/settings/"]')
+  const hrefs = await page.$$eval('a[href^="/settings/"]', (links) => links.map((a) => a.getAttribute('href')))
+  // The log page polls every second, a second stream that would blur the count.
+  const paths = [...new Set(hrefs)].filter((path) => path !== '/settings/logs')
+  console.log(`paths: ${paths.join(' ')}`)
   const cookies = await first.cookies()
   await first.close()
 
   const results = []
   for (const mode of MODES) {
-    results.push(await run(mode, cookies))
+    results.push(await run(mode, cookies, paths))
     // Lets the per-minute API throttle and the previous browser's sockets drain.
     await sleep(60_000)
   }
