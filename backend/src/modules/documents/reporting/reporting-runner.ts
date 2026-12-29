@@ -319,10 +319,14 @@ export class ReportingRunner {
         })
       : undefined;
     if (operation?.lineNatures) declaredInvoice.lineNatures = operation.lineNatures;
-    // The rates are only known once the invoice is priced, so the exempt-operation check runs here
-    // and never at enqueue time.
+    // Rates and amounts are only known once the invoice is priced, so the checks that read them run
+    // here and never at enqueue time.
     const pricedOperation = operation
-      ? { ...operation, lineVatRatePercents: declaredInvoice.lines.map((line) => line.vatRatePercent) }
+      ? {
+          ...operation,
+          lineVatRatePercents: declaredInvoice.lines.map((line) => line.vatRatePercent),
+          lineNetAmounts: declaredInvoice.lines.map((line) => line.netAmount),
+        }
       : undefined;
 
     const verdicts = ownObligations.map((obligation) => ({

@@ -926,6 +926,23 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
     expect(declarePayment.mock.calls[0][1].lifecycleStatus).toBeUndefined();
   });
 
+  it('neither declares nor journals a payment whose only service line is free', async () => {
+    mockedFindOwnedDocument.mockResolvedValue({
+      ...FIXTURE_DOCUMENT,
+      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine, { ...taxedLine, unitPrice: 0 }] },
+    });
+    mockedLoadOperation.mockResolvedValue({
+      ...operation('INDIVIDUAL'),
+      lineNatures: ['goods', 'service'],
+    });
+    const declarePayment = vi.fn();
+    const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
+
+    expect(await runner.runReport(FR_PAYMENT_JOB)).toEqual({ journaled: 0 });
+    expect(declarePayment).not.toHaveBeenCalled();
+    expect(mockedJournalSynthetic).not.toHaveBeenCalled();
+  });
+
   it('journals report:blocked with the reason when the platform holds no deposit', async () => {
     mockedLoadOperation.mockResolvedValue(operation('COMPANY'));
     const declarePayment = vi.fn().mockRejectedValue(new ChannelNotConnectedError('pdp', notDeposited));

@@ -53,6 +53,8 @@ export interface DeclarationOperation {
    * time, when the exempt-operation check is left to the job.
    */
   lineVatRatePercents?: (number | null)[];
+  /** The net amount of each invoice line, known when `lineVatRatePercents` is. */
+  lineNetAmounts?: number[];
   /** Present only for a payment declaration. */
   payment?: { amountMinor: number; paidAt: string };
 }
@@ -257,10 +259,30 @@ function scopeMatches(entry: ReportingScopeEntry, operation: DeclarationOperatio
           reason: 'Payment data covers services only, and this invoice is goods-only.',
         };
       }
+      if (servicesAmountToNothing(operation)) {
+        return {
+          status: 'out',
+          reason: 'Payment data covers services only, and the services of this invoice amount to zero.',
+        };
+      }
       break;
   }
 
   return { status: 'in', scope: entry };
+}
+
+/** A free service line (offered delivery) leaves nothing to declare. Judged per VAT rate, as the
+ *  payment is split; unknown before the invoice is priced. */
+function servicesAmountToNothing(operation: DeclarationOperation): boolean {
+  const { lineNatures = [], lineNetAmounts, lineVatRatePercents = [] } = operation;
+  if (!lineNetAmounts) return false;
+  const netByRate = new Map<number | null, number>();
+  lineNatures.forEach((nature, index) => {
+    if (nature !== 'service') return;
+    const rate = lineVatRatePercents[index] ?? null;
+    netByRate.set(rate, (netByRate.get(rate) ?? 0) + (lineNetAmounts[index] ?? 0));
+  });
+  return [...netByRate.values()].every((net) => net === 0);
 }
 
 /** What the classifier reads of an obligation. */

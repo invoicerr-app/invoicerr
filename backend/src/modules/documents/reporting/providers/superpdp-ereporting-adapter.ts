@@ -126,14 +126,15 @@ function transactionPayload(
   };
 }
 
-/** One declaration per category: a mixed invoice is declared twice, goods then services. */
+/** One declaration per category: a mixed invoice is declared twice, goods then services, unless one of
+ *  the two amounts to zero. */
 function transactionPayloads(invoice: DeclaredInvoice): SuperPdpB2cTransactionInput[] {
   const category = categoryOf(invoice);
   if (category !== 'mixed') {
     const totals = { net: invoice.netTotal, vat: invoice.vatTotal };
     return [transactionPayload(invoice, category, invoice.lines, totals)];
   }
-  return (['goods', 'service'] as const).map((nature) => {
+  const parts = (['goods', 'service'] as const).map((nature) => {
     const lines = invoice.lines.filter((_, index) => invoice.lineNatures?.[index] === nature);
     const totals = {
       net: lines.reduce((sum, line) => sum + line.netAmount, 0),
@@ -141,6 +142,11 @@ function transactionPayloads(invoice: DeclaredInvoice): SuperPdpB2cTransactionIn
     };
     return transactionPayload(invoice, CATEGORY_BY_NATURE[nature], lines, totals);
   });
+  const amounted = parts.filter((part) =>
+    part.tax_subtotals.some((group) => Number(group.taxable_amount) !== 0 || Number(group.tax_total) !== 0),
+  );
+  // A wholly free invoice keeps both: there is no amount to tell them apart, and a request cannot be empty.
+  return amounted.length > 0 ? amounted : parts;
 }
 
 /**
@@ -428,15 +434,18 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
       }
       const payloads = transactionPayloads(invoice);
       const client = await clientFor(companyId);
-      // One request for both categories of a mixed invoice, so a retry never resends only one of them.
+      // Both categories of a mixed invoice travel in one request. The route has no idempotency key, so the
+      // retry that follows an error here resends every declaration and may duplicate the recorded ones.
       const created = await client.createB2cTransactions(payloads);
-      if (created.length < payloads.length || created.some((record) => typeof record.id !== 'number')) {
+      const ids = created.map((record) => record.id).filter((id) => typeof id === 'number');
+      if (ids.length < payloads.length) {
         throw new Error(
-          'The accredited platform accepted the B2C declaration without returning a record id  -  ' +
+          'The accredited platform accepted the B2C declaration without returning every record id ' +
+            `(expected ${payloads.length}, received ${ids.length}: ${ids.join(', ') || 'none'})  -  ` +
             'refusing to journal a reference nobody can look up.',
         );
       }
-      const reference = created.map((record) => record.id).join(', ');
+      const reference = ids.join(', ');
       return created.length === 1
         ? submitted(reference, created[0], 'transaction')
         : submitted(reference, created, 'transactions');

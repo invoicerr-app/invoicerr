@@ -178,6 +178,24 @@ describe('classifyObligation  -  payment data (CGI art. 290 A)', () => {
     expect(classifyObligation(paymentObligation, payment({ lineNatures: ['goods'] })).status).toBe('out');
   });
 
+  it('is out when the only service line is free', () => {
+    const freeDelivery = payment({
+      lineNatures: ['goods', 'service'],
+      lineVatRatePercents: [20, 20],
+      lineNetAmounts: [100, 0],
+    });
+    expect(classifyObligation(paymentObligation, freeDelivery).status).toBe('out');
+  });
+
+  it('is in when a free service line stands beside a paid one', () => {
+    const paidService = payment({
+      lineNatures: ['service', 'service'],
+      lineVatRatePercents: [20, 20],
+      lineNetAmounts: [100, 0],
+    });
+    expect(classifyObligation(paymentObligation, paidService).status).toBe('in');
+  });
+
   it('is undetermined when a line has no article, so its nature is unknown', () => {
     expect(classifyObligation(paymentObligation, payment({ lineNatures: undefined })).status).toBe(
       'undetermined',
