@@ -3,7 +3,7 @@ import 'dotenv/config';
 import { GenericOAuthConfig, customSession, genericOAuth, twoFactor } from 'better-auth/plugins';
 
 import { APIError, betterAuth } from 'better-auth';
-import { createAuthMiddleware } from 'better-auth/api';
+import { addOAuthServerContext, createAuthMiddleware, getOAuthState } from 'better-auth/api';
 import { DEMO_MODE_BLOCKED_CODE, demoModeBlockedMessage } from '../modules/demo/demo-blocked';
 import { DEMO_ACCOUNT_PASSWORD, isDemoModeEnabled } from '../modules/demo/demo-flag';
 import { demoBlockedAuthActionLabel } from './demo-auth-paths';
@@ -41,6 +41,7 @@ import {
 } from '../modules/auth-extended/account-lifecycle';
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '../modules/billing/seat-sync';
 import { consumeInvitationInTx } from '../modules/invitations/consume-invitation';
+import { carryInvitationThroughOAuth, signupInvitationCodeHash } from './signup-invitation';
 import { MailService } from '../mail/mail.service';
 import { servedOverHttps } from './app-url-scheme';
 import { deleteOrphanedUserAfterSeatRefusal, isNoFreeSeatRefusal } from './seat-refusal-cleanup';
@@ -66,15 +67,9 @@ import prisma from '@/prisma/prisma.service';
 const mailService = new MailService();
 
 /**
- * Redis-backed, not two bare in-process `Map`s — see `pending-signup-store.ts`'s own header for the
- * cross-replica gap that used to leave a pending invitation code, or a to-be-deleted user's
- * memberships, unreadable whenever the depositing and the reading request landed on different API
- * processes. Its `takePendingMembershipsForDeletedUser`/`setPendingMembershipsForDeletedUser` pair
- * (used in `deleteUser.beforeDelete`/`afterDelete` below) bridges those two hooks for the SAME logical
- * request the identical way the invitation-code half bridges "validate" to "sign up" — by the time
- * `afterDelete` runs, the DB's own `ON DELETE CASCADE` has already removed the deleted user's
- * `UserCompany` rows (see `account-lifecycle.ts#cleanupAfterUserDelete`'s own header), so there is
- * nothing left to query them from; `beforeDelete` captures the list while it still can.
+ * Redis-backed, not a bare in-process `Map` (see `pending-signup-store.ts`). It bridges
+ * `deleteUser.beforeDelete`/`afterDelete`: by the time `afterDelete` runs, `ON DELETE CASCADE` has
+ * already removed the user's `UserCompany` rows, so `beforeDelete` captures the list while it can.
  */
 const pendingSignupStore = createPendingSignupStore(createRedisClientForPendingSignups());
 
@@ -93,87 +88,54 @@ const createOidcConfig = (): GenericOAuthConfig[] => createEnvOidcConfig(process
 
 const validateInvitationForSignup = async (
   email: string,
-): Promise<{ valid: boolean; invitationCode?: string; message?: string }> => {
+  invitationCodeHash: string | undefined,
+): Promise<{ valid: boolean; message?: string }> => {
   const isFirstUser = (await prisma.user.count()) === 0;
 
-  // `pendingSignupStore` survives a database reset (Redis and Postgres are separate stores). On a
-  // database with no users at all, a pending code is therefore necessarily a ghost from an earlier
-  // attempt — no code can be valid where no company exists, since a code belongs to a company.
-  //
-  // We forget it HERE rather than in the policy: the rule "a supplied code is verified, even for
-  // the first user" is correct and tested — someone who TYPES a code deserves to be told it is
-  // invalid. It is the code's PROVENANCE that is suspect, not the rule.
-  //
-  // Found by replaying the full test suite: the fixture data signed up right after an auth spec
-  // that had left an invalid code behind for the same address, and twenty-two tests fell over
-  // because of it.
-  if (isFirstUser) {
-    await pendingSignupStore.deletePendingInvitationCode(email);
-  }
-
-  // What the store holds is the DIGEST of the code (`invitations.controller.ts` writes it), so this
-  // hook can look the row up without ever seeing, or persisting, the plaintext credential.
-  const pendingInvitationCodeHash = (await pendingSignupStore.getPendingInvitationCode(email)) ?? undefined;
-
   let invitation: InvitationLookupResult | undefined;
-  if (pendingInvitationCodeHash) {
-    const record = await prisma.invitationCode.findUnique({
-      where: { codeHash: pendingInvitationCodeHash },
-    });
+  if (invitationCodeHash) {
+    const record = await prisma.invitationCode.findUnique({ where: { codeHash: invitationCodeHash } });
     invitation = record
       ? { found: true, usedAt: record.usedAt, expiresAt: record.expiresAt }
       : { found: false };
   }
 
   const decision = decideRegistration({
-    invitationCode: pendingInvitationCodeHash,
+    invitationCode: invitationCodeHash,
     invitation,
     isFirstUser,
     email,
   });
 
-  if (!decision.allowed) {
-    // A code was supplied and rejected: forget it, it must not be silently retried
-    // (or re-consumed) by a later signup attempt for the same email.
-    if (pendingInvitationCodeHash) {
-      await pendingSignupStore.deletePendingInvitationCode(email);
-    }
-    return { valid: false, message: registrationDenialMessage(decision.reason) };
-  }
-
-  return { valid: true, invitationCode: pendingInvitationCodeHash };
+  return decision.allowed
+    ? { valid: true }
+    : { valid: false, message: registrationDenialMessage(decision.reason) };
 };
 
-const markInvitationAsUsed = async (email: string, userId: string) => {
-  const invitationCodeHash = await pendingSignupStore.getPendingInvitationCode(email);
-  if (invitationCodeHash) {
-    try {
-      const invitation = await prisma.invitationCode.findUnique({
-        where: { codeHash: invitationCodeHash },
-      });
-      // The message never carries the digest either: it is half of a lookup key and ends up in a
-      // stack trace the moment this throws.
-      if (!invitation) throw new Error('Pending invitation code not found');
+const markInvitationAsUsed = async (invitationCodeHash: string, userId: string) => {
+  try {
+    const invitation = await prisma.invitationCode.findUnique({
+      where: { codeHash: invitationCodeHash },
+    });
+    // The message never carries the digest either: it is half of a lookup key and ends up in a
+    // stack trace the moment this throws.
+    if (!invitation) throw new Error('Invitation code not found');
 
-      // Consumption, its seat-reservation rollback and its concurrency guard are
-      // `consumeInvitationInTx`'s (see its header), shared with `InvitationsService.useInvitation`.
-      await withSeatReservation(invitation.companyId, userId, async (tx) => {
-        if (!(await consumeInvitationInTx(tx, invitation, userId))) {
-          throw new Error('Pending invitation code has already been used');
-        }
-      });
-    } catch (error) {
-      await pendingSignupStore.deletePendingInvitationCode(email);
-      if (error instanceof NoFreeSeatError) {
-        throw new APIError('FORBIDDEN', { message: error.message, code: NO_FREE_SEAT_CODE });
+    // Consumption, its seat-reservation rollback and its concurrency guard are
+    // `consumeInvitationInTx`'s (see its header), shared with `InvitationsService.useInvitation`.
+    await withSeatReservation(invitation.companyId, userId, async (tx) => {
+      if (!(await consumeInvitationInTx(tx, invitation, userId))) {
+        throw new Error('Invitation code has already been used');
       }
-      console.warn(
-        'Could not mark a pending invitation code as used',
-        redactLogText(error instanceof Error ? error.message : String(error)),
-      );
-      return;
+    });
+  } catch (error) {
+    if (error instanceof NoFreeSeatError) {
+      throw new APIError('FORBIDDEN', { message: error.message, code: NO_FREE_SEAT_CODE });
     }
-    await pendingSignupStore.deletePendingInvitationCode(email);
+    console.warn(
+      'Could not mark an invitation code as used',
+      redactLogText(error instanceof Error ? error.message : String(error)),
+    );
   }
 };
 
@@ -256,9 +218,7 @@ const userHookFunction = async (user, context) => {
 
   // A user arriving through their own company's IdP has no invitation and must not be asked for one:
   // the provider id of the in-flight OAuth callback IS the authorization, since only a company that
-  // registered that IdP can produce a callback bearing its id. Deliberately does NOT consult
-  // `pendingInvitationCodes` — a stale code left there for the same address must neither be consumed
-  // by an SSO sign-in nor be able to refuse one.
+  // registered that IdP can produce a callback bearing its id. No invitation code is read here.
   if (companyForOAuthSignup(context)) {
     return { data };
   }
@@ -280,7 +240,10 @@ const userHookFunction = async (user, context) => {
       });
     }
 
-    const validation = await validateInvitationForSignup(user.email);
+    const validation = await validateInvitationForSignup(
+      user.email,
+      await signupInvitationCodeHash(context, getOAuthState),
+    );
     if (!validation.valid) {
       throw new Error(validation.message || 'Registration is not allowed');
     }
@@ -296,9 +259,10 @@ const userAfterCreateHook = async (user, context) => {
     return user;
   }
 
-  if (user.email) {
+  const invitationCodeHash = await signupInvitationCodeHash(context, getOAuthState);
+  if (invitationCodeHash) {
     try {
-      await markInvitationAsUsed(user.email, user.id);
+      await markInvitationAsUsed(invitationCodeHash, user.id);
     } catch (error) {
       // `markInvitationAsUsed` runs from a `user.create.after` hook, which better-auth fires only
       // once the `user` row's own INSERT has already committed (see `seat-refusal-cleanup.ts`'s own
@@ -604,6 +568,7 @@ export const auth = betterAuth({
    */
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      await carryInvitationThroughOAuth(ctx, addOAuthServerContext);
       if (!isDemoModeEnabled()) return;
       const blockedAction = demoBlockedAuthActionLabel(ctx.path);
       if (!blockedAction) return;
