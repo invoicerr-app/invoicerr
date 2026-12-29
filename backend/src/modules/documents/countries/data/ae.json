@@ -369,6 +369,15 @@
           "kind": "unverified",
           "resolutionNote": "No UAE text read for this file governs delete on a goods receipt: it is a product operation. A Federal Tax Authority or Ministry of Finance text naming the act would settle it."
         }
+      },
+      {
+        "typeId": "goods-receipt",
+        "actionId": "cancel-receipt",
+        "allowed": true,
+        "provenance": {
+          "kind": "unverified",
+          "resolutionNote": "Cancelling a goods receipt recorded by mistake changes only its status: the receipt keeps its number and stays on file, and it is never sent to anyone. No text identified governs this internal correction. Research not specifically conducted for this type/action (2026-12-29), to be revisited if a real need arises."
+        }
       }
     ],
     "numberFormats": {
@@ -711,6 +720,16 @@
         "code": "AE_REVERSE_CHARGE",
         "text": "Reverse charge: the recipient is required to account for the tax (Article 48 of the UAE VAT Decree-Law).",
         "source": "VAT Executive Regulation art. 59(1)(l): \"a statement that the Recipient is required to account for Tax, and a reference to the relevant provision of the Decree-Law.\" Read at https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf; art. 48 of the Decree-Law at https://tax.gov.ae/Datafolder/Files/Legislation/2025/Federal%20Decree-Law%20No.%208%20of%202017%20and%20amendments%20-%20publishing%2028%2011%202025.pdf"
+      },
+      "franchise": {
+        "code": "AE_NOT_REGISTERED",
+        "text": "Not registered for VAT",
+        "source": "VAT Decree-Law art. 65(4): \"Any Person receiving an amount as Tax or issuing a Tax Invoice in respect of an amount, must pay such amount to the Authority\"; registration is mandatory above AED 375,000 and voluntary above AED 187,500 (arts. 13 and 17; Executive Regulation arts. 7 and 8). No provision read prescribes a wording for a seller who is not registered; this one is Invoicerr's. https://mof.gov.ae/wp-content/uploads/2025/12/Federal-Decree-Law-No.-8-of-2017-and-amendments-en-3.12.25.pdf, read 2026-12-29."
+      },
+      "exportGoods": {
+        "code": "AE_ZERO_RATED_EXPORT",
+        "text": "Export of goods: zero-rated, Article 45(1) of the UAE VAT Decree-Law",
+        "source": "VAT Decree-Law art. 45(1): \"A direct or indirect Export of Goods and Services to outside the Implementing States as specified in the Executive Regulation of this Decree-Law\", conditions in Executive Regulation art. 30. No provision read prescribes an invoice wording; this one is Invoicerr's. https://mof.gov.ae/wp-content/uploads/2025/12/Federal-Decree-Law-No.-8-of-2017-and-amendments-en-3.12.25.pdf and https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf, read 2026-12-29."
       }
     }
   },
@@ -762,5 +781,131 @@
         "notes": "Ministry of Finance, UAE Electronic Invoicing Guidelines V2.1 (25 November 2026), https://mof.gov.ae/wp-content/uploads/2026/10/UAE-Electronic-Invoicing-Guidelines_En.pdf, section 10.5.1. Applies between two VAT Registrants; that condition is not modelled."
       }
     ]
+  },
+  "countryFields": {
+    "countryCode": "AE",
+    "overlays": [
+      {
+        "typeId": "invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "quote",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "credit-note",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "received-invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "The supplyType line subfield. On a sale abroad tax/resolve-invoice-tax.ts invoices goods as an export and services as outside the scope of the tax. Optional: a line that declares nothing is treated as a supply of services. The help text names no European Union rule: the seller is outside the Union. The UAE VAT law zero-rates an export of goods (Decree-Law art. 45(1), Executive Regulation art. 30)."
   }
 }

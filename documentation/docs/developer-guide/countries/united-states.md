@@ -150,6 +150,16 @@ TaxJar). California is not in the origin list because its district taxes follow 
 - **Rates must be re-checked every quarter.** States change rates on January 1, April 1, July 1 and
   October 1.
 
+## Customer in the United Arab Emirates
+
+The invoice says the buyer self-assesses VAT on import. That fits a VAT-registered business, which
+accounts for the tax itself ([VAT Decree-Law art. 48(1)](https://mof.gov.ae/wp-content/uploads/2025/12/Federal-Decree-Law-No.-8-of-2017-and-amendments-en-3.12.25.pdf)).
+It is wrong for other customers. On goods imported by a person who is not registered, the tax is paid
+before customs release them
+([Executive Regulation art. 50](https://mof.gov.ae/wp-content/uploads/2026/10/Cabinet-Decision-No.-52-of-2017-of-the-Executive-Regulation-of-Federal-Decree-Law-No-8-of-2017-and-its-amendments_En.pdf)).
+For a service to such a customer, a seller with no residence in the implementing states may have to
+register and charge the UAE VAT (Decree-Law art. 13(2)).
+
 ## What a US document prints
 
 No federal statute prescribes the content of an invoice, and no state statute read so far does

@@ -143,6 +143,22 @@ describe('resolveInvoiceCrossBorderTax: US domestic sales tax', () => {
   });
 });
 
+describe('resolveInvoiceCrossBorderTax: US seller, UAE customer', () => {
+  it('stays outside US sales tax and tells the buyer to self-assess', () => {
+    const resolved = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'CA' },
+      buyer: { countryCode: 'AE' },
+      data: { lines: [{ description: 'Consulting', quantity: 1, unitPrice: 100 }] },
+    });
+
+    const line = (resolved.data.lines as Record<string, unknown>[])[0];
+    expect(line.__crossBorderCategory).toBe('O');
+    expect(resolved.data.__crossBorderMentions).toContainEqual(
+      expect.objectContaining({ code: 'IMPORT_SELF_ASSESS' }),
+    );
+  });
+});
+
 // The DELICATE HALF this defect's fix required (see resolve-invoice-tax.ts's own header, "ONE
 // exception"): a DOMESTIC seller under a non-STANDARD tax scheme must still see the exemption, while
 // a seller with no scheme (or 'STANDARD') must stay COMPLETELY untouched — same object reference, not
