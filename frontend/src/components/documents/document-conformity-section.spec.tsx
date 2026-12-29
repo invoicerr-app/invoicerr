@@ -204,12 +204,12 @@ describe("a declaration that is not required", () => {
 })
 
 describe("the reason of an entry that is not required", () => {
-  it.each([
-    "This obligation starts on 2026-09-01 at the earliest.",
-    "This obligation starts on 2027-09-01.",
-  ])("keeps the server's own sentence: %s", (reason) => {
-    render(<ConformityTimeline events={[event({ statusCode: "report:not-required", reason })]} />)
-    expect(screen.getByTestId("document-conformity-event-reason")).toHaveTextContent(reason)
-    expect(screen.getByTestId("document-conformity-event-reason")).not.toHaveTextContent("already declared")
-  })
+  it.each(["This obligation starts on 2026-09-01 at the earliest.", "This obligation starts on 2027-09-01."])(
+    "keeps the server's own sentence: %s",
+    (reason) => {
+      render(<ConformityTimeline events={[event({ statusCode: "report:not-required", reason })]} />)
+      expect(screen.getByTestId("document-conformity-event-reason")).toHaveTextContent(reason)
+      expect(screen.getByTestId("document-conformity-event-reason")).not.toHaveTextContent("already declared")
+    },
+  )
 })
