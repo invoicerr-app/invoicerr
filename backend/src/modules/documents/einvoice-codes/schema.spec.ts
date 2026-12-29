@@ -60,4 +60,16 @@ describe('einvoice-codes schema', () => {
     ];
     expect(() => assertValidEinvoiceCodes(file({ exemptionCodes }), 'xx.json')).not.toThrow();
   });
+
+  it.each([
+    ['2027-13-01', 'Ref C'],
+    ['2027-01-01', ''],
+  ])('refuses a successor reference starting %s and reading "%s"', (from, legalReference) => {
+    const exemptionCodes = [
+      { code: 'A', legalReference: 'Ref A', successor: { from, legalReference, provenance }, provenance },
+    ];
+    expect(() => assertValidEinvoiceCodes(file({ exemptionCodes }), 'xx.json')).toThrow(
+      InvalidEinvoiceCodesError,
+    );
+  });
 });
