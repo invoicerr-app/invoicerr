@@ -49,6 +49,16 @@ refused by name.
 - The exception for a recipient that cannot technically receive a structured invoice is not
   modelled.
 - The check digits of the enterprise number are not validated.
+- **Goods or services.** Set the supply type on each line of a sale abroad. A line that declares
+  nothing is treated as a service.
+- The customer's country stands for where the goods go: goods sold to a customer abroad but delivered
+  in Belgium are still invoiced as a sale abroad.
+- An EU business whose VAT number is not validated is invoiced as a consumer.
+- A distance sale taxed in the customer's country is charged that country's standard rate, even for
+  goods it taxes at a reduced rate.
+- A franchise seller's sale to a customer outside the EU prints the generic English export or
+  outside-the-scope mention, which names VAT, instead of the franchise one.
+- The intra-Community supply and export mentions are generic English ones, not French and Dutch.
 
 ## Invoicing the Belgian government
 

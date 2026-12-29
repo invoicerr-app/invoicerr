@@ -51,6 +51,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'channelPolicy',
         'retention',
         'localizedMentions',
+        'countryFields',
         'companyLookup',
         'paymentTerms',
       ],

@@ -728,6 +728,132 @@
       }
     }
   },
+  "countryFields": {
+    "countryCode": "BE",
+    "overlays": [
+      {
+        "typeId": "invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "quote",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "credit-note",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "received-invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a cross-border sale is taxed. Goods sold to a consumer in another EU member state are an intra-Community distance sale, taxed where they arrive once your EU-wide distance sales pass EUR 10 000 in a calendar year (Directive 2006/112/EC art. 33(a) and art. 59c); the same sale as a service stays taxable here (art. 45). Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.crossBorderTax.helpText"
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "The supplyType line subfield. tax/resolve-invoice-tax.ts reads it on a sale to another country, where Directive 2006/112/EC treats goods (arts. 32, 33(a), 59c and 138) and services (arts. 44 and 45) differently. Optional: a line that declares nothing is treated as a supply of services."
+  },
   "companyLookup": {
     "countryCode": "BE",
     "providers": ["eu-vies"],
