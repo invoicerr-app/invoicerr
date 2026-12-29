@@ -236,3 +236,39 @@ describe.each(LEGS)(
     });
   },
 );
+
+/** Sellers outside every tax union: no distance-sales regime, goods sold abroad are an export. */
+const EXPORT_LEGS = [
+  { seller: 'CH', buyer: 'DE', vatRateId: 'ch-standard', exportMention: 'CH_VON_DER_STEUER_BEFREIT_EXPORT' },
+] as const;
+
+describe.each(EXPORT_LEGS)(
+  'sale abroad by a $seller seller to a $buyer consumer',
+  ({ seller, buyer, vatRateId, exportMention }) => {
+    const resolve = (data: Record<string, unknown>) =>
+      resolveInvoiceCrossBorderTax({
+        seller: { countryCode: seller },
+        buyer: { countryCode: buyer },
+        data,
+      });
+
+    it('GOODS: zero-rated export with the national wording', () => {
+      const resolved = resolve(goodsInvoice(seller, vatRateId));
+
+      const line = (resolved.data.lines as Record<string, unknown>[])[0];
+      expect(line.__crossBorderCategory).toBe('G');
+      expect(computeDocumentTotals(descriptor, resolved.data).vatMinor).toBe(0);
+      expect(resolved.data.__crossBorderMentions).toEqual([expect.objectContaining({ code: exportMention })]);
+    });
+
+    it('a line that declares nothing is a service, outside the scope', () => {
+      const resolved = resolve(undeclaredInvoice(vatRateId));
+
+      const line = (resolved.data.lines as Record<string, unknown>[])[0];
+      expect(line.__crossBorderCategory).toBe('O');
+      expect(formatServerMessages(resolved.warnings)).toContainEqual(
+        expect.stringContaining('no declared supply type'),
+      );
+    });
+  },
+);

@@ -746,6 +746,132 @@
     ],
     "notes": "Swiss VAT uses the acquisition tax (Bezugsteuer) rather than a general domestic reverse charge. The only category sourced in the Act for a domestic supplier is the transfer of emission rights and energy certificates under art. 45 al. 1 lit. e. The more common art. 45 al. 1 lit. a case (services by a foreign supplier with place of supply in Switzerland) is a cross-border rule, not a purely domestic one, and is not declared here."
   },
+  "countryFields": {
+    "countryCode": "CH",
+    "overlays": [
+      {
+        "typeId": "invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "quote",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "credit-note",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      },
+      {
+        "typeId": "received-invoice",
+        "operations": [
+          {
+            "op": "add",
+            "path": "lines",
+            "field": {
+              "key": "supplyType",
+              "kind": "select",
+              "label": "Supply type",
+              "labelKey": "documents.countryFields.supplyType.label",
+              "required": false,
+              "options": [
+                {
+                  "value": "GOODS",
+                  "label": "Goods",
+                  "labelKey": "documents.countryFields.supplyType.options.goods"
+                },
+                {
+                  "value": "SERVICES",
+                  "label": "Services",
+                  "labelKey": "documents.countryFields.supplyType.options.services"
+                }
+              ],
+              "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services.",
+              "helpTextKey": "documents.countryFields.supplyType.export.helpText"
+            }
+          }
+        ]
+      }
+    ],
+    "notes": "The supplyType line subfield. On a sale abroad tax/resolve-invoice-tax.ts invoices goods as an export and services as outside the scope of the tax. Optional: a line that declares nothing is treated as a supply of services. The help text names no European Union rule: the seller is outside the Union."
+  },
   "companyLookup": {
     "countryCode": "CH",
     "providers": ["ch-zefix"]
