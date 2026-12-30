@@ -561,7 +561,7 @@ describe('ChannelCredentialsService', () => {
       mockedPrisma.company.findUnique.mockResolvedValue({ country: 'Germany', countryCode: 'DE' });
       const { channels } = await service.legalChannels('company-1');
       // "peppol" is included: Billit's Belgian offering emits, so the channel is genuinely
-      // connectable even though no shipped policy file names Belgium today.
+      // connectable even though no shipped channel policy mandates it.
       expect(channels.map((c) => c.id)).toEqual(['chorus-pro', 'ksef', 'pdp', 'peppol', 'sdi']);
     });
 

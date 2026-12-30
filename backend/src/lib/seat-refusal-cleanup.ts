@@ -13,10 +13,9 @@
  * `queueAfterTransactionHook` (`better-auth/dist/db/with-hooks.mjs`) — strictly AFTER the `user` row's
  * own INSERT has already committed. By the time `markInvitationAsUsed` discovers the invited company
  * has no free seat, the account this signup created already exists: there is no shared transaction
- * left to roll back. Left alone, that is an orphaned, company-less account PLUS a burned invitation
- * code (`pendingInvitationCodes` forgets it on ANY failure — `auth.ts#markInvitationAsUsed`'s own
- * `catch`) — a dead end where retrying the same email fails on "already in use" with no code left to
- * retry. The SSO signup path (`attachSsoProvisionedMembership`) accepts the equivalent trade-off ON
+ * left to roll back. Left alone, that is an orphaned, company-less account: a dead end where
+ * retrying the same email fails on "already in use". The SSO signup path
+ * (`attachSsoProvisionedMembership`) accepts the equivalent trade-off ON
  * PURPOSE (its own header: "a refusal here leaves a real user with zero company memberships rather
  * than blocking sign-up outright") — this file exists because the invitation path never made that
  * same deliberate choice, it just fell into it.

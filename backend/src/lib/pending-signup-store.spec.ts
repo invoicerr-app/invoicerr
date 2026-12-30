@@ -32,43 +32,6 @@ function fakeRedisClient(now: () => number = () => Date.now()): PendingSignupRed
   };
 }
 
-describe('createPendingSignupStore — invitation codes', () => {
-  it('reads back exactly what was set, across what would be two different requests', async () => {
-    const store = createPendingSignupStore(fakeRedisClient());
-    await store.setPendingInvitationCode('ada@acme.test', 'CODE123');
-    // A second call, sharing only the same underlying client — this is the load-bearing behavior a
-    // bare `Map` cannot give two different API replicas: it's the same object here only because this
-    // is one process, but the store itself makes no assumption of that.
-    expect(await store.getPendingInvitationCode('ada@acme.test')).toBe('CODE123');
-  });
-
-  it("is case-insensitive on the email, matching the controller's own `.toLowerCase()` call", async () => {
-    const store = createPendingSignupStore(fakeRedisClient());
-    await store.setPendingInvitationCode('Ada@Acme.test', 'CODE123');
-    expect(await store.getPendingInvitationCode('ada@acme.test')).toBe('CODE123');
-  });
-
-  it('returns null for a code nobody ever deposited', async () => {
-    const store = createPendingSignupStore(fakeRedisClient());
-    expect(await store.getPendingInvitationCode('ghost@acme.test')).toBeNull();
-  });
-
-  it('forgets a code once deleted — a refused/consumed code must not be replayable', async () => {
-    const store = createPendingSignupStore(fakeRedisClient());
-    await store.setPendingInvitationCode('ada@acme.test', 'CODE123');
-    await store.deletePendingInvitationCode('ada@acme.test');
-    expect(await store.getPendingInvitationCode('ada@acme.test')).toBeNull();
-  });
-
-  it('expires on its own after the TTL — a ghost entry cannot outlive it, unlike the old Map', async () => {
-    let clock = 1_000_000;
-    const store = createPendingSignupStore(fakeRedisClient(() => clock));
-    await store.setPendingInvitationCode('ada@acme.test', 'CODE123');
-    clock += 60 * 60 * 1000 + 1; // one hour and one millisecond later
-    expect(await store.getPendingInvitationCode('ada@acme.test')).toBeNull();
-  });
-});
-
 describe('createPendingSignupStore — deleted-user memberships', () => {
   const memberships = [{ companyId: 'company-1', role: 'OWNER' as const }];
 

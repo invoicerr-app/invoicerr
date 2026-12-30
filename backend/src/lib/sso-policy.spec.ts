@@ -299,45 +299,61 @@ describe('trustedProviderIds — the operator vouches for the instance provider 
   });
 });
 
+const callback = (id: string) => ({ path: '/callback/:id', params: { id } });
+const signUpEmail = (body: object) => ({ path: '/sign-up/email', body });
+
 describe('providerIdFromEndpointContext', () => {
   it('reads the browser redirect flow: /callback/:id', () => {
-    expect(providerIdFromEndpointContext({ params: { id: 'c_acme' } })).toBe('c_acme');
+    expect(providerIdFromEndpointContext(callback('c_acme'))).toBe('c_acme');
   });
 
   it('reads the id_token flow: POST /sign-in/social', () => {
-    expect(providerIdFromEndpointContext({ body: { provider: 'c_acme' } })).toBe('c_acme');
+    expect(providerIdFromEndpointContext({ path: '/sign-in/social', body: { provider: 'c_acme' } })).toBe(
+      'c_acme',
+    );
   });
 
-  it('prefers the path parameter when both are somehow present', () => {
-    expect(providerIdFromEndpointContext({ params: { id: 'c_a' }, body: { provider: 'c_b' } })).toBe('c_a');
+  it('reads only the field its route owns', () => {
+    const both = { params: { id: 'c_a' }, body: { provider: 'c_b' } };
+    expect(providerIdFromEndpointContext({ path: '/callback/:id', ...both })).toBe('c_a');
+    expect(providerIdFromEndpointContext({ path: '/sign-in/social', ...both })).toBe('c_b');
   });
 
-  it('is null for an email/password signup, which has neither', () => {
-    // This is what keeps the invitation flow untouched: no provider, no SSO path.
-    expect(providerIdFromEndpointContext({ body: { email: 'a@b.com', password: 'x' } })).toBeNull();
-  });
-
-  it.each([null, undefined, 'string', 42, {}, { params: {} }, { params: { id: '' } }])(
-    'never throws and returns null for %p',
-    (context) => {
-      expect(() => providerIdFromEndpointContext(context)).not.toThrow();
+  it.each(['/sign-up/email', '/sign-in/email', '/some/other/:id', undefined])(
+    'is null on route %s',
+    (path) => {
+      const context = { path, params: { id: 'c_a' }, body: { provider: 'c_b' } };
       expect(providerIdFromEndpointContext(context)).toBeNull();
     },
   );
+
+  it.each([
+    null,
+    undefined,
+    'string',
+    42,
+    {},
+    { path: '/callback/:id' },
+    { path: '/callback/:id', params: { id: '' } },
+    { path: '/sign-in/social', body: null },
+  ])('never throws and returns null for %p', (context) => {
+    expect(() => providerIdFromEndpointContext(context)).not.toThrow();
+    expect(providerIdFromEndpointContext(context)).toBeNull();
+  });
 });
 
 describe('companyForOAuthSignup — the company a brand-new OAuth user belongs to', () => {
   it('derives the company from the provider id of the in-flight callback', () => {
-    expect(companyForOAuthSignup({ params: { id: companyProviderId(COMPANY_ID) } })).toBe(COMPANY_ID);
+    expect(companyForOAuthSignup(callback(companyProviderId(COMPANY_ID)))).toBe(COMPANY_ID);
   });
 
   it('is null for the instance-wide environment provider', () => {
     // An env-OIDC user is NOT a tenant user: they get no automatic membership, exactly as before.
-    expect(companyForOAuthSignup({ params: { id: 'pocketid' } })).toBeNull();
+    expect(companyForOAuthSignup(callback('pocketid'))).toBeNull();
   });
 
   it('is null for an email/password signup, so the invitation path still runs', () => {
-    expect(companyForOAuthSignup({ body: { email: 'a@b.com' } })).toBeNull();
+    expect(companyForOAuthSignup(signUpEmail({ email: 'a@b.com' }))).toBeNull();
     expect(companyForOAuthSignup(null)).toBeNull();
   });
 });
@@ -345,19 +361,19 @@ describe('companyForOAuthSignup — the company a brand-new OAuth user belongs t
 describe('signupMayAssertVerifiedEmail — who may write `emailVerified` on a brand-new row', () => {
   it('refuses the claim from a provider a CUSTOMER registered', () => {
     // The attack in one line: the IdP is his, the address is somebody else's, the claim is free.
-    expect(signupMayAssertVerifiedEmail({ params: { id: companyProviderId(COMPANY_ID) } })).toBe(false);
+    expect(signupMayAssertVerifiedEmail(callback(companyProviderId(COMPANY_ID)))).toBe(false);
   });
 
   it("honours the claim from the instance's own environment provider", () => {
     // The operator's own directory — the one thing on this deployment entitled to vouch for who owns
     // an address. Refusing it here would break federated sign-in for the deployments that run it.
-    expect(signupMayAssertVerifiedEmail({ params: { id: 'pocketid' } })).toBe(true);
+    expect(signupMayAssertVerifiedEmail(callback('pocketid'))).toBe(true);
   });
 
   it('leaves the plain email/password signup alone', () => {
     // Nothing to strip: better-auth writes `false` there itself, and the verification-mail
     // round-trip is what lifts it.
-    expect(signupMayAssertVerifiedEmail({ body: { email: 'a@b.com' } })).toBe(true);
+    expect(signupMayAssertVerifiedEmail(signUpEmail({ email: 'a@b.com' }))).toBe(true);
     expect(signupMayAssertVerifiedEmail(null)).toBe(true);
   });
 });

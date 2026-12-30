@@ -170,7 +170,8 @@ guess. The classifier judges the window against the invoice's own issue date, ne
 
 A document issued before the start date is out, and the classifier says so before reading the client
 or the lines: before the company's own window when the profile tells which one it is, else before the
-earliest `from` of the obligation's windows. Such an invoice is never journaled `report:blocked`.
+earliest `from` of the obligation's windows. Such an invoice is never journaled `report:blocked`, and
+an entry journaled before that rule existed gets a `report:not-required` entry beside it at boot.
 
 The frequency is the platform's own: three transmissions per month for the réel normal mensuel
 regime, one per month for the réel normal trimestriel regime, and one per two

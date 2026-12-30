@@ -1,17 +1,6 @@
 /**
- * Durable, cross-replica replacement for the two bare, in-process `Map`s `lib/auth.ts` used to keep
- * short-lived signup state in: `pendingInvitationCodes` (deposited by `POST /invitations/validate`,
- * read back by the `signUp.email` hook) and `pendingMembershipsForDeletedUser` (deposited by
- * `deleteUser.beforeDelete`, read back by `deleteUser.afterDelete`).
- *
- * A bare `Map` only works when the request that WRITES a fact and the request that READS it back land
- * on the same process. Behind nginx with more than one API replica, nothing guarantees that — the read
- * simply finds nothing, indistinguishable from "this was never deposited": a signup is refused with
- * "registration is not allowed", or a company sync after account deletion is silently skipped.
- * `docker-compose.scale.yml` only replicates the WORKER today, so this was latent rather than observed
- * — but Redis is already a hard boot dependency for this backend
- * (`modules/documents/queue/redis-required.guard.ts`), so the fix does not need to wait for someone to
- * actually scale the API to notice the gap.
+ * Durable, cross-replica store for the short-lived state `deleteUser.beforeDelete` hands to
+ * `deleteUser.afterDelete` (`lib/auth.ts`). A bare `Map` only works when both run on one process.
  *
  * Its client comes from `lib/redis-connection.ts`, the backend's single Redis client factory, rather
  * than from a different module's internal helper: `lib/` stays decoupled from `modules/documents/`.
@@ -34,24 +23,15 @@ export interface PendingSignupRedisClient {
   del(key: string): Promise<unknown>;
 }
 
-// A pending invitation code only needs to outlive one signup form submission — an hour is generous
-// slack for someone who validated a code, then took a call before finishing the form, while still
-// making sure a ghost entry cannot outlive the (short) session it was meant for.
-const INVITATION_CODE_TTL_SECONDS = 60 * 60;
-
 // `beforeDelete` → `afterDelete` are two hooks of the SAME `deleteUser` request — this only needs to
 // bridge that one request's own lifetime. Five minutes is slack for a slow request, never meant to
 // survive past it.
 const DELETED_USER_MEMBERSHIPS_TTL_SECONDS = 5 * 60;
 
-const invitationCodeKey = (email: string): string => `pending-signup:invitation-code:${email.toLowerCase()}`;
 const deletedUserMembershipsKey = (userId: string): string =>
   `pending-signup:deleted-user-memberships:${userId}`;
 
 export interface PendingSignupStore {
-  setPendingInvitationCode(email: string, code: string): Promise<void>;
-  getPendingInvitationCode(email: string): Promise<string | null>;
-  deletePendingInvitationCode(email: string): Promise<void>;
   setPendingMembershipsForDeletedUser(userId: string, memberships: AccountMembership[]): Promise<void>;
   /** Reads AND deletes in one call — the two `Map` call sites in `lib/auth.ts` always did both
    *  together (`get` then `delete`), and a row that outlives its own read must not be replayable by a
@@ -62,15 +42,6 @@ export interface PendingSignupStore {
 
 export function createPendingSignupStore(client: PendingSignupRedisClient): PendingSignupStore {
   return {
-    async setPendingInvitationCode(email, code) {
-      await client.set(invitationCodeKey(email), code, 'EX', INVITATION_CODE_TTL_SECONDS);
-    },
-    async getPendingInvitationCode(email) {
-      return client.get(invitationCodeKey(email));
-    },
-    async deletePendingInvitationCode(email) {
-      await client.del(invitationCodeKey(email));
-    },
     async setPendingMembershipsForDeletedUser(userId, memberships) {
       await client.set(
         deletedUserMembershipsKey(userId),
@@ -89,15 +60,10 @@ export function createPendingSignupStore(client: PendingSignupRedisClient): Pend
 }
 
 /** Built by `lib/redis-connection.ts#createLibRedisClient`, so it resolves the same Redis as every
- *  other client of this backend (see this file's own header). Called at module scope by every consumer that needs this
- *  store (`lib/auth.ts`, `invitations/invitations.controller.ts`) — each gets its own client, the same
- *  "no shared instance required, only shared key names" choice `invitations.controller.ts`'s own
- *  comment on this explains.
+ *  other client of this backend.
  *
  * `lazyConnect: true`: the socket is opened on the FIRST actual command, never at construction —
- * so merely importing a module that calls this (as a controller does, at module scope) never itself
- * opens a connection or leaves an open handle behind, which matters for a future spec that imports
- * `invitations.controller.ts` without ever exercising `POST /invitations/validate`. */
+ * so merely importing a module that calls this never itself opens a connection. */
 export function createRedisClientForPendingSignups(): Redis {
   return createLibRedisClient({ lazyConnect: true });
 }

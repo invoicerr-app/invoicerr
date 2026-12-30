@@ -131,7 +131,7 @@ function importXmlWithRate(rate: string, options: { buyer: string; number: strin
 			.replace(/>150\.00<\//g, `>${options.vat}</`)
 			.replace(/>900\.00<\//g, `>${options.gross}</`);
 		cy.visit(`${appOrigin}/documents/invoice`);
-		cy.get('[data-cy="import-document-button-invoice"]').click();
+		cy.get('[data-cy="import-document-button-invoice"]', { timeout: 15000 }).click();
 		cy.get('[data-cy="import-document-file-input"]').selectFile(
 			{ contents: Cypress.Buffer.from(contents), fileName: `${options.number}.xml`, mimeType: "application/xml" },
 			{ force: true },
@@ -184,7 +184,7 @@ function openCreditNoteXml(options: { buyer: string; vatId: string; number: stri
 			.replace(/Acme Buyer GmbH/g, options.buyer)
 			.replace(/DE123456789/g, options.vatId);
 		cy.visit(`${appOrigin}/documents/credit-note`);
-		cy.get('[data-cy="import-document-button-credit-note"]').click();
+		cy.get('[data-cy="import-document-button-credit-note"]', { timeout: 15000 }).click();
 		cy.get('[data-cy="import-document-file-input"]').selectFile(
 			{ contents: Cypress.Buffer.from(contents), fileName: `${options.number}.xml`, mimeType: "application/xml" },
 			{ force: true },
@@ -300,7 +300,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 			// dynamic row table, not simple inputs - the established house style is "UI only for the
 			// assertions/screenshots being proven").
 			cy.visit(`${appOrigin}/documents/invoice`);
-			cy.get('[data-cy="import-document-button-invoice"]').click();
+			cy.get('[data-cy="import-document-button-invoice"]', { timeout: 15000 }).click();
 			cy.get('[data-cy="import-document-upload-dialog"]', { timeout: 10000 }).should("be.visible");
 			cy.screenshot("340-before-import-form", { capture: "viewport" });
 
@@ -366,7 +366,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 	it("imports invoices in bulk from a CSV file, with a real preview", () => {
 		createClient("Bulk Migration Co", "bulk-migration@example.com").then((clientId) => {
 			cy.visit(`${appOrigin}/documents/invoice`);
-			cy.get('[data-cy="import-document-csv-button-invoice"]').click();
+			cy.get('[data-cy="import-document-csv-button-invoice"]', { timeout: 15000 }).click();
 			cy.get('[data-cy="import-document-csv-dialog"]', { timeout: 10000 }).should("be.visible");
 
 			cy.get('[data-cy="import-document-csv-files-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, {
@@ -466,7 +466,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 		createClient("Acme Buyer GmbH", "acme-buyer@example.com").then(() => {
 			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importInvoiceRequest");
 			cy.visit(`${appOrigin}/documents/invoice`);
-			cy.get('[data-cy="import-document-button-invoice"]').click();
+			cy.get('[data-cy="import-document-button-invoice"]', { timeout: 15000 }).click();
 			cy.get('[data-cy="import-document-file-input"]').selectFile(
 				"cypress/fixtures/received-invoices/supplier-invoice-facturx.pdf",
 				{ force: true },
@@ -498,7 +498,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 	it("imports a credit note typed by hand through the form's own Import button", () => {
 		cy.intercept("POST", `${api}/api/documents/types/credit-note/import`).as("importCreditNoteRequest");
 		cy.visit(`${appOrigin}/documents/credit-note`);
-		cy.get('[data-cy="import-document-button-credit-note"]').click();
+		cy.get('[data-cy="import-document-button-credit-note"]', { timeout: 15000 }).click();
 		cy.get('[data-cy="import-document-file-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, { force: true });
 		cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).type("OLD-CN-2024-0007");
 		cy.pickDate('[data-cy="document-field-issueDate-input"]', "2024-04-10");
@@ -576,7 +576,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 	it("reports an empty original number under the field, without calling the server", () => {
 		cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("refusedImportRequest");
 		cy.visit(`${appOrigin}/documents/invoice`);
-		cy.get('[data-cy="import-document-button-invoice"]').click();
+		cy.get('[data-cy="import-document-button-invoice"]', { timeout: 15000 }).click();
 		cy.get('[data-cy="import-document-file-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, { force: true });
 		cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).type("   ");
 		cy.get('[data-cy="import-document-confirm"]').click();

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query"
 
 import { queryKeys } from "@/lib/query-keys"
 
-import { useSse } from "./use-fetch"
+import { useSse } from "./use-sse"
 
 /**
  * Mirrors the backend's own `DocumentEventMessage` (queue/document-events.ts) — deliberately THIN,
@@ -24,7 +24,7 @@ export interface DocumentEventMessage {
  * status change reaches every open screen without a manual reload, regardless of which document
  * list/detail/conformity panel happens to be mounted at that moment. Consumes the backend's
  * `@Sse('events')` route (documents.controller.ts) through the pre-existing `useSse` hook
- * (use-fetch.ts, already `withCredentials: true`) — see that route's own header for the worker→API
+ * (use-sse.ts, already `withCredentials: true`); see that route's own header for the worker→API
  * Redis pub/sub bridge behind it, and for why a tenant can never receive another tenant's own event.
  *
  * On receipt, invalidates at the TYPE level (`["documents", typeId]`), never the single document:
@@ -47,12 +47,19 @@ export interface DocumentEventMessage {
  * `useDocumentInstances`'s own `refetchInterval` (`use-document-types.ts`) — and
  * `useDocumentAuthorityEvents`'s own — stay in place as a SLOW fallback (see each hook's own comment
  * for the exact interval and why): SSE can still fall silent for the length of one reconnect
- * attempt (`useSse`'s own bounded backoff, `use-fetch.ts`) without this codebase's own discipline of
+ * attempt (`useSse`'s own bounded backoff, `use-sse.ts`) without this codebase's own discipline of
  * "the screen must still catch up eventually" ever being violated.
  */
 export function useDocumentEventsSse(): void {
   const queryClient = useQueryClient()
-  const { data } = useSse<DocumentEventMessage>("/api/documents/events")
+  const { data, resumeCount } = useSse<DocumentEventMessage>("/api/documents/events")
+
+  // Events published while the page sat in the back/forward cache are lost: refetch once listening again.
+  useEffect(() => {
+    if (!resumeCount) return
+    void queryClient.invalidateQueries({ queryKey: queryKeys.documents.all() })
+    void queryClient.invalidateQueries({ queryKey: queryKeys.declarations.all() })
+  }, [resumeCount, queryClient])
 
   useEffect(() => {
     // `data` starts `null` (no message received yet) and stays whatever the LAST message was —
