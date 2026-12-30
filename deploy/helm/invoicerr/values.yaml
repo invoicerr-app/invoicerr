@@ -169,7 +169,7 @@ worker:
   # DOCUMENT_ACTION_CONCURRENCY (backend/src/modules/documents/queue/queue.constants.ts): how many
   # document-action jobs (sends, transmissions, scheduled occurrences, sweeps) ONE worker pod runs at
   # once. Per pod, not cluster-wide: `replicaCount` x this value is the fleet's ceiling. 4 here, while
-  # the backend's own default stays 1: a send mostly waits on SMTP or a national platform. PDF renders
+  # the backend's own default is 2: a send mostly waits on SMTP or a national platform. PDF renders
   # inside one pod stay capped by PDF_RENDER_CONCURRENCY (4 by default), and memory grows with the
   # number of renders in flight, so check `resources.limits.memory` before going past 4.
   documentActionConcurrency: 4
