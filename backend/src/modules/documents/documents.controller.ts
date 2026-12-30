@@ -138,7 +138,8 @@ export class DocumentsController {
     summary: 'Create a recurrence',
     description:
       'Replays `actionId` on `sourceDocumentId` at the given cadence, starting at `firstOccurrenceAt` ' +
-      '(may be in the past — it becomes due at the very next sweep pass).',
+      '(may be in the past: one copy is then created per passed date, one per sweep pass, each dated ' +
+      'the day it is created).',
   })
   @ApiResponse({ status: 201, description: 'Schedule created' })
   @ApiResponse({ status: 400, description: 'Unknown cadence, or an unparseable firstOccurrenceAt' })
@@ -152,7 +153,8 @@ export class DocumentsController {
   @ApiOperation({
     summary: 'Enable or disable a recurrence',
     description:
-      'The only write the screen offers on an EXISTING schedule — cadence/source/action are fixed at creation.',
+      'The only write the screen offers on an EXISTING schedule: cadence/source/action are fixed at ' +
+      'creation. Resuming a paused schedule skips the dates that passed while it was paused.',
   })
   @ApiParam({ name: 'id', type: String })
   @ApiResponse({ status: 200, description: 'Schedule updated' })

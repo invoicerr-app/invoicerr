@@ -149,8 +149,15 @@ A recurrence can be created from any status that offers **Duplicate**, except ca
 invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
 cancelled, its next occurrences are refused.
 
-Each occurrence is dated on its own day, with the due date moved by the same delay. The work date of
-the source lines is not copied: it describes a service already billed.
+Each occurrence is dated the day it is created, with the due date moved by the same delay. The work
+date of the source lines is not copied: it describes a service already billed.
+
+A first occurrence in the past creates one copy for each date already passed, one after another. The
+dialog states how many before you confirm. Those copies are dated the day they are created, and their
+lines carry the passed date as work date. With "then send" on, they are all sent.
+
+Turning a recurrence off and on again does not catch up: it starts again at its next date, today
+included.
 
 ## Deleting a draft
 

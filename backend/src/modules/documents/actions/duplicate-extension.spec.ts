@@ -189,7 +189,12 @@ describe('registerDuplicateExtension — the handler', () => {
 
     const actions = new ActionRegistry();
     registerDuplicateExtension('invoice', new ActionExtensionRegistry(), actions, {
-      dateRecalc: { anchorField: 'issueDate', dependentFields: ['dueDate'], clearedLineFields: ['date'] },
+      dateRecalc: {
+        anchorField: 'issueDate',
+        dependentFields: ['dueDate'],
+        clearedLineFields: ['date'],
+        missedDateLineField: 'date',
+      },
     });
 
     await actions.resolve('invoice', 'duplicate')!({

@@ -169,6 +169,10 @@ describe("Recurrences — replaying \"Duplicate\" on a document, on a cadence, f
 				// relies only on the button's own DISPLAYED TEXT.
 				cy.get('[data-day]').contains(/^1$/).first().click({ force: true });
 
+				// A past first date states how many copies it creates, before the confirmation.
+				cy.get('[data-cy="recurrence-backlog-notice"]').should("contain.text", "1 copy");
+				cy.screenshot("pr-screens/1571-after-dialog", { capture: "viewport" });
+
 				cy.get('[data-cy="create-recurrence-confirm"]').click();
 				cy.get('[data-cy="create-recurrence-dialog"]').should("not.exist");
 			})
@@ -193,7 +197,9 @@ describe("Recurrences — replaying \"Duplicate\" on a document, on a cadence, f
 				// The first-occurrence date (chosen in the calendar, in the past) genuinely
 				// REPLACED the source's own ("2026-01-15") — never a verbatim copy; see
 				// duplicate-extension.ts's `applyDateRecalc`.
-				expect(duplicate?.data.issueDate, "issueDate recalculée sur l'occurrence").to.not.eq("2026-01-15");
+				expect(duplicate?.data.issueDate, "the copy is dated the day it is created").to.eq(
+					new Date().toISOString().slice(0, 10),
+				);
 			});
 
 		// The recurrences screen (Settings > Recurrences) shows nextRunAt advanced — no longer in the

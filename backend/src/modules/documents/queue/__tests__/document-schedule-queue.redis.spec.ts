@@ -115,7 +115,12 @@ function buildDocumentsService(queueDispatcher: DocumentQueueDispatcher): Docume
 
   const actionExtensionRegistry = new ActionExtensionRegistry();
   registerDuplicateExtension('invoice', actionExtensionRegistry, actionRegistry, {
-    dateRecalc: { anchorField: 'issueDate', dependentFields: ['dueDate'], clearedLineFields: ['date'] },
+    dateRecalc: {
+      anchorField: 'issueDate',
+      dependentFields: ['dueDate'],
+      clearedLineFields: ['date'],
+      missedDateLineField: 'date',
+    },
   });
 
   return new DocumentsService(

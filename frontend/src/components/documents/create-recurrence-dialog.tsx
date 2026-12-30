@@ -5,7 +5,9 @@ import { useTranslation } from "react-i18next"
 import { DocumentField } from "@/components/documents/document-field"
 import { buildZodSchema, defaultValuesFor } from "@/components/documents/schema"
 import type { DocumentFieldDescriptor } from "@/components/documents/types"
+import { countPassedOccurrences } from "./recurrence-backlog"
 import { useCreateDocumentSchedule } from "@/hooks/queries"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -89,6 +91,9 @@ export function CreateRecurrenceDialog({
     defaultValues: { ...defaultValuesFor(fields), cadence: "monthly" },
   })
 
+  const backlog = countPassedOccurrences(form.watch("firstOccurrenceAt"), form.watch("cadence"))
+  const sendsBacklog = offerThenSend && form.watch("thenSend") === true
+
   const handleClose = (nextOpen: boolean) => {
     if (!nextOpen) form.reset({ ...defaultValuesFor(fields), cadence: "monthly" })
     onOpenChange(nextOpen)
@@ -124,6 +129,16 @@ export function CreateRecurrenceDialog({
             {fields.map((field) => (
               <DocumentField key={field.key} field={field} name={field.key} />
             ))}
+            {backlog > 0 && (
+              // "status", not the component's "alert": it changes while the form is being filled in.
+              <Alert variant="warning" role="status" data-cy="recurrence-backlog-notice">
+                <AlertDescription className="text-current">
+                  {t(`documents.schedules.dialog.${sendsBacklog ? "backlogSend" : "backlog"}`, {
+                    count: backlog,
+                  })}
+                </AlertDescription>
+              </Alert>
+            )}
           </div>
 
           <DialogFooter>

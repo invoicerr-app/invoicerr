@@ -119,3 +119,17 @@ export function computeNextOccurrence(current: Date, cadence: ScheduleCadence, a
   const clampedDay = Math.min(targetDay, daysInUtcMonth(targetYear, targetMonth + 1));
   return new Date(Date.UTC(targetYear, targetMonth, clampedDay));
 }
+
+/** Where a resumed schedule starts again: its first occurrence dated `now`'s day or later. The dates
+ *  that passed while it was paused are skipped, not caught up. */
+export function skipMissedOccurrences(
+  nextRunAt: Date,
+  cadence: ScheduleCadence,
+  anchorDay: number | undefined,
+  now: Date,
+): Date {
+  const today = toUtcMidnight(now);
+  let next = toUtcMidnight(nextRunAt);
+  while (next < today) next = computeNextOccurrence(next, cadence, anchorDay);
+  return next;
+}
