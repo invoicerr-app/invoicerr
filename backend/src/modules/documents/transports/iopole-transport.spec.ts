@@ -241,6 +241,7 @@ describe('buildIopoleTransport', () => {
 
       await expect(transport.send(CTX)).rejects.toThrow(BadRequestException);
       await expect(transport.send(CTX)).rejects.toThrow(/no invoice id/);
+      await expect(transport.send(CTX)).rejects.toMatchObject({ name: 'UnrecoverableError' });
     });
 
     it('wraps a network/auth failure from the Iopole client into a named BadRequestException - never swallowed', async () => {

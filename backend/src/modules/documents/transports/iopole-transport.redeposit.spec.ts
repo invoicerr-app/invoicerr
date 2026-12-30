@@ -13,10 +13,18 @@ import { DocumentTransportContext } from './transport-registry';
 
 vi.mock('@/prisma/prisma.service', () => ({
   __esModule: true,
-  default: { company: { findUnique: vi.fn() }, client: { findFirst: vi.fn() } },
+  default: {
+    company: { findUnique: vi.fn() },
+    client: { findFirst: vi.fn() },
+    documentInstance: { findMany: vi.fn() },
+  },
 }));
 
-const mockedPrisma = prisma as unknown as { company: { findUnique: Mock }; client: { findFirst: Mock } };
+const mockedPrisma = prisma as unknown as {
+  company: { findUnique: Mock };
+  client: { findFirst: Mock };
+  documentInstance: { findMany: Mock };
+};
 
 const NUMBER = 'INV-2026-0001';
 
@@ -87,6 +95,7 @@ describe('Iopole deposit - never sent again blindly', () => {
     const party = { address: '1 rue', city: 'Paris', postalCode: '75002', country: 'France' };
     mockedPrisma.company.findUnique.mockResolvedValue({ id: 'company-1', name: 'Seller', ...party });
     mockedPrisma.client.findFirst.mockResolvedValue({ id: 'client-1', name: 'Buyer', ...party });
+    mockedPrisma.documentInstance.findMany.mockResolvedValue([]);
   });
 
   afterEach(() => vi.unstubAllGlobals());
@@ -108,7 +117,10 @@ describe('Iopole deposit - never sent again blindly', () => {
       },
     });
 
-    await expect(transport().send(CTX)).rejects.toThrow(/to verify, Iopole may have received/);
+    await expect(transport().send(CTX)).rejects.toMatchObject({
+      name: 'UnrecoverableError',
+      message: expect.stringMatching(/to verify, Iopole may have received/),
+    });
     await expect(transport().send(CTX)).resolves.toMatchObject({ reference: 'uuid-held' });
     expect(deposits).toEqual(['POST /v1/invoice']);
   });
@@ -161,6 +173,46 @@ describe('Iopole deposit - never sent again blindly', () => {
 
     await expect(transport().send(CTX)).rejects.toThrow(/Iopole deposit failed/);
     expect(deposits).toHaveLength(0);
+  });
+
+  it('ignores an entry without a number that another document was sent as', async () => {
+    mockedPrisma.documentInstance.findMany.mockResolvedValue([{ transportRef: 'uuid-other' }]);
+    const { deposits } = platform({ search: () => [entry('PENDING', '', 'uuid-other')] });
+
+    await expect(transport().send(CTX)).resolves.toMatchObject({ reference: 'uuid-new' });
+    expect(deposits).toHaveLength(1);
+    expect(mockedPrisma.documentInstance.findMany).toHaveBeenCalledWith({
+      where: { companyId: 'company-1', id: { not: 'doc-1' }, transportRef: { in: ['uuid-other'] } },
+      select: { transportRef: true },
+    });
+  });
+
+  it('finds a deposit listed beyond the offset cap by splitting the creation period', async () => {
+    const day = (index: number) => `2026-03-${String(10 + (index % 20)).padStart(2, '0')}`;
+    const held = Array.from({ length: 1500 }, (_, index) => ({
+      day: day(index),
+      entry: entry('DELIVERED', index === 1499 ? NUMBER : `OTHER-${index}`, `uuid-${index}`),
+    }));
+    const offsets: number[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: string) => {
+        const url = new URL(input);
+        if (url.pathname.endsWith('/token')) return json({ access_token: 't', expires_in: 1740 });
+        const q = url.searchParams.get('q') ?? '';
+        const from = q.match(/>=([\d-]+)/)?.[1] ?? '';
+        const to = q.match(/<=([\d-]+)/)?.[1] ?? '9999-12-31';
+        const offset = Number(url.searchParams.get('offset'));
+        offsets.push(offset);
+        if (offset > 1000) return json({ message: 'offset too large' }, 400);
+        const matching = held.filter((item) => item.day >= from && item.day <= to);
+        const page = matching.slice(offset, offset + Number(url.searchParams.get('limit')));
+        return json({ data: page.map((item) => item.entry) });
+      }),
+    );
+
+    await expect(transport().send(CTX)).resolves.toMatchObject({ reference: 'uuid-1499' });
+    expect(Math.max(...offsets)).toBeLessThanOrEqual(1000);
   });
 
   it('does not take an invoice with the same number for a credit note', async () => {

@@ -129,8 +129,15 @@ interface TokenState {
 
 const DEFAULT_TIMEOUT = 30_000;
 const DEFAULT_MAX_RETRIES = 3;
-const SEARCH_PAGE_SIZE = 100;
-const SEARCH_MAX_PAGES = 20;
+/** The largest `limit` and `offset` the search accepts. */
+const SEARCH_PAGE_SIZE = 200;
+const SEARCH_MAX_OFFSET = 1000;
+
+const DAY_MS = 86_400_000;
+
+function addDays(day: string, count: number): string {
+  return new Date(Date.parse(day) + count * DAY_MS).toISOString().slice(0, 10);
+}
 
 /**
  * How early this client stops trusting a token it still holds. 60s against a 1740s token (see this
@@ -375,12 +382,31 @@ export class IopoleClient {
   /**
    * `GET /v1.1/invoice/search` - every outbound invoice created on the platform since `createdSince`
    * (`YYYY-MM-DD`, UTC). No filter on the invoice number is documented, so the caller compares it.
-   * Pages until an empty one, and throws rather than return a partial list.
+   * The offset is capped, so a result too long for one query is split by creation period (both
+   * boundary days are included). Throws rather than return a partial list.
    */
   async searchOutboundInvoices(createdSince: string): Promise<IopoleSearchEntry[]> {
-    const q = `invoice.direction:"OUTBOUND" AND invoice.createDate:>=${createdSince}`;
+    const all = await this.searchCreated(`invoice.createDate:>=${createdSince}`);
+    if (all) return all;
+    const tomorrow = addDays(new Date().toISOString().slice(0, 10), 1);
+    return this.searchPeriod(createdSince, tomorrow);
+  }
+
+  private async searchPeriod(from: string, to: string): Promise<IopoleSearchEntry[]> {
+    const entries = await this.searchCreated(`invoice.createDate:>=${from} AND invoice.createDate:<=${to}`);
+    if (entries) return entries;
+    if (from >= to) {
+      throw new Error(`Iopole lists too many invoices created on ${from} to search them all.`);
+    }
+    const middle = addDays(from, Math.floor((Date.parse(to) - Date.parse(from)) / DAY_MS / 2));
+    return [...(await this.searchPeriod(from, middle)), ...(await this.searchPeriod(addDays(middle, 1), to))];
+  }
+
+  /** `null` when the platform holds more than the offset cap lets one query read. */
+  private async searchCreated(period: string): Promise<IopoleSearchEntry[] | null> {
+    const q = `invoice.direction:"OUTBOUND" AND ${period}`;
     const entries: IopoleSearchEntry[] = [];
-    for (let page = 0; page < SEARCH_MAX_PAGES; page++) {
+    while (entries.length <= SEARCH_MAX_OFFSET) {
       const query = new URLSearchParams({
         q,
         expand: 'businessData',
@@ -395,7 +421,7 @@ export class IopoleClient {
       if (body.data.length === 0) return entries;
       entries.push(...body.data);
     }
-    throw new Error(`Iopole search returned more than ${SEARCH_MAX_PAGES} pages.`);
+    return null;
   }
 
   /**

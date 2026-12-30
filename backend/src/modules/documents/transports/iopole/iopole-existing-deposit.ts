@@ -1,3 +1,5 @@
+import prisma from '@/prisma/prisma.service';
+
 import { IopoleSearchEntry } from './iopole-client';
 
 /** States after which depositing the same number again is safe: the platform refused the file. */
@@ -18,6 +20,23 @@ const HELD_STATES = new Set([
 export type ExistingDeposit =
   { outcome: 'none' } | { outcome: 'found'; invoiceId: string } | { outcome: 'to-verify'; reason: string };
 
+/** Among the entries showing no number yet, the ids another document of this company was sent as. */
+export async function idsHeldByOtherDocuments(
+  entries: IopoleSearchEntry[],
+  companyId: string,
+  documentId: string,
+): Promise<Set<string>> {
+  const unnumbered = entries.flatMap((entry) =>
+    !entry.businessData?.invoiceId && entry.metadata?.invoiceId ? [entry.metadata.invoiceId] : [],
+  );
+  if (unnumbered.length === 0) return new Set();
+  const documents = await prisma.documentInstance.findMany({
+    where: { companyId, id: { not: documentId }, transportRef: { in: unnumbered } },
+    select: { transportRef: true },
+  });
+  return new Set(documents.flatMap((document) => document.transportRef ?? []));
+}
+
 /**
  * Decides, from the platform's outbound invoices, whether `number` is already deposited.
  * `correctedNumber` is set for a credit note: it may share its number with an invoice, so a match
@@ -27,12 +46,16 @@ export function findExistingDeposit(
   entries: IopoleSearchEntry[],
   number: string,
   correctedNumber?: string,
+  accountedFor: ReadonlySet<string> = new Set(),
 ): ExistingDeposit {
   const live = entries.filter((entry) => !REFUSED_STATES.has(entry.metadata?.state ?? ''));
   const matches = live.filter((entry) => entry.businessData?.invoiceId?.trim() === number);
 
   if (matches.length === 0) {
-    return live.some((entry) => !entry.businessData?.invoiceId)
+    const unknown = live.some(
+      (entry) => !entry.businessData?.invoiceId && !accountedFor.has(entry.metadata?.invoiceId ?? ''),
+    );
+    return unknown
       ? { outcome: 'to-verify', reason: 'Iopole holds an invoice whose number it does not show yet' }
       : { outcome: 'none' };
   }
