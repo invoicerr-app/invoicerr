@@ -355,7 +355,6 @@ export function BooleanField({ field, name }: FieldRendererProps) {
 }
 
 export function SelectField({ field, name }: FieldRendererProps) {
-  const { t } = useTranslation()
   const { control } = useFormContext()
   const allOptions = field.options ?? []
   const [search, setSearch] = useState("")
