@@ -209,7 +209,7 @@ export class ChannelCredentialsService {
       where: { companyId, isActive: true },
       select: { providerId: true },
     });
-    return [...new Set(rows.map((row) => row.providerId))];
+    return rows.map((row) => row.providerId);
   }
 
   /**
