@@ -12,17 +12,6 @@ import { DemoRestricted } from '@/decorators/demo-restricted.decorator';
 import { User } from '@/decorators/user.decorator';
 import { CurrentUser } from '@/types/user';
 import { Public } from '@thallesp/nestjs-better-auth';
-import { createPendingSignupStore, createRedisClientForPendingSignups } from '@/lib/pending-signup-store';
-import { hashInvitationCode } from '@/lib/invitation-code';
-
-// A second, independent connection to the same Redis-backed store `lib/auth.ts` writes through — not
-// a shared singleton, deliberately: this controller runs inside Nest DI (unlike `lib/auth.ts`, which
-// runs outside it entirely — see that file's own header), and the two never need to share a live
-// client object to agree on the same DATA, only on the same key names (`pending-signup-store.ts`'s
-// own `invitationCodeKey`), which they do by construction. Mirrors how `lib/redis-connection.ts#
-// createLibRedisClient` is already called independently by more than one consumer in this codebase
-// rather than threaded through as a single shared instance.
-const pendingSignupStore = createPendingSignupStore(createRedisClientForPendingSignups());
 
 @ApiTags('invitations')
 @Controller('invitations')
@@ -68,7 +57,8 @@ export class InvitationsController {
   @ApiOperation({
     summary: 'Validate an invitation code',
     description:
-      'Validates an invitation code and email pair, storing the code for the registration flow (public).',
+      'Checks an invitation code before registration (public). Stores nothing: the code must be sent ' +
+      'again as `invitationCode` with the sign-up request.',
   })
   @ApiResponse({ status: 201, description: 'Invitation code validated' })
   async validateInvitation(@Body() body: { code?: unknown; email?: unknown }) {
@@ -85,10 +75,6 @@ export class InvitationsController {
     if (!result.allowed) {
       throw new BadRequestException(result.message || 'Invalid invitation code');
     }
-
-    // The digest, never the code: the Redis entry only has to survive until the signup hook reads it
-    // back, and a Redis dump must not be any more replayable than a Postgres one.
-    await pendingSignupStore.setPendingInvitationCode(email.toLowerCase(), hashInvitationCode(code));
 
     return { valid: true, message: 'Invitation code validated' };
   }

@@ -299,6 +299,30 @@ describe('Authentication E2E', () => {
         });
     });
 
+    describe('Invitation code sent with the sign-up request', () => {
+        it('joins no company when the sign-up request carries no code', () => {
+            const email = 'invitation.nocode@acme.org';
+            const password = 'Super_Secret_Password123!';
+            cy.login();
+            cy.request('POST', `${apiUrl}/api/invitations`, {})
+                .its('body.code')
+                .then((code) => {
+                    cy.clearCookies();
+                    cy.request('POST', `${apiUrl}/api/invitations/validate`, { code, email });
+                });
+            cy.clearCookies();
+            cy.request('POST', `${apiUrl}/api/auth/sign-up/email`, {
+                name: 'No Code',
+                firstname: 'No',
+                lastname: 'Code',
+                email,
+                password,
+                acceptLegal: true,
+            });
+            cy.request(`${apiUrl}/api/auth/get-session`).its('body.companies').should('have.length', 0);
+        });
+    });
+
     describe('Edge Cases', () => {
         beforeEach(() => {
             cy.login();

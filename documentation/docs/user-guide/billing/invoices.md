@@ -136,6 +136,9 @@ way. It is offered on draft, validated, sent, send failed and cancelled invoices
 invoice is being sent, and not on an imported one. Quotes offer it on draft, sent, send failed, signed,
 accepted and refused.
 
+A duplicate of an invoice raised from a quote, including each recurring occurrence, is not linked to
+that quote and is not a deposit: see [Quotes](quotes.md#cancelled-credited-and-duplicated-invoices).
+
 ### Recurring invoices
 
 There is no "recurring" choice at creation time. Once an invoice exists, its row menu offers a

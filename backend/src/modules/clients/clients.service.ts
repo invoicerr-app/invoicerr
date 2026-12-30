@@ -50,6 +50,7 @@ import {
   assertClientValuesValid,
   assertIndividualIdentity,
 } from './client-validation';
+import { pickClientFields } from './client-fields';
 import { DUPLICATE_CANDIDATE_SELECT, duplicateCandidateWhere, duplicateIdentityKey } from './duplicate-match';
 import { contactSearchWhere, decryptClient, decryptContact } from './contacts/client-contact-codec';
 import { CONTACTS_INCLUDE, writeClientContacts } from './contacts/client-contacts';
@@ -321,15 +322,12 @@ export class ClientsService {
       throw error;
     }
 
-    // `assertClientCreatable` still needs the legacy fields above; Prisma must not see them.
-    const clientData = { ...data };
+    // Built from `data` for the name cleared above. Never spread the body into Prisma: nothing
+    // validates it at runtime. `isActive` is only settable on create, an edit always reactivates.
+    const clientData = { ...pickClientFields(data), isActive: data.isActive };
     for (const key of ['address', 'postalCode', 'city'] as const) {
       if (clientData[key]?.trim() === '') clientData[key] = null;
     }
-    delete clientData.contactFirstname;
-    delete clientData.contactLastname;
-    delete clientData.contactEmail;
-    delete clientData.contactPhone;
 
     const created = await prisma.$transaction(async (tx) => {
       const newClient = await tx.client.create({ data: { ...clientData, companyId } });
@@ -405,32 +403,12 @@ export class ClientsService {
     // `undefined` means "not edited", so a required custom field is not re-checked.
     await assertClientCustomFieldValuesValid(companyId, dataFields.customFields);
 
-    // Explicit allow-list, never `...dataFields`: the API has no runtime validation, so a spread
-    // would let a caller rewrite `id` or `companyId`. Contacts are written by `writeClientContacts`.
+    // Never `...dataFields`: the API has no runtime validation, so a spread would let a caller rewrite
+    // `id` or `companyId`. Contacts are written by `writeClientContacts`.
     const updatedClient = await prisma.$transaction(async (tx) => {
       const updated = await tx.client.update({
         where: { id: editClientsDto.id },
-        data: {
-          description: dataFields.description,
-          foundedAt: dataFields.foundedAt,
-          name: dataFields.name,
-          address: dataFields.address,
-          addressLine2: dataFields.addressLine2,
-          postalCode: dataFields.postalCode,
-          city: dataFields.city,
-          state: dataFields.state,
-          country: dataFields.country,
-          countryCode: dataFields.countryCode,
-          language: dataFields.language,
-          currency: dataFields.currency,
-          type: dataFields.type,
-          vatRegistered: dataFields.vatRegistered,
-          kind: dataFields.kind,
-          isSupplier: dataFields.isSupplier,
-          isActive: true,
-          // A submitted value replaces the stored snapshot; `undefined` leaves it untouched.
-          customFields: dataFields.customFields,
-        },
+        data: { ...pickClientFields(editClientsDto), isActive: true },
       });
       await writeClientContacts(
         tx,

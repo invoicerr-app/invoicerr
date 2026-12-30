@@ -202,6 +202,22 @@ export function creditNotesAlreadyCrediting(
   });
 }
 
+/** What the ISSUED credit notes of one invoice take off it, gross minor units. Issued is anything but
+ *  a draft, as in `creditNotesAlreadyCrediting`: a note "sending" or "send_failed" holds its number. */
+export function issuedCreditedMinor(
+  creditNotes: readonly DocumentInstanceResult[],
+  invoiceId: string,
+  invoiceDescriptor: DocumentTypeDescriptor,
+  invoiceData: Record<string, unknown>,
+  invoiceRule: ComputeTotalsOptions = {},
+): number {
+  return creditNotes.reduce((sum, note) => {
+    const noteData = (note.data ?? {}) as Record<string, unknown>;
+    if (note.status === 'draft' || noteData.invoice !== invoiceId) return sum;
+    return sum + computeCreditedAmountMinor(invoiceDescriptor, invoiceData, noteData, invoiceRule);
+  }, 0);
+}
+
 /**
  * The one entry point `documents.service.ts`'s `getSettlement` and `invoice-actions.ts`'s
  * "record-payment" both call — see this file's header for why "invoice" is, today, hardcoded as the
