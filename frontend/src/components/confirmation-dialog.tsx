@@ -23,7 +23,7 @@ interface ConfirmationDialogProps {
   detailValue?: string
   /** Issue #581 - an optional, caller-built extra block shown between the description and the detail
    *  box above - e.g. a dedicated warning that confirming will ALSO transmit the document somewhere
-   *  (document-form.tsx's `DocumentActionLockConfirmHost`). Deliberately a plain `ReactNode`, never a
+   *  (`DocumentLockConfirmDialog`). Deliberately a plain `ReactNode`, never a
    *  second `string` prop this component would have to style an opinion into: the caller already
    *  knows whether this deserves a neutral note or a `variant="warning"` Alert, this dialog stays
    *  agnostic either way, the same posture it already holds for `detailLabel`/`detailValue`. Omitted
