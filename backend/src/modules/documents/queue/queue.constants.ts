@@ -110,11 +110,11 @@ const concurrencyLogger = new Logger('DocumentActionQueueConcurrency');
 /** Same "say it once" reasoning as `refusedAttemptsValue` above. */
 let refusedConcurrencyValue: string | undefined;
 
-export const DEFAULT_DOCUMENT_ACTION_CONCURRENCY = 4;
+export const DEFAULT_DOCUMENT_ACTION_CONCURRENCY = 2;
 
 /**
  * How many jobs ONE process's own `DocumentActionProcessor` runs at once: `DOCUMENT_ACTION_CONCURRENCY`,
- * default 4, read at class-decoration time by `@Processor()` (processors/document-action.processor.ts).
+ * default 2, read at class-decoration time by `@Processor()` (processors/document-action.processor.ts).
  * A per-process figure, never a cluster-wide cap: N worker replicas at concurrency C run up to N x C
  * jobs.
  *
