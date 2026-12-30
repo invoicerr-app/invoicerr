@@ -1,4 +1,4 @@
-import { vi, type Mock } from 'vitest';
+import { afterEach, beforeEach, vi, type Mock } from 'vitest';
 import { ConflictException } from '@nestjs/common';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
@@ -10,6 +10,15 @@ vi.mock('../persistence');
 vi.mock('@/modules/company/payment-terms/load-payment-terms', () => ({
   defaultInvoiceDueDate: vi.fn(async () => undefined),
 }));
+
+/** Occurrences below run on their own scheduled day unless a test says otherwise. */
+const SCHEDULED_DAY = new Date('2026-02-15T08:00:00.000Z');
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'], now: SCHEDULED_DAY });
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe('applyDateRecalc', () => {
   it('overrides the anchor field and shifts every dependent field by the SAME delta the source had', () => {
@@ -168,6 +177,41 @@ describe('registerDuplicateExtension — the handler', () => {
 
     const cloned = (persistence.upsertDocument as Mock).mock.calls[0][4];
     expect(cloned.lines).toStrictEqual([{ description: 'Work' }, { description: 'Fee' }]);
+  });
+
+  it('a late occurrence is dated the day it is created and keeps the missed date on its lines', async () => {
+    vi.setSystemTime(new Date('2026-06-20T09:00:00.000Z'));
+    (persistence.findOwnedDocument as Mock).mockResolvedValue({
+      ...SOURCE,
+      data: { ...SOURCE.data, lines: [{ description: 'Work', date: '2026-01-15' }, { description: 'Fee' }] },
+    });
+    (persistence.upsertDocument as Mock).mockResolvedValue({ ...SOURCE, id: 'doc-2' });
+
+    const actions = new ActionRegistry();
+    registerDuplicateExtension('invoice', new ActionExtensionRegistry(), actions, {
+      dateRecalc: {
+        anchorField: 'issueDate',
+        dependentFields: ['dueDate'],
+        clearedLineFields: ['date'],
+        missedDateLineField: 'date',
+      },
+    });
+
+    await actions.resolve('invoice', 'duplicate')!({
+      companyId: 'company-1',
+      typeId: 'invoice',
+      documentId: 'doc-1',
+      data: {},
+      params: { occurrenceDate: '2026-02-15T00:00:00.000Z' },
+    });
+
+    const cloned = (persistence.upsertDocument as Mock).mock.calls.at(-1)![4];
+    expect(cloned.issueDate).toBe('2026-06-20');
+    expect(cloned.dueDate).toBe('2026-07-05');
+    expect(cloned.lines).toStrictEqual([
+      { description: 'Work', date: '2026-02-15' },
+      { description: 'Fee', date: '2026-02-15' },
+    ]);
   });
 
   it('an occurrenceDate param is a no-op when the type was registered with NO dateRecalc (the quote today)', async () => {

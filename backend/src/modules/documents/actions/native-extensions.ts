@@ -25,6 +25,7 @@ export function buildActionExtensionRegistry(actionRegistry: ActionRegistry): Ac
     anchorField: 'issueDate',
     dependentFields: ['dueDate'],
     clearedLineFields: ['date'],
+    missedDateLineField: 'date',
   };
   registerDuplicateExtension('invoice', registry, actionRegistry, {
     dateRecalc: invoiceDateRecalc,

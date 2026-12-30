@@ -197,10 +197,41 @@ describe('DocumentSchedulesService — list/setEnabled/remove delegate to schedu
   });
 
   it('setEnabled', async () => {
+    vi.mocked(schedulePersistence.findOwnedSchedule).mockResolvedValue({ enabled: true } as never);
     const service = new DocumentSchedulesService(buildDocumentsService());
     await service.setEnabled('company-1', 'sched-1', { enabled: false });
     expect(schedulePersistence.updateSchedule).toHaveBeenCalledWith('company-1', 'sched-1', {
       enabled: false,
+    });
+  });
+
+  describe('resuming a paused schedule', () => {
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      // cadence, anchorDay, stored nextRunAt, expected nextRunAt
+      ['monthly', 31, '2026-01-31', '2026-05-31'],
+      ['weekly', null, '2026-05-01', '2026-05-15'],
+      // Today's own occurrence has not been missed.
+      ['monthly', 10, '2026-03-10', '2026-05-10'],
+      // Not overdue: left where it is.
+      ['yearly', 1, '2027-01-01', '2027-01-01'],
+    ])('%s from %s skips the missed dates', async (cadence, anchorDay, stored, expected) => {
+      vi.useFakeTimers({ now: new Date('2026-05-10T15:00:00.000Z') });
+      vi.mocked(schedulePersistence.findOwnedSchedule).mockResolvedValue({
+        enabled: false,
+        cadence,
+        anchorDay,
+        nextRunAt: new Date(`${stored}T00:00:00.000Z`),
+      } as never);
+      const service = new DocumentSchedulesService(buildDocumentsService());
+
+      await service.setEnabled('company-1', 'sched-1', { enabled: true });
+
+      expect(schedulePersistence.updateSchedule).toHaveBeenCalledWith('company-1', 'sched-1', {
+        enabled: true,
+        nextRunAt: new Date(`${expected}T00:00:00.000Z`),
+      });
     });
   });
 

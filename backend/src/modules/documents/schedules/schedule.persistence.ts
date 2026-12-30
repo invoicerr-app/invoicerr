@@ -77,7 +77,7 @@ export async function listSchedules(companyId: string, typeId?: string): Promise
 /** 404s (never returns null) for the same reason ../persistence.ts's `findOwnedDocument` does: "this
  *  id doesn't exist" and "this id belongs to another company" must be indistinguishable from the
  *  outside. */
-async function findOwnedSchedule(companyId: string, id: string): Promise<DocumentScheduleRecord> {
+export async function findOwnedSchedule(companyId: string, id: string): Promise<DocumentScheduleRecord> {
   const schedule = await prisma.documentSchedule.findFirst({ where: { id, companyId } });
   if (!schedule) {
     throw new NotFoundException(`Schedule "${id}" not found.`);
@@ -87,9 +87,11 @@ async function findOwnedSchedule(companyId: string, id: string): Promise<Documen
 
 export interface UpdateScheduleInput {
   enabled?: boolean;
+  /** Set by the service alone, when a paused schedule is resumed. */
+  nextRunAt?: Date;
 }
 
-/** The only two knobs the SCREEN itself ever writes: enable/disable. Cadence, source document, and
+/** The only write the SCREEN asks for: enable/disable. Cadence, source document, and
  *  action are fixed at creation — changing "which document, which action, which cadence" is
  *  indistinguishable from deleting this schedule and creating a new one, so this deliberately does
  *  not try to support it. */
