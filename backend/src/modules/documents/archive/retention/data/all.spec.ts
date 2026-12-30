@@ -25,6 +25,17 @@ describe('archive/retention/data — the shipped catalog', () => {
       'PT',
     ]);
   });
+
+  it('IT declares the Civil Code 10 years, from the safe fiscal-year-close approximation', () => {
+    const italy = ALL_RETENTION_FILES.find((f) => f.countryCode === 'IT');
+    expect(italy?.rules).toEqual([
+      expect.objectContaining({
+        label: 'commerciale',
+        years: 10,
+        origin: 'fiscalYearEndUnknownSafe',
+        legalRef: 'Codice civile art. 2220; D.P.R. 600/1973 art. 22',
+      }),
+    ]);
   });
 
   it('every rule in every shipped file has already passed assertValidRetentionRule at load time', () => {
