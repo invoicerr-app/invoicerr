@@ -3,7 +3,7 @@ import type {Config} from '@docusaurus/types';
 import type * as Preset from '@docusaurus/preset-classic';
 import {GlobExcludeDefault} from '@docusaurus/utils';
 import complianceContentPlugin from './plugins/compliance-content-plugin';
-import countryRedirects from './plugins/country-redirects';
+import createRedirects from './plugins/country-redirects';
 import {umamiScripts} from './scripts/umami.mjs';
 
 // This runs in Node.js - Don't use client-side code here (browser APIs, JSX...)
@@ -103,7 +103,7 @@ const config: Config = {
 
   plugins: [
     complianceContentPlugin,
-    ['@docusaurus/plugin-client-redirects', {createRedirects: countryRedirects}],
+    ['@docusaurus/plugin-client-redirects', {createRedirects}],
     // `/llms.txt` (an index of every page) and `/llms-full.txt` (every page's text in one file),
     // per https://llmstxt.org. Generated from the same markdown at each build, so it can't drift
     // from the site. The legal translations are excluded for the same reason the docs preset
@@ -165,6 +165,8 @@ const config: Config = {
           blogSidebarTitle: 'Latest releases',
           blogSidebarCount: 10,
         },
+        // `/search/` is noindex, `/compliance-country/` is empty without its query parameter.
+        sitemap: {ignorePatterns: ['/search/', '/compliance-country/']},
         theme: {
           customCss: './src/css/custom.css',
         },

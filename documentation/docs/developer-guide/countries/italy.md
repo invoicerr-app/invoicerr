@@ -430,3 +430,8 @@ Open points, not guessed:
   PDF. Art. 9 is confirmed by cross-references to it, and the review of pull request #1364 reports
   reading it in the Gazzetta Ufficiale (2,00 EUR, threshold 77,47 EUR).
 - DPR 633/1972 art. 17 c. 6 lett. a-quater (consortium members) has no counterpart in art. 64.
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)

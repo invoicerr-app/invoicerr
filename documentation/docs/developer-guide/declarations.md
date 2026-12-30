@@ -1,8 +1,9 @@
 ---
 sidebar_position: 6.8
+sidebar_label: Declarations
 ---
 
-# Declarations
+# Declarations: developer guide
 
 A declaration is what a seller owes a tax authority about its own operations, independently of how
 an invoice reached its buyer: Portugal's invoice communication to the AT, France's e-reporting of

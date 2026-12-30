@@ -1,14 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import movedUrls from './moved-urls.json';
 
 const root = path.join(__dirname, '..');
 const countryPages = path.join(root, 'docs/developer-guide/countries');
 
 /**
  * Old `/compliance/<iso2>/` URLs of a country page. The code is read from the data file the page
- * cites. A code with a compliance page keeps serving it, so only its `/fr/` URL is redirected.
+ * cites. A code with a compliance page keeps serving it, so nothing is redirected from here.
  */
-export default function countryRedirects(existingPath: string): string[] | undefined {
+function countryRedirects(existingPath: string): string[] | undefined {
   const slug = /^\/docs\/developer-guide\/countries\/([^/]+)\/$/.exec(existingPath)?.[1];
   if (!slug) return undefined;
 
@@ -22,5 +23,15 @@ export default function countryRedirects(existingPath: string): string[] | undef
     .readdirSync(path.join(root, 'compliance'))
     .some((file) => file.startsWith(`${code.toUpperCase()}-`));
 
-  return [`/fr/compliance/${code}/`, ...(hasCompliancePage ? [] : [`/compliance/${code}/`])];
+  return hasCompliancePage ? undefined : [`/fr/compliance/${code}/`, `/compliance/${code}/`];
+}
+
+/** Every old URL of a page: moved pages, the retired French locale, old country pages. */
+export default function createRedirects(existingPath: string): string[] {
+  const moved: Record<string, string[]> = movedUrls;
+  return [
+    ...(moved[existingPath] ?? []),
+    ...(existingPath.endsWith('.html') ? [] : [`/fr${existingPath}`]),
+    ...(countryRedirects(existingPath) ?? []),
+  ];
 }

@@ -195,3 +195,8 @@ The registration number is the NIPC, the `LEGAL_ID` identifier, since artigo 171
 "número de matrícula e de identificação de pessoa colectiva". The sede is the company address. Not
 modelled: the capital próprio owed when it is at most half the share capital, and liquidation. Text
 read at pgdlisboa.pt (56.ª versão, DL n.º 171/2026) on 2026-10-25.
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)

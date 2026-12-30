@@ -1,8 +1,9 @@
 ---
 sidebar_position: 6.5
+sidebar_label: Declarations
 ---
 
-# Declarations
+# Tax declarations
 
 Some countries require you to tell the tax authority about your invoices or payments yourself,
 whatever way the invoice reached your client. Invoicerr files these declarations for you when your
