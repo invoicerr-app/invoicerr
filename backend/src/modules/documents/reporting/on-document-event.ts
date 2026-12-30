@@ -38,10 +38,12 @@ import { logger } from '@/logger/logger.service';
 
 import { journalSyntheticEvent } from '../conformity/authority-events.persistence';
 import { resolveCompanyCountryCode } from '../country-policy/country-policy';
+import { findOwnedDocument } from '../persistence';
 import { DocumentActionQueueDispatcher } from '../queue/queue.constants';
 import { classifyObligation, DeclarationOperation, needsOperationFacts } from './classify';
+import { isDeliveredCopy, TRANSPORT_COPY_PROVIDER_ID } from './delivered-copy';
 import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from './obligation-catalog';
-import { ObligationTrigger } from './obligation-v2';
+import { ObligationTrigger, ReportingObligation } from './obligation-v2';
 import { loadDeclarationOperation } from './operation-context';
 import {
   declarationSubjectKey,
@@ -90,7 +92,7 @@ interface ObligationResolution {
   /** The provider the first covering obligation names. */
   providerId?: string;
   /** The first obligation that could not be classified, when none covers the operation. */
-  blocked?: { providerId: string; reason: string };
+  blocked?: { providerId: string; reason: string; obligation: ReportingObligation };
 }
 
 interface ResolveObligationInput {
@@ -138,8 +140,16 @@ async function resolveObligation(
     // A later obligation may still cover the operation: only the absence of ANY covering one makes
     // this a blocked declaration.
     if (verdict.status === 'undetermined' && !blocked) {
-      blocked = { providerId: candidate.providerId, reason: verdict.reason };
+      blocked = {
+        providerId: candidate.providerId,
+        reason: verdict.reason,
+        obligation: candidate.candidate,
+      };
     }
+  }
+  if (blocked?.providerId === TRANSPORT_COPY_PROVIDER_ID) {
+    const { channelProviderId } = await findOwnedDocument(companyId, typeId, documentId);
+    if (isDeliveredCopy(blocked.obligation, channelProviderId)) return { providerId: blocked.providerId };
   }
   return { blocked };
 }

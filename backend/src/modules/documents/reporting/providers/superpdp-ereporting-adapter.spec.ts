@@ -73,6 +73,16 @@ function invoice(overrides: Partial<DeclaredInvoice> = {}): DeclaredInvoice {
   };
 }
 
+function line(vatRatePercent: number, netAmount: number) {
+  return {
+    ...invoice().lines[0],
+    vatRatePercent,
+    netAmount,
+    vatAmount: (netAmount * vatRatePercent) / 100,
+    grossAmount: netAmount * (1 + vatRatePercent / 100),
+  };
+}
+
 function adapter(client: Record<string, unknown>) {
   return buildSuperPdpEReportingAdapter({
     channelCredentials: channelCredentials({ config: credentials }),
@@ -145,14 +155,85 @@ describe('SuperPDP e-reporting adapter  -  B2C transaction', () => {
     ]);
   });
 
-  it('uses TMA1 for a mixed invoice', async () => {
-    const createB2cTransactions = vi.fn().mockResolvedValue([{ id: 8 }]);
+  const mixedLines = [
+    { ...invoice().lines[0], description: 'Goods', vatRatePercent: 5.5, vatAmount: 5.5, grossAmount: 105.5 },
+    { ...invoice().lines[1], description: 'Service' },
+  ];
+  const mixed = invoice({
+    lines: mixedLines,
+    lineNatures: ['goods', 'service'],
+    netTotal: 200,
+    vatTotal: 25.5,
+    grossTotal: 225.5,
+  });
+
+  it('declares a mixed invoice twice in one request, TLB1 for goods and TPS1 for services', async () => {
+    const createB2cTransactions = vi.fn().mockResolvedValue([{ id: 8 }, { id: 9 }]);
+    const result = await adapter({ createB2cTransactions }).declareTransaction('company-1', mixed);
+
+    const common = { date: '2027-10-01', currency: 'EUR', role_code: 'SE' };
+    expect(createB2cTransactions).toHaveBeenCalledTimes(1);
+    expect(createB2cTransactions).toHaveBeenCalledWith([
+      {
+        ...common,
+        category_code: 'TLB1',
+        tax_exclusive_amount: '100.00',
+        tax_total: '5.50',
+        tax_subtotals: [{ tax_percent: '5.50', taxable_amount: '100.00', tax_total: '5.50' }],
+      },
+      {
+        ...common,
+        category_code: 'TPS1',
+        tax_exclusive_amount: '100.00',
+        tax_total: '20.00',
+        tax_subtotals: [{ tax_percent: '20.00', taxable_amount: '100.00', tax_total: '20.00' }],
+      },
+    ]);
+    expect(result.authorityId).toBe('8, 9');
+    expect(result.statusText).toContain('transactions 8, 9');
+    expect(result.rawPayload).toEqual([{ id: 8 }, { id: 9 }]);
+  });
+
+  it('sums several lines of each category sharing one rate', async () => {
+    const createB2cTransactions = vi.fn().mockResolvedValue([{ id: 8 }, { id: 9 }]);
     await adapter({ createB2cTransactions }).declareTransaction(
       'company-1',
-      invoice({ lineNatures: ['goods', 'service'] }),
+      invoice({
+        lines: [line(20, 100), line(20, 40), line(20, 50), line(20, 60)],
+        lineNatures: ['goods', 'service', 'goods', 'service'],
+      }),
     );
-    expect((createB2cTransactions.mock.calls[0][0] as Record<string, unknown>[])[0].category_code).toBe(
-      'TMA1',
+
+    expect(createB2cTransactions.mock.calls[0][0]).toMatchObject([
+      {
+        category_code: 'TLB1',
+        tax_subtotals: [{ tax_percent: '20.00', taxable_amount: '150.00', tax_total: '30.00' }],
+      },
+      {
+        category_code: 'TPS1',
+        tax_subtotals: [{ tax_percent: '20.00', taxable_amount: '100.00', tax_total: '20.00' }],
+      },
+    ]);
+  });
+
+  it('sends no declaration for a category that amounts to zero', async () => {
+    const createB2cTransactions = vi.fn().mockResolvedValue([{ id: 8 }]);
+    const result = await adapter({ createB2cTransactions }).declareTransaction(
+      'company-1',
+      invoice({ lines: [line(20, 100), line(20, 0)], lineNatures: ['goods', 'service'] }),
+    );
+
+    expect(createB2cTransactions.mock.calls[0][0]).toMatchObject([
+      { category_code: 'TLB1', tax_exclusive_amount: '100.00' },
+    ]);
+    expect(createB2cTransactions.mock.calls[0][0]).toHaveLength(1);
+    expect(result.authorityId).toBe('8');
+  });
+
+  it('refuses a mixed declaration for which only one record id came back', async () => {
+    const createB2cTransactions = vi.fn().mockResolvedValue([{ id: 8 }]);
+    await expect(adapter({ createB2cTransactions }).declareTransaction('company-1', mixed)).rejects.toThrow(
+      /expected 2, received 1: 8/,
     );
   });
 
@@ -170,7 +251,7 @@ describe('SuperPDP e-reporting adapter  -  B2C transaction', () => {
         'company-1',
         invoice(),
       ),
-    ).rejects.toThrow(/without returning a record id/);
+    ).rejects.toThrow(/expected 1, received 0: none/);
   });
 });
 
@@ -197,6 +278,71 @@ describe('SuperPDP e-reporting adapter  -  B2C payment', () => {
     ]);
     expect(result.authorityId).toBe('99');
     expect(result.referenceKind).toBe('platform');
+  });
+});
+
+describe('SuperPDP e-reporting adapter  -  B2C payment of a mixed invoice', () => {
+  // Gross: 120 goods and 360 services at 20%, 110 goods at 10%.
+  const mixed = invoice({
+    lines: [line(20, 100), line(20, 300), line(10, 100)],
+    lineNatures: ['goods', 'service', 'goods'],
+  });
+
+  const services = (amount: string, rate = '20.00') => ({
+    category_code: 'TPS1',
+    tax_percent: rate,
+    amount,
+    currency_code: 'EUR',
+  });
+
+  async function declared(subtotals: DeclaredPayment['subtotals'], paid = mixed) {
+    const createB2cPayments = vi.fn().mockResolvedValue([{ id: 100 }]);
+    await adapter({ createB2cPayments }).declarePayment('company-1', {
+      documentId: 'doc-1',
+      paymentId: 'pay-1',
+      paidAt: '2027-10-05',
+      currency: 'EUR',
+      amount: 0,
+      invoice: paid,
+      subtotals,
+    });
+    return createB2cPayments.mock.calls[0][0][0].subtotals;
+  }
+
+  it('declares only the services part of a full payment, as TPS1', async () => {
+    await expect(
+      declared([
+        { vatRatePercent: 10, taxableAmount: 100, vatAmount: 10 },
+        { vatRatePercent: 20, taxableAmount: 400, vatAmount: 80 },
+      ]),
+    ).resolves.toEqual([services('360.00')]);
+  });
+
+  it('prorates a partial payment by the services share of each rate', async () => {
+    await expect(
+      declared([
+        { vatRatePercent: 10, taxableAmount: 50, vatAmount: 5 },
+        { vatRatePercent: 20, taxableAmount: 200, vatAmount: 40 },
+      ]),
+    ).resolves.toEqual([services('180.00')]);
+  });
+
+  it('prorates services at two rates, rounding each to the cent', async () => {
+    // Services are 60 of the 180 gross at 20% and 33 of the 143 gross at 10%.
+    const twoRates = invoice({
+      lines: [line(20, 100), line(20, 50), line(10, 100), line(10, 30)],
+      lineNatures: ['goods', 'service', 'goods', 'service'],
+    });
+
+    await expect(
+      declared(
+        [
+          { vatRatePercent: 10, taxableAmount: 90.91, vatAmount: 9.09 },
+          { vatRatePercent: 20, taxableAmount: 83.33, vatAmount: 16.67 },
+        ],
+        twoRates,
+      ),
+    ).resolves.toEqual([services('23.08', '10.00'), services('33.33')]);
   });
 });
 

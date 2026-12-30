@@ -926,6 +926,23 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
     expect(declarePayment.mock.calls[0][1].lifecycleStatus).toBeUndefined();
   });
 
+  it('neither declares nor journals a payment whose only service line is free', async () => {
+    mockedFindOwnedDocument.mockResolvedValue({
+      ...FIXTURE_DOCUMENT,
+      data: { ...FIXTURE_DOCUMENT.data, currency: 'EUR', lines: [taxedLine, { ...taxedLine, unitPrice: 0 }] },
+    });
+    mockedLoadOperation.mockResolvedValue({
+      ...operation('INDIVIDUAL'),
+      lineNatures: ['goods', 'service'],
+    });
+    const declarePayment = vi.fn();
+    const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
+
+    expect(await runner.runReport(FR_PAYMENT_JOB)).toEqual({ journaled: 0 });
+    expect(declarePayment).not.toHaveBeenCalled();
+    expect(mockedJournalSynthetic).not.toHaveBeenCalled();
+  });
+
   it('journals report:blocked with the reason when the platform holds no deposit', async () => {
     mockedLoadOperation.mockResolvedValue(operation('COMPANY'));
     const declarePayment = vi.fn().mockRejectedValue(new ChannelNotConnectedError('pdp', notDeposited));
@@ -1033,5 +1050,43 @@ describe('ReportingRunner.runReport: French international B2B flows', () => {
 
     expect(await runner.runReport(FR_JOB)).toEqual({ journaled: 0 });
     expect(declare).not.toHaveBeenCalled();
+  });
+});
+
+describe('ReportingRunner.runReport, copy already delivered by its transport', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedPrisma.company.findUniqueOrThrow.mockResolvedValue(FIXTURE_COMPANY);
+    mockedPrisma.client.findFirstOrThrow.mockResolvedValue(FIXTURE_CLIENT);
+    mockedCreateAuthorityEvents.mockResolvedValue(1);
+    mockedJournalSynthetic.mockResolvedValue(1);
+  });
+
+  const run = async (channelProviderId: string) => {
+    mockedFindOwnedDocument.mockResolvedValue({ ...FIXTURE_DOCUMENT, channelProviderId });
+    mockedLoadOperation.mockResolvedValueOnce({
+      kind: 'invoice',
+      sellerCountryCode: 'IT',
+      buyerType: 'INDIVIDUAL',
+      buyerCountryCode: 'DE',
+      documentIssueDate: '2027-03-01',
+      companyProfile: {},
+      vatOnCollection: true,
+      lineNatures: ['service'],
+    });
+    const declare = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'transport-copy', declare });
+    await runner.runReport({ ...JOB_DATA, providerId: 'transport-copy' });
+    return declare;
+  };
+
+  it('records the delivery although the profession is unanswered', async () => {
+    expect(await run('sdi')).toHaveBeenCalledTimes(1);
+    expect(mockedJournalSynthetic).not.toHaveBeenCalled();
+  });
+
+  it('stays blocked when the document went out by another channel', async () => {
+    expect(await run('email')).not.toHaveBeenCalled();
+    expect(mockedJournalSynthetic).toHaveBeenCalledTimes(1);
   });
 });

@@ -16,11 +16,17 @@ The **Quotes** page is where you create estimates, send them to clients for sign
 - **Edit** (pencil icon): available while the quote isn't signed or accepted
 - **Send for signature** (signature icon) — email the client a secure signing link; click again to resend
 - **Convert to invoice**: on a **Draft**, **Sent**, **Signed** or **Accepted** quote, creates a draft invoice from it. A quote with [options](#creating-a-quote) must be signed or accepted first, and the invoice takes the chosen option
-- **Request deposit** / **Generate installment invoices**: once **Sent**, **Signed** or **Accepted**, raise a deposit or milestone-split invoices directly from the quote. A quote with [options](#creating-a-quote) must be signed or accepted first, and the amounts follow the chosen option. A quote already converted into an invoice cannot be billed again
+- **Request deposit** / **Generate installment invoices**: once **Sent**, **Signed** or **Accepted**, raise a deposit or milestone-split invoices directly from the quote. A quote with [options](#creating-a-quote) must be signed or accepted first, and the amounts follow the chosen option. A quote already converted into an invoice cannot be billed again; see [Cancelled, credited and duplicated invoices](#cancelled-credited-and-duplicated-invoices)
 
 - **Delete** - available only on a **Draft** quote, after a confirmation; see [Deleting a draft](#deleting-a-draft)
 
 A client can also **Decline** a sent quote from their own [Client Portal](../client-portal.md), which is instant and reversible on your side.
+
+## Cancelled, credited and duplicated invoices
+
+- A [cancelled invoice](invoices.md#correcting-an-invoice) bills nothing. Its quote can be converted again or get a new deposit, and a cancelled deposit is not deducted from installment invoices.
+- A deposit is deducted net of its issued [credit notes](credit-notes.md). A draft credit note does not count.
+- A [duplicate](invoices.md#creating-from-a-quote) of an invoice is not linked to the quote and is not a deposit, so it is never counted against the quote.
 
 ## Deleting a draft
 

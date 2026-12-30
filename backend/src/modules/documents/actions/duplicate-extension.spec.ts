@@ -7,6 +7,9 @@ import { buildActionExtensionRegistry } from './native-extensions';
 import * as persistence from '../persistence';
 
 vi.mock('../persistence');
+vi.mock('@/modules/company/payment-terms/load-payment-terms', () => ({
+  defaultInvoiceDueDate: vi.fn(async () => undefined),
+}));
 
 describe('applyDateRecalc', () => {
   it('overrides the anchor field and shifts every dependent field by the SAME delta the source had', () => {
@@ -191,6 +194,47 @@ describe('registerDuplicateExtension — the handler', () => {
       'draft',
       SOURCE.data,
     );
+  });
+
+  describe('an invoice raised from a quote', () => {
+    const DEPOSIT = {
+      ...SOURCE,
+      data: { ...SOURCE.data, depositPercent: 30, origin: { entity: 'quote', id: 'quote-1' } },
+    };
+
+    async function duplicate(source: typeof SOURCE, params: Record<string, unknown>) {
+      (persistence.findOwnedDocument as Mock).mockResolvedValue(source);
+      (persistence.upsertDocument as Mock).mockResolvedValue({ ...source, id: 'doc-2' });
+      const actions = new ActionRegistry();
+      buildActionExtensionRegistry(actions);
+      await actions.resolve('invoice', 'duplicate')!({
+        companyId: 'company-1',
+        typeId: 'invoice',
+        documentId: 'doc-1',
+        data: {},
+        params,
+      });
+      return (persistence.upsertDocument as Mock).mock.calls[0][4] as Record<string, unknown>;
+    }
+
+    it.each([
+      ['a manual copy', {}],
+      ['a scheduled occurrence', { occurrenceDate: '2026-02-15T00:00:00.000Z' }],
+    ])('%s keeps neither the deposit marker nor the quote link', async (_label, params) => {
+      const copy = await duplicate(DEPOSIT, params);
+
+      expect(copy).not.toHaveProperty('depositPercent');
+      expect(copy).not.toHaveProperty('origin');
+      expect(copy.client).toBe('c1');
+    });
+
+    it('keeps an origin that is another invoice', async () => {
+      const origin = { entity: 'invoice', id: 'invoice-0' };
+
+      const copy = await duplicate({ ...SOURCE, data: { ...SOURCE.data, origin } } as typeof SOURCE, {});
+
+      expect(copy.origin).toEqual(origin);
+    });
   });
 
   // "thenSend" is NOT interpreted here at all — see this file's own header ("Why 'then send' does

@@ -697,7 +697,7 @@ export async function findOwnedDocumentsByIds(
  * write (`{ entity: 'quote', id }`), matched the same way the references field kind stores it. This
  * is the whole basis of the double-invoicing guard (actions/quote-invoicing-guard.ts): a quote's own
  * status never changes when one of these actions runs (quote.descriptor.ts), so "already invoiced?"
- * can only ever be answered from these rows.
+ * can only ever be answered from these rows. A cancelled invoice bills nothing, so it is left out.
  */
 export async function findInvoicesRaisedFromQuote(
   companyId: string,
@@ -707,6 +707,7 @@ export async function findInvoicesRaisedFromQuote(
     where: {
       companyId,
       typeId: 'invoice',
+      status: { not: 'cancelled' },
       AND: [
         { data: { path: ['origin', 'entity'], equals: 'quote' } },
         { data: { path: ['origin', 'id'], equals: quoteId } },

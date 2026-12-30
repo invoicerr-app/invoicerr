@@ -2240,7 +2240,7 @@
           },
           "profession": {
             "label": "Health professional",
-            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional.",
+            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional for domestic invoices to private individuals only: copies of invoices to private individuals abroad wait for the answer.",
             "options": {
               "HEALTH": "Health professional",
               "OTHER": "Not a health professional"
@@ -2577,6 +2577,10 @@
     },
     "identifiers": {
       "help": {
+        "BE": {
+          "LEGAL_ID": "Your enterprise number from the Crossroads Bank for Enterprises (BCE/KBO): 10 digits, for example 0308357159. It is also your Peppol identifier.",
+          "VAT": "The same 10 digits as your enterprise number with a BE prefix, for example BE0308357159."
+        },
         "DE": {
           "VAT": "Your German EU VAT number: DE followed by 9 digits, for example DE123456789. Needed to qualify as a business (B2B) for cross-border VAT treatment.",
           "LEGAL_ID": "Your commercial register number: the registering court (Amtsgericht) plus the register number, for example HRB 12345 München."
@@ -2942,12 +2946,12 @@
           "label": "French accredited platform (PA)"
         },
         "sdi": {
-          "explanation": "Each invoice to a business established outside Italy must also reach the SdI (the \"esterometro\"). Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
+          "explanation": "Each invoice to a buyer established outside Italy must also reach the SdI (the \"esterometro\"), except a health professional's invoices to private individuals. Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
           "label": "Italian exchange system (SdI)"
         },
         "pdp": {
           "explanation": "For an invoice to another business established in France, the accredited platform that delivers it also passes its data to the tax administration: you have nothing more to declare. (CGI art. 289 E)",
-          "label": "Accredited platform (PDP)"
+          "label": "Accredited platform (plateforme agréée, PA)"
         },
         "title": "Declarations",
         "dischargedByTransport": "Declared by the delivery itself: nothing more to do.",
@@ -4025,7 +4029,8 @@
       "noResults": "No countries found"
     },
     "address-autocomplete": {
-      "suggestionsLabel": "Address suggestions"
+      "suggestionsLabel": "Address suggestions",
+      "attribution": "© OpenStreetMap contributors"
     },
     "catalog-search": {
       "suggestionsLabel": "Catalog suggestions",

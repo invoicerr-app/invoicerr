@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import { PageHeaderProvider } from "@/components/page-header-provider"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { useDocumentEventsSse } from "@/hooks/use-document-events-sse"
-import * as useFetchModule from "@/hooks/use-fetch"
+import * as useSseModule from "@/hooks/use-sse"
 
 import DocumentTypePage from "@/pages/(app)/documents/[typeId]/index"
 import DocumentDetailPage from "@/pages/(app)/documents/[typeId]/[id]"
@@ -28,10 +28,7 @@ import { jsonResponse } from "@/test/json-response"
  * ends with a comment naming the ONE production-code mutation proven to turn it red.
  */
 
-vi.mock("@/hooks/use-fetch", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/hooks/use-fetch")>()
-  return { ...actual, useSse: vi.fn() }
-})
+vi.mock("@/hooks/use-sse", () => ({ useSse: vi.fn() }))
 
 // These journeys exercise real screens against a fetch mock. `useDemoMode` (issue #592) would add a
 // `/api/legal/documents` request every journey has no fixture for; pin it to "not a demo" instead,
@@ -41,10 +38,10 @@ vi.mock("@/hooks/queries", async (importOriginal) => {
   return { ...actual, useDemoMode: () => ({ demoMode: false, demo: null, isLoading: false }) }
 })
 
-const mockedUseSse = vi.mocked(useFetchModule.useSse)
+const mockedUseSse = vi.mocked(useSseModule.useSse)
 
-function sseResult(data: useFetchModule.useSseResult["data"]): useFetchModule.useSseResult {
-  return { data, loading: false, error: null, close: vi.fn() }
+function sseResult(data: useSseModule.useSseResult["data"]): useSseModule.useSseResult {
+  return { data, loading: false, error: null, resumeCount: 0, close: vi.fn() }
 }
 
 /** Mounted alongside the page in the ISSUANCE journey only — the exact hook `(app)/_layout.tsx`

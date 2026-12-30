@@ -9,7 +9,7 @@ sidebar_position: 2
 Customise the email body sent to clients when you send quotes for signature or invoices by email. Supports placeholders for dynamic content.
 
 :::info[Mail provider]
-Email delivery itself (SMTP or Resend) is configured at the instance level via environment variables, not from this page. See [Docker Installation](../docker-installation.md#email-delivery).
+The email server is not set on this page. By default a company sends through the instance mail server, configured with environment variables. An owner or admin can give the company its own SMTP server or Resend account, and a Reply-To address, in **Settings → Mail**. **Revert to instance server** removes the company server and goes back to the default. See [Docker Installation](../docker-installation.md#email-delivery).
 :::
 
 :::info[Language]

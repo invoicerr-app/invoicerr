@@ -35,6 +35,7 @@ import {
 } from './declaration-provider';
 import { buildDeclaredInvoice, UndeclarableDocumentError } from './build-declared-invoice';
 import { classifyObligation, DeclarationVerdict, needsOperationFacts } from './classify';
+import { isDeliveredCopy } from './delivered-copy';
 import { ObligationChannel, ReportingObligation } from './obligation-v2';
 import { defaultReportingObligationCatalogV2 } from './obligation-catalog';
 import { loadDeclarationOperation } from './operation-context';
@@ -319,10 +320,14 @@ export class ReportingRunner {
         })
       : undefined;
     if (operation?.lineNatures) declaredInvoice.lineNatures = operation.lineNatures;
-    // The rates are only known once the invoice is priced, so the exempt-operation check runs here
-    // and never at enqueue time.
+    // Rates and amounts are only known once the invoice is priced, so the checks that read them run
+    // here and never at enqueue time.
     const pricedOperation = operation
-      ? { ...operation, lineVatRatePercents: declaredInvoice.lines.map((line) => line.vatRatePercent) }
+      ? {
+          ...operation,
+          lineVatRatePercents: declaredInvoice.lines.map((line) => line.vatRatePercent),
+          lineNetAmounts: declaredInvoice.lines.map((line) => line.netAmount),
+        }
       : undefined;
 
     const verdicts = ownObligations.map((obligation) => ({
@@ -331,7 +336,8 @@ export class ReportingRunner {
     }));
     if (ownObligations.length > 0 && !verdicts.some(({ verdict }) => verdict.status === 'in')) {
       const undetermined = verdicts.find(({ verdict }) => verdict.status === 'undetermined');
-      if (undetermined && undetermined.verdict.status === 'undetermined') {
+      const delivered = undetermined && isDeliveredCopy(undetermined.obligation, document.channelProviderId);
+      if (undetermined?.verdict.status === 'undetermined' && !delivered) {
         const journaled = await this.journalSynthetic(
           data,
           REPORT_BLOCKED_STATUS_CODE,
@@ -339,7 +345,7 @@ export class ReportingRunner {
         );
         return { journaled };
       }
-      return { journaled: 0 };
+      if (!delivered) return { journaled: 0 };
     }
 
     const flow = coveringChannelOf(verdicts, data.providerId)?.flow;

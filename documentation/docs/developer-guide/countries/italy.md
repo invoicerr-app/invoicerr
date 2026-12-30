@@ -88,12 +88,31 @@ stays in force.
 D.Lgs. 127/2015 art. 1 comma 3 binds SdI to operations between parties established in Italy, so an
 invoice to a buyer abroad is outside the mandate and may leave by e-mail. Comma 3-bis then asks the
 Italian seller to transmit the data of that operation through SdI, in the FatturaPA format, for
-operations from 2022-07-01, within the invoice issuing deadline (12 days, DPR 633/1972 art. 21
-comma 4). This is the "esterometro".
+operations from 2022-07-01, within the invoice issuing deadline (DPR 633/1972 art. 21 comma 4). This
+is the "esterometro".
 
-It is declared as data, in the `reporting` section of `countries/data/it.json`: one v2 obligation,
-`transport-copy:invoice:international`, scoped to invoices, and credit notes correcting them, to a
-business buyer established outside the seller country, with three channels:
+The deadline is 12 days from the operation. The business obligation has these exceptions (its
+`timing.exceptions`):
+
+| Operation | Due | Source |
+| --- | --- | --- |
+| Goods to a business in another EU state | 15th of the following month | D.L. 331/1993 art. 46 comma 2 |
+| Services to a business in another EU state | 15th of the following month | DPR 633/1972 art. 21 comma 4 lett. c) |
+| Services with a business outside the EU | 15th of the following month | DPR 633/1972 art. 21 comma 4 lett. d) |
+
+`reporting/periods.ts#declarationDueDate` resolves it from the buyer country and the nature of the
+lines. No screen or job reads that date yet, and it counts from the send, not from the operation.
+
+It is declared as data, in the `reporting` section of `countries/data/it.json`, as two v2 obligations
+scoped to invoices, and credit notes correcting them, to a buyer established outside the seller
+country:
+
+| Obligation | Buyer | Seller condition |
+| --- | --- | --- |
+| `transport-copy:invoice:international` | A business | None |
+| `transport-copy:invoice:international-individual` | A private person | `profession: ["OTHER"]` |
+
+Both have the same three channels:
 
 - `transport` `sdi` and `transport` `sdi-pec`: an invoice delivered through either one already is
   the transmission, with `CodiceDestinatario` `XXXXXXX` and the buyer's foreign `IdFiscaleIVA`;
@@ -114,12 +133,24 @@ transport the same `TD04` source the credit note's own delivery uses
 (`formats/credit-note-source.ts`), and refuses by name a transport that cannot carry a credit note.
 
 It blocks, with a named reason and no retry, when no listed transport is connected or when the
-client has no VAT number to put in `IdFiscaleIVA`. No seller condition is declared: the periods of
-comma 3 that used to exempt forfettari are repealed, so a forfettario is covered.
+client has neither a VAT number nor a tax identifier to put in `IdFiscaleIVA`. The periods of comma 3
+that used to exempt forfettari are repealed, so a forfettario is covered.
+
+A private person is identified by the tax identifier of its own country (see
+[FatturaPA codes](#fatturapa-codes)). Where the client form offers no such field for the buyer's
+country, Germany and Poland among the shipped ones, the declaration stays blocked.
+
+The seller condition on private buyers exists because a health professional must not send health
+service invoices for natural persons through SdI (see [Health professionals](#health-professionals)).
+The Agenzia delle Entrate's [Risposta n. 327/2019](https://www.agenziaentrate.gov.it/portale/documents/20143/1756196/Risposta+all'interpello+n.+327.pdf/3753cef7-dc6a-6033-cc58-7efa8cb8a7b2)
+says the ban also covers this data transmission, for patients resident or not (the answer predates the
+1 July 2022 move of this transmission to SdI). So nothing is sent for a company that declared itself
+a health professional. A company that has not answered gets a blocked declaration that names the
+missing answer.
 
 :::info[Not covered yet]
-Sales to foreign private individuals, a free credit note that corrects no invoice, the
-customs-declaration exclusion, the purchase side (comma 3-bis letter b), receipts arriving through the SDICoop web
+A health professional's sales to private individuals abroad, a free credit note that corrects no
+invoice, the customs-declaration exclusion, the purchase side (comma 3-bis letter b), receipts arriving through the SDICoop web
 service for a copy, and invoices never sent through Invoicerr. The deposit through a real PEC
 mailbox has not been proven live; the specs cover the flow with test doubles only.
 :::
@@ -232,11 +263,13 @@ FatturaPA `DatiBollo` block. The builder reads every figure from the `stampDuty`
 `einvoiceCodes` in `countries/data/it.json`: the amount (2,00 €), the threshold (77,47 €) and the
 seller schemes it binds (`STANDARD`, `FRANCHISE_BASE`, `EXEMPT`) - never from a country branch in the code:
 
-- **Who owes it**: the invoice carries no VAT on the part that matters, and that part exceeds 77,47 €.
-  A VAT-bearing invoice never owes it, at any amount (D.P.R. 642/1972, Tabella Allegato B, art. 6).
-- **What the threshold is measured on**: only the part of the invoice that carries no VAT, never
-  `ImportoTotaleDocumento`. On a mixed invoice, the taxed lines do not count towards the 77,47 €
-  (Agenzia delle Entrate, risposta a interpello n. 45/2024, recalling risoluzione n. 98/E of 2001).
+- **Who owes it**: the amounts carrying Natura `N2.1`, `N2.2`, `N3.5`, `N3.6` or `N4` exceed 77,47 €
+  together (`naturaCodes`). Source: the Agenzia delle Entrate's guide,
+  [L'imposta di bollo sulle fatture elettroniche](https://www.agenziaentrate.gov.it/portale/documents/20143/3394067/Guida_Bollo_sulle_fatture_elettroniche2024.pdf)
+  (January 2024). A VAT-bearing invoice never owes it (D.P.R. 642/1972, Tabella Allegato B, art. 6),
+  and neither does an export of goods (art. 15).
+- **What the threshold is measured on**: only those amounts, never `ImportoTotaleDocumento`. Taxed
+  lines, and 0% lines under another code (`N3.1` to `N3.4`, `N6.x`), do not count.
 - **What is emitted**: `<DatiBollo><BolloVirtuale>SI</BolloVirtuale><ImportoBollo>2.00</ImportoBollo></DatiBollo>`,
   between `Numero` and `ImportoTotaleDocumento`, the position `DatiGeneraliDocumentoType` declares in
   the vendored schema. The amount is **declared, not added** to the document totals: it is a tax the
@@ -247,6 +280,22 @@ other than the euro (the 2,00 € would need the ECB rate frozen at issue) and a
 administration (who bears the duty there is not sourced in this repository yet). `fatturapa-provider.spec.ts`
 proves the block appears above the threshold, is absent at exactly 77,47 € and below, and that a
 threshold measured on a mixed invoice's exempt part alone does not fire.
+
+## Retention
+
+The `retention` section declares 10 years (Codice civile art. 2220), counted from the issue date plus
+one year, which stands in for the unstored date of the last ledger entry. It is a floor: D.P.R.
+600/1973 art. 22 keeps the duty open while a tax assessment for the year is, and no schema field can
+express that. Archives written before this rule keep their empty retention date.
+
+## Changes announced for 2027 (not implemented)
+
+- The Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 10) takes over on 2027-01-01.
+- The temporary reverse charge on mobile phones, electronic products, certificates, gas and
+  electricity ends on 2026-12-31. An extension to 2030 is in the budget bill, not confirmed on
+  2026-12-22.
+- FatturaPA technical specifications 1.10 (adds `RF21`) were published on 2026-11-20. The start date
+  of 2027-01-11 comes from secondary sources only.
 
 ## Fallback payment term
 
