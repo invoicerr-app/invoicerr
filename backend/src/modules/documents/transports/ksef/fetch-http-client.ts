@@ -44,14 +44,15 @@ export class FetchKsefHttpClient implements KsefHttpClient {
   }
 
   async request(req: HttpRequest): Promise<HttpResponse> {
+    const maxRetries = req.retry === false ? 0 : this.maxRetries;
     let lastError: unknown;
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (attempt > 0) {
         // Exponential backoff: 500ms, 1000ms, 2000ms...
         await sleep(backoffDelayMs(attempt));
       }
 
-      const outcome = await this.attemptRequest(req, attempt < this.maxRetries);
+      const outcome = await this.attemptRequest(req, attempt < maxRetries);
       if ('response' in outcome) return outcome.response;
       lastError = outcome.retryError;
     }
