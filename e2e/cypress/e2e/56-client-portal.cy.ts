@@ -323,6 +323,12 @@ describe("Client portal at phone width", () => {
 		cy.resetAndSeed();
 		cy.login();
 		configureEmailTransport();
+		// Pay is only rendered once a payment provider is connected.
+		cy.request({
+			method: "PUT",
+			url: `${api}/api/company/channels/mollie`,
+			body: { environment: "TEST", config: { apiKey: "test_e2e_fake_api_key" } },
+		});
 		createClient("Portal Mobile SARL", "portal-mobile@example.com").then((clientId) => {
 			createSentInvoice(clientId).then((id) => {
 				invoiceId = id;
