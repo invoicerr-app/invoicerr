@@ -31,9 +31,11 @@ export function BlockedChannels({
         <AlertTriangle aria-hidden="true" />
         <AlertDescription className="gap-2">
           <ProseHelp
-            title={t("settings.channels.blocked.refusedTitle", "{{operator}} cannot send your mandated invoices", {
-              operator,
-            })}
+            title={t(
+              "settings.channels.blocked.refusedTitle",
+              "{{operator}} cannot send your mandated invoices",
+              { operator },
+            )}
             className="text-sm font-medium text-destructive"
           >
             {t(
