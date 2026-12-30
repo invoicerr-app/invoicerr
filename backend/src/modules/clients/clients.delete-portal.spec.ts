@@ -15,7 +15,7 @@ const fakeWebhookDispatcher = {
 
 const fakeVatValidator = { validate: vi.fn() } as unknown as VatValidationPort;
 
-describe('ClientsService#deleteClient and portal access', () => {
+describe('ClientsService#deleteClient', () => {
   let companyId: string;
   const service = new ClientsService(fakeWebhookDispatcher, fakeVatValidator);
 
@@ -37,6 +37,8 @@ describe('ClientsService#deleteClient and portal access', () => {
   });
 
   afterAll(async () => {
+    await prisma.documentSchedule.deleteMany({ where: { companyId } });
+    await prisma.documentInstance.deleteMany({ where: { companyId } });
     await prisma.client.deleteMany({ where: { companyId } });
     await prisma.company.delete({ where: { id: companyId } }).catch(() => undefined);
   });
@@ -61,5 +63,36 @@ describe('ClientsService#deleteClient and portal access', () => {
 
     const stored = await prisma.clientPortalToken.findUniqueOrThrow({ where: { id: token.id } });
     expect(stored.revokedAt).not.toBeNull();
+  });
+
+  it("pauses the deleted client's recurrences and no other", async () => {
+    const createClient = (name: string) =>
+      service.createClient(companyId, { name, country: 'France', currency: 'EUR', isActive: true } as never);
+    const deleted = await createClient('Recurring Client SARL');
+    const kept = await createClient('Kept Client SARL');
+
+    const createSchedule = async (clientId: string) => {
+      const source = await prisma.documentInstance.create({
+        data: { companyId, typeId: 'invoice', status: 'sent', data: { client: clientId } },
+      });
+      return prisma.documentSchedule.create({
+        data: {
+          companyId,
+          typeId: 'invoice',
+          sourceDocumentId: source.id,
+          actionId: 'duplicate',
+          cadence: 'monthly',
+          nextRunAt: new Date('2030-01-01'),
+        },
+      });
+    };
+    const paused = await createSchedule(deleted.id);
+    const untouched = await createSchedule(kept.id);
+
+    await service.deleteClient(companyId, deleted.id);
+
+    const read = (id: string) => prisma.documentSchedule.findUniqueOrThrow({ where: { id } });
+    expect((await read(paused.id)).enabled).toBe(false);
+    expect((await read(untouched.id)).enabled).toBe(true);
   });
 });

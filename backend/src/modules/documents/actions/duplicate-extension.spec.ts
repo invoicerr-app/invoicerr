@@ -5,8 +5,10 @@ import { ActionRegistry } from './action-registry';
 import { applyDateRecalc, registerDuplicateExtension } from './duplicate-extension';
 import { buildActionExtensionRegistry } from './native-extensions';
 import * as persistence from '../persistence';
+import prisma from '@/prisma/prisma.service';
 
 vi.mock('../persistence');
+vi.mock('@/prisma/prisma.service', () => ({ default: { client: { findFirst: vi.fn() } } }));
 vi.mock('@/modules/company/payment-terms/load-payment-terms', () => ({
   defaultInvoiceDueDate: vi.fn(async () => undefined),
 }));
@@ -143,6 +145,29 @@ describe('registerDuplicateExtension — the handler', () => {
       dueDate: '2026-03-02',
       client: 'c1',
     });
+  });
+
+  it.each([
+    ['a manual copy', {}],
+    ['a scheduled occurrence', { occurrenceDate: '2026-02-15T00:00:00.000Z' }],
+  ])('refuses %s for a deleted client', async (_label, params) => {
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(SOURCE);
+    (persistence.upsertDocument as Mock).mockClear();
+    (prisma.client.findFirst as Mock).mockResolvedValueOnce({ id: 'c1' });
+
+    const actions = new ActionRegistry();
+    registerDuplicateExtension('invoice', new ActionExtensionRegistry(), actions);
+
+    await expect(
+      actions.resolve('invoice', 'duplicate')!({
+        companyId: 'company-1',
+        typeId: 'invoice',
+        documentId: 'doc-1',
+        data: {},
+        params,
+      }),
+    ).rejects.toThrow(ConflictException);
+    expect(persistence.upsertDocument).not.toHaveBeenCalled();
   });
 
   it('an occurrence does not keep the service dates of the source lines', async () => {
