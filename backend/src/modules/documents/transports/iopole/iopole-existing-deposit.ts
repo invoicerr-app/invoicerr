@@ -16,9 +16,7 @@ const HELD_STATES = new Set([
 ]);
 
 export type ExistingDeposit =
-  | { outcome: 'none' }
-  | { outcome: 'found'; invoiceId: string }
-  | { outcome: 'to-verify'; reason: string };
+  { outcome: 'none' } | { outcome: 'found'; invoiceId: string } | { outcome: 'to-verify'; reason: string };
 
 /**
  * Decides, from the platform's outbound invoices, whether `number` is already deposited.
