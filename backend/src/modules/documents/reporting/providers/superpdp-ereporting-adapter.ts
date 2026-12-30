@@ -12,6 +12,9 @@
  * - `POST /v1.beta/b2bint_invoices` and `POST /v1.beta/b2bint_payments`, the invoice and payment data of
  *   an operation with a business established abroad (flows 10.1 and 10.2 of the external specifications).
  *
+ * A retried job sends again. The four declaration routes take an `external_id` that makes that safe
+ * (read 2026-12-30, version 1.45.0.beta); `invoice_events` has none, so its events are read first.
+ *
  * No live round-trip was run from this environment: no SuperPDP sandbox credential is available here.
  * The live spec (`fr-pa-declaration-provider.live.spec.ts`) is gated by `liveDescribe`, so CI never
  * pretends this integration was exercised. Everything below is the published schema, not a guess at
@@ -29,7 +32,12 @@ import {
   SuperPdpB2bIntInvoiceInput,
   SuperPdpB2bIntPaymentInput,
   SuperPdpB2bIntTaxSubtotal,
+  SuperPdpB2cPaymentInput,
   SuperPdpB2cTransactionInput,
+  SuperPdpEReportingCollection,
+  SuperPdpEReportingRecord,
+  SuperPdpInvoiceEvent,
+  SuperPdpReportedData,
   SuperPdpStatusCreate,
 } from '../../transports/superpdp/superpdp-client';
 import { extractSuperPdpCredentials } from '../../transports/superpdp-transport';
@@ -110,6 +118,7 @@ function transactionPayload(
   }
 
   return {
+    external_id: `${invoice.documentId}-${categoryCode}`,
     date: invoice.issueDate,
     currency: invoice.currency,
     role_code: 'SE',
@@ -154,10 +163,7 @@ function transactionPayloads(invoice: DeclaredInvoice): SuperPdpB2cTransactionIn
  * rule splits a partial payment of a mixed invoice, so each rate's received amount is prorated by the
  * services share of that rate's gross.
  */
-function paymentPayload(payment: DeclaredPayment): {
-  date: string;
-  subtotals: { category_code: 'TPS1'; tax_percent: string; amount: string; currency_code: string }[];
-} {
+function paymentPayload(payment: DeclaredPayment): SuperPdpB2cPaymentInput & { external_id: string } {
   const { invoice } = payment;
   // Refuses an unclassified invoice before anything is split.
   categoryOf(invoice);
@@ -174,7 +180,6 @@ function paymentPayload(payment: DeclaredPayment): {
     const amount = (subtotal.taxableAmount + subtotal.vatAmount) * (servicesGross / gross);
     return [
       {
-        category_code: 'TPS1' as const,
         tax_percent: percent(subtotal.vatRatePercent),
         amount: money(amount),
         currency_code: payment.currency,
@@ -186,7 +191,7 @@ function paymentPayload(payment: DeclaredPayment): {
       `Cannot declare a payment for invoice ${invoice.number}: it has no services part to declare.`,
     );
   }
-  return { date: payment.paidAt, subtotals };
+  return { external_id: payment.paymentId, date: payment.paidAt, subtotals };
 }
 
 /** The lifecycle codes this adapter may send as a payment status: the platform's own create enum
@@ -237,6 +242,101 @@ function paymentStatusData(payment: DeclaredPayment) {
     value_percent: percent(subtotal.vatRatePercent),
     date: payment.paidAt,
   }));
+}
+
+/** Whether a reported amount is one of ours. Only the currency may be left out of the echo. */
+function sameReportedData(found: Partial<SuperPdpReportedData>, sent: SuperPdpReportedData): boolean {
+  return (
+    Number(found.amount) === Number(sent.amount) &&
+    Number(found.value_percent) === Number(sent.value_percent) &&
+    (!found.currency_code || found.currency_code === sent.currency_code) &&
+    found.date === sent.date
+  );
+}
+
+/**
+ * The status an earlier attempt of this payment already created, or undefined when nothing has to be
+ * assumed sent. The route has no idempotency key, so whatever cannot be attributed for certain is
+ * refused: an event with no received amount, or with one lacking its amount, rate or date; two
+ * matching events; or a matching one that may belong to an identical payment.
+ */
+function earlierStatusEvent(
+  events: SuperPdpInvoiceEvent[],
+  code: SuperPdpStatusCreate,
+  sent: SuperPdpReportedData[],
+  payment: DeclaredPayment,
+): SuperPdpInvoiceEvent | undefined {
+  const others = new Set(payment.statusHistory?.otherReferences);
+  let unreadable = 0;
+  const matching = events.filter((event) => {
+    if (event.status_code !== code || others.has(String(event.id))) return false;
+    const found = (event.details ?? [])
+      .flatMap((detail) => detail.reported_data ?? [])
+      .filter((data) => data.type_code === RECEIVED_AMOUNT_TYPE_CODE);
+    if (found.length === 0 || found.some((data) => !data.amount || !data.value_percent || !data.date)) {
+      unreadable++;
+      return false;
+    }
+    const remaining = [...sent];
+    return (
+      found.length === sent.length &&
+      found.every((data) => {
+        const index = remaining.findIndex((candidate) => sameReportedData(data, candidate));
+        if (index >= 0) remaining.splice(index, 1);
+        return index >= 0;
+      })
+    );
+  });
+  if (unreadable === 0 && matching.length === 0) return undefined;
+  const [only] = matching;
+  if (
+    unreadable === 0 &&
+    matching.length === 1 &&
+    typeof only.id === 'number' &&
+    !payment.statusHistory?.undeclaredTwin
+  ) {
+    return only;
+  }
+  throw new Error(
+    `To check: the accredited platform already holds a "${code}" status on invoice ` +
+      `${payment.invoice.number} that may be this payment of ${payment.paidAt}. Nothing was sent, to ` +
+      'avoid declaring it twice. Check the invoice on the platform.',
+  );
+}
+
+/** The platform's records for what was sent, in the order sent. A key the platform already holds is
+ *  left out of its answer, so whatever is missing is read back by key. */
+async function recordedBy<T extends SuperPdpEReportingRecord>(
+  client: SuperPdpClient,
+  collection: SuperPdpEReportingCollection,
+  sent: { external_id?: string }[],
+  answered: T[],
+  label: string,
+): Promise<T[]> {
+  const returned = answered.filter((record) => typeof record?.id === 'number');
+  if (returned.length === sent.length) return returned;
+  const keys = sent.map((item) => item.external_id as string);
+  const byKey = new Map(returned.map((record) => [record.external_id, record]));
+  const missing = keys.filter((key) => !byKey.has(key));
+  const found = await client.findByExternalIds<T>(collection, missing);
+  return keys.map((key) => {
+    const record = byKey.get(key) ?? found.get(key);
+    if (!record) {
+      throw new Error(
+        `The accredited platform accepted the ${label} without returning every record id (expected ` +
+          `${sent.length}, received ${returned.length}: ${returned.map(({ id }) => id).join(', ') || 'none'}), ` +
+          `and no record holds the external id "${key}"  -  refusing to journal a reference nobody can ` +
+          'look up.',
+      );
+    }
+    if (record.status === 'error') {
+      throw new Error(
+        `The accredited platform holds the ${label} ${record.id} in error: the tax administration ` +
+          'rejected it. Correct or delete it on the platform.',
+      );
+    }
+    return record;
+  });
 }
 
 /** The flows this adapter routes to the international B2B routes, by the obligation's own flow. */
@@ -320,6 +420,7 @@ function internationalInvoicePayload(invoice: DeclaredInvoice): SuperPdpB2bIntIn
   }
   const servicesOnCollection = categoryOf(invoice) === 'TPS1' && invoice.vatOnCollection === true;
   return {
+    external_id: invoice.documentId,
     direction: 'out',
     number: invoice.number,
     issue_date: invoice.issueDate,
@@ -354,6 +455,7 @@ function internationalInvoicePayload(invoice: DeclaredInvoice): SuperPdpB2bIntIn
 
 function internationalPaymentPayload(payment: DeclaredPayment): SuperPdpB2bIntPaymentInput {
   return {
+    external_id: payment.paymentId,
     invoice_number: payment.invoice.number,
     issue_date: payment.invoice.issueDate,
     payment_date: payment.paidAt,
@@ -421,49 +523,33 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
     async declareTransaction(companyId, invoice) {
       if (invoice.flow) {
         if (invoice.flow !== INTERNATIONAL_INVOICE_FLOW) refuseUnknownFlow(invoice.flow);
-        const payload = internationalInvoicePayload(invoice);
+        const payloads = [internationalInvoicePayload(invoice)];
         const client = await clientFor(companyId);
-        const record = (await client.createB2bIntInvoices([payload]))[0];
-        if (!record || typeof record.id !== 'number') {
-          throw new Error(
-            'The accredited platform accepted the international B2B invoice without returning a record ' +
-              'id  -  refusing to journal a reference nobody can look up.',
-          );
-        }
+        const answered = await client.createB2bIntInvoices(payloads);
+        const label = 'international B2B invoice';
+        const [record] = await recordedBy(client, 'b2bint_invoices', payloads, answered, label);
         return submitted(String(record.id), record, 'international invoice');
       }
       const payloads = transactionPayloads(invoice);
       const client = await clientFor(companyId);
-      // Both categories of a mixed invoice travel in one request. The route has no idempotency key, so the
-      // retry that follows an error here resends every declaration and may duplicate the recorded ones.
-      const created = await client.createB2cTransactions(payloads);
-      const ids = created.map((record) => record.id).filter((id) => typeof id === 'number');
-      if (ids.length < payloads.length) {
-        throw new Error(
-          'The accredited platform accepted the B2C declaration without returning every record id ' +
-            `(expected ${payloads.length}, received ${ids.length}: ${ids.join(', ') || 'none'})  -  ` +
-            'refusing to journal a reference nobody can look up.',
-        );
-      }
-      const reference = ids.join(', ');
-      return created.length === 1
-        ? submitted(reference, created[0], 'transaction')
-        : submitted(reference, created, 'transactions');
+      // Both categories of a mixed invoice travel in one request.
+      const answered = await client.createB2cTransactions(payloads);
+      const records = await recordedBy(client, 'b2c_transactions', payloads, answered, 'B2C declaration');
+      const reference = records.map((record) => record.id).join(', ');
+      return records.length === 1
+        ? submitted(reference, records[0], 'transaction')
+        : submitted(reference, records, 'transactions');
     },
 
     async declarePayment(companyId, payment) {
       const flow = payment.invoice.flow;
       if (flow) {
         if (flow !== INTERNATIONAL_PAYMENT_FLOW) refuseUnknownFlow(flow);
-        const payload = internationalPaymentPayload(payment);
+        const payloads = [internationalPaymentPayload(payment)];
         const client = await clientFor(companyId);
-        const record = (await client.createB2bIntPayments([payload]))[0];
-        if (!record || typeof record.id !== 'number') {
-          throw new Error(
-            'The accredited platform accepted the international B2B payment without returning a record ' +
-              'id  -  refusing to journal a reference nobody can look up.',
-          );
-        }
+        const answered = await client.createB2bIntPayments(payloads);
+        const label = 'international B2B payment';
+        const [record] = await recordedBy(client, 'b2bint_payments', payloads, answered, label);
         return submitted(String(record.id), record, 'international payment');
       }
       if (payment.lifecycleStatus) {
@@ -471,6 +557,9 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
         const invoiceId = depositedInvoiceId(payment);
         const client = await clientFor(companyId);
         const reportedData = paymentStatusData(payment);
+        const events = await client.listInvoiceEvents(invoiceId);
+        const earlier = earlierStatusEvent(events, code, reportedData, payment);
+        if (earlier) return submitted(String(earlier.id), earlier, 'payment status');
         const event = await client.pushLifecycleStatus(invoiceId, code, undefined, reportedData);
         if (!event || typeof event.id !== 'number') {
           throw new Error(
@@ -480,15 +569,10 @@ export function buildSuperPdpEReportingAdapter(deps: SuperPdpEReportingAdapterDe
         }
         return submitted(String(event.id), event, 'payment status');
       }
+      const payloads = [paymentPayload(payment)];
       const client = await clientFor(companyId);
-      const created = await client.createB2cPayments([paymentPayload(payment)]);
-      const record = created[0];
-      if (!record || typeof record.id !== 'number') {
-        throw new Error(
-          'The accredited platform accepted the B2C payment without returning a record id  -  ' +
-            'refusing to journal a reference nobody can look up.',
-        );
-      }
+      const answered = await client.createB2cPayments(payloads);
+      const [record] = await recordedBy(client, 'b2c_payments', payloads, answered, 'B2C payment');
       return submitted(String(record.id), record, 'payment');
     },
 

@@ -513,3 +513,53 @@ describe('SuperPdpClient', () => {
     });
   });
 });
+
+describe('SuperPdpClient  -  reading back what was sent', () => {
+  const answer = (body: unknown) => mockJsonResponse(body) as unknown as Response;
+  const urls = () => mockFetch.mock.calls.slice(1).map(([url]) => String(url));
+
+  it('walks the list newest first until every external id is found', async () => {
+    mockFetch
+      .mockResolvedValueOnce(mockTokenResponse() as unknown as Response)
+      .mockResolvedValueOnce(answer({ data: [{ id: 9, external_id: 'a' }, { id: 8 }], has_more: true }))
+      .mockResolvedValueOnce(answer({ data: [{ id: 7, external_id: 'b' }], has_more: true }));
+
+    const found = await new SuperPdpClient(CLIENT_CONFIG).findByExternalIds('b2c_payments', ['a', 'b']);
+
+    expect([...found.values()].map(({ id }) => id)).toEqual([9, 7]);
+    expect(urls()).toEqual([
+      'https://api.superpdp.tech/v1.beta/b2c_payments?order=desc&limit=1000',
+      'https://api.superpdp.tech/v1.beta/b2c_payments?order=desc&limit=1000&ending_before_id=8',
+    ]);
+  });
+
+  it('stops at the end of the list when a key is not there', async () => {
+    mockFetch
+      .mockResolvedValueOnce(mockTokenResponse() as unknown as Response)
+      .mockResolvedValueOnce(answer({ data: [{ id: 9 }], has_more: false }));
+
+    const found = await new SuperPdpClient(CLIENT_CONFIG).findByExternalIds('b2c_payments', ['a']);
+
+    expect(found.size).toBe(0);
+  });
+
+  it('reads every page of invoice events', async () => {
+    mockFetch
+      .mockResolvedValueOnce(mockTokenResponse() as unknown as Response)
+      .mockResolvedValueOnce(answer({ data: [{ id: 1 }], has_after: true }))
+      .mockResolvedValueOnce(answer({ data: [{ id: 2 }], has_after: false }));
+
+    const events = await new SuperPdpClient(CLIENT_CONFIG).listInvoiceEvents(42);
+
+    expect(events).toEqual([{ id: 1 }, { id: 2 }]);
+    expect(urls()[1]).toContain('invoice_id=42&limit=1000&starting_after_id=1');
+  });
+
+  it('refuses an unreadable event list rather than reading it as empty', async () => {
+    mockFetch
+      .mockResolvedValueOnce(mockTokenResponse() as unknown as Response)
+      .mockResolvedValueOnce(answer({}));
+
+    await expect(new SuperPdpClient(CLIENT_CONFIG).listInvoiceEvents(42)).rejects.toThrow(/Unreadable/);
+  });
+});
