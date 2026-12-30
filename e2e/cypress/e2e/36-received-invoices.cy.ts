@@ -653,7 +653,8 @@ describe("Receiving invoices", () => {
 		uploadAndOpenForm(CREDIT_NOTE_FIXTURE);
 		cy.get('[data-cy="document-field-documentKind-input"]')
 			.should("contain.text", "Credit note")
-			.and("be.disabled");
+			.find("button")
+			.should("be.disabled");
 		confirmReceive();
 
 		listReceivedInvoices().then((instances) => {

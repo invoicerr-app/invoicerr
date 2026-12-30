@@ -171,6 +171,7 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
       fileName: 'scan.pdf',
       fileMime: 'application/pdf',
       lineTotalWarnings: [],
+      documentTypeWarnings: [],
     });
   });
 

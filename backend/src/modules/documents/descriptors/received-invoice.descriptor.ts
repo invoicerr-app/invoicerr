@@ -222,21 +222,6 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
     },
     fields: [
       {
-        key: 'documentKind',
-        kind: 'select',
-        label: 'Document type',
-        required: false,
-        options: [
-          { value: 'invoice', label: 'Invoice' },
-          { value: CREDIT_NOTE_KIND, label: 'Credit note' },
-        ],
-        // Set by "receive" from a structured supplier file, which it then follows.
-        readOnlyWhen: 'documentKindFromSupplierXml',
-        hideWhenEmpty: true,
-        summaryHiddenValue: 'invoice',
-        helpText: 'A credit note is not paid and is not counted in the amounts to pay.',
-      },
-      {
         key: 'purchaseOrder',
         kind: 'reference',
         label: 'Purchase order',
@@ -269,6 +254,21 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         label: "Supplier's invoice number",
         required: false,
         helpText: "The number as printed on the supplier's own invoice, never assigned by this company.",
+      },
+      {
+        key: 'documentKind',
+        kind: 'select',
+        label: 'Document type',
+        required: false,
+        options: [
+          { value: 'invoice', label: 'Invoice' },
+          { value: CREDIT_NOTE_KIND, label: 'Credit note' },
+        ],
+        // Set by "receive" from a structured supplier file, which it then follows.
+        readOnlyWhen: 'documentKindFromSupplierXml',
+        hideWhenEmpty: true,
+        summaryHiddenValue: 'invoice',
+        helpText: 'A credit note is not paid and is not counted in the amounts to pay.',
       },
       {
         key: 'issueDate',
