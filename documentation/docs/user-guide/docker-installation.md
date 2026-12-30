@@ -290,6 +290,7 @@ These are set under the `invoicerr` service's `environment` key.
 | `SESSION_CACHE_TTL_MS` | Optional, `10000` (10 seconds) by default. How long the API keeps a signed-in session in memory instead of reading it from the database on every request. Sign-outs, company switches and membership or role changes are still seen by the very next request. `0` turns the cache off. |
 | `DISABLED_SELLER_COUNTRIES` | Optional, empty by default. Comma-separated ISO 3166-1 alpha-2 codes of countries this instance does not serve as a company's own country (e.g. `XX,YY`). Such a country is not offered when creating a company or changing its country, and the API refuses it with the error code `SELLER_COUNTRY_DISABLED`. Clients, suppliers and invoices to buyers in that country stay possible. A company already established there keeps reading and exporting its documents, receiving supplier invoices and recording payments, but issuing new documents is refused with the same code. No notice is shown at sign-in: the refusal message appears on the action itself. Left unset, every country with a data file stays available. |
 | `ADDRESS_AUTOCOMPLETE_URL` | Optional, empty by default. Turns on address suggestions (street, house number, postcode, city, country) while typing a client's or your company's address - see [Address autocomplete](#address-autocomplete) below. |
+| `ADDRESS_AUTOCOMPLETE_API_KEY` | Optional. The backend sends this value as `X-Api-Key` to the configured HTTPS Photon server. Leave it unset for keyless servers. |
 | `CASH_RECORDING_PUBLISHER_NAME` / `CASH_RECORDING_PUBLISHER_REPRESENTATIVE` / `CASH_RECORDING_PUBLISHER_CITY` / `CASH_RECORDING_MARKETED_SINCE` | Optional. The publisher's details printed on the French payment-records attestation: company name, signatory, city of signature, first marketing date. Left unset, the line stays blank - see [Payment records](./billing/payment-records.md). |
 | `METRICS_ENABLED` / `METRICS_TOKEN` / `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional, off by default. Prometheus metrics and OpenTelemetry traces for a monitoring stack you run yourself - see [Monitoring](./monitoring.md). |
 | `SENTRY_DSN` / `SENTRY_FRONTEND_DSN` / `SENTRY_ENVIRONMENT` | Optional, off by default. Report backend and browser errors to a Sentry-compatible server such as GlitchTip, only for users who explicitly agreed, with users, IP addresses, cookies, headers and request bodies removed - see [Error tracking](./error-tracking.md). |
@@ -410,20 +411,44 @@ whichever server you configured, so the choice below stays server-side and the r
 authenticated and rate-limited like any other endpoint. The suggestion list credits OpenStreetMap
 ("© OpenStreetMap contributors", linked to its copyright page), as its licence requires.
 
-Two options:
+Choose a Photon server. Set its base URL without the final `/api/`, which Invoicerr appends.
 
 - **`https://photon.komoot.io`** - komoot's own free server. The quickest way to turn this on, but it
   is shared and fair-use only ("extensive usage will be throttled or completely banned", per its own
   terms) - fine for a small/personal instance, not appropriate for a large one.
-- **Your own Photon container**, e.g. `http://photon:2322` on the same Docker network. The only
-  appropriate choice once you have real traffic: Photon's own search index ranges from a few GB for
+- **Your own Photon container**, e.g. `http://photon:2322` on the same Docker network.
+  Photon's search index ranges from a few GB for
   one country to 100GB+ for the whole planet, which is why it is never bundled into the Invoicerr
   image itself. See the [Photon repository](https://github.com/komoot/photon) for the container image
   and how to build or download an index.
+- **[ChibiGeo](https://chibigeo.com/docs/api-doc/)**, a hosted Photon service. Its free Hobby
+  plan covers personal projects and testing (2,500 requests per day, 1 request per second,
+  burst of 3). Invoicing clients is commercial use. For occasional use, the
+  [Business pack](https://chibigeo.com/terms-and-conditions/) includes 250,000 requests
+  without a subscription or expiry. Each successful lookup while typing counts separately.
+  The free allowance remains personal only when the pack runs out.
+
+For a keyless server, add only the URL to the Invoicerr service's `environment` list.
 
 ```yaml
 - ADDRESS_AUTOCOMPLETE_URL=https://photon.komoot.io
 ```
+
+For ChibiGeo, create a server key and set `PHOTON_API_KEY` in the environment where you run
+Docker Compose. Use these entries instead of the keyless example above.
+
+```yaml
+- ADDRESS_AUTOCOMPLETE_URL=https://app.chibigeo.com/v1/photon
+- ADDRESS_AUTOCOMPLETE_API_KEY=${PHOTON_API_KEY:?Set PHOTON_API_KEY}
+```
+
+Invoicerr sends the key in the `X-Api-Key` header from the backend. Use a direct HTTPS URL
+for any provider that requires a key. Authenticated requests reject redirects. If the lookup
+fails, users can still enter addresses manually.
+
+Partial addresses leave your server as users type. As described in
+[ChibiGeo's privacy policy](https://chibigeo.com/privacy-policy/), Cloudflare can process the
+full request, including the query and your server's IP address, outside the EU/EEA.
 
 ## Email delivery
 

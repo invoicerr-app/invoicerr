@@ -1,5 +1,7 @@
 import * as http from 'node:http';
 
+import { Logger } from '@nestjs/common';
+
 import { AddressAutocompleteService } from './address-autocomplete.service';
 
 async function withPhotonStub(
@@ -32,6 +34,76 @@ function withEnv(value: string | undefined, run: () => Promise<void> | void) {
 }
 
 describe('AddressAutocompleteService', () => {
+  beforeEach(() => {
+    vi.stubEnv('ADDRESS_AUTOCOMPLETE_API_KEY', undefined);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('does not enable suggestions with only an API key', async () => {
+    vi.stubEnv('ADDRESS_AUTOCOMPLETE_API_KEY', 'example-key');
+    await withEnv(undefined, async () => {
+      const service = new AddressAutocompleteService();
+      expect(service.capability()).toEqual({ enabled: false });
+      await expect(service.search('Berlin')).resolves.toEqual([]);
+    });
+  });
+
+  it('sends the optional key only as a header and rejects redirects', async () => {
+    vi.stubEnv('ADDRESS_AUTOCOMPLETE_API_KEY', ' example-key ');
+    const send = vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json({ features: [] }));
+    await withEnv('https://photon.example.com/geocode/', async () => {
+      const service = new AddressAutocompleteService();
+      expect(service.capability()).toEqual({ enabled: true });
+      await service.search('Berlin');
+      expect(send).toHaveBeenCalledWith(
+        'https://photon.example.com/geocode/api/?q=Berlin&limit=5',
+        expect.objectContaining({
+          headers: expect.objectContaining({ 'X-Api-Key': 'example-key' }),
+          redirect: 'error',
+        }),
+      );
+    });
+  });
+
+  it('makes no request over plain HTTP when a key is set', async () => {
+    vi.stubEnv('ADDRESS_AUTOCOMPLETE_API_KEY', 'example-key');
+    const send = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('unexpected request'));
+    await withEnv('http://photon.example.com', async () => {
+      await expect(new AddressAutocompleteService().search('Berlin')).resolves.toEqual([]);
+      expect(send).not.toHaveBeenCalled();
+    });
+  });
+
+  it('does not log the key or the address when a transport error includes them', async () => {
+    vi.stubEnv('ADDRESS_AUTOCOMPLETE_API_KEY', 'example-key');
+    vi.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('example-key Berlin'));
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    await withEnv('https://photon.example.com', async () => {
+      await expect(new AddressAutocompleteService().search('Berlin')).resolves.toEqual([]);
+      expect(warn.mock.calls).toEqual([['Photon request failed']]);
+    });
+  });
+
+  it('keeps the configured path, search text and HTTP status text out of warnings', async () => {
+    const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    await withPhotonStub(
+      (_req, res) => {
+        res.writeHead(429, 'private detail');
+        res.end();
+      },
+      async (baseUrl) => {
+        await withEnv(`${baseUrl}/private-path`, async () => {
+          await expect(new AddressAutocompleteService().search('Berlin')).resolves.toEqual([]);
+          expect(warn.mock.calls).toEqual([['Photon responded 429']]);
+        });
+      },
+    );
+  });
+
   describe('capability()', () => {
     it('is disabled when ADDRESS_AUTOCOMPLETE_URL is unset - the self-hosted default', async () => {
       await withEnv(undefined, () => {

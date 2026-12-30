@@ -105,9 +105,13 @@ export async function fetchPhotonSuggestions(
   baseUrl: string,
   query: string,
   limit: number,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+  { timeoutMs = DEFAULT_TIMEOUT_MS, apiKey }: { timeoutMs?: number; apiKey?: string } = {},
 ): Promise<AddressSuggestion[]> {
   const url = `${baseUrl.replace(/\/+$/, '')}/api/?q=${encodeURIComponent(query)}&limit=${limit}`;
+
+  if (apiKey && (!URL.canParse(url) || new URL(url).protocol !== 'https:')) {
+    throw new PhotonClientError('Photon API keys require an HTTPS server');
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -119,19 +123,25 @@ export async function fetchPhotonSuggestions(
       // Identifies this instance to the geocoder - matters most for the shared photon.komoot.io demo
       // server, whose fair-use policy is the whole reason this feature defaults to off (see
       // `address-autocomplete.service.ts`'s own header).
-      headers: { Accept: 'application/json', 'User-Agent': INVOICERR_USER_AGENT },
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': INVOICERR_USER_AGENT,
+        ...(apiKey ? { 'X-Api-Key': apiKey } : {}),
+      },
+      // A custom header can follow a redirect to another origin. Keyless servers keep their usual behavior.
+      redirect: apiKey ? 'error' : 'follow',
     });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+  } catch {
+    // Only controlled messages reach the service log. Fetch errors can include the URL or header value.
     throw new PhotonClientError(
-      msg.toLowerCase().includes('abort') ? `Photon request timed out after ${timeoutMs}ms` : msg,
+      controller.signal.aborted ? `Photon request timed out after ${timeoutMs}ms` : 'Photon request failed',
     );
   } finally {
     clearTimeout(timer);
   }
 
   if (!res.ok) {
-    throw new PhotonClientError(`Photon responded ${res.status} ${res.statusText}`);
+    throw new PhotonClientError(`Photon responded ${res.status}`);
   }
 
   let body: PhotonFeatureCollection;
