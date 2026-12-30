@@ -1,3 +1,4 @@
+import { CREDIT_NOTE_KIND } from '../received-invoices/document-kind';
 import { transitionAction } from './lifecycle';
 import { DocumentActionTransition, DocumentFieldDescriptor, DocumentTypeDescriptor } from './types';
 import { documentLineFields, CURRENCY_OPTIONS } from './document-lines';
@@ -217,9 +218,24 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
     // still applies honestly on a freshly-recorded plain-PDF record with neither filled in yet).
     listItem: {
       titleFields: ['supplier', 'supplierNumber'],
-      secondaryFields: ['issueDate', 'grossAmount', 'supplierClient'],
+      secondaryFields: ['documentKind', 'issueDate', 'grossAmount', 'supplierClient'],
     },
     fields: [
+      {
+        key: 'documentKind',
+        kind: 'select',
+        label: 'Document type',
+        required: false,
+        options: [
+          { value: 'invoice', label: 'Invoice' },
+          { value: CREDIT_NOTE_KIND, label: 'Credit note' },
+        ],
+        // Set by "receive" from a structured supplier file, which it then follows.
+        readOnlyWhen: 'documentKindFromSupplierXml',
+        hideWhenEmpty: true,
+        summaryHiddenValue: 'invoice',
+        helpText: 'A credit note is not paid and is not counted in the amounts to pay.',
+      },
       {
         key: 'purchaseOrder',
         kind: 'reference',
@@ -356,6 +372,7 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         // a buyer-side "payée" status push — actions/received-invoice-actions.ts), never on this
         // record's own declared status.
         availableWhen: ['approved'],
+        unavailableWhen: { field: 'documentKind', equals: CREDIT_NOTE_KIND },
         params: RECORD_PAYMENT_PARAMS,
       },
       {

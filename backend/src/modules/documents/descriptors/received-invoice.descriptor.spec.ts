@@ -55,10 +55,11 @@ describe('received-invoice.descriptor — passes validateLifecycle and has the d
     }
   });
 
-  it('declares the eleven expected business fields, no fewer, no more — including "purchaseOrder"', () => {
+  it('declares the twelve expected business fields, no fewer, no more, including "purchaseOrder"', () => {
     const descriptor = buildReceivedInvoiceDescriptor();
     expect(descriptor.fields.map((f) => f.key).sort()).toEqual(
       [
+        'documentKind',
         'supplier',
         'supplierClient',
         'supplierNumber',
@@ -154,11 +155,11 @@ describe('received-invoice.descriptor — passes validateLifecycle and has the d
     ]);
   });
 
-  it('listItem leads with supplier/supplierNumber, then issueDate/grossAmount/linked supplier', () => {
+  it('listItem leads with supplier/supplierNumber, then kind/issueDate/grossAmount/linked supplier', () => {
     const descriptor = buildReceivedInvoiceDescriptor();
     expect(descriptor.listItem).toEqual({
       titleFields: ['supplier', 'supplierNumber'],
-      secondaryFields: ['issueDate', 'grossAmount', 'supplierClient'],
+      secondaryFields: ['documentKind', 'issueDate', 'grossAmount', 'supplierClient'],
     });
   });
 });

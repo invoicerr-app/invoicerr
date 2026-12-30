@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useFormContext, useWatch } from "react-hook-form"
 import { useTranslation } from "react-i18next"
 
@@ -11,12 +11,12 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import SearchSelect from "@/components/search-input"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { useReferenceFields } from "@/hooks/queries"
 import { fromCalendarDate, toCalendarDate } from "@/lib/calendar-date"
 
 import { isPresentValue } from "../schema"
 import type { FieldRendererProps } from "./registry"
 import { filterSelectOptions, selectLabelOptions } from "./select-options"
+import { useSelectLock } from "./use-select-lock"
 
 function FieldChrome({
   field,
@@ -356,31 +356,11 @@ export function BooleanField({ field, name }: FieldRendererProps) {
 
 export function SelectField({ field, name }: FieldRendererProps) {
   const { t } = useTranslation()
-  const { control, watch, setValue } = useFormContext()
+  const { control } = useFormContext()
   const allOptions = field.options ?? []
   const [search, setSearch] = useState("")
   const readOnly = useDocumentFormReadOnly()
-
-  // `lockedFromReference` (types.ts): watch the named SIBLING 'reference'
-  // field (e.g. a credit note's own "invoice"), and once it resolves to a real id, copy
-  // `sourceKey` off that entity's raw fields (the SAME `getFields` mechanism `prefillFrom`,
-  // array-field.tsx, already calls) onto THIS field — kept in sync for as long as the reference
-  // stays set, disabled so the user never types a value that could silently disagree with it. No
-  // reference picked yet (a brand-new record) leaves this field a normal, editable select — the
-  // lock only ever engages once there is something concrete to follow.
-  const lockedFrom = field.lockedFromReference
-  const referenceValue = lockedFrom ? watch(lockedFrom.field) : undefined
-  const referenceId = lockedFrom && typeof referenceValue === "string" ? referenceValue : undefined
-  const { data: lockedFields } = useReferenceFields(lockedFrom?.entity, referenceId)
-  const lockedValue =
-    lockedFrom && referenceId && lockedFields && typeof lockedFields[lockedFrom.sourceKey] !== "undefined"
-      ? String(lockedFields[lockedFrom.sourceKey])
-      : undefined
-
-  useEffect(() => {
-    if (lockedValue === undefined) return
-    setValue(name, lockedValue, { shouldValidate: true, shouldDirty: true })
-  }, [lockedValue, name, setValue])
+  const { isLocked, lockReason } = useSelectLock(field, name)
 
   // No known list AT ALL (e.g. no VAT rate catalog for this company's country — see the backend's
   // descriptors/company-view.ts, which is what would have filled `options` here) — a dropdown with
@@ -412,17 +392,12 @@ export function SelectField({ field, name }: FieldRendererProps) {
   // kind's own job, same as ReferenceField filters by asking the backend instead.
   const filtered = filterSelectOptions(field, search)
 
-  const isLocked = lockedValue !== undefined
-
   return (
     <FormField
       control={control}
       name={name}
       render={({ field: rhfField }) => (
-        <FieldChrome
-          field={field}
-          lockReason={isLocked ? t("documents.form.select.lockedFromReference") : undefined}
-        >
+        <FieldChrome field={field} lockReason={lockReason}>
           <SearchSelect
             options={filtered}
             // Label lookup only: a legacy value is recognized here but never offered.

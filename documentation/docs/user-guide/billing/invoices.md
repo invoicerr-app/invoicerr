@@ -202,11 +202,32 @@ The mark disappears on its own once the platform accepts the invoice, or accepts
 A received invoice accepts negative totals, quantities and unit prices, whether uploaded or imported:
 it records what your supplier billed. The documents you issue keep their usual limits.
 
+## Credit notes from a supplier
+
+A received document has a **Document type**: invoice or credit note. It is read from the type code of
+a structured file (UBL, CII or Factur-X), whether uploaded or received from your accredited platform,
+and then cannot be changed. For a scan or a plain PDF, choose it yourself.
+
+| Read as | Type codes |
+| --- | --- |
+| Invoice | 380, 384, 386, 389, 393, 471, 472, 473, 500, 501 |
+| Credit note | 261, 262, 381, 396, 502, 503 |
+
+A credit note is labelled in the list and on its page. No payment can be recorded on it, and it is not
+added to the received amounts pending on the dashboard. It is not deducted from them either, and is not
+offset against the supplier's invoices.
+
+A file with any other code gets an **Unknown document type** warning: choose the type and save.
+
+Documents recorded before this distinction existed are corrected from their original file when the
+server starts.
+
 ## The same supplier invoice twice
 
 Saving a received invoice is refused when the same supplier invoice is already on record, for example
 when you upload the UBL file and then the Factur-X of one invoice. Two records match when they have:
 
+- the same document type (a credit note may carry the number of the invoice it corrects),
 - the same supplier invoice number,
 - the same supplier: the linked supplier when both records have one, the printed name otherwise,
 - an issue date in the same year, when both records have a date.

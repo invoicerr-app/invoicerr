@@ -54,6 +54,8 @@ const api = Cypress.env("apiUrl");
 
 const CII_FIXTURE = "cypress/fixtures/received-invoices/supplier-invoice-cii.xml";
 const FACTURX_FIXTURE = "cypress/fixtures/received-invoices/supplier-invoice-facturx.pdf";
+// The CII fixture above with type code 381 and its own number.
+const CREDIT_NOTE_FIXTURE = "cypress/fixtures/received-invoices/supplier-credit-note-cii.xml";
 const PLAIN_PDF_FIXTURE = "cypress/fixtures/received-invoices/supplier-invoice-plain.pdf";
 // OCR of unstructured PDFs. This backend's own test double
 // (`FakeReceivedInvoiceOcrExtractor`, registered automatically under NODE_ENV=test — see
@@ -644,6 +646,44 @@ describe("Receiving invoices", () => {
 				instances.find((i) => i.data.fileName === "oversized-scan.pdf"),
 				"un dépôt refusé au niveau multipart ne crée jamais de document",
 			).to.be.undefined;
+		});
+	});
+
+	it("a supplier credit note (381) is labelled as one and cannot be paid", () => {
+		uploadAndOpenForm(CREDIT_NOTE_FIXTURE);
+		cy.get('[data-cy="document-field-documentKind-input"]')
+			.should("contain.text", "Credit note")
+			.and("be.disabled");
+		confirmReceive();
+
+		listReceivedInvoices().then((instances) => {
+			const created = instances[0]; // the most recent
+			const id = created.id;
+			expect(created.data.documentKind).to.eq("credit-note");
+
+			cy.runDocumentRowAction(id, "approve");
+			cy.get(`[data-cy="document-list-row-${id}"]`)
+				.should("contain.text", "Credit note")
+				.find('[data-cy="document-status-badge"]')
+				.should("contain.text", "Approved");
+			cy.get(`[data-cy="document-row-action-record-payment-${id}"]`).should("not.exist");
+			cy.screenshot("pr-screens/1544-list", { capture: "viewport" });
+
+			cy.request({
+				method: "POST",
+				url: `${api}/api/documents/types/received-invoice/actions/record-payment`,
+				body: { documentId: id, data: {}, params: { amount: 1, currency: "EUR", paidAt: "2026-09-01" } },
+				failOnStatusCode: false,
+			})
+				.its("status")
+				.should("eq", 400);
+
+			cy.visit(`/documents/received-invoice/${id}`);
+			cy.get('[data-cy="document-detail-page"]', { timeout: 15000 }).should("contain.text", "Credit note");
+			cy.get('[data-cy="document-action-record-payment"]').should("not.exist");
+			cy.screenshot("pr-screens/1544-record", { capture: "viewport" });
+			cy.viewport(390, 844);
+			cy.screenshot("pr-screens/1544-record-phone", { capture: "viewport" });
 		});
 	});
 

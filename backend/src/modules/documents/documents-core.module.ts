@@ -45,6 +45,7 @@ import { registerCreditNoteContributions } from './contributions/credit-note-con
 import { registerExpenseContributions } from './contributions/expense-contributions';
 import { registerInvoiceContributions } from './contributions/invoice-contributions';
 import { registerQuoteContributions } from './contributions/quote-contributions';
+import { ReceivedDocumentKindBackfillService } from './received-invoices/document-kind-backfill';
 import { registerReceivedInvoiceContributions } from './contributions/received-invoice-contributions';
 import { CountryFieldOverlayCatalog } from './country-fields/registry';
 import { VatRateCatalog } from './vat-rates/registry';
@@ -660,6 +661,7 @@ function buildEntityReferenceRegistry(
   imports: [ClientsModule, ArticlesModule, DocumentQueueModule, CompanyModule, WebhooksModule],
   providers: [
     DocumentsService,
+    ReceivedDocumentKindBackfillService,
     MailService,
     // Recurrences — `DocumentSchedulesService` is the CRUD half
     // (documents.controller.ts's `schedules/*` routes); `DocumentScheduleSweepRunner` is the

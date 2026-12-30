@@ -10,6 +10,7 @@ import {
   presentActions,
   saveDraftLockNotice,
 } from "./action-presentation"
+import { isOfferedOnRecord } from "./offered-on-record"
 import type { DocumentActionDescriptor, DocumentTypeDescriptor } from "./types"
 
 /**
@@ -316,5 +317,20 @@ describe("extraActionGates", () => {
   it("offers no recurrence on a status that cannot feed one, even though duplicate is offered", () => {
     expect(extraActionGates(descriptor([duplicate]), "cancelled").recurrence).toBe(false)
     expect(extraActionGates(descriptor([duplicate]), "sent").recurrence).toBe(true)
+  })
+})
+
+describe("isOfferedOnRecord - an action the record's own data rules out (#1544)", () => {
+  const recordPayment: DocumentActionDescriptor = {
+    id: "record-payment",
+    label: "Record payment",
+    availableWhen: ["approved"],
+    unavailableWhen: { field: "documentKind", equals: "credit-note" },
+  }
+
+  it("withholds the payment from a credit note only", () => {
+    expect(isOfferedOnRecord(recordPayment, undefined, { documentKind: "credit-note" })).toBe(false)
+    expect(isOfferedOnRecord(recordPayment, undefined, { documentKind: "invoice" })).toBe(true)
+    expect(isOfferedOnRecord(recordPayment, undefined, {})).toBe(true)
   })
 })

@@ -192,15 +192,6 @@ function createTimeActions(descriptor: Pick<DocumentTypeDescriptor, "actions">):
   )
 }
 
-/** Whether a saved record offers `action` at all, before its own status gate: a record that holds a
- *  number is never offered "delete", whatever its status; the server refuses it too. */
-export function isOfferedOnRecord(
-  action: DocumentActionDescriptor,
-  displayNumber: string | null | undefined,
-) {
-  return !(action.id === "delete" && displayNumber)
-}
-
 /**
  * Whether the list page's "New <type>" button can actually do anything right now: the SAME rule the
  * create dialog uses to pick its final button (`document-create-dialog.tsx`'s `primaryAction`, the

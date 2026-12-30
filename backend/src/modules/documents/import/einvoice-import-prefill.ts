@@ -211,7 +211,10 @@ export function buildPrefillDraft(
   const warnings: string[] = [];
   if (!fields.documentType) {
     warnings.push(
-      `The file does not state whether it is an invoice or a credit note; it is imported as a ${typeId}.`,
+      fields.documentTypeCode
+        ? `The file states document type ${fields.documentTypeCode}, which is not a known invoice or ` +
+            `credit note code; it is imported as a ${typeId}.`
+        : `The file does not state whether it is an invoice or a credit note; it is imported as a ${typeId}.`,
     );
   }
   if (built.lines.length === 0) {

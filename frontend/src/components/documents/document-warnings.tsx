@@ -6,8 +6,12 @@ import { formatServerMessage } from "@/lib/server-message"
 
 const IMPORT_KEY = "documents.messages.receivedInvoices.importFieldRefused"
 
-const isImportWarning = (warning: LineTotalWarning) =>
-  typeof warning !== "string" && warning.key === IMPORT_KEY
+const TYPE_KEY = "documents.messages.receivedInvoices.unknownDocumentType"
+
+const hasKey = (key: string) => (warning: LineTotalWarning) =>
+  typeof warning !== "string" && warning.key === key
+const isImportWarning = hasKey(IMPORT_KEY)
+const isTypeWarning = hasKey(TYPE_KEY)
 
 // A status the user acts on, the server's figures behind its `?`: the values a received deposit was
 // kept without, and the supplier's own lines and totals disagreeing.
@@ -17,6 +21,11 @@ export function LineTotalWarnings({ warnings }: Readonly<{ warnings?: LineTotalW
   if (!warnings?.length) return null
   const groups = [
     {
+      title: t("documents.form.documentTypeWarningTitle"),
+      dataCy: "document-type-warning",
+      messages: warnings.filter(isTypeWarning),
+    },
+    {
       title: t("documents.form.importWarningsTitle"),
       dataCy: "document-import-warnings",
       messages: warnings.filter(isImportWarning),
@@ -24,7 +33,7 @@ export function LineTotalWarnings({ warnings }: Readonly<{ warnings?: LineTotalW
     {
       title: t("documents.form.lineTotalWarningsTitle"),
       dataCy: "document-line-total-warnings",
-      messages: warnings.filter((warning) => !isImportWarning(warning)),
+      messages: warnings.filter((warning) => !isImportWarning(warning) && !isTypeWarning(warning)),
     },
   ]
   return groups

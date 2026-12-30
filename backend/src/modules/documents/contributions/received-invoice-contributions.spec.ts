@@ -76,6 +76,18 @@ describe('buildReceivedInvoiceDashboardWidgets', () => {
     expect(usd).toMatchObject({ unit: 'USD', value: 50 });
   });
 
+  it('counts a pending credit note but never adds it to the amounts to pay', async () => {
+    seedDocuments([
+      receivedInvoice({ id: 'ri-1', data: { grossAmount: 120, currency: 'EUR' } }),
+      receivedInvoice({ id: 'ri-2', data: { grossAmount: 30, currency: 'EUR', documentKind: 'credit-note' } }),
+    ]);
+
+    const widgets = (await buildReceivedInvoiceDashboardWidgets({ companyId: 'c1' })) as MetricWidget[];
+
+    expect(widgets.find((w) => w.id === 'received-invoice:pending-count')).toMatchObject({ value: 2 });
+    expect(widgets.find((w) => w.id === 'received-invoice:pending-amount:EUR')).toMatchObject({ value: 120 });
+  });
+
   it('a pending record with no recorded amount still counts, but contributes nothing to the currency totals', async () => {
     seedDocuments([
       receivedInvoice({ id: 'ri-1', status: 'received', data: {} }), // a plain scanned PDF, nothing extracted
