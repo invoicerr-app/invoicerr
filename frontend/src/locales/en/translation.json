@@ -2927,7 +2927,8 @@
       },
       "blocked": {
         "disconnect": "Disconnect {{operator}}",
-        "refusedBody": "Invoices covered by your country's mandate must go through {{channel}}. {{operator}} does not qualify, so sending them is refused. Connect an operator listed under {{channel}} and choose it as your invoice transport. Disconnecting {{operator}} also stops any declaration it files for you.",
+        "refusedBody": "Invoices covered by your country's mandate must go through {{channel}}. {{operator}} does not qualify, so sending them is refused. Once connected, choose the new operator as your invoice transport.",
+        "refusedNext": "Connect an operator listed under {{channel}}. Disconnecting {{operator}} also stops any declaration it files for you.",
         "refusedTitle": "{{operator}} cannot send your mandated invoices"
       },
       "declarations": {
