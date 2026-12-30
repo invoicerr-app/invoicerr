@@ -27,7 +27,7 @@
  * always has. It is the CHART (`deploy/helm/invoicerr/values.yaml`) that sets a role-specific value
  * for the api and worker Deployments once there is more than one process to budget for: the api serves
  * bursts of short requests, and a worker pod runs several jobs at once (the chart sets
- * `DOCUMENT_ACTION_CONCURRENCY`; the backend's own default stays 1), so its pool is sized at that
+ * `DOCUMENT_ACTION_CONCURRENCY`, 4 like the backend's own default), so its pool is sized at that
  * concurrency plus two.
  */
 import { Logger } from '@nestjs/common';

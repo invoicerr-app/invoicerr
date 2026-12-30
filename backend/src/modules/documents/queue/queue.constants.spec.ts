@@ -50,15 +50,15 @@ describe('readDocumentActionConcurrency', () => {
     else process.env.DOCUMENT_ACTION_CONCURRENCY = ORIGINAL;
   });
 
-  it('defaults to one job at a time when unset', () => {
+  it('defaults to four jobs at a time when unset', () => {
     delete process.env.DOCUMENT_ACTION_CONCURRENCY;
-    expect(readDocumentActionConcurrency()).toBe(1);
-    expect(DEFAULT_DOCUMENT_ACTION_CONCURRENCY).toBe(1);
+    expect(readDocumentActionConcurrency()).toBe(4);
+    expect(DEFAULT_DOCUMENT_ACTION_CONCURRENCY).toBe(4);
   });
 
   it.each([
+    ['1', 1],
     ['2', 2],
-    ['4', 4],
     ['16', 16],
   ])('reads %p from the environment', (value, expected) => {
     process.env.DOCUMENT_ACTION_CONCURRENCY = value;
@@ -66,8 +66,8 @@ describe('readDocumentActionConcurrency', () => {
   });
 
   // A concurrency of `0` would leave every send queued forever with nothing in the logs to say why.
-  it.each(['four', '', 'NaN', '0', '-1'])('refuses %p and falls back to 1', (value) => {
+  it.each(['four', '', 'NaN', '0', '-1'])('refuses %p and falls back to 4', (value) => {
     process.env.DOCUMENT_ACTION_CONCURRENCY = value;
-    expect(readDocumentActionConcurrency()).toBe(1);
+    expect(readDocumentActionConcurrency()).toBe(4);
   });
 });
