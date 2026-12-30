@@ -20,8 +20,12 @@ interface Candidate {
   fileMime: string | null;
 }
 
-export async function backfillReceivedDocumentKinds(): Promise<{ creditNotes: number; failed: number }> {
-  const summary = { creditNotes: 0, failed: 0 };
+export async function backfillReceivedDocumentKinds(): Promise<{
+  creditNotes: number;
+  failed: number;
+  missing: number;
+}> {
+  const summary = { creditNotes: 0, failed: 0, missing: 0 };
   let cursor = '';
   for (;;) {
     const rows = await prisma.$queryRaw<Candidate[]>`
@@ -41,7 +45,10 @@ export async function backfillReceivedDocumentKinds(): Promise<{ creditNotes: nu
         const mime = row.fileMime ?? 'application/octet-stream';
         const bytes = await readInboundFile(row.companyId, row.fileRef, mime);
         // Not marked: a file that is missing today may be back after a storage fix.
-        if (!bytes) continue;
+        if (!bytes) {
+          summary.missing++;
+          continue;
+        }
         const { fields } = await extractReceivedInvoiceFields(bytes, mime, row.fileName ?? '');
         const { documentKind, documentTypeCode } = fields;
         const patch = {
@@ -75,9 +82,10 @@ export class ReceivedDocumentKindBackfillService implements OnApplicationBootstr
 
   async run(): Promise<void> {
     try {
-      const { creditNotes, failed } = await backfillReceivedDocumentKinds();
+      const { creditNotes, failed, missing } = await backfillReceivedDocumentKinds();
       if (creditNotes > 0) this.logger.log(`Marked ${creditNotes} received document(s) as credit notes.`);
       if (failed > 0) this.logger.warn(`${failed} received document(s) not checked, retried at next boot.`);
+      if (missing > 0) this.logger.warn(`${missing} original file(s) missing, retried at next boot.`);
     } catch (error) {
       this.logger.error(
         `Received document kind backfill failed: ${error instanceof Error ? error.message : String(error)}`,

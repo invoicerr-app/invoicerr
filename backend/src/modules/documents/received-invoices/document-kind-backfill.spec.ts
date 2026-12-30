@@ -43,7 +43,10 @@ describe('backfillReceivedDocumentKinds against Postgres', () => {
     const stored = async (id: string) =>
       (await prisma.documentInstance.findUniqueOrThrow({ where: { id } })).data;
 
-    expect(await backfillReceivedDocumentKinds()).toEqual({ creditNotes: 1, failed: 1 });
+    const summary = await backfillReceivedDocumentKinds();
+    expect(summary).toMatchObject({ creditNotes: 1, failed: 1 });
+    // At least ours: other specs' records have no file under this mock.
+    expect(summary.missing).toBeGreaterThanOrEqual(1);
 
     expect(await stored(creditNote.id)).toEqual({
       fileRef: 'kind-381',
@@ -64,6 +67,6 @@ describe('backfillReceivedDocumentKinds against Postgres', () => {
     expect(await stored(missing.id)).toEqual({ ...untouched, fileRef: 'kind-missing' });
     expect(await stored(broken.id)).toEqual({ ...untouched, fileRef: 'kind-broken' });
 
-    expect(await backfillReceivedDocumentKinds()).toEqual({ creditNotes: 0, failed: 1 });
+    expect(await backfillReceivedDocumentKinds()).toMatchObject({ creditNotes: 0, failed: 1 });
   });
 });

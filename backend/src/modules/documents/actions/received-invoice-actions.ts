@@ -7,15 +7,14 @@ import { DocumentWebhookEmitter } from '../queue/document-webhooks';
 import { isCreditNote } from '../received-invoices/document-kind';
 import { documentTypeWarnings } from '../received-invoices/document-type-warnings';
 import { assertNoSupplierInvoiceTwin } from '../received-invoices/duplicate-supplier-invoice';
-import { extractReceivedInvoiceFields } from '../received-invoices/extraction';
 import { checkReceivedInvoiceLineTotals } from '../received-invoices/line-totals-check';
-import { readInboundFile } from '../received-invoices/storage';
 import { markClientAsSupplier } from '../received-invoices/supplier-reconciliation';
 import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settlement/payments';
 import { SuperPdpReceptionStatusPusher } from '../transports/superpdp/superpdp-reception';
 import { ActionRegistry } from './action-registry';
 import { registerDeleteAction, registerRecordPaymentParamsDefaults } from './generic-actions';
 import { assertRecordablePayment } from './payment-guards';
+import { withSupplierFileFacts } from './supplier-file-facts';
 
 /** The duplicate lookup compares the stored number exactly, so it is saved without stray spaces. */
 function withTrimmedSupplierNumber(data: Record<string, unknown>): Record<string, unknown> {
@@ -314,29 +313,4 @@ function readPdpInboundId(data: unknown): string | undefined {
 
 function sumMinor(inputs: readonly { amountMinor: number }[]): number {
   return inputs.reduce((total, input) => total + input.amountMinor, 0);
-}
-
-/** The lines and the document kind read from a structured supplier file are the supplier's own and
- *  stay read-only: they are re-read from the stored file on every save, so an edited copy sent by the
- *  form never lands. An unknown type code leaves the kind to the user. */
-async function withSupplierFileFacts(
-  companyId: string,
-  data: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
-  const { linesFromSupplierXml: _lines, documentKindFromSupplierXml: _kind, ...rest } = data;
-  const fileRef = typeof data.fileRef === 'string' ? data.fileRef : undefined;
-  if (!fileRef) return rest;
-  const mime = typeof data.fileMime === 'string' ? data.fileMime : 'application/octet-stream';
-  const fileName = typeof data.fileName === 'string' ? data.fileName : '';
-  const bytes = await readInboundFile(companyId, fileRef, mime);
-  if (!bytes) return rest;
-  const { syntax, fields } = await extractReceivedInvoiceFields(bytes, mime, fileName);
-  if (!syntax) return rest;
-  const { lines, documentKind, documentTypeCode } = fields;
-  return {
-    ...rest,
-    ...(lines?.length ? { lines, linesFromSupplierXml: true } : {}),
-    ...(documentKind ? { documentKind, documentKindFromSupplierXml: true } : {}),
-    ...(documentTypeCode ? { documentTypeCode } : {}),
-  };
 }
