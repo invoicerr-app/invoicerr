@@ -47,6 +47,7 @@ export function ActiveProviderSelector({
     (channels?.configured ?? []).filter((c) => c.isActive).map((c) => c.providerId),
   )
   if (connectedIds.size === 0 || !inUse) return null
+  const options = providers.filter((provider) => connectedIds.has(provider.id))
 
   const handleChange = async (value: string) => {
     const result = await save({ paymentProviderId: value })
@@ -84,7 +85,7 @@ export function ActiveProviderSelector({
           <SelectValue placeholder={t("settings.payments.activeProvider.placeholder", "Select a provider")} />
         </SelectTrigger>
         <SelectContent>
-          {providers.filter((provider) => connectedIds.has(provider.id)).map((provider) => (
+          {options.map((provider) => (
             <SelectItem
               key={provider.id}
               value={provider.id}
