@@ -35,8 +35,8 @@ import { useDocumentType, useReferenceFields } from "@/hooks/queries"
 export type LineTotalWarning = ServerMessage | string
 
 export function extractLineTotalWarnings(data: Record<string, unknown> | undefined): LineTotalWarning[] {
-  const warnings = data?.lineTotalWarnings
-  if (!Array.isArray(warnings)) return []
+  // `importWarnings` (a received deposit's values left out) travels with them, told apart by its key.
+  const warnings = [data?.importWarnings, data?.lineTotalWarnings].flatMap((w) => (Array.isArray(w) ? w : []))
   return warnings.filter(
     (w): w is LineTotalWarning =>
       typeof w === "string" ||

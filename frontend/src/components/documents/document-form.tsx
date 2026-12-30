@@ -7,15 +7,15 @@ import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { DocumentDeleteConfirmDialog } from "@/components/documents/document-delete-confirm-dialog"
 import { DocumentField } from "@/components/documents/document-field"
 import { DocumentFormReadOnlyProvider } from "@/components/documents/document-form-readonly"
+import { LineTotalWarnings } from "@/components/documents/document-warnings"
 import type { DocumentActionDescriptor, DocumentTypeDescriptor } from "@/components/documents/types"
-import type { DocumentFormState, LineTotalWarning } from "@/components/documents/use-document-form"
+import type { DocumentFormState } from "@/components/documents/use-document-form"
 import { useActionTransmissionPreview } from "@/hooks/queries/use-document-types"
 import { useDemoMode } from "@/hooks/queries"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { demoSimulatedNote, isDemoSimulatedAction } from "@/lib/demo-actions"
-import { formatServerMessage } from "@/lib/server-message"
 
 /**
  * The rendered pieces of a document form — the fields, one action button, the params dialog —
@@ -23,6 +23,8 @@ import { formatServerMessage } from "@/lib/server-message"
  * (use-document-form.ts), which the create dialog and the detail page each mount once and lay out
  * differently. No code here is specific to any one document type, nor to any one action.
  */
+
+export { LineTotalWarnings }
 
 interface DocumentFormFieldsProps {
   descriptor: DocumentTypeDescriptor
@@ -72,25 +74,6 @@ export function DocumentFormFields({ descriptor, state, readOnly = false }: Docu
 
       <LineTotalWarnings warnings={lineTotalWarnings} />
     </form>
-  )
-}
-
-// The supplier's own lines and totals disagree: a status the user acts on, the server's figures behind its `?`.
-// A legacy message is a bare sentence (see `LineTotalWarning`): shown as-is, never passed to `t()`.
-export function LineTotalWarnings({ warnings }: Readonly<{ warnings?: LineTotalWarning[] }>) {
-  const { t } = useTranslation()
-  if (!warnings?.length) return null
-  return (
-    <ProseHelp
-      tone="warning"
-      title={t("documents.form.lineTotalWarningsTitle")}
-      dataCy="document-line-total-warnings"
-    >
-      {warnings.map((warning) => {
-        if (typeof warning === "string") return warning
-        return formatServerMessage(t, warning)
-      })}
-    </ProseHelp>
   )
 }
 

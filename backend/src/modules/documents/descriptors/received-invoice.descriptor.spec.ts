@@ -20,6 +20,22 @@ describe('received-invoice.descriptor — passes validateLifecycle and has the d
     expect(descriptor.initialStatus).toBe('received');
   });
 
+  it('sets no floor on the supplier figures, while our own invoice lines keep theirs (#1545)', () => {
+    const floors = (descriptor: ReturnType<typeof buildReceivedInvoiceDescriptor>) =>
+      descriptor.fields
+        .flatMap((f) => [f, ...(f.key === 'lines' ? (f.fields ?? []) : [])])
+        .filter((f) => ['netAmount', 'vatAmount', 'grossAmount', 'quantity', 'unitPrice'].includes(f.key))
+        .map((f) => [f.key, f.min]);
+
+    expect(floors(buildReceivedInvoiceDescriptor()).every(([, min]) => min === undefined)).toBe(true);
+    expect(floors(buildInvoiceDescriptor())).toEqual(
+      expect.arrayContaining([
+        ['quantity', 0],
+        ['unitPrice', 0],
+      ]),
+    );
+  });
+
   it('declares no numbering — a received invoice is never assigned OUR sequence', () => {
     expect(buildReceivedInvoiceDescriptor().numbering).toBeUndefined();
   });

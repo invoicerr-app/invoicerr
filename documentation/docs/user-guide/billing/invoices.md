@@ -197,6 +197,11 @@ A rejection does not cancel what your client owes you, so a rejected invoice sti
 
 The mark disappears on its own once the platform accepts the invoice, or accepts the credit note or corrective document issued for it.
 
+## Negative amounts on a received invoice
+
+A received invoice accepts negative totals, quantities and unit prices, whether uploaded or imported:
+it records what your supplier billed. The documents you issue keep their usual limits.
+
 ## The same supplier invoice twice
 
 Saving a received invoice is refused when the same supplier invoice is already on record, for example

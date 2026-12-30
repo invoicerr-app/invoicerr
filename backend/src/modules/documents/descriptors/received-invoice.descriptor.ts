@@ -72,6 +72,8 @@ const REJECT_PARAMS: DocumentFieldDescriptor[] = [
  *    `formats/semantic/build-semantic-invoice.ts`'s own header: "OMITTED, no `dueDate` is threaded
  *    through"), so a real received invoice from another EN 16931 sender may carry no due date at
  *    all in its structured data even when extraction otherwise succeeds.
+ *  - No `min` on any amount, quantity or unit price: these record what a third party billed, negative
+ *    values included (#1545).
  *  - `currency`, `netAmount`, `vatAmount`, `grossAmount`: FLAT money fields — the totals are whatever
  *    the supplier's own document says, taken (extracted or typed) as-is, never re-priced or
  *    re-computed by this company.
@@ -277,7 +279,6 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         kind: 'money',
         label: 'Net amount (excl. VAT)',
         required: false,
-        min: 0,
         currencyField: 'currency',
       },
       {
@@ -285,7 +286,6 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         kind: 'money',
         label: 'VAT amount',
         required: false,
-        min: 0,
         currencyField: 'currency',
       },
       {
@@ -293,7 +293,6 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         kind: 'money',
         label: 'Gross amount (incl. VAT)',
         required: false,
-        min: 0,
         currencyField: 'currency',
       },
       {
@@ -314,7 +313,11 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
           vatRateRequired: false,
           vatRateCatalog: false,
           overrides: {
+            // No floor on a supplier's figures: a deduction line or a negative total is what they
+            // billed (#1545). The documents this company issues keep the shared `min: 0`.
+            quantity: { min: undefined },
             unitPrice: {
+              min: undefined,
               label: 'Unit price (excl. VAT)',
               helpText: "The line's own unit price excluding VAT, as printed on the supplier's document.",
             },

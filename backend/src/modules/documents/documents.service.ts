@@ -136,6 +136,7 @@ import {
 import { acceptCurrencies, keptCurrencies } from './descriptors/kept-currencies';
 import { WITHDRAWN_CURRENCY_CODES } from '../../utils/currencies';
 import { dropEmptyRows, stripSidecarKeys, validateAgainstDescriptor } from './descriptors/validate';
+import { withoutRefusedFields } from './received-invoices/refused-deposit-fields';
 import { dateOrderErrors } from './descriptors/date-order';
 import { DashboardPeriod } from './dto/dashboard-query.dto';
 import { RunActionDto } from './dto/documents.dto';
@@ -1411,6 +1412,9 @@ export class DocumentsService implements OnModuleInit {
     // own header (actions/action-registry.ts) for why a handler must never trust a caller-supplied
     // "who did this" instead.
     actor?: { id: string; name: string; email: string },
+    // Server-only, set by the reception sweep for a supplier's deposit: it was legally delivered, so
+    // a value the descriptor refuses is left out with a warning instead of refusing the document.
+    keepRefusedDeposit = false,
   ): Promise<ActionResult> {
     const { descriptor, action } = this.resolveAction(typeId, actionId);
 
@@ -1615,6 +1619,12 @@ export class DocumentsService implements OnModuleInit {
       payload.data = dropEmptyRows(fields, payload.data ?? {});
     }
 
+    // Written by this server only (see `keepRefusedDeposit`): a save by the user drops the warnings.
+    if (typeId === 'received-invoice' && actionId === 'receive') {
+      const { importWarnings: _ignored, ...rest } = payload.data ?? {};
+      payload.data = rest;
+    }
+
     // Every one of these four checks re-validates `payload.data`/`payload.params` against the
     // company's CURRENT fields/rows/references — exactly the class of gate `isAdmittedReplay` exists
     // to skip (see this method's own header): for an admitted replay, `payload.data` is this SAME
@@ -1689,7 +1699,14 @@ export class DocumentsService implements OnModuleInit {
         paramErrors.length > 0
       ) {
         const errors = [...dataErrors, ...rowSelectionErrors, ...referenceErrors, ...paramErrors];
-        throw new BadRequestException({ message: 'Invalid document data', errors });
+        if (!keepRefusedDeposit) {
+          throw new BadRequestException({ message: 'Invalid document data', errors });
+        }
+        logger.warn('Received document kept without the values that were refused', {
+          category: 'documents',
+          details: { companyId, typeId, pdpInboundId: payload.data?.pdpInboundId, errors },
+        });
+        payload.data = withoutRefusedFields(payload.data ?? {}, errors);
       }
     }
 
