@@ -62,6 +62,7 @@ describe('fetchPhotonSuggestions', () => {
     await withPhotonStub(
       (req, res) => {
         receivedPath = req.url ?? '';
+        expect(req.headers['x-api-key']).toBeUndefined();
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(FEATURE_COLLECTION));
       },
@@ -229,7 +230,7 @@ describe('fetchPhotonSuggestions', () => {
         // Never responds - a hung / overloaded Photon instance.
       },
       async (baseUrl) => {
-        await expect(fetchPhotonSuggestions(baseUrl, 'x', 5, 20)).rejects.toMatchObject({
+        await expect(fetchPhotonSuggestions(baseUrl, 'x', 5, { timeoutMs: 20 })).rejects.toMatchObject({
           name: 'PhotonClientError',
           message: expect.stringContaining('timed out') as unknown as string,
         });
