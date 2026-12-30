@@ -112,6 +112,25 @@ describe('fetchPhotonSuggestions', () => {
     return suggestions;
   };
 
+  it('keeps the first result for each display label in Photon order before applying the limit', async () => {
+    const address = { street: 'Pariser Platz', housenumber: '1', postcode: '10117', city: 'Berlin' };
+    const suggestions = await suggestionsFor(
+      { ...address, countrycode: 'de' },
+      { ...address, housenumber: '2' },
+      { ...address, name: 'Another feature at the same address' },
+      address,
+      address,
+      { ...address, postcode: '12345', city: 'Another city' },
+    );
+
+    expect(suggestions.map((suggestion) => suggestion.label)).toEqual([
+      '1 Pariser Platz, 10117 Berlin',
+      '2 Pariser Platz, 10117 Berlin',
+      '1 Pariser Platz, 12345 Another city',
+    ]);
+    expect(suggestions[0].countryCode).toBe('DE');
+  });
+
   it('a street result keeps its name, as the street', async () => {
     const [street] = await suggestionsFor({
       type: 'street',
