@@ -1,14 +1,14 @@
 ---
 title: "Country directory — e-invoicing system by country"
-description: "The eight countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
+description: "The nine countries Invoicerr supports, and around a hundred it does not: the local system, the authority, and what adding each one would involve."
 sidebar_label: "Overview"
 keywords: [e-invoicing by country, country support, Invoicerr countries]
 ---
 
 # Country directory
 
-Invoicerr supports **eight countries**: Germany, France, Italy, Poland, Portugal, Algeria, the
-United States and Belgium. "Supports" has a precise meaning here: those eight have data files in the per-country
+Invoicerr supports **nine countries**: Germany, France, Italy, Poland, Portugal, Algeria, the
+United States, Belgium and Switzerland. "Supports" has a precise meaning here: those nine have data files in the per-country
 catalogues under `backend/src/modules/documents/`, and those files are the only thing that makes a country work,
 because no business code in this repository ever asks "what country is this?".
 
@@ -43,6 +43,7 @@ is the only page that can say which mechanism has a file today and which does no
 | [Algeria](./algeria.md) | [Algeria in the compliance matrix](../country-support/dz.md) |
 | [United States](./united-states.md) | [United States in the compliance matrix](../country-support/us.md) |
 | [Belgium](./belgium.md) | [Belgium in the compliance matrix](../country-support/be.md) |
+| [Switzerland](./switzerland.md) | [Switzerland in the compliance matrix](../country-support/ch.md) |
 
 A seller established outside the EU that supplies services to EU consumers is covered by a company
 declaration rather than a country file: see [Non-Union One-Stop-Shop](./non-union-oss.md).
@@ -60,7 +61,7 @@ For a company in one of these countries, `GET /api/documents/available-types` re
 | `COUNTRY_NOT_SUPPORTED` | The country is recognized but declares no document type. |
 | `COUNTRY_UNRESOLVED` | The company's country does not match any ISO 3166-1 country. |
 
-### Europe (36)
+### Europe (35)
 
 | Country | Local system |
 |---|---|
@@ -95,7 +96,6 @@ For a company in one of these countries, `GET /api/documents/available-types` re
 | [Slovenia](./slovenia.md) | e-Slog |
 | [Spain](./spain.md) | VeriFactu |
 | [Sweden](./sweden.md) | — |
-| [Switzerland](./switzerland.md) | QR-bill |
 | [Turkey](./turkey.md) | GİB e-Fatura |
 | [Ukraine](./ukraine.md) | PROZORRO |
 | [United Kingdom](./united-kingdom.md) | — |

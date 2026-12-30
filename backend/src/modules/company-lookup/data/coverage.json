@@ -4,7 +4,6 @@
     "AU": { "providers": ["au-abr"] },
     "BG": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.BG" },
     "BR": { "providers": ["br-cnpj"] },
-    "CH": { "providers": ["ch-zefix"] },
     "CN": { "noteKey": "companyLookup.notes.CN" },
     "CO": { "providers": ["co-rues"] },
     "CY": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.CY" },

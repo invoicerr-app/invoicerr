@@ -34,6 +34,8 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['VAT'], INDIVIDUAL: [] },
   },
+  // The UID and the VAT number stay optional on a buyer.
+  CH: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DE: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DZ: {
     form: { COMPANY: ['RC', 'NIS', 'NIF', 'AI'], INDIVIDUAL: [] },
@@ -63,6 +65,7 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
 
 const COUNTRY_NAMES: Record<string, string> = {
   BE: 'Belgium',
+  CH: 'Switzerland',
   DE: 'Germany',
   DZ: 'Algeria',
   FR: 'France',

@@ -172,6 +172,8 @@ export interface VatSystemSpec {
    *  `tax-engine.ts#domesticCategoryFor`). Absent/`undefined` (not established) behaves like the
    *  reference's own default: `Z` stays the answer, never re-classified on a guess. */
   hasDomesticZeroRate?: boolean;
+  /** Other countries this tax applies in as it does at home. */
+  domesticTerritories?: ISO3166Alpha2[];
 }
 
 export interface SalesTaxSystemSpec {

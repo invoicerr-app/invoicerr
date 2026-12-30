@@ -135,7 +135,7 @@ import { ServerMessage, serverMessage } from '../messages/server-message';
 
 import { defaultVatRateCatalog, resolveVatRatePercentage, VatRateCatalog } from '../vat-rates/registry';
 import { NON_UNION_OSS_TAX_UNION, TrustFlagVatValidator, VatValidator, taxUnionOf } from './classification';
-import { determineTax, DocumentTaxResult, isNonUnionOssSupply } from './tax-engine';
+import { determineTax, DocumentTaxResult, isDomesticSale, isNonUnionOssSupply } from './tax-engine';
 import { defaultTaxSystemRegistry, TaxSystemRegistry } from './tax-systems/registry';
 import {
   CountryTaxSystemProfile,
@@ -791,7 +791,8 @@ export function resolveInvoiceCrossBorderTax(
 
   const rows = Array.isArray(input.data.lines) ? (input.data.lines as Record<string, unknown>[]) : [];
 
-  if (sellerCC === buyerCC) {
+  const sellerSystem = taxSystemRegistry.resolve(sellerCC)?.taxSystem;
+  if (sellerSystem ? isDomesticSale(sellerSystem, sellerCC, buyerCC) : sellerCC === buyerCC) {
     // A seller under a non-STANDARD tax scheme (FRANCHISE_BASE today — see `load-and-resolve.ts`'s
     // own mapping comment) never charges VAT domestically either: `applyDomesticTaxScheme` reuses the
     // SAME engine branch (`tax-engine.ts#domesticVat`) `tax-engine.spec.ts`'s "FR→FR franchise en
