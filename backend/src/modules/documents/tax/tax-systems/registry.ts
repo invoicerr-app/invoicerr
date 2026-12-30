@@ -86,6 +86,7 @@ function toTaxSystemSpec(fact: CountryTaxSystemFact, catalog: VatRateCatalog): T
     reducedRates: fact.reducedRates ?? derived?.reducedRates ?? [],
     schemes: fact.schemes ?? ['STANDARD'],
     hasDomesticZeroRate: fact.hasDomesticZeroRate,
+    domesticTerritories: fact.domesticTerritories?.countries,
   };
 }
 

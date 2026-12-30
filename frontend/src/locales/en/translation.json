@@ -2930,9 +2930,10 @@
         "suggestedTitle": "Recommended transmission channel"
       },
       "blocked": {
-        "body": "This channel was connected before your country's current mandate took effect. It is refused at send time. You may disconnect it safely; invoices already sent stay archived.",
         "disconnect": "Disconnect {{operator}}",
-        "title": "{{operator}} no longer sends anything"
+        "refusedBody": "Invoices covered by your country's mandate must go through {{channel}}. {{operator}} does not qualify, so sending them is refused. Once connected, choose the new operator as your invoice transport.",
+        "refusedNext": "Connect an operator listed under {{channel}}. Disconnecting {{operator}} also stops any declaration it files for you.",
+        "refusedTitle": "{{operator}} cannot send your mandated invoices"
       },
       "declarations": {
         "description": "Not a delivery channel: a separate duty to declare invoice data to a tax authority.",
@@ -3098,9 +3099,11 @@
       },
       "activeProvider": {
         "title": "Active provider",
-        "description": "Which connected provider the client portal's Pay link opens, when more than one is connected."
+        "description": "The provider behind the Pay button in the client portal.",
+        "missing": "Choose a provider. Until you do, your clients can't pay online.",
+        "placeholder": "Select a provider"
       },
-      "description": "Connect a payment provider so a Pay link appears on invoices in the client portal.",
+      "description": "Connect a payment provider so a Pay button appears on invoices in the client portal.",
       "fields": {
         "apiKey": "API key",
         "clientId": "Client ID",
@@ -5353,6 +5356,14 @@
           "purchaseOrder": {
             "helpText": "The purchase order this invoice fulfills, if any. Links this invoice into the 3-way match (purchase order × goods receipt × invoice) shown in the \"Reconciliation\" panel below.",
             "label": "Purchase order"
+          },
+          "documentKind": {
+            "label": "Document type",
+            "helpText": "A credit note is not paid and is not counted in the amounts to pay.",
+            "options": {
+              "invoice": "Invoice",
+              "credit-note": "Credit note"
+            }
           }
         },
         "actions": {
@@ -5574,7 +5585,8 @@
         "readOnlyFromSource": "These lines come from the supplier's e-invoice and cannot be edited."
       },
       "select": {
-        "lockedFromReference": "Follows the linked record and cannot be edited directly."
+        "lockedFromReference": "Follows the linked record and cannot be edited directly.",
+        "readOnlyFromSource": "Read from the supplier's file."
       },
       "rowSelection": {
         "selectSourceFirst": "Select the related document above first.",
@@ -5684,7 +5696,8 @@
         "description": "Fill in the form; the document builds itself as you type.",
         "previewLabel": "Preview, as your client will read it",
         "recapTitle": "Summary"
-      }
+      },
+      "documentTypeWarningTitle": "Unknown document type"
     },
     "list": {
       "title": "Saved",
@@ -6207,6 +6220,9 @@
         },
         "billingFramework": {
           "helpText": "Whether this line is a delivery of goods or a supply of services: used to derive BT-23 (\"cadre de facturation\") on a French invoice. Optional: leave unset if unsure."
+        },
+        "export": {
+          "helpText": "Whether this line is a delivery of goods or a supply of services: it decides how a sale abroad is taxed. Goods sold to a customer abroad are invoiced as an export, which holds only if they leave the country. Optional: a line that declares nothing is treated as a supply of services."
         }
       },
       "splitPayment": {
@@ -6309,7 +6325,8 @@
       },
       "receivedInvoices": {
         "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate.",
-        "importFieldRefused": "{{detail}} The field was left empty: check it against the original file."
+        "importFieldRefused": "{{detail}} The field was left empty: check it against the original file.",
+        "unknownDocumentType": "The file states document type {{code}}, which is not a known invoice or credit note code. Choose the document type and save."
       }
     },
     "fields": {

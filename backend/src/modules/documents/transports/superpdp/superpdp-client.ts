@@ -104,6 +104,7 @@ export interface SuperPdpInvoiceEvent {
   status_text?: string;
   /** Carries `reason` on a rejection — the only place the conformity failure is explained. */
   data?: { reason?: string; [key: string]: unknown };
+  details?: { reported_data?: Partial<SuperPdpReportedData>[] }[];
 }
 
 export interface SuperPdpInvoice {
@@ -171,6 +172,8 @@ export interface SuperPdpB2cTransactionInput {
   tax_subtotals: SuperPdpB2cTransactionSubtotal[];
   /** UNTDID 2005 / 2475 code, when the platform needs the tax point stated. */
   tax_due_date_type_code?: string;
+  /** Idempotency key, 64 characters at most: a known one is neither created again nor returned. */
+  external_id?: string;
 }
 
 export interface SuperPdpB2cTransaction extends SuperPdpB2cTransactionInput {
@@ -180,9 +183,6 @@ export interface SuperPdpB2cTransaction extends SuperPdpB2cTransactionInput {
 }
 
 export interface SuperPdpB2cPaymentSubtotal {
-  /** Required by the platform's own schema even though its property list omits it (OpenAPI
-   *  inconsistency read 2026-11-07); sent on its advertised AFNOR category. */
-  category_code: SuperPdpB2cCategoryCode;
   tax_percent: string;
   amount: string;
   currency_code?: string;
@@ -191,6 +191,7 @@ export interface SuperPdpB2cPaymentSubtotal {
 export interface SuperPdpB2cPaymentInput {
   date: string;
   subtotals: SuperPdpB2cPaymentSubtotal[];
+  external_id?: string;
 }
 
 export interface SuperPdpB2cPayment extends SuperPdpB2cPaymentInput {
@@ -236,6 +237,7 @@ export interface SuperPdpB2bIntInvoiceInput {
   total: { currency_code?: string; tax_exclusive_amount?: string; tax_amount: string };
   tax_subtotals: SuperPdpB2bIntTaxSubtotal[];
   references?: { ref_id: string; issue_date?: string }[];
+  external_id?: string;
 }
 
 export interface SuperPdpB2bIntInvoice extends SuperPdpB2bIntInvoiceInput {
@@ -251,12 +253,28 @@ export interface SuperPdpB2bIntPaymentInput {
   payment_date: string;
   role_code: 'BY' | 'SE';
   subtotals: { amount: string; currency_code?: string; tax_percent: string }[];
+  external_id?: string;
 }
 
 export interface SuperPdpB2bIntPayment extends SuperPdpB2bIntPaymentInput {
   id: number;
   ppf_ereporting_id?: number;
 }
+
+/** The four e-reporting collections, each with a create and a list route under `/v1.beta/`. */
+export type SuperPdpEReportingCollection =
+  'b2c_transactions' | 'b2c_payments' | 'b2bint_invoices' | 'b2bint_payments';
+
+/** What a listed e-reporting record is looked up and judged by. */
+export interface SuperPdpEReportingRecord {
+  id: number;
+  external_id?: string;
+  status?: 'pending' | 'to_send' | 'sent' | 'error';
+}
+
+const LIST_PAGE_SIZE = 1000;
+/** Bounds a search for a key the platform does not hold. */
+const LIST_MAX_PAGES = 20;
 
 export interface SuperPdpDirectoryEntry {
   id: number;
@@ -464,9 +482,8 @@ export class SuperPdpClient {
       body?: unknown;
       contentType?: string;
       formData?: FormData;
-      /** `false` makes this call single-attempt. Only for a POST with no idempotency key in the
-       *  OpenAPI, where a timeout after the platform committed would otherwise duplicate the write
-       *  (see `pushLifecycleStatus`'s own header). */
+      /** `false` makes this call single-attempt: for a POST whose replay must be decided by the
+       *  caller (see `createB2cTransactions` and `pushLifecycleStatus`). */
       retry?: boolean;
     },
   ): Promise<T> {
@@ -678,9 +695,9 @@ export class SuperPdpClient {
   /**
    * Creates B2C transaction declarations (`POST /v1.beta/b2c_transactions`, `CreateTransactions`).
    * The platform stores them immediately and aggregates them to the tax administration on the
-   * schedule its own company record declares. Single-attempt (`retry: false`): the endpoint has no
-   * idempotency key, and a timeout after the platform committed would duplicate the declaration  -
-   * the report job's own BullMQ retry is the retry that matters here.
+   * schedule its own company record declares. Single-attempt (`retry: false`): the report job's own
+   * BullMQ retry is the retry. A record whose `external_id` already exists is left out of the
+   * response, and is read back with `findByExternalIds`.
    */
   async createB2cTransactions(
     transactions: SuperPdpB2cTransactionInput[],
@@ -690,7 +707,7 @@ export class SuperPdpClient {
       '/v1.beta/b2c_transactions',
       { body: { data: transactions }, retry: false },
     );
-    return response.data ?? [];
+    return response?.data ?? [];
   }
 
   /**
@@ -702,7 +719,7 @@ export class SuperPdpClient {
       body: { data: payments },
       retry: false,
     });
-    return response.data ?? [];
+    return response?.data ?? [];
   }
 
   async createB2bIntInvoices(invoices: SuperPdpB2bIntInvoiceInput[]): Promise<SuperPdpB2bIntInvoice[]> {
@@ -714,7 +731,7 @@ export class SuperPdpClient {
         retry: false,
       },
     );
-    return response.data ?? [];
+    return response?.data ?? [];
   }
 
   async createB2bIntPayments(payments: SuperPdpB2bIntPaymentInput[]): Promise<SuperPdpB2bIntPayment[]> {
@@ -726,7 +743,37 @@ export class SuperPdpClient {
         retry: false,
       },
     );
-    return response.data ?? [];
+    return response?.data ?? [];
+  }
+
+  /**
+   * Reads back the records holding `externalIds`. The list routes have no filter on that key, so the
+   * collection is walked newest first until every key is found. A key absent from the result was not
+   * found.
+   */
+  async findByExternalIds<T extends SuperPdpEReportingRecord>(
+    collection: SuperPdpEReportingCollection,
+    externalIds: string[],
+  ): Promise<Map<string, T>> {
+    const wanted = new Set(externalIds);
+    const found = new Map<string, T>();
+    let before: number | undefined;
+    for (let page = 0; page < LIST_MAX_PAGES && found.size < wanted.size; page++) {
+      const params = new URLSearchParams({ order: 'desc', limit: String(LIST_PAGE_SIZE) });
+      if (before !== undefined) params.set('ending_before_id', String(before));
+      const response = await this.request<{ data?: T[]; has_more?: boolean }>(
+        'GET',
+        `/v1.beta/${collection}?${params}`,
+      );
+      const records = response?.data ?? [];
+      for (const record of records) {
+        if (record.external_id && wanted.has(record.external_id)) found.set(record.external_id, record);
+      }
+      const oldest = Math.min(...records.map((record) => record.id));
+      if (!response?.has_more || records.length === 0 || (before !== undefined && oldest >= before)) break;
+      before = oldest;
+    }
+    return found;
   }
 
   // -----------------------------------------------------------------------
@@ -824,8 +871,7 @@ export class SuperPdpClient {
    *
    * No retry, deliberately: the OpenAPI exposes no idempotency key for this POST, so a timeout
    * after the platform created the event would create a second one on the next `request()` retry.
-   * The push is non-fatal by contract (the local status was persisted first), so one attempt plus
-   * an `error` log beats a duplicate lifecycle event. The OpenAPI also states that a `fr:212` event
+   * A caller that does retry reads `listInvoiceEvents` first. The OpenAPI also states that a `fr:212` event
    * without details reports the invoice's total as the paid amount.
    */
   async pushLifecycleStatus(
@@ -849,6 +895,31 @@ export class SuperPdpClient {
       },
       retry: false,
     });
+  }
+
+  /** Every event of one deposited invoice (`GET /v1.beta/invoice_events`, sorted by ascending id). */
+  async listInvoiceEvents(invoiceId: number): Promise<SuperPdpInvoiceEvent[]> {
+    const events: SuperPdpInvoiceEvent[] = [];
+    let after: number | undefined;
+    for (;;) {
+      const params = new URLSearchParams({ invoice_id: String(invoiceId), limit: String(LIST_PAGE_SIZE) });
+      if (after !== undefined) params.set('starting_after_id', String(after));
+      const response = await this.request<{ data?: SuperPdpInvoiceEvent[]; has_after?: boolean }>(
+        'GET',
+        `/v1.beta/invoice_events?${params}`,
+      );
+      // An unreadable answer must never pass for "no event yet": the caller would send again.
+      if (!Array.isArray(response?.data)) {
+        throw new SuperPdpApiError('Unreadable invoice event list.', 200, response, 'invoice_events');
+      }
+      events.push(...response.data);
+      if (!response.has_after) return events;
+      const last = response.data.at(-1)?.id;
+      if (last === undefined || (after !== undefined && last <= after)) {
+        throw new SuperPdpApiError('Incomplete invoice event list.', 200, response, 'invoice_events');
+      }
+      after = last;
+    }
   }
 
   // -----------------------------------------------------------------------

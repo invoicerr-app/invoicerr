@@ -54,6 +54,13 @@ on another, since each claim was researched independently. The entity's own top-
 is a narrower claim than either, "this named operator exists, as described", never a summary of its
 offerings.
 
+`capabilities.emit: false` means the offering cannot deliver: it is not listed on the Channels screen,
+and a connection relying on it does not satisfy a mandate. Billit's French offering is in that case.
+Its transport deposits through `/v1/peppol/sendxml`, which
+[Billit documents](https://docs.billit.be/docs/apis-supported-for-pa-france) as unusable for the
+French network. Its Belgian Peppol offering emits, and a French company that already connected Billit
+sees a warning on the Channels screen and is refused at send time for mandated invoices.
+
 **Provenance is mandatory**, the same discipline every sibling catalogue enforces at load time
 (`assertValidOperatorFact` in `operators/schema.ts`): `kind: 'legal'` needs a verbatim `sourceText`
 and a `sourceCheckedAt` date; `kind: 'unverified'` needs a `resolutionNote` saying what would settle
@@ -195,6 +202,17 @@ SuperPDP OpenAPI routes `POST /v1.beta/b2c_transactions`, `POST /v1.beta/b2c_pay
 `DeclarationResult.referenceKind` is `platform`, never `authority`. Its live round-trip is gated by `SUPERPDP_LIVE` (see
 [Live testing](./live-testing.md)); the unit spec checks the published wire shapes only.
 
+A retried declaration is not recorded twice. Every declaration carries a stable `external_id` (the
+document id plus `TLB1` or `TPS1` for a sale, the document id for an international invoice, the payment
+id for a payment). The platform leaves a known key out of its answer, so the record is read back from
+the list route and journaled; a record not found, or in `error`, is not journaled. A payment status
+(`POST /v1.beta/invoice_events`) has no such key: the invoice's events are read before every send. An
+event that is certainly this payment's is journaled without sending again. In case of doubt (an
+identical payment not yet journaled, two matching events, an event with no received amount, or with one
+lacking its amount, rate or date) nothing is sent, and the declaration ends `report:failed` with a reason
+starting with "To check". One duplicate stays possible: the platform records the event only after the
+request timed out and after the retry has read the list.
+
 A B2C transaction is declared as `TLB1` (goods) or `TPS1` (services). There is no category for a mixed
 invoice (`TMA1` is the VAT margin scheme, DGFiP rule G1.68), so it is sent as two declarations in one
 request, each with its own amounts per VAT rate, and the journaled reference lists both record ids. A
@@ -213,7 +231,7 @@ The journaled reference is Billit's order id (and, for a payment, that id plus t
 live round-trip is gated by `BILLIT_LIVE` and needs a sandbox company with France e-reporting
 activated.
 
-Iopole (its OpenAPI exposes no e-reporting route) and Invopop (e-reporting runs through a per-company
+Iopole (Invoicerr does not support Iopole e-reporting yet) and Invopop (e-reporting runs through a per-company
 reporting workflow and GOBL documents carrying the Flow 10 add-on, which this build does not
 configure) are registered with an `unsupportedReason`: a company connected to either gets a
 `report:blocked` naming it, never a guessed endpoint.

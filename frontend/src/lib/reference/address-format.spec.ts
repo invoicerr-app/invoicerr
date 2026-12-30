@@ -27,4 +27,9 @@ describe("address formats the API enforces", () => {
       )
     }
   })
+
+  it("includes US military postal state codes AA, AE and AP", () => {
+    const codes = subdivisionsForCountry("US")?.map((entry) => entry.code) ?? []
+    expect(codes).toEqual(expect.arrayContaining(["AA", "AE", "AP"]))
+  })
 })

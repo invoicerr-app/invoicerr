@@ -46,6 +46,8 @@ service to a business in another member state, `M05` for an export of goods, `M1
 business under CIVA art. 53.º, and `M07` for a domestic line at the catalogue's art. 9.º option. Lines
 are grouped by rate and by exemption code, one `LineSummary` each, as field 1.6.14 requires.
 
+The AT test and production endpoints are fixed; the channel's environment picks one.
+
 `InvoiceType` (field 1.6.4), `FT` or `NC`, comes from the `ptSaftDocumentType` table of the same
 section, which also names the series type an ATCUD is registered under. A document whose seller has no
 country is refused.
@@ -193,3 +195,8 @@ The registration number is the NIPC, the `LEGAL_ID` identifier, since artigo 171
 "número de matrícula e de identificação de pessoa colectiva". The sede is the company address. Not
 modelled: the capital próprio owed when it is at most half the share capital, and liquidation. Text
 read at pgdlisboa.pt (56.ª versão, DL n.º 171/2026) on 2026-10-25.
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)

@@ -175,3 +175,8 @@ not a part, so it is not in the list. The list is read only through `code-lists/
 export reads it. Source: Dz.U. 2022 poz. 332, the consolidated text of the
 Minister of Finance regulation of 26 June 2020, annex 1 (form) and annex 2 (explanations, points 4 to
 7), read at api.sejm.gov.pl on 2026-11-13.
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)

@@ -130,6 +130,9 @@ Once the channel is connected, Invoicerr checks your SuperPDP inbox every 5 minu
 invoice you received as a **received invoice**, oldest first. Each check resumes after the last
 invoice already imported, so nothing is skipped, however many invoices arrived in between.
 
+A credit note is recorded as one: see
+[Credit notes from a supplier](../billing/invoices.md#credit-notes-from-a-supplier).
+
 Amounts are recorded as the supplier billed them, negative ones included: a deposit deducted as a
 line with quantity -1, or a negative total.
 

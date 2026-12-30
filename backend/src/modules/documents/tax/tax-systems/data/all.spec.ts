@@ -21,9 +21,9 @@ import { assertValidTaxSystemProvenance, InvalidTaxSystemProvenanceError } from 
 import { ALL_TAX_SYSTEM_FILES } from './all';
 
 describe('tax-systems/data — coverage', () => {
-  it('loads exactly the eight shipped countries (BE/DE/DZ/FR/IT/PL/PT/US)', () => {
+  it('loads exactly the nine shipped countries (BE/CH/DE/DZ/FR/IT/PL/PT/US)', () => {
     const codes = ALL_TAX_SYSTEM_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['BE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit)', () => {
@@ -182,7 +182,7 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
         return [f.countryCode, rates?.find((r) => r.category === 'STANDARD')?.provenance.kind];
       },
     );
-    expect(Object.fromEntries(derived)).toEqual({ BE: 'unverified', FR: 'legal' });
+    expect(Object.fromEntries(derived)).toEqual({ BE: 'unverified', CH: 'legal', FR: 'legal' });
   });
 
   it('every `legal` standard-rate provenance in this catalog quotes a statute, never an API response body — the positive invariant that replaces the old TEDB-citation assertion now that IT/PL/PT no longer have one', () => {

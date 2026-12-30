@@ -6,7 +6,6 @@ import { statusPresentation } from "@/components/documents/status-presentation"
 import { Button } from "@/components/ui/button"
 import { StatusMark } from "@/components/ui/status-mark"
 import { useCreatePortalCheckoutSession } from "@/hooks/queries"
-import { apiErrorMessage } from "@/hooks/use-api-query"
 import { todayCalendarDate } from "@/lib/calendar-date"
 import type { ClientStatementDocumentRow } from "@/types"
 
@@ -33,7 +32,8 @@ export function StatementRowBadge({ row }: Readonly<{ row: ClientStatementDocume
 
 /**
  * The online-payment Pay link - this row's OWN primary action (the page carries no other filled
- * button anywhere, so this never competes with a second one). Shown only for an invoice
+ * button anywhere, so this never competes with a second one). Shown only when the server says online
+ * payment is available for this client, for an invoice
  * (`row.typeId === "invoice"`, never a quote or a credit note) still carrying an outstanding balance.
  * Opens the provider's own hosted checkout page in a NEW TAB (`window.open`) rather than a full-page
  * redirect: a client who abandons or fails the payment keeps their portal session and the rest of
@@ -44,11 +44,14 @@ export function StatementRowBadge({ row }: Readonly<{ row: ClientStatementDocume
  * SAME source of truth (`GET .../statement`) for the up-to-date balance, never trusting the redirect
  * itself as a signal.
  */
-export function PayButton({ row }: Readonly<{ row: ClientStatementDocumentRow }>) {
+export function PayButton({
+  row,
+  available,
+}: Readonly<{ row: ClientStatementDocumentRow; available: boolean }>) {
   const { t } = useTranslation()
   const createSession = useCreatePortalCheckoutSession()
 
-  if (row.typeId !== "invoice" || row.outstandingMinor <= 0) return null
+  if (!available || row.typeId !== "invoice" || row.outstandingMinor <= 0) return null
 
   const handlePay = () => {
     createSession.mutate(
@@ -57,7 +60,8 @@ export function PayButton({ row }: Readonly<{ row: ClientStatementDocumentRow }>
         onSuccess: (data) => {
           window.open(data.checkoutUrl, "_blank", "noopener,noreferrer")
         },
-        onError: (error) => toast.error(apiErrorMessage(error, t("clientPortal.statement.payError"))),
+        // The server's message is written for the company, never for its client.
+        onError: () => toast.error(t("clientPortal.statement.payError")),
       },
     )
   }

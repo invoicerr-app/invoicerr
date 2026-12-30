@@ -192,6 +192,9 @@ export class ReceivedInvoicesService {
     if (structural.syntax && structural.fields.lines?.length) {
       fields.linesFromSupplierXml = true;
     }
+    if (structural.fields.documentKind) {
+      fields.documentKindFromSupplierXml = true;
+    }
 
     return {
       fileRef,

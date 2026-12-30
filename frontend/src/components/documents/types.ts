@@ -92,6 +92,8 @@ export interface DocumentFieldDescriptor {
   /** Read-only while the named top-level value is truthy (set by the backend, e.g. lines read from a
    *  supplier e-invoice). */
   readOnlyWhen?: string
+  /** Mirrors the backend's `summaryHiddenValue`: left out of a record's summary line. */
+  summaryHiddenValue?: string
   lockedFromReference?: { field: string; entity: string; sourceKey: string }
   /** 'reference', SINGLE target: which entity the generic search/resolve endpoints target (e.g.
    *  "client"). The stored value is a plain non-empty id string.
@@ -154,6 +156,8 @@ export interface DocumentActionDescriptor {
   label: string
   /** 'always', or the list of record statuses this action is offered for. */
   availableWhen: "always" | string[]
+  /** Mirrors the backend's `unavailableWhen`: not offered on a record holding this value. */
+  unavailableWhen?: { field: string; equals: string }
   /** The action's OWN inputs — the exact same field vocabulary as a document's `fields`, rendered
    *  by the exact same DocumentField components, in a small dialog of their own (see
    *  action-params-dialog.tsx) rather than a second form system. Absent/empty: no dialog, the
@@ -585,16 +589,7 @@ export interface CreatedShareLink {
   expiresAt: string
 }
 
-/** One row from `GET /documents/:id/share-links` — mirrors the backend's `ShareLinkSummary`.
- *  Deliberately carries NO `token`/`tokenHash`: re-displaying a past link's URL is not merely
- *  refused by the screen, the API response makes it impossible. */
-export interface ShareLinkSummary {
-  id: string
-  createdAt: string
-  expiresAt: string
-  revokedAt: string | null
-  active: boolean
-}
+export type { ShareLinkSummary } from "./share-link-types"
 
 export interface EntityReferenceOption {
   id: string

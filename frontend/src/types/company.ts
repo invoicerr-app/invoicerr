@@ -77,8 +77,8 @@ export interface Company {
   remindersEnabled?: boolean
   /** Which registered payment provider (GET /api/company/channels, `payments/payment-provider-
    *  registry.ts`) the client portal's "Pay" link opens a checkout session against — "stripe" |
-   *  "mollie" | "paypal". Null/unset falls back to "stripe" (backend's `Company.paymentProviderId`
-   *  schema.prisma comment) — never a country/channel this app infers, only this stored choice.
+   *  "mollie" | "paypal". Null or unset: the server decides what is used, if anything (`GET
+   *  /api/payments/active-provider`), never inferred from a country or channel.
    *  Written by its OWN small selector on the Payments settings screen (`payments.settings.tsx`),
    *  never this big form. */
   paymentProviderId?: string | null

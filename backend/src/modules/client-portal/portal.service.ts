@@ -35,6 +35,11 @@ export interface PortalProfile {
   companyLogo: string | null;
 }
 
+export interface PortalStatement extends ClientStatement {
+  /** False hides the portal's Pay button: a checkout could not be opened for this client. */
+  onlinePaymentAvailable: boolean;
+}
+
 export interface PortalQuoteRow {
   id: string;
   displayNumber: string | null;
@@ -114,9 +119,13 @@ export class PortalService {
    * The client's own balance, on invoices whose PDF the portal serves. No extra scoping is needed beyond THIS
    * session's own `clientId`, which comes from a verified bearer token, never a request parameter.
    */
-  async getStatement(companyId: string, clientId: string): Promise<ClientStatement> {
+  async getStatement(companyId: string, clientId: string): Promise<PortalStatement> {
     const visible = clientVisibleStatusIds(this.documentsService.getType('invoice'));
-    return resolveClientStatement(companyId, clientId, new Date(), [...visible]);
+    const [statement, onlinePaymentAvailable] = await Promise.all([
+      resolveClientStatement(companyId, clientId, new Date(), [...visible]),
+      this.paymentSessions.isOnlinePaymentAvailable(companyId, clientId),
+    ]);
+    return { ...statement, onlinePaymentAvailable };
   }
 
   /** Every quote this client may see — `clientVisible` statuses only (today: "sent", "signed",

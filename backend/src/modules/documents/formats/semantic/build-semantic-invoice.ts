@@ -784,7 +784,12 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
     // The schemeID follows the buyer's own country: a German buyer's register number is not a SIREN.
     'cac:PartyLegalEntity': partyLegalEntity(input.buyer.name, buyerLegalId, buyerIso6523Scheme),
   };
-  if (buyerVat) {
+  // A seller outside the tax: every line "not subject to VAT". EN 16931 then forbids a VAT identifier
+  // on either side (BR-O-02) and a rate on the category (BR-O-05).
+  const outsideTax =
+    !sellerVat && input.lines.length > 0 && input.lines.every((line) => line.vatCategory === 'O');
+
+  if (buyerVat && !outsideTax) {
     buyerParty['cac:PartyTaxScheme'] = { 'cbc:CompanyID': buyerVat, 'cac:TaxScheme': { 'cbc:ID': 'VAT' } };
   }
 
@@ -818,7 +823,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
         'cbc:Name': line.description,
         'cac:ClassifiedTaxCategory': {
           'cbc:ID': category,
-          'cbc:Percent': String(computed.vatRatePercent ?? 0),
+          ...(outsideTax ? {} : { 'cbc:Percent': String(computed.vatRatePercent ?? 0) }),
           // NOT `exemptionReasonFields(line.exemptionReason)` here — `@e-invoice-eu/core`'s own
           // internal ajv schema for `cac:Item/cac:ClassifiedTaxCategory` is `additionalProperties:
           // false` and does not include `cbc:TaxExemptionReasonCode`/`cbc:TaxExemptionReason` at all
@@ -870,7 +875,7 @@ export function buildSemanticInvoice(input: SemanticInvoiceInput): EuInvoice {
     'cbc:TaxAmount@currencyID': currency,
     'cac:TaxCategory': {
       'cbc:ID': categoryForRate(entry.ratePercent),
-      'cbc:Percent': String(entry.ratePercent),
+      ...(outsideTax ? {} : { 'cbc:Percent': String(entry.ratePercent) }),
       // BR-AE-10/BR-K-*/BR-G-10/BR-O-10/BR-E-10 — the categories that need a reason all need it HERE,
       // at BG-23 (the breakdown), not merely on the line's own `ClassifiedTaxCategory` above. The
       // cross-border-resolved `component.reason` (`tax-engine.ts`) is either a genuine VATEX CODE

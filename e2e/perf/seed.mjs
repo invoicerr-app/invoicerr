@@ -14,6 +14,10 @@ import { SEED } from './fixture.js';
 
 const LOGO = join(dirname(fileURLToPath(import.meta.url)), '..', 'cypress', 'fixtures', 'branding', 'logo-fixture.png');
 
+// PERF_SEED_SCALE multiplies the data set, to see what degrades with volume (method profile).
+const scale = Number(process.env.PERF_SEED_SCALE || 1);
+const size = Object.fromEntries(Object.entries(SEED).map(([key, value]) => [key, value * scale]));
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const today = () => new Date().toISOString().slice(0, 10);
 const inDays = (d) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
@@ -53,7 +57,7 @@ export async function seedCompany(base) {
   );
   const clientTemplate = { type, address, postalCode, city, country, countryCode, currency, isActive: true };
   const clientIds = [...user.clientIds];
-  while (clientIds.length < SEED.clients) {
+  while (clientIds.length < size.clients) {
     const n = clientIds.length;
     const client = await call('POST', '/api/clients', {
       ...clientTemplate,
@@ -63,7 +67,7 @@ export async function seedCompany(base) {
     clientIds.push(client.id);
   }
   const articleIds = [...user.articleIds];
-  while (articleIds.length < SEED.articles) {
+  while (articleIds.length < size.articles) {
     const n = articleIds.length;
     const article = await call('POST', '/api/articles', {
       name: `Article ${n}`,
@@ -92,15 +96,15 @@ export async function seedCompany(base) {
   });
 
   let quoteId;
-  for (let n = 0; n < SEED.quotes; n++) {
+  for (let n = 0; n < size.quotes; n++) {
     quoteId = (await action('quote', 'save-draft', { data: documentData(n) })).document.id;
   }
   let draftInvoiceId;
-  for (let n = 0; n < SEED.draftInvoices; n++) {
+  for (let n = 0; n < size.draftInvoices; n++) {
     draftInvoiceId = (await action('invoice', 'save-draft', { data: documentData(n) })).document.id;
   }
   let sentInvoiceId;
-  for (let n = 0; n < SEED.sentInvoices; n++) {
+  for (let n = 0; n < size.sentInvoices; n++) {
     const data = documentData(n);
     const draft = await action('invoice', 'save-draft', { data });
     const sent = await action('invoice', 'send', { documentId: draft.document.id, data });
@@ -171,5 +175,5 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const started = Date.now();
   const context = await seedCompany(base);
   writeFileSync(out, `${JSON.stringify(context, null, 2)}\n`);
-  console.log(`seed: one company, ${JSON.stringify(SEED)}, in ${Math.round((Date.now() - started) / 1000)} s`);
+  console.log(`seed: one company, ${JSON.stringify(size)}, in ${Math.round((Date.now() - started) / 1000)} s`);
 }

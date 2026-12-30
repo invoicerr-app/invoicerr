@@ -11,14 +11,14 @@ function fileFor(countryCode: string) {
   return file;
 }
 
-describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files', () => {
+describe('country-identifiers/data - the shipped CH, DE, DZ, FR, IT, PL, PT and US files', () => {
   // Re-pinned by the 5-country prune (2026-09-10): this mechanism shipped identifier requirements
   // for DE, FR and PT only at first — PL and IT had no country-identifiers file yet. IT and PL were
   // added afterwards (see it.json/pl.json's own file-level `notes` for the research). GB was removed by
-  // the prune; US, DZ and BE have been added since.
-  it('loads exactly the eight countries this mechanism ships', () => {
+  // the prune; US, DZ, BE and CH have been added since.
+  it('loads exactly the nine countries this mechanism ships', () => {
     const codes = ALL_COUNTRY_IDENTIFIER_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['BE', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('every fact in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit here)', () => {

@@ -330,3 +330,8 @@ The ledger itself is not French: payments are append-only, chained and closed fo
 (see [Payment ledger](../payment-ledger.md)). Closures are an addition here: the BOFiP does not
 require them from invoicing software that can give the total of a period. NF525 certification is
 not covered.
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)

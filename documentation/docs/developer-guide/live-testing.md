@@ -265,6 +265,14 @@ Hard-success contract (enforced per-spec):
 > verbatim before it was fixed.
 >
 > **What is NOT proven, and is not claimed**:
+> - **A deposit is never retried blindly.** `POST /v1/invoice` is single-attempt. Before every
+>   deposit, `send()` searches the outbound invoices (`GET /v1.1/invoice/search`) for the number: an
+>   invoice Iopole already holds is recorded as sent, and any doubt (search failed, ambiguous match,
+>   an entry showing no number that no other document was sent as) sends nothing and reports the
+>   document to be verified. When a deposit's outcome is unknown (connection lost, 5xx, no id), the
+>   queue does not retry: the document is marked as failed to send at once, and a person checks before
+>   sending again. How soon a new deposit appears in the search is not documented. The search caps
+>   `offset` at 1000, so long results are split by creation date.
 > - **Nothing in production.** Only the `ppd` sandbox has ever been reached.
 > - **No conformity poller.** Following the verdict as a background job belongs in
 >   `conformity/pollers/` and is separate work; `GET /v1/invoice/{id}/status-history` is the endpoint
@@ -613,7 +621,8 @@ carried before its own was built.
 Billit is a Belgian Peppol access point, also registered by the DGFiP as a French "plateforme
 agreee". This transport speaks **Peppol only** - it deposits a Peppol BIS Billing 3.0 UBL document
 through `POST /peppol/sendxml` and treats the `InboxItemID` that comes back as the delivery
-reference. Billit's French PA flow is a different set of endpoints and is deliberately out of scope.
+reference. Billit's French PA flow is a different set of endpoints and is deliberately out of scope, so
+Billit does not satisfy the French e-invoicing mandate.
 
 ### Credentials
 

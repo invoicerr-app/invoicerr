@@ -5,6 +5,13 @@
  * convention `types/client.ts` already holds for `ClientStatement`.
  */
 
+import type { ClientStatement } from "./client"
+
+/** What `GET /api/portal/statement` returns. Mirrors the backend's `PortalStatement`. */
+export interface PortalStatement extends ClientStatement {
+  onlinePaymentAvailable: boolean
+}
+
 /** WHY the invite email was, or was not, sent — mirrors the backend's `PortalInviteEmailStatus`.
  *  `"no_contact_email"` and `"send_failed"` both leave `emailed` false but need DIFFERENT screen
  *  text: the first is a client-record gap, the second is unrelated to this client (e.g. SMTP down). */

@@ -9,6 +9,7 @@ name: Load profile
 # the backend stops answering, or more than 1% of the requests fail).
 # Runs on a pull request labelled `load-profile` or touching e2e/load/ or this file, and by hand.
 # A pull request labelled `load-profile-50` runs 50 virtual users for 5 minutes instead of 10 for 3.
+# A pull request labelled `profile` runs the method profile (the `methods` jobs) and comments on it.
 # See documentation/docs/developer-guide/load-profile.md.
 on:
   pull_request:
@@ -29,10 +30,10 @@ permissions:
   contents: read
 
 # A new commit on a pull request makes the earlier runs of that pull request pointless; other events keep every run.
-# A label other than `load-profile` or `load-profile-50` gets a group of its own: automation labels a pull request seconds after
+# A label other than `load-profile`, `load-profile-50` or `profile` gets a group of its own: automation labels a pull request seconds after
 # it opens, and in the pull request's group that run would cancel the opened run and then profile nothing.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !(github.event.action == 'labeled' && github.event.label.name != 'load-profile' && github.event.label.name != 'load-profile-50') && github.event.pull_request.number || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && !(github.event.action == 'labeled' && github.event.label.name != 'load-profile' && github.event.label.name != 'load-profile-50' && github.event.label.name != 'profile') && github.event.pull_request.number || github.run_id }}${{ github.event.label.name == 'profile' && '-methods' || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -44,6 +45,8 @@ jobs:
       pull-requests: read
     outputs:
       run: ${{ steps.decide.outputs.run }}
+      methods: ${{ steps.decide.outputs.methods }}
+      legs: ${{ steps.decide.outputs.legs }}
     steps:
       - id: decide
         env:
@@ -71,8 +74,24 @@ jobs:
             files=$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')
             grep -qE '^(e2e/load/|\.github/workflows/load-profile\.yml$)' <<<"$files" && run=true
           fi
-          echo "run=$run"
+          methods=false
+          if [ "$EVENT" != pull_request ]; then
+            methods=true
+          elif [ "$ACTION" = labeled ]; then
+            [ "$ADDED_LABEL" = profile ] && methods=true
+          elif jq -e 'index("profile")' <<<"$LABELS" > /dev/null; then
+            methods=true
+          fi
+          # `head` and `base` are compared; `large` is the head on five times the data and 50 users.
+          legs='[{"name":"head","scale":1,"vus":10,"duration":"3m"},{"name":"large","scale":5,"vus":50,"duration":"5m"}'
+          if [ "$EVENT" = pull_request ]; then
+            legs+=',{"name":"base","scale":1,"vus":10,"duration":"3m"}'
+          fi
+          legs+=']'
+          echo "run=$run methods=$methods"
           echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "methods=$methods" >> "$GITHUB_OUTPUT"
+          echo "legs=$legs" >> "$GITHUB_OUTPUT"
 
   profile:
     needs: decide
@@ -263,3 +282,227 @@ jobs:
           path: ${{ runner.temp }}/load
           if-no-files-found: warn
           retention-days: 30
+
+  methods:
+    name: methods (${{ matrix.name }})
+    needs: decide
+    if: needs.decide.outputs.methods == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.decide.outputs.legs) }}
+    env:
+      DATABASE_URL: postgresql://invoicerr@localhost:5433/invoicerr_db
+      REDIS_URL: redis://localhost:6379
+      K6_VERSION: v1.7.1
+      K6_SHA256: cc127a656f734f8ea1e89f8a417777905ae6a93d42f3e763e95313518180655b
+      # The code under measurement. The harness always comes from the checkout at the root.
+      CODE: ${{ matrix.name == 'base' && 'target' || '.' }}
+      VUS: ${{ matrix.vus }}
+      DURATION: ${{ matrix.duration }}
+      PERF_SEED_SCALE: ${{ matrix.scale }}
+    services:
+      postgres-test:
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
+        env:
+          POSTGRES_USER: invoicerr
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: invoicerr_db
+        ports:
+          - "5433:5432"
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-retries 10
+      mailpit:
+        image: axllent/mailpit@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+        ports:
+          - "8025:8025"
+          - "1025:1025"
+      redis:
+        image: redis:7@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
+        ports:
+          - "6379:6379"
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: matrix.name == 'base'
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: target
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - name: Test the profiler
+        run: node --test e2e/profile/method-profile.test.mjs
+
+      - name: Install backend dependencies
+        working-directory: ${{ env.CODE }}/backend
+        run: |
+          npm ci --ignore-scripts
+          ./node_modules/.bin/prisma generate
+          ./node_modules/.bin/prisma migrate deploy
+          PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db seed
+
+      # Draft PDFs and `send` render real PDFs: same browser provisioning as api-latency.yml.
+      - name: Cache Playwright Chromium
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ hashFiles('backend/package-lock.json', 'target/backend/package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        working-directory: ${{ env.CODE }}/backend
+        run: ./node_modules/.bin/playwright-core install chromium
+
+      - name: Install k6, pinned and checksummed
+        run: |
+          curl -sSfL --proto '=https' --tlsv1.2 -o "$RUNNER_TEMP/k6.tgz" \
+            "https://github.com/grafana/k6/releases/download/$K6_VERSION/k6-$K6_VERSION-linux-amd64.tar.gz"
+          echo "$K6_SHA256  $RUNNER_TEMP/k6.tgz" | sha256sum -c -
+          mkdir -p /tmp/ci-tools
+          tar -xzf "$RUNNER_TEMP/k6.tgz" -C /tmp/ci-tools --strip-components=1
+          /tmp/ci-tools/k6 version
+
+      - name: Build and start the backend under the method profiler
+        working-directory: ${{ env.CODE }}/backend
+        env:
+          METHOD_PROFILE_OUT: ${{ runner.temp }}/methods/dumps
+          METHOD_PROFILE_CONTROL: ${{ runner.temp }}/methods-control
+        run: |
+          mkdir -p "$RUNNER_TEMP/methods" "$RUNNER_TEMP/methods-control"
+          node "$GITHUB_WORKSPACE/e2e/profile/inventory.mjs" . "$RUNNER_TEMP/methods/inventory.json"
+          npm run build
+          (./node_modules/.bin/dotenv -e .env.test -- \
+            node --require "$GITHUB_WORKSPACE/e2e/profile/method-profile.cjs" --enable-source-maps dist/src/main \
+            > "$RUNNER_TEMP/methods/backend.log" 2>&1 &)
+          for _ in $(seq 90); do
+            curl -sf http://localhost:4000/api/health > /dev/null && exit 0
+            sleep 2
+          done
+          tail -n 80 "$RUNNER_TEMP/methods/backend.log"
+          echo "::error::the backend did not answer /api/health within 180 s"
+          exit 1
+
+      - name: Walk every route, one request at a time
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/walk"
+          base=http://localhost:4000
+          phase() { e2e/profile/phase.sh "$RUNNER_TEMP/methods-control" "$1"; }
+          mkdir -p "$out"
+          curl -sSf "$base/api/docs-json" -o "$out/openapi.json"
+          phase seed
+          node e2e/perf/seed.mjs "$base" "$out/context.json"
+          node e2e/perf/plan.mjs "$out/openapi.json" "$out/context.json" "$out/plan.json"
+          phase walk
+          /tmp/ci-tools/k6 run --quiet --no-usage-report \
+            -e BASE="$base" -e PLAN="$out/plan.json" -e CONTEXT="$out/context.json" -e OUT="$out/result.json" \
+            e2e/perf/latency.js
+
+      - name: Run the load scenario
+        run: |
+          # The shell starts with -e, and a k6 exit of 99 must not end the step here.
+          set +e -uo pipefail
+          out="$RUNNER_TEMP/methods"
+          phase() { e2e/profile/phase.sh "$RUNNER_TEMP/methods-control" "$1" || exit 1; }
+          phase seed
+          node e2e/load/seed.js http://localhost:4000 "$VUS" "$RUNNER_TEMP/users.json" || exit 1
+          phase load
+          /tmp/ci-tools/k6 run --no-usage-report \
+            -e BASE=http://localhost:4000 -e USERS="$RUNNER_TEMP/users.json" -e VUS="$VUS" -e DURATION="$DURATION" \
+            --summary-export "$out/summary.json" e2e/load/scenario.js 2>&1 | tee "$out/k6.txt"
+          status=${PIPESTATUS[0]}
+          phase end
+          if [ "$status" != 0 ] && [ "$status" != 99 ]; then
+            echo "::error::k6 exited with $status"
+            exit "$status"
+          fi
+          failed=$(jq -r '.metrics.http_req_failed.value // "missing"' "$out/summary.json") || failed=missing
+          if [ "$failed" = missing ] || ! awk -v r="$failed" 'BEGIN { exit !(r < 0.01) }'; then
+            echo "::warning::failed requests: $failed of all requests, read the timings with care"
+          fi
+
+      - name: Upload the dumps
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: methods-${{ matrix.name }}
+          path: ${{ runner.temp }}/methods
+          if-no-files-found: warn
+          retention-days: 30
+
+  methods-report:
+    needs: [decide, methods]
+    # `always`: one failed leg must not hide what the others measured.
+    if: always() && needs.decide.outputs.methods == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: .nvmrc
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: methods-*
+          path: runs
+
+      - name: Write the report
+        run: |
+          set -euo pipefail
+          runs=()
+          for name in head large base; do
+            dir="runs/methods-$name"
+            if [ -f "$dir/inventory.json" ] && ls "$dir"/dumps/*-load.json > /dev/null 2>&1; then
+              runs+=("$name=$dir")
+            else
+              echo "::warning::no complete measurement for $name"
+            fi
+          done
+          [ "${#runs[@]}" != 0 ] || { echo "::error::nothing was measured"; exit 1; }
+          node e2e/profile/report.mjs report "${runs[@]}"
+          cat report/summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: method-profile
+          path: report
+          retention-days: 30
+
+      # A fork's token cannot comment; its numbers stay in the run summary.
+      - name: Post or update the comment
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7.1.0
+        with:
+          script: |
+            const fs = require('fs')
+            const body = fs.readFileSync('report/summary.md', 'utf8').slice(0, 65000)
+            const marker = '<!-- method-profile-comment -->'
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            })
+            const existing = comments.find((c) => c.body && c.body.includes(marker))
+            if (existing) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: existing.id, body })
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number: context.issue.number, body })
+            }

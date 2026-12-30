@@ -22,6 +22,7 @@ import {
   createAuthorityEvents,
   hasDeclarationResult,
   journalSyntheticEvent,
+  listAuthorityEvents,
 } from '../conformity/authority-events.persistence';
 import { ChannelNotConnectedError } from '../conformity/authority-status-poller';
 import {
@@ -455,6 +456,7 @@ export class ReportingRunner {
       );
     }
     const amount = fromMinor(payment.documentAmountMinor, invoice.currency);
+    const statusHistory = discharge.lifecycleStatus ? await this.statusHistoryOf(data, payment) : undefined;
     const declaredPayment: DeclaredPayment = {
       documentId: data.documentId,
       paymentId: payment.id,
@@ -465,8 +467,43 @@ export class ReportingRunner {
       subtotals: splitPaymentByVatRate(invoice, amount),
       ...(discharge.lifecycleStatus ? { lifecycleStatus: discharge.lifecycleStatus } : {}),
       deposit: discharge.deposit,
+      ...(statusHistory ? { statusHistory } : {}),
     };
     return provider.declarePayment(data.companyId, declaredPayment);
+  }
+
+  private async statusHistoryOf(
+    data: ReportJobData,
+    payment: { id: string; documentAmountMinor: number; paidAt: Date },
+  ): Promise<NonNullable<DeclaredPayment['statusHistory']>> {
+    const [events, sameAmount] = await Promise.all([
+      listAuthorityEvents(data.companyId, data.documentId),
+      prisma.documentPayment.findMany({
+        where: {
+          companyId: data.companyId,
+          documentId: data.documentId,
+          documentAmountMinor: payment.documentAmountMinor,
+          id: { not: payment.id },
+        },
+      }),
+    ]);
+    const others = events.filter(
+      (event) =>
+        event.providerId === data.providerId &&
+        event.statusCode === 'SUBMITTED' &&
+        event.subjectKey !== '' &&
+        event.subjectKey !== declarationSubjectKey(payment.id),
+    );
+    const journaled = new Set(others.map((event) => event.subjectKey));
+    return {
+      otherReferences: others.flatMap((event) => {
+        const id = (event.rawPayload as { id?: unknown } | null)?.id;
+        return typeof id === 'number' ? [String(id)] : [];
+      }),
+      undeclaredTwin: sameAmount.some(
+        (other) => paymentDay(other.paidAt) === paymentDay(payment.paidAt) && !journaled.has(other.id),
+      ),
+    };
   }
 
   /**

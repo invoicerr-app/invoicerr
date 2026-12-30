@@ -1,10 +1,9 @@
-import { AlertTriangle, CheckCircle2, Download, FileWarning, LogOut, X, XCircle } from "lucide-react"
+import { Download, FileWarning, LogOut } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useSearchParams } from "react-router"
 import { toast } from "sonner"
 
-import { Alert, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { PublicPageShell } from "@/components/public-page-shell"
@@ -27,6 +26,7 @@ import { statementAmountMinor, statementDate } from "@/lib/statement-row"
 import { cn } from "@/lib/utils"
 import type { ClientStatementCurrencyTotals, ClientStatementDocumentRow, PortalQuoteRow } from "@/types"
 
+import { PaymentReturnBanner, type PaymentReturn } from "./_components/payment-return-banner"
 import { PayButton, StatementRowBadge } from "./_components/statement-row-parts"
 
 /**
@@ -44,51 +44,6 @@ import { PayButton, StatementRowBadge } from "./_components/statement-row-parts"
  * `PublicPageShell` with the signature page (`pages/(app)/signature/[token].tsx`) — the one frame
  * every public, no-session page renders through.
  */
-type PaymentReturn = "success" | "cancelled" | "failed"
-
-/** The return leg of the online-payment Pay redirect (`PayButton`'s own `successUrl`/`cancelUrl`) —
- *  a persistent banner, never a toast: a client landing back from a NEW tab (the checkout never
- *  replaces this one — see `PayButton`'s own header) deserves a result they can still read a moment
- *  later, not one that already faded. Purely a UX courtesy: the query flag is NEVER trusted as proof
- *  of payment — only a verified webhook moves the balance (`PaymentSessionsService`'s own header) —
- *  it only decides which banner to show and whether to ask for a fresh balance. `"failed"` is handled
- *  defensively (no provider this app wires today actually redirects back with it) so a future one
- *  lands on a real state instead of silently falling through.
- */
-function PaymentReturnBanner({ kind, onDismiss }: { kind: PaymentReturn; onDismiss: () => void }) {
-  const { t } = useTranslation()
-  const config: Record<
-    PaymentReturn,
-    { variant: "success" | "warning" | "destructive"; icon: typeof CheckCircle2; textKey: string }
-  > = {
-    success: { variant: "success", icon: CheckCircle2, textKey: "clientPortal.statement.payReturnSuccess" },
-    cancelled: {
-      variant: "warning",
-      icon: AlertTriangle,
-      textKey: "clientPortal.statement.payReturnCancelled",
-    },
-    failed: { variant: "destructive", icon: XCircle, textKey: "clientPortal.statement.payReturnFailed" },
-  }
-  const { variant, icon: Icon, textKey } = config[kind]
-
-  return (
-    <Alert variant={variant} data-cy="portal-payment-return-banner">
-      <Icon />
-      <AlertTitle>{t(textKey)}</AlertTitle>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={onDismiss}
-        aria-label={t("pwaInstall.dismiss")}
-        className="absolute end-2 top-2 h-7 w-7"
-      >
-        <X className="h-4 w-4" />
-      </Button>
-    </Alert>
-  )
-}
-
 function CurrencyTotalsCard({ totals }: { totals: ClientStatementCurrencyTotals }) {
   const { t } = useTranslation()
   return (
@@ -122,7 +77,13 @@ async function downloadPortalPdf(typeId: string, id: string, errorMessage: strin
  *  the staff-facing document list reserves for narrow screens, used here unconditionally because this
  *  screen has far fewer columns worth a dedicated one and a client reads it on a phone as often as
  *  a desktop. */
-function DocumentRow({ row }: { row: ClientStatementDocumentRow }) {
+function DocumentRow({
+  row,
+  onlinePaymentAvailable,
+}: {
+  row: ClientStatementDocumentRow
+  onlinePaymentAvailable: boolean
+}) {
   const { t } = useTranslation()
   const overdue = !row.settled && isPastDue(row.dueDate, todayCalendarDate())
 
@@ -165,7 +126,7 @@ function DocumentRow({ row }: { row: ClientStatementDocumentRow }) {
             <Download className="h-4 w-4" />
             {t("clientPortal.statement.downloadPdf")}
           </Button>
-          <PayButton row={row} />
+          <PayButton row={row} available={onlinePaymentAvailable} />
         </div>
       </div>
     </li>
@@ -384,7 +345,11 @@ export default function ClientPortalDashboard() {
               </div>
               <ul className="divide-y rounded-lg border px-4">
                 {statement.data.documents.map((row) => (
-                  <DocumentRow key={row.id} row={row} />
+                  <DocumentRow
+                    key={row.id}
+                    row={row}
+                    onlinePaymentAvailable={statement.data.onlinePaymentAvailable}
+                  />
                 ))}
               </ul>
             </>

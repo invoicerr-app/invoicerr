@@ -234,4 +234,29 @@ describe('BillingExportService.buildCompanyZip', () => {
 
     expect(buffer.length).toBeGreaterThan(0);
   });
+
+  it('renders in parallel within the render bound, and keeps the archive in document order', async () => {
+    const ids = Array.from({ length: 10 }, (_, i) => `doc-${i}`);
+    listAllDocumentsMock.mockResolvedValue(
+      ids.map((id) => ({ id, typeId: 'invoice', number: null, status: 'sent', data: {} })),
+    );
+    let running = 0;
+    let peak = 0;
+    // The later a document comes, the sooner its render ends.
+    const render = vi.fn(async (_company: string, _type: string, id: string) => {
+      peak = Math.max(peak, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 20 - ids.indexOf(id) * 2));
+      running--;
+      return Buffer.from(id);
+    });
+    const service = new BillingExportService(fakeDocumentsService({ renderInstancePdf: render }));
+
+    const zip = await JSZip.loadAsync(await service.buildCompanyZip('company-1'));
+
+    expect(peak).toBe(4);
+    expect(Object.keys(zip.files).filter((name) => !name.endsWith('/'))).toEqual(
+      ids.flatMap((id) => [`invoice/${id}.json`, `invoice/${id}.pdf`]),
+    );
+    expect(await zip.files['invoice/doc-7.pdf'].async('string')).toBe('doc-7');
+  });
 });

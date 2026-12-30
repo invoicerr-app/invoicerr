@@ -118,6 +118,8 @@ describe('received-invoices/extraction — proven against OUR OWN outbound artif
       netAmount: 13600,
       vatAmount: 2720,
       grossAmount: 16320,
+      documentKind: 'invoice',
+      documentTypeCode: '380',
       lines: EXPECTED_LINES,
     });
   }, 30_000);
@@ -146,6 +148,8 @@ describe('received-invoices/extraction — proven against OUR OWN outbound artif
       netAmount: 13600,
       vatAmount: 2720,
       grossAmount: 16320,
+      documentKind: 'invoice',
+      documentTypeCode: '380',
       lines: EXPECTED_LINES,
     });
   }, 30_000);
@@ -220,6 +224,8 @@ describe('received-invoices/extraction — proven against OUR OWN outbound artif
         netAmount: 13600,
         vatAmount: 2720,
         grossAmount: 16320,
+        documentKind: 'invoice',
+        documentTypeCode: '380',
         lines: EXPECTED_LINES,
       });
     }, 60_000);
@@ -472,4 +478,65 @@ ${internalSubset}<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data
       expect(resultOverBound).toEqual({ syntax: null, fields: {} });
     });
   });
+});
+
+// The supplier files of #1544 and #1545, from our own CII and UBL builders with only the type code or a
+// sign edited; Factur-X wraps the same CII in a PDF.
+describe('received-invoices/extraction: credit notes and negative amounts', () => {
+  const read = (xml: string) =>
+    extractReceivedInvoiceFields(new TextEncoder().encode(xml), 'application/xml', 'supplier.xml');
+
+  async function facturx(xml: string) {
+    const { PDFDocument } = require('pdf-lib');
+    const pdf = await PDFDocument.create();
+    pdf.addPage([200, 200]);
+    await pdf.attach(new TextEncoder().encode(xml), 'factur-x.xml', { mimeType: 'application/xml' });
+    return extractReceivedInvoiceFields(await pdf.save(), 'application/pdf', 'supplier.pdf');
+  }
+
+  async function build(provider: typeof ciiFormatProvider) {
+    const built = await provider.build(descriptor, DOCUMENT, SELLER, BUYER);
+    return Buffer.from(built.bytes).toString('utf-8');
+  }
+
+  const withCode = (xml: string, code: string) =>
+    xml.replace(/(<(?:\w+:)?(?:TypeCode|InvoiceTypeCode)>)380</, `$1${code}<`);
+
+  /** The first line returns goods, and the net total goes negative with it. */
+  const negate = (xml: string) =>
+    xml
+      .replace(/(<(?:\w+:)?(?:BilledQuantity|InvoicedQuantity)[^>]*>)/, '$1-')
+      .replace(/(<(?:\w+:)?(?:GrandTotalAmount|PayableAmount)[^>]*>)/, '$1-');
+
+  it('reads a 381 as a credit note in CII, UBL and Factur-X', async () => {
+    const cii = withCode(await build(ciiFormatProvider), '381');
+    const ubl = withCode(await build(ublFormatProvider), '381');
+
+    for (const result of [await read(cii), await read(ubl), await facturx(cii)]) {
+      expect(result.fields).toMatchObject({ documentKind: 'credit-note', documentTypeCode: '381' });
+    }
+  }, 60_000);
+
+  it('keeps an unknown code without reading it as an invoice', async () => {
+    const cii = await read(withCode(await build(ciiFormatProvider), '999'));
+    const ubl = await read(withCode(await build(ublFormatProvider), '999'));
+
+    for (const result of [cii, ubl]) {
+      expect(result.fields.documentTypeCode).toBe('999');
+      expect(result.fields).not.toHaveProperty('documentKind');
+    }
+  }, 60_000);
+
+  it('keeps the sign of negative amounts in CII, UBL and Factur-X', async () => {
+    const cii = negate(await build(ciiFormatProvider));
+    const ubl = negate(await build(ublFormatProvider));
+
+    const results = [await read(cii), await read(ubl), await facturx(cii)];
+
+    expect(results.map((r) => r.syntax)).toEqual(['CII', 'UBL', 'FACTURX_CII']);
+    for (const { fields } of results) {
+      expect(fields.lines?.[0]).toMatchObject({ quantity: -10, unitPrice: 1200 });
+      expect(fields.grossAmount).toBe(-16320);
+    }
+  }, 60_000);
 });

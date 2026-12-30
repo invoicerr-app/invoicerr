@@ -25,7 +25,12 @@ interface Country {
   countryCode: string;
 }
 
-async function renderInvoice(seller: Country, buyer: Country, language: string): Promise<string> {
+async function renderInvoice(
+  seller: Country,
+  buyer: Country,
+  language: string,
+  { exemptVat = false, lines = [] as Record<string, unknown>[] } = {},
+): Promise<string> {
   (prisma.company.findUnique as Mock).mockResolvedValue({
     name: 'Seller Ltd',
     address: '1 Main Street',
@@ -37,7 +42,7 @@ async function renderInvoice(seller: Country, buyer: Country, language: string):
     iban: null,
     language,
     documentLocale: null,
-    exemptVat: false,
+    exemptVat,
     companyLaw: null,
     brandingAccentColor: null,
     brandingFont: null,
@@ -68,7 +73,7 @@ async function renderInvoice(seller: Country, buyer: Country, language: string):
     {
       id: 'invoice-1',
       status: 'draft',
-      data: { client: 'client-1', currency: 'EUR', issueDate: '2026-10-01', lines: [] },
+      data: { client: 'client-1', currency: 'EUR', issueDate: '2026-10-01', lines },
       createdAt: new Date('2026-10-01T00:00:00Z'),
       displayNumber: null,
       atcud: null,
@@ -108,5 +113,24 @@ describe('renderDocumentInstance - country names', () => {
     expect(html).toContain('class="remit-to-address"');
     expect(html.match(/<div>United States<\/div>/g)).toHaveLength(3);
     expect(html).not.toContain('États-Unis');
+  });
+});
+
+describe('renderDocumentInstance - a seller that must not refer to the tax', () => {
+  const lines = [{ description: 'Consulting', quantity: 1, unitPrice: 100, vatRate: '0' }];
+  const swiss = { country: 'Switzerland', countryCode: 'CH' };
+  const french = { country: 'France', countryCode: 'FR' };
+
+  it('prints no tax column and no tax wording for a Swiss seller outside the register', async () => {
+    const html = await renderInvoice(swiss, swiss, 'en', { exemptVat: true, lines });
+
+    expect(html).toContain('Consulting');
+    expect(html).not.toMatch(/\bVAT\b/);
+  });
+
+  it('keeps the tax column for a seller whose country words the exemption', async () => {
+    const html = await renderInvoice(french, french, 'en', { exemptVat: true, lines });
+
+    expect(html).toContain('VAT rate');
   });
 });

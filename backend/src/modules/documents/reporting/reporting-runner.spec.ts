@@ -16,6 +16,7 @@ import {
   createAuthorityEvents,
   hasDeclarationResult,
   journalSyntheticEvent,
+  listAuthorityEvents,
 } from '../conformity/authority-events.persistence';
 import { ChannelNotConnectedError } from '../conformity/authority-status-poller';
 import * as persistence from '../persistence';
@@ -40,7 +41,7 @@ vi.mock('@/prisma/prisma.service', () => ({
   default: {
     company: { findUniqueOrThrow: vi.fn() },
     client: { findFirstOrThrow: vi.fn() },
-    documentPayment: { findFirst: vi.fn() },
+    documentPayment: { findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
 vi.mock('./operation-context', async (importOriginal) => {
@@ -52,10 +53,11 @@ const mockedFindOwnedDocument = persistence.findOwnedDocument as Mock;
 const mockedCreateAuthorityEvents = createAuthorityEvents as Mock;
 const mockedJournalSynthetic = journalSyntheticEvent as Mock;
 const mockedHasDeclarationResult = hasDeclarationResult as Mock;
+(listAuthorityEvents as Mock).mockResolvedValue([]);
 const mockedPrisma = prisma as unknown as {
   company: { findUniqueOrThrow: Mock };
   client: { findFirstOrThrow: Mock };
-  documentPayment: { findFirst: Mock };
+  documentPayment: { findFirst: Mock; findMany: Mock };
 };
 const mockedLoadOperation = loadDeclarationOperation as Mock;
 
@@ -915,6 +917,31 @@ describe('ReportingRunner.runReport: French domestic B2B payment status', () => 
       [SUCCESS_RESULT],
       'payment-1',
     );
+  });
+
+  it('tells the provider what other payments already journaled, and about an undeclared twin', async () => {
+    mockedLoadOperation.mockResolvedValue(operation('COMPANY'));
+    const journaled = (subjectKey: string, id: number) => ({
+      providerId: 'fr-pa',
+      statusCode: 'SUBMITTED',
+      subjectKey,
+      rawPayload: { id },
+    });
+    (listAuthorityEvents as Mock).mockResolvedValue([journaled('payment-0', 70), journaled('payment-1', 71)]);
+    const paidAt = new Date('2026-09-10T00:00:00Z');
+    mockedPrisma.documentPayment.findMany.mockResolvedValue([{ id: 'payment-0', paidAt }]);
+    const declarePayment = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'fr-pa', declare: vi.fn(), declarePayment });
+
+    await runner.runReport(FR_PAYMENT_JOB);
+    expect(declarePayment.mock.calls[0][1].statusHistory).toEqual({
+      otherReferences: ['70'],
+      undeclaredTwin: false,
+    });
+
+    mockedPrisma.documentPayment.findMany.mockResolvedValue([{ id: 'payment-2', paidAt }]);
+    await runner.runReport(FR_PAYMENT_JOB);
+    expect(declarePayment.mock.calls[1][1].statusHistory.undeclaredTwin).toBe(true);
   });
 
   it('keeps a private buyer on the B2C payment record, with no status', async () => {
