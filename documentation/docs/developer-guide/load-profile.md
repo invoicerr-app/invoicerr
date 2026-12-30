@@ -79,3 +79,41 @@ One loop in 5 then exports the issued invoice as Factur-X (`invoice_facturx`). T
 plain e-mail, which builds no structured format, so this is the request that runs the Schematron
 validation and fills its histogram in the job summary. Results from before this step was added are
 not directly comparable.
+
+## Method profile
+
+Add the `profile` label to a pull request to time every method of the backend's services,
+processors and `@Injectable` classes, private ones included. **Run workflow** runs it too, without
+the comparison with a base branch.
+
+`e2e/profile/method-profile.cjs` is preloaded with `node --require`. Nothing in `backend/src`
+imports it, so a normal start has no extra cost. It wraps the methods as each module loads and
+records calls, p50, p95, max, total time, self time (without the instrumented methods called) and
+SQL queries.
+
+Three jobs run in parallel on free runners:
+
+| Job | Code | Data set | Load |
+| --- | --- | --- | --- |
+| `head` | the pull request | the `perf` seed | 10 users, 3 minutes |
+| `large` | the pull request | five times the `perf` seed | 50 users, 5 minutes |
+| `base` | the base branch | the `perf` seed | 10 users, 3 minutes |
+
+Each one walks every route one request at a time (the `perf` plan), then runs the load scenario.
+The larger data set applies to the route walk: the load scenario seeds its own small companies.
+
+The pull request gets a comment with the slowest methods and those slower than the base branch. It
+never blocks a merge. The `method-profile` artifact holds one CSV per job with every method,
+including the ones never called and the ones that cannot be instrumented.
+
+Reading the numbers:
+
+- Times are wall-clock and include the profiler. Under load an async method also counts the time it
+  waits for the event loop, so compare it with the one-request-at-a-time table.
+- The SQL count of a method includes the methods it calls. Prisma can batch identical lookups made
+  in the same tick, which credits the query to the first caller.
+- A method returning a lazy Prisma query without awaiting it is timed up to the return only.
+- The worker's processors run inside the API process here (`WORKER_INLINE`, the default).
+- Plain exported functions are not methods and are not listed. Their time counts as self time of the
+  method calling them.
+
