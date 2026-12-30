@@ -213,7 +213,7 @@ The journaled reference is Billit's order id (and, for a payment, that id plus t
 live round-trip is gated by `BILLIT_LIVE` and needs a sandbox company with France e-reporting
 activated.
 
-Iopole (its OpenAPI exposes no e-reporting route) and Invopop (e-reporting runs through a per-company
+Iopole (Invoicerr does not support Iopole e-reporting yet) and Invopop (e-reporting runs through a per-company
 reporting workflow and GOBL documents carrying the Flow 10 add-on, which this build does not
 configure) are registered with an `unsupportedReason`: a company connected to either gets a
 `report:blocked` naming it, never a guessed endpoint.

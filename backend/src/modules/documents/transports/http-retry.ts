@@ -2,7 +2,7 @@
  * The backoff shared by the HTTP clients of the transports (A-Cube, Iopole, KSeF, SuperPDP).
  *
  * Only the delay and the reading of a response body are shared here (the wait is `@/lib/sleep`).
- * Each client keeps its own retry loop, because the rules for WHEN to retry differ: SuperPDP has
+ * Each client keeps its own retry loop, because the rules for WHEN to retry differ: SuperPDP and Iopole have
  * single-attempt calls (`retry: false`), and SuperPDP, A-Cube and Iopole drop their cached token on a
  * 401 while KSeF's fetch client has no token to drop. Before this file, the same
  * `Math.min(500 * 2 ** (attempt - 1), 5_000)` and the same private `sleep` were written in each of the

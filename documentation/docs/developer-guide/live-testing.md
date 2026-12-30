@@ -265,6 +265,14 @@ Hard-success contract (enforced per-spec):
 > verbatim before it was fixed.
 >
 > **What is NOT proven, and is not claimed**:
+> - **A deposit is never retried blindly.** `POST /v1/invoice` is single-attempt. Before every
+>   deposit, `send()` searches the outbound invoices (`GET /v1.1/invoice/search`) for the number: an
+>   invoice Iopole already holds is recorded as sent, and any doubt (search failed, ambiguous match,
+>   an entry showing no number that no other document was sent as) sends nothing and reports the
+>   document to be verified. When a deposit's outcome is unknown (connection lost, 5xx, no id), the
+>   queue does not retry: the document is marked as failed to send at once, and a person checks before
+>   sending again. How soon a new deposit appears in the search is not documented. The search caps
+>   `offset` at 1000, so long results are split by creation date.
 > - **Nothing in production.** Only the `ppd` sandbox has ever been reached.
 > - **No conformity poller.** Following the verdict as a background job belongs in
 >   `conformity/pollers/` and is separate work; `GET /v1/invoice/{id}/status-history` is the endpoint

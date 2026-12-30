@@ -7,6 +7,7 @@ import { DOCUMENT_REPORT_JOB_NAME, ReportJobData } from '../../reporting/report-
 import { ReportingRunner } from '../../reporting/reporting-runner';
 import { DocumentScheduleSweepRunner } from '../../schedules/schedule-sweep-runner';
 import { SCHEDULE_OCCURRENCE_JOB_NAME, SCHEDULE_SWEEP_JOB_NAME } from '../../schedules/schedule-sweep';
+import { UncertainDepositError } from '../../transports/submission-failure';
 import * as markSendFailedModule from '../mark-send-failed';
 import { DocumentActionJobData } from '../queue.constants';
 import { DocumentActionProcessor } from './document-action.processor';
@@ -202,6 +203,22 @@ describe('DocumentActionProcessor', () => {
       await processor.onFailed(job, new Error('transient SMTP hiccup'));
 
       expect(markSendFailedModule.markSendFailed).not.toHaveBeenCalled();
+    });
+
+    it('marks "send_failed" at once for a deposit that must not be retried', async () => {
+      const documentsService = {
+        runAction: vi.fn(),
+        getType: vi.fn().mockReturnValue({ id: 'quote' }),
+      } as unknown as DocumentsService;
+      const processor = new DocumentActionProcessor(documentsService);
+      const error = new UncertainDepositError('to verify');
+
+      await processor.onFailed(fakeJob(JOB_DATA, { attemptsMade: 1, attempts: 3 }), error);
+
+      expect(markSendFailedModule.markSendFailed).toHaveBeenCalledWith(
+        expect.any(Function),
+        expect.objectContaining({ documentId: 'doc-1', error }),
+      );
     });
 
     // THE MUTATION TARGET #2's OTHER half: if this method (or the deliver path it eventually calls)

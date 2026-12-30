@@ -27,6 +27,17 @@ export function failDeposit(
 }
 
 /**
+ * A deposit the provider may have received: sending it again could deposit it twice. BullMQ skips its
+ * retries for an error carrying this name, and the record goes to "send_failed" at once.
+ */
+export class UncertainDepositError extends BadRequestException {
+  constructor(message: string) {
+    super(message);
+    this.name = 'UnrecoverableError';
+  }
+}
+
+/**
  * `failDeposit` for any verb: KSeF, SdI and SdI via PEC call theirs a "submission", and their log
  * lines and error messages say so. Same log shape, same 400, same `never` contract.
  */
@@ -43,4 +54,17 @@ export function failProviderCall(
     details: { companyId: ctx.companyId, documentId: ctx.documentId, message },
   });
   throw new BadRequestException(`${messagePrefix} ${verb} failed: ${message}`);
+}
+
+export function failUncertainDeposit(
+  messagePrefix: string,
+  ctx: { companyId: string; documentId: string },
+  detail: string,
+): never {
+  const message = `${messagePrefix} deposit failed: to verify, ${detail}`;
+  logger.warn(`${messagePrefix} deposit uncertain`, {
+    category: 'documents',
+    details: { companyId: ctx.companyId, documentId: ctx.documentId, message },
+  });
+  throw new UncertainDepositError(message);
 }

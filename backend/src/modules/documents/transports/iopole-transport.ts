@@ -38,21 +38,24 @@
  * `environment` comes from the channel ROW itself (`ResolvedChannelConfig.environment`), never a
  * second config field - the same convention `chorus-pro-transport.ts` documents for itself.
  *
+ * NEVER DEPOSITED TWICE ON PURPOSE. `POST /v1/invoice` is single-attempt, and every `send()` first
+ * searches the platform for the invoice number: already held, it is adopted; in doubt (search failed,
+ * ambiguous match), nothing is sent and the error says to verify. A deposit whose outcome is unknown
+ * is never retried by the queue: a person verifies and sends again.
+ *
  * Two distinct failure shapes, both loud, neither silent - the same split every transport here
  * documents:
  *  - `preflight()` - no Iopole channel connected for this company (or an incomplete config) - thrown
  *    BEFORE anything is persisted or queued.
  *  - `send()` - connected, but the deposit itself fails (auth rejected, network error, an artifact
  *    that failed the EN 16931 gate, no client on file, or Iopole answering with no usable invoice
- *    id) - thrown from inside `deliver()`, so BullMQ's own retries get a chance to run before this
- *    ever becomes `send_failed` (see `actions/async-send.ts`'s own header).
+ *    id) - thrown from inside `deliver()`. BullMQ's retries run before this becomes `send_failed`
+ *    (see `actions/async-send.ts`'s own header), except when the platform may have the file.
  * An accepted deposit with an EMPTY id is the SECOND kind of failure, never a success - the
  * hard-success contract (documentation/docs/developer-guide/live-testing.md): a reference nobody can
  * look up is not a reference at all.
  */
 import { IOPOLE_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException } from '@nestjs/common';
-
 import { logger } from '@/logger/logger.service';
 import {
   ChannelCredentialsService,
@@ -63,8 +66,18 @@ import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { IopoleClient, IopoleClientConfig, iopoleFileExtensionFor } from './iopole/iopole-client';
-import { failDeposit } from './submission-failure';
+import {
+  IopoleApiError,
+  IopoleClient,
+  IopoleClientConfig,
+  iopoleFileExtensionFor,
+} from './iopole/iopole-client';
+import {
+  ExistingDeposit,
+  findExistingDeposit,
+  idsHeldByOtherDocuments,
+} from './iopole/iopole-existing-deposit';
+import { failDeposit, failUncertainDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -190,6 +203,11 @@ function buildIopoleClient(credentials: IopoleCredentials): IopoleClient {
   return new IopoleClient(config);
 }
 
+/** A 4xx is the platform refusing the file. Anything else may have happened after it was received. */
+function isRefusal(error: unknown): boolean {
+  return error instanceof IopoleApiError && error.status >= 400 && error.status < 500;
+}
+
 export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTransport {
   return {
     // Runs BEFORE anything is persisted or queued - checks ONLY that a usable connection exists; the
@@ -235,25 +253,49 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
       const extension = iopoleFileExtensionFor(deps.facturxFormatProvider.mime);
       const fileName = `${(ctx.document.displayNumber ?? ctx.document.id).replace(/[^a-zA-Z0-9_-]/g, '_')}.${extension}`;
 
-      let invoiceId: string;
+      const number = buildInput.document.displayNumber?.trim();
+      const failureContext = { companyId: ctx.companyId, documentId: ctx.document.id };
+      // One day of margin: the platform's creation date and this database's clock are not the same.
+      const since = new Date(ctx.document.createdAt.getTime() - 86_400_000).toISOString().slice(0, 10);
+
+      let existing: ExistingDeposit;
       try {
         await iopoleClient.authenticate();
-        const created = await iopoleClient.sendInvoice(buildResult.bytes, {
-          mime: deps.facturxFormatProvider.mime,
-          fileName,
-        });
-        invoiceId = created?.id != null ? String(created.id) : '';
+        if (!number) throw new Error('the document has no number to search for');
+        const correctedNumber = ctx.formatSource?.options?.creditNote?.correctedInvoice?.displayNumber;
+        const entries = await iopoleClient.searchOutboundInvoices(since);
+        const accountedFor = await idsHeldByOtherDocuments(entries, ctx.companyId, ctx.document.id);
+        existing = findExistingDeposit(entries, number, correctedNumber, accountedFor);
+        if (existing.outcome === 'to-verify') throw new Error(`to verify, ${existing.reason}`);
       } catch (error) {
-        failDeposit('Iopole', 'Iopole', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
+        failDeposit('Iopole', 'Iopole', failureContext, error);
+      }
+
+      let invoiceId: string;
+      if (existing.outcome === 'found') {
+        invoiceId = existing.invoiceId;
+      } else {
+        try {
+          const created = await iopoleClient.sendInvoice(buildResult.bytes, {
+            mime: deps.facturxFormatProvider.mime,
+            fileName,
+          });
+          invoiceId = created?.id != null ? String(created.id) : '';
+        } catch (error) {
+          if (isRefusal(error)) failDeposit('Iopole', 'Iopole', failureContext, error);
+          const message = error instanceof Error ? error.message : String(error);
+          failUncertainDeposit('Iopole', failureContext, `Iopole may have received the invoice (${message})`);
+        }
       }
 
       if (!invoiceId) {
         // THE HARD-SUCCESS CONTRACT (documentation/docs/developer-guide/live-testing.md): an accepted
         // upload with no usable invoice id is a FAILURE, never a silent success - a reference nobody
         // can look up on the platform is not a reference at all.
-        throw new BadRequestException(
-          'Iopole accepted the request but returned no invoice id - treating this as a failed ' +
-            'deposit, never a silent success.',
+        failUncertainDeposit(
+          'Iopole',
+          failureContext,
+          'Iopole accepted the request but returned no invoice id',
         );
       }
 
@@ -264,6 +306,7 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
           documentId: ctx.document.id,
           environment: credentials.environment,
           invoiceId,
+          alreadyHeld: existing.outcome === 'found',
         },
       });
 

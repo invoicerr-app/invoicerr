@@ -32,9 +32,9 @@ export function buildDeclarationProviderRegistry(
   adapters.register(
     buildUnsupportedEReportingAdapter(
       IOPOLE_PROVIDER_ID,
-      'Iopole is connected, but its published API (OpenAPI read on the preproduction host) has no ' +
-        'e-reporting route, so nothing was declared. Declare on the platform side or connect an ' +
-        'operator whose e-reporting API is confirmed.',
+      'Iopole is connected, but Invoicerr does not support Iopole e-reporting yet, so nothing was ' +
+        'declared. Declare on the platform side or connect an operator whose e-reporting Invoicerr ' +
+        'supports.',
     ),
   );
   adapters.register(
