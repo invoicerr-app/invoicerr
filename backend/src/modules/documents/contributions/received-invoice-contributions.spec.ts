@@ -79,7 +79,10 @@ describe('buildReceivedInvoiceDashboardWidgets', () => {
   it('counts a pending credit note but never adds it to the amounts to pay', async () => {
     seedDocuments([
       receivedInvoice({ id: 'ri-1', data: { grossAmount: 120, currency: 'EUR' } }),
-      receivedInvoice({ id: 'ri-2', data: { grossAmount: 30, currency: 'EUR', documentKind: 'credit-note' } }),
+      receivedInvoice({
+        id: 'ri-2',
+        data: { grossAmount: 30, currency: 'EUR', documentKind: 'credit-note' },
+      }),
     ]);
 
     const widgets = (await buildReceivedInvoiceDashboardWidgets({ companyId: 'c1' })) as MetricWidget[];

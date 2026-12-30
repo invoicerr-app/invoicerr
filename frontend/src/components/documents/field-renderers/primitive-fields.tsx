@@ -1,6 +1,5 @@
 import { useState } from "react"
 import { useFormContext, useWatch } from "react-hook-form"
-import { useTranslation } from "react-i18next"
 
 import { BetterInput } from "@/components/better-input"
 import { CatalogSearchInput } from "@/components/catalog-search-input"
