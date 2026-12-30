@@ -11,7 +11,9 @@
  *     osm_key, osm_value, ... }
  * `city` is filled from the first of city/town/village/county that Photon returned - OSM tags a
  * settlement differently depending on its size, and this app's forms have exactly one "city" field.
+ * A street or a city result (`type`) carries its own name in `name`, not in `street`/`city`.
  */
+import { defaultComposedCountryCatalog } from '@/modules/documents/countries/registry';
 import { INVOICERR_USER_AGENT } from '@/utils/user-agent';
 
 export class PhotonClientError extends Error {
@@ -24,6 +26,7 @@ export class PhotonClientError extends Error {
 export const DEFAULT_TIMEOUT_MS = 5000;
 
 interface PhotonProperties {
+  type?: string;
   name?: string;
   street?: string;
   housenumber?: string;
@@ -55,11 +58,19 @@ export interface AddressSuggestion {
   countryCode?: string;
 }
 
+function withoutDistrict(city: string | undefined, countryCode: string | undefined): string | undefined {
+  const rules = countryCode ? defaultComposedCountryCatalog.get(countryCode)?.addressSuggestion : undefined;
+  const suffix = rules?.cityDistrictSuffix;
+  return suffix ? city?.replace(new RegExp(suffix), '') : city;
+}
+
 function mapFeature(feature: PhotonFeature): AddressSuggestion | null {
   const p = feature.properties ?? {};
-  const city = p.city ?? p.town ?? p.village ?? p.county;
+  const countryCode = p.countrycode ? p.countrycode.toUpperCase() : undefined;
+  const ownCity = p.type === 'city' ? p.name : undefined;
+  const city = withoutDistrict(ownCity ?? p.city ?? p.town ?? p.village ?? p.county, countryCode);
   const houseNumber = p.housenumber;
-  const street = p.street;
+  const street = p.street ?? (p.type === 'street' ? p.name : undefined);
 
   const lines = [
     [houseNumber, street].filter(Boolean).join(' '),
@@ -77,7 +88,7 @@ function mapFeature(feature: PhotonFeature): AddressSuggestion | null {
     postalCode: p.postcode,
     city,
     country: p.country,
-    countryCode: p.countrycode ? p.countrycode.toUpperCase() : undefined,
+    countryCode,
   };
 }
 
