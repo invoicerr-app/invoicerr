@@ -149,6 +149,29 @@ describe('resolveInvoiceCrossBorderTax: US domestic sales tax', () => {
     expect(result.warnings).toEqual([{ key: 'documents.messages.tax.salesTaxBuyerStateMissing' }]);
   });
 
+  it.each(['AA', 'AE', 'AP'])(
+    'a client with US military state code %s and no rate typed: 0% out-of-scope with no state-rate or missing-state warning',
+    (state) => {
+      const crossState = resolveInvoiceCrossBorderTax({
+        seller: { countryCode: 'US', subdivision: 'CA' },
+        buyer: { countryCode: 'US', subdivision: state },
+        data: usData(''),
+      });
+      expect(lineOf(crossState.data).vatRate).toBe('0');
+      expect(lineOf(crossState.data).__crossBorderCategory).toBe('O');
+      expect(crossState.warnings).toEqual([]);
+
+      const sameSubdivision = resolveInvoiceCrossBorderTax({
+        seller: { countryCode: 'US', subdivision: state },
+        buyer: { countryCode: 'US', subdivision: state },
+        data: usData(''),
+      });
+      expect(lineOf(sameSubdivision.data).vatRate).toBe('0');
+      expect(lineOf(sameSubdivision.data).__crossBorderCategory).toBe('O');
+      expect(sameSubdivision.warnings).toEqual([]);
+    },
+  );
+
   it('a rate that is not a percentage is refused, named, never read as 0', () => {
     const input = {
       seller: { countryCode: 'US', subdivision: 'CA' },

@@ -107,4 +107,23 @@ describe('local rates in the shipped country data', () => {
       }
     }
   });
+
+  it.each([
+    ['AA', '34001'],
+    ['AE', '09001'],
+    ['AP', '96201'],
+  ])(
+    'returns undefined for US military postal code %s with no state rate file',
+    async (state, postalCode) => {
+      const us = defaultTaxSystemRegistry.resolve('US')?.taxSystem as SalesTaxSystemSpec;
+      const result = await localSalesTaxRate(
+        us,
+        { subdivision: 'CA', postalCode: '94105' },
+        { subdivision: state, postalCode },
+        DATE,
+        store,
+      );
+      expect(result).toBeUndefined();
+    },
+  );
 });
