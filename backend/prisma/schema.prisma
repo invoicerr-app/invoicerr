@@ -1930,7 +1930,8 @@ model DocumentSchedule {
   // auto-disabled — only `lastError` above records the failure — because a country-policy block or a
   // validation gap can be fixed without the human having to remember to re-enable a schedule that
   // silently stopped running: never a silent deactivation, deliberately.
-  // Only a human, from the schedules screen, ever flips this.
+  // Flipped by a human from the schedules screen, and set to false when the source document's client
+  // is deleted.
   enabled Boolean @default(true)
 
   // Per-schedule options the generic engine does not need to understand structurally — today, only

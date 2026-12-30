@@ -92,7 +92,7 @@ describe('ClientsService#deleteClient', () => {
     await service.deleteClient(companyId, deleted.id);
 
     const read = (id: string) => prisma.documentSchedule.findUniqueOrThrow({ where: { id } });
-    expect((await read(paused.id)).enabled).toBe(false);
+    expect(await read(paused.id)).toMatchObject({ enabled: false, lastError: null });
     expect((await read(untouched.id)).enabled).toBe(true);
   });
 });
