@@ -113,6 +113,7 @@
 import { Element as XmlElement, Node as XmlNode } from '@xmldom/xmldom';
 import { PDFDocument, PDFName, PDFStream } from 'pdf-lib';
 import { parseXmlStrict, type XmlDocument } from '../xml/strict-parse';
+import { documentKindOf, type ReceivedDocumentKind } from './document-kind';
 const { decodePDFRawStream } = require('pdf-lib/cjs/core');
 
 /** One BG-25 line, as read off a structured deposit — see this file's own header, "Line extraction",
@@ -148,6 +149,10 @@ export interface ExtractedInvoiceFields {
   /** Absent (never `[]`) when no BG-25 line block was found at all — same "omit, don't emit an empty
    *  collection" convention every other optional key here already follows. */
   lines?: ExtractedInvoiceLine[];
+  /** Absent when the file states no type, or one nobody recognizes. */
+  documentKind?: ReceivedDocumentKind;
+  /** BT-3 as written. */
+  documentTypeCode?: string;
 }
 
 export type RecognizedSyntax = 'CII' | 'UBL' | 'FACTURX_CII' | null;
@@ -173,8 +178,8 @@ export interface ExtractedInvoiceLineWithNet extends ExtractedInvoiceLine {
  * document descriptor whose field vocabulary is fixed, and its exact output is asserted by
  * `extraction.spec.ts`. One reader, two projections - never a second parser.
  */
-export interface ExtractedDocumentFields extends Omit<ExtractedInvoiceFields, 'lines'> {
-  documentType?: 'invoice' | 'credit-note';
+export interface ExtractedDocumentFields extends Omit<ExtractedInvoiceFields, 'lines' | 'documentKind'> {
+  documentType?: ReceivedDocumentKind;
   dueDate?: string;
   buyer?: string;
   buyerVatId?: string;
@@ -363,7 +368,8 @@ function parseCii(doc: XmlDocument): ExtractedDocumentFields {
     buyerEmail,
     buyerReference: textOf(root, 'BuyerReference'),
     notes: textOf(root, 'Content'),
-    documentType: typeCode === '381' ? 'credit-note' : typeCode === '380' ? 'invoice' : undefined,
+    documentType: documentKindOf(typeCode),
+    documentTypeCode: typeCode,
     dueDate,
     currency,
     netAmount,
@@ -483,12 +489,8 @@ function parseUbl(doc: XmlDocument): ExtractedDocumentFields {
     buyerEmail,
     buyerReference: textOf(root, 'BuyerReference'),
     notes: textOf(root, 'Note'),
-    documentType:
-      rootName === 'CreditNote' || typeCode === '381'
-        ? 'credit-note'
-        : rootName === 'Invoice' || typeCode === '380'
-          ? 'invoice'
-          : undefined,
+    documentType: documentKindOf(typeCode, rootName),
+    documentTypeCode: typeCode,
     dueDate: textOf(root, 'DueDate'),
     currency,
     netAmount,
@@ -650,6 +652,8 @@ function toReceivedInvoiceResult(result: DocumentExtractionResult): ExtractionRe
     vatAmount,
     grossAmount,
     lines,
+    documentType,
+    documentTypeCode,
   } = result.fields;
   return {
     syntax: result.syntax,
@@ -662,6 +666,8 @@ function toReceivedInvoiceResult(result: DocumentExtractionResult): ExtractionRe
       netAmount,
       vatAmount,
       grossAmount,
+      ...(documentType ? { documentKind: documentType } : {}),
+      ...(documentTypeCode ? { documentTypeCode } : {}),
       ...(lines && lines.length > 0
         ? {
             lines: lines.map(({ description, quantity, unit, unitPrice, vatRate }) => ({

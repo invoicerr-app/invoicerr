@@ -5353,6 +5353,14 @@
           "purchaseOrder": {
             "helpText": "The purchase order this invoice fulfills, if any. Links this invoice into the 3-way match (purchase order × goods receipt × invoice) shown in the \"Reconciliation\" panel below.",
             "label": "Purchase order"
+          },
+          "documentKind": {
+            "label": "Document type",
+            "helpText": "A credit note is not paid and is not counted in the amounts to pay.",
+            "options": {
+              "invoice": "Invoice",
+              "credit-note": "Credit note"
+            }
           }
         },
         "actions": {
@@ -5574,7 +5582,8 @@
         "readOnlyFromSource": "These lines come from the supplier's e-invoice and cannot be edited."
       },
       "select": {
-        "lockedFromReference": "Follows the linked record and cannot be edited directly."
+        "lockedFromReference": "Follows the linked record and cannot be edited directly.",
+        "readOnlyFromSource": "Read from the supplier's file."
       },
       "rowSelection": {
         "selectSourceFirst": "Select the related document above first.",
@@ -5684,7 +5693,8 @@
         "description": "Fill in the form; the document builds itself as you type.",
         "previewLabel": "Preview, as your client will read it",
         "recapTitle": "Summary"
-      }
+      },
+      "documentTypeWarningTitle": "Unknown document type"
     },
     "list": {
       "title": "Saved",
@@ -6309,7 +6319,8 @@
       },
       "receivedInvoices": {
         "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate.",
-        "importFieldRefused": "{{detail}} The field was left empty: check it against the original file."
+        "importFieldRefused": "{{detail}} The field was left empty: check it against the original file.",
+        "unknownDocumentType": "The file states document type {{code}}, which is not a known invoice or credit note code. Choose the document type and save."
       }
     },
     "fields": {

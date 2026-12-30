@@ -148,6 +148,7 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
         // header on "receive" for why this is computed and stored on every save, not just when there
         // is something to warn about.
         lineTotalWarnings: [],
+        documentTypeWarnings: [],
       },
       ['received'],
     );
@@ -170,6 +171,7 @@ describe('DocumentsService — "received-invoice", the FIFTH descriptor-only typ
       fileName: 'scan.pdf',
       fileMime: 'application/pdf',
       lineTotalWarnings: [],
+      documentTypeWarnings: [],
     });
   });
 
@@ -843,5 +845,110 @@ describe('"received-invoice" - what the supplier billed is recorded (#1545)', ()
     });
 
     expect(persisted()).not.toHaveProperty('importWarnings');
+  });
+});
+
+describe('"received-invoice" - a supplier credit note (#1544)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+    (persistence.upsertDocument as Mock).mockResolvedValue(fakeRecord());
+    (persistence.listAllDocuments as Mock).mockResolvedValue([]);
+  });
+
+  const receive = (data: Record<string, unknown>) =>
+    buildService().service.runAction('company-1', 'received-invoice', 'receive', { data });
+  const persisted = () => (persistence.upsertDocument as Mock).mock.calls[0][4] as Record<string, unknown>;
+
+  function storedFile(fields: Record<string, unknown>) {
+    (receivedStorage.readInboundFile as Mock).mockResolvedValue(Buffer.from('<Invoice/>'));
+    (receivedExtraction.extractReceivedInvoiceFields as Mock).mockResolvedValue({ syntax: 'UBL', fields });
+  }
+
+  it('follows the kind the supplier file states, whatever the form sent', async () => {
+    storedFile({ documentKind: 'credit-note', documentTypeCode: '381' });
+
+    await receive({ fileRef: 'cafe', documentKind: 'invoice' });
+
+    expect(persisted()).toMatchObject({
+      documentKind: 'credit-note',
+      documentKindFromSupplierXml: true,
+      documentTypeWarnings: [],
+    });
+  });
+
+  it('names an unknown code until the user chooses the document type', async () => {
+    storedFile({ documentTypeCode: '999' });
+
+    await receive({ fileRef: 'cafe' });
+    await receive({ fileRef: 'cafe', documentKind: 'credit-note' });
+
+    const [first, second] = (persistence.upsertDocument as Mock).mock.calls.map((call) => call[4]);
+    expect(formatServerMessages(first.documentTypeWarnings)[0]).toContain('999');
+    expect(second).toMatchObject({ documentKind: 'credit-note', documentTypeWarnings: [] });
+  });
+
+  it('accepts a credit note carrying the number of the invoice it corrects', async () => {
+    const invoice = { supplier: 'Acme Supplies', supplierNumber: 'INV-1' };
+    (persistence.listAllDocuments as Mock).mockResolvedValue([fakeRecord({ id: 'first', data: invoice })]);
+
+    await receive({ ...invoice, documentKind: 'credit-note' });
+
+    expect(persistence.upsertDocument).toHaveBeenCalled();
+  });
+
+  it('refuses a payment on a credit note, and never reports it paid', async () => {
+    const pushPaid = vi.fn();
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(
+      fakeRecord({
+        status: 'approved',
+        data: { documentKind: 'credit-note', currency: 'EUR', grossAmount: 10, pdpInboundId: '7' },
+      }),
+    );
+    const { service } = buildService({ ...NOOP_PDP_STATUS_PUSHER, pushPaid });
+
+    await expect(
+      service.runAction('company-1', 'received-invoice', 'record-payment', {
+        documentId: 'ri-1',
+        data: {},
+        params: { amount: 10, currency: 'EUR', paidAt: '2026-09-01' },
+      }),
+    ).rejects.toThrow(/credit note/);
+    expect(settlementPayments.recordPayment).not.toHaveBeenCalled();
+    expect(pushPaid).not.toHaveBeenCalled();
+  });
+});
+
+describe('"received-invoice" - three deposits, the second refused (#1545)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (countryPolicy.evaluateCountryPolicy as Mock).mockResolvedValue({ allowed: true });
+    (persistence.upsertDocument as Mock).mockResolvedValue(fakeRecord());
+  });
+
+  it('records all three, the second with its file and a warning', async () => {
+    const { service } = buildService();
+    const deposit = (pdpInboundId: string, currency: string) =>
+      service.runAction(
+        'company-1',
+        'received-invoice',
+        'receive',
+        { data: { pdpInboundId, currency, grossAmount: -10, fileRef: `file-${pdpInboundId}` }, params: {} },
+        undefined,
+        false,
+        undefined,
+        true,
+      );
+
+    await deposit('1', 'EUR');
+    await deposit('2', 'NOPE');
+    await deposit('3', 'EUR');
+
+    const saved = (persistence.upsertDocument as Mock).mock.calls.map((call) => call[4]);
+    expect(saved.map((data) => data.pdpInboundId)).toEqual(['1', '2', '3']);
+    expect(saved[1]).toMatchObject({ fileRef: 'file-2', grossAmount: -10 });
+    expect(saved[1]).not.toHaveProperty('currency');
+    expect(saved[1].importWarnings).toHaveLength(1);
+    expect(saved[0]).not.toHaveProperty('importWarnings');
   });
 });

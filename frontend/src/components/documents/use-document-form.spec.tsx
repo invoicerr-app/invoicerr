@@ -177,3 +177,15 @@ describe("a received deposit's values that were not imported (#1545)", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent('"Currency" is not one of the offered choices.')
   })
 })
+
+describe("an unknown document type code (#1544)", () => {
+  const unknown = { key: "documents.messages.receivedInvoices.unknownDocumentType", params: { code: "999" } }
+
+  it("gets its own warning, apart from the line totals", () => {
+    const warnings = extractLineTotalWarnings({ documentTypeWarnings: [unknown] })
+    render(<LineTotalWarnings warnings={warnings} />)
+
+    expect(document.querySelector('[data-cy="document-type-warning"]')).not.toBeNull()
+    expect(document.querySelector('[data-cy="document-line-total-warnings"]')).toBeNull()
+  })
+})

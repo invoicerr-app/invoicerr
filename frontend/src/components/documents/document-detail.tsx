@@ -70,7 +70,7 @@ import { hasImportTransmissionEvidence } from "@/components/documents/import-tra
 import { decimalsFor } from "@/lib/money"
 import { DocumentFieldValue, TitleFieldValues } from "@/components/documents/field-value"
 import { hasUnsavedChanges } from "@/components/documents/form-dirty"
-import { hasAnyValue, isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { hasAnyValue, isLeftOutOfSummary, resolveListFields } from "@/components/documents/list-fields"
 import { MarkQuoteAcceptedDialog } from "@/components/documents/mark-quote-accepted-dialog"
 import { SectionCard } from "@/components/documents/section-card"
 import { ShareLinkDialog } from "@/components/documents/share-link-dialog"
@@ -500,10 +500,8 @@ function DocumentDetailHeader({ descriptor, instance, state, children }: Documen
             </span>
           )}
           {secondaryFields.map((field) => {
-            // See the backend's `DocumentFieldDescriptor.hideWhenEmpty` — the same skip the list
-            // card applies to this exact line.
             const value = instance.data[field.key]
-            if (field.hideWhenEmpty && isEmptyFieldValue(value)) return null
+            if (isLeftOutOfSummary(field, value)) return null
             return (
               <span key={field.key}>
                 {field.label}:{" "}

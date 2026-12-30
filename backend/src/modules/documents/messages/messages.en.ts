@@ -122,6 +122,8 @@ export const SERVER_MESSAGES_EN = {
     'This exact file has already been received. Uploading it again is refused as a duplicate.',
   'documents.messages.receivedInvoices.importFieldRefused':
     '{{detail}} The field was left empty: check it against the original file.',
+  'documents.messages.receivedInvoices.unknownDocumentType':
+    'The file states document type {{code}}, which is not a known invoice or credit note code. Choose the document type and save.',
 
   'documents.messages.widgets.draftNoNumber': 'Draft, no number yet',
 } as const;
