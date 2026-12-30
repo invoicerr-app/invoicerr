@@ -30,7 +30,12 @@ describe('backfillReceivedDocumentKinds against Postgres', () => {
     });
     const record = (fileRef: string) =>
       prisma.documentInstance.create({
-        data: { companyId, typeId: 'received-invoice', status: 'approved', data: { fileRef, fileMime: 'application/xml', supplier: 'A' } },
+        data: {
+          companyId,
+          typeId: 'received-invoice',
+          status: 'approved',
+          data: { fileRef, fileMime: 'application/xml', supplier: 'A' },
+        },
       });
     const [creditNote, unknown, missing, broken] = await Promise.all(
       ['kind-381', 'kind-999', 'kind-missing', 'kind-broken'].map(record),
@@ -55,8 +60,9 @@ describe('backfillReceivedDocumentKinds against Postgres', () => {
       documentTypeWarnings: [expect.objectContaining({ params: { code: '999' } })],
     });
     expect(await stored(unknown.id)).not.toHaveProperty('documentKind');
-    expect(await stored(missing.id)).toEqual({ fileRef: 'kind-missing', fileMime: 'application/xml', supplier: 'A' });
-    expect(await stored(broken.id)).toEqual({ fileRef: 'kind-broken', fileMime: 'application/xml', supplier: 'A' });
+    const untouched = { fileMime: 'application/xml', supplier: 'A' };
+    expect(await stored(missing.id)).toEqual({ ...untouched, fileRef: 'kind-missing' });
+    expect(await stored(broken.id)).toEqual({ ...untouched, fileRef: 'kind-broken' });
 
     expect(await backfillReceivedDocumentKinds()).toEqual({ creditNotes: 0, failed: 1 });
   });
