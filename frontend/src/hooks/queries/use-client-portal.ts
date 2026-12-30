@@ -1,6 +1,6 @@
 import { usePortalApiMutation, usePortalApiQuery } from "@/hooks/use-portal-api-query"
 
-import type { ClientStatement, PortalCheckoutSession, PortalProfile, PortalQuoteRow } from "@/types"
+import type { PortalCheckoutSession, PortalProfile, PortalQuoteRow, PortalStatement } from "@/types"
 
 /**
  * The CLIENT-facing half of the portal — driven exclusively by `usePortalApiQuery`/
@@ -16,7 +16,7 @@ export function usePortalProfile(enabled: boolean) {
 }
 
 export function usePortalStatement(enabled: boolean) {
-  return usePortalApiQuery<ClientStatement>(["portal", "statement"], "/api/portal/statement", {
+  return usePortalApiQuery<PortalStatement>(["portal", "statement"], "/api/portal/statement", {
     enabled,
   })
 }
