@@ -9,8 +9,6 @@ export async function assertClientActive(companyId: string, data: Record<string,
     select: { id: true },
   });
   if (inactive) {
-    throw new ConflictException(
-      'This client is inactive. Edit the client to reactivate it, then try again.',
-    );
+    throw new ConflictException('This client is inactive. Edit the client to reactivate it, then try again.');
   }
 }
