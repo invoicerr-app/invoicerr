@@ -464,9 +464,10 @@ model Company {
 
   // Which registered payment provider (documents/payments/payment-provider-registry.ts) an invoice's
   // "Pay" link in the client portal opens a checkout session against — "stripe" | "mollie" | "paypal".
-  // UNLIKE invoiceTransportId right below, this one DOES fall back silently: when unset, or set to a
-  // provider that is no longer connected, `payments/payment-sessions.service.ts` uses the first
-  // connected provider (Stripe first).
+  // UNLIKE invoiceTransportId right below, this one has a fallback when unset (see
+  // `payments/payment-sessions.service.ts`): Stripe if it is connected, so a company that used it
+  // before this column existed keeps working, else the only connected provider. With several and no
+  // Stripe, nothing is guessed. A set value is never replaced, even once disconnected.
   // Read+written the SAME allow-
   // listed way as invoiceTransportId (EditCompanyDto, company.service.ts#editCompanyInfo) — but from
   // its own small selector on the Payments settings screen (payments.settings.tsx), never the big

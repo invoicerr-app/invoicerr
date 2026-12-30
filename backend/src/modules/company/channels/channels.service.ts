@@ -200,6 +200,18 @@ export class ChannelCredentialsService {
     return this.decryptRow(row, 'RESOLVE');
   }
 
+  /** Which providers hold an active connection, without decrypting anything or writing to the
+   *  credential audit: enough to say what is connected, never enough to use it. */
+  async listActiveProviderIds(companyId: string): Promise<string[]> {
+    if (!isEncryptionAvailable()) return [];
+
+    const rows = await prisma.companyChannelConfig.findMany({
+      where: { companyId, isActive: true },
+      select: { providerId: true },
+    });
+    return [...new Set(rows.map((row) => row.providerId))];
+  }
+
   /**
    * Resolves the single environment that is active for a provider: a company has one active connection
    * per provider, so a transport never names an environment.

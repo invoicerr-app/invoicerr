@@ -3094,9 +3094,11 @@
       },
       "activeProvider": {
         "title": "Active provider",
-        "description": "Which connected provider the client portal's Pay link opens, when more than one is connected."
+        "description": "The provider behind the Pay button in the client portal.",
+        "missing": "Choose a provider. Until you do, your clients can't pay online.",
+        "placeholder": "Select a provider"
       },
-      "description": "Connect a payment provider so a Pay link appears on invoices in the client portal.",
+      "description": "Connect a payment provider so a Pay button appears on invoices in the client portal.",
       "fields": {
         "apiKey": "API key",
         "clientId": "Client ID",

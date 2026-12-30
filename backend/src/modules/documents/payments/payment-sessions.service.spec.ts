@@ -39,7 +39,10 @@ function buildService() {
     getSettlement: vi.fn(),
     runAction: vi.fn(),
   };
-  const channelCredentials = { resolveActive: vi.fn(), listCompanyChannels: vi.fn().mockResolvedValue([]) };
+  const channelCredentials = {
+    resolveActive: vi.fn(),
+    listActiveProviderIds: vi.fn().mockResolvedValue(['stripe']),
+  };
   const provider = { id: 'stripe', createCheckoutSession: vi.fn(), parseWebhookEvent: vi.fn() };
   const providerRegistry = {
     resolve: vi.fn().mockReturnValue(provider),
@@ -85,6 +88,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   // Issue #416's own default - see this file's own header on `vi.mock('../payment-methods/persistence')`.
   isMethodAllowedForClient.mockResolvedValue(true);
+  resolveCompanyPaymentProviderId.mockResolvedValue(null);
 });
 
 describe('PaymentSessionsService.createInvoiceCheckoutSession', () => {
@@ -309,44 +313,6 @@ describe('PaymentSessionsService.createInvoiceCheckoutSession — provider selec
     await expect(service.createInvoiceCheckoutSession('company-1', 'inv-1', INPUT)).rejects.toThrow(
       /paypal.*not connected/,
     );
-  });
-});
-
-describe('PaymentSessionsService.createInvoiceCheckoutSession - connected provider resolution', () => {
-  const INPUT = {
-    successUrl: 'https://app.example.com/portal?payment=success',
-    cancelUrl: 'https://app.example.com/portal?payment=cancelled',
-  };
-
-  it.each([
-    { chosen: null, connected: ['mollie'], expected: 'mollie' },
-    { chosen: null, connected: ['paypal'], expected: 'paypal' },
-    { chosen: null, connected: ['paypal', 'mollie', 'stripe'], expected: 'stripe' },
-    { chosen: 'stripe', connected: ['mollie'], expected: 'mollie' },
-    { chosen: 'paypal', connected: ['paypal', 'stripe'], expected: 'paypal' },
-  ])('chosen $chosen, connected $connected: opens on $expected', async ({ chosen, connected, expected }) => {
-    const { service, documentsService, channelCredentials, provider, providerRegistry } = buildService();
-    documentsService.getDocument.mockResolvedValue({
-      id: 'inv-1',
-      status: 'sent',
-      data: { currency: 'EUR' },
-    });
-    documentsService.getSettlement.mockResolvedValue({ settlement: { outstandingMinor: 5000 } });
-    resolveCompanyPaymentProviderId.mockResolvedValue(chosen);
-    const rows = connected.map((providerId) => ({ providerId, isActive: true }));
-    // A disconnected Stripe row must not count as connected.
-    if (!connected.includes('stripe')) rows.push({ providerId: 'stripe', isActive: false });
-    channelCredentials.listCompanyChannels.mockResolvedValue(rows);
-    channelCredentials.resolveActive.mockResolvedValue({ config: {} });
-    findPendingSessionForDocument.mockResolvedValue(null);
-    provider.createCheckoutSession.mockResolvedValue({ providerSessionId: 'id-1', checkoutUrl: 'https://x' });
-    createCheckoutSession.mockResolvedValue({ checkoutUrl: 'https://x' });
-
-    await service.createInvoiceCheckoutSession('company-1', 'inv-1', INPUT);
-
-    expect(providerRegistry.resolve).toHaveBeenCalledWith(expected);
-    expect(channelCredentials.resolveActive).toHaveBeenCalledWith('company-1', expected);
-    expect(createCheckoutSession).toHaveBeenCalledWith(expect.objectContaining({ providerId: expected }));
   });
 });
 
@@ -792,5 +758,77 @@ describe('PaymentSessionsService.handleWebhookEvent', () => {
       // with B's own scope, or B's real event would never find a PENDING session again.
       expect(releaseSessionClaim).toHaveBeenCalledWith('company-B', 'stripe', 'cs_B');
     });
+  });
+});
+
+describe('PaymentSessionsService - which provider is used', () => {
+  const INPUT = {
+    successUrl: 'https://app.example.com/portal?payment=success',
+    cancelUrl: 'https://app.example.com/portal?payment=cancelled',
+  };
+
+  function setUp(chosen: string | null, connected: string[]) {
+    const built = buildService();
+    resolveCompanyPaymentProviderId.mockResolvedValue(chosen);
+    built.channelCredentials.listActiveProviderIds.mockResolvedValue(connected);
+    return built;
+  }
+
+  it.each([
+    ['Mollie alone', null, ['mollie'], 'mollie'],
+    ['PayPal alone', null, ['paypal'], 'paypal'],
+    ['Stripe and Mollie, no choice', null, ['mollie', 'stripe'], 'stripe'],
+    ['Mollie and PayPal, no choice', null, ['mollie', 'paypal'], null],
+    ['nothing connected', null, [], null],
+    ['only a channel that is not a payment provider', null, ['superpdp'], null],
+    ['a choice among several', 'paypal', ['stripe', 'paypal'], 'paypal'],
+    ['a chosen provider since disconnected', 'mollie', ['stripe'], null],
+  ])('%s', async (_name, chosen, connected, expected) => {
+    const { service } = setUp(chosen, connected);
+
+    await expect(service.resolveProviderInUse('company-1')).resolves.toBe(expected);
+    await expect(service.isOnlinePaymentAvailable('company-1', 'client-1')).resolves.toBe(expected !== null);
+  });
+
+  it('is unavailable to a client restricted away from the provider in use', async () => {
+    const { service } = setUp(null, ['mollie']);
+    isMethodAllowedForClient.mockResolvedValue(false);
+
+    await expect(service.isOnlinePaymentAvailable('company-1', 'client-1')).resolves.toBe(false);
+    expect(isMethodAllowedForClient).toHaveBeenCalledWith('company-1', 'client-1', 'mollie');
+  });
+
+  it.each(['mollie', 'paypal'])('opens a %s checkout when it is the only one connected', async (id) => {
+    const { service, documentsService, channelCredentials, provider, providerRegistry } = setUp(null, [id]);
+    documentsService.getDocument.mockResolvedValue({
+      id: 'inv-1',
+      status: 'sent',
+      data: { currency: 'EUR' },
+    });
+    documentsService.getSettlement.mockResolvedValue({ settlement: { outstandingMinor: 5000 } });
+    channelCredentials.resolveActive.mockResolvedValue({ config: {} });
+    findPendingSessionForDocument.mockResolvedValue(null);
+    provider.createCheckoutSession.mockResolvedValue({ providerSessionId: 's', checkoutUrl: 'https://x' });
+    createCheckoutSession.mockResolvedValue({ checkoutUrl: 'https://x' });
+
+    await service.createInvoiceCheckoutSession('company-1', 'inv-1', INPUT);
+
+    expect(providerRegistry.resolve).toHaveBeenCalledWith(id);
+    expect(createCheckoutSession).toHaveBeenCalledWith(expect.objectContaining({ providerId: id }));
+  });
+
+  it('refuses with a 501, without guessing, between Mollie and PayPal', async () => {
+    const { service, documentsService, provider } = setUp(null, ['mollie', 'paypal']);
+    documentsService.getDocument.mockResolvedValue({
+      id: 'inv-1',
+      status: 'sent',
+      data: { currency: 'EUR' },
+    });
+    documentsService.getSettlement.mockResolvedValue({ settlement: { outstandingMinor: 5000 } });
+
+    await expect(service.createInvoiceCheckoutSession('company-1', 'inv-1', INPUT)).rejects.toBeInstanceOf(
+      NotImplementedException,
+    );
+    expect(provider.createCheckoutSession).not.toHaveBeenCalled();
   });
 });

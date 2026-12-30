@@ -25,7 +25,8 @@ import {
   resolveCompanyPaymentProviderId,
 } from './payment-sessions.persistence';
 
-/** Named in the "not connected" refusal when a company has no provider connected and never chose one. */
+/** Preferred when a company never chose a provider and has it connected: it was the only provider
+ *  before `Company.paymentProviderId` existed, so those companies must keep paying through it. */
 const DEFAULT_PROVIDER_ID = 'stripe';
 
 /** Display label used only inside the "Paid via …" note attached to a webhook-confirmed payment (see
@@ -108,6 +109,38 @@ export class PaymentSessionsService {
     private readonly providerRegistry: PaymentProviderRegistry,
   ) {}
 
+  /** The company's own choice, connected or not. Without one: Stripe if connected, else the only
+   *  connected provider. Null when nothing is connected, or several are and none is Stripe. */
+  private async selectProviderId(companyId: string): Promise<string | null> {
+    const chosen = await resolveCompanyPaymentProviderId(companyId);
+    if (chosen) return chosen;
+
+    const connected = await this.listConnectedProviderIds(companyId);
+    if (connected.includes(DEFAULT_PROVIDER_ID)) return DEFAULT_PROVIDER_ID;
+    return connected.length === 1 ? connected[0] : null;
+  }
+
+  private async listConnectedProviderIds(companyId: string): Promise<string[]> {
+    const registered = this.providerRegistry.list();
+    const active = await this.channelCredentials.listActiveProviderIds(companyId);
+    return active.filter((providerId) => registered.includes(providerId));
+  }
+
+  /** The provider a Pay link would really go through today, or null when none can be used. */
+  async resolveProviderInUse(companyId: string): Promise<string | null> {
+    const providerId = await this.selectProviderId(companyId);
+    if (!providerId) return null;
+    const connected = await this.listConnectedProviderIds(companyId);
+    return connected.includes(providerId) ? providerId : null;
+  }
+
+  /** Whether this client can be offered online payment at all. Same rule as
+   *  `createInvoiceCheckoutSession`, minus the checks that depend on the invoice. */
+  async isOnlinePaymentAvailable(companyId: string, clientId: string): Promise<boolean> {
+    const providerId = await this.resolveProviderInUse(companyId);
+    return providerId !== null && (await isMethodAllowedForClient(companyId, clientId, providerId));
+  }
+
   /**
    * Opens (or reuses) a Stripe Checkout session for one invoice's own outstanding balance. Callers —
    * today, only `PortalService.createInvoiceCheckoutSession` — are responsible for their OWN visibility
@@ -140,7 +173,13 @@ export class PaymentSessionsService {
       throw new ConflictException(`Invoice "${documentId}" has no currency recorded.`);
     }
 
-    const providerId = await this.resolveProviderId(companyId);
+    const providerId = await this.selectProviderId(companyId);
+    if (!providerId) {
+      throw new NotImplementedException(
+        'Online payment is not set up for this company yet. Connect a payment provider, or choose ' +
+          'one, in company settings (Payments).',
+      );
+    }
 
     // Issue #416 ("payment methods per client") - the SAME id `payment-methods/built-in.ts`'s own
     // registered descriptor uses for this provider (see `handleWebhookEvent`'s own comment on that
@@ -205,16 +244,6 @@ export class PaymentSessionsService {
     });
 
     return { checkoutUrl: session.checkoutUrl };
-  }
-
-  /** The company's choice when it is connected, else the first connected provider in registration
-   *  order (Stripe first). The settings selector applies the same rule. */
-  private async resolveProviderId(companyId: string): Promise<string> {
-    const chosen = await resolveCompanyPaymentProviderId(companyId);
-    const channels = await this.channelCredentials.listCompanyChannels(companyId);
-    const connected = new Set(channels.filter((c) => c.isActive).map((c) => c.providerId));
-    if (chosen && connected.has(chosen)) return chosen;
-    return this.providerRegistry.list().find((id) => connected.has(id)) ?? (chosen || DEFAULT_PROVIDER_ID);
   }
 
   /** Staff-facing read — see `payment-sessions.persistence.ts#listSessionsForDocument`'s own header;

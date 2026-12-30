@@ -39,6 +39,22 @@ name, so what you see here is exactly what a client sees. **Cash**, **Stripe**, 
 show nothing beyond their own label; **Bank transfer** shows the IBAN/BIC you set; **PayPal** shows
 the account e-mail.
 
+## Online payment in the client portal
+
+Connecting Stripe, Mollie or PayPal in **Settings → Payments** lets clients pay an invoice from the
+[Client Portal](../client-portal.md) with a **Pay** button. One provider handles that button, shown
+as **Active provider** on the same screen:
+
+- The provider you chose there, if you chose one.
+- Otherwise Stripe, if it is connected.
+- Otherwise the only provider connected.
+
+If Mollie and PayPal are both connected and you have not chosen, or the provider you chose has been
+disconnected, the screen asks you to choose. Until then your clients see no **Pay** button. The
+button is also hidden from a client whose
+[payment methods are restricted](../clients.md#restricting-payment-methods-for-a-client) to methods
+that do not include the active provider.
+
 ## What this page doesn't do
 
 - **No adding or removing methods.** The set of six is fixed; a method you don't use simply stays off.

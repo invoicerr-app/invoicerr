@@ -1,8 +1,9 @@
-import { Copy } from "lucide-react"
+import { Copy, TriangleAlert } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -18,6 +19,11 @@ import type { Company } from "@/types"
 import type { ChannelEnvironment, ChannelsResponse } from "@/types/channels"
 
 import { SettingsFormFooter, SettingsPage, SettingsSection } from "@/components/settings-section"
+
+/** What `GET /api/payments/active-provider` returns. */
+interface ActiveProviderResponse {
+  providerId: string | null
+}
 
 interface PaymentProviderField {
   key: string
@@ -46,20 +52,28 @@ interface PaymentProviderField {
 export default function PaymentsSettings() {
   const { t } = useTranslation()
   const { data: channels, mutate } = useGet<ChannelsResponse>("/api/company/channels")
+  const { data: inUse, mutate: refetchInUse } = useGet<ActiveProviderResponse>(
+    "/api/payments/active-provider",
+  )
+
+  const refresh = () => {
+    mutate()
+    refetchInUse()
+  }
 
   return (
     <SettingsPage
       title={t("settings.payments.title", "Payments")}
       description={t(
         "settings.payments.description",
-        "Connect a payment provider so a Pay link appears on invoices in the client portal.",
+        "Connect a payment provider so a Pay button appears on invoices in the client portal.",
       )}
       dataCy="payments-section"
     >
-      <ActiveProviderSelector channels={channels} />
+      <ActiveProviderSelector channels={channels} inUse={inUse} onChanged={refetchInUse} />
 
       {PAYMENT_PROVIDERS.map((provider) => (
-        <PaymentProviderCard key={provider.id} provider={provider} channels={channels} mutate={mutate} />
+        <PaymentProviderCard key={provider.id} provider={provider} channels={channels} mutate={refresh} />
       ))}
     </SettingsPage>
   )
@@ -72,13 +86,19 @@ export default function PaymentsSettings() {
  * testing Mollie alongside an already-live Stripe), so which one is ACTIVE for the portal's Pay link
  * must be its own explicit choice — see `Company.paymentProviderId`'s own schema.prisma comment,
  * which already promised "its own small selector on the Payments settings screen" that this component
- * is. Hidden until at least one provider is connected. It shows what the Pay link opens: the chosen
- * provider when connected, else the first connected one in `PAYMENT_PROVIDERS` order, the same rule as
- * `payment-sessions.service.ts`.
+ * is. It shows the provider the server says is in use, and asks for a choice when there is none.
+ * Hidden until at least one provider is connected: there is nothing to choose between before then.
  */
-function ActiveProviderSelector({ channels }: { channels: ChannelsResponse | null | undefined }) {
+function ActiveProviderSelector({
+  channels,
+  inUse,
+  onChanged,
+}: {
+  channels: ChannelsResponse | null | undefined
+  inUse: ActiveProviderResponse | null
+  onChanged: () => void
+}) {
   const { t } = useTranslation()
-  const { data: company, mutate: refetchCompany } = useGet<Company>("/api/company/info")
   const { trigger: save } = useMutationWithToast(
     usePost<Company>("/api/company/info"),
     t("settings.payments.messages.activeProviderError", "Failed to update the active payment provider"),
@@ -87,17 +107,13 @@ function ActiveProviderSelector({ channels }: { channels: ChannelsResponse | nul
   const connectedIds = new Set(
     (channels?.configured ?? []).filter((c) => c.isActive).map((c) => c.providerId),
   )
-  const connected = PAYMENT_PROVIDERS.filter((provider) => connectedIds.has(provider.id))
-  if (connected.length === 0) return null
-
-  const chosen = company?.paymentProviderId
-  const current = chosen && connectedIds.has(chosen) ? chosen : connected[0].id
+  if (connectedIds.size === 0 || !inUse) return null
 
   const handleChange = async (value: string) => {
     const result = await save({ paymentProviderId: value })
     if (!result) return // error already toasted by the wrapper
     toast.success(t("settings.payments.messages.activeProviderSuccess", "Active payment provider updated"))
-    refetchCompany()
+    onChanged()
   }
 
   return (
@@ -105,16 +121,31 @@ function ActiveProviderSelector({ channels }: { channels: ChannelsResponse | nul
       title={t("settings.payments.activeProvider.title", "Active provider")}
       description={t(
         "settings.payments.activeProvider.description",
-        "Which connected provider the client portal's Pay link opens, when more than one is connected.",
+        "The provider behind the Pay button in the client portal.",
       )}
       dataCy="payment-active-provider-card"
     >
-      <Select value={current} onValueChange={handleChange}>
-        <SelectTrigger className="w-full sm:w-64" data-cy="payment-active-provider-select">
-          <SelectValue />
+      {!inUse.providerId && (
+        <Alert variant="warning" className="mb-3" data-cy="payment-active-provider-missing">
+          <TriangleAlert aria-hidden="true" />
+          <AlertDescription className="text-warning-foreground">
+            {t(
+              "settings.payments.activeProvider.missing",
+              "Choose a provider. Until you do, your clients can't pay online.",
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
+      <Select value={inUse.providerId ?? ""} onValueChange={handleChange}>
+        <SelectTrigger
+          className="w-full sm:w-64"
+          aria-label={t("settings.payments.activeProvider.title", "Active provider")}
+          data-cy="payment-active-provider-select"
+        >
+          <SelectValue placeholder={t("settings.payments.activeProvider.placeholder", "Select a provider")} />
         </SelectTrigger>
         <SelectContent>
-          {connected.map((provider) => (
+          {PAYMENT_PROVIDERS.filter((provider) => connectedIds.has(provider.id)).map((provider) => (
             <SelectItem
               key={provider.id}
               value={provider.id}

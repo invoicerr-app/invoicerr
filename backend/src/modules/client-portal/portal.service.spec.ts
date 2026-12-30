@@ -80,6 +80,7 @@ function fakeSignaturesService(): SignaturesService {
 function fakePaymentSessionsService(): PaymentSessionsService {
   return {
     createInvoiceCheckoutSession: vi.fn().mockResolvedValue({ checkoutUrl: 'https://checkout.stripe.com/x' }),
+    isOnlinePaymentAvailable: vi.fn().mockResolvedValue(true),
   } as unknown as PaymentSessionsService;
 }
 
@@ -436,12 +437,13 @@ describe('PortalService — the client-portal security boundary', () => {
 
   describe('getStatement', () => {
     it('delegates to resolveClientStatement, never a second balance computation', async () => {
-      const { service } = buildService();
+      const { service, paymentSessions } = buildService();
       const fakeStatement = { clientId: CLIENT_A, documents: [], totals: [] };
       (clientStatement.resolveClientStatement as Mock).mockResolvedValue(fakeStatement);
 
       const result = await service.getStatement(COMPANY, CLIENT_A);
-      expect(result).toBe(fakeStatement);
+      expect(result).toEqual({ ...fakeStatement, onlinePaymentAvailable: true });
+      expect(paymentSessions.isOnlinePaymentAvailable).toHaveBeenCalledWith(COMPANY, CLIENT_A);
       expect(clientStatement.resolveClientStatement).toHaveBeenCalledWith(
         COMPANY,
         CLIENT_A,

@@ -109,6 +109,29 @@ function inviteToPortal(clientId: string): Cypress.Chainable<string> {
 		.its("body.token") as Cypress.Chainable<string>;
 }
 
+function setTheme(theme: "light" | "dark") {
+	cy.window().then((win) => {
+		win.document.documentElement.classList.remove("light", "dark");
+		win.document.documentElement.classList.add(theme);
+	});
+}
+
+/** One screen in both themes, on desktop and on a phone, for the pull request. */
+function capture(name: string) {
+	for (const [device, width, height] of [
+		["desktop", 1280, 720],
+		["phone", 375, 812],
+	] as const) {
+		cy.viewport(width, height);
+		for (const theme of ["light", "dark"] as const) {
+			setTheme(theme);
+			cy.screenshot(`pr-screens/1536-${name}-${theme}-${device}`, { capture: "viewport", overwrite: true });
+		}
+	}
+	setTheme("light");
+	cy.viewport(1280, 720);
+}
+
 /** Opens the checkout session from the portal for whichever provider is currently connected — same
  *  "stub window.open BEFORE the click, spy on the real POST via cy.intercept" discipline
  *  `60-online-payment.cy.ts#connectStripe`'s own describe block already uses. Returns the
@@ -149,13 +172,15 @@ describe("Online payment — Mollie", () => {
 		cy.get('[data-cy="payment-provider-mollie-connect-button"]').click();
 		cy.get('[data-cy="payment-provider-mollie-status"]', { timeout: 15000 }).should("contain", "Connected");
 
-		cy.screenshot("pr-screens/1536-active-provider-after", { capture: "viewport" });
-
-		// Picks Mollie even when another provider is already connected.
-		cy.get('[data-cy="payment-active-provider-select"]').click();
-		cy.get('[data-cy="payment-active-provider-option-mollie"]').click();
+		// No selection on purpose: the only connected provider is used without one.
 		cy.get('[data-cy="payment-active-provider-select"]').should("contain", "Mollie");
 	}
+
+	it("uses Mollie, the only connected provider, without a choice", () => {
+		configureEmailTransport();
+		connectMollie();
+		capture("settings-mollie-only");
+	});
 
 	it("connects Mollie, opens a real (faked) payment from the portal, and a webhook settles it exactly once", () => {
 		configureEmailTransport();
@@ -167,6 +192,8 @@ describe("Online payment — Mollie", () => {
 					cy.visit(`/portal/${token}`);
 					cy.url({ timeout: 15000 }).should("include", "/portal");
 					cy.get(`[data-cy="portal-document-row-${invoiceId}"]`, { timeout: 15000 }).should("be.visible");
+
+					capture("portal-mollie-only");
 
 					openCheckoutAndReadSessionId(invoiceId, "mock-mollie.invalid").then((providerSessionId) => {
 						cy.request({ url: `${api}/api/company/info` })
@@ -254,11 +281,42 @@ describe("Online payment — PayPal", () => {
 		cy.get('[data-cy="payment-provider-paypal-connect-button"]').click();
 		cy.get('[data-cy="payment-provider-paypal-status"]', { timeout: 15000 }).should("contain", "Connected");
 
-		// See `connectMollie`'s own comment — connecting is never the same as SELECTING.
+		// Mollie is still connected from the tests above, so PayPal has to be chosen.
 		cy.get('[data-cy="payment-active-provider-select"]').click();
 		cy.get('[data-cy="payment-active-provider-option-paypal"]').click();
 		cy.get('[data-cy="payment-active-provider-select"]').should("contain", "PayPal");
 	}
+
+	it("asks for a choice between Mollie and PayPal, and hides Pay until then", () => {
+		configureEmailTransport();
+		cy.request({
+			method: "PUT",
+			url: `${api}/api/company/channels/paypal`,
+			body: {
+				environment: "TEST",
+				config: {
+					clientId: PAYPAL_CLIENT_ID,
+					clientSecret: PAYPAL_CLIENT_SECRET,
+					webhookId: PAYPAL_WEBHOOK_ID,
+					environment: "sandbox",
+				},
+			},
+		});
+		cy.visit("/settings/payments");
+		cy.get('[data-cy="payment-active-provider-missing"]', { timeout: 15000 }).should("be.visible");
+		capture("settings-two-providers");
+
+		createClient("Undecided Payer SARL", "undecided@example.com").then((clientId: string) => {
+			createSentInvoice(clientId).then((invoiceId: string) => {
+				inviteToPortal(clientId).then((token: string) => {
+					cy.visit(`/portal/${token}`);
+					cy.get(`[data-cy="portal-document-row-${invoiceId}"]`, { timeout: 15000 }).should("be.visible");
+					cy.get(`[data-cy="portal-pay-button-${invoiceId}"]`).should("not.exist");
+					capture("portal-two-providers");
+				});
+			});
+		});
+	});
 
 	it("connects PayPal, opens a real (faked) order, and TWO webhooks (approved, then captured) settle it exactly once", () => {
 		configureEmailTransport();

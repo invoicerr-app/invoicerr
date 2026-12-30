@@ -122,7 +122,13 @@ async function downloadPortalPdf(typeId: string, id: string, errorMessage: strin
  *  the staff-facing document list reserves for narrow screens, used here unconditionally because this
  *  screen has far fewer columns worth a dedicated one and a client reads it on a phone as often as
  *  a desktop. */
-function DocumentRow({ row }: { row: ClientStatementDocumentRow }) {
+function DocumentRow({
+  row,
+  onlinePaymentAvailable,
+}: {
+  row: ClientStatementDocumentRow
+  onlinePaymentAvailable: boolean
+}) {
   const { t } = useTranslation()
   const overdue = !row.settled && isPastDue(row.dueDate, todayCalendarDate())
 
@@ -165,7 +171,7 @@ function DocumentRow({ row }: { row: ClientStatementDocumentRow }) {
             <Download className="h-4 w-4" />
             {t("clientPortal.statement.downloadPdf")}
           </Button>
-          <PayButton row={row} />
+          <PayButton row={row} available={onlinePaymentAvailable} />
         </div>
       </div>
     </li>
@@ -384,7 +390,11 @@ export default function ClientPortalDashboard() {
               </div>
               <ul className="divide-y rounded-lg border px-4">
                 {statement.data.documents.map((row) => (
-                  <DocumentRow key={row.id} row={row} />
+                  <DocumentRow
+                    key={row.id}
+                    row={row}
+                    onlinePaymentAvailable={statement.data.onlinePaymentAvailable}
+                  />
                 ))}
               </ul>
             </>
