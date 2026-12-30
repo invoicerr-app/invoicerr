@@ -49,8 +49,8 @@ describe('activeChannelMandateFor — the real, shipped FR/PDP mandate', () => {
   });
 
   it('FR: Billit does not discharge the mandate, its Peppol route cannot reach the French network', () => {
-    const facts = channelFactsForSeller('FR', {});
-    expect(facts.length).toBeGreaterThan(0);
+    const facts = defaultChannelPolicyCatalog.factsFor('FR');
+    expect(facts).toHaveLength(3);
     for (const fact of facts) {
       expect(fact.equivalentProviderIds).toEqual(['iopole', 'invopop']);
     }
