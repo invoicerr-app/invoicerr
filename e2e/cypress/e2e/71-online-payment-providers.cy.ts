@@ -179,6 +179,9 @@ describe("Online payment — Mollie", () => {
 	it("uses Mollie, the only connected provider, without a choice", () => {
 		configureEmailTransport();
 		connectMollie();
+		// A fresh load puts the selector back in view and drops the toast.
+		cy.reload();
+		cy.get('[data-cy="payment-active-provider-select"]', { timeout: 15000 }).should("contain", "Mollie");
 		capture("settings-mollie-only");
 	});
 
