@@ -19,6 +19,7 @@ import JSZip = require('jszip');
 
 import { DocumentsService } from '../documents/documents.service';
 import { listAllDocuments } from '../documents/persistence';
+import { MAX_CONCURRENT_RENDERS } from '../documents/rendering/render-pdf';
 import { readInboundFile } from '../documents/received-invoices/storage';
 import { sanitizeFileName } from '../documents/received-invoices/upload-validation';
 import { logger } from '@/logger/logger.service';
@@ -97,14 +98,15 @@ function originalEntryName(fileName: unknown): string {
   return name === '.' || name === '..' ? 'original' : name;
 }
 
-/** True when the supplier's own file went into the archive; the caller renders the document otherwise. */
-async function addReceivedOriginal(
-  zip: JSZip,
+type ZipEntry = [name: string, content: Buffer];
+
+/** The supplier's own file when it goes into the archive; the caller renders the document otherwise. */
+async function receivedOriginal(
   companyId: string,
   documentId: string,
   data: Record<string, unknown> & { fileRef: string },
   budget: OriginalsBudget,
-): Promise<boolean> {
+): Promise<ZipEntry | null> {
   const name = originalEntryName(data.fileName);
   if (!budget.spent) {
     const mime = typeof data.fileMime === 'string' ? data.fileMime : 'application/octet-stream';
@@ -115,18 +117,25 @@ async function addReceivedOriginal(
         companyId,
         details: { companyId, documentId },
       });
-      return false;
+      return null;
     }
     if (original.length <= budget.remainingBytes) {
       budget.remainingBytes -= original.length;
       budget.included += 1;
-      zip.file(`received-invoice/${documentId}/${name}`, original);
-      return true;
+      return [`received-invoice/${documentId}/${name}`, original];
     }
     budget.spent = true;
   }
   budget.omitted.push(`${documentId}\t${name}`);
-  return false;
+  return null;
+}
+
+async function forEachBounded<T>(items: T[], limit: number, run: (item: T) => Promise<void>): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await run(items[next++]);
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
 }
 
 /** Streams to a temp file instead of `generateAsync`, which would hold the whole archive in memory. */
@@ -205,43 +214,69 @@ export class BillingExportService {
     originals: OriginalsBudget,
     limits: ExportZipLimits,
   ): Promise<Buffer> {
-    const zip = new JSZip();
+    const warn = (doc: (typeof documents)[number], error: unknown) =>
+      logger.warn('Billing export: one document could not be rendered to PDF, JSON only', {
+        category: 'billing',
+        companyId,
+        details: {
+          companyId,
+          documentId: doc.id,
+          typeId: doc.typeId,
+          error: error instanceof Error ? error.message : String(error),
+        },
+      });
 
-    for (const doc of documents) {
-      const dir = `${doc.typeId}/${doc.number ?? doc.id}`;
-      zip.file(`${dir}.json`, JSON.stringify(doc, null, 2));
+    // Filled out of order, written in document order: the archive does not depend on render timings.
+    const files: (ZipEntry | undefined)[] = [];
+    const toRender: number[] = [];
+
+    // One at a time: the originals' byte budget is spent in document order.
+    for (const [index, doc] of documents.entries()) {
       try {
         const data = (doc.data ?? {}) as Record<string, unknown>;
         // The supplier's own file is the one to keep. A rendering stands in when it is gone or too big.
-        if (
-          doc.typeId === 'received-invoice' &&
-          typeof data.fileRef === 'string' &&
-          (await addReceivedOriginal(zip, companyId, doc.id, { ...data, fileRef: data.fileRef }, originals))
-        ) {
-          continue;
+        if (doc.typeId === 'received-invoice' && typeof data.fileRef === 'string') {
+          const original = await receivedOriginal(
+            companyId,
+            doc.id,
+            { ...data, fileRef: data.fileRef },
+            originals,
+          );
+          if (original) {
+            files[index] = original;
+            continue;
+          }
         }
+        toRender.push(index);
+      } catch (error) {
+        warn(doc, error);
+      }
+    }
 
+    // As many as the render semaphore admits, so a large export never queues more than one round of
+    // renders ahead of an interactive request.
+    await forEachBounded(toRender, MAX_CONCURRENT_RENDERS, async (index) => {
+      const doc = documents[index];
+      try {
         if (doc.status === 'imported') {
           // An imported document's legal copy is its original file, which may not be a PDF and
           // which `renderInstancePdf` refuses to render.
           const original = await this.documentsService.downloadImportOriginal(companyId, doc.typeId, doc.id);
-          zip.file(`${doc.typeId}/${original.filename}`, Buffer.from(original.bytes));
+          files[index] = [`${doc.typeId}/${original.filename}`, Buffer.from(original.bytes)];
         } else {
           const pdf = await this.documentsService.renderInstancePdf(companyId, doc.typeId, doc.id);
-          zip.file(`${dir}.pdf`, pdf);
+          files[index] = [`${doc.typeId}/${doc.number ?? doc.id}.pdf`, pdf];
         }
       } catch (error) {
-        logger.warn('Billing export: one document could not be rendered to PDF — JSON only', {
-          category: 'billing',
-          companyId,
-          details: {
-            companyId,
-            documentId: doc.id,
-            typeId: doc.typeId,
-            error: error instanceof Error ? error.message : String(error),
-          },
-        });
+        warn(doc, error);
       }
+    });
+
+    const zip = new JSZip();
+    for (const [index, doc] of documents.entries()) {
+      zip.file(`${doc.typeId}/${doc.number ?? doc.id}.json`, JSON.stringify(doc, null, 2));
+      const file = files[index];
+      if (file) zip.file(file[0], file[1]);
     }
 
     if (originals.omitted.length > 0) {
