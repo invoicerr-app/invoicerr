@@ -10,5 +10,7 @@ export function assertValidAddressSuggestion(section: CountryAddressSuggestionFi
   if (!cityDistrictSuffix?.endsWith('$')) {
     throw new Error(`${context}: "cityDistrictSuffix" must be a pattern anchored at the end.`);
   }
-  new RegExp(cityDistrictSuffix);
+  if (new RegExp(cityDistrictSuffix).test('')) {
+    throw new Error(`${context}: "cityDistrictSuffix" must not match an empty string.`);
+  }
 }
