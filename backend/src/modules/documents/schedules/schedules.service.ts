@@ -5,12 +5,13 @@
  */
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 
-import { deriveAnchorDay, isScheduleCadence, toUtcMidnight } from './cadence';
+import { deriveAnchorDay, isScheduleCadence, skipMissedOccurrences, toUtcMidnight } from './cadence';
 import { CreateDocumentScheduleDto, UpdateDocumentScheduleDto } from './schedule.dto';
 import {
   createSchedule,
   deleteSchedule,
   DocumentScheduleRecord,
+  findOwnedSchedule,
   listSchedules,
   updateSchedule,
 } from './schedule.persistence';
@@ -84,7 +85,22 @@ export class DocumentSchedulesService {
     id: string,
     input: UpdateDocumentScheduleDto,
   ): Promise<DocumentScheduleRecord> {
-    return updateSchedule(companyId, id, { enabled: input.enabled });
+    const schedule = await findOwnedSchedule(companyId, id);
+    // Only a real resume moves the date: enabling an already enabled schedule must not drop a
+    // catch-up in progress.
+    if (schedule.enabled || !input.enabled) {
+      return updateSchedule(companyId, id, { enabled: input.enabled });
+    }
+    const cadence = isScheduleCadence(schedule.cadence) ? schedule.cadence : 'monthly';
+    return updateSchedule(companyId, id, {
+      enabled: true,
+      nextRunAt: skipMissedOccurrences(
+        schedule.nextRunAt,
+        cadence,
+        schedule.anchorDay ?? undefined,
+        new Date(),
+      ),
+    });
   }
 
   async remove(companyId: string, id: string): Promise<{ deleted: true }> {

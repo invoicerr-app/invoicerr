@@ -25,7 +25,6 @@ import "@/components/documents/custom-registrations"
 
 import { ActionParamsDialog } from "@/components/documents/action-params-dialog"
 import {
-  actionAssignsNumber,
   canCreateDocument,
   createBlockedReasons,
   extraActionGates,
@@ -34,11 +33,11 @@ import {
   RECORD_PAYMENT_ACTION_ID,
   transitionHint,
 } from "@/components/documents/action-presentation"
-import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CreateRecurrenceDialog } from "@/components/documents/create-recurrence-dialog"
 import { DocumentRowTitle } from "@/components/documents/document-row-title"
 import { getDocumentCustomComponents } from "@/components/documents/custom-slots"
 import { DocumentDeleteConfirmDialog } from "@/components/documents/document-delete-confirm-dialog"
+import { DocumentLockConfirmDialog } from "@/components/documents/document-lock-confirm-dialog"
 import {
   DOCUMENT_XML_SYNTAXES,
   downloadDocumentOriginal,
@@ -504,20 +503,12 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
       )}
 
       {pendingLockConfirm && (
-        <ConfirmationDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) cancelPendingLockConfirm()
-          }}
-          title={t("documents.form.lockConfirmation.title", { label: pendingLockConfirm.label })}
-          description={t(
-            actionAssignsNumber(descriptor, pendingLockConfirm, instance.status)
-              ? "documents.form.lockConfirmation.descriptionWithNumbering"
-              : "documents.form.lockConfirmation.description",
-            { label: pendingLockConfirm.label },
-          )}
-          confirmLabel={t("documents.form.lockConfirmation.confirm")}
-          cancelLabel={t("documents.form.lockConfirmation.cancel")}
+        <DocumentLockConfirmDialog
+          descriptor={descriptor}
+          documentId={instance.id}
+          action={pendingLockConfirm}
+          status={instance.status}
+          onCancel={cancelPendingLockConfirm}
           onConfirm={confirmPendingLock}
           loading={isRunning}
           dataCy={`document-row-lock-confirm-${instance.id}`}

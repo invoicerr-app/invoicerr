@@ -338,7 +338,7 @@ Two callers share that one resolver, deliberately never a second copy of the dec
   mirroring `registerParamsDefaults` exactly) - read by `GET
   /api/documents/:id/actions/:actionId/transmission-preview` (`documents.controller.ts`,
   `documents.service.ts#getActionTransmissionPreview`), which the frontend's lock-confirmation dialog
-  (`document-form.tsx`'s `DocumentActionLockConfirmHost`, via
+  (`document-lock-confirm-dialog.tsx`, shared by the list, the detail page and the create dialog, via
   `use-document-types.ts#useActionTransmissionPreview`) fetches the moment it opens, BEFORE the user
   confirms. When it resolves `transmits: true`, the dialog renders a dedicated alert
   (`frontend/src/locales/en/translation.json`'s `documents.form.lockConfirmation.transmits`) naming
