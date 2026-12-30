@@ -48,6 +48,14 @@ describe('activeChannelMandateFor — the real, shipped FR/PDP mandate', () => {
     expect(activeChannelMandateFor('FR', '2026-08-31T00:00:00+02:00')).toBeUndefined();
   });
 
+  it('FR: Billit does not discharge the mandate, its Peppol route cannot reach the French network', () => {
+    const facts = defaultChannelPolicyCatalog.factsFor('FR');
+    expect(facts).toHaveLength(3);
+    for (const fact of facts) {
+      expect(fact.equivalentProviderIds).toEqual(['iopole', 'invopop']);
+    }
+  });
+
   it('PL: KSeF binds from 2027-01-01, not the day before', () => {
     expect(activeChannelMandateFor('PL', '2026-12-31')).toBeUndefined();
     expect(activeChannelMandateFor('PL', '2027-01-01')?.providerId).toBe('ksef');

@@ -363,6 +363,7 @@ export class ChannelCredentialsService {
     // under a different transport id: several transports implement "pdp".
     const candidateLegalChannels = defaultOperatorCatalog
       .matchesForTransportId(row.providerId)
+      .filter((match) => match.offering.capabilities.emit)
       .map((match) => match.offering.legalChannel);
     if (candidateLegalChannels.includes(activeMandate.providerId)) return false;
     // A channel the B2G routing selects is evaluated by that path, which short-circuits before the
