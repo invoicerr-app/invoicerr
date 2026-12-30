@@ -493,8 +493,8 @@ export interface DocumentTaxWarningsResult {
 
 /** Mirrors the backend's `ActionTransmissionPreview` (actions/action-registry.ts) - issue #581's own
  *  "will confirming this action genuinely transmit the document somewhere, and through what" preview,
- *  read BEFORE the user confirms a lock-confirmation dialog (document-form.tsx's
- *  `DocumentActionLockConfirmHost`). `channelLabel` is plain data, not an i18n key, the same
+ *  read BEFORE the user confirms a lock-confirmation dialog
+ *  (`DocumentLockConfirmDialog`). `channelLabel` is plain data, not an i18n key, the same
  *  convention `DocumentActionDescriptor.label` already holds - present only when `transmits` is
  *  true. */
 export interface ActionTransmissionPreview {

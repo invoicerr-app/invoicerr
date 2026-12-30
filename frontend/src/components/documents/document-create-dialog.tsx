@@ -5,9 +5,8 @@ import { useTranslation } from "react-i18next"
 import { useNavigate } from "react-router"
 
 import { ActionParamsDialog } from "@/components/documents/action-params-dialog"
-import { actionAssignsNumber } from "@/components/documents/action-presentation"
-import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { DocumentField } from "@/components/documents/document-field"
+import { DocumentLockConfirmDialog } from "@/components/documents/document-lock-confirm-dialog"
 import {
   DocumentFooterTotal,
   DocumentLivePreview,
@@ -325,20 +324,12 @@ export function DocumentCreateDialog({
       )}
 
       {state.runner.pendingLockConfirm && (
-        <ConfirmationDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) state.runner.cancelPendingLockConfirm()
-          }}
-          title={t("documents.form.lockConfirmation.title", { label: state.runner.pendingLockConfirm.label })}
-          description={t(
-            actionAssignsNumber(effectiveDescriptor, state.runner.pendingLockConfirm, state.currentStatus)
-              ? "documents.form.lockConfirmation.descriptionWithNumbering"
-              : "documents.form.lockConfirmation.description",
-            { label: state.runner.pendingLockConfirm.label },
-          )}
-          confirmLabel={t("documents.form.lockConfirmation.confirm")}
-          cancelLabel={t("documents.form.lockConfirmation.cancel")}
+        <DocumentLockConfirmDialog
+          descriptor={effectiveDescriptor}
+          documentId={state.currentDocumentId}
+          action={state.runner.pendingLockConfirm}
+          status={state.currentStatus}
+          onCancel={state.runner.cancelPendingLockConfirm}
           onConfirm={state.runner.confirmPendingLock}
           loading={state.runner.isRunning}
           dataCy="document-create-lock-confirm"
