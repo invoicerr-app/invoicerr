@@ -8,7 +8,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const PHASES = ['walk', 'load'];
-const SLOWER_RATIO = 1.3;
+const SLOWER_RATIO = 1.5;
 const SLOWER_MS = 5;
 const MIN_CALLS = 20;
 
@@ -66,7 +66,8 @@ export function slower(head, base) {
     for (const [key, now] of head.phases[phase] ?? []) {
       const before = base.phases[phase]?.get(key);
       if (!before || now.calls < MIN_CALLS || before.calls < MIN_CALLS) continue;
-      const time = now.p95 > before.p95 * SLOWER_RATIO && now.p95 - before.p95 > SLOWER_MS;
+      // p50: between two runners p95 moves by half on identical code.
+      const time = now.p50 > before.p50 * SLOWER_RATIO && now.p50 - before.p50 > SLOWER_MS;
       const sql = now.sql / now.calls - before.sql / before.calls >= 0.5;
       if (time || sql) found.push({ phase, key, before, now });
     }
@@ -173,16 +174,16 @@ function main([out, ...specs]) {
     const found = slower(runs.head, runs.base);
     head.push('', `## Slower than the base branch: ${found.length}`, '');
     if (found.length) {
-      head.push('| Method | Phase | p95 ms base → head | SQL/call base → head |', '| --- | --- | ---: | ---: |');
+      head.push('| Method | Phase | p50 ms base → head | SQL/call base → head |', '| --- | --- | ---: | ---: |');
       for (const { key, phase, before, now } of found.slice(0, 15)) {
         head.push(
-          `| \`${short(key)}\` | ${phase} | ${num(before.p95)} → ${num(now.p95)} | ${(before.sql / before.calls).toFixed(1)} → ${(now.sql / now.calls).toFixed(1)} |`,
+          `| \`${short(key)}\` | ${phase} | ${num(before.p50)} → ${num(now.p50)} | ${(before.sql / before.calls).toFixed(1)} → ${(now.sql / now.calls).toFixed(1)} |`,
         );
       }
     }
     head.push(
       '',
-      `Flagged: p95 more than ${SLOWER_RATIO} times and ${SLOWER_MS} ms above the base, or half a SQL query more per call, with ${MIN_CALLS} calls on both sides. Each side runs on its own runner: confirm a time difference with a second run.`,
+      `Flagged: p50 more than ${SLOWER_RATIO} times and ${SLOWER_MS} ms above the base, or half a SQL query more per call, with ${MIN_CALLS} calls on both sides. Each side runs on its own runner: confirm a time difference with a second run.`,
     );
   }
   writeFileSync(join(out, 'summary.md'), `${[...head, '', ...sections].join('\n')}\n`);
