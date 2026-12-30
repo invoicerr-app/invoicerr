@@ -23,10 +23,12 @@ import { assertCurrencyInForce } from '../../../utils/currencies';
  * A scheduled occurrence (documents/schedules/) is, at its core, still just "duplicate this
  * document" — it must adapt WITHOUT a second implementation of duplicate. ONE optional param, a
  * no-op for the plain manual "Duplicate" button
- * (which never sends it), makes that possible: `occurrenceDate`: when present, the clone's
+ * (which never sends it), makes that possible: `occurrenceDate`. When present, the clone's
  * `dateRecalc.anchorField` (e.g. an invoice's own `issueDate`) becomes the day the copy is actually
- * created, never a past scheduled day: an invoice carries the date it is issued (BOI-TVA-DECLA-30-20-20-10).
- * A late occurrence keeps its scheduled day in `dateRecalc.missedDateLineField`. The handler also shifts every field named in `dateRecalc.dependentFields` (e.g. `dueDate`) by the SAME offset
+ * created, never a past scheduled day: an invoice carries the date it is issued
+ * (BOI-TVA-DECLA-30-20-20-10). A late occurrence keeps its scheduled day in
+ * `dateRecalc.missedDateLineField`. The handler also shifts every field named in
+ * `dateRecalc.dependentFields` (e.g. `dueDate`) by the SAME offset
  * the source document itself had between that field and the anchor — never a fixed number of days
  * invented here, whatever payment-terms delta the template document actually encodes. Absent
  * `dateRecalc` (the quote's own registration, today) or absent `occurrenceDate` altogether: no date

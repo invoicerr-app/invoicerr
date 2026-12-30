@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next"
 import { DocumentField } from "@/components/documents/document-field"
 import { buildZodSchema, defaultValuesFor } from "@/components/documents/schema"
 import type { DocumentFieldDescriptor } from "@/components/documents/types"
-import { countPassedOccurrences } from "./recurrence-backlog"
 import { useCreateDocumentSchedule } from "@/hooks/queries"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -19,6 +18,7 @@ import {
 } from "@/components/ui/dialog"
 import { Form } from "@/components/ui/form"
 import { toast } from "sonner"
+import { countPassedOccurrences } from "./recurrence-backlog"
 
 interface CreateRecurrenceDialogProps {
   typeId: string
@@ -93,6 +93,8 @@ export function CreateRecurrenceDialog({
 
   const backlog = countPassedOccurrences(form.watch("firstOccurrenceAt"), form.watch("cadence"))
   const sendsBacklog = offerThenSend && form.watch("thenSend") === true
+  const backlogKey = sendsBacklog ? "backlogSend" : "backlog"
+  const backlogNotice = backlog > 0 ? t(`documents.schedules.dialog.${backlogKey}`, { count: backlog }) : ""
 
   const handleClose = (nextOpen: boolean) => {
     if (!nextOpen) form.reset({ ...defaultValuesFor(fields), cadence: "monthly" })
@@ -126,17 +128,14 @@ export function CreateRecurrenceDialog({
           </DialogHeader>
 
           <div className="space-y-4 py-2">
+            <output className="sr-only">{backlogNotice}</output>
             {fields.map((field) => (
               <DocumentField key={field.key} field={field} name={field.key} />
             ))}
             {backlog > 0 && (
-              // "status", not the component's "alert": it changes while the form is being filled in.
-              <Alert variant="warning" role="status" data-cy="recurrence-backlog-notice">
-                <AlertDescription className="text-current">
-                  {t(`documents.schedules.dialog.${sendsBacklog ? "backlogSend" : "backlog"}`, {
-                    count: backlog,
-                  })}
-                </AlertDescription>
+              // The <output> above announces it: a live region has to be mounted before it changes.
+              <Alert variant="warning" role="none" aria-hidden="true" data-cy="recurrence-backlog-notice">
+                <AlertDescription className="text-current">{backlogNotice}</AlertDescription>
               </Alert>
             )}
           </div>
