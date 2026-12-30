@@ -885,6 +885,30 @@ describe('resolveInvoiceCrossBorderTax: domestic reverse charge (issue #1311)', 
   });
 });
 
+describe('resolveInvoiceCrossBorderTax: Swiss domestic reverse charge', () => {
+  it('sends a CH to CH line naming emission rights at 0% AE with the Swiss mention', () => {
+    const flagged = {
+      description: 'x',
+      quantity: 1,
+      unitPrice: 100,
+      vatRate: '8.1',
+      domesticReverseChargeCategory: 'greenhouse-gas-and-energy-certificates',
+    };
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'CH' },
+      buyer: { countryCode: 'CH' },
+      data: dataWithLines([flagged], { issueDate: '2026-09-01' }),
+    });
+
+    const [line] = result.data.lines as Record<string, unknown>[];
+    expect(line).toMatchObject({ vatRate: '0', __crossBorderCategory: 'AE' });
+    expect((result.data.__crossBorderMentions as { text: string }[]).map((m) => m.text)).toEqual([
+      'Bezugsteuer: steuerpflichtig ist der Empfänger (Art. 45 Abs. 1 Bst. e MWSTG) / ' +
+        'Impôt sur les acquisitions dû par le destinataire (art. 45 al. 1 let. e LTVA)',
+    ]);
+  });
+});
+
 describe('resolveInvoiceCrossBorderTax: a Swiss seller outside the VAT register', () => {
   const lines = [{ description: 'x', quantity: 1, unitPrice: 100, vatRate: '8.1' }];
 

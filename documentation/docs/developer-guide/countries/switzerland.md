@@ -41,9 +41,9 @@ Billit account is connected, with these limits:
 | `correctionRoutes` | Credit note and corrective invoice rest on art. 27 al. 4 MWSTG: a document that refers to the original invoice and revokes it. ESTV practice also accepts a document that supplements the original, so a partial credit is covered. Cancelling an issued invoice locally is refused. |
 | `vatCurrency` | CHF, no conversion requirement declared (`unverified`). |
 | `channelPolicy` | No mandate. |
-| `localizedMentions` | An export of goods states the exemption of art. 23 al. 2 MWSTG, in German and French. A seller outside the VAT register prints nothing about the tax. |
+| `localizedMentions` | An export of goods states the exemption of art. 23 al. 2 MWSTG, in German and French. A line under the domestic reverse charge states that the recipient owes the acquisition tax (art. 45 al. 1 lit. e MWSTG), in German and French; the Act prescribes no wording. A seller outside the VAT register prints nothing about the tax. |
 | `retention` | Ten years, under both the VAT Act and the Code of Obligations. |
-| `domesticReverseCharge` | Transfer of emission rights and energy certificates. Listed only: invoices do not apply it yet. |
+| `domesticReverseCharge` | Transfer of emission rights and energy certificates. The invoice screen does not offer the field. A line sent through the API with this category goes out at 0% with the mention above, without checking whether the recipient is liable (registered, or more than CHF 10,000 of such supplies in a calendar year). |
 | `companyLookup` | Zefix. The instance needs `ZEFIX_USER` and `ZEFIX_PASSWORD`. |
 
 Each rule names its source, or the question that would settle it, in the data file.

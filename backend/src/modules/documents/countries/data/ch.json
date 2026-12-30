@@ -687,6 +687,11 @@
         "code": "CH_VON_DER_STEUER_BEFREIT_EXPORT",
         "text": "Von der Steuer befreit (Art. 23 Abs. 2 MWSTG) / Exonéré de l'impôt (art. 23 al. 2 LTVA)",
         "source": "MWSTG/LTVA art. 23 al. 2 ch. 1, read on Fedlex on 2026-12-29 in German and French (https://www.fedlex.admin.ch/eli/cc/2009/615): \"Von der Steuer sind befreit: 1. die Lieferung von Gegenständen [...], die direkt ins Ausland befördert oder versendet werden\" / \"Sont exonérés de l'impôt: 1. la livraison de biens transportés ou expédiés directement à l'étranger [...]\". The Act prescribes no invoice wording for an export; the text repeats the Act's own words and names the article."
+      },
+      "reverseCharge": {
+        "code": "CH_BEZUGSTEUER",
+        "text": "Bezugsteuer: steuerpflichtig ist der Empfänger (Art. 45 Abs. 1 Bst. e MWSTG) / Impôt sur les acquisitions dû par le destinataire (art. 45 al. 1 let. e LTVA)",
+        "source": "MWSTG/LTVA art. 45 al. 1 lit. e and al. 2, read on Fedlex on 2026-12-30 in German and French, consolidation of 2025-03-31 (https://www.fedlex.admin.ch/eli/cc/2009/615): \"Der Bezugsteuer unterliegen: [...] die Übertragung von Emissionsrechten, Zertifikaten und Bescheinigungen für Emissionsverminderungen, Herkunftsnachweisen für Elektrizität und ähnlichen Rechten [...]\" / \"Sont soumis à l'impôt sur les acquisitions: [...] le transfert de droits d'émission, de certificats et attestations de réduction des émissions, de garanties d'origine de l'électricité [...]\". Al. 2 makes the recipient liable when registered under art. 10 or acquiring more than CHF 10,000 of such supplies in a calendar year. Neither art. 45 nor art. 26 (content of an invoice) prescribes a wording; the text names the tax, the recipient as liable and the article."
       }
     }
   },

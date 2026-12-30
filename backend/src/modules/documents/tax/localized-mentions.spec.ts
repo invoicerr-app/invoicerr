@@ -44,6 +44,11 @@ const LEGACY_OVERRIDES: Partial<
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
+    CH: {
+      code: 'CH_BEZUGSTEUER',
+      text:
+        'Bezugsteuer: steuerpflichtig ist der Empfänger (Art. 45 Abs. 1 Bst. e MWSTG) / Impôt sur les acquisitions dû par le destinataire (art. 45 al. 1 let. e LTVA)',
+    },
   },
   exportGoods: {
     CH: {
