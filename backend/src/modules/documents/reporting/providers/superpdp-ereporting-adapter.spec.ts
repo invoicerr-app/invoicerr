@@ -86,7 +86,13 @@ function line(vatRatePercent: number, netAmount: number) {
 function adapter(client: Record<string, unknown>) {
   return buildSuperPdpEReportingAdapter({
     channelCredentials: channelCredentials({ config: credentials }),
-    buildClient: () => client as never,
+    // Nothing on the platform yet, unless a test says otherwise.
+    buildClient: () =>
+      ({
+        findByExternalIds: vi.fn().mockResolvedValue(new Map()),
+        listInvoiceEvents: vi.fn().mockResolvedValue([]),
+        ...client,
+      }) as never,
   });
 }
 
@@ -99,6 +105,7 @@ describe('SuperPDP e-reporting adapter  -  B2C transaction', () => {
 
     expect(createB2cTransactions).toHaveBeenCalledWith([
       {
+        external_id: 'doc-1-TPS1',
         date: '2027-10-01',
         currency: 'EUR',
         role_code: 'SE',
@@ -176,6 +183,7 @@ describe('SuperPDP e-reporting adapter  -  B2C transaction', () => {
     expect(createB2cTransactions).toHaveBeenCalledWith([
       {
         ...common,
+        external_id: 'doc-1-TLB1',
         category_code: 'TLB1',
         tax_exclusive_amount: '100.00',
         tax_total: '5.50',
@@ -183,6 +191,7 @@ describe('SuperPDP e-reporting adapter  -  B2C transaction', () => {
       },
       {
         ...common,
+        external_id: 'doc-1-TPS1',
         category_code: 'TPS1',
         tax_exclusive_amount: '100.00',
         tax_total: '20.00',
@@ -272,8 +281,9 @@ describe('SuperPDP e-reporting adapter  -  B2C payment', () => {
 
     expect(createB2cPayments).toHaveBeenCalledWith([
       {
+        external_id: 'pay-1',
         date: '2027-10-05',
-        subtotals: [{ category_code: 'TPS1', tax_percent: '20.00', amount: '120.00', currency_code: 'EUR' }],
+        subtotals: [{ tax_percent: '20.00', amount: '120.00', currency_code: 'EUR' }],
       },
     ]);
     expect(result.authorityId).toBe('99');
@@ -289,7 +299,6 @@ describe('SuperPDP e-reporting adapter  -  B2C payment of a mixed invoice', () =
   });
 
   const services = (amount: string, rate = '20.00') => ({
-    category_code: 'TPS1',
     tax_percent: rate,
     amount,
     currency_code: 'EUR',
@@ -470,6 +479,7 @@ describe('SuperPDP e-reporting adapter  -  international B2B invoice (flow 10.1)
     expect(createB2cTransactions).not.toHaveBeenCalled();
     expect(createB2bIntInvoices).toHaveBeenCalledWith([
       {
+        external_id: 'doc-1',
         direction: 'out',
         number: 'INV-2026-0001',
         issue_date: '2027-10-01',
@@ -576,7 +586,7 @@ describe('SuperPDP e-reporting adapter  -  international B2B invoice (flow 10.1)
   it('refuses an accepted invoice with no record id', async () => {
     const createB2bIntInvoices = vi.fn().mockResolvedValue([{}]);
     const declared = adapter({ createB2bIntInvoices }).declareTransaction('company-1', international());
-    await expect(declared).rejects.toThrow(/without returning a record id/);
+    await expect(declared).rejects.toThrow(/without returning every record id/);
   });
 });
 
@@ -604,6 +614,7 @@ describe('SuperPDP e-reporting adapter  -  international B2B payment (flow 10.2)
     expect(pushLifecycleStatus).not.toHaveBeenCalled();
     expect(createB2bIntPayments).toHaveBeenCalledWith([
       {
+        external_id: 'pay-1',
         invoice_number: 'INV-2026-0001',
         issue_date: '2027-10-01',
         payment_date: '2027-10-05',
@@ -628,7 +639,176 @@ describe('SuperPDP e-reporting adapter  -  international B2B payment (flow 10.2)
   it('refuses an accepted payment with no record id', async () => {
     const createB2bIntPayments = vi.fn().mockResolvedValue([{}]);
     const declared = adapter({ createB2bIntPayments }).declarePayment('company-1', payment());
-    await expect(declared).rejects.toThrow(/without returning a record id/);
+    await expect(declared).rejects.toThrow(/without returning every record id/);
+  });
+});
+
+/** A platform that keeps what it receives, skips a known external id, and can lose an answer. */
+function platform() {
+  const records: { id: number; external_id?: string; status?: string }[] = [];
+  const store = (items: { external_id?: string }[]) =>
+    items
+      .filter((item) => !records.some((record) => record.external_id === item.external_id))
+      .map((item) => {
+        const record = { ...item, id: records.length + 1 };
+        records.push(record);
+        return record;
+      });
+  return {
+    records,
+    store,
+    create: vi.fn(async (items: { external_id?: string }[]) => store(items)),
+    findByExternalIds: vi.fn(
+      async (_collection: string, keys: string[]) =>
+        new Map(
+          records
+            .filter((record) => keys.includes(record.external_id as string))
+            .map((record) => [record.external_id, record]),
+        ),
+    ),
+  };
+}
+
+describe('SuperPDP e-reporting adapter  -  a retried declaration', () => {
+  const mixed = invoice({ lines: [line(20, 100), line(20, 50)], lineNatures: ['goods', 'service'] });
+  const abroad = { ...invoice().buyer, countryCode: 'DE' };
+  const paid: DeclaredPayment = {
+    documentId: 'doc-1',
+    paymentId: 'pay-1',
+    paidAt: '2027-10-05',
+    currency: 'EUR',
+    amount: 120,
+    invoice: invoice(),
+    subtotals: [{ vatRatePercent: 20, taxableAmount: 100, vatAmount: 20 }],
+  };
+
+  const routes: [string, string, string, (target: ReturnType<typeof adapter>) => Promise<unknown>][] = [
+    ['a B2C sale', 'createB2cTransactions', '1, 2', (a) => a.declareTransaction('company-1', mixed)],
+    ['a B2C payment', 'createB2cPayments', '1', (a) => a.declarePayment('company-1', paid)],
+    [
+      'an international invoice',
+      'createB2bIntInvoices',
+      '1',
+      (a) => a.declareTransaction('company-1', invoice({ flow: '10.1', buyer: abroad })),
+    ],
+    [
+      'an international payment',
+      'createB2bIntPayments',
+      '1',
+      (a) => a.declarePayment('company-1', { ...paid, invoice: invoice({ flow: '10.2', buyer: abroad }) }),
+    ],
+  ];
+
+  // The third case also covers a journal write that failed: the platform answered, the job ran again.
+  it.each(routes)('records %s once when the answer was cut off', async (_name, route, reference, declare) => {
+    const fake = platform();
+    fake.create.mockImplementationOnce(async (items) => {
+      fake.store(items);
+      throw new Error('timeout');
+    });
+    const target = adapter({ [route]: fake.create, findByExternalIds: fake.findByExternalIds });
+
+    await expect(declare(target)).rejects.toThrow('timeout');
+    const count = fake.records.length;
+    await expect(declare(target)).resolves.toMatchObject({ authorityId: reference });
+    await expect(declare(target)).resolves.toMatchObject({ authorityId: reference });
+    expect(fake.records).toHaveLength(count);
+  });
+
+  it('reads the records back when the answer is empty', async () => {
+    const fake = platform();
+    fake.create.mockImplementationOnce(async (items) => {
+      fake.store(items);
+      return [];
+    });
+    const target = adapter({ createB2cTransactions: fake.create, findByExternalIds: fake.findByExternalIds });
+
+    await expect(target.declareTransaction('company-1', mixed)).resolves.toMatchObject({
+      authorityId: '1, 2',
+    });
+  });
+
+  it('reads back only the key a partial answer left out', async () => {
+    const fake = platform();
+    fake.create.mockImplementationOnce(async (items) => fake.store(items).slice(1));
+    const target = adapter({ createB2cTransactions: fake.create, findByExternalIds: fake.findByExternalIds });
+
+    await expect(target.declareTransaction('company-1', mixed)).resolves.toMatchObject({
+      authorityId: '1, 2',
+    });
+    expect(fake.findByExternalIds).toHaveBeenCalledWith('b2c_transactions', ['doc-1-TLB1']);
+  });
+
+  it('does not journal a record the administration rejected', async () => {
+    const fake = platform();
+    fake.records.push({ id: 5, external_id: 'pay-1', status: 'error' });
+    const target = adapter({ createB2cPayments: fake.create, findByExternalIds: fake.findByExternalIds });
+
+    await expect(target.declarePayment('company-1', paid)).rejects.toThrow(/B2C payment 5 in error/);
+  });
+});
+
+describe('SuperPDP e-reporting adapter  -  a retried payment status', () => {
+  const status = (statusHistory?: DeclaredPayment['statusHistory']): DeclaredPayment => ({
+    documentId: 'doc-1',
+    paymentId: 'pay-1',
+    paidAt: '2027-10-05',
+    currency: 'EUR',
+    amount: 60,
+    invoice: invoice(),
+    subtotals: [{ vatRatePercent: 20, taxableAmount: 50, vatAmount: 10 }],
+    lifecycleStatus: 'fr:212',
+    deposit: { transportId: 'pdp', reference: '4242' },
+    statusHistory,
+  });
+  const event = (id: number, amount = '60.00') => ({
+    id,
+    status_code: 'fr:212',
+    details: [{ reported_data: [{ type_code: 'MEN', amount, value_percent: '20', currency_code: 'EUR' }] }],
+  });
+
+  async function declare(events: unknown[], history?: DeclaredPayment['statusHistory']) {
+    const pushLifecycleStatus = vi.fn().mockResolvedValue({ id: 900 });
+    const listInvoiceEvents = vi.fn().mockResolvedValue(events);
+    const result = adapter({ pushLifecycleStatus, listInvoiceEvents }).declarePayment(
+      'company-1',
+      status(history),
+    );
+    return { result, pushLifecycleStatus };
+  }
+
+  it('journals the event an earlier attempt created, without sending again', async () => {
+    const { result, pushLifecycleStatus } = await declare([event(777)]);
+    await expect(result).resolves.toMatchObject({ authorityId: '777' });
+    expect(pushLifecycleStatus).not.toHaveBeenCalled();
+  });
+
+  it('sends when the events are of other amounts, or journaled for another payment', async () => {
+    const { result, pushLifecycleStatus } = await declare([event(1, '12.00'), event(2)], {
+      otherReferences: ['2'],
+      undeclaredTwin: false,
+    });
+    await expect(result).resolves.toMatchObject({ authorityId: '900' });
+    expect(pushLifecycleStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['an identical payment is not journaled', [event(1)], { otherReferences: [], undeclaredTwin: true }],
+    ['two events match', [event(1), event(2)], undefined],
+    ['an event carries no amount', [{ id: 1, status_code: 'fr:212' }], undefined],
+  ])('sends nothing and asks for a check when %s', async (_case, events, history) => {
+    const { result, pushLifecycleStatus } = await declare(events, history);
+    await expect(result).rejects.toThrow(/^To check:/);
+    expect(pushLifecycleStatus).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing when the events cannot be read', async () => {
+    const pushLifecycleStatus = vi.fn();
+    const listInvoiceEvents = vi.fn().mockRejectedValue(new Error('SuperPDP 500'));
+    await expect(
+      adapter({ pushLifecycleStatus, listInvoiceEvents }).declarePayment('company-1', status()),
+    ).rejects.toThrow('SuperPDP 500');
+    expect(pushLifecycleStatus).not.toHaveBeenCalled();
   });
 });
 
