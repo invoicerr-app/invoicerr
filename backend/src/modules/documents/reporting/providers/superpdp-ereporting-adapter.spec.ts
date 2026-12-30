@@ -749,6 +749,13 @@ describe('SuperPDP e-reporting adapter  -  a retried declaration', () => {
 });
 
 describe('SuperPDP e-reporting adapter  -  a retried payment status', () => {
+  const line = {
+    type_code: 'MEN',
+    amount: '60.00',
+    value_percent: '20',
+    currency_code: 'EUR',
+    date: '2027-10-05',
+  };
   const status = (statusHistory?: DeclaredPayment['statusHistory']): DeclaredPayment => ({
     documentId: 'doc-1',
     paymentId: 'pay-1',
@@ -761,19 +768,23 @@ describe('SuperPDP e-reporting adapter  -  a retried payment status', () => {
     deposit: { transportId: 'pdp', reference: '4242' },
     statusHistory,
   });
-  const event = (id: number, amount = '60.00') => ({
+  const event = (id: number, overrides: Partial<Record<keyof typeof line, string | undefined>> = {}) => ({
     id,
     status_code: 'fr:212',
-    details: [{ reported_data: [{ type_code: 'MEN', amount, value_percent: '20', currency_code: 'EUR' }] }],
+    details: [{ reported_data: [{ ...line, ...overrides }] }],
   });
 
-  async function declare(events: unknown[], history?: DeclaredPayment['statusHistory']) {
+  async function declare(
+    events: unknown[],
+    history?: DeclaredPayment['statusHistory'],
+    paidAt = '2027-10-05',
+  ) {
     const pushLifecycleStatus = vi.fn().mockResolvedValue({ id: 900 });
     const listInvoiceEvents = vi.fn().mockResolvedValue(events);
-    const result = adapter({ pushLifecycleStatus, listInvoiceEvents }).declarePayment(
-      'company-1',
-      status(history),
-    );
+    const result = adapter({ pushLifecycleStatus, listInvoiceEvents }).declarePayment('company-1', {
+      ...status(history),
+      paidAt,
+    });
     return { result, pushLifecycleStatus };
   }
 
@@ -784,7 +795,7 @@ describe('SuperPDP e-reporting adapter  -  a retried payment status', () => {
   });
 
   it('sends when the events are of other amounts, or journaled for another payment', async () => {
-    const { result, pushLifecycleStatus } = await declare([event(1, '12.00'), event(2)], {
+    const { result, pushLifecycleStatus } = await declare([event(1, { amount: '12.00' }), event(2)], {
       otherReferences: ['2'],
       undeclaredTwin: false,
     });
@@ -795,11 +806,27 @@ describe('SuperPDP e-reporting adapter  -  a retried payment status', () => {
   it.each([
     ['an identical payment is not journaled', [event(1)], { otherReferences: [], undeclaredTwin: true }],
     ['two events match', [event(1), event(2)], undefined],
-    ['an event carries no amount', [{ id: 1, status_code: 'fr:212' }], undefined],
+    ['an event carries no received amount', [{ id: 1, status_code: 'fr:212' }], undefined],
+    ['a line lacks its amount', [event(1, { amount: undefined })], undefined],
+    ['a line lacks its rate', [event(1, { value_percent: undefined })], undefined],
+    ['a line lacks its date', [event(1, { date: undefined })], undefined],
   ])('sends nothing and asks for a check when %s', async (_case, events, history) => {
     const { result, pushLifecycleStatus } = await declare(events, history);
     await expect(result).rejects.toThrow(/^To check:/);
     expect(pushLifecycleStatus).not.toHaveBeenCalled();
+  });
+
+  it('does not take an undated event of another day for this payment', async () => {
+    const earlierDay = event(1, { date: undefined });
+    const { result, pushLifecycleStatus } = await declare([earlierDay], undefined, '2027-10-06');
+    await expect(result).rejects.toThrow(/^To check:/);
+    expect(pushLifecycleStatus).not.toHaveBeenCalled();
+  });
+
+  it('sends a payment whose only look-alike is dated another day', async () => {
+    const { result, pushLifecycleStatus } = await declare([event(1)], undefined, '2027-10-06');
+    await expect(result).resolves.toMatchObject({ authorityId: '900' });
+    expect(pushLifecycleStatus).toHaveBeenCalledTimes(1);
   });
 
   it('sends nothing when the events cannot be read', async () => {

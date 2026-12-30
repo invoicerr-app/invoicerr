@@ -244,21 +244,21 @@ function paymentStatusData(payment: DeclaredPayment) {
   }));
 }
 
-/** Whether a reported amount is one of ours. A field the platform does not echo is not a difference. */
+/** Whether a reported amount is one of ours. Only the currency may be left out of the echo. */
 function sameReportedData(found: Partial<SuperPdpReportedData>, sent: SuperPdpReportedData): boolean {
   return (
     Number(found.amount) === Number(sent.amount) &&
     Number(found.value_percent) === Number(sent.value_percent) &&
     (!found.currency_code || found.currency_code === sent.currency_code) &&
-    (!found.date || found.date === sent.date)
+    found.date === sent.date
   );
 }
 
 /**
  * The status an earlier attempt of this payment already created, or undefined when nothing has to be
  * assumed sent. The route has no idempotency key, so whatever cannot be attributed for certain is
- * refused: an event with no readable amounts, two matching events, or a matching one that may belong
- * to an identical payment.
+ * refused: an event with no received amount, or with one lacking its amount, rate or date; two
+ * matching events; or a matching one that may belong to an identical payment.
  */
 function earlierStatusEvent(
   events: SuperPdpInvoiceEvent[],
@@ -273,7 +273,7 @@ function earlierStatusEvent(
     const found = (event.details ?? [])
       .flatMap((detail) => detail.reported_data ?? [])
       .filter((data) => data.type_code === RECEIVED_AMOUNT_TYPE_CODE);
-    if (found.length === 0) {
+    if (found.length === 0 || found.some((data) => !data.amount || !data.value_percent || !data.date)) {
       unreadable++;
       return false;
     }

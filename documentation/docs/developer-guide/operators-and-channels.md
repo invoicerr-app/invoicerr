@@ -201,8 +201,10 @@ id for a payment). The platform leaves a known key out of its answer, so the rec
 the list route and journaled; a record not found, or in `error`, is not journaled. A payment status
 (`POST /v1.beta/invoice_events`) has no such key: the invoice's events are read before every send. An
 event that is certainly this payment's is journaled without sending again. In case of doubt (an
-identical payment not yet journaled, two matching events, an event with no amounts) nothing is sent, and
-the declaration ends `report:failed` with a reason starting with "To check".
+identical payment not yet journaled, two matching events, an event with no received amount, or with one
+lacking its amount, rate or date) nothing is sent, and the declaration ends `report:failed` with a reason
+starting with "To check". One duplicate stays possible: the platform records the event only after the
+request timed out and after the retry has read the list.
 
 A B2C transaction is declared as `TLB1` (goods) or `TPS1` (services). There is no category for a mixed
 invoice (`TMA1` is the VAT margin scheme, DGFiP rule G1.68), so it is sent as two declarations in one
