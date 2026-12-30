@@ -107,6 +107,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'companyLaw',
         'cashRecording',
         'companyProfile',
+        'addressSuggestion',
       ],
       IT: [
         'policy',

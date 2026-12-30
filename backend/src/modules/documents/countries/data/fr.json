@@ -2173,5 +2173,9 @@
       }
     },
     "notes": "Every payment row is append-only in the database for every country; this section only says what French law asks of it and renders the attestation and archive notice. Closures are written on the recording date in UTC: § 170 of the same BOFiP does not require closures from invoicing software able to give the total of a period, so they are an addition, not the basis of compliance."
+  },
+  "addressSuggestion": {
+    "countryCode": "FR",
+    "cityDistrictSuffix": "\\s+\\d+(er|e|ème)\\s+Arrondissement$"
   }
 }
