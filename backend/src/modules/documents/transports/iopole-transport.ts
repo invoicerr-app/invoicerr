@@ -284,11 +284,7 @@ export function buildIopoleTransport(deps: IopoleTransportDeps): DocumentTranspo
         } catch (error) {
           if (isRefusal(error)) failDeposit('Iopole', 'Iopole', failureContext, error);
           const message = error instanceof Error ? error.message : String(error);
-          failUncertainDeposit(
-            'Iopole',
-            failureContext,
-            `Iopole may have received the invoice (${message})`,
-          );
+          failUncertainDeposit('Iopole', failureContext, `Iopole may have received the invoice (${message})`);
         }
       }
 
