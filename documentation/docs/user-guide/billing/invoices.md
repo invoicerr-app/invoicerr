@@ -149,6 +149,8 @@ A recurrence can be created from any status that offers **Duplicate**, except ca
 invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
 cancelled, its next occurrences are refused.
 
+[Deleting a client](../clients.md#deleting-a-client) pauses the recurrences of its invoices and quotes.
+
 Each occurrence is dated on its own day, with the due date moved by the same delay. The work date of
 the source lines is not copied: it describes a service already billed.
 

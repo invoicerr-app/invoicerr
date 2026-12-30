@@ -16,7 +16,18 @@ The **Clients** page is your address book of everyone you bill. Clients are reus
 - **Client portal access**: invite this client to their own [Client Portal](client-portal.md)
 - **Payment methods** - restrict which of your enabled [payment methods](billing/payment-methods.md)
   are offered to this client; see below
-- **Delete** (trash icon): remove a client (asks for confirmation)
+- **Delete** (trash icon): remove a client (asks for confirmation); see below
+
+## Deleting a client
+
+A deleted client is marked **Inactive**, and its documents are kept. Deleting it also:
+
+- revokes its [Client Portal](client-portal.md) links;
+- pauses the recurrences of its invoices and quotes;
+- blocks copies of its invoices and quotes, both **Duplicate** and recurring occurrences.
+
+Editing the client reactivates it. Its recurrences stay paused until you switch them back on in
+the **Recurrences** tab of **Settings**, and its old portal links stay revoked.
 
 ## Creating a client
 

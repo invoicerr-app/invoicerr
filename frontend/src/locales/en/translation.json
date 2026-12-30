@@ -436,7 +436,7 @@
     },
     "delete": {
       "title": "Delete Client",
-      "description": "Are you sure you want to delete this client? It will be marked as inactive and its client portal links will stop working.",
+      "description": "Are you sure you want to delete this client? It will be marked as inactive, its recurrences will be paused and its client portal links will stop working.",
       "actions": {
         "cancel": "Cancel",
         "delete": "Delete Client"

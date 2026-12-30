@@ -1,6 +1,7 @@
 import { ConflictException } from '@nestjs/common';
 import { ActionExtensionRegistry } from './action-extensions';
 import { ActionRegistry } from './action-registry';
+import { assertClientActive } from './inactive-client-guard';
 import { utcDayMs } from '../date-params';
 import { findOwnedDocument, upsertDocument } from '../persistence';
 import { assertCurrencyInForce } from '../../../utils/currencies';
@@ -160,6 +161,7 @@ export function registerDuplicateExtension(
     if (occurrenceDate && NO_RECURRENCE_FROM.includes(source.status)) {
       throw new ConflictException('A cancelled document cannot generate a scheduled occurrence.');
     }
+    await assertClientActive(companyId, sourceData);
     let clonedData = sourceData;
     if (occurrenceDate && dateRecalc) {
       const redated = applyDateRecalc(sourceData, occurrenceDate, dateRecalc);
