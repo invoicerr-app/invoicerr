@@ -115,7 +115,7 @@ function buildDocumentsService(queueDispatcher: DocumentQueueDispatcher): Docume
 
   const actionExtensionRegistry = new ActionExtensionRegistry();
   registerDuplicateExtension('invoice', actionExtensionRegistry, actionRegistry, {
-    dateRecalc: { anchorField: 'issueDate', dependentFields: ['dueDate'] },
+    dateRecalc: { anchorField: 'issueDate', dependentFields: ['dueDate'], clearedLineFields: ['date'] },
   });
 
   return new DocumentsService(
@@ -258,10 +258,12 @@ describeWithRedis('document-schedule sweep — real Redis, real Postgres, real M
     });
 
     const data = duplicate.data as Record<string, unknown>;
-    expect(data.issueDate).toBe('2026-02-28'); // the occurrence's calendar day
-    // 28 days after 28 Feb 2026 (not a leap year) is 28 Mar 2026 — the SOURCE's own delta (issueDate
-    // 31 Jan -> dueDate 28 Feb is 28 days), preserved, never re-derived from a fixed day count.
-    expect(data.dueDate).toBe('2026-03-28');
+    // Caught up late: dated the day it is created, the missed date kept on the line.
+    const today = new Date().toISOString().slice(0, 10);
+    expect(data.issueDate).toBe(today);
+    expect((data.lines as Record<string, unknown>[])[0].date).toBe('2026-02-28');
+    // The SOURCE's own delta (31 Jan -> 28 Feb is 28 days), preserved.
+    expect(data.dueDate).toBe(new Date(Date.parse(today) + 28 * 86_400_000).toISOString().slice(0, 10));
     expect(duplicate.status).toBe('draft'); // thenSend was never set for this schedule
 
     const advanced = await prisma.documentSchedule.findUniqueOrThrow({ where: { id: schedule.id } });
@@ -286,6 +288,10 @@ describeWithRedis('document-schedule sweep — real Redis, real Postgres, real M
         },
       },
     });
+
+    // The copy is dated today, when France's domestic B2B mandate applies: a private buyer is outside
+    // it, so the e-mail transport stays lawful here.
+    await prisma.client.update({ where: { id: clientId }, data: { type: 'INDIVIDUAL' } });
 
     const schedule = await prisma.documentSchedule.create({
       data: {
@@ -312,7 +318,7 @@ describeWithRedis('document-schedule sweep — real Redis, real Postgres, real M
         },
         select: { id: true, status: true, displayNumber: true, lastActionError: true },
       });
-      // Only the row created by THIS test's own occurrence (issueDate 15 Apr) — the previous test
+      // Only the row created by THIS test's own occurrence: the previous test
       // already left a "draft" duplicate behind, which never matches status sent/send_failed anyway.
       return rows.find((row) => row.status === 'sent' || row.status === 'send_failed');
     });
@@ -362,13 +368,13 @@ describeWithRedis('document-schedule sweep — real Redis, real Postgres, real M
 
     // Give the (single) occurrence job time to be processed, then assert exactly one new draft
     // exists for THIS schedule's own occurrence (anchored at 1 May, cadence yearly — distinguishable
-    // by issueDate from the other tests' own duplicates).
+    // by the line's date from the other tests' own duplicates).
     await waitFor(async () => {
       const rows = await prisma.documentInstance.findMany({
         where: { companyId, typeId: 'invoice', id: { not: sourceDocumentId } },
       });
       const thisOccurrence = rows.filter(
-        (row) => (row.data as Record<string, unknown>).issueDate === '2026-05-01',
+        (row) => (row.data as { lines: { date?: string }[] }).lines[0].date === '2026-05-01',
       );
       return thisOccurrence.length > 0 ? thisOccurrence : undefined;
     });
@@ -377,7 +383,7 @@ describeWithRedis('document-schedule sweep — real Redis, real Postgres, real M
       where: { companyId, typeId: 'invoice' },
     });
     const thisOccurrence = matching.filter(
-      (row) => (row.data as Record<string, unknown>).issueDate === '2026-05-01',
+      (row) => (row.data as { lines: { date?: string }[] }).lines[0].date === '2026-05-01',
     );
     expect(thisOccurrence).toHaveLength(1); // never two, however the race actually landed
 
