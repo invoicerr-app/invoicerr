@@ -31,6 +31,7 @@ import { ChannelNotConnectedError } from '../../conformity/authority-status-poll
 import { DeclaredInvoice, DeclaredInvoiceLine } from '../declaration-provider';
 import {
   buildPtAtDeclarationProvider,
+  extractPtAtCredentials,
   buildPtAtInvoiceRequestFields,
   buildPtAtLineSummaries,
   PT_AT_PROVIDER_ID,
@@ -272,6 +273,30 @@ function channelCredentialsFor(
     }),
   } as unknown as ChannelCredentialsService;
 }
+
+// The local stub is only reachable under the test hatch.
+beforeEach(() => {
+  vi.stubEnv('ALLOW_PRIVATE_OUTBOUND_URLS', '1');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('extractPtAtCredentials: endpoint', () => {
+  it('uses the fixed AT endpoints whatever the channel configuration holds', async () => {
+    vi.stubEnv('ALLOW_PRIVATE_OUTBOUND_URLS', '');
+    const resolved = await channelCredentialsFor({
+      baseUrl: 'https://at.example.test/',
+      serverCertPem: 'configured-ca',
+    }).resolveActive('company-1', PT_AT_PROVIDER_ID);
+
+    const credentials = extractPtAtCredentials(resolved!);
+
+    expect(credentials).not.toBeNull();
+    expect(credentials?.baseUrl).toBeUndefined();
+    expect(credentials?.caPem).toBeUndefined();
+  });
+});
 
 describe('buildPtAtDeclarationProvider — the full WS-Security → HTTP → RegisterInvoiceResponse flow', () => {
   let stub: PtAtStub;
