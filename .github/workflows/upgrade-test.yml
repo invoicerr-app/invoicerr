@@ -59,13 +59,15 @@ jobs:
       previous: ${{ steps.previous.outputs.previous }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Find the release to upgrade from
         id: previous
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE: ${{ inputs.candidate || github.ref_name }}
-          PREVIOUS: ${{ inputs.previous }}
+          PREVIOUS: ${{ inputs.previous || '26.12.0-beta.3' }}
         run: |
           set -euo pipefail
           if [ -n "$PREVIOUS" ]; then
@@ -83,6 +85,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
       - name: Build the candidate image
         uses: docker/build-push-action@ca052bb54ab0790a636c9b5f226502c73d547a25 # v5
@@ -90,7 +94,7 @@ jobs:
           context: .
           platforms: linux/amd64
           build-args: |
-            GIT_REVISION=${{ github.sha }}
+            GIT_REVISION=${{ github.event.pull_request.head.sha }}
             GIT_REF_NAME=${{ inputs.candidate || github.ref_name }}
           outputs: type=cacheonly
           cache-from: |
@@ -144,6 +148,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
 
       - name: Select this shard's specs
         id: shard
@@ -172,7 +178,7 @@ jobs:
           context: .
           platforms: linux/amd64
           build-args: |
-            GIT_REVISION=${{ github.sha }}
+            GIT_REVISION=${{ github.event.pull_request.head.sha }}
             GIT_REF_NAME=${{ inputs.candidate || github.ref_name }}
           load: true
           tags: ${{ env.CANDIDATE_IMAGE }}
@@ -205,6 +211,8 @@ jobs:
           SMTP_HOST=localhost
           SMTP_PORT=1025
           SMTP_USER=upgrade@local.dev
+          SMTP_FROM=upgrade@local.dev
+          SMTP_PASSWORD=
           SMTP_SECURE=false
           DOCUMENTS_ARCHIVE_DIR=/data/documents-archive
           DOCUMENTS_INBOUND_DIR=/data/documents-inbound
