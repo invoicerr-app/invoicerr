@@ -53,9 +53,16 @@
       "matchPackageNames": [
         "@digitalia/fatturapa",
         "@e-invoice-eu/core",
+        "@signpdf/placeholder-pdf-lib",
+        "@signpdf/signer-p12",
+        "@signpdf/signpdf",
+        "@signpdf/utils",
         "@xmldom/xmldom",
         "fontoxpath",
         "node-schematron",
+        "pdf-lib",
+        "xadesjs",
+        "xmlbuilder2",
         "xmllint-wasm"
       ],
       "groupName": null,

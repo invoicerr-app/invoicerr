@@ -108,8 +108,8 @@ ignores. It only sees code that a test runs.
 
 ## Dependencies that are handed invoice content
 
-`renovate.json` keeps the libraries that receive invoice content (format converters, XML parser and
-validators) out of the grouped weekly updates: each gets its own pull request, labelled
+`renovate.json` keeps the libraries that receive invoice content (format converters, XML builder,
+parser and validators, PDF and signing libraries) out of the grouped weekly updates: each gets its own pull request, labelled
 `invoice-data`. Read the changelog before merging. A new library of this kind is added to that list.
 `@digitalia/fatturapa` stays at `1.3.1` or lower, because later versions send the invoice to a remote
 API.
