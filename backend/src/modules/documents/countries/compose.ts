@@ -40,6 +40,8 @@ import { CountryCompanyLawFile } from '../company-law/schema';
 import { CountryCashRecordingFile } from '../payment-ledger/cash-recording-schema';
 import { CountryCompanyProfileFile } from '../company-profile/schema';
 import { CountryCodeListsFile } from '../code-lists/schema';
+import { CountryAddressFormatFile } from '../address-format/schema';
+import { CountryAddressSuggestionFile } from '../address-suggestion/schema';
 
 /** One composed view per country, one optional field per existing catalog: see this module's own
  *  header. A field is present if and only if that catalog's own `data/<cc>.json` exists for this
@@ -68,6 +70,8 @@ export interface ComposedCountryView {
   cashRecording?: CountryCashRecordingFile;
   companyProfile?: CountryCompanyProfileFile;
   codeLists?: CountryCodeListsFile;
+  addressFormat?: CountryAddressFormatFile;
+  addressSuggestion?: CountryAddressSuggestionFile;
 }
 
 /** Every section key `ComposedCountryView` declares besides `countryCode` itself, in the same order
@@ -96,6 +100,8 @@ export const COMPOSED_COUNTRY_SECTION_KEYS: ReadonlyArray<keyof Omit<ComposedCou
   'cashRecording',
   'companyProfile',
   'codeLists',
+  'addressFormat',
+  'addressSuggestion',
 ];
 
 /** One composed view per country with a `countries/data/<cc>.json` file: see this module's own

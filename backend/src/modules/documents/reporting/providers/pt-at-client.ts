@@ -136,9 +136,8 @@
  *    layer (not merely at some later, application-level check), and a wrong passphrase really throws
  *    synchronously and is caught with a message naming the cause ("mac verify failure"). A separate
  *    check (`postPtAtSoap`'s own comment) refuses, before ever opening a socket, a configured base URL
- *    whose scheme is not `https:` — `baseUrl` is read from the same schema-less, tenant-editable
- *    channel config every other "pt-at" credential field is, so nothing else stops it being set to a
- *    plain `http://` address, which would silently skip presenting this certificate entirely while the
+ *    whose scheme is not `https:`: a test override could otherwise be a plain
+ *    `http://` address, which would silently skip presenting this certificate entirely while the
  *    channel still looked fully configured.
  *
  *    What remains UNPROVABLE from this machine, and always will be without one: whether the REAL AT
@@ -185,8 +184,8 @@ export interface PtAtCredentials {
   /** Never logged — decrypts the PKCS#12 above. See `postPtAtSoap`'s own header on why a wrong value
    *  here throws SYNCHRONOUSLY rather than surfacing as a request error. */
   clientCertificatePassword?: string;
-  /** OPTIONAL override of the fixed per-environment host, purely so a jest spec can point this client
-   *  at a local stub instead of the real AT host. */
+  /** OPTIONAL override of the fixed per-environment host, for local test stubs only
+   *  (`extractPtAtCredentials` drops it otherwise). */
   baseUrl?: string;
   /** OPTIONAL — pins a specific CA (PEM) for this client's OWN HTTPS connection instead of Node's
    *  system trust store. Same "test escape hatch, never a production credential" bracket as `baseUrl`
@@ -384,9 +383,9 @@ export interface PtAtRegisterInvoiceResult {
  *  (namespace-agnostic — see this file's own header on why the response's exact tag
  *  namespace/casing is EXTRAPOLATED, not confirmed by a worked example). */
 export function parsePtAtRegisterInvoiceResponse(xml: string): PtAtRegisterInvoiceResult {
-  const { doc, errors } = parseXmlStrict(xml, { mime: 'text/xml', maxBytes: PT_AT_RESPONSE_MAX_BYTES });
+  const { doc } = parseXmlStrict(xml, { mime: 'text/xml', maxBytes: PT_AT_RESPONSE_MAX_BYTES });
   if (!doc) {
-    throw new Error(`AT response could not be parsed as XML: ${errors.join('; ') || 'no root element'}`);
+    throw new Error('AT response could not be parsed as XML.');
   }
   const codigoText = textOf(firstByLocalName(doc, 'CodigoResposta'));
   if (codigoText === undefined) {
@@ -396,7 +395,7 @@ export function parsePtAtRegisterInvoiceResponse(xml: string): PtAtRegisterInvoi
   }
   const codigoResposta = Number(codigoText);
   if (!Number.isFinite(codigoResposta)) {
-    throw new Error(`AT RegisterInvoiceResponse CodigoResposta "${codigoText}" is not a number.`);
+    throw new Error('AT RegisterInvoiceResponse CodigoResposta is not a number.');
   }
   return {
     codigoResposta,
@@ -432,16 +431,8 @@ const DEFAULT_TIMEOUT_MS = 30_000;
  * 'error' event the way a DNS/connection failure does. Verified empirically against this codebase's
  * own Node runtime before relying on it here (`pt-at-client.spec.ts`'s own "wrong passphrase" case).
  *
- * The scheme check right below is deliberately HERE, not in `buildPtAtClient` or wherever `baseUrl` is
- * read off the channel config: `baseUrl` comes from the same schema-less, tenant-editable config blob
- * as every other "pt-at" credential field (see `PtAtCredentials.baseUrl`'s own comment), so nothing
- * stops it from being set to a plain `http://` address. Before mTLS existed that only meant a
- * plaintext declaration; now it would ALSO silently skip presenting the mTLS client certificate
- * entirely while the channel still looks fully configured — for a payload carrying invoice totals and
- * taxpayer identifiers, that is not an acceptable silent downgrade. This function is the ONE place
- * that ever actually opens the socket (`buildPtAtClient#registerInvoice` has no `https.request` call
- * of its own), so checking here — not merely where `baseUrl` is first read — means no future call path
- * can reach `https.request()` without going through this same refusal first.
+ * The scheme check right below is deliberately HERE: this function is the ONE place that opens the
+ * socket, and a plaintext connection would silently skip presenting the mTLS client certificate.
  */
 function postPtAtSoap(
   baseUrl: string,
@@ -540,6 +531,12 @@ export interface PtAtClient {
   registerInvoice(requestFields: Record<string, unknown>): Promise<PtAtRegisterInvoiceResult>;
 }
 
+/** The only part of a non-2xx answer that is reported: a SOAP fault's own message. */
+function ptAtFaultMessage(body: string): string | undefined {
+  const { doc } = parseXmlStrict(body, { mime: 'text/xml', maxBytes: PT_AT_RESPONSE_MAX_BYTES });
+  return doc ? textOf(firstByLocalName(doc, 'faultstring'))?.slice(0, 500) : undefined;
+}
+
 export function buildPtAtClient(
   credentials: PtAtCredentials,
   baseUrl: string,
@@ -562,7 +559,8 @@ export function buildPtAtClient(
         options,
       );
       if (status < 200 || status >= 300) {
-        throw new Error(`AT returned HTTP ${status} calling ${baseUrl}: ${responseText.slice(0, 500)}`);
+        const fault = ptAtFaultMessage(responseText);
+        throw new Error(`AT returned HTTP ${status} calling ${baseUrl}${fault ? `: ${fault}` : ''}`);
       }
       const result = parsePtAtRegisterInvoiceResponse(responseText);
       if (result.codigoResposta > 0) {

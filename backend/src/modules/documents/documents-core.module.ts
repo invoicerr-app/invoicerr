@@ -30,6 +30,7 @@ import { ArchiveStorageSharingBootCheckService } from './archive/storage-sharing
 import { AuthorityStatusPollerRegistry } from './conformity/authority-status-poller';
 import { PdfRendererWarmupService } from './rendering/pdf-renderer-warmup.service';
 import { CountryIdentifierRequirementsBootReseedService } from './country-identifiers/boot-reseed.service';
+import { PreObligationBlockedBootService } from './reporting/pre-obligation-blocked-boot.service';
 import { CountryPolicyBootReseedService } from './country-policy/boot-reseed.service';
 import { ConformitySweepRunner } from './conformity/conformity-sweep-runner';
 import { buildChorusProStatusPoller } from './conformity/pollers/chorus-pro-status-poller';
@@ -44,6 +45,7 @@ import { registerCreditNoteContributions } from './contributions/credit-note-con
 import { registerExpenseContributions } from './contributions/expense-contributions';
 import { registerInvoiceContributions } from './contributions/invoice-contributions';
 import { registerQuoteContributions } from './contributions/quote-contributions';
+import { ReceivedDocumentKindBackfillService } from './received-invoices/document-kind-backfill';
 import { registerReceivedInvoiceContributions } from './contributions/received-invoice-contributions';
 import { CountryFieldOverlayCatalog } from './country-fields/registry';
 import { VatRateCatalog } from './vat-rates/registry';
@@ -363,8 +365,8 @@ function buildTransportRegistry(
   registry.register(INVOPOP_PROVIDER_ID, 'Invopop (GOBL)', buildInvopopTransport({ channelCredentials }));
 
   // "billit" (Belgium, and a Peppol access point for everyone else) - the FIRST transport in this
-  // registry that speaks generic Peppol rather than one country's own authority protocol, which is
-  // also what opens Belgium, a country this product does not otherwise ship. It deposits the SAME
+  // registry that speaks generic Peppol rather than one country's own authority protocol. It deposits
+  // the SAME
   // `peppolBisFormatProvider` artifact `download-xml` already serves (shared module-level instance:
   // that provider is a stateless object literal, unlike the `buildFacturxFormatProvider(...)`
   // factories above, so there is nothing to give it an instance of its own for). See
@@ -659,6 +661,7 @@ function buildEntityReferenceRegistry(
   imports: [ClientsModule, ArticlesModule, DocumentQueueModule, CompanyModule, WebhooksModule],
   providers: [
     DocumentsService,
+    ReceivedDocumentKindBackfillService,
     MailService,
     // Recurrences — `DocumentSchedulesService` is the CRUD half
     // (documents.controller.ts's `schedules/*` routes); `DocumentScheduleSweepRunner` is the
@@ -719,6 +722,7 @@ function buildEntityReferenceRegistry(
     // own header (rendering/pdf-renderer-warmup.service.ts) for both, and for why a host with no
     // Chromium at all must still start.
     PdfRendererWarmupService,
+    PreObligationBlockedBootService,
     // The "sdi-pec" RECEIVE side — parses/journals SdI's own notifiche once drained from a company's
     // PEC mailbox (`transports/sdi-pec/pec-notifiche.service.ts`) and the drain loop itself
     // (`pec-inbox-poller.service.ts`). Plain classes, resolved by Nest the same way

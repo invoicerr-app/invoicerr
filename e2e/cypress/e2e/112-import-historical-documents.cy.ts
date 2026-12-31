@@ -131,7 +131,7 @@ function importXmlWithRate(rate: string, options: { buyer: string; number: strin
 			.replace(/>150\.00<\//g, `>${options.vat}</`)
 			.replace(/>900\.00<\//g, `>${options.gross}</`);
 		cy.visit(`${appOrigin}/documents/invoice`);
-		cy.get('[data-cy="import-document-button-invoice"]').click();
+		cy.get('[data-cy="import-document-button-invoice"]', { timeout: 15000 }).click();
 		cy.get('[data-cy="import-document-file-input"]').selectFile(
 			{ contents: Cypress.Buffer.from(contents), fileName: `${options.number}.xml`, mimeType: "application/xml" },
 			{ force: true },
@@ -171,6 +171,38 @@ function confirmImportAndReadRate(screenshot: string, expectedRate: string) {
 				expect(doc.status).to.eq("imported");
 				expect(doc.data.lines[0].vatRate, "rate saved on the document").to.eq(expectedRate);
 			});
+	});
+	cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
+}
+
+// The fixture invoice turned into a credit note, with a buyer of the test's choosing.
+function openCreditNoteXml(options: { buyer: string; vatId: string; number: string }) {
+	cy.readFile("cypress/fixtures/received-invoices/supplier-invoice-cii.xml").then((xml: string) => {
+		const contents = xml
+			.replace("<ram:TypeCode>380</ram:TypeCode>", "<ram:TypeCode>381</ram:TypeCode>")
+			.replace(/FIXTURE-INV-0001/g, options.number)
+			.replace(/Acme Buyer GmbH/g, options.buyer)
+			.replace(/DE123456789/g, options.vatId);
+		cy.visit(`${appOrigin}/documents/credit-note`);
+		cy.get('[data-cy="import-document-button-credit-note"]', { timeout: 15000 }).click();
+		cy.get('[data-cy="import-document-file-input"]').selectFile(
+			{ contents: Cypress.Buffer.from(contents), fileName: `${options.number}.xml`, mimeType: "application/xml" },
+			{ force: true },
+		);
+	});
+	cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).should("have.value", options.number);
+}
+
+function confirmCreditNoteAndReadClient(expectedClientId?: string) {
+	cy.get('[data-cy="document-field-reason-input"]').type("Goods returned");
+	cy.get('[data-cy="import-document-confirm"]').click();
+	cy.wait("@importCreditNoteRequest").then(({ request, response }) => {
+		expect(response?.statusCode, JSON.stringify(response?.body)).to.be.oneOf([200, 201]);
+		const clientId = expectedClientId ?? request.body.data.client;
+		expect(clientId, "client sent by the form").to.be.a("string").and.not.be.empty;
+		cy.request({ url: `${api}/api/documents/${response?.body.id}?typeId=credit-note` })
+			.its("body.data.client")
+			.should("eq", clientId);
 	});
 	cy.get('[data-cy="document-status-badge"]', { timeout: 15000 }).should("contain.text", "Imported");
 }
@@ -268,7 +300,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 			// dynamic row table, not simple inputs - the established house style is "UI only for the
 			// assertions/screenshots being proven").
 			cy.visit(`${appOrigin}/documents/invoice`);
-			cy.get('[data-cy="import-document-button-invoice"]').click();
+			cy.get('[data-cy="import-document-button-invoice"]', { timeout: 15000 }).click();
 			cy.get('[data-cy="import-document-upload-dialog"]', { timeout: 10000 }).should("be.visible");
 			cy.screenshot("340-before-import-form", { capture: "viewport" });
 
@@ -334,7 +366,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 	it("imports invoices in bulk from a CSV file, with a real preview", () => {
 		createClient("Bulk Migration Co", "bulk-migration@example.com").then((clientId) => {
 			cy.visit(`${appOrigin}/documents/invoice`);
-			cy.get('[data-cy="import-document-csv-button-invoice"]').click();
+			cy.get('[data-cy="import-document-csv-button-invoice"]', { timeout: 15000 }).click();
 			cy.get('[data-cy="import-document-csv-dialog"]', { timeout: 10000 }).should("be.visible");
 
 			cy.get('[data-cy="import-document-csv-files-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, {
@@ -434,7 +466,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 		createClient("Acme Buyer GmbH", "acme-buyer@example.com").then(() => {
 			cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("importInvoiceRequest");
 			cy.visit(`${appOrigin}/documents/invoice`);
-			cy.get('[data-cy="import-document-button-invoice"]').click();
+			cy.get('[data-cy="import-document-button-invoice"]', { timeout: 15000 }).click();
 			cy.get('[data-cy="import-document-file-input"]').selectFile(
 				"cypress/fixtures/received-invoices/supplier-invoice-facturx.pdf",
 				{ force: true },
@@ -466,7 +498,7 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 	it("imports a credit note typed by hand through the form's own Import button", () => {
 		cy.intercept("POST", `${api}/api/documents/types/credit-note/import`).as("importCreditNoteRequest");
 		cy.visit(`${appOrigin}/documents/credit-note`);
-		cy.get('[data-cy="import-document-button-credit-note"]').click();
+		cy.get('[data-cy="import-document-button-credit-note"]', { timeout: 15000 }).click();
 		cy.get('[data-cy="import-document-file-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, { force: true });
 		cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).type("OLD-CN-2024-0007");
 		cy.pickDate('[data-cy="document-field-issueDate-input"]', "2024-04-10");
@@ -520,10 +552,31 @@ describe("Issue #340 - import historical documents from a previous tool", () => 
 		});
 	});
 
+	it("pre-fills the client of an imported credit note", () => {
+		createClient("Credit Buyer GmbH", "credit-buyer@example.com").then((clientId) => {
+			cy.intercept("POST", `${api}/api/documents/types/credit-note/import`).as("importCreditNoteRequest");
+			openCreditNoteXml({ buyer: "Credit Buyer GmbH", vatId: "DE811907980", number: "OLD-CN-MATCH-1" });
+			cy.get('[data-cy="document-field-client-input"]').should("contain.text", "Credit Buyer GmbH");
+			cy.screenshot("pr-screens/import-credit-note-matched", { capture: "viewport" });
+			confirmCreditNoteAndReadClient(clientId);
+		});
+	});
+
+	it("offers to create the client of an imported credit note", () => {
+		cy.intercept("POST", `${api}/api/documents/types/credit-note/import`).as("importCreditNoteRequest");
+		openCreditNoteXml({ buyer: "Unknown Credit Buyer GmbH", vatId: "DE136695976", number: "OLD-CN-NEW-1" });
+		cy.screenshot("pr-screens/import-credit-note-proposal", { capture: "viewport" });
+		cy.get('[data-cy="import-document-client-proposal"]').should("contain.text", "Unknown Credit Buyer GmbH");
+		cy.get('[data-cy="import-document-create-client"]').click();
+		cy.get('[data-cy="document-field-client-input"]').should("contain.text", "Unknown Credit Buyer GmbH");
+		cy.screenshot("pr-screens/import-credit-note-client-created", { capture: "viewport" });
+		confirmCreditNoteAndReadClient();
+	});
+
 	it("reports an empty original number under the field, without calling the server", () => {
 		cy.intercept("POST", `${api}/api/documents/types/invoice/import`).as("refusedImportRequest");
 		cy.visit(`${appOrigin}/documents/invoice`);
-		cy.get('[data-cy="import-document-button-invoice"]').click();
+		cy.get('[data-cy="import-document-button-invoice"]', { timeout: 15000 }).click();
 		cy.get('[data-cy="import-document-file-input"]').selectFile(ORIGINAL_PDF_SELECT_PATH, { force: true });
 		cy.get('[data-cy="import-document-original-number"]', { timeout: 30000 }).type("   ");
 		cy.get('[data-cy="import-document-confirm"]').click();

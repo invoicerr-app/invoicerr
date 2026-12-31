@@ -2240,7 +2240,7 @@
           },
           "profession": {
             "label": "Health professional",
-            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional.",
+            "help": "Whether this company invoices health services to private patients as a health professional (doctor, dentist, pharmacist, physiotherapist, or any other provider of health services). Italian law forbids sending those invoices through the SdI, so they are not refused for lack of an SdI channel. A company that has not answered is treated as not a health professional for domestic invoices to private individuals only: copies of invoices to private individuals abroad wait for the answer.",
             "options": {
               "HEALTH": "Health professional",
               "OTHER": "Not a health professional"
@@ -2577,6 +2577,10 @@
     },
     "identifiers": {
       "help": {
+        "BE": {
+          "LEGAL_ID": "Your enterprise number from the Crossroads Bank for Enterprises (BCE/KBO): 10 digits, for example 0308357159. It is also your Peppol identifier.",
+          "VAT": "The same 10 digits as your enterprise number with a BE prefix, for example BE0308357159."
+        },
         "DE": {
           "VAT": "Your German EU VAT number: DE followed by 9 digits, for example DE123456789. Needed to qualify as a business (B2B) for cross-border VAT treatment.",
           "LEGAL_ID": "Your commercial register number: the registering court (Amtsgericht) plus the register number, for example HRB 12345 München."
@@ -2926,9 +2930,10 @@
         "suggestedTitle": "Recommended transmission channel"
       },
       "blocked": {
-        "body": "This channel was connected before your country's current mandate took effect. It is refused at send time. You may disconnect it safely; invoices already sent stay archived.",
         "disconnect": "Disconnect {{operator}}",
-        "title": "{{operator}} no longer sends anything"
+        "refusedBody": "Invoices covered by your country's mandate must go through {{channel}}. {{operator}} does not qualify, so sending them is refused. Once connected, choose the new operator as your invoice transport.",
+        "refusedNext": "Connect an operator listed under {{channel}}. Disconnecting {{operator}} also stops any declaration it files for you.",
+        "refusedTitle": "{{operator}} cannot send your mandated invoices"
       },
       "declarations": {
         "description": "Not a delivery channel: a separate duty to declare invoice data to a tax authority.",
@@ -2942,12 +2947,12 @@
           "label": "French accredited platform (PA)"
         },
         "sdi": {
-          "explanation": "Each invoice to a business established outside Italy must also reach the SdI (the \"esterometro\"). Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
+          "explanation": "Each invoice to a buyer established outside Italy must also reach the SdI (the \"esterometro\"), except a health professional's invoices to private individuals. Sent through SdI, it is declared by that delivery. Sent by e-mail, a copy is deposited for you through your connected SdI channel. (D.Lgs. 127/2015 art. 1 c. 3-bis)",
           "label": "Italian exchange system (SdI)"
         },
         "pdp": {
           "explanation": "For an invoice to another business established in France, the accredited platform that delivers it also passes its data to the tax administration: you have nothing more to declare. (CGI art. 289 E)",
-          "label": "Accredited platform (PDP)"
+          "label": "Accredited platform (plateforme agréée, PA)"
         },
         "title": "Declarations",
         "dischargedByTransport": "Declared by the delivery itself: nothing more to do.",
@@ -3094,9 +3099,11 @@
       },
       "activeProvider": {
         "title": "Active provider",
-        "description": "Which connected provider the client portal's Pay link opens, when more than one is connected."
+        "description": "The provider behind the Pay button in the client portal.",
+        "missing": "Choose a provider. Until you do, your clients can't pay online.",
+        "placeholder": "Select a provider"
       },
-      "description": "Connect a payment provider so a Pay link appears on invoices in the client portal.",
+      "description": "Connect a payment provider so a Pay button appears on invoices in the client portal.",
       "fields": {
         "apiKey": "API key",
         "clientId": "Client ID",
@@ -4025,7 +4032,8 @@
       "noResults": "No countries found"
     },
     "address-autocomplete": {
-      "suggestionsLabel": "Address suggestions"
+      "suggestionsLabel": "Address suggestions",
+      "attribution": "© OpenStreetMap contributors"
     },
     "catalog-search": {
       "suggestionsLabel": "Catalog suggestions",
@@ -5348,6 +5356,14 @@
           "purchaseOrder": {
             "helpText": "The purchase order this invoice fulfills, if any. Links this invoice into the 3-way match (purchase order × goods receipt × invoice) shown in the \"Reconciliation\" panel below.",
             "label": "Purchase order"
+          },
+          "documentKind": {
+            "label": "Document type",
+            "helpText": "A credit note is not paid and is not counted in the amounts to pay.",
+            "options": {
+              "invoice": "Invoice",
+              "credit-note": "Credit note"
+            }
           }
         },
         "actions": {
@@ -5536,7 +5552,11 @@
         "description": "Replays \"Duplicate\" on this document, on the cadence you choose, starting at the first occurrence date.",
         "cadence": "Cadence",
         "firstOccurrenceAt": "First occurrence",
-        "firstOccurrenceAtHelp": "May be in the past — it becomes due at the very next check.",
+        "firstOccurrenceAtHelp": "May be in the past. One copy is then created for each date already passed. Invoice copies are dated the day they are created.",
+        "backlog_one": "{{count}} copy will be created right away.",
+        "backlog_other": "{{count}} copies will be created, one after another: one for each date up to today.",
+        "backlogSend_one": "{{count}} copy will be created and sent right away.",
+        "backlogSend_other": "{{count}} copies will be created and sent, one after another: one for each date up to today.",
         "thenSend": "Send immediately",
         "thenSendHelp": "Chains \"Send\" onto the fresh duplicate as soon as it's created.",
         "confirm": "Create",
@@ -5569,7 +5589,8 @@
         "readOnlyFromSource": "These lines come from the supplier's e-invoice and cannot be edited."
       },
       "select": {
-        "lockedFromReference": "Follows the linked record and cannot be edited directly."
+        "lockedFromReference": "Follows the linked record and cannot be edited directly.",
+        "readOnlyFromSource": "Read from the supplier's file."
       },
       "rowSelection": {
         "selectSourceFirst": "Select the related document above first.",
@@ -5674,11 +5695,13 @@
         }
       },
       "lineTotalWarningsTitle": "The lines do not add up to the stated totals",
+      "importWarningsTitle": "Some values were not imported",
       "editor": {
         "description": "Fill in the form; the document builds itself as you type.",
         "previewLabel": "Preview, as your client will read it",
         "recapTitle": "Summary"
-      }
+      },
+      "documentTypeWarningTitle": "Unknown document type"
     },
     "list": {
       "title": "Saved",
@@ -5958,6 +5981,13 @@
         "signed": "Signed"
       }
     },
+    "declarationQuestion": {
+      "title": "Was this payment already declared?",
+      "description": "This invoice was imported: your previous tool may have declared this payment to the tax authority. If unsure, check there first, or it could be counted twice.",
+      "cancel": "Cancel",
+      "alreadyDeclared": "Record without declaring",
+      "declare": "Record and declare"
+    },
     "conformity": {
       "title": "Transmission",
       "badge": {
@@ -5965,7 +5995,8 @@
         "rejected": "Rejected",
         "pending": "Awaiting verdict",
         "gaveUp": "Abandoned",
-        "declarationIssue": "Declaration issue"
+        "declarationIssue": "Declaration issue",
+        "notRequired": "Declaration not required"
       },
       "timeline": {
         "reason": "Reason: {{reason}}",
@@ -6169,6 +6200,19 @@
           "helpText": "The recipient's own service code inside Chorus Pro. Some public entities require one, others do not; leave it empty when you have none."
         }
       },
+      "domesticReverseChargeCategory": {
+        "label": "Domestic reverse charge",
+        "options": {
+          "wasteAndScrap": "Waste and scrap (art. 2(1)(i))",
+          "construction": "Construction works (art. 2(1)(j))",
+          "certificates": "Emission and energy certificates (art. 2(1)(l))",
+          "corkAndWood": "Cork, wood, pine cones (art. 2(1)(m))",
+          "selfConsumptionElectricity": "Self-consumption electricity (art. 2(1)(n))",
+          "housingWorks": "Housing works, list I item 2.42 (art. 2(1)(j))"
+        },
+        "helpText": "Set it when the buyer owes the VAT under the Portuguese domestic reverse charge: the line is sent at 0% with the reverse-charge mention. Check the legal conditions on you and your buyer first; they are not verified here.",
+        "quoteHelpText": "Copied to the invoice when this quote is converted: the line is then sent at 0% with the reverse-charge mention. The quote itself keeps the VAT rate you type. Check the legal conditions on you and your buyer first; they are not verified here."
+      },
       "supplyType": {
         "label": "Supply type",
         "options": {
@@ -6279,10 +6323,14 @@
         "identifierRequired": "{{label}} is required",
         "invalidIdentifier": "Invalid {{label}} ({{scheme}}): expected {{expected}}; received \"{{value}}\".",
         "invalidCustomFields": "Invalid custom field data",
+        "invalidPostalCode": "Invalid postal code \"{{value}}\" for {{country}} (expected like {{example}}).",
+        "unknownState": "Unknown state \"{{value}}\" for {{country}} (expected a two-letter code like {{example}}).",
         "other": "This row was refused: {{detail}}"
       },
       "receivedInvoices": {
-        "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate."
+        "alreadyReceived": "This exact file has already been received. Uploading it again is refused as a duplicate.",
+        "importFieldRefused": "{{detail}} The field was left empty: check it against the original file.",
+        "unknownDocumentType": "The file states document type {{code}}, which is not a known invoice or credit note code. Choose the document type and save."
       }
     },
     "fields": {
@@ -6314,6 +6362,9 @@
     "tabs": {
       "events": "Filed declarations",
       "periods": "Periods"
+    },
+    "reason": {
+      "notRequired": "Nothing was sent: this payment was marked as already declared."
     },
     "periods": {
       "empty": "No period to declare yet.",
@@ -6351,7 +6402,7 @@
       "provider": "Provider",
       "status": "Status",
       "date": "Date",
-      "error": "Error"
+      "reason": "Reason"
     },
     "emptyState": {
       "noObligation": "This company's country has no declaration obligation handled by Invoicerr.",
@@ -6363,7 +6414,8 @@
       "submitted": "Submitted to the platform",
       "rejected": "Rejected",
       "blocked": "Blocked",
-      "failed": "Failed"
+      "failed": "Failed",
+      "notRequired": "Not required"
     }
   },
   "billing": {

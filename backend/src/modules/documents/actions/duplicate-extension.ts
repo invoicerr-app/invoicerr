@@ -23,9 +23,12 @@ import { assertCurrencyInForce } from '../../../utils/currencies';
  * A scheduled occurrence (documents/schedules/) is, at its core, still just "duplicate this
  * document" — it must adapt WITHOUT a second implementation of duplicate. ONE optional param, a
  * no-op for the plain manual "Duplicate" button
- * (which never sends it), makes that possible: `occurrenceDate` — when present, OVERRIDES
- * `dateRecalc.anchorField` on the clone (e.g. an invoice's own `issueDate`) with this exact value,
- * and shifts every field named in `dateRecalc.dependentFields` (e.g. `dueDate`) by the SAME offset
+ * (which never sends it), makes that possible: `occurrenceDate`. When present, the clone's
+ * `dateRecalc.anchorField` (e.g. an invoice's own `issueDate`) becomes the day the copy is actually
+ * created, never a past scheduled day: an invoice carries the date it is issued
+ * (BOI-TVA-DECLA-30-20-20-10). A late occurrence keeps its scheduled day in
+ * `dateRecalc.missedDateLineField`. The handler also shifts every field named in
+ * `dateRecalc.dependentFields` (e.g. `dueDate`) by the SAME offset
  * the source document itself had between that field and the anchor — never a fixed number of days
  * invented here, whatever payment-terms delta the template document actually encodes. Absent
  * `dateRecalc` (the quote's own registration, today) or absent `occurrenceDate` altogether: no date
@@ -55,13 +58,15 @@ import { assertCurrencyInForce } from '../../../utils/currencies';
  * a fresh draft.
  */
 export interface DuplicateDateRecalc {
-  /** The field `occurrenceDate` itself overrides — e.g. "issueDate". */
+  /** The field an occurrence dates with its creation day (e.g. "issueDate"). */
   anchorField: string;
   /** Every OTHER date field shifted by the same offset it already had from `anchorField` on the
    *  SOURCE document — e.g. ["dueDate"]. Absent/empty: only `anchorField` itself is overridden. */
   dependentFields?: string[];
   /** Keys removed from every row of `lines` on an occurrence: they state facts about the source. */
   clearedLineFields?: string[];
+  /** The `lines` row key that receives the scheduled day of a late occurrence (e.g. "date"). */
+  missedDateLineField?: string;
 }
 
 export interface RegisterDuplicateExtensionOptions {
@@ -73,6 +78,8 @@ export interface RegisterDuplicateExtensionOptions {
     companyId: string,
     sourceData: Record<string, unknown>,
   ) => Promise<Record<string, unknown>>;
+  /** Removes what states a fact about the source alone, on a manual copy and on an occurrence. */
+  detachCopy?: (data: Record<string, unknown>) => Record<string, unknown>;
 }
 
 // A cancelled document can be copied by hand, but must not keep a recurrence billing.
@@ -126,13 +133,29 @@ function clearLineFields(data: Record<string, unknown>, fields: string[] = []): 
   return { ...data, lines };
 }
 
+/** The clone of a scheduled occurrence: dated today, the day it was due kept on each line if late. */
+function prepareOccurrence(
+  sourceData: Record<string, unknown>,
+  occurrenceDate: string,
+  dateRecalc: DuplicateDateRecalc,
+): Record<string, unknown> {
+  const today = new Date().toISOString().slice(0, 10);
+  const redated = applyDateRecalc(sourceData, today, dateRecalc);
+  const data = clearLineFields(redated, dateRecalc.clearedLineFields);
+  const field = dateRecalc.missedDateLineField;
+  const scheduledDay = occurrenceDate.slice(0, 10);
+  if (!field || scheduledDay >= today || !Array.isArray(data.lines)) return data;
+  const lines = (data.lines as Record<string, unknown>[]).map((line) => ({ ...line, [field]: scheduledDay }));
+  return { ...data, lines };
+}
+
 export function registerDuplicateExtension(
   typeId: string,
   extensions: ActionExtensionRegistry,
   actions: ActionRegistry,
   options: RegisterDuplicateExtensionOptions = {},
 ): void {
-  const { dateRecalc, prepareManualCopy, availableWhen = ['draft', 'sent'] } = options;
+  const { dateRecalc, prepareManualCopy, detachCopy, availableWhen = ['draft', 'sent'] } = options;
 
   extensions.register(typeId, {
     id: 'duplicate',
@@ -160,10 +183,10 @@ export function registerDuplicateExtension(
     }
     let clonedData = sourceData;
     if (occurrenceDate && dateRecalc) {
-      const redated = applyDateRecalc(sourceData, occurrenceDate, dateRecalc);
-      clonedData = clearLineFields(redated, dateRecalc.clearedLineFields);
+      clonedData = prepareOccurrence(sourceData, occurrenceDate, dateRecalc);
     } else if (!occurrenceDate && prepareManualCopy)
       clonedData = await prepareManualCopy(companyId, sourceData);
+    if (detachCopy) clonedData = detachCopy(clonedData);
     assertCurrencyInForce(clonedData.currency);
 
     const document = await upsertDocument(companyId, typeId, undefined, 'draft', clonedData);

@@ -125,6 +125,8 @@ export interface DocumentLine {
   taxRateHint?: number;
   taxCategoryHint?: TaxCategoryCode;
   taxExemptionReasonHint?: string;
+  /** A domestic reverse-charge case of the seller's country applies to this line: the buyer owes the VAT. */
+  domesticReverseCharge?: boolean;
 }
 
 export interface TaxComponent {
@@ -170,11 +172,15 @@ export interface VatSystemSpec {
    *  `tax-engine.ts#domesticCategoryFor`). Absent/`undefined` (not established) behaves like the
    *  reference's own default: `Z` stays the answer, never re-classified on a guess. */
   hasDomesticZeroRate?: boolean;
+  /** Other countries this tax applies in as it does at home. */
+  domesticTerritories?: ISO3166Alpha2[];
 }
 
 export interface SalesTaxSystemSpec {
   kind: 'SALES_TAX';
   stateRates: Record<string, number>;
+  /** Enacted changes to a state's base rate, each applying to invoices issued from `from` (YYYY-MM-DD). */
+  scheduledStateRates?: Record<string, { from: string; rate: number }[]>;
   nexusSubdivisions?: string[];
   /** Where local (county, city, district) rates are read from; absent means state base rates only. */
   localRates?: {

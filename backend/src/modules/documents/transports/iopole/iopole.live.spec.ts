@@ -275,6 +275,23 @@ describeLive('Iopole live round-trip (ppd sandbox) - Factur-X deposit accepted',
       );
     }
 
+    // The lookup `send()` relies on before depositing again: the search must list this deposit with
+    // its number.
+    const since = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    const isListed = async () =>
+      (await client.searchOutboundInvoices(since)).some(
+        (entry) =>
+          entry.metadata?.invoiceId === created.id &&
+          entry.businessData?.invoiceId === `IOPOLE-LIVE-${timestamp}`,
+      );
+    const searchDeadline = Date.now() + METADATA_BUDGET_MS;
+    let listed = await isListed();
+    while (!listed && Date.now() < searchDeadline) {
+      await sleep(MAX_POLL_DELAY_MS);
+      listed = await isListed();
+    }
+    expect(listed).toBe(true);
+
     // 5) The platform's own verdict. A RETRY LOOP, never a fixed sleep: the deposit is asynchronous,
     // and reading the history in the same breath as the 201 genuinely returns `[]`.
     //

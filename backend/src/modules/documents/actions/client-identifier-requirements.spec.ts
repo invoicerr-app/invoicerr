@@ -30,6 +30,12 @@ type Asked = Record<PartyType, string[]>;
 
 /** What each country's law asks of a domestic client with no identifier on file, by client type. */
 const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
+  BE: {
+    form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
+    issuance: { COMPANY: ['VAT'], INDIVIDUAL: [] },
+  },
+  // The UID and the VAT number stay optional on a buyer.
+  CH: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DE: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DZ: {
     form: { COMPANY: ['RC', 'NIS', 'NIF', 'AI'], INDIVIDUAL: [] },
@@ -59,6 +65,8 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
 };
 
 const COUNTRY_NAMES: Record<string, string> = {
+  BE: 'Belgium',
+  CH: 'Switzerland',
   DE: 'Germany',
   DZ: 'Algeria',
   FR: 'France',

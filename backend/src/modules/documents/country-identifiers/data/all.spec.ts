@@ -11,14 +11,14 @@ function fileFor(countryCode: string) {
   return file;
 }
 
-describe('country-identifiers/data — the shipped FR, DE, PT, IT and PL files', () => {
+describe('country-identifiers/data - the shipped CH, DE, DZ, FR, IT, PL, PT and US files', () => {
   // Re-pinned by the 5-country prune (2026-09-10): this mechanism shipped identifier requirements
   // for DE, FR and PT only at first — PL and IT had no country-identifiers file yet. IT and PL were
-  // added afterwards (see it.json/pl.json's own file-level `notes` for the research). US, GB and BE
-  // (below) were removed by the prune along with every other country outside FR/PL/IT/PT/DE.
-  it('loads exactly the eight countries this mechanism ships', () => {
+  // added afterwards (see it.json/pl.json's own file-level `notes` for the research). GB was removed by
+  // the prune and has been added back since, as have US, DZ, BE and CH.
+  it('loads exactly the ten countries this mechanism ships', () => {
     const codes = ALL_COUNTRY_IDENTIFIER_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'GB', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'GB', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('every fact in every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit here)', () => {
@@ -426,10 +426,6 @@ describe('country-identifiers/data: the shipped US file (EIN format)', () => {
     expect(ein.notes).toMatch(/26 CFR 301\.6109-1\(a\)\(1\)\(i\)/);
   });
 });
-
-// BE's own country-identifiers data file was removed by the 5-country prune (2026-09-10) along with
-// every other country outside FR/PL/IT/PT/DE — it was never registered in data/all.ts to begin with,
-// so nothing here re-anchors it.
 
 // The "drop-in invariant" that used to live here (re-reading this directory's own `*.json` listing
 // against `ALL_COUNTRY_IDENTIFIER_FILES`) tested a mechanism that moved: `data/all.ts` no longer

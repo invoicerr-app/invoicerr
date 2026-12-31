@@ -38,11 +38,8 @@ function domesticReverseChargeFromComposedCatalog(): CountryDomesticReverseCharg
  * per-(country,type,action) rule table needs to be.
  *
  * Deliberately NOT registered as a Nest provider in `documents-core.module.ts` — same as
- * `defaultMentionsCatalog` below: nothing in this branch's tax engine, UI or `resolve-invoice-tax.ts`
- * reads this catalog yet (see `schema.ts`'s own header), so there is no DI consumer to wire it into.
- * A future caller either injects this class as a plain provider once one exists, or imports
- * `defaultCatalog` directly the way a pure function would — this repository's own precedent for a
- * catalog with no reader yet, not a decision unique to this one.
+ * `defaultMentionsCatalog` below: its one reader, `tax/resolve-invoice-tax.ts`, is a pure function
+ * that imports `defaultCatalog` directly, so there is no DI consumer to wire it into.
  *
  * The constructor still takes a plain `CountryDomesticReverseChargeFile[]` (never the composed
  * catalog itself), so an explicit, smaller list still works exactly as before for every existing
@@ -75,3 +72,5 @@ export class DomesticReverseChargeCatalog {
     return this.categoriesFor(countryCode).find((c) => c.key === key);
   }
 }
+
+export const defaultCatalog = new DomesticReverseChargeCatalog();

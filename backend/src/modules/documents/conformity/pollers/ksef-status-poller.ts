@@ -68,6 +68,7 @@ import {
   ChannelNotConnectedError,
   RawAuthorityEvent,
 } from '../authority-status-poller';
+import { KSEF_DUPLICATE_CODE, resolveKsefDuplicate } from './ksef-duplicate-verdict';
 
 /** Refreshed this far ahead of the cached token's own `expiresAt` — the identical 60s safety margin
  *  `transports/superpdp/superpdp-client.ts`'s own token cache already applies, so a token technically still
@@ -214,7 +215,9 @@ export function buildKsefStatusPoller(deps: KsefStatusPollerDeps): AuthorityStat
       const accessToken = await getSharedAccessToken(client, companyId, credentials);
       try {
         const status = await client.invoiceStatus(sessionRef, invoiceRef, accessToken);
-        return [mapKsefStatus(status)];
+        const event = mapKsefStatus(status);
+        if (status.status.code !== KSEF_DUPLICATE_CODE) return [event];
+        return [await resolveKsefDuplicate(client, accessToken, status, event)];
       } catch (error) {
         // The cached token could be the reason this call failed (revoked/expired server-side before
         // our own `expiresAt` margin says it should be) — evicted so the NEXT poll re-authenticates

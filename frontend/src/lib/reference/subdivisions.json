@@ -227,6 +227,18 @@
     {
       "code": "UM",
       "name": "U.S. Minor Outlying Islands"
+    },
+    {
+      "code": "AA",
+      "name": "Armed Forces Americas"
+    },
+    {
+      "code": "AE",
+      "name": "Armed Forces Europe"
+    },
+    {
+      "code": "AP",
+      "name": "Armed Forces Pacific"
     }
   ]
 }

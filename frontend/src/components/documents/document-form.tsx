@@ -2,20 +2,18 @@ import { useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { ActionParamsDialog } from "@/components/documents/action-params-dialog"
-import { actionAssignsNumber, transitionHint } from "@/components/documents/action-presentation"
-import { ConfirmationDialog } from "@/components/confirmation-dialog"
+import { transitionHint } from "@/components/documents/action-presentation"
 import { DocumentDeleteConfirmDialog } from "@/components/documents/document-delete-confirm-dialog"
 import { DocumentField } from "@/components/documents/document-field"
 import { DocumentFormReadOnlyProvider } from "@/components/documents/document-form-readonly"
+import { DocumentLockConfirmDialog } from "@/components/documents/document-lock-confirm-dialog"
+import { LineTotalWarnings } from "@/components/documents/document-warnings"
 import type { DocumentActionDescriptor, DocumentTypeDescriptor } from "@/components/documents/types"
-import type { DocumentFormState, LineTotalWarning } from "@/components/documents/use-document-form"
-import { useActionTransmissionPreview } from "@/hooks/queries/use-document-types"
+import type { DocumentFormState } from "@/components/documents/use-document-form"
 import { useDemoMode } from "@/hooks/queries"
-import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { ProseHelp } from "@/components/ui/prose-help"
 import { demoSimulatedNote, isDemoSimulatedAction } from "@/lib/demo-actions"
-import { formatServerMessage } from "@/lib/server-message"
 
 /**
  * The rendered pieces of a document form — the fields, one action button, the params dialog —
@@ -23,6 +21,8 @@ import { formatServerMessage } from "@/lib/server-message"
  * (use-document-form.ts), which the create dialog and the detail page each mount once and lay out
  * differently. No code here is specific to any one document type, nor to any one action.
  */
+
+export { LineTotalWarnings }
 
 interface DocumentFormFieldsProps {
   descriptor: DocumentTypeDescriptor
@@ -72,25 +72,6 @@ export function DocumentFormFields({ descriptor, state, readOnly = false }: Docu
 
       <LineTotalWarnings warnings={lineTotalWarnings} />
     </form>
-  )
-}
-
-// The supplier's own lines and totals disagree: a status the user acts on, the server's figures behind its `?`.
-// A legacy message is a bare sentence (see `LineTotalWarning`): shown as-is, never passed to `t()`.
-export function LineTotalWarnings({ warnings }: Readonly<{ warnings?: LineTotalWarning[] }>) {
-  const { t } = useTranslation()
-  if (!warnings?.length) return null
-  return (
-    <ProseHelp
-      tone="warning"
-      title={t("documents.form.lineTotalWarningsTitle")}
-      dataCy="document-line-total-warnings"
-    >
-      {warnings.map((warning) => {
-        if (typeof warning === "string") return warning
-        return formatServerMessage(t, warning)
-      })}
-    </ProseHelp>
   )
 }
 
@@ -219,57 +200,19 @@ export function DocumentActionParamsHost({ state }: { state: DocumentFormState }
   )
 }
 
-/** The confirmation the action runner opens for an action `actionLocksDocument` says is about to
- *  lock the record (see use-document-action-runner.ts's own header) — mounted once per screen, next
- *  to `DocumentActionParamsHost` above. Never names "send" or any one type: whatever action and
- *  whatever country policy produced this is what the runner already decided; this only renders it.
- *
- *  Issue #581 - ALSO fetches `useActionTransmissionPreview` for whichever action is pending, the
- *  moment the dialog is about to open (never earlier - `enabled` is tied to `!!pending`). An action
- *  with no transmission-preview resolver registered on the backend answers `{ transmits: false }`
- *  immediately, so this costs nothing extra for the overwhelming majority of locking actions
- *  (`send`/`cancel`/every other type's own) - only an action that DOES register one (today: the
- *  invoice's own "validate") can ever make the extra alert below appear. Progressive, never blocking:
- *  the dialog renders its ordinary warning immediately, the transmission alert simply joins it once
- *  (if) the preview resolves, never delaying Cancel/Confirm themselves. */
-export function DocumentActionLockConfirmHost({ state }: { state: DocumentFormState }) {
-  const { t } = useTranslation()
+/** The lock confirmation of a form screen, mounted once per screen next to `DocumentActionParamsHost`
+ *  above. */
+export function DocumentActionLockConfirmHost({ state }: Readonly<{ state: DocumentFormState }>) {
   const { runner, effectiveDescriptor, currentStatus, currentDocumentId } = state
   const pending = runner.pendingLockConfirm
-  const { data: transmissionPreview } = useActionTransmissionPreview(
-    effectiveDescriptor.id,
-    currentDocumentId,
-    pending?.id,
-    !!pending,
-  )
   if (!pending) return null
   return (
-    <ConfirmationDialog
-      open
-      onOpenChange={(open) => {
-        if (!open) runner.cancelPendingLockConfirm()
-      }}
-      title={t("documents.form.lockConfirmation.title", { label: pending.label })}
-      description={t(
-        actionAssignsNumber(effectiveDescriptor, pending, currentStatus)
-          ? "documents.form.lockConfirmation.descriptionWithNumbering"
-          : "documents.form.lockConfirmation.description",
-        { label: pending.label },
-      )}
-      extraContent={
-        transmissionPreview?.transmits ? (
-          <Alert variant="warning" data-cy="document-action-transmission-alert">
-            <AlertDescription>
-              {t("documents.form.lockConfirmation.transmits", {
-                label: pending.label,
-                channel: transmissionPreview.channelLabel,
-              })}
-            </AlertDescription>
-          </Alert>
-        ) : undefined
-      }
-      confirmLabel={t("documents.form.lockConfirmation.confirm")}
-      cancelLabel={t("documents.form.lockConfirmation.cancel")}
+    <DocumentLockConfirmDialog
+      descriptor={effectiveDescriptor}
+      documentId={currentDocumentId}
+      action={pending}
+      status={currentStatus}
+      onCancel={runner.cancelPendingLockConfirm}
       onConfirm={runner.confirmPendingLock}
       loading={runner.isRunning}
       dataCy="document-detail-lock-confirm"

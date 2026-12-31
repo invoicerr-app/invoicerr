@@ -9,6 +9,7 @@ import { ClientContactDto, IdentifierEntry } from '@/modules/clients/dto/clients
 import { ISO_COUNTRY_CODES } from '@/modules/company-lookup/data/iso-countries';
 import { assertCurrencyInForce } from '../../utils/currencies';
 import { assertClientCustomFieldValuesValid } from '../documents/company-custom-fields/persistence';
+import { assertAddressFormat } from '../documents/address-format/address-format';
 import { assertIdentifiersMatchPatterns } from '../documents/country-identifiers/validate-identifier-value';
 import { serverMessage, withServerMessage } from '../documents/messages/server-message';
 import { normalizeClientContacts } from './contacts/normalize-contacts';
@@ -23,6 +24,8 @@ export interface ClientCreatableCheckInput {
   customFields?: Record<string, unknown>;
   currency?: string | null;
   countryCode?: string | null;
+  postalCode?: string | null;
+  state?: string | null;
   contactEmail?: string | null;
   contactPhone?: string | null;
 }
@@ -35,6 +38,8 @@ const TEXT_FIELDS = [
   'contactPhone',
   'currency',
   'countryCode',
+  'postalCode',
+  'state',
 ] as const;
 const CONTACT_TEXT_FIELDS = ['firstName', 'lastName', 'role', 'email', 'phone'] as const;
 
@@ -147,8 +152,10 @@ export async function assertClientCreatable(
   data: ClientCreatableCheckInput,
   identifiers: IdentifierEntry[] | undefined,
   countryCode: string | null | undefined,
+  options: { trustAddress?: boolean } = {},
 ): Promise<void> {
   assertClientValuesValid(data);
+  if (!options.trustAddress) assertAddressFormat(data, countryCode);
 
   const type = data.type || 'COMPANY';
 

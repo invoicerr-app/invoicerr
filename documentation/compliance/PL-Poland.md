@@ -121,7 +121,7 @@ cancellation attempt is refused, by name, rather than silently allowed or silent
 ## VAT returns and the recapitulative statement
 
 This app files neither the JPK_VAT nor the VAT-UE statement for a Polish company: `pl.json` has no
-`reporting` section. See [Declarations](/docs/developer-guide/countries/poland#declarations) on the
+`reporting` section. See [Declarations](/docs/developer-guide/countries/poland/#declarations) on the
 country page for what Polish law asks and what the app keeps ready.
 
 ## Sources

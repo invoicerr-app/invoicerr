@@ -1,0 +1,11 @@
+{
+  "/docs/user-guide/introduction/": ["/docs/getting-started/introduction/"],
+  "/docs/user-guide/docker-installation/": ["/docs/getting-started/docker-installation/"],
+  "/docs/developer-guide/local-development/": ["/docs/getting-started/local-development/"],
+  "/docs/developer-guide/api-reference/": ["/docs/api-reference/overview/"],
+  "/docs/user-guide/billing/invoices/": ["/docs/user-guide/invoices/"],
+  "/docs/user-guide/billing/quotes/": ["/docs/user-guide/quotes/"],
+  "/docs/user-guide/billing/payment-methods/": ["/docs/user-guide/payment-methods/"],
+  "/docs/user-guide/billing/quote-signing/": ["/docs/user-guide/quote-signing/"],
+  "/docs/user-guide/e-invoicing/superpdp/": ["/docs/user-guide/e-invoicing/pdp/"]
+}

@@ -252,6 +252,8 @@ export interface HttpRequest {
   path: string;
   body?: unknown;
   headers?: Record<string, string>;
+  /** `false` makes the call single-attempt: for a write that must not reach KSeF twice. */
+  retry?: boolean;
 }
 
 export interface HttpResponse {
@@ -299,8 +301,13 @@ export class KsefClient {
 
   // ── helpers ────────────────────────────────────────────────────────────────
 
-  private async post<T>(path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
-    const res = await this.http.request({ method: 'POST', path: this.baseUrl + path, body, headers });
+  private async post<T>(
+    path: string,
+    body?: unknown,
+    headers?: Record<string, string>,
+    retry?: boolean,
+  ): Promise<T> {
+    const res = await this.http.request({ method: 'POST', path: this.baseUrl + path, body, headers, retry });
     if (res.status >= 400) throw ksefError(res);
     return res.body as T;
   }
@@ -407,6 +414,7 @@ export class KsefClient {
         encryptedInvoiceContent: encryptedContent,
       },
       { Authorization: `Bearer ${accessToken}` },
+      false,
     );
   }
 

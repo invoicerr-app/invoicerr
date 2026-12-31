@@ -42,6 +42,19 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
     }
 
     expect(matrix).toEqual({
+      BE: [
+        'policy',
+        'identifiers',
+        'correctionRoutes',
+        'vatRates',
+        'taxSystem',
+        'channelPolicy',
+        'retention',
+        'localizedMentions',
+        'countryFields',
+        'companyLookup',
+        'paymentTerms',
+      ],
       DE: [
         'policy',
         'identifiers',
@@ -94,6 +107,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'companyLaw',
         'cashRecording',
         'companyProfile',
+        'addressSuggestion',
       ],
       GB: [
         'policy',
@@ -116,6 +130,7 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'taxSystem',
         'vatCurrency',
         'channelPolicy',
+        'retention',
         'localizedMentions',
         'reporting',
         'domesticReverseCharge',
@@ -167,12 +182,34 @@ describe('countries/compose: section coverage per country (pinned on purpose, se
         'companyLaw',
         'codeLists',
       ],
-      US: ['policy', 'identifiers', 'correctionRoutes', 'taxSystem', 'mentions', 'companyLookup'],
+      CH: [
+        'policy',
+        'identifiers',
+        'correctionRoutes',
+        'vatRates',
+        'taxSystem',
+        'vatCurrency',
+        'channelPolicy',
+        'retention',
+        'localizedMentions',
+        'domesticReverseCharge',
+        'countryFields',
+        'companyLookup',
+      ],
+      US: [
+        'policy',
+        'identifiers',
+        'correctionRoutes',
+        'taxSystem',
+        'mentions',
+        'companyLookup',
+        'addressFormat',
+      ],
     });
   });
 
-  it('every one of the eight shipped countries has at least a policy section (the minimum to be "supported" at all)', () => {
-    for (const code of ['DE', 'DZ', 'FR', 'GB', 'IT', 'PL', 'PT', 'US']) {
+  it('every one of the ten shipped countries has at least a policy section (the minimum to be "supported" at all)', () => {
+    for (const code of ['BE', 'CH', 'DE', 'DZ', 'FR', 'GB', 'IT', 'PL', 'PT', 'US']) {
       expect(composedFor(code).policy).toBeDefined();
     }
   });

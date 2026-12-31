@@ -180,12 +180,9 @@ export default function SignupPage() {
       // (`lib/auth.ts`'s sign-up hook) silently stores `null` instead if it isn't one of the
       // languages the document/mail render layer carries strings for.
       locale: i18n.resolvedLanguage,
-      // Not a better-auth `user.additionalFields` (this is never persisted as a column) — read
-      // straight off the raw request body by `lib/auth.ts`'s sign-up hook
-      // (`acceptLegalFromEndpointContext`). Sent unconditionally; the backend only ever ACTS on it in
-      // SaaS mode (`legalAcceptanceRequiredAtSignup`). No separate `@ts-expect-error` needed here —
-      // the ONE suppression above already covers the whole object literal's excess-property check.
+      // Neither is a stored field: the backend's sign-up hook reads both off the request body.
       acceptLegal,
+      invitationCode: data.invitationCode,
     })
 
     setLoading(false)
@@ -206,7 +203,10 @@ export default function SignupPage() {
     // Same core social sign-in as the login page — see src/pages/auth/sign-in.tsx. The id comes from
     // `envOidcProviderId()`, which is published only when the backend actually registered a provider.
     if (!envProviderId) return
-    authClient.signIn.social({ provider: envProviderId, callbackURL: "/dashboard" })
+    const typed = (document.getElementById("invitationCode") as HTMLInputElement | null)?.value.trim()
+    const invitationCode = typed || codeFromUrl
+    const options = { provider: envProviderId, callbackURL: "/dashboard", invitationCode }
+    authClient.signIn.social(options)
   }
 
   // On a single-sign-on-only instance there is nothing to sign up FOR: an account can only come into

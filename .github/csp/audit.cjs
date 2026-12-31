@@ -17,11 +17,42 @@ const VIEWPORTS = {
 
 // What a failed load prints about its page, on top of what is logged as it happens.
 const diagnostics = new WeakMap()
+// One line per JavaScript file of a tab: who served it, and when it ended or was cancelled.
+const scripts = new WeakMap()
+// Documents a tab asked for: more than one in a single load means the app reloaded itself.
+const documents = new WeakMap()
+
+function watchScripts(page) {
+  const seen = new Map()
+  scripts.set(page, seen)
+  documents.set(page, 0)
+  const at = () => `+${Date.now() - lastLoad}ms`
+  const served = (request) => {
+    const response = request.response()
+    if (!response) return 'no response'
+    return response.fromServiceWorker() ? 'service worker' : 'not the service worker'
+  }
+  page.on('request', (request) => {
+    if (request.isNavigationRequest() && request.frame() === page.mainFrame()) {
+      documents.set(page, documents.get(page) + 1)
+    }
+    if (request.resourceType() === 'script') {
+      seen.set(request, `script ${request.url()} asked ${at()} (document ${documents.get(page)})`)
+    }
+  })
+  const end = (request, outcome) => {
+    if (seen.has(request)) seen.set(request, `${seen.get(request)}, ${outcome} ${at()}, ${served(request)}`)
+  }
+  page.on('requestfinished', (request) => end(request, 'finished'))
+  page.on('requestfailed', (request) => end(request, `failed ${request.failure()?.errorText}`))
+  page.on('load', () => seen.set(`load ${at()}`, `load event of document ${documents.get(page)} ${at()}`))
+}
 
 async function openPage(browser, { device, theme }, found) {
   const page = await browser.newPage()
   const noted = []
   diagnostics.set(page, noted)
+  watchScripts(page)
   await page.setViewport(VIEWPORTS[device])
   await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: theme }])
   await page.evaluateOnNewDocument(
@@ -72,6 +103,18 @@ async function printDiagnostics(page) {
     .catch((error) => [`unreadable: ${error.message}`])
   for (const text of details) console.log(`  details block: ${text.slice(0, 2000)}`)
   for (const text of await Promise.all(diagnostics.get(page))) console.log(`  ${text}`)
+  const worker = await page
+    .evaluate(() => Boolean(navigator.serviceWorker?.controller))
+    .catch((error) => `unknown: ${error.message}`)
+  console.log(`  page controlled by a service worker: ${worker}`)
+  for (const line of scripts.get(page).values()) console.log(`  ${line}`)
+}
+
+// A reload that recovers would hide the failed load: it is reported even when the page ends up fine.
+async function reportReload(page, path) {
+  if (documents.get(page) < 2) return
+  console.log(`::warning::automatic reload while loading ${path} (${documents.get(page)} documents)`)
+  await printDiagnostics(page)
 }
 
 async function load(page, path, theme) {
@@ -84,6 +127,7 @@ async function load(page, path, theme) {
     await printDiagnostics(page)
     throw error
   }
+  await reportReload(page, path)
 }
 
 async function render(page, path, theme) {

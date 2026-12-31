@@ -4,16 +4,17 @@ import { toMinor } from '@/utils/financial';
 
 import { findOwnedDocument, updateDocumentStatus, upsertDocument } from '../persistence';
 import { DocumentWebhookEmitter } from '../queue/document-webhooks';
+import { isCreditNote } from '../received-invoices/document-kind';
+import { documentTypeWarnings } from '../received-invoices/document-type-warnings';
 import { assertNoSupplierInvoiceTwin } from '../received-invoices/duplicate-supplier-invoice';
-import { extractReceivedInvoiceFields } from '../received-invoices/extraction';
 import { checkReceivedInvoiceLineTotals } from '../received-invoices/line-totals-check';
-import { readInboundFile } from '../received-invoices/storage';
 import { markClientAsSupplier } from '../received-invoices/supplier-reconciliation';
 import { listPayments, recordPayment, toSettlementPaymentInputs } from '../settlement/payments';
 import { SuperPdpReceptionStatusPusher } from '../transports/superpdp/superpdp-reception';
 import { ActionRegistry } from './action-registry';
 import { registerDeleteAction, registerRecordPaymentParamsDefaults } from './generic-actions';
 import { assertRecordablePayment } from './payment-guards';
+import { withSupplierFileFacts } from './supplier-file-facts';
 
 /** The duplicate lookup compares the stored number exactly, so it is saved without stray spaces. */
 function withTrimmedSupplierNumber(data: Record<string, unknown>): Record<string, unknown> {
@@ -89,14 +90,18 @@ export function registerReceivedInvoiceActions(
    * field is empty — a received invoice with no linked supplier touches no Client at all.
    */
   registry.register('received-invoice', 'receive', async ({ companyId, documentId, data: submitted }) => {
-    const data = withTrimmedSupplierNumber(await withSupplierXmlLines(companyId, submitted));
+    const data = withTrimmedSupplierNumber(await withSupplierFileFacts(companyId, submitted));
     // A PDP deposit is never refused here: it was legally delivered and must reach the inbox. A twin
     // of it is caught at "approve" instead.
     if (!readPdpInboundId(data)) {
       await assertNoSupplierInvoiceTwin(companyId, documentId, data, ['received', 'approved']);
     }
     const lineTotalWarnings = checkReceivedInvoiceLineTotals(data);
-    const dataWithWarnings = { ...data, lineTotalWarnings };
+    const dataWithWarnings = {
+      ...data,
+      lineTotalWarnings,
+      documentTypeWarnings: documentTypeWarnings(data),
+    };
     // `fromStatuses: ['received']` — every shipped country's own `receive` rule (country-policy/data/
     // *.json) narrows re-editing this same way and for the same reason ("once approved or rejected,
     // the review decision must no longer be silently undone by a new field save"), but that narrowing
@@ -231,6 +236,10 @@ export function registerReceivedInvoiceActions(
 
     const document = await findOwnedDocument(companyId, 'received-invoice', documentId);
     const documentData = (document.data ?? {}) as Record<string, unknown>;
+    // Also what keeps "payment sent" from ever being reported for a credit note.
+    if (isCreditNote(documentData)) {
+      throw new BadRequestException('A credit note is not paid: no payment can be recorded on it.');
+    }
     const documentCurrency = typeof documentData.currency === 'string' ? documentData.currency : undefined;
     if (!documentCurrency) {
       throw new BadRequestException(
@@ -304,22 +313,4 @@ function readPdpInboundId(data: unknown): string | undefined {
 
 function sumMinor(inputs: readonly { amountMinor: number }[]): number {
   return inputs.reduce((total, input) => total + input.amountMinor, 0);
-}
-
-/** Lines read from a structured supplier file are the supplier's own and stay read-only: they are
- *  re-read from the stored file on every save, so an edited copy sent by the form never lands. */
-async function withSupplierXmlLines(
-  companyId: string,
-  data: Record<string, unknown>,
-): Promise<Record<string, unknown>> {
-  const { linesFromSupplierXml: _ignored, ...rest } = data;
-  const fileRef = typeof data.fileRef === 'string' ? data.fileRef : undefined;
-  if (!fileRef) return rest;
-  const mime = typeof data.fileMime === 'string' ? data.fileMime : 'application/octet-stream';
-  const fileName = typeof data.fileName === 'string' ? data.fileName : '';
-  const bytes = await readInboundFile(companyId, fileRef, mime);
-  if (!bytes) return rest;
-  const { syntax, fields } = await extractReceivedInvoiceFields(bytes, mime, fileName);
-  if (!syntax || !fields.lines?.length) return rest;
-  return { ...rest, lines: fields.lines, linesFromSupplierXml: true };
 }

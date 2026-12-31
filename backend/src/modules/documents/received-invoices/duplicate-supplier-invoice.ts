@@ -6,6 +6,7 @@
 import { ConflictException } from '@nestjs/common';
 
 import { listAllDocuments } from '../persistence';
+import { isCreditNote } from './document-kind';
 
 export async function assertNoSupplierInvoiceTwin(
   companyId: string,
@@ -24,7 +25,13 @@ export async function assertNoSupplierInvoiceTwin(
   });
   const twin = candidates.find((candidate) => {
     const other = (candidate.data ?? {}) as Record<string, unknown>;
-    return candidate.id !== documentId && sameSupplier(data, other) && sameIssueYear(data, other);
+    return (
+      candidate.id !== documentId &&
+      // A supplier may give a credit note the number of the invoice it corrects.
+      isCreditNote(data) === isCreditNote(other) &&
+      sameSupplier(data, other) &&
+      sameIssueYear(data, other)
+    );
   });
   if (!twin) return;
 

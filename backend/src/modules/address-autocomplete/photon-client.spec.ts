@@ -62,6 +62,7 @@ describe('fetchPhotonSuggestions', () => {
     await withPhotonStub(
       (req, res) => {
         receivedPath = req.url ?? '';
+        expect(req.headers['x-api-key']).toBeUndefined();
         res.writeHead(200, { 'content-type': 'application/json' });
         res.end(JSON.stringify(FEATURE_COLLECTION));
       },
@@ -96,6 +97,71 @@ describe('fetchPhotonSuggestions', () => {
         expect(suggestions[1].houseNumber).toBeUndefined();
       },
     );
+  });
+
+  const suggestionsFor = async (...properties: Record<string, string>[]) => {
+    let suggestions: Awaited<ReturnType<typeof fetchPhotonSuggestions>> = [];
+    await withPhotonStub(
+      (_req, res) => {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(JSON.stringify({ features: properties.map((p) => ({ properties: p })) }));
+      },
+      async (baseUrl) => {
+        suggestions = await fetchPhotonSuggestions(baseUrl, 'x', 5);
+      },
+    );
+    return suggestions;
+  };
+
+  it('a street result keeps its name, as the street', async () => {
+    const [street] = await suggestionsFor({
+      type: 'street',
+      name: 'Rue de Rivoli',
+      postcode: '75001',
+      city: 'Paris',
+      country: 'France',
+      countrycode: 'FR',
+    });
+    expect(street.label).toBe('Rue de Rivoli, 75001 Paris, France');
+    expect(street.street).toBe('Rue de Rivoli');
+    expect(street.city).toBe('Paris');
+  });
+
+  it('a city result keeps its name, as the city, ahead of the county', async () => {
+    const [city] = await suggestionsFor({
+      type: 'city',
+      name: 'Lyon',
+      county: 'Métropole de Lyon',
+      country: 'France',
+      countrycode: 'FR',
+    });
+    expect(city.label).toBe('Lyon, France');
+    expect(city.city).toBe('Lyon');
+    expect(city.street).toBeUndefined();
+  });
+
+  it('the name of a place is neither a street nor a city', async () => {
+    const [place] = await suggestionsFor({
+      type: 'house',
+      name: 'Tour Eiffel',
+      postcode: '75007',
+      city: 'Paris',
+      country: 'France',
+      countrycode: 'FR',
+    });
+    expect(place.label).toBe('75007 Paris, France');
+    expect(place.street).toBeUndefined();
+    expect(place.city).toBe('Paris');
+  });
+
+  it("removes a district suffix from the city only where the country's file declares one", async () => {
+    const suggestions = await suggestionsFor(
+      { type: 'house', city: 'Paris 4e Arrondissement', countrycode: 'fr' },
+      { type: 'house', city: 'Lyon 1er Arrondissement', countrycode: 'FR' },
+      { type: 'house', city: 'Paris 4e Arrondissement', countrycode: 'DE' },
+    );
+    expect(suggestions.map((s) => s.city)).toEqual(['Paris', 'Lyon', 'Paris 4e Arrondissement']);
+    expect(suggestions[0].label).toBe('Paris');
   });
 
   it('tolerates a trailing slash on baseUrl', async () => {
@@ -164,7 +230,7 @@ describe('fetchPhotonSuggestions', () => {
         // Never responds - a hung / overloaded Photon instance.
       },
       async (baseUrl) => {
-        await expect(fetchPhotonSuggestions(baseUrl, 'x', 5, 20)).rejects.toMatchObject({
+        await expect(fetchPhotonSuggestions(baseUrl, 'x', 5, { timeoutMs: 20 })).rejects.toMatchObject({
           name: 'PhotonClientError',
           message: expect.stringContaining('timed out') as unknown as string,
         });

@@ -233,7 +233,7 @@ function resolvePlaywrightManagedExecutablePath(): string | null {
  * and none would ever run: a misconfiguration must degrade to "the default limit", never to a silent
  * full deadlock of PDF rendering.
  */
-const MAX_CONCURRENT_RENDERS = readIntEnv('PDF_RENDER_CONCURRENCY', 4);
+export const MAX_CONCURRENT_RENDERS = readIntEnv('PDF_RENDER_CONCURRENCY', 4);
 
 /** How many renders currently hold a slot (i.e. hold a page until their PDF is written). */
 let activeRenders = 0;

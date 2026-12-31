@@ -31,6 +31,7 @@ import { ChannelNotConnectedError } from '../../conformity/authority-status-poll
 import { DeclaredInvoice, DeclaredInvoiceLine } from '../declaration-provider';
 import {
   buildPtAtDeclarationProvider,
+  extractPtAtCredentials,
   buildPtAtInvoiceRequestFields,
   buildPtAtLineSummaries,
   PT_AT_PROVIDER_ID,
@@ -272,6 +273,30 @@ function channelCredentialsFor(
     }),
   } as unknown as ChannelCredentialsService;
 }
+
+// The local stub is only reachable under the test hatch.
+beforeEach(() => {
+  vi.stubEnv('ALLOW_PRIVATE_OUTBOUND_URLS', '1');
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe('extractPtAtCredentials: endpoint', () => {
+  it('uses the fixed AT endpoints whatever the channel configuration holds', async () => {
+    vi.stubEnv('ALLOW_PRIVATE_OUTBOUND_URLS', '');
+    const resolved = await channelCredentialsFor({
+      baseUrl: 'https://at.example.test/',
+      serverCertPem: 'configured-ca',
+    }).resolveActive('company-1', PT_AT_PROVIDER_ID);
+
+    const credentials = extractPtAtCredentials(resolved!);
+
+    expect(credentials).not.toBeNull();
+    expect(credentials?.baseUrl).toBeUndefined();
+    expect(credentials?.caPem).toBeUndefined();
+  });
+});
 
 describe('buildPtAtDeclarationProvider — the full WS-Security → HTTP → RegisterInvoiceResponse flow', () => {
   let stub: PtAtStub;
@@ -581,6 +606,19 @@ describe('ptAtTaxExemptionCodeFor: field 1.6.14.8 on every group declared at 0%'
     ['a small business under art. 53.º', 'E', 'IVA - regime de isenção', 'M10'],
   ])('declares %s as %s/%s under %s', (_label, category, reason, code) => {
     expect(ptAtTaxExemptionCodeFor(zeroLine(category, reason), 'PT')).toBe(code);
+  });
+
+  // Issue #1311: AE alone is not enough, each domestic reverse-charge case has its own code.
+  it.each([
+    ['waste-and-scrap-materials', 'M30'],
+    ['construction-subcontracting', 'M31'],
+    ['greenhouse-gas-and-energy-certificates', 'M32'],
+    ['pt-cork-and-wood', 'M33'],
+    ['pt-self-consumption-electricity', 'M34'],
+    ['pt-construction-list-i-item-2-42', 'M35'],
+  ])('declares the domestic reverse charge %s under %s', (domesticReverseChargeCategory, code) => {
+    const line = { ...zeroLine('AE', 'VATEX-EU-AE'), domesticReverseChargeCategory };
+    expect(ptAtTaxExemptionCodeFor(line, 'PT')).toBe(code);
   });
 
   it('declares a domestic line at the catalogue art. 9.º option under M07', () => {

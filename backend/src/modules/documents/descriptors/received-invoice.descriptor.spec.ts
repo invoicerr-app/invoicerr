@@ -20,6 +20,22 @@ describe('received-invoice.descriptor — passes validateLifecycle and has the d
     expect(descriptor.initialStatus).toBe('received');
   });
 
+  it('sets no floor on the supplier figures, while our own invoice lines keep theirs (#1545)', () => {
+    const floors = (descriptor: ReturnType<typeof buildReceivedInvoiceDescriptor>) =>
+      descriptor.fields
+        .flatMap((f) => [f, ...(f.key === 'lines' ? (f.fields ?? []) : [])])
+        .filter((f) => ['netAmount', 'vatAmount', 'grossAmount', 'quantity', 'unitPrice'].includes(f.key))
+        .map((f) => [f.key, f.min]);
+
+    expect(floors(buildReceivedInvoiceDescriptor()).every(([, min]) => min === undefined)).toBe(true);
+    expect(floors(buildInvoiceDescriptor())).toEqual(
+      expect.arrayContaining([
+        ['quantity', 0],
+        ['unitPrice', 0],
+      ]),
+    );
+  });
+
   it('declares no numbering — a received invoice is never assigned OUR sequence', () => {
     expect(buildReceivedInvoiceDescriptor().numbering).toBeUndefined();
   });
@@ -39,10 +55,11 @@ describe('received-invoice.descriptor — passes validateLifecycle and has the d
     }
   });
 
-  it('declares the eleven expected business fields, no fewer, no more — including "purchaseOrder"', () => {
+  it('declares the twelve expected business fields, no fewer, no more, including "purchaseOrder"', () => {
     const descriptor = buildReceivedInvoiceDescriptor();
     expect(descriptor.fields.map((f) => f.key).sort()).toEqual(
       [
+        'documentKind',
         'supplier',
         'supplierClient',
         'supplierNumber',
@@ -138,11 +155,11 @@ describe('received-invoice.descriptor — passes validateLifecycle and has the d
     ]);
   });
 
-  it('listItem leads with supplier/supplierNumber, then issueDate/grossAmount/linked supplier', () => {
+  it('listItem leads with supplier/supplierNumber, then kind/issueDate/grossAmount/linked supplier', () => {
     const descriptor = buildReceivedInvoiceDescriptor();
     expect(descriptor.listItem).toEqual({
       titleFields: ['supplier', 'supplierNumber'],
-      secondaryFields: ['issueDate', 'grossAmount', 'supplierClient'],
+      secondaryFields: ['documentKind', 'issueDate', 'grossAmount', 'supplierClient'],
     });
   });
 });

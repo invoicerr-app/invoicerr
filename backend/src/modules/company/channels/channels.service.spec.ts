@@ -561,7 +561,7 @@ describe('ChannelCredentialsService', () => {
       mockedPrisma.company.findUnique.mockResolvedValue({ country: 'Germany', countryCode: 'DE' });
       const { channels } = await service.legalChannels('company-1');
       // "peppol" is included: Billit's Belgian offering emits, so the channel is genuinely
-      // connectable even though no shipped policy file names Belgium today.
+      // connectable even though no shipped channel policy mandates it.
       expect(channels.map((c) => c.id)).toEqual(['chorus-pro', 'ksef', 'pdp', 'peppol', 'sdi']);
     });
 
@@ -744,6 +744,24 @@ describe('ChannelCredentialsService', () => {
 
       const rows = await service.listCompanyChannels('company-1');
       expect(rows[0].blockedBySend).toBe(false);
+    });
+
+    it('a connected Billit is blockedBySend for France: its "pdp" offering does not emit', async () => {
+      mockedPrisma.company.findUnique.mockResolvedValue({ country: 'France', countryCode: 'FR' });
+      mockedPrisma.companyChannelConfig.findMany.mockResolvedValue([
+        {
+          id: 'row-1',
+          companyId: 'company-1',
+          channel: 'BILLIT',
+          providerId: 'billit',
+          environment: ChannelEnvironment.PROD,
+          config: encryptJson({ baseUrl: 'https://api.billit.be/v1', apiKey: 'x', partyId: '1' }),
+          isActive: true,
+        },
+      ]);
+
+      const rows = await service.listCompanyChannels('company-1');
+      expect(rows[0].blockedBySend).toBe(true);
     });
 
     it('a channel this company\'s own B2G routing selects automatically ("chorus-pro" for France) is never blockedBySend, even though it never satisfies the "pdp" mandate either', async () => {

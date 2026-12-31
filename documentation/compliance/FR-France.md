@@ -134,7 +134,8 @@ including the late-payment rate's own `fallbackText`, and two mentions of CGI an
 A, I printed only for a company that declares the fact in its company profile: "Membre d'un assujetti
 unique" (5° bis) and "Option pour le paiement de la taxe d'après les débits" (11° bis, from
 2026-09-01, from 2027-09-01 for a PME or micro-enterprise outside a VAT group; the option itself is
-CGI art. 269, 2, c); content requirements, BT-23; and archive
+CGI art. 269, 2, c); content requirements, BT-23, written on every French structured invoice from 2026-09-01 whatever
+the size of the seller (DGFiP rule G6.08, BR-FR-08); and archive
 retention, **two
 simultaneous obligations**, six years fiscal from the document's own date (LPF art. L102 B) and ten
 years commercial from the close of the financial year (C. com. art. L123-22), the binding date being

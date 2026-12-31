@@ -1,72 +1,77 @@
 ---
-title: "QR-bill — Switzerland e-invoicing"
-description: "Switzerland's QR-bill payment standard and the eBill network, and what adding Switzerland would involve. Invoicerr does not support Switzerland today."
-sidebar_label: "Switzerland"
-keywords: [QR-bill, Switzerland e-invoicing, eBill, Swiss QR code, ZUGFeRD Switzerland]
+title: "Switzerland in Invoicerr"
+description: "Invoicerr ships Switzerland country data: policy, identifiers, VAT rates, correction routes, retention and company lookup. No Swiss QR-bill or eBill yet."
+sidebar_label: "Switzerland (supported)"
+keywords: [Switzerland invoicing, Swiss VAT, MWST number, UID, QR-bill, eBill]
 ---
 
-# QR-bill — Switzerland e-invoicing
+# Switzerland in Invoicerr
 
-:::warning[Invoicerr does not support Switzerland]
-No Switzerland data file exists anywhere in this repository — no country policy, no identifiers, no
-tax system, no transmission channel. **Nothing on this page is implemented.** It is here so that
-someone who wants Switzerland support knows what adding it would involve. The countries Invoicerr
-does cover are listed in the [country directory](./index.md).
+:::tip[Invoicerr supports Switzerland]
+Switzerland has a data file, `backend/src/modules/documents/countries/data/ch.json`, so the
+application runs for a company established there. Support is per mechanism, not a single yes or no:
+the [Switzerland in the country compliance matrix](../country-support/ch.md) is regenerated from
+that file on every docs build and is the only page that can say which mechanism is covered.
 :::
 
-Switzerland is outside the EU VAT regime and runs its own invoicing standards. Every Swiss invoice,
-paper or digital, must carry the **Swiss QR-bill** payment section, a standard maintained by **SIX
-Interbank Clearing**; the old ESR/BVR payment slips are retired. For fully digital invoicing,
-**eBill** is the dominant network, run by SIX together with banking partners such as PostFinance.
+:::warning[No QR-bill payment part]
+Invoicerr does not print the Swiss QR-bill payment part, and has no eBill or Swiss national
+syntax. A Swiss seller has to add the payment part with another tool.
+:::
 
-## What supporting Switzerland would involve
+## Sending an invoice
 
-| | |
+Invoicerr sends a PDF by email, or a Peppol BIS invoice through [Billit](https://www.billit.be) if a
+Billit account is connected, with these limits:
+
+- The seller and the customer each need a Peppol address entered in Invoicerr. Without it the
+  invoice is refused. No Swiss address scheme is offered; a GLN (scheme 0088) can be entered.
+- Billit's Peppol offering is listed for Belgium. Sending for a Swiss seller is not confirmed.
+- No delivery tracking: a deposit accepted by Billit counts as sent.
+- The Billit API key is allowed for non-commercial integrations only.
+
+## What the data file declares
+
+| Section | What it says |
 |---|---|
-| **System** | Swiss QR-bill, the mandatory payment-slip standard, alongside the eBill digital invoicing network |
-| **Authority** | SIX Interbank Clearing (standard steward) and the Federal Tax Administration (FTA) |
-| **Format** | A national payment-slip standard (the Swiss QR-bill, with ZUGFeRD as an optional hybrid PDF format). No provider in `backend/src/modules/documents/formats/` builds either today. |
-| **Transmission** | The eBill network, run by SIX and its banking partners. No transport in `backend/src/modules/documents/transports/` talks to it today. |
+| `policy` | Every document action is allowed, with number formats. Only sending an invoice and a credit note rest on the VAT Act; the other rules are `unverified`. |
+| `identifiers` | The UID (`CHE-123.456.789`) and the VAT number (the UID followed by MWST, TVA or IVA). The VAT number is required on the invoice of a registered seller. |
+| `vatRates` | 8.1% standard, 2.6% reduced, 3.8% for accommodation, and 0% for supplies exempt without credit (art. 21 MWSTG), with no mention printed. |
+| `taxSystem` | `VAT`; the rates are those of `vatRates`. Liechtenstein is inside the Swiss VAT territory: a sale there is taxed as a domestic sale. |
+| `correctionRoutes` | Credit note and corrective invoice rest on art. 27 al. 4 MWSTG: a document that refers to the original invoice and revokes it. ESTV practice also accepts a document that supplements the original, so a partial credit is covered. Cancelling an issued invoice locally is refused. |
+| `vatCurrency` | CHF, no conversion requirement declared (`unverified`). |
+| `channelPolicy` | No mandate. |
+| `localizedMentions` | An export of goods states the exemption of art. 23 al. 2 MWSTG, in German and French. A line under the domestic reverse charge states that the recipient owes the acquisition tax (art. 45 al. 1 lit. e MWSTG), in German and French; the Act prescribes no wording. A seller outside the VAT register prints nothing about the tax. |
+| `retention` | Ten years, under both the VAT Act and the Code of Obligations. |
+| `domesticReverseCharge` | Transfer of emission rights and energy certificates. The invoice screen does not offer the field. A line sent through the API with this category goes out at 0% with the mention above, without checking whether the recipient is liable (registered, or more than CHF 10,000 of such supplies in a calendar year). |
+| `companyLookup` | Zefix. The instance needs `ZEFIX_USER` and `ZEFIX_PASSWORD`. |
 
-:::note[Inherited, unverified]
-Carried over from an earlier research pass in this repository's own history, and never checked
-against a primary source. Leads, not facts — confirm every line before writing it into a data file.
+Each rule names its source, or the question that would settle it, in the data file.
 
-- QR-bill (the Swiss QR Code) is the only accepted payment-slip standard on Swiss invoices.
-- eBill is the leading network for recurring digital billing, such as telecom and utility invoices.
-- No clearance model — invoices are not submitted to a tax authority for pre-approval.
-:::
+## What it does not do
 
-## Which catalogues a contributor would add
+- **Goods or services.** Set the supply type on each line of a sale abroad. A line that declares
+  nothing is treated as a service.
+- Goods and services sold abroad at 0% on the same invoice fail Peppol validation: issue two
+  invoices.
+- **Federal suppliers.** Contracts above CHF 5,000 must be invoiced electronically
+  ([federal rule](https://www.vtg.admin.ch/de/e-rechnung)). The Federal Finance Administration accepts a
+  [PDF by email or a structured invoice through a service provider](https://www.efv.admin.ch/de/e-rechnungen-zustellen).
+  Invoicerr has no route to such a provider.
+- **Services to a customer abroad.** Invoicerr always charges 0%. This is wrong for services taxed
+  where they are supplied in Switzerland (art. 8 al. 2 MWSTG): accommodation, catering, care given in
+  person, events, and services related to Swiss real estate. The printed mention refers to EU VAT, not
+  to Swiss VAT.
+- **Büsingen.** The German commune is inside the Swiss VAT territory, but its address is German, so
+  Invoicerr treats a sale there as an export.
+- **Export of goods.** The exemption mention is printed for every sale of goods to a customer abroad,
+  even when the goods are delivered in Switzerland. The exemption requires them to be sent directly
+  abroad.
+- **Emission rights and energy certificates.** The customer owes this tax. Do not charge VAT on such a
+  line: a seller who shows it owes it (art. 27 al. 2 MWSTG).
+- **Foreign currency.** The tax is computed in CHF at the rate published by the ESTV (art. 45 MWSTV).
+  Invoicerr does not do this conversion.
+- **Not verified.** The accommodation rate after 2031 and the evidentiary value of the product's
+  signature on quotes.
 
-Adding a country is data, not code. [Adding a country](../adding-a-country.md) is the procedure and
-the contract each section has to satisfy; this is only the shopping list of sections Switzerland would need in
-`countries/data/ch.json`.
-
-- `policy` - which document actions Switzerland allows. Start here: without this
-  section every action is refused with a 403, naming the country.
-- `identifiers` - which national identifier a party must carry.
-- `taxSystem` and `vatRates` - the tax kind, and the rate ladder
-  offered on an invoice line.
-- `correctionRoutes` - all eleven canonical correction routes, `unverified` where
-  unresearched, never omitted.
-- `b2gRouting` - the channel and format a Swiss public buyer requires.
-- `channelPolicy` - whether a channel is legally required of a seller
-  established in Switzerland, and from what date.
-- `retention` - how long an archived document is kept, and what the duration is
-  counted from.
-
-Add `mentions`, `contentRequirements`, `countryFields`, `reporting` and
-`domesticReverseCharge` sections only where the law actually gives them content.
-
-Data alone will not finish the job here: the eBill network is a transmission channel this repository
-does not implement, and the Swiss QR-bill format has no format provider either. Both are code, not a
-JSON file — see [When a country needs more than a file](../adding-a-country.md).
-
-## Want Switzerland supported?
-
-Check the [open compliance
-issues](https://github.com/invoicerr-app/invoicerr/issues?q=is%3Aissue+label%3Acompliance) first. If
-there is no issue for Switzerland, [open
-one](https://github.com/invoicerr-app/invoicerr/issues/new?template=country_rule.yml) and name which of the files above
-you need — a request that names one mechanism is far more actionable than "please add Switzerland".
+See [Adding a country](../adding-a-country.md) for what each section has to prove.

@@ -25,12 +25,8 @@ import {
   resolveCompanyPaymentProviderId,
 } from './payment-sessions.persistence';
 
-/** The FALLBACK when a company has never set its own `Company.paymentProviderId` (null/empty) — see
- *  that column's own schema.prisma comment: "stripe" was the sole hardcoded provider before Mollie/
- *  PayPal existed (2026-09-15), so an untouched company must keep resolving to it, never silently lose
- *  its payment provider the day this became a real per-company choice. A company that HAS picked one
- *  (Settings → Payments' own small selector) always uses that choice instead — see
- *  `createInvoiceCheckoutSession` below. */
+/** Preferred when a company never chose a provider and has it connected: it was the only provider
+ *  before `Company.paymentProviderId` existed, so those companies must keep paying through it. */
 const DEFAULT_PROVIDER_ID = 'stripe';
 
 /** Display label used only inside the "Paid via …" note attached to a webhook-confirmed payment (see
@@ -113,6 +109,38 @@ export class PaymentSessionsService {
     private readonly providerRegistry: PaymentProviderRegistry,
   ) {}
 
+  /** The company's own choice, connected or not. Without one: Stripe if connected, else the only
+   *  connected provider. Null when nothing is connected, or several are and none is Stripe. */
+  private async selectProviderId(companyId: string): Promise<string | null> {
+    const chosen = await resolveCompanyPaymentProviderId(companyId);
+    if (chosen) return chosen;
+
+    const connected = await this.listConnectedProviderIds(companyId);
+    if (connected.includes(DEFAULT_PROVIDER_ID)) return DEFAULT_PROVIDER_ID;
+    return connected.length === 1 ? connected[0] : null;
+  }
+
+  private async listConnectedProviderIds(companyId: string): Promise<string[]> {
+    const registered = this.providerRegistry.list();
+    const active = await this.channelCredentials.listActiveProviderIds(companyId);
+    return active.filter((providerId) => registered.includes(providerId));
+  }
+
+  /** The provider a Pay link would really go through today, or null when none can be used. */
+  async resolveProviderInUse(companyId: string): Promise<string | null> {
+    const providerId = await this.selectProviderId(companyId);
+    if (!providerId) return null;
+    const connected = await this.listConnectedProviderIds(companyId);
+    return connected.includes(providerId) ? providerId : null;
+  }
+
+  /** Whether this client can be offered online payment at all. Same rule as
+   *  `createInvoiceCheckoutSession`, minus the checks that depend on the invoice. */
+  async isOnlinePaymentAvailable(companyId: string, clientId: string): Promise<boolean> {
+    const providerId = await this.resolveProviderInUse(companyId);
+    return providerId !== null && (await isMethodAllowedForClient(companyId, clientId, providerId));
+  }
+
   /**
    * Opens (or reuses) a Stripe Checkout session for one invoice's own outstanding balance. Callers —
    * today, only `PortalService.createInvoiceCheckoutSession` — are responsible for their OWN visibility
@@ -145,9 +173,13 @@ export class PaymentSessionsService {
       throw new ConflictException(`Invoice "${documentId}" has no currency recorded.`);
     }
 
-    // This company's OWN choice (Settings → Payments) — falls back to `DEFAULT_PROVIDER_ID` when
-    // never set, see that constant's own header.
-    const providerId = (await resolveCompanyPaymentProviderId(companyId)) || DEFAULT_PROVIDER_ID;
+    const providerId = await this.selectProviderId(companyId);
+    if (!providerId) {
+      throw new NotImplementedException(
+        'Online payment is not set up for this company yet. Connect a payment provider, or choose ' +
+          'one, in company settings (Payments).',
+      );
+    }
 
     // Issue #416 ("payment methods per client") - the SAME id `payment-methods/built-in.ts`'s own
     // registered descriptor uses for this provider (see `handleWebhookEvent`'s own comment on that

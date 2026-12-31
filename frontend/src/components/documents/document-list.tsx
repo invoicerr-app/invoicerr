@@ -25,21 +25,19 @@ import "@/components/documents/custom-registrations"
 
 import { ActionParamsDialog } from "@/components/documents/action-params-dialog"
 import {
-  actionAssignsNumber,
   canCreateDocument,
   createBlockedReasons,
   extraActionGates,
-  isOfferedOnRecord,
   isRowOrDetailAction,
   presentActions,
   RECORD_PAYMENT_ACTION_ID,
   transitionHint,
 } from "@/components/documents/action-presentation"
-import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { CreateRecurrenceDialog } from "@/components/documents/create-recurrence-dialog"
 import { DocumentRowTitle } from "@/components/documents/document-row-title"
 import { getDocumentCustomComponents } from "@/components/documents/custom-slots"
 import { DocumentDeleteConfirmDialog } from "@/components/documents/document-delete-confirm-dialog"
+import { DocumentLockConfirmDialog } from "@/components/documents/document-lock-confirm-dialog"
 import {
   DOCUMENT_XML_SYNTAXES,
   downloadDocumentOriginal,
@@ -61,7 +59,8 @@ import { RowAmountBasis } from "@/components/documents/row-amount-basis"
 import { LtrValue } from "@/components/ui/ltr-value"
 import { type RowAmount, resolveInstanceAmount } from "@/components/documents/list-amount"
 import { groupConsecutiveByMonth } from "@/components/documents/list-groups"
-import { isEmptyFieldValue, resolveListFields } from "@/components/documents/list-fields"
+import { isEmptyFieldValue, isLeftOutOfSummary, resolveListFields } from "@/components/documents/list-fields"
+import { isOfferedOnRecord } from "@/components/documents/offered-on-record"
 import { findCurrencyField } from "@/components/documents/totals-shape"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
 import { isActionAvailable, numberingDisplayState, statusLabel } from "@/components/documents/types"
@@ -187,11 +186,7 @@ function DocumentCardMeta({ descriptor, instance, amount }: DocumentCardMetaProp
   const entries = [
     ...secondaryFields.filter((field) => {
       if (amount && (field.key === amount.fieldKey || field.key === currencyKey)) return false
-      // See the backend's `DocumentFieldDescriptor.hideWhenEmpty` (descriptors/types.ts) — an
-      // opt-in escape from this line's own otherwise-universal "every named field gets a
-      // '<label>: <value-or-—>' entry" rule, for a field whose absence has nothing to communicate
-      // (e.g. `clientReference` — most documents never had a buyer reference to begin with).
-      return !(field.hideWhenEmpty && isEmptyFieldValue(instance.data[field.key]))
+      return !isLeftOutOfSummary(field, instance.data[field.key])
     }),
     // Every company custom field descriptor sets `hideWhenEmpty` unconditionally (see the backend's
     // `company-custom-fields/types.ts#toFieldDescriptor`), so an unfilled one adds nothing here.
@@ -289,7 +284,7 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
     : descriptor.actions.filter(
         (action) =>
           isRowOrDetailAction(action) &&
-          isOfferedOnRecord(action, instance.displayNumber) &&
+          isOfferedOnRecord(action, instance.displayNumber, instance.data) &&
           isActionAvailable(action, instance.status),
       )
   const balanceSettled = useBalanceSettled(
@@ -508,20 +503,12 @@ function DocumentRowActions({ descriptor, instance, onActionSuccess, children }:
       )}
 
       {pendingLockConfirm && (
-        <ConfirmationDialog
-          open
-          onOpenChange={(open) => {
-            if (!open) cancelPendingLockConfirm()
-          }}
-          title={t("documents.form.lockConfirmation.title", { label: pendingLockConfirm.label })}
-          description={t(
-            actionAssignsNumber(descriptor, pendingLockConfirm, instance.status)
-              ? "documents.form.lockConfirmation.descriptionWithNumbering"
-              : "documents.form.lockConfirmation.description",
-            { label: pendingLockConfirm.label },
-          )}
-          confirmLabel={t("documents.form.lockConfirmation.confirm")}
-          cancelLabel={t("documents.form.lockConfirmation.cancel")}
+        <DocumentLockConfirmDialog
+          descriptor={descriptor}
+          documentId={instance.id}
+          action={pendingLockConfirm}
+          status={instance.status}
+          onCancel={cancelPendingLockConfirm}
           onConfirm={confirmPendingLock}
           loading={isRunning}
           dataCy={`document-row-lock-confirm-${instance.id}`}
@@ -601,7 +588,10 @@ function DocumentListRow({ descriptor, instance, amount, onOpen, onActionSuccess
   // Same generic gate use-document-form.ts's own settlement section uses: shown once "record-payment"
   // is actually OFFERED for this record's current status — never by naming a document type.
   const recordPaymentAction = descriptor.actions.find((action) => action.id === RECORD_PAYMENT_ACTION_ID)
-  const showSettlementBadge = !!recordPaymentAction && isActionAvailable(recordPaymentAction, instance.status)
+  const showSettlementBadge =
+    !!recordPaymentAction &&
+    isOfferedOnRecord(recordPaymentAction, instance.displayNumber, instance.data) &&
+    isActionAvailable(recordPaymentAction, instance.status)
 
   return (
     <div

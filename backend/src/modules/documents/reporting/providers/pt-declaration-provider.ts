@@ -44,6 +44,7 @@ import {
   ChannelCredentialsService,
   ResolvedChannelConfig,
 } from '@/modules/company/channels/channels.service';
+import { allowPrivateOutboundForTesting } from '@/utils/outbound-url';
 
 import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import {
@@ -81,6 +82,8 @@ export function extractPtAtCredentials(resolved: ResolvedChannelConfig): PtAtCre
     baseUrl,
     caPem,
   } = resolved.config;
+  // The AT endpoints are fixed: a configured endpoint or CA only applies to local test stubs.
+  const testEndpoint = allowPrivateOutboundForTesting();
   if (typeof username !== 'string' || !username) return null;
   if (typeof password !== 'string' || !password) return null;
   if (typeof authPublicKeyPem !== 'string' || !authPublicKeyPem) return null;
@@ -92,10 +95,8 @@ export function extractPtAtCredentials(resolved: ResolvedChannelConfig): PtAtCre
     authPublicKeyPem,
     clientCertificateBase64,
     clientCertificatePassword,
-    baseUrl: typeof baseUrl === 'string' && baseUrl.trim() ? baseUrl.trim() : undefined,
-    // Test-only escape hatch — see `PtAtCredentials.caPem`'s own comment (`pt-at-client.ts`); a real
-    // "pt-at" channel config never carries this.
-    caPem: typeof caPem === 'string' && caPem.trim() ? caPem.trim() : undefined,
+    baseUrl: testEndpoint && typeof baseUrl === 'string' && baseUrl.trim() ? baseUrl.trim() : undefined,
+    caPem: testEndpoint && typeof caPem === 'string' && caPem.trim() ? caPem.trim() : undefined,
   };
 }
 
@@ -185,6 +186,7 @@ export function ptAtTaxExemptionCodeFor(line: DeclaredInvoiceLine, countryCode: 
   return lookupIn(codeListsOf(countryCode), PT_AT_TAX_EXEMPTION_CODE_LIST, {
     category: line.vatCategory ?? ptAtRateCategoryOf(0, countryCode),
     reason: line.exemptionReason,
+    domesticCategory: line.domesticReverseChargeCategory,
   }).code;
 }
 
@@ -426,9 +428,8 @@ export function buildPtAtDeclarationProvider(deps: PtAtDeclarationProviderDeps):
       }
 
       const baseUrl = resolvePtAtBaseUrl(resolved.environment, credentials.baseUrl);
-      // `credentials.caPem` is undefined for every real "pt-at" channel — see its own comment in
-      // `pt-at-client.ts` — so this is a no-op (Node's system trust store) outside of
-      // `pt-declaration-provider.spec.ts`'s own local mTLS stub.
+      // `credentials.caPem` is only ever set under the test hatch (`extractPtAtCredentials`), so real
+      // traffic uses Node's system trust store.
       const client = buildPtAtClient(credentials, baseUrl, { ca: credentials.caPem });
 
       // A POSITIVE CodigoResposta (an authentication-layer rejection) is thrown by the client itself

@@ -16,4 +16,6 @@ export interface ImportBankStatementDto {
 
 export interface ReconcileBankStatementLineDto {
   documentId: string;
+  /** Answer required when the invoice was imported and the payment would be declared. */
+  alreadyDeclared?: boolean;
 }
