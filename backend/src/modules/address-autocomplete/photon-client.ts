@@ -151,8 +151,15 @@ export async function fetchPhotonSuggestions(
     throw new PhotonClientError('Photon returned a malformed JSON body');
   }
 
-  return (body.features ?? [])
-    .map(mapFeature)
-    .filter((suggestion): suggestion is AddressSuggestion => suggestion !== null)
-    .slice(0, limit);
+  // Several OSM features can share an address. The dropdown uses the display label as its React key.
+  const seen = new Set<string>();
+  const suggestions: AddressSuggestion[] = [];
+  for (const feature of body.features ?? []) {
+    if (suggestions.length >= limit) break;
+    const suggestion = mapFeature(feature);
+    if (!suggestion || seen.has(suggestion.label)) continue;
+    seen.add(suggestion.label);
+    suggestions.push(suggestion);
+  }
+  return suggestions;
 }
