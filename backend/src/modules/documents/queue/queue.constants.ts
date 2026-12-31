@@ -56,6 +56,7 @@ export interface DocumentActionJobData {
 export interface DocumentActionQueueDispatcher {
   enqueueAction(input: DocumentActionJobData): Promise<void>;
   enqueueReport?(input: ReportJobData): Promise<boolean>;
+  isReportPending?(input: ReportJobData): Promise<boolean>;
 }
 
 const attemptsLogger = new Logger('DocumentActionQueueAttempts');

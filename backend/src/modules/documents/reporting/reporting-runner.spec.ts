@@ -15,6 +15,7 @@ import prisma from '@/prisma/prisma.service';
 import {
   createAuthorityEvents,
   hasDeclarationResult,
+  isMarkedDone,
   journalSyntheticEvent,
   listAuthorityEvents,
 } from '../conformity/authority-events.persistence';
@@ -155,6 +156,24 @@ describe('ReportingRunner.runReport', () => {
     const result = await runner.runReport(JOB_DATA);
     expect(result).toEqual({ journaled: 0 });
     expect(mockedFindOwnedDocument).not.toHaveBeenCalled();
+  });
+
+  it('a second failure after a retry is journaled under the retry’s own attempt', async () => {
+    const declare = vi.fn().mockRejectedValue(new ChannelNotConnectedError('nav'));
+    const runner = buildRunner({ providerId: 'nav', declare });
+
+    await runner.runReport({ ...JOB_DATA, attempt: 2 });
+
+    expect(mockedJournalSynthetic.mock.calls[0].at(-1)).toEqual({ attempt: 2 });
+  });
+
+  it('a declaration marked as done is never sent by a later job', async () => {
+    vi.mocked(isMarkedDone).mockResolvedValueOnce(true);
+    const declare = vi.fn().mockResolvedValue(SUCCESS_RESULT);
+    const runner = buildRunner({ providerId: 'nav', declare });
+
+    expect(await runner.runReport(JOB_DATA)).toEqual({ journaled: 0 });
+    expect(declare).not.toHaveBeenCalled();
   });
 
   it('a real success journals the declaration event, carrying the authority result verbatim', async () => {

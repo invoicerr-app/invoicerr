@@ -46,6 +46,32 @@ That check does not apply to a provider that also has a `payment` obligation on 
 type, because its invoice and payment results share status codes; such a provider's document
 obligations are triggered by `sent` only.
 
+## Retrying or marking a declaration as done
+
+A declaration is one journal subject: document, provider and, for a payment, the payment id.
+`reporting/subject-state.ts` says which row a person can still act on: the newest `report:blocked`,
+`report:failed` or `report:retried` of a subject that has no provider answer, `report:not-required`
+or `report:marked-done`.
+
+`reporting/declaration-actions.service.ts` serves both actions (owners and admins):
+
+| Endpoint | Journals | Then |
+| --- | --- | --- |
+| `POST /api/documents/declarations/:id/retry` | `report:retried` | queues the job again |
+| `POST /api/documents/declarations/:id/mark-done` | `report:marked-done` | sends nothing |
+
+Both rows keep the person in `rawPayload.actor`. Nothing is rewritten.
+
+- Each retry has a number, stored in the `attempt` column and part of the unique key, so a second
+  failure adds its own row with its own reason. Two concurrent requests take the same number and only
+  one is accepted.
+- A retry replaces the finished job BullMQ keeps under the same job id. Both actions are refused while
+  a job is waiting, delayed or running.
+- Retry is refused for a cancelled payment, and both actions for a settled subject.
+- For an imported invoice the server requires `alreadyDeclared` in the retry body, and otherwise
+  answers 400 `DECLARATION_ANSWER_REQUIRED`. With `true`, the subject is marked done.
+- The runner sends nothing for a subject marked done.
+
 ## Vocabulary
 
 | Term | Meaning |

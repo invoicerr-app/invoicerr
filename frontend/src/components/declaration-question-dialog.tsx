@@ -10,15 +10,28 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { type DeclarationAnswer, registerDeclarationQuestion } from "@/lib/declaration-question"
+import {
+  type DeclarationAnswer,
+  type DeclarationQuestionKind,
+  registerDeclarationQuestion,
+} from "@/lib/declaration-question"
 
-/** "Was this payment already declared?", asked before an imported invoice's payment is recorded.
- *  Mounted once: every screen that records a payment reaches it through `lib/declaration-question`. */
+/** "Already declared?", asked before anything about an imported invoice is sent. Mounted once: every
+ *  screen that needs it reaches it through `lib/declaration-question`. */
 export function DeclarationQuestionDialog() {
   const { t } = useTranslation()
   const [reply, setReply] = useState<((answer: DeclarationAnswer) => void) | null>(null)
 
-  useEffect(() => registerDeclarationQuestion((next) => setReply(() => next)), [])
+  const [kind, setKind] = useState<DeclarationQuestionKind>("payment")
+
+  useEffect(
+    () =>
+      registerDeclarationQuestion((next, nextKind) => {
+        setKind(nextKind)
+        setReply(() => next)
+      }),
+    [],
+  )
 
   const answer = (value: DeclarationAnswer) => {
     reply?.(value)
@@ -40,18 +53,30 @@ export function DeclarationQuestionDialog() {
     <Dialog open={reply !== null} onOpenChange={(open) => !open && answer(null)}>
       <DialogContent dataCy="declaration-question-dialog">
         <DialogHeader>
-          <DialogTitle>{t("documents.declarationQuestion.title")}</DialogTitle>
-          <DialogDescription>{t("documents.declarationQuestion.description")}</DialogDescription>
+          <DialogTitle>
+            {kind === "retry"
+              ? t("documents.declarationQuestion.retryTitle")
+              : t("documents.declarationQuestion.title")}
+          </DialogTitle>
+          <DialogDescription>
+            {kind === "retry"
+              ? t("documents.declarationQuestion.retryDescription")
+              : t("documents.declarationQuestion.description")}
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="ghost" onClick={() => answer(null)} dataCy="declaration-question-cancel">
             {t("documents.declarationQuestion.cancel")}
           </Button>
           <Button variant="outline" onClick={() => answer(true)} dataCy="declaration-question-declared">
-            {t("documents.declarationQuestion.alreadyDeclared")}
+            {kind === "retry"
+              ? t("declarations.actions.markDone")
+              : t("documents.declarationQuestion.alreadyDeclared")}
           </Button>
           <Button variant="outline" onClick={() => answer(false)} dataCy="declaration-question-declare">
-            {t("documents.declarationQuestion.declare")}
+            {kind === "retry"
+              ? t("documents.declarationQuestion.declareNow")
+              : t("documents.declarationQuestion.declare")}
           </Button>
         </DialogFooter>
       </DialogContent>

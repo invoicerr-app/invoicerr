@@ -213,3 +213,19 @@ describe("the reason of an entry that is not required", () => {
     },
   )
 })
+
+describe("a declaration retried or marked as done", () => {
+  const failed = event({ id: "1", providerId: "fr-pa", statusCode: "report:failed", subjectKey: "p1" })
+  const later = (statusCode: string) =>
+    event({ id: "2", providerId: "fr-pa", statusCode, subjectKey: "p1", observedAt: "2099-01-01T00:00:00Z" })
+
+  it.each(["report:retried", "SUBMITTED", "report:marked-done"])("leaves the issue after %s", (code) => {
+    expect(computeConformityVerdict([later(code), failed])).not.toBe("declarationIssue")
+  })
+
+  it("is an issue again when the retry fails", () => {
+    const retried = event({ id: "2", providerId: "fr-pa", statusCode: "report:retried", subjectKey: "p1" })
+    const again = { ...later("report:blocked"), id: "3" }
+    expect(computeConformityVerdict([again, retried, failed])).toBe("declarationIssue")
+  })
+})
