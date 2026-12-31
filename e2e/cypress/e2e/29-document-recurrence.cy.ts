@@ -173,6 +173,20 @@ describe("Recurrences — replaying \"Duplicate\" on a document, on a cadence, f
 				cy.get('[data-cy="recurrence-backlog-notice"]').should("contain.text", "1 copy");
 				cy.screenshot("pr-screens/1571-after-dialog", { capture: "viewport" });
 
+				const helpTrigger = () => cy.contains("label", "First occurrence").parent().find("button");
+				helpTrigger().click();
+				cy.get('[data-cy="field-help-content"]')
+					.should("contain.text", "Copies are dated the day they are created.")
+					.and("not.contain.text", "Invoice copies");
+				cy.screenshot("pr-screens/1586-after-help", { capture: "viewport" });
+				// The "before" shot is the same popover with the previous wording written back into it.
+				cy.get('[data-cy="field-help-content"]').then(($help) => {
+					$help.text($help.text().replace("Copies are dated", "Invoice copies are dated"));
+				});
+				cy.screenshot("pr-screens/1586-before-help", { capture: "viewport" });
+				helpTrigger().click();
+				cy.get('[data-cy="field-help-content"]').should("not.exist");
+
 				cy.get('[data-cy="create-recurrence-confirm"]').click();
 				cy.get('[data-cy="create-recurrence-dialog"]').should("not.exist");
 			})

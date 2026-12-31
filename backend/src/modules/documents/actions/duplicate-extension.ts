@@ -30,10 +30,9 @@ import { assertCurrencyInForce } from '../../../utils/currencies';
  * `dateRecalc.missedDateLineField`. The handler also shifts every field named in
  * `dateRecalc.dependentFields` (e.g. `dueDate`) by the SAME offset
  * the source document itself had between that field and the anchor — never a fixed number of days
- * invented here, whatever payment-terms delta the template document actually encodes. Absent
- * `dateRecalc` or absent `occurrenceDate` altogether: no date
- * field is touched, the clone is byte-for-byte the source's own data, exactly the pre-existing
- * behavior.
+ * invented here, whatever payment-terms delta the template document actually encodes. Without
+ * `dateRecalc`, an occurrence keeps the source's date fields. A manual copy (no `occurrenceDate`) is
+ * reshaped by `prepareManualCopy` where one is registered, and keeps the source's dates otherwise.
  *
  * `dateRecalc` is supplied at REGISTRATION time (documents-core.module.ts), per type, the same way
  * every other per-type wiring in this codebase is injected rather than hard-coded — this handler

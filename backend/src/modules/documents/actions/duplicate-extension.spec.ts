@@ -20,6 +20,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+const SOURCE = {
+  id: 'doc-1',
+  typeId: 'invoice',
+  status: 'draft',
+  data: { issueDate: '2026-01-15T00:00:00.000Z', dueDate: '2026-01-30T00:00:00.000Z', client: 'c1' },
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
 describe('applyDateRecalc', () => {
   it('overrides the anchor field and shifts every dependent field by the SAME delta the source had', () => {
     const source = {
@@ -95,15 +104,6 @@ describe('applyDateRecalc', () => {
 });
 
 describe('registerDuplicateExtension — the handler', () => {
-  const SOURCE = {
-    id: 'doc-1',
-    typeId: 'invoice',
-    status: 'draft',
-    data: { issueDate: '2026-01-15T00:00:00.000Z', dueDate: '2026-01-30T00:00:00.000Z', client: 'c1' },
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  };
-
   afterEach(() => vi.resetAllMocks());
 
   it('with no occurrenceDate/thenSend params at all, clones the source data VERBATIM (the plain manual button)', async () => {
