@@ -14,8 +14,15 @@ for ipt in iptables ip6tables; do
   sudo "$ipt" -C "${rule[@]}" 2>/dev/null || sudo "$ipt" -I "${rule[@]}"
 done
 
-# Same user and environment as the calling step, with the blocked group as primary group.
-sandbox=(sudo -E setpriv --reuid="$(id -u)" --regid="$gid" --init-groups env "PATH=$PATH" "HOME=$HOME")
+# Same user and environment as the calling step, with the blocked group as primary group. The variables
+# are listed one by one: the runner's sudo ignores -E.
+export NO_INTERNET=1
+sandbox=(sudo "--preserve-env=$(compgen -e | paste -sd,)"
+  setpriv --reuid="$(id -u)" --regid="$gid" --init-groups env "PATH=$PATH" "HOME=$HOME")
+
+# Without its variables, the gated suites skip themselves and the step stays green.
+"${sandbox[@]}" printenv NO_INTERNET >/dev/null ||
+  { echo "::error::no-internet: the environment does not reach the command"; exit 1; }
 
 # A guard that blocks nothing looks exactly like a passing one, so prove both sides first.
 "${probe[@]}" || { echo "::error::no-internet: the probe fails even without the block, it proves nothing"; exit 1; }
