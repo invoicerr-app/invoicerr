@@ -6,7 +6,7 @@ import { LogsFilters } from "./__components/logs-filters"
 import type { Log, LogLevel } from "./__components/log-level"
 import { LogsTable } from "./__components/logs-table"
 import { SettingsListSkeleton, SettingsPage, SettingsSection } from "@/components/settings-section"
-import { useSse } from "@/hooks/use-fetch"
+import { useSse } from "@/hooks/use-sse"
 
 export function LogsSettings() {
   const { t } = useTranslation()

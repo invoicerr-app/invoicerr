@@ -72,22 +72,23 @@ describe('ReportingObligationCatalogV2 on the shipped files', () => {
 
   // The copy is discharged by the delivery when it goes through either SdI transport, and by the
   // copy provider otherwise.
-  it('IT has one scoped obligation, discharged by two transports or the transport-copy provider', () => {
-    expect(ids(v2.obligationsFor('IT'))).toEqual(['transport-copy:invoice:international']);
-    const [obligation] = v2.obligationsFor('IT');
-    expect(obligation.channels.map((c) => `${c.dischargedBy}:${c.id}`)).toEqual([
-      'transport:sdi',
-      'transport:sdi-pec',
-      'provider:transport-copy',
-    ]);
-    expect(obligation.legalBasis.provenance.kind).toBe('legal');
+  it('IT has two scoped obligations, discharged by two transports or the transport-copy provider', () => {
+    const expected = [
+      'transport-copy:invoice:international',
+      'transport-copy:invoice:international-individual',
+    ];
+    expect(ids(v2.obligationsFor('IT'))).toEqual(expected);
+    for (const obligation of v2.obligationsFor('IT')) {
+      expect(obligation.channels.map((c) => `${c.dischargedBy}:${c.id}`)).toEqual([
+        'transport:sdi',
+        'transport:sdi-pec',
+        'provider:transport-copy',
+      ]);
+      expect(obligation.legalBasis.provenance.kind).toBe('legal');
+    }
     expect(v2.unscopedProviderObligationFor('IT', 'invoice')).toBeUndefined();
-    expect(ids(v2.obligationsForProvider('transport-copy', 'invoice'))).toEqual([
-      'transport-copy:invoice:international',
-    ]);
-    expect(ids(v2.providerObligationsFor('IT', 'credit-note'))).toEqual([
-      'transport-copy:invoice:international',
-    ]);
+    expect(ids(v2.obligationsForProvider('transport-copy', 'invoice'))).toEqual(expected);
+    expect(ids(v2.providerObligationsFor('IT', 'credit-note'))).toEqual(expected);
   });
 
   it('a transport-discharged obligation is never a provider obligation', () => {

@@ -65,6 +65,8 @@ import { assertValidCompanyLawSection } from '../../company-law/schema';
 import { assertValidCashRecordingSection } from '../../payment-ledger/cash-recording-schema';
 import { assertProfileConditionIsDeclared, assertValidCompanyProfile } from '../../company-profile/schema';
 import { assertValidCodeLists } from '../../code-lists/schema';
+import { assertValidAddressFormat } from '../../address-format/schema';
+import { assertValidAddressSuggestion } from '../../address-suggestion/schema';
 
 const COUNTRY_FILE_PATTERN = /^[a-z]{2}\.json$/;
 
@@ -247,6 +249,26 @@ function validateCodeListsSection(
   assertValidCodeLists(codeLists, `${filePath}#codeLists`);
 }
 
+function validateAddressSuggestionSection(
+  addressSuggestion: ComposedCountryView['addressSuggestion'],
+  ctx: LoadContext,
+  filePath: string,
+): void {
+  if (!addressSuggestion) return;
+  assertSectionCountryCode(addressSuggestion, 'addressSuggestion', ctx);
+  assertValidAddressSuggestion(addressSuggestion, `${filePath}#addressSuggestion`);
+}
+
+function validateAddressFormatSection(
+  addressFormat: ComposedCountryView['addressFormat'],
+  ctx: LoadContext,
+  filePath: string,
+): void {
+  if (!addressFormat) return;
+  assertSectionCountryCode(addressFormat, 'addressFormat', ctx);
+  assertValidAddressFormat(addressFormat, `${filePath}#addressFormat`);
+}
+
 function validateRetentionSection(
   retention: ComposedCountryView['retention'],
   ctx: LoadContext,
@@ -426,6 +448,8 @@ function loadCountryFile(dir: string, code: string): ComposedCountryView {
   validateEinvoiceCodesSection(parsed.einvoiceCodes, ctx, filePath);
   validateCompanyLawSection(parsed.companyLaw, ctx, filePath);
   validateCashRecordingSection(parsed.cashRecording, ctx, filePath);
+  validateAddressFormatSection(parsed.addressFormat, ctx, filePath);
+  validateAddressSuggestionSection(parsed.addressSuggestion, ctx, filePath);
 
   return parsed;
 }

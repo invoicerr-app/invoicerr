@@ -15,13 +15,26 @@ import { PaymentSessionsService } from './payment-sessions.service';
  * already gives for its bespoke routes: a checkout session is not a `DocumentInstance`, and this read
  * has no notion of `typeId` (only "invoice" ever grows one).
  *
- * No product screen renders this today — see `PaymentSessionsService.listSessionsForDocument`'s own
- * header on why it exists anyway (support/troubleshooting, and this feature's own e2e spec).
+ * No product screen renders the sessions list: see
+ * `PaymentSessionsService.listSessionsForDocument`'s own header on why it exists anyway.
  */
 @ApiTags('payments')
 @Controller('payments')
 export class PaymentsController {
   constructor(private readonly paymentSessions: PaymentSessionsService) {}
+
+  @Get('active-provider')
+  @RequiresScope('company:read')
+  @ApiOperation({
+    summary: 'The payment provider in use',
+    description:
+      "The provider the client portal's Pay button goes through, or null when none can be used " +
+      '(nothing connected, the chosen one disconnected, or a choice still to be made).',
+  })
+  @ApiResponse({ status: 200, description: 'Provider resolved' })
+  async getActiveProvider(@ActiveCompany() companyId: string) {
+    return { providerId: await this.paymentSessions.resolveProviderInUse(companyId) };
+  }
 
   @Get(':documentId/sessions')
   @RequiresScope('invoices:read')

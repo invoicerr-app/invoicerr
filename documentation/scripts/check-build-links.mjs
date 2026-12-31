@@ -52,6 +52,18 @@ for (const url of urls) {
 }
 console.log(`[check-build-links] ${urls.length} sitemap URLs, e.g. ${urls.slice(0, 3).join(' ')}`);
 
+// A redirect is only generated while its target page exists, so a renamed page drops it silently.
+const movedUrls = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../plugins/moved-urls.json')));
+for (const [target, sources] of Object.entries(movedUrls)) {
+  for (const source of sources) {
+    if (!redirects.includes(`${source} -> ${target}`)) broken.push(`missing redirect: ${source} -> ${target}`);
+  }
+}
+if (!redirects.includes('/fr/ -> /')) broken.push('missing redirect: /fr/ -> /');
+for (const url of urls) {
+  if (/\/(search|compliance-country)\/$/.test(url)) broken.push(`sitemap must not list ${url}`);
+}
+
 if (!redirects.length) broken.push('no redirect was generated');
 if (broken.length) {
   console.error(`[check-build-links] broken:\n${broken.join('\n')}`);

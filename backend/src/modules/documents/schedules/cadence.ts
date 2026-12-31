@@ -81,11 +81,10 @@ export function toUtcMidnight(date: Date): Date {
 }
 
 /**
- * The single source of truth for "what is the NEXT occurrence after `current`" — called by the sweep
- * every time it dispatches an occurrence (schedule-sweep.ts), never by anything trying to predict
- * further ahead than one step: catch-up is deliberately ONE step per sweep pass (see
- * schedule-sweep.ts's own header on why), so this function is never asked to skip several occurrences
- * at once.
+ * The single source of truth for "what is the NEXT occurrence after `current`", one step at a time.
+ * The sweep calls it once per dispatched occurrence: catch-up is deliberately ONE step per sweep pass
+ * (see schedule-sweep.ts's own header on why). `skipMissedOccurrences` below repeats it to skip the
+ * dates that passed while a schedule was paused.
  *
  *  - "weekly": +7 calendar days, in UTC. No month to overflow, so no clamping question — every week
  *    is exactly 7 days regardless of which months it crosses.
@@ -97,8 +96,8 @@ export function toUtcMidnight(date: Date): Date {
  *    already-clamped) day is trusted, and only as a last resort, never the normal path.
  *
  * `current` is expected already UTC-midnight-normalized (`toUtcMidnight`) — this function does not
- * re-normalize it, so a caller that forgot to would carry a stray time-of-day forward. Every actual
- * caller in this codebase (schedule-sweep.ts) always passes an already-normalized value.
+ * re-normalize it, so a caller that forgot to would carry a stray time-of-day forward. Both callers
+ * (the sweep runner and `skipMissedOccurrences`) pass an already-normalized value.
  */
 export function computeNextOccurrence(current: Date, cadence: ScheduleCadence, anchorDay?: number): Date {
   if (cadence === 'weekly') {
@@ -118,4 +117,18 @@ export function computeNextOccurrence(current: Date, cadence: ScheduleCadence, a
 
   const clampedDay = Math.min(targetDay, daysInUtcMonth(targetYear, targetMonth + 1));
   return new Date(Date.UTC(targetYear, targetMonth, clampedDay));
+}
+
+/** Where a resumed schedule starts again: its first occurrence dated `now`'s day or later. The dates
+ *  that passed while it was paused are skipped, not caught up. */
+export function skipMissedOccurrences(
+  nextRunAt: Date,
+  cadence: ScheduleCadence,
+  anchorDay: number | undefined,
+  now: Date,
+): Date {
+  const today = toUtcMidnight(now);
+  let next = toUtcMidnight(nextRunAt);
+  while (next < today) next = computeNextOccurrence(next, cadence, anchorDay);
+  return next;
 }

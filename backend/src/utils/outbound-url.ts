@@ -170,6 +170,15 @@ const ALWAYS_BLOCKED_HOSTNAMES = new Set([
   'metadata', // short form also used by GCP's resolver
 ]);
 
+// Azure's internal platform service, on a public-looking address.
+const AZURE_PLATFORM_IPV4 = '168.63.129.16'; // NOSONAR - denylist entry, never dialed
+
+function isReservedIpv4(a: number, b: number, c: number): boolean {
+  if (a === 192 && b === 0 && c === 0) return true; // 192.0.0.0/24 IETF protocol assignments
+  if (a === 198 && (b === 18 || b === 19)) return true; // 198.18.0.0/15 benchmarking
+  return a >= 224; // 224.0.0.0/4 multicast and 240.0.0.0/4 reserved
+}
+
 function isPrivateIpv4(address: string): boolean {
   const octets = address.split('.').map(Number);
   // Anything that doesn't parse as 4 clean octets is never "known safe" — fail closed.
@@ -183,6 +192,8 @@ function isPrivateIpv4(address: string): boolean {
   if (a === 172 && b >= 16 && b <= 31) return true; // RFC1918
   if (a === 192 && b === 168) return true; // RFC1918
   if (a === 100 && b >= 64 && b <= 127) return true; // RFC6598 carrier-grade NAT — extra safety net
+  if (isReservedIpv4(a, b, octets[2])) return true;
+  if (octets.join('.') === AZURE_PLATFORM_IPV4) return true;
   return false;
 }
 
@@ -241,6 +252,12 @@ function ipv6PrefixMatches(value: bigint, prefixAddress: string, prefixLength: n
   return value >> shift === base >> shift;
 }
 
+/** Applies the IPv4 rules to the 32 bits found `shift` bits above the bottom of an IPv6 value. */
+function isPrivateEmbeddedIpv4(value: bigint, shift: bigint): boolean {
+  const v4 = (value >> shift) & 0xffffffffn;
+  return isPrivateIpv4([24n, 16n, 8n, 0n].map((s) => Number((v4 >> s) & 0xffn)).join('.'));
+}
+
 function isPrivateIpv6(address: string): boolean {
   const value = expandIpv6(address);
   if (value === null) return true; // unparsable literal -> fail closed, never "known safe"
@@ -250,14 +267,18 @@ function isPrivateIpv6(address: string): boolean {
   if (ipv6PrefixMatches(value, 'fe80::', 10)) return true; // link-local
   if (ipv6PrefixMatches(value, 'fc00::', 7)) return true; // unique-local (fc00::/7)
 
+  if (ipv6PrefixMatches(value, 'fec0::', 10)) return true; // NOSONAR - denylist, deprecated site-local
+  if (ipv6PrefixMatches(value, 'ff00::', 8)) return true; // NOSONAR - denylist, multicast
+  if (ipv6PrefixMatches(value, '64:ff9b:1::', 48)) return true; // NOSONAR - denylist, local-use NAT64
+
   // IPv4-mapped addresses (::ffff:0:0/96) — check the embedded IPv4 with the same rules, however the
   // address was spelled (dotted-quad tail, or the raw hex groups the WHATWG URL parser normalizes it
   // to, e.g. "::ffff:169.254.169.254" and "::ffff:a9fe:a9fe" carry the same 128-bit value).
-  if (ipv6PrefixMatches(value, '::ffff:0:0', 96)) {
-    const v4 = value & 0xffffffffn;
-    const octet = (shift: bigint) => Number((v4 >> shift) & 0xffn);
-    return isPrivateIpv4(`${octet(24n)}.${octet(16n)}.${octet(8n)}.${octet(0n)}`);
-  }
+  if (ipv6PrefixMatches(value, '::ffff:0:0', 96)) return isPrivateEmbeddedIpv4(value, 0n); // NOSONAR - range table
+  // NAT64 and 6to4 are judged by the IPv4 they carry: on a DNS64 network every public IPv4-only site
+  // resolves into 64:ff9b::/96, so refusing the whole prefix would cut all of them off.
+  if (ipv6PrefixMatches(value, '64:ff9b::', 96)) return isPrivateEmbeddedIpv4(value, 0n); // NOSONAR - range table
+  if (ipv6PrefixMatches(value, '2002::', 16)) return isPrivateEmbeddedIpv4(value, 80n); // NOSONAR - range table
 
   return false;
 }

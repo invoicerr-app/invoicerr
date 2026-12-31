@@ -68,7 +68,8 @@ export function exemptionBasis(
   const rate = catalogRate(line, formatCountry);
   if (rate?.exemptionBasis) return rate.exemptionBasis;
   // A seller exempt as a whole is resolved by the tax engine, which leaves no catalog rate on the line.
-  if (line.exemptionReason === localizedMention('franchise', formatCountry).text) {
+  const franchise = localizedMention('franchise', formatCountry);
+  if (franchise && line.exemptionReason === franchise.text) {
     const fixed = defaultVatRateCatalog.ratesFor(formatCountry).find((entry) => entry.exemptionBasis);
     if (fixed?.exemptionBasis) return fixed.exemptionBasis;
   }

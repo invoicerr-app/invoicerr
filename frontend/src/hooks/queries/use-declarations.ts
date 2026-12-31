@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 
-import { useApiMutation, useApiQuery } from "@/hooks/use-api-query"
+import { apiFetch, useApiMutation, useApiQuery } from "@/hooks/use-api-query"
 import { authenticatedFetch } from "@/hooks/use-fetch"
+import { answeringDeclarationQuestion } from "@/lib/declaration-question"
 import { responseErrorMessage } from "@/lib/download"
 import { queryKeys } from "@/lib/query-keys"
 
@@ -26,6 +27,10 @@ export interface DeclarationEntry {
   statusText: string | null
   reason: string | null
   observedAt: string
+  payment?: { amountMinor: number; currency: string; paidAt: string; cancelled: boolean } | null
+  actorName?: string | null
+  /** Whether this row can still be retried or marked done. */
+  resolvable?: boolean
 }
 
 /** Mirrors the backend's `ListDeclarationsResult`. `hasObligation` is absent (never a guessed
@@ -51,6 +56,28 @@ export function useDeclarations(page: number, status?: string) {
     queryKeys.declarations.list(page, status),
     `/api/documents/declarations?${query.toString()}`,
   )
+}
+
+export function useRetryDeclaration() {
+  return useApiMutation<string>("POST", "", {
+    invalidateKeys: [queryKeys.declarations.all(), queryKeys.documents.all()],
+    mutationFn: (id) =>
+      answeringDeclarationQuestion(
+        (alreadyDeclared) =>
+          apiFetch(`/api/documents/declarations/${id}/retry`, {
+            method: "POST",
+            body: JSON.stringify({ alreadyDeclared }),
+          }),
+        "retry",
+      ),
+  })
+}
+
+export function useMarkDeclarationDone() {
+  return useApiMutation<string>("POST", "", {
+    invalidateKeys: [queryKeys.declarations.all(), queryKeys.documents.all()],
+    mutationFn: (id) => apiFetch(`/api/documents/declarations/${id}/mark-done`, { method: "POST" }),
+  })
 }
 
 export type PeriodStatus = "due" | "overdue" | "exported" | "changed" | "filed"

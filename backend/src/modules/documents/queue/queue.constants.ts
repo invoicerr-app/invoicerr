@@ -56,6 +56,7 @@ export interface DocumentActionJobData {
 export interface DocumentActionQueueDispatcher {
   enqueueAction(input: DocumentActionJobData): Promise<void>;
   enqueueReport?(input: ReportJobData): Promise<boolean>;
+  isReportPending?(input: ReportJobData): Promise<boolean>;
 }
 
 const attemptsLogger = new Logger('DocumentActionQueueAttempts');
@@ -110,16 +111,16 @@ const concurrencyLogger = new Logger('DocumentActionQueueConcurrency');
 /** Same "say it once" reasoning as `refusedAttemptsValue` above. */
 let refusedConcurrencyValue: string | undefined;
 
-export const DEFAULT_DOCUMENT_ACTION_CONCURRENCY = 1;
+export const DEFAULT_DOCUMENT_ACTION_CONCURRENCY = 2;
 
 /**
  * How many jobs ONE process's own `DocumentActionProcessor` runs at once: `DOCUMENT_ACTION_CONCURRENCY`,
- * default 1, read at class-decoration time by `@Processor()` (processors/document-action.processor.ts).
+ * default 2, read at class-decoration time by `@Processor()` (processors/document-action.processor.ts).
  * A per-process figure, never a cluster-wide cap: N worker replicas at concurrency C run up to N x C
- * jobs, the same multiplication scaled replicas already produce today at C = 1.
+ * jobs.
  *
- * The default keeps every existing instance on one job at a time. Raising it is a throughput knob for
- * sends that mostly wait on I/O (SMTP, a national platform, storage); it does not raise
+ * A send mostly waits on I/O (SMTP, a national platform, storage), so one job at a time queues sends
+ * behind each other. It does not raise
  * `PDF_RENDER_CONCURRENCY`, and each extra slot can hold a database connection, so `DATABASE_POOL_MAX`
  * should be at least this value plus two on the process that consumes the queue.
  *

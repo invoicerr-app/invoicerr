@@ -1,5 +1,7 @@
 import {
   applyTaxResult,
+  DomesticReverseChargeBuyerError,
+  DomesticReverseChargeNotInForceError,
   extractCurrency,
   extractIssueDate,
   ForeignVatRateError,
@@ -76,6 +78,27 @@ describe('resolveInvoiceCrossBorderTax: US domestic sales tax', () => {
     ]);
   });
 
+  it.each([
+    ['2027-06-30', '4.2'],
+    ['2027-07-01', '4.5'],
+  ])('a South Dakota sale issued on %s takes the base rate in force that day (%s%%)', (issueDate, rate) => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'SD' },
+      buyer: { countryCode: 'US', subdivision: 'SD' },
+      data: { ...usData(''), issueDate },
+    });
+    expect(lineOf(result.data).vatRate).toBe(rate);
+  });
+
+  it('a rate typed on the line stays as typed after a state rate change', () => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'US', subdivision: 'SD' },
+      buyer: { countryCode: 'US', subdivision: 'SD' },
+      data: { ...usData('4.2'), issueDate: '2027-07-01' },
+    });
+    expect(lineOf(result.data).vatRate).toBe('4.2');
+  });
+
   it('a combined local rate looked up for the buyer replaces the base rate, and the warning names it', () => {
     const result = resolveInvoiceCrossBorderTax({
       seller: { countryCode: 'US', subdivision: 'CA' },
@@ -125,6 +148,29 @@ describe('resolveInvoiceCrossBorderTax: US domestic sales tax', () => {
     expect(lineOf(result.data).__crossBorderCategory).toBe('O');
     expect(result.warnings).toEqual([{ key: 'documents.messages.tax.salesTaxBuyerStateMissing' }]);
   });
+
+  it.each(['AA', 'AE', 'AP'])(
+    'a client with US military state code %s and no rate typed: 0% out-of-scope with no state-rate or missing-state warning',
+    (state) => {
+      const crossState = resolveInvoiceCrossBorderTax({
+        seller: { countryCode: 'US', subdivision: 'CA' },
+        buyer: { countryCode: 'US', subdivision: state },
+        data: usData(''),
+      });
+      expect(lineOf(crossState.data).vatRate).toBe('0');
+      expect(lineOf(crossState.data).__crossBorderCategory).toBe('O');
+      expect(crossState.warnings).toEqual([]);
+
+      const sameSubdivision = resolveInvoiceCrossBorderTax({
+        seller: { countryCode: 'US', subdivision: state },
+        buyer: { countryCode: 'US', subdivision: state },
+        data: usData(''),
+      });
+      expect(lineOf(sameSubdivision.data).vatRate).toBe('0');
+      expect(lineOf(sameSubdivision.data).__crossBorderCategory).toBe('O');
+      expect(sameSubdivision.warnings).toEqual([]);
+    },
+  );
 
   it('a rate that is not a percentage is refused, named, never read as 0', () => {
     const input = {
@@ -794,5 +840,145 @@ describe('applyTaxResult — invariant guards against a misaligned or malformed 
     const result = fakeResult([{ lineId: '0', treatment: twoComponents }]);
 
     expect(() => applyTaxResult(rows, result)).toThrow(/returned 2 tax component\(s\) for line 1/);
+  });
+});
+
+describe('resolveInvoiceCrossBorderTax: domestic reverse charge (issue #1311)', () => {
+  const WASTE = 'waste-and-scrap-materials';
+  const flagged = (key: string) => ({
+    description: 'x',
+    quantity: 1,
+    unitPrice: 100,
+    vatRate: '23',
+    domesticReverseChargeCategory: key,
+  });
+  const plain = { description: 'y', quantity: 1, unitPrice: 100, vatRate: '23' };
+  const resolve = (
+    lines: Record<string, unknown>[],
+    extra: { issueDate?: string; exempt?: boolean; isPrivateIndividual?: boolean } = {},
+  ) =>
+    resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'PT', ...(extra.exempt ? { taxScheme: 'FRANCHISE_BASE' as const } : {}) },
+      buyer: { countryCode: 'PT', isPrivateIndividual: extra.isPrivateIndividual },
+      data: dataWithLines(lines, { issueDate: extra.issueDate ?? '2026-09-01' }),
+    });
+  const rowsOf = (data: Record<string, unknown>) => data.lines as Record<string, unknown>[];
+
+  it('sends the flagged line at 0% AE with the reverse-charge mention, the other line untouched', () => {
+    const result = resolve([plain, flagged(WASTE)]);
+
+    expect(result.crossBorder).toBe(false);
+    expect(rowsOf(result.data)[0]).toEqual(plain);
+    expect(rowsOf(result.data)[1]).toMatchObject({
+      vatRate: '0',
+      __crossBorderCategory: 'AE',
+      __crossBorderExemptionReason: 'VATEX-EU-AE',
+      __domesticReverseChargeCategory: WASTE,
+    });
+    expect((result.data.__crossBorderMentions as { text: string }[]).map((m) => m.text)).toEqual([
+      'IVA - autoliquidação',
+    ]);
+  });
+
+  it('refuses a private individual', () => {
+    expect(() => resolve([flagged(WASTE)], { isPrivateIndividual: true })).toThrow(
+      DomesticReverseChargeBuyerError,
+    );
+  });
+
+  it('refuses the verba 2.42 works before 2 July 2026, and accepts them from that day', () => {
+    const line = flagged('pt-construction-list-i-item-2-42');
+    expect(() => resolve([line], { issueDate: '2026-07-01' })).toThrow(DomesticReverseChargeNotInForceError);
+    expect(rowsOf(resolve([line], { issueDate: '2026-07-02' }).data)[0].vatRate).toBe('0');
+  });
+
+  it('leaves a franchise seller on the franchise treatment', () => {
+    const row = rowsOf(resolve([flagged(WASTE)], { exempt: true }).data)[0];
+    expect(row.__crossBorderCategory).toBe('E');
+    expect(row).not.toHaveProperty('__domesticReverseChargeCategory');
+  });
+
+  it('ignores a category the seller country does not catalogue', () => {
+    const lines = [flagged('not-a-category')];
+    expect(rowsOf(resolve(lines).data)).toEqual(lines);
+  });
+
+  it('still refuses a foreign rate on an ordinary line, naming its own number', () => {
+    expect(() => resolve([flagged(WASTE), { ...plain, vatRate: '19' }])).toThrow(/19% chosen on line 2/);
+  });
+});
+
+describe('resolveInvoiceCrossBorderTax: Swiss domestic reverse charge', () => {
+  it('sends a CH to CH line naming emission rights at 0% AE with the Swiss mention', () => {
+    const flagged = {
+      description: 'x',
+      quantity: 1,
+      unitPrice: 100,
+      vatRate: '8.1',
+      domesticReverseChargeCategory: 'greenhouse-gas-and-energy-certificates',
+    };
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'CH' },
+      buyer: { countryCode: 'CH' },
+      data: dataWithLines([flagged], { issueDate: '2026-09-01' }),
+    });
+
+    const [line] = result.data.lines as Record<string, unknown>[];
+    expect(line).toMatchObject({ vatRate: '0', __crossBorderCategory: 'AE' });
+    expect((result.data.__crossBorderMentions as { text: string }[]).map((m) => m.text)).toEqual([
+      'Bezugsteuer: steuerpflichtig ist der Empfänger (Art. 45 Abs. 1 Bst. e MWSTG) / ' +
+        'Impôt sur les acquisitions dû par le destinataire (art. 45 al. 1 let. e LTVA)',
+    ]);
+  });
+});
+
+describe('resolveInvoiceCrossBorderTax: a Swiss seller outside the VAT register', () => {
+  const lines = [{ description: 'x', quantity: 1, unitPrice: 100, vatRate: '8.1' }];
+
+  it.each([
+    ['at home', 'CH', 'SERVICES'],
+    ['in Liechtenstein', 'LI', 'GOODS'],
+    ['exporting goods', 'DE', 'GOODS'],
+    ['serving a client abroad', 'US', 'SERVICES'],
+  ])('%s: not subject to the tax, and nothing to print', (_where, buyer, supplyType) => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'CH', taxScheme: 'FRANCHISE_BASE' },
+      buyer: { countryCode: buyer },
+      data: dataWithLines(lines.map((line) => ({ ...line, supplyType }))),
+    });
+
+    const [line] = result.data.lines as Record<string, unknown>[];
+    expect(line).toMatchObject({
+      vatRate: '0',
+      __crossBorderCategory: 'O',
+      __crossBorderExemptionReason: 'VATEX-EU-O',
+    });
+    expect(result.data.__crossBorderMentions).toEqual([]);
+  });
+});
+
+describe('resolveInvoiceCrossBorderTax: a territory inside the seller country tax area', () => {
+  const data = () => dataWithLines([{ description: 'x', quantity: 1, unitPrice: 100, vatRate: '8.1' }]);
+
+  it('CH to LI is a domestic sale: the typed rate stays and no export is mentioned', () => {
+    const input = data();
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'CH' },
+      buyer: { countryCode: 'LI' },
+      data: input,
+    });
+
+    expect(result.crossBorder).toBe(false);
+    expect(result.data).toBe(input);
+  });
+
+  it('a seller whose country declares no territory still exports to LI', () => {
+    const result = resolveInvoiceCrossBorderTax({
+      seller: { countryCode: 'FR' },
+      buyer: { countryCode: 'LI' },
+      data: data(),
+    });
+
+    expect(result.crossBorder).toBe(true);
   });
 });

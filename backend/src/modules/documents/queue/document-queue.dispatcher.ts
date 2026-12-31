@@ -335,6 +335,14 @@ export class DocumentQueueDispatcher implements DocumentActionQueueDispatcher {
     return true;
   }
 
+  /** Whether a declaration job for this subject is still going to run, or is running. */
+  async isReportPending(data: ReportJobData): Promise<boolean> {
+    const job = await this.queue.getJob(buildReportJobId(data.providerId, data.documentId, data.paymentId));
+    if (!job) return false;
+    const state = await job.getState();
+    return state !== 'completed' && state !== 'failed';
+  }
+
   /**
    * Enqueues ONE declarative-report job under its deterministic `report-<providerId>-<documentId>`
    * id (`reporting/report-job.ts#buildReportJobId`) — implements the OPTIONAL `enqueueReport` on
@@ -362,8 +370,10 @@ export class DocumentQueueDispatcher implements DocumentActionQueueDispatcher {
    */
   async enqueueReport(data: ReportJobData): Promise<boolean> {
     const jobId = buildReportJobId(data.providerId, data.documentId, data.paymentId);
-    const existing = await this.queue.getJob(jobId);
-    if (existing) {
+    // A manual retry replaces the kept terminal job; an automatic trigger never does.
+    if (data.attempt) {
+      if (!(await clearTerminalJob(this.queue, jobId, this.logger, 'report job'))) return false;
+    } else if (await this.queue.getJob(jobId)) {
       this.logger.log(`Report ${jobId} already dispatched — not enqueuing a duplicate.`);
       return false;
     }

@@ -1,4 +1,4 @@
-import { vi, type Mock } from 'vitest';
+import { beforeEach, vi, type Mock } from 'vitest';
 
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 
@@ -227,6 +227,33 @@ describe('DocumentScheduleSweepRunner.runOccurrence', () => {
       payload: { data: {}, params: { occurrenceDate: '2026-08-31T00:00:00.000Z', thenSend: true } },
     };
 
+    const resolveActionParamsDefaults = vi.fn();
+    beforeEach(() => resolveActionParamsDefaults.mockResolvedValue({}));
+
+    it("sends with the send action's own default params, e.g. a quote's recipient from its client", async () => {
+      resolveActionParamsDefaults.mockResolvedValue({ recipient: 'buyer@example.com' });
+      const runAction = vi
+        .fn()
+        .mockResolvedValueOnce({ changed: true, document: { id: 'doc-2', data: { client: 'c1' } } })
+        .mockResolvedValueOnce({ changed: true, document: { id: 'doc-2', status: 'sending' } });
+      const runner = new DocumentScheduleSweepRunner(
+        { runAction, resolveActionParamsDefaults } as unknown as DocumentsService,
+        {} as DocumentQueueDispatcher,
+      );
+
+      await runner.runOccurrence({ ...THEN_SEND_JOB_DATA, typeId: 'quote' });
+
+      expect(resolveActionParamsDefaults).toHaveBeenCalledWith('company-1', 'quote', 'send', {
+        documentId: 'doc-2',
+        data: { client: 'c1' },
+      });
+      expect(runAction).toHaveBeenNthCalledWith(2, 'company-1', 'quote', 'send', {
+        documentId: 'doc-2',
+        data: { client: 'c1' },
+        params: { recipient: 'buyer@example.com' },
+      });
+    });
+
     // THE MUTATION TARGET (and the real bug a live end-to-end test against Mailpit caught — see
     // this method's own header): chaining "send" by ENQUEUEING A JOB from inside this same
     // occurrence job — rather than calling `runAction` synchronously, right here — collides with
@@ -238,7 +265,7 @@ describe('DocumentScheduleSweepRunner.runOccurrence', () => {
         .mockResolvedValueOnce({ changed: true, document: { id: 'doc-2', data: { client: 'c1' } } })
         .mockResolvedValueOnce({ changed: true, document: { id: 'doc-2', status: 'sending' } });
       const runner = new DocumentScheduleSweepRunner(
-        { runAction } as unknown as DocumentsService,
+        { runAction, resolveActionParamsDefaults } as unknown as DocumentsService,
         {} as DocumentQueueDispatcher,
       );
 
@@ -255,7 +282,7 @@ describe('DocumentScheduleSweepRunner.runOccurrence', () => {
     it('thenSend is not set (the ordinary case) never calls "send" at all', async () => {
       const runAction = vi.fn().mockResolvedValue({ changed: true, document: { id: 'doc-2', data: {} } });
       const runner = new DocumentScheduleSweepRunner(
-        { runAction } as unknown as DocumentsService,
+        { runAction, resolveActionParamsDefaults } as unknown as DocumentsService,
         {} as DocumentQueueDispatcher,
       );
 
@@ -267,7 +294,7 @@ describe('DocumentScheduleSweepRunner.runOccurrence', () => {
     it('thenSend:true with no document in the result never calls "send" (nothing to send)', async () => {
       const runAction = vi.fn().mockResolvedValue({ changed: true, document: undefined });
       const runner = new DocumentScheduleSweepRunner(
-        { runAction } as unknown as DocumentsService,
+        { runAction, resolveActionParamsDefaults } as unknown as DocumentsService,
         {} as DocumentQueueDispatcher,
       );
 
@@ -282,7 +309,7 @@ describe('DocumentScheduleSweepRunner.runOccurrence', () => {
         .mockResolvedValueOnce({ changed: true, document: { id: 'doc-2', data: {} } })
         .mockRejectedValueOnce(new Error('No transport is configured for this company'));
       const runner = new DocumentScheduleSweepRunner(
-        { runAction } as unknown as DocumentsService,
+        { runAction, resolveActionParamsDefaults } as unknown as DocumentsService,
         {} as DocumentQueueDispatcher,
       );
 

@@ -33,10 +33,19 @@ export interface LineManagementDataFact {
   notes?: string;
 }
 
+export interface LegalReferenceSuccessor {
+  /** ISO date (YYYY-MM-DD). */
+  from: string;
+  legalReference: string;
+  provenance: PolicyProvenance;
+}
+
 export interface ExemptionCodeFact {
   code: string;
   /** The legal basis printed next to the code on the document. */
   legalReference: string;
+  /** Replaces `legalReference` on a document dated `from` or later. */
+  successor?: LegalReferenceSuccessor;
   appliesTo?: ExemptionCodeSelector;
   lineManagementData?: LineManagementDataFact[];
   provenance: PolicyProvenance;
@@ -74,8 +83,10 @@ export interface StampDutyFact {
   bolloVirtuale: 'SI';
   /** The duty, in the document currency, for one document. */
   amount: number;
-  /** Due only when the part of the invoice that carries no VAT EXCEEDS this amount. */
+  /** Due only when the amounts carrying one of `naturaCodes` EXCEED this amount, taken together. */
   threshold: number;
+  /** The zero-VAT reason codes whose amounts count towards the threshold. Any other code owes nothing. */
+  naturaCodes: string[];
   appliesTo: StampDutySelector;
   /** The legal basis printed next to the declaration. */
   legalReference: string;
@@ -131,7 +142,16 @@ function assertValidSelector(fact: ExemptionCodeFact, context: string): void {
   for (const scheme of selector.sellerTaxSchemes ?? []) assertTaxScheme(scheme, `${context} ${fact.code}`);
 }
 
-/** Every selector value may point at one code only, or the code a line gets would depend on file order. */
+function assertValidSuccessor(fact: ExemptionCodeFact, context: string): void {
+  const successor = fact.successor;
+  if (!successor) return;
+  const label = `exemption code "${fact.code}" successor`;
+  if (Number.isNaN(Date.parse(successor.from)) || !/^\d{4}-\d{2}-\d{2}$/.test(successor.from))
+    throw new InvalidEinvoiceCodesError(`${context}: ${label}.from must be an ISO date.`);
+  assertCode(successor.legalReference, `${label}.legalReference`, context);
+  assertValidPolicyProvenance(successor.provenance, `${context} ${label}`, 'a legal reference');
+}
+
 function assertValidLineManagementData(fact: ExemptionCodeFact, context: string): void {
   for (const entry of fact.lineManagementData ?? []) {
     assertCode(entry.type, `exemption code "${fact.code}" lineManagementData type`, context);
@@ -155,6 +175,7 @@ function assertValidLineManagementData(fact: ExemptionCodeFact, context: string)
   }
 }
 
+/** Every selector value may point at one code only, or the code a line gets would depend on file order. */
 function assertSelectorsDisjoint(facts: ExemptionCodeFact[], context: string): void {
   for (const key of ['exemptionReasons', 'sellerTaxSchemes', 'vatRateIds'] as const) {
     assertUnique(
@@ -172,6 +193,7 @@ export function assertValidEinvoiceCodes(file: CountryEinvoiceCodesFile, context
   for (const fact of file.exemptionCodes) {
     assertCode(fact.code, 'an exemption code', context);
     assertCode(fact.legalReference, `exemption code "${fact.code}" legalReference`, context);
+    assertValidSuccessor(fact, context);
     assertValidSelector(fact, context);
     assertValidLineManagementData(fact, context);
     assertValidPolicyProvenance(
@@ -207,10 +229,16 @@ export function assertValidEinvoiceCodes(file: CountryEinvoiceCodesFile, context
   assertCode(recipient.establishedAbroad, 'recipientCodes.establishedAbroad', context);
   assertValidPolicyProvenance(recipient.provenance, `${context} recipientCodes`, 'a recipient code');
 
-  if (file.stampDuty) assertValidStampDuty(file.stampDuty, context);
+  if (file.stampDuty) {
+    assertValidStampDuty(
+      file.stampDuty,
+      file.exemptionCodes.map((fact) => fact.code),
+      context,
+    );
+  }
 }
 
-function assertValidStampDuty(stampDuty: StampDutyFact, context: string): void {
+function assertValidStampDuty(stampDuty: StampDutyFact, knownCodes: string[], context: string): void {
   if (stampDuty.bolloVirtuale !== 'SI')
     throw new InvalidEinvoiceCodesError(
       `${context}: stampDuty.bolloVirtuale must be "SI", the format declares no other value.`,
@@ -220,6 +248,15 @@ function assertValidStampDuty(stampDuty: StampDutyFact, context: string): void {
   if (!Number.isFinite(stampDuty.threshold) || stampDuty.threshold < 0)
     throw new InvalidEinvoiceCodesError(`${context}: stampDuty.threshold must be zero or a positive number.`);
   assertCode(stampDuty.legalReference, 'stampDuty.legalReference', context);
+  const codes = stampDuty.naturaCodes ?? [];
+  if (codes.length === 0)
+    throw new InvalidEinvoiceCodesError(`${context}: stampDuty.naturaCodes must name at least one code.`);
+  const unknown = codes.find((code) => !knownCodes.includes(code));
+  if (unknown !== undefined)
+    throw new InvalidEinvoiceCodesError(
+      `${context}: stampDuty.naturaCodes names "${unknown}", which is not an exemption code of this file.`,
+    );
+  assertUnique(codes, 'stampDuty.naturaCodes value', context);
   const schemes = stampDuty.appliesTo?.sellerTaxSchemes ?? [];
   if (schemes.length === 0)
     throw new InvalidEinvoiceCodesError(

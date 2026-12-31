@@ -48,6 +48,14 @@ describe('activeChannelMandateFor — the real, shipped FR/PDP mandate', () => {
     expect(activeChannelMandateFor('FR', '2026-08-31T00:00:00+02:00')).toBeUndefined();
   });
 
+  it('FR: Billit does not discharge the mandate, its Peppol route cannot reach the French network', () => {
+    const facts = defaultChannelPolicyCatalog.factsFor('FR');
+    expect(facts).toHaveLength(3);
+    for (const fact of facts) {
+      expect(fact.equivalentProviderIds).toEqual(['iopole', 'invopop']);
+    }
+  });
+
   it('PL: KSeF binds from 2027-01-01, not the day before', () => {
     expect(activeChannelMandateFor('PL', '2026-12-31')).toBeUndefined();
     expect(activeChannelMandateFor('PL', '2027-01-01')?.providerId).toBe('ksef');
@@ -64,7 +72,7 @@ describe('activeChannelMandateFor — the real, shipped FR/PDP mandate', () => {
     expect(activeChannelMandateForOperation({ ...operation, issueDate: '2026-12-31' })).toBeUndefined();
   });
 
-  it('a country with no channel-policy file at all never has an active mandate', () => {
+  it('a country with no channel-policy section at all never has an active mandate', () => {
     expect(activeChannelMandateFor('GB', '2030-01-01')).toBeUndefined();
   });
 
@@ -72,8 +80,8 @@ describe('activeChannelMandateFor — the real, shipped FR/PDP mandate', () => {
     'DE and PT each ship a channel-policy file (`facts: []`) but neither establishes a mandate: German ' +
       'law (UStG) regulates FORMAT, not channel, and Portuguese law (Decreto-Lei n.º 28/2019 art. 12.º) ' +
       "leaves electronic transmission itself optional/consensual — see each file's own `notes`. Distinct " +
-      'from the GB case above (no file at all): these two DO have files, they just carry no fact to ' +
-      'mandate.',
+      'from the GB case above (no channel-policy facts at all): these two DO have the section, it just carries ' +
+      'no fact to mandate.',
     () => {
       expect(activeChannelMandateFor('DE', '2030-01-01')).toBeUndefined();
       expect(activeChannelMandateFor('PT', '2030-01-01')).toBeUndefined();

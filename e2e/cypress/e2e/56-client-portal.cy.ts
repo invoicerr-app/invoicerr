@@ -313,3 +313,69 @@ describe("Client portal — a real client's own space, reached without a fresh e
 		});
 	});
 });
+
+describe("Client portal at phone width", () => {
+	let token: string;
+	let invoiceId: string;
+	let quoteId: string;
+
+	before(() => {
+		cy.resetAndSeed();
+		cy.login();
+		configureEmailTransport();
+		// Pay is only rendered once a payment provider is connected.
+		cy.request({
+			method: "PUT",
+			url: `${api}/api/company/channels/mollie`,
+			body: { environment: "TEST", config: { apiKey: "test_e2e_fake_api_key" } },
+		});
+		createClient("Portal Mobile SARL", "portal-mobile@example.com").then((clientId) => {
+			createSentInvoice(clientId).then((id) => {
+				invoiceId = id;
+			});
+			createSentQuote(clientId, 500).then((id) => {
+				quoteId = id;
+			});
+			cy.request({ method: "POST", url: `${api}/api/clients/${clientId}/portal-access` }).then((res) => {
+				token = res.body.token;
+			});
+		});
+	});
+
+	for (const [width, height] of [
+		[360, 780],
+		[390, 844],
+	]) {
+		for (const theme of ["light", "dark"]) {
+			it(`keeps every row action on screen at ${width}px, ${theme}`, () => {
+				cy.viewport(width, height);
+				cy.visit(`/portal/${token}`, {
+					onBeforeLoad(win) {
+						win.localStorage.setItem("i18nextLng", "fr");
+						win.localStorage.setItem("vite-ui-theme", theme);
+					},
+				});
+
+				const accept = `[data-cy="portal-quote-accept-${quoteId}"]`;
+				const pay = `[data-cy="portal-pay-button-${invoiceId}"]`;
+				cy.get(accept, { timeout: 15000 }).should("contain.text", "Accepter");
+				cy.get(pay, { timeout: 15000 }).should("exist");
+				// Taken before the assertions, so a failing layout is captured too.
+				cy.get('[data-cy="portal-dashboard"]').scrollTo("bottom", { ensureScrollable: false });
+				cy.screenshot(`pr-screens/1473-portal-${width}-${theme}`, { capture: "viewport" });
+
+				// The page shell is the scroll container, not the document.
+				cy.get('[data-cy="portal-dashboard"]').should(($shell) => {
+					expect($shell[0].scrollWidth, "no horizontal scroll").to.be.at.most($shell[0].clientWidth);
+				});
+				for (const selector of [accept, pay]) {
+					cy.get(selector).should(($button) => {
+						const { left, right } = $button[0].getBoundingClientRect();
+						expect(left, `${selector} left edge`).to.be.at.least(0);
+						expect(right, `${selector} right edge`).to.be.at.most(width);
+					});
+				}
+			});
+		}
+	}
+});

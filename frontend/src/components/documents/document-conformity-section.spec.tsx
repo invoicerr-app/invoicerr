@@ -135,3 +135,97 @@ describe("<ConformityBadge> — hardcoded events, REAL render", () => {
     expect(screen.queryByTestId("document-conformity-badge")).not.toBeInTheDocument()
   })
 })
+
+describe("a blocked declaration marked not required", () => {
+  const blocked = event({ id: "1", providerId: "fr-pa", statusCode: "report:blocked", subjectKey: "p1" })
+  const settled = event({ id: "2", providerId: "fr-pa", statusCode: "report:not-required", subjectKey: "p1" })
+
+  it("no longer reads as a declaration issue", () => {
+    expect(computeConformityVerdict([settled, blocked])).toBe("notRequired")
+  })
+
+  it("leaves another payment's block standing", () => {
+    const other = event({ id: "3", providerId: "fr-pa", statusCode: "report:blocked", subjectKey: "p2" })
+    expect(computeConformityVerdict([settled, blocked, other])).toBe("declarationIssue")
+  })
+})
+
+describe("a declaration that is not required, rendered", () => {
+  const settled = event({
+    id: "2",
+    providerId: "fr-pa",
+    statusCode: "report:not-required",
+    statusText: null,
+    reason: "This obligation starts on 2026-09-01 at the earliest.",
+    subjectKey: "p1",
+  })
+
+  it("shows the badge without striking its label through", () => {
+    render(<ConformityBadge events={[settled]} />)
+    expect(screen.getByText("Declaration not required")).not.toHaveClass("line-through")
+  })
+
+  it("names the timeline entry and shows its reason as ordinary text", () => {
+    render(<ConformityTimeline events={[settled]} />)
+    expect(screen.getByTestId("document-conformity-event-text")).toHaveTextContent("Declaration not required")
+    expect(screen.getByTestId("document-conformity-event-reason")).toHaveClass("text-muted-foreground")
+  })
+
+  it("drops the failure of a settled subject too", () => {
+    const failed = event({ id: "3", providerId: "fr-pa", statusCode: "report:failed", subjectKey: "p1" })
+    expect(computeConformityVerdict([settled, failed])).toBe("notRequired")
+    expect(computeConformityVerdict([failed])).toBe("declarationIssue")
+  })
+})
+
+describe("a declaration that is not required", () => {
+  const notRequired = event({
+    providerId: "fr-pa",
+    statusCode: "report:not-required",
+    statusText: null,
+    reason: "Nothing was sent: this payment was marked as already declared.",
+  })
+
+  it("has its own verdict, never a declaration issue", () => {
+    expect(computeConformityVerdict([notRequired])).toBe("notRequired")
+    expect(computeConformityVerdict([notRequired, event({ id: "2", statusCode: "report:blocked" })])).toBe(
+      "declarationIssue",
+    )
+  })
+
+  it("shows its reason in a neutral tone", () => {
+    render(<ConformityTimeline events={[notRequired]} />)
+
+    expect(screen.getByTestId("document-conformity-event-reason")).toHaveClass("text-muted-foreground")
+    expect(screen.getByTestId("document-conformity-event-text")).not.toHaveClass(
+      "text-destructive-soft-foreground",
+    )
+  })
+})
+
+describe("the reason of an entry that is not required", () => {
+  it.each(["This obligation starts on 2026-09-01 at the earliest.", "This obligation starts on 2027-09-01."])(
+    "keeps the server's own sentence: %s",
+    (reason) => {
+      render(<ConformityTimeline events={[event({ statusCode: "report:not-required", reason })]} />)
+      expect(screen.getByTestId("document-conformity-event-reason")).toHaveTextContent(reason)
+      expect(screen.getByTestId("document-conformity-event-reason")).not.toHaveTextContent("already declared")
+    },
+  )
+})
+
+describe("a declaration retried or marked as done", () => {
+  const failed = event({ id: "1", providerId: "fr-pa", statusCode: "report:failed", subjectKey: "p1" })
+  const later = (statusCode: string) =>
+    event({ id: "2", providerId: "fr-pa", statusCode, subjectKey: "p1", observedAt: "2099-01-01T00:00:00Z" })
+
+  it.each(["report:retried", "SUBMITTED", "report:marked-done"])("leaves the issue after %s", (code) => {
+    expect(computeConformityVerdict([later(code), failed])).not.toBe("declarationIssue")
+  })
+
+  it("is an issue again when the retry fails", () => {
+    const retried = event({ id: "2", providerId: "fr-pa", statusCode: "report:retried", subjectKey: "p1" })
+    const again = { ...later("report:blocked"), id: "3" }
+    expect(computeConformityVerdict([again, retried, failed])).toBe("declarationIssue")
+  })
+})

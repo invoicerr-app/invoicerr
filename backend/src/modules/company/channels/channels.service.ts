@@ -200,6 +200,18 @@ export class ChannelCredentialsService {
     return this.decryptRow(row, 'RESOLVE');
   }
 
+  /** Which providers hold an active connection, without decrypting anything or writing to the
+   *  credential audit: enough to say what is connected, never enough to use it. */
+  async listActiveProviderIds(companyId: string): Promise<string[]> {
+    if (!isEncryptionAvailable()) return [];
+
+    const rows = await prisma.companyChannelConfig.findMany({
+      where: { companyId, isActive: true },
+      select: { providerId: true },
+    });
+    return rows.map((row) => row.providerId);
+  }
+
   /**
    * Resolves the single environment that is active for a provider: a company has one active connection
    * per provider, so a transport never names an environment.
@@ -363,6 +375,7 @@ export class ChannelCredentialsService {
     // under a different transport id: several transports implement "pdp".
     const candidateLegalChannels = defaultOperatorCatalog
       .matchesForTransportId(row.providerId)
+      .filter((match) => match.offering.capabilities.emit)
       .map((match) => match.offering.legalChannel);
     if (candidateLegalChannels.includes(activeMandate.providerId)) return false;
     // A channel the B2G routing selects is evaluated by that path, which short-circuits before the

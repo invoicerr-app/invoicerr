@@ -92,6 +92,8 @@ export interface DocumentFieldDescriptor {
   /** Read-only while the named top-level value is truthy (set by the backend, e.g. lines read from a
    *  supplier e-invoice). */
   readOnlyWhen?: string
+  /** Mirrors the backend's `summaryHiddenValue`: left out of a record's summary line. */
+  summaryHiddenValue?: string
   lockedFromReference?: { field: string; entity: string; sourceKey: string }
   /** 'reference', SINGLE target: which entity the generic search/resolve endpoints target (e.g.
    *  "client"). The stored value is a plain non-empty id string.
@@ -154,6 +156,8 @@ export interface DocumentActionDescriptor {
   label: string
   /** 'always', or the list of record statuses this action is offered for. */
   availableWhen: "always" | string[]
+  /** Mirrors the backend's `unavailableWhen`: not offered on a record holding this value. */
+  unavailableWhen?: { field: string; equals: string }
   /** The action's OWN inputs — the exact same field vocabulary as a document's `fields`, rendered
    *  by the exact same DocumentField components, in a small dialog of their own (see
    *  action-params-dialog.tsx) rather than a second form system. Absent/empty: no dialog, the
@@ -489,8 +493,8 @@ export interface DocumentTaxWarningsResult {
 
 /** Mirrors the backend's `ActionTransmissionPreview` (actions/action-registry.ts) - issue #581's own
  *  "will confirming this action genuinely transmit the document somewhere, and through what" preview,
- *  read BEFORE the user confirms a lock-confirmation dialog (document-form.tsx's
- *  `DocumentActionLockConfirmHost`). `channelLabel` is plain data, not an i18n key, the same
+ *  read BEFORE the user confirms a lock-confirmation dialog
+ *  (`DocumentLockConfirmDialog`). `channelLabel` is plain data, not an i18n key, the same
  *  convention `DocumentActionDescriptor.label` already holds - present only when `transmits` is
  *  true. */
 export interface ActionTransmissionPreview {
@@ -558,17 +562,16 @@ export type ArchiveVerificationResult =
   | { status: "intact" }
   | { status: "corrupted"; details: { role: string; expected: string; actual: string | null }[] }
 
-/** One row from `GET /documents/:id/authority-events` — mirrors the backend's
- *  `DocumentAuthorityEventResult` (post-deposit conformity tracking). Append-only, most recent
- *  (`observedAt`) first. `statusText`/`reason` are shown
- *  VERBATIM, never translated — the same convention `ActionResult.message`/
- *  `DocumentInstance.lastActionError` already hold: this is what the ISSUING PLATFORM itself said,
- *  not this app's own copy. `statusCode` is either a real platform code (`"fr:202"`, `"pl:200"`, …)
- *  or one of the two SWEEP-OWNED synthetic codes, `"poll:gave-up"`/`"poll:blocked"` — see
- *  `document-conformity-section.tsx`'s own `computeConformityVerdict` for how these map to a badge. */
+/** One row from `GET /documents/:id/authority-events`, mirrors the backend's
+ *  `DocumentAuthorityEventResult`. Append-only, most recent (`observedAt`) first. `statusText` and
+ *  `reason` are what the platform said, shown verbatim. `statusCode` is a platform code (`"fr:202"`,
+ *  `"pl:200"`) or a synthetic one (`"poll:gave-up"`, `"report:blocked"`), read by
+ *  `conformity-verdict.ts`. */
 export interface DocumentAuthorityEvent {
   id: string
   providerId: string
+  /** The payment a declaration is about, "" for the document itself. */
+  subjectKey?: string
   statusCode: string
   statusText: string | null
   reason: string | null
@@ -586,16 +589,7 @@ export interface CreatedShareLink {
   expiresAt: string
 }
 
-/** One row from `GET /documents/:id/share-links` — mirrors the backend's `ShareLinkSummary`.
- *  Deliberately carries NO `token`/`tokenHash`: re-displaying a past link's URL is not merely
- *  refused by the screen, the API response makes it impossible. */
-export interface ShareLinkSummary {
-  id: string
-  createdAt: string
-  expiresAt: string
-  revokedAt: string | null
-  active: boolean
-}
+export type { ShareLinkSummary } from "./share-link-types"
 
 export interface EntityReferenceOption {
   id: string

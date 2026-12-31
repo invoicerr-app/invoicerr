@@ -505,6 +505,9 @@ export interface DocumentFieldDescriptor {
   /** Read-only on screen while the named top-level `data` value is truthy. The action that writes the
    *  field is what enforces it (e.g. received-invoice-actions.ts re-reads supplier XML lines). */
   readOnlyWhen?: string;
+
+  /** A value of this field not worth a place in a record's summary line (list row, page header). */
+  summaryHiddenValue?: string;
   lockedFromReference?: { field: string; entity: string; sourceKey: string };
   /**
    * 'reference', SINGLE target: which EntityReferenceRegistry entry resolves/searches values for
@@ -653,6 +656,8 @@ export interface DocumentActionDescriptor {
    * record never satisfies this, since it has no status to match.
    */
   availableWhen: 'always' | string[];
+  /** Not offered on a record whose `data[field]` equals this. The action's handler must refuse too. */
+  unavailableWhen?: { field: string; equals: string };
   /**
    * The action's OWN inputs — reusing the exact same field vocabulary as a document's `fields`
    * (DocumentFieldDescriptor), validated by the same FieldKindRegistry and rendered by the same

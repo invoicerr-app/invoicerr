@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 
-import { fetchPhotonSuggestions } from './photon-client';
+import { fetchPhotonSuggestions, PhotonClientError } from './photon-client';
 import { AddressAutocompleteCapabilityDto, AddressSuggestionDto } from './dto/address-suggestion.dto';
 
 /**
@@ -17,10 +17,9 @@ import { AddressAutocompleteCapabilityDto, AddressSuggestionDto } from './dto/ad
  * `ADDRESS_AUTOCOMPLETE_URL` is that one opt-in variable, empty by default - same pattern as
  * `OCR_SERVICE_URL` (`plugins/ocr/providers/local/local.ts`'s own header): no DB row, no Settings
  * screen, read straight from `process.env` on every call rather than cached at boot, so a value
- * changed by redeploying the container takes effect on the very next request. Two documented
- * choices for an operator: `https://photon.komoot.io` for a small instance under its fair-use
- * terms, or a self-hosted Photon container (a multi-GB to 100GB+ index, hence never bundled) for a
- * large one - see `.env.example` and the self-hosting docs for both.
+ * changed by redeploying the container takes effect on the very next request.
+ * A hosted Photon server may also require ADDRESS_AUTOCOMPLETE_API_KEY. The key alone never
+ * enables autocomplete or selects a server.
  *
  * This proxy is the ONLY thing that ever calls Photon: the frontend calls this backend
  * (`address-autocomplete.controller.ts`), never a third party directly, so the operator's own choice
@@ -62,10 +61,12 @@ export class AddressAutocompleteService {
     if (!baseUrl) return [];
 
     try {
-      return await fetchPhotonSuggestions(baseUrl, query, AddressAutocompleteService.MAX_RESULTS);
+      return await fetchPhotonSuggestions(baseUrl, query, AddressAutocompleteService.MAX_RESULTS, {
+        apiKey: process.env.ADDRESS_AUTOCOMPLETE_API_KEY?.trim(),
+      });
     } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      this.logger.warn(`Address autocomplete request to ${baseUrl} failed: ${message}`);
+      // A configured base URL may itself contain a key. Never log the URL or the typed address.
+      this.logger.warn(err instanceof PhotonClientError ? err.message : 'Address autocomplete failed');
       return [];
     }
   }

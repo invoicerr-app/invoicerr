@@ -1,3 +1,4 @@
+import { CREDIT_NOTE_KIND } from '../received-invoices/document-kind';
 import { transitionAction } from './lifecycle';
 import { DocumentActionTransition, DocumentFieldDescriptor, DocumentTypeDescriptor } from './types';
 import { documentLineFields, CURRENCY_OPTIONS } from './document-lines';
@@ -72,6 +73,8 @@ const REJECT_PARAMS: DocumentFieldDescriptor[] = [
  *    `formats/semantic/build-semantic-invoice.ts`'s own header: "OMITTED, no `dueDate` is threaded
  *    through"), so a real received invoice from another EN 16931 sender may carry no due date at
  *    all in its structured data even when extraction otherwise succeeds.
+ *  - No `min` on any amount, quantity or unit price: these record what a third party billed, negative
+ *    values included (#1545).
  *  - `currency`, `netAmount`, `vatAmount`, `grossAmount`: FLAT money fields — the totals are whatever
  *    the supplier's own document says, taken (extracted or typed) as-is, never re-priced or
  *    re-computed by this company.
@@ -215,7 +218,7 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
     // still applies honestly on a freshly-recorded plain-PDF record with neither filled in yet).
     listItem: {
       titleFields: ['supplier', 'supplierNumber'],
-      secondaryFields: ['issueDate', 'grossAmount', 'supplierClient'],
+      secondaryFields: ['documentKind', 'issueDate', 'grossAmount', 'supplierClient'],
     },
     fields: [
       {
@@ -253,6 +256,21 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         helpText: "The number as printed on the supplier's own invoice, never assigned by this company.",
       },
       {
+        key: 'documentKind',
+        kind: 'select',
+        label: 'Document type',
+        required: false,
+        options: [
+          { value: 'invoice', label: 'Invoice' },
+          { value: CREDIT_NOTE_KIND, label: 'Credit note' },
+        ],
+        // Set by "receive" from a structured supplier file, which it then follows.
+        readOnlyWhen: 'documentKindFromSupplierXml',
+        hideWhenEmpty: true,
+        summaryHiddenValue: 'invoice',
+        helpText: 'A credit note is not paid and is not counted in the amounts to pay.',
+      },
+      {
         key: 'issueDate',
         kind: 'date',
         label: 'Issue date',
@@ -277,7 +295,6 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         kind: 'money',
         label: 'Net amount (excl. VAT)',
         required: false,
-        min: 0,
         currencyField: 'currency',
       },
       {
@@ -285,7 +302,6 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         kind: 'money',
         label: 'VAT amount',
         required: false,
-        min: 0,
         currencyField: 'currency',
       },
       {
@@ -293,7 +309,6 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         kind: 'money',
         label: 'Gross amount (incl. VAT)',
         required: false,
-        min: 0,
         currencyField: 'currency',
       },
       {
@@ -314,7 +329,11 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
           vatRateRequired: false,
           vatRateCatalog: false,
           overrides: {
+            // No floor on a supplier's figures: a deduction line or a negative total is what they
+            // billed (#1545). The documents this company issues keep the shared `min: 0`.
+            quantity: { min: undefined },
             unitPrice: {
+              min: undefined,
               label: 'Unit price (excl. VAT)',
               helpText: "The line's own unit price excluding VAT, as printed on the supplier's document.",
             },
@@ -353,6 +372,7 @@ export function buildReceivedInvoiceDescriptor(): DocumentTypeDescriptor {
         // a buyer-side "payée" status push — actions/received-invoice-actions.ts), never on this
         // record's own declared status.
         availableWhen: ['approved'],
+        unavailableWhen: { field: 'documentKind', equals: CREDIT_NOTE_KIND },
         params: RECORD_PAYMENT_PARAMS,
       },
       {

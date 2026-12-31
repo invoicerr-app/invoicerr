@@ -58,6 +58,7 @@ function toTaxSystemSpec(fact: CountryTaxSystemFact, catalog: VatRateCatalog): T
     return {
       kind: 'SALES_TAX',
       stateRates: fact.stateRates ?? {},
+      ...(fact.scheduledStateRates ? { scheduledStateRates: fact.scheduledStateRates } : {}),
       nexusSubdivisions: fact.nexusSubdivisions,
       ...(fact.localRates
         ? {
@@ -85,6 +86,7 @@ function toTaxSystemSpec(fact: CountryTaxSystemFact, catalog: VatRateCatalog): T
     reducedRates: fact.reducedRates ?? derived?.reducedRates ?? [],
     schemes: fact.schemes ?? ['STANDARD'],
     hasDomesticZeroRate: fact.hasDomesticZeroRate,
+    domesticTerritories: fact.domesticTerritories?.countries,
   };
 }
 

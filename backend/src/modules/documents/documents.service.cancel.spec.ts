@@ -216,8 +216,8 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
     // ES's own "forbidden" and MX's own "authority-bound, required" nuances (each pinned in detail by
     // correction-routes/cancel-policy.spec.ts, before their data/xx.json were removed by the
     // 5-country prune, 2026-09-10) no longer apply here: both countries now have NO correction-routes
-    // file at all, so they fall into the same generic "no file" refusal Belgium exercises just below
-    // — kept as their own test (rather than folded into Belgium's) to document that fact honestly.
+    // file at all, so they fall into the generic "no file" refusal, kept as their own test to document
+    // that fact.
     it('ES and MX: also refused with 403 — both correction-routes files were removed by the prune, so this is now the generic "no file" refusal', async () => {
       for (const countryCode of ['ES', 'MX']) {
         (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue(countryCode);
@@ -233,8 +233,8 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
       }
     });
 
-    it('a country with no correction-routes file at all (e.g. Belgium) never sees cancel either — 403, named', async () => {
-      (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('BE');
+    it('a country with no correction-routes file at all (e.g. Finland) never sees cancel either, 403, named', async () => {
+      (countryPolicy.resolveCompanyCountryCode as Mock).mockResolvedValue('FI');
       mockDocument({ status: 'sent' });
 
       const service = buildService();
@@ -243,7 +243,7 @@ describe('DocumentsService.runAction("invoice", "cancel")', () => {
         data: validInvoiceData,
       });
       await expect(action).rejects.toBeInstanceOf(ForbiddenException);
-      await expect(action).rejects.toThrow(/BE/);
+      await expect(action).rejects.toThrow(/FI/);
     });
 
     it('IT: refused with 409 (not 403) from "sent" — the route is founded, just narrowed to "send_failed" (post-scarto only)', async () => {

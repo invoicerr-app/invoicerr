@@ -8,7 +8,6 @@ import { translateDocumentTypeDescriptor, translateDocumentTypeSummary } from "@
 import { queryKeys } from "@/lib/query-keys"
 
 import type {
-  ActionResult,
   ActionTransmissionPreview,
   ArchiveVerificationResult,
   CorrectionRoutesDecision,
@@ -232,8 +231,8 @@ export function useDocumentTaxWarnings(typeId: string | undefined, id: string | 
 
 /**
  * Issue #581 - whether confirming ONE action on this document would genuinely transmit it somewhere,
- * and through what channel - read by the lock-confirmation dialog (document-form.tsx's
- * `DocumentActionLockConfirmHost`) BEFORE the user confirms, never after. `enabled` is the caller's
+ * and through what channel - read by the lock-confirmation dialog
+ * (`DocumentLockConfirmDialog`) BEFORE the user confirms, never after. `enabled` is the caller's
  * own: this is only worth fetching once a specific action is actually PENDING confirmation (the
  * dialog about to open), never on every page load for every locking action - see that component's own
  * call site for the exact gate. `{ transmits: false }` for an action with no preview registered at
@@ -249,7 +248,7 @@ export function useActionTransmissionPreview(
   return useApiQuery<ActionTransmissionPreview>(
     queryKeys.documents.transmissionPreview(typeId, id, actionId),
     `/api/documents/${id}/actions/${actionId}/transmission-preview?typeId=${typeId}`,
-    { enabled: enabled && !!typeId && !!id && !!actionId },
+    { enabled: enabled && !!typeId && !!id && !!actionId, staleTime: 0 },
   )
 }
 
@@ -355,25 +354,7 @@ export function useDocumentAuthorityEvents(typeId: string | undefined, id: strin
   )
 }
 
-interface RunActionVariables {
-  typeId: string
-  actionId: string
-  documentId?: string
-  data: Record<string, unknown>
-  /** The action's OWN params (see DocumentActionDescriptor.params) — a separate namespace from `data`. */
-  params?: Record<string, unknown>
-}
-
-/** Runs one declared action of one document type (e.g. "save-draft"), native or attached by a third
- *  party — this hook never knows which. A 501 means the action is declared on the descriptor but has
- *  no implementation registered yet — see ApiError.status. */
-export function useRunDocumentAction() {
-  return useApiMutation<RunActionVariables, ActionResult>(
-    "POST",
-    (vars) => `/api/documents/types/${vars.typeId}/actions/${vars.actionId}`,
-    { invalidateKeys: [queryKeys.documents.all()] },
-  )
-}
+export { useRunDocumentAction } from "./use-run-document-action"
 
 interface ActionParamsDefaultsVariables {
   typeId: string

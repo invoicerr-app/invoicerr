@@ -11,7 +11,9 @@
  *     osm_key, osm_value, ... }
  * `city` is filled from the first of city/town/village/county that Photon returned - OSM tags a
  * settlement differently depending on its size, and this app's forms have exactly one "city" field.
+ * A street or a city result (`type`) carries its own name in `name`, not in `street`/`city`.
  */
+import { defaultComposedCountryCatalog } from '@/modules/documents/countries/registry';
 import { INVOICERR_USER_AGENT } from '@/utils/user-agent';
 
 export class PhotonClientError extends Error {
@@ -24,6 +26,7 @@ export class PhotonClientError extends Error {
 export const DEFAULT_TIMEOUT_MS = 5000;
 
 interface PhotonProperties {
+  type?: string;
   name?: string;
   street?: string;
   housenumber?: string;
@@ -55,11 +58,19 @@ export interface AddressSuggestion {
   countryCode?: string;
 }
 
+function withoutDistrict(city: string | undefined, countryCode: string | undefined): string | undefined {
+  const rules = countryCode ? defaultComposedCountryCatalog.get(countryCode)?.addressSuggestion : undefined;
+  const suffix = rules?.cityDistrictSuffix;
+  return suffix ? city?.replace(new RegExp(suffix), '') : city;
+}
+
 function mapFeature(feature: PhotonFeature): AddressSuggestion | null {
   const p = feature.properties ?? {};
-  const city = p.city ?? p.town ?? p.village ?? p.county;
+  const countryCode = p.countrycode ? p.countrycode.toUpperCase() : undefined;
+  const ownCity = p.type === 'city' ? p.name : undefined;
+  const city = withoutDistrict(ownCity ?? p.city ?? p.town ?? p.village ?? p.county, countryCode);
   const houseNumber = p.housenumber;
-  const street = p.street;
+  const street = p.street ?? (p.type === 'street' ? p.name : undefined);
 
   const lines = [
     [houseNumber, street].filter(Boolean).join(' '),
@@ -77,7 +88,7 @@ function mapFeature(feature: PhotonFeature): AddressSuggestion | null {
     postalCode: p.postcode,
     city,
     country: p.country,
-    countryCode: p.countrycode ? p.countrycode.toUpperCase() : undefined,
+    countryCode,
   };
 }
 
@@ -94,9 +105,13 @@ export async function fetchPhotonSuggestions(
   baseUrl: string,
   query: string,
   limit: number,
-  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+  { timeoutMs = DEFAULT_TIMEOUT_MS, apiKey }: { timeoutMs?: number; apiKey?: string } = {},
 ): Promise<AddressSuggestion[]> {
   const url = `${baseUrl.replace(/\/+$/, '')}/api/?q=${encodeURIComponent(query)}&limit=${limit}`;
+
+  if (apiKey && (!URL.canParse(url) || new URL(url).protocol !== 'https:')) {
+    throw new PhotonClientError('Photon API keys require an HTTPS server');
+  }
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -108,19 +123,25 @@ export async function fetchPhotonSuggestions(
       // Identifies this instance to the geocoder - matters most for the shared photon.komoot.io demo
       // server, whose fair-use policy is the whole reason this feature defaults to off (see
       // `address-autocomplete.service.ts`'s own header).
-      headers: { Accept: 'application/json', 'User-Agent': INVOICERR_USER_AGENT },
+      headers: {
+        Accept: 'application/json',
+        'User-Agent': INVOICERR_USER_AGENT,
+        ...(apiKey ? { 'X-Api-Key': apiKey } : {}),
+      },
+      // A custom header can follow a redirect to another origin. Keyless servers keep their usual behavior.
+      redirect: apiKey ? 'error' : 'follow',
     });
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
+  } catch {
+    // Only controlled messages reach the service log. Fetch errors can include the URL or header value.
     throw new PhotonClientError(
-      msg.toLowerCase().includes('abort') ? `Photon request timed out after ${timeoutMs}ms` : msg,
+      controller.signal.aborted ? `Photon request timed out after ${timeoutMs}ms` : 'Photon request failed',
     );
   } finally {
     clearTimeout(timer);
   }
 
   if (!res.ok) {
-    throw new PhotonClientError(`Photon responded ${res.status} ${res.statusText}`);
+    throw new PhotonClientError(`Photon responded ${res.status}`);
   }
 
   let body: PhotonFeatureCollection;
@@ -130,8 +151,15 @@ export async function fetchPhotonSuggestions(
     throw new PhotonClientError('Photon returned a malformed JSON body');
   }
 
-  return (body.features ?? [])
-    .map(mapFeature)
-    .filter((suggestion): suggestion is AddressSuggestion => suggestion !== null)
-    .slice(0, limit);
+  // Several OSM features can share an address. The dropdown uses the display label as its React key.
+  const seen = new Set<string>();
+  const suggestions: AddressSuggestion[] = [];
+  for (const feature of body.features ?? []) {
+    if (suggestions.length >= limit) break;
+    const suggestion = mapFeature(feature);
+    if (!suggestion || seen.has(suggestion.label)) continue;
+    seen.add(suggestion.label);
+    suggestions.push(suggestion);
+  }
+  return suggestions;
 }

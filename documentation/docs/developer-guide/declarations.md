@@ -1,8 +1,9 @@
 ---
 sidebar_position: 6.8
+sidebar_label: Declarations
 ---
 
-# Declarations
+# Declarations: developer guide
 
 A declaration is what a seller owes a tax authority about its own operations, independently of how
 an invoice reached its buyer: Portugal's invoice communication to the AT, France's e-reporting of
@@ -33,6 +34,10 @@ trigger, classifies each against the operation (`classify.ts`), and enqueues the
 covers it. When none covers it but one could not be decided (no client type, no company size
 category), it journals `report:blocked` with the reason instead of declaring on a guess.
 
+At boot, each `report:blocked` entry on a document issued before the obligation starts gets a
+`report:not-required` entry beside it (`mark-pre-obligation-blocked.ts`). The journal is append-only:
+the blocked entry stays.
+
 A `sent` event also fires `issued` obligations, because a document sent straight from draft is
 issued by that send. A document validated first and sent later therefore fires the same obligation
 twice. The runner (`reporting-runner.ts`) declares it once: before declaring, it looks for an
@@ -40,6 +45,32 @@ authority result already journaled for that document and provider, and skips the
 That check does not apply to a provider that also has a `payment` obligation on the same document
 type, because its invoice and payment results share status codes; such a provider's document
 obligations are triggered by `sent` only.
+
+## Retrying or marking a declaration as done
+
+A declaration is one journal subject: document, provider and, for a payment, the payment id.
+`reporting/subject-state.ts` says which row a person can still act on: the newest `report:blocked`,
+`report:failed` or `report:retried` of a subject that has no provider answer, `report:not-required`
+or `report:marked-done`.
+
+`reporting/declaration-actions.service.ts` serves both actions (owners and admins):
+
+| Endpoint | Journals | Then |
+| --- | --- | --- |
+| `POST /api/documents/declarations/:id/retry` | `report:retried` | queues the job again |
+| `POST /api/documents/declarations/:id/mark-done` | `report:marked-done` | sends nothing |
+
+Both rows keep the person in `rawPayload.actor`. Nothing is rewritten.
+
+- Each retry has a number, stored in the `attempt` column and part of the unique key, so a second
+  failure adds its own row with its own reason. Two concurrent requests take the same number and only
+  one is accepted.
+- A retry replaces the finished job BullMQ keeps under the same job id. Both actions are refused while
+  a job is waiting, delayed or running.
+- Retry is refused for a cancelled payment, and both actions for a settled subject.
+- For an imported invoice the server requires `alreadyDeclared` in the retry body, and otherwise
+  answers 400 `DECLARATION_ANSWER_REQUIRED`. With `true`, the subject is marked done.
+- The runner sends nothing for a subject marked done.
 
 ## Vocabulary
 
@@ -93,6 +124,27 @@ for "by the 5th of the following month". `dayOfMonth` runs from 1 to 28 so every
 `reporting/periods.ts#declarationDueDate` turns a deadline and the trigger date into the due date, in
 UTC calendar days, and answers nothing for a period obligation. Portugal's two obligations carry the
 5th-of-next-month deadline.
+
+A `deadline` may carry `timing.exceptions`, other deadlines for the operations they name:
+
+```json
+{
+  "deadline": { "daysAfterTrigger": 12 },
+  "exceptions": [
+    {
+      "when": { "buyerTaxUnion": "EU" },
+      "deadline": { "monthsAfterTrigger": 1, "dayOfMonth": 15 },
+      "provenance": { "kind": "legal", "sourceText": "...", "sourceCheckedAt": "2026-12-22" }
+    }
+  ]
+}
+```
+
+`when` names `buyerTaxUnion` (`EU` or `GCC`), `onlyLineNature` (`goods` or `service`, holds only
+when every line is of that nature), or both, and then both must hold. The first matching exception
+wins. An unknown fact never matches, which leaves the default deadline. Each exception requires its
+own `provenance`, and `exceptions` cannot be combined with `period`.
+
 A channel may carry `platformId` when two channels are the same legal entity seen from two registries:
 France's accredited platform (PA) is both the `pdp` transport, for a B2B-domestic invoice, and the
 `fr-pa` declaration provider, for B2C, international and payment data. Both channels carry
@@ -110,7 +162,9 @@ error whose message names the file and the obligation:
 - every date a real `YYYY-MM-DD` date, and every end after its start;
 - a provenance on the legal basis and on each window (`legal` with its source text and check date,
   or `unverified` with a resolution note);
-- `timing` holds exactly one of `deadline` or `period`, and a deadline is a whole number of days;
+- `timing` holds exactly one of `deadline` or `period`, and a deadline has one of the two forms above;
+- `timing.exceptions`, when present, is a non-empty list, goes with a `deadline` and never with a
+  `period`, and each entry has a known `when` condition, a valid `deadline` and a `provenance`;
 - a `period` channel needs `timing.period`, and a `period-end` trigger accepts only `period` channels.
 
 ## Catalog API
@@ -246,4 +300,17 @@ with `UnknownPeriodExportFormatError`.
 | `POST /api/documents/declarations/periods/filed` | Marks the latest version as filed |
 
 Export and mark filed are for owners and admins.
+
+## Payments on imported invoices
+
+An imported invoice's payment may already have been declared elsewhere. The invoice's
+`record-payment` handler, which every way of recording a payment goes through, asks
+`wouldDeclarePayment` before writing anything: when an obligation covers the payment and
+`params.alreadyDeclared` is absent, it answers 400 `DECLARATION_ANSWER_REQUIRED` and records nothing.
+With `true`, the hook journals `report:not-required` under the payment and enqueues nothing. With
+`false`, the payment is declared as usual. The parameter is ignored on any other invoice. It is not in
+the action's declared `params`, so the generic dialog does not show it: the frontend asks only after
+the refusal (`lib/declaration-question.ts`).
+
+A payment checkout cannot reach this case: it is only offered on a `sent` invoice.
 

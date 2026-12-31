@@ -21,7 +21,9 @@ import { fromMinor } from '@/utils/financial';
 import {
   createAuthorityEvents,
   hasDeclarationResult,
+  isMarkedDone,
   journalSyntheticEvent,
+  listAuthorityEvents,
 } from '../conformity/authority-events.persistence';
 import { ChannelNotConnectedError } from '../conformity/authority-status-poller';
 import {
@@ -35,6 +37,7 @@ import {
 } from './declaration-provider';
 import { buildDeclaredInvoice, UndeclarableDocumentError } from './build-declared-invoice';
 import { classifyObligation, DeclarationVerdict, needsOperationFacts } from './classify';
+import { isDeliveredCopy } from './delivered-copy';
 import { ObligationChannel, ReportingObligation } from './obligation-v2';
 import { defaultReportingObligationCatalogV2 } from './obligation-catalog';
 import { loadDeclarationOperation } from './operation-context';
@@ -51,6 +54,7 @@ import {
   declarationSubjectKey,
   REPORT_BLOCKED_STATUS_CODE,
   REPORT_FAILED_STATUS_CODE,
+  REPORT_NOT_REQUIRED_STATUS_CODE,
   ReportJobData,
 } from './report-job';
 import { decryptCompany } from '@/modules/company/company-codec';
@@ -208,6 +212,21 @@ export class ReportingRunner {
       return { journaled: 0 };
     }
 
+    const subjectKey = declarationSubjectKey(data.paymentId);
+    if (await isMarkedDone(data.companyId, data.documentId, data.providerId, subjectKey)) {
+      this.logger.log(`Document ${data.documentId} was marked as declared to "${data.providerId}".`);
+      return { journaled: 0 };
+    }
+    if (data.attempt && data.paymentId && (await this.isReversed(data))) {
+      return {
+        journaled: await this.journalSynthetic(
+          data,
+          REPORT_NOT_REQUIRED_STATUS_CODE,
+          'Nothing was sent: the payment was cancelled.',
+        ),
+      };
+    }
+
     // The obligations this job may discharge: the payment ones for a payment job, the document ones
     // (issued or sent) otherwise, so a payment never re-declares the invoice and the reverse.
     const providerObligations = defaultReportingObligationCatalogV2.obligationsForProvider(
@@ -319,10 +338,14 @@ export class ReportingRunner {
         })
       : undefined;
     if (operation?.lineNatures) declaredInvoice.lineNatures = operation.lineNatures;
-    // The rates are only known once the invoice is priced, so the exempt-operation check runs here
-    // and never at enqueue time.
+    // Rates and amounts are only known once the invoice is priced, so the checks that read them run
+    // here and never at enqueue time.
     const pricedOperation = operation
-      ? { ...operation, lineVatRatePercents: declaredInvoice.lines.map((line) => line.vatRatePercent) }
+      ? {
+          ...operation,
+          lineVatRatePercents: declaredInvoice.lines.map((line) => line.vatRatePercent),
+          lineNetAmounts: declaredInvoice.lines.map((line) => line.netAmount),
+        }
       : undefined;
 
     const verdicts = ownObligations.map((obligation) => ({
@@ -331,7 +354,8 @@ export class ReportingRunner {
     }));
     if (ownObligations.length > 0 && !verdicts.some(({ verdict }) => verdict.status === 'in')) {
       const undetermined = verdicts.find(({ verdict }) => verdict.status === 'undetermined');
-      if (undetermined && undetermined.verdict.status === 'undetermined') {
+      const delivered = undetermined && isDeliveredCopy(undetermined.obligation, document.channelProviderId);
+      if (undetermined?.verdict.status === 'undetermined' && !delivered) {
         const journaled = await this.journalSynthetic(
           data,
           REPORT_BLOCKED_STATUS_CODE,
@@ -339,7 +363,12 @@ export class ReportingRunner {
         );
         return { journaled };
       }
-      return { journaled: 0 };
+      if (!delivered) {
+        // A retry must end on an answer, or the line would stay "retried" forever.
+        const out = verdicts.find(({ verdict }) => verdict.status === 'out')?.verdict;
+        if (!data.attempt || out?.status !== 'out') return { journaled: 0 };
+        return { journaled: await this.journalSynthetic(data, REPORT_NOT_REQUIRED_STATUS_CODE, out.reason) };
+      }
     }
 
     const flow = coveringChannelOf(verdicts, data.providerId)?.flow;
@@ -421,6 +450,7 @@ export class ReportingRunner {
       reason,
       undefined,
       declarationSubjectKey(data.paymentId),
+      ...(data.attempt ? [{ attempt: data.attempt }] : []),
     );
     if (journaled > 0) {
       await announceAuthorityEvent(this.eventsPublisher, this.webhookDispatcher, {
@@ -432,6 +462,14 @@ export class ReportingRunner {
       });
     }
     return journaled;
+  }
+
+  private async isReversed(data: ReportJobData): Promise<boolean> {
+    const reversal = await prisma.documentPayment.findFirst({
+      where: { companyId: data.companyId, reversesPaymentId: data.paymentId },
+      select: { id: true },
+    });
+    return reversal !== null;
   }
 
   private async declarePayment(
@@ -449,6 +487,7 @@ export class ReportingRunner {
       );
     }
     const amount = fromMinor(payment.documentAmountMinor, invoice.currency);
+    const statusHistory = discharge.lifecycleStatus ? await this.statusHistoryOf(data, payment) : undefined;
     const declaredPayment: DeclaredPayment = {
       documentId: data.documentId,
       paymentId: payment.id,
@@ -459,8 +498,43 @@ export class ReportingRunner {
       subtotals: splitPaymentByVatRate(invoice, amount),
       ...(discharge.lifecycleStatus ? { lifecycleStatus: discharge.lifecycleStatus } : {}),
       deposit: discharge.deposit,
+      ...(statusHistory ? { statusHistory } : {}),
     };
     return provider.declarePayment(data.companyId, declaredPayment);
+  }
+
+  private async statusHistoryOf(
+    data: ReportJobData,
+    payment: { id: string; documentAmountMinor: number; paidAt: Date },
+  ): Promise<NonNullable<DeclaredPayment['statusHistory']>> {
+    const [events, sameAmount] = await Promise.all([
+      listAuthorityEvents(data.companyId, data.documentId),
+      prisma.documentPayment.findMany({
+        where: {
+          companyId: data.companyId,
+          documentId: data.documentId,
+          documentAmountMinor: payment.documentAmountMinor,
+          id: { not: payment.id },
+        },
+      }),
+    ]);
+    const others = events.filter(
+      (event) =>
+        event.providerId === data.providerId &&
+        event.statusCode === 'SUBMITTED' &&
+        event.subjectKey !== '' &&
+        event.subjectKey !== declarationSubjectKey(payment.id),
+    );
+    const journaled = new Set(others.map((event) => event.subjectKey));
+    return {
+      otherReferences: others.flatMap((event) => {
+        const id = (event.rawPayload as { id?: unknown } | null)?.id;
+        return typeof id === 'number' ? [String(id)] : [];
+      }),
+      undeclaredTwin: sameAmount.some(
+        (other) => paymentDay(other.paidAt) === paymentDay(payment.paidAt) && !journaled.has(other.id),
+      ),
+    };
   }
 
   /**

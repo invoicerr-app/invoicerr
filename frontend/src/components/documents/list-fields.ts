@@ -20,6 +20,13 @@ export function isEmptyFieldValue(value: unknown): boolean {
   return value === undefined || value === null || value === ""
 }
 
+/** Whether a record's summary line says nothing about this field: see `hideWhenEmpty` and
+ *  `summaryHiddenValue` (types.ts). */
+export function isLeftOutOfSummary(field: DocumentFieldDescriptor, value: unknown): boolean {
+  if (field.summaryHiddenValue && value === field.summaryHiddenValue) return true
+  return !!field.hideWhenEmpty && isEmptyFieldValue(value)
+}
+
 /** Whether at least one of `fields` holds a value in `data`. */
 export function hasAnyValue(fields: DocumentFieldDescriptor[], data: Record<string, unknown>): boolean {
   return fields.some((field) => !isEmptyFieldValue(data[field.key]))

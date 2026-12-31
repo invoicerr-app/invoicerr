@@ -366,6 +366,30 @@ describe('buildPtAtClient — mTLS against a local stub server (node:https, requ
     expect(stub.lastPeer?.commonName).toBe(CLIENT_CN);
   });
 
+  it('reports the status of a non-2xx answer without its body', async () => {
+    stub.setResponse(500, '<html><body>unexpected page content</body></html>');
+    const client = buildPtAtClient(credentialsWith({}), stub.url, { ca: stub.serverCertPem });
+
+    const error: Error = await client.registerInvoice({}).then(
+      () => new Error('resolved'),
+      (rejection: Error) => rejection,
+    );
+
+    expect(error.message).toBe(`AT returned HTTP 500 calling ${stub.url}`);
+  });
+
+  it('keeps the message of a SOAP fault', async () => {
+    stub.setResponse(
+      500,
+      '<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><S:Fault>' +
+        '<faultcode>S:Server</faultcode><faultstring>Pedido SOAP invalido.</faultstring>' +
+        '</S:Fault></S:Body></S:Envelope>',
+    );
+    const client = buildPtAtClient(credentialsWith({}), stub.url, { ca: stub.serverCertPem });
+
+    await expect(client.registerInvoice({})).rejects.toThrow('Pedido SOAP invalido.');
+  });
+
   it('2. a request with NO certificate is rejected at the TLS layer, with a clear error naming the cause — never a generic socket hang-up', async () => {
     // No `clientCertificateBase64` at all — `buildPtAtClient` then presents no `pfx`, so the strict
     // stub server (`rejectUnauthorized: true`) refuses the TLS handshake itself, before the request

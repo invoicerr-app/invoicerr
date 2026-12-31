@@ -23,7 +23,7 @@ import { PaymentCheckoutSessionStatus } from '../../../../prisma/generated/prism
  *  WHOLE module (`jest.mock('./payment-sessions.persistence')`), so `PaymentSessionsService` itself
  *  never touches the real Prisma client, even indirectly, in an offline unit test. Returns `null` for
  *  "never explicitly chosen" — `PaymentSessionsService` is the one that decides what that falls back
- *  to (`DEFAULT_PROVIDER_ID`), never this function. */
+ *  to (`selectProviderId`), never this function. */
 export async function resolveCompanyPaymentProviderId(companyId: string): Promise<string | null> {
   const company = await prisma.company.findUnique({
     where: { id: companyId },

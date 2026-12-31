@@ -30,6 +30,12 @@ type Asked = Record<PartyType, string[]>;
 
 /** What each country's law asks of a domestic client with no identifier on file, by client type. */
 const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
+  BE: {
+    form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
+    issuance: { COMPANY: ['VAT'], INDIVIDUAL: [] },
+  },
+  // The UID and the VAT number stay optional on a buyer.
+  CH: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DE: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   DZ: {
     form: { COMPANY: ['RC', 'NIS', 'NIF', 'AI'], INDIVIDUAL: [] },
@@ -39,6 +45,7 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
     form: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
     issuance: { COMPANY: ['LEGAL_ID'], INDIVIDUAL: [] },
   },
+  GB: { form: { COMPANY: [], INDIVIDUAL: [] }, issuance: { COMPANY: [], INDIVIDUAL: [] } },
   // The codice fiscale is a personal tax code, owed on the invoice of an Italian private buyer.
   IT: {
     form: { COMPANY: ['VAT'], INDIVIDUAL: ['LEGAL_ID'] },
@@ -63,9 +70,12 @@ const EXPECTED: Record<string, { form: Asked; issuance: Asked }> = {
 };
 
 const COUNTRY_NAMES: Record<string, string> = {
+  BE: 'Belgium',
+  CH: 'Switzerland',
   DE: 'Germany',
   DZ: 'Algeria',
   FR: 'France',
+  GB: 'United Kingdom',
   IT: 'Italy',
   NL: 'Netherlands',
   PL: 'Poland',

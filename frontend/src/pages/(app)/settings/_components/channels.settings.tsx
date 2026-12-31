@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckCircle2, Info, Radio, Search } from "lucide-react"
+import { CheckCircle2, Info, Radio, Search } from "lucide-react"
 import type { TFunction } from "i18next"
 import { type ReactNode, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -31,6 +31,7 @@ import type {
   ReportingObligation,
 } from "@/types/channels"
 import { ChannelBanner } from "./channels.banner"
+import { BlockedChannels } from "./channels.blocked"
 import { ChannelConnectSheet } from "./channels.connect-sheet"
 import { type DeclarationMoment, summarizeDeclarations } from "./channels.declarations"
 import {
@@ -171,14 +172,14 @@ export default function ChannelsSettings() {
     ? sortedRows.filter((row) => row.operator.name.toLowerCase().includes(search.trim().toLowerCase()))
     : sortedRows
 
-  // State 4 - a previously configured channel the send preflight now refuses: ANY active,
-  // blocked-by-send row whose provider belongs to the channel currently being viewed.
-  const blockedRow = configured.find(
-    (c) => c.isActive && c.blockedBySend && legalChannelByTransportId.get(c.providerId) === activeChannelId,
-  )
-  const blockedOperator = blockedRow
-    ? sortedRows.find((row) => row.offering.transportId === blockedRow.providerId)?.operator
-    : undefined
+  // State 4 - configured channels the send preflight refuses, shown whichever tab is open.
+  const blocked = configured
+    .filter((c) => c.isActive && c.blockedBySend)
+    .map((c) => ({
+      providerId: c.providerId,
+      legalChannelId: legalChannelByTransportId.get(c.providerId),
+      operatorName: operators?.find((o) => o.offerings.some((f) => f.transportId === c.providerId))?.name,
+    }))
 
   // A plain async function, never a hook - the providerId being disconnected varies per row/action
   // (the blocked-channel alert, or any operator row's own "Disconnect" menu item), so this cannot be
@@ -205,6 +206,12 @@ export default function ChannelsSettings() {
       dataCy="channels-section"
     >
       <ChannelBanner banner={banner} t={t} language={i18n.language} />
+
+      <BlockedChannels
+        blocked={blocked}
+        mandatedChannelId={banner?.legalChannelId}
+        onDisconnect={handleDisconnect}
+      />
 
       {legalChannels.length === 0 ? (
         <EmptyState
@@ -270,8 +277,7 @@ export default function ChannelsSettings() {
               onSearchChange={setSearch}
               configuredByProvider={configuredByProvider}
               transportById={transportById}
-              blockedRow={blockedRow}
-              blockedOperatorName={blockedOperator?.name}
+              hasBlocked={blocked.some((b) => b.legalChannelId === activeChannelId)}
               onDisconnect={handleDisconnect}
               onConnect={(providerId) => setSheetProviderId(providerId)}
               t={t}
@@ -503,8 +509,7 @@ function ChannelDetail({
   onSearchChange,
   configuredByProvider,
   transportById,
-  blockedRow,
-  blockedOperatorName,
+  hasBlocked,
   onDisconnect,
   onConnect,
   t,
@@ -517,8 +522,7 @@ function ChannelDetail({
   onSearchChange: (value: string) => void
   configuredByProvider: Map<string, ConfiguredChannel>
   transportById: Map<string, { credentialFields: CredentialFieldDescriptor[] }>
-  blockedRow?: ConfiguredChannel
-  blockedOperatorName?: string
+  hasBlocked: boolean
   onDisconnect: (providerId: string) => void
   onConnect: (providerId: string) => void
   t: TFunction
@@ -532,7 +536,7 @@ function ChannelDetail({
     <div className="flex flex-col gap-4">
       <SettingsSection
         title={legalChannelLabel(t, channel.id)}
-        aside={<ChannelNavBadge channel={channel} hasBlocked={!!blockedRow} t={t} />}
+        aside={<ChannelNavBadge channel={channel} hasBlocked={hasBlocked} t={t} />}
         dataCy={`channel-detail-${channel.id}`}
       >
         {!channel.lawful && channelHasHomeElsewhere(channel) && (
@@ -609,35 +613,6 @@ function ChannelDetail({
           </Alert>
         )}
       </SettingsSection>
-
-      {blockedRow && (
-        <Alert variant="destructive" data-cy={`channel-detail-${channel.id}-blocked`}>
-          <AlertTriangle aria-hidden="true" />
-          <AlertTitle>
-            {t("settings.channels.blocked.title", "{{operator}} no longer sends anything", {
-              operator: blockedOperatorName ?? blockedRow.providerId,
-            })}
-          </AlertTitle>
-          <AlertDescription className="gap-2">
-            <p>
-              {t(
-                "settings.channels.blocked.body",
-                "This channel was connected before your country's current mandate took effect. It is refused at send time. You may disconnect it safely - invoices already sent stay archived.",
-              )}
-            </p>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => onDisconnect(blockedRow.providerId)}
-              data-cy={`channel-detail-${channel.id}-blocked-disconnect`}
-            >
-              {t("settings.channels.blocked.disconnect", "Disconnect {{operator}}", {
-                operator: blockedOperatorName ?? blockedRow.providerId,
-              })}
-            </Button>
-          </AlertDescription>
-        </Alert>
-      )}
 
       <div className="relative">
         <Search

@@ -188,6 +188,9 @@ describe('listDeclarations', () => {
           statusText: null,
           reason: 'AT webservice unreachable: ETIMEDOUT',
           observedAt: new Date('2026-09-14T10:00:00Z'),
+          payment: null,
+          actorName: null,
+          resolvable: true,
         },
       ]);
     },
@@ -227,6 +230,9 @@ describe('listDeclarations', () => {
           statusText: null,
           reason: 'The "pt-at" channel is not connected (or its credentials are incomplete).',
           observedAt: new Date('2026-09-14T12:00:00Z'),
+          payment: null,
+          actorName: null,
+          resolvable: true,
         },
       ]);
     },

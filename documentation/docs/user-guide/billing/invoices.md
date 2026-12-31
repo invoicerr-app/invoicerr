@@ -134,7 +134,11 @@ quote's validity date. You can adjust everything before finalising.
 **Duplicate** on an invoice makes a new draft dated today, with its due date recalculated the same
 way. It is offered on draft, validated, sent, send failed and cancelled invoices, but not while an
 invoice is being sent, and not on an imported one. Quotes offer it on draft, sent, send failed, signed,
-accepted and refused.
+accepted and refused: a duplicate of a quote is dated today and stays valid for as long as the source
+was.
+
+A duplicate of an invoice raised from a quote, including each recurring occurrence, is not linked to
+that quote and is not a deposit: see [Quotes](quotes.md#cancelled-credited-and-duplicated-invoices).
 
 ### Recurring invoices
 
@@ -142,12 +146,21 @@ There is no "recurring" choice at creation time. Once an invoice exists, its row
 **duplicate/recurrence** action that schedules a fresh copy on a cadence you set (with an optional
 "then send" step) — see the row's own action menu on an existing invoice.
 
+[Deleting a client](../clients.md#deleting-a-client) pauses the recurrences of its invoices and quotes.
+
 A recurrence can be created from any status that offers **Duplicate**, except cancelled: a cancelled
 invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
 cancelled, its next occurrences are refused.
 
-Each occurrence is dated on its own day, with the due date moved by the same delay. The work date of
-the source lines is not copied: it describes a service already billed.
+Each occurrence is dated the day it is created, with the due date moved by the same delay. The work
+date of the source lines is not copied: it describes a service already billed.
+
+A first occurrence in the past creates one copy for each date already passed, one after another. The
+dialog states how many before you confirm. Those copies are dated the day they are created, and their
+lines carry the passed date as work date. With "then send" on, they are all sent.
+
+Turning a recurrence off and on again does not catch up: it starts again at its next date, today
+included.
 
 ## Deleting a draft
 
@@ -194,11 +207,37 @@ A rejection does not cancel what your client owes you, so a rejected invoice sti
 
 The mark disappears on its own once the platform accepts the invoice, or accepts the credit note or corrective document issued for it.
 
+## Negative amounts on a received invoice
+
+A received invoice accepts negative totals, quantities and unit prices, whether uploaded or imported:
+it records what your supplier billed. The documents you issue keep their usual limits.
+
+## Credit notes from a supplier
+
+A received document has a **Document type**: invoice or credit note. It is read from the type code of
+a structured file (UBL, CII or Factur-X), whether uploaded or received from your accredited platform,
+and then cannot be changed. For a scan or a plain PDF, choose it yourself.
+
+| Read as | Type codes |
+| --- | --- |
+| Invoice | 380, 384, 386, 389, 393, 471, 472, 473, 500, 501 |
+| Credit note | 261, 262, 381, 396, 502, 503 |
+
+A credit note is labelled in the list and on its page. No payment can be recorded on it, and it is not
+added to the received amounts pending on the dashboard. It is not deducted from them either, and is not
+offset against the supplier's invoices.
+
+A file with any other code gets an **Unknown document type** warning: choose the type and save.
+
+Documents recorded before this distinction existed are corrected from their original file when the
+server starts.
+
 ## The same supplier invoice twice
 
 Saving a received invoice is refused when the same supplier invoice is already on record, for example
 when you upload the UBL file and then the Factur-X of one invoice. Two records match when they have:
 
+- the same document type (a credit note may carry the number of the invoice it corrects),
 - the same supplier invoice number,
 - the same supplier: the linked supplier when both records have one, the printed name otherwise,
 - an issue date in the same year, when both records have a date.

@@ -55,6 +55,21 @@ its address:
   known;
 - a buyer with no VAT number is sent as `BrakID`.
 
+## A deposit whose answer is lost
+
+The invoice deposit (`POST /sessions/online/{ref}/invoices`) is posted once per send attempt: the
+HTTP client does not retry it. The queue can still attempt the send again, and KSeF then refuses the
+second copy with code 440 (same seller NIP, invoice type and number).
+
+On a 440 the status poller reads the invoice KSeF already holds (`originalKsefNumber`, which needs
+the `invoice:read` permission) and compares its SHA-256 with the XML just sent:
+
+| Original invoice | Result |
+| --- | --- |
+| Same hash | Accepted, under the original KSeF number |
+| Different hash | Rejected: another invoice holds this number |
+| Not named or not readable | "To verify in KSeF", neither accepted nor rejected; the next sweep tries again |
+
 ## KSeF and private buyers
 
 Art. 106ga ust. 2 pkt 4 of the VAT act lifts the KSeF obligation for an invoice « na rzecz nabywcy
@@ -160,3 +175,8 @@ not a part, so it is not in the list. The list is read only through `code-lists/
 export reads it. Source: Dz.U. 2022 poz. 332, the consolidated text of the
 Minister of Finance regulation of 26 June 2020, annex 1 (form) and annex 2 (explanations, points 4 to
 7), read at api.sejm.gov.pl on 2026-11-13.
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)

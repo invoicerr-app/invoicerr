@@ -40,7 +40,7 @@ describe("<PaymentsSettings> — copy outcome", () => {
     // webhook-URL block is the target — it shows regardless of the connect form's editing state.
     installFetchMock({
       "GET /api/company/channels": () => ({ body: { configured: [] } }),
-      "GET /api/company/info": () => ({ body: {} }),
+      "GET /api/payments/active-provider": () => ({ body: { providerId: null } }),
     })
   })
 
@@ -93,5 +93,36 @@ describe("<PaymentsSettings> — copy outcome", () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith("Copied to clipboard"))
     expect(toast.error).not.toHaveBeenCalled()
+  })
+})
+
+describe("<PaymentsSettings> provider in use", () => {
+  function install(connected: string[], providerId: string | null) {
+    installFetchMock({
+      "GET /api/company/channels": () => ({
+        body: {
+          configured: connected.map((id) => ({ providerId: id, isActive: true, environment: "TEST" })),
+        },
+      }),
+      "GET /api/payments/active-provider": () => ({ body: { providerId } }),
+    })
+  }
+
+  it("shows the provider the server says is in use, without asking for a choice", async () => {
+    install(["mollie"], "mollie")
+    render(<PaymentsSettings />)
+
+    expect(await screen.findByTestId("payment-active-provider-select")).toHaveTextContent("Mollie")
+    expect(screen.queryByTestId("payment-active-provider-missing")).not.toBeInTheDocument()
+  })
+
+  it("asks for a choice when the server has no provider to use", async () => {
+    install(["mollie", "paypal"], null)
+    render(<PaymentsSettings />)
+
+    expect(await screen.findByTestId("payment-active-provider-missing")).toHaveTextContent(
+      "Choose a provider. Until you do, your clients can't pay online.",
+    )
+    expect(screen.getByTestId("payment-active-provider-select")).toHaveTextContent("Select a provider")
   })
 })

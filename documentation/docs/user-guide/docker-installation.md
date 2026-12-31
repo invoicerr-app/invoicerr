@@ -273,12 +273,15 @@ These are set under the `invoicerr` service's `environment` key.
 | `BETTER_AUTH_SECRET` | Required. Signs every session; generate it with `openssl rand -hex 32`. The app refuses to boot when it is unset (and `JWT_SECRET` too) or still set to a placeholder such as `your_better_auth_secret`. |
 | `JWT_SECRET` | A **legacy fallback only** — better-auth reads `BETTER_AUTH_SECRET \|\| JWT_SECRET`. Set `BETTER_AUTH_SECRET` instead for anything new; this one exists so an older deployment that only ever set `JWT_SECRET` keeps working unchanged. |
 | `DOCUMENTS_ARCHIVE_DIR` | Where generated PDFs and the legal document archive are written. Point it inside a volume (`/data/documents-archive` in the example): left unset, files go to the container's own filesystem and are lost when the container is recreated, for example on every update. |
+| `ARCHIVE_STORAGE` | Optional, unset (`local`) by default. Set to `s3` to write new legal document archives to an S3-compatible bucket instead of `DOCUMENTS_ARCHIVE_DIR`. With `docker-compose.scale.yml`, the API (`invoicerr`) and `worker` services must share the same `ARCHIVE_STORAGE` and `ARCHIVE_S3_*` values. Switching storage does not move archives already written: each archive records its own `file://` or `s3://` URI, so previously archived documents stay readable under their original backend. |
+| `ARCHIVE_S3_BUCKET` / `ARCHIVE_S3_REGION` / `ARCHIVE_S3_ACCESS_KEY_ID` / `ARCHIVE_S3_SECRET_ACCESS_KEY` | Required when `ARCHIVE_STORAGE=s3` (or when reading existing `s3://` archives): target bucket name, region (e.g. `gra` or `eu-west-3`), and credentials. Missing any of these makes the backend refuse the write with an error instead of falling back to local disk. Must match between the API and `worker` containers. |
+| `ARCHIVE_S3_ENDPOINT` / `ARCHIVE_S3_FORCE_PATH_STYLE` | Optional with `ARCHIVE_STORAGE=s3`. Omit `ARCHIVE_S3_ENDPOINT` for AWS S3, or set it for S3-compatible providers (e.g. `https://s3.gra.io.cloud.ovh.net`). Set `ARCHIVE_S3_FORCE_PATH_STYLE` to `1` or `true` for providers such as MinIO that require path-style addressing. Must match between the API and `worker` containers. |
 | `DOCUMENTS_INBOUND_DIR` | Where received invoices, expense attachments and company logos are stored. Same rule: inside the volume (`/data/documents-inbound`). |
 | `DOCUMENTS_TEMP_DIR` | Optional. The one directory this process uses for short-lived files: today, the ZIP built for a company data export before it is streamed or mailed. Defaults to `<system temp>/invoicerr-temp`; point it at a tmpfs or a size-capped volume on a small host. Each unit of work gets its own `0700` subdirectory, deleted as soon as it is read back, and a directory left by a crash is deleted after 24 hours. The root must be a real directory, not a symlink, owned by the user the backend runs as and with mode `0700`; the sweep only removes directories the application created, so anything else under that root is left alone. |
 | `DEFAULT_LOCALE` | Optional. Instance-wide fallback language (`en`, `fr`, `it`, `pl`, `de`, or `pt`) for any document or system email whose client/company/user never set one of their own — see [Document Language](./document-language.md) for the full cascade. Left unset, everything renders in English exactly as before. |
 | `CHROMIUM_SANDBOX` | Optional, `auto` by default. Whether the Chromium that renders PDFs runs inside its own sandbox, an extra wall between a malicious document and the rest of the container. `auto` uses the sandbox when the kernel and the container runtime allow it, and otherwise renders without it and logs a warning once. `on` refuses to render without it; `off` never uses it. Docker's default seccomp profile blocks the user namespaces the sandbox needs, so `auto` falls back; see [Chromium sandbox](#chromium-sandbox) to turn it on. |
-| `PDF_RENDER_CONCURRENCY` | Optional, `4` by default. How many PDFs one process renders at once; further requests wait their turn. Up to this many Chromium pages stay open between renders so the next one starts faster, which costs memory even when idle. |
-| `DOCUMENT_ACTION_CONCURRENCY` | Optional, `1` by default. How many queued document jobs (sends, transmissions, scheduled documents, background sweeps) one process runs at once. Raising it speeds up sending when most of the time is spent waiting on the mail server or an e-invoicing platform. PDF renders inside that process stay capped by `PDF_RENDER_CONCURRENCY`, and each extra job can hold a database connection, so keep `DATABASE_POOL_MAX` at least this value plus two. With `docker-compose.scale.yml`, it applies per worker container. A value that is not a positive integer falls back to `1` with a warning in the logs. |
+| `PDF_RENDER_CONCURRENCY` | Optional, `4` by default. How many PDFs one process renders at once; further requests wait their turn. Up to this many Chromium pages stay open between renders so the next one starts faster, which costs memory even when idle. A company data export renders this many of its documents at once. |
+| `DOCUMENT_ACTION_CONCURRENCY` | Optional, `2` by default. How many queued document jobs (sends, transmissions, scheduled documents, background sweeps) one process runs at once. Several jobs at once keep one slow send (mail server, e-invoicing platform) from holding up the others, at the price of more memory and, under heavy load, slower pages: set `1` on a host short of memory or CPU. PDF renders inside that process stay capped by `PDF_RENDER_CONCURRENCY`, and each extra job can hold a database connection, so keep `DATABASE_POOL_MAX` at least this value plus two. With `docker-compose.scale.yml`, it applies per worker container. A value that is not a positive integer falls back to `2` with a warning in the logs. |
 | `PDF_RENDERER_URL` | Optional, unset by default. Address of a [dedicated PDF renderer](#dedicated-pdf-renderer) such as `http://pdf:3002`. When set, this container sends the HTML to that renderer and never starts Chromium itself. |
 | `PDF_RENDERER_TIMEOUT_MS` | Optional, `60000` by default. How long a render may take on the dedicated renderer before the request fails with a 503 (`PDF_RENDERER_UNAVAILABLE`). At least `1000`. |
 | `PDF_RENDERER_TOKEN` | Optional. A shared secret: set the same value on the renderer and on every container that calls it, and the renderer refuses any render without it. |
@@ -290,6 +293,7 @@ These are set under the `invoicerr` service's `environment` key.
 | `SESSION_CACHE_TTL_MS` | Optional, `10000` (10 seconds) by default. How long the API keeps a signed-in session in memory instead of reading it from the database on every request. Sign-outs, company switches and membership or role changes are still seen by the very next request. `0` turns the cache off. |
 | `DISABLED_SELLER_COUNTRIES` | Optional, empty by default. Comma-separated ISO 3166-1 alpha-2 codes of countries this instance does not serve as a company's own country (e.g. `XX,YY`). Such a country is not offered when creating a company or changing its country, and the API refuses it with the error code `SELLER_COUNTRY_DISABLED`. Clients, suppliers and invoices to buyers in that country stay possible. A company already established there keeps reading and exporting its documents, receiving supplier invoices and recording payments, but issuing new documents is refused with the same code. No notice is shown at sign-in: the refusal message appears on the action itself. Left unset, every country with a data file stays available. |
 | `ADDRESS_AUTOCOMPLETE_URL` | Optional, empty by default. Turns on address suggestions (street, house number, postcode, city, country) while typing a client's or your company's address - see [Address autocomplete](#address-autocomplete) below. |
+| `ADDRESS_AUTOCOMPLETE_API_KEY` | Optional. The backend sends this value as `X-Api-Key` to the configured HTTPS Photon server. Leave it unset for keyless servers. |
 | `CASH_RECORDING_PUBLISHER_NAME` / `CASH_RECORDING_PUBLISHER_REPRESENTATIVE` / `CASH_RECORDING_PUBLISHER_CITY` / `CASH_RECORDING_MARKETED_SINCE` | Optional. The publisher's details printed on the French payment-records attestation: company name, signatory, city of signature, first marketing date. Left unset, the line stays blank - see [Payment records](./billing/payment-records.md). |
 | `METRICS_ENABLED` / `METRICS_TOKEN` / `OTEL_EXPORTER_OTLP_ENDPOINT` | Optional, off by default. Prometheus metrics and OpenTelemetry traces for a monitoring stack you run yourself - see [Monitoring](./monitoring.md). |
 | `SENTRY_DSN` / `SENTRY_FRONTEND_DSN` / `SENTRY_ENVIRONMENT` | Optional, off by default. Report backend and browser errors to a Sentry-compatible server such as GlitchTip, only for users who explicitly agreed, with users, IP addresses, cookies, headers and request bodies removed - see [Error tracking](./error-tracking.md). |
@@ -407,22 +411,47 @@ before, plain text, with zero outbound requests. Setting it points this instance
 built for type-ahead - Nominatim's own usage policy explicitly forbids autocomplete). Your browser
 never talks to Photon directly: the frontend calls this backend, which proxies the request to
 whichever server you configured, so the choice below stays server-side and the request is
-authenticated and rate-limited like any other endpoint.
+authenticated and rate-limited like any other endpoint. The suggestion list credits OpenStreetMap
+("© OpenStreetMap contributors", linked to its copyright page), as its licence requires.
 
-Two options:
+Choose a Photon server. Set its base URL without the final `/api/`, which Invoicerr appends.
 
 - **`https://photon.komoot.io`** - komoot's own free server. The quickest way to turn this on, but it
   is shared and fair-use only ("extensive usage will be throttled or completely banned", per its own
   terms) - fine for a small/personal instance, not appropriate for a large one.
-- **Your own Photon container**, e.g. `http://photon:2322` on the same Docker network. The only
-  appropriate choice once you have real traffic: Photon's own search index ranges from a few GB for
+- **Your own Photon container**, e.g. `http://photon:2322` on the same Docker network.
+  Photon's search index ranges from a few GB for
   one country to 100GB+ for the whole planet, which is why it is never bundled into the Invoicerr
   image itself. See the [Photon repository](https://github.com/komoot/photon) for the container image
   and how to build or download an index.
+- **[ChibiGeo](https://chibigeo.com/docs/api-doc/)**, a hosted Photon service. Its free Hobby
+  plan covers personal projects and testing (2,500 requests per day, 1 request per second,
+  burst of 3). Invoicing clients is commercial use. For occasional use, the
+  [Business pack](https://chibigeo.com/terms-and-conditions/) includes 250,000 requests
+  without a subscription or expiry. Each successful lookup while typing counts separately.
+  The free allowance remains personal only when the pack runs out.
+
+For a keyless server, add only the URL to the Invoicerr service's `environment` list.
 
 ```yaml
 - ADDRESS_AUTOCOMPLETE_URL=https://photon.komoot.io
 ```
+
+For ChibiGeo, create a server key and set `PHOTON_API_KEY` in the environment where you run
+Docker Compose. Use these entries instead of the keyless example above.
+
+```yaml
+- ADDRESS_AUTOCOMPLETE_URL=https://app.chibigeo.com/v1/photon
+- ADDRESS_AUTOCOMPLETE_API_KEY=${PHOTON_API_KEY:?Set PHOTON_API_KEY}
+```
+
+Invoicerr sends the key in the `X-Api-Key` header from the backend. Use a direct HTTPS URL
+for any provider that requires a key. Authenticated requests reject redirects. If the lookup
+fails, users can still enter addresses manually.
+
+Partial addresses leave your server as users type. As described in
+[ChibiGeo's privacy policy](https://chibigeo.com/privacy-policy/), Cloudflare can process the
+full request, including the query and your server's IP address, outside the EU/EEA.
 
 ## Email delivery
 

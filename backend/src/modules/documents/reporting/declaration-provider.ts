@@ -39,6 +39,8 @@ export interface DeclaredInvoiceLine {
   vatCategory?: string;
   /** The exemption reason the tax engine resolved with that category, when it gave one. */
   exemptionReason?: string;
+  /** Set when the line is under a domestic reverse charge: its key in the seller country's catalogue. */
+  domesticReverseChargeCategory?: string;
 }
 
 /** One party's identity, as far as a declarative provider needs it — deliberately narrower than
@@ -166,6 +168,12 @@ export interface DeclaredPayment {
    * attached to a deposit the platform knows.
    */
   deposit?: { transportId: string | null; reference: string | null };
+  /**
+   * Set with `lifecycleStatus`, so a status already on the platform can be told apart from this
+   * payment's own earlier attempt: the platform references journaled for the document's OTHER
+   * payments, and whether another payment of the same day and amount has none journaled.
+   */
+  statusHistory?: { otherReferences: string[]; undeclaredTwin: boolean };
 }
 
 /**

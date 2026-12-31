@@ -7,17 +7,30 @@ import { vi, type Mock } from 'vitest';
 
 import * as authorityEventsPersistence from '../conformity/authority-events.persistence';
 import * as countryPolicy from '../country-policy/country-policy';
+import * as persistence from '../persistence';
 import { DeclarationOperation } from './classify';
 import { defaultReportingObligationCatalogV2, ReportingObligationCatalogV2 } from './obligation-catalog';
 import { ObligationTrigger, ReportingObligation } from './obligation-v2';
-import { DocumentEvent, reportOnDocumentEvent } from './on-document-event';
+import {
+  ALREADY_DECLARED_REASON,
+  ANSWER_MISSING_REASON,
+  DocumentEvent,
+  reportOnDocumentEvent,
+  wouldDeclarePayment,
+} from './on-document-event';
 import * as operationContext from './operation-context';
-import { REPORT_BLOCKED_STATUS_CODE, REPORT_FAILED_STATUS_CODE } from './report-job';
+import {
+  REPORT_BLOCKED_STATUS_CODE,
+  REPORT_FAILED_STATUS_CODE,
+  REPORT_NOT_REQUIRED_STATUS_CODE,
+} from './report-job';
 
 vi.mock('../country-policy/country-policy');
+vi.mock('../persistence');
 vi.mock('../conformity/authority-events.persistence');
 vi.mock('./operation-context');
 
+const mockedFindDocument = persistence.findOwnedDocument as Mock;
 const mockedResolveCountry = countryPolicy.resolveCompanyCountryCode as Mock;
 const mockedJournalSynthetic = authorityEventsPersistence.journalSyntheticEvent as Mock;
 const mockedLoadOperation = operationContext.loadDeclarationOperation as Mock;
@@ -210,6 +223,41 @@ describe('reportOnDocumentEvent', () => {
   });
 
   describe('the shipped country files', () => {
+    const sendAbroadUnanswered = async (channelProviderId: string) => {
+      mockedResolveCountry.mockResolvedValue('IT');
+      mockedLoadOperation.mockResolvedValue({
+        ...invoiceOperation,
+        sellerCountryCode: 'IT',
+        buyerCountryCode: 'DE',
+        documentIssueDate: '2027-03-01',
+      });
+      mockedFindDocument.mockResolvedValue({ channelProviderId });
+      return fire('sent', defaultReportingObligationCatalogV2);
+    };
+
+    it.each(['sdi', 'sdi-pec'])(
+      'a private invoice abroad delivered through "%s" counts before the profession is answered',
+      async (transportId) => {
+        expect(await sendAbroadUnanswered(transportId)).toHaveBeenCalledWith(
+          expect.objectContaining({ providerId: 'transport-copy' }),
+        );
+        expect(mockedJournalSynthetic).not.toHaveBeenCalled();
+      },
+    );
+
+    it('the same invoice sent by e-mail stays blocked until the profession is answered', async () => {
+      expect(await sendAbroadUnanswered('email')).not.toHaveBeenCalled();
+      expect(mockedJournalSynthetic).toHaveBeenCalledWith(
+        'company-1',
+        'doc-1',
+        'transport-copy',
+        REPORT_BLOCKED_STATUS_CODE,
+        expect.stringContaining('profession'),
+        undefined,
+        '',
+      );
+    });
+
     it('a Portuguese invoice validated and never sent is declared to the AT', async () => {
       mockedResolveCountry.mockResolvedValue('PT');
       const enqueueReport = await fire('issued', defaultReportingObligationCatalogV2);
@@ -225,5 +273,134 @@ describe('reportOnDocumentEvent', () => {
       mockedResolveCountry.mockResolvedValue('FR');
       expect(await fire('issued', defaultReportingObligationCatalogV2)).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('a payment already declared elsewhere', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockedResolveCountry.mockResolvedValue('ZZ');
+    mockedJournalSynthetic.mockResolvedValue(1);
+    mockedLoadOperation.mockResolvedValue(invoiceOperation);
+  });
+
+  const catalog = catalogOf(obligation('payment'));
+  const report = async (alreadyDeclared: boolean) => {
+    const enqueueReport = vi.fn().mockResolvedValue(true);
+    await reportOnDocumentEvent(
+      {
+        event: 'payment',
+        companyId: 'company-1',
+        typeId: 'invoice',
+        documentId: 'doc-1',
+        queueDispatcher: { enqueueAction: vi.fn(), enqueueReport },
+        payment,
+        alreadyDeclared,
+      },
+      catalog,
+    );
+    return enqueueReport;
+  };
+
+  it('is journaled as not required, under its own payment, and never sent', async () => {
+    const enqueueReport = await report(true);
+
+    expect(enqueueReport).not.toHaveBeenCalled();
+    expect(mockedJournalSynthetic).toHaveBeenCalledWith(
+      'company-1',
+      'doc-1',
+      'zz-payment-api',
+      REPORT_NOT_REQUIRED_STATUS_CODE,
+      ALREADY_DECLARED_REASON,
+      undefined,
+      'pay-1',
+    );
+  });
+
+  it('is sent as usual when it was not declared', async () => {
+    const enqueueReport = await report(false);
+
+    expect(enqueueReport).toHaveBeenCalledTimes(1);
+    expect(mockedJournalSynthetic).not.toHaveBeenCalled();
+  });
+
+  it('is not sent when it became declarable after it was let through unasked', async () => {
+    const enqueueReport = vi.fn().mockResolvedValue(true);
+    await reportOnDocumentEvent(
+      {
+        event: 'payment',
+        companyId: 'company-1',
+        typeId: 'invoice',
+        documentId: 'doc-1',
+        queueDispatcher: { enqueueAction: vi.fn(), enqueueReport },
+        payment,
+        answerMissing: true,
+      },
+      catalog,
+    );
+
+    expect(enqueueReport).not.toHaveBeenCalled();
+    expect(mockedJournalSynthetic).toHaveBeenCalledWith(
+      'company-1',
+      'doc-1',
+      'zz-payment-api',
+      REPORT_BLOCKED_STATUS_CODE,
+      ANSWER_MISSING_REASON,
+      undefined,
+      'pay-1',
+    );
+  });
+
+  describe('when the operation cannot be classified', () => {
+    const scoped = catalogOf(
+      obligation('payment', {
+        scope: { documentTypes: ['invoice'], transactions: [{ transactions: 'b2c' }] },
+      }),
+    );
+
+    beforeEach(() => {
+      mockedLoadOperation.mockResolvedValue({ ...invoiceOperation, buyerType: undefined });
+    });
+
+    it('is not a payment that would be declared, so nothing is asked', async () => {
+      const input = { companyId: 'company-1', typeId: 'invoice', documentId: 'doc-1', payment };
+
+      await expect(wouldDeclarePayment(input, scoped)).resolves.toBe(false);
+    });
+
+    it('is journaled as not required when the person says it was already declared', async () => {
+      const enqueueReport = vi.fn().mockResolvedValue(true);
+      await reportOnDocumentEvent(
+        {
+          event: 'payment',
+          companyId: 'company-1',
+          typeId: 'invoice',
+          documentId: 'doc-1',
+          queueDispatcher: { enqueueAction: vi.fn(), enqueueReport },
+          payment,
+          alreadyDeclared: true,
+        },
+        scoped,
+      );
+
+      expect(enqueueReport).not.toHaveBeenCalled();
+      expect(mockedJournalSynthetic).toHaveBeenCalledWith(
+        'company-1',
+        'doc-1',
+        'zz-payment-api',
+        REPORT_NOT_REQUIRED_STATUS_CODE,
+        ALREADY_DECLARED_REASON,
+        undefined,
+        'pay-1',
+      );
+    });
+  });
+
+  it('answers whether a payment would be declared without sending or journaling anything', async () => {
+    const input = { companyId: 'company-1', typeId: 'invoice', documentId: 'doc-1', payment };
+
+    await expect(wouldDeclarePayment(input, catalog)).resolves.toBe(true);
+    await expect(wouldDeclarePayment(input, catalogOf(obligation('sent')))).resolves.toBe(false);
+    expect(mockedJournalSynthetic).not.toHaveBeenCalled();
   });
 });

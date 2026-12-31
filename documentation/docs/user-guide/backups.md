@@ -72,7 +72,7 @@ Use a **bucket separate from `ARCHIVE_S3_BUCKET`** (the primary legal-archive st
 — the whole point is a copy that survives the loss of whatever backs the primary store.
 
 `BACKUP_ENCRYPTION_KEY` must also be **a different value from `CREDENTIALS_ENCRYPTION_KEY`** (the key
-that protects channel credentials — KSeF/PDP/SdI tokens — inside the database). They protect
+that protects the channel credentials stored inside the database: KSeF, accredited platform (plateforme agréée, PA) and SdI tokens). They protect
 different things with different lifetimes: rotating one must never force rotating the other, and
 restoring a backup onto a brand new instance must work with nothing but this key and the backup
 files — never the old instance's own credentials key. Generate it the same way

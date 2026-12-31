@@ -101,11 +101,35 @@ const generic = {
   franchise: MENTION.franchise,
 } as const satisfies Record<LocalizableSituation, LegalMention>;
 
-/** A country's own prescribed wording for one situation, or the generic `MENTION` entry when its data
- *  declares none. */
-export function localizedMention(situation: LocalizableSituation, countryCode: string): LegalMention {
+/** A country's own prescribed wording for one situation, the generic `MENTION` entry when its data
+ *  declares none, or `undefined` when its data says to print nothing. */
+export function localizedMention(
+  situation: LocalizableSituation,
+  countryCode: string,
+): LegalMention | undefined {
   const fact = defaultComposedCountryCatalog.get(countryCode)?.localizedMentions?.situations[situation];
-  return fact ? { code: fact.code, text: fact.text } : generic[situation];
+  if (!fact) return generic[situation];
+  return 'omit' in fact ? undefined : { code: fact.code, text: fact.text };
+}
+
+function localizedMentions(situation: LocalizableSituation, countryCode: string): LegalMention[] {
+  const mention = localizedMention(situation, countryCode);
+  return mention ? [mention] : [];
+}
+
+/** Whether this seller's invoices must not refer to the tax at all. */
+export function mustNotReferToTax(taxScheme: string | undefined, countryCode: string): boolean {
+  return taxScheme === 'FRANCHISE_BASE' && !localizedMention('franchise', countryCode);
+}
+
+/** A sale inside the seller's own tax territory, which its data may extend beyond its borders. */
+export function isDomesticSale(
+  sys: CountryTaxSystemProfile['taxSystem'],
+  sellerCountry: string,
+  buyerCountry: string,
+): boolean {
+  if (sellerCountry === buyerCountry) return true;
+  return (sys.kind === 'VAT' || sys.kind === 'GST') && !!sys.domesticTerritories?.includes(buyerCountry);
 }
 
 function treatment(
@@ -124,11 +148,11 @@ export function determineLineTax(
   supplierProfile: CountryTaxSystemProfile,
   vat: VatValidator,
   buyerProfile?: CountryTaxSystemProfile,
+  issueDate?: Date,
 ): TaxTreatment {
   const sys = supplierProfile.taxSystem;
   const sCountry = supplier.countryCode.toUpperCase();
   const bCountry = buyer.countryCode.toUpperCase();
-  const sameCountry = sCountry === bCountry;
   const sUnion = taxUnionOf(sCountry);
   const inSameUnion = !!sUnion && sUnion === taxUnionOf(bCountry);
 
@@ -139,7 +163,7 @@ export function determineLineTax(
   }
 
   // 0. Supplier has no VAT system.
-  if (sys.kind === 'SALES_TAX') return salesTax(supplier, buyer, line, sys, buyerProfile);
+  if (sys.kind === 'SALES_TAX') return salesTax(supplier, buyer, line, sys, buyerProfile, issueDate);
   if (sys.kind === 'NONE') {
     return treatment(
       {
@@ -156,9 +180,26 @@ export function determineLineTax(
     );
   }
 
+  // Whatever the buyer's country. Category O carries a code in the XML, never a printed wording.
+  if (mustNotReferToTax(supplier.taxScheme, sCountry)) {
+    return treatment(
+      {
+        taxSystem: sys.kind,
+        name: 'VAT',
+        category: 'O',
+        rate: 0,
+        jurisdiction: sCountry,
+        reason: 'VATEX-EU-O',
+      },
+      false,
+      [],
+      [],
+    );
+  }
+
   // --- VAT / GST world ---
   // 1. Domestic.
-  if (sameCountry) return domesticVat(line, sys, supplier);
+  if (isDomesticSale(sys, sCountry, bCountry)) return domesticVat(line, sys, supplier);
 
   // 2. Cross-border within the same tax union (EU↔EU, GCC↔GCC).
   if (inSameUnion) return intraUnionVat(supplier, buyer, line, sys, vat, buyerProfile);
@@ -196,7 +237,7 @@ function intraUnionVat(
         },
         false,
         ['EC_SALES_LIST', 'INTRASTAT'],
-        [localizedMention('intraComm', sCountry)],
+        localizedMentions('intraComm', sCountry),
       );
     }
     // Services (and digital) B2B → reverse charge in the buyer's country.
@@ -211,7 +252,7 @@ function intraUnionVat(
       },
       true,
       ['EC_SALES_LIST'],
-      [localizedMention('reverseCharge', sCountry)],
+      localizedMentions('reverseCharge', sCountry),
     );
   }
   // B2C across the union (distance sales of goods, and the telecommunications/broadcasting/
@@ -261,7 +302,7 @@ function extraUnionVat(
       },
       false,
       ['CUSTOMS_EXPORT'],
-      [localizedMention('exportGoods', sCountry)],
+      localizedMentions('exportGoods', sCountry),
     );
   }
   // Services to a non-union country: place of supply is the customer → outside scope for supplier.
@@ -291,11 +332,11 @@ function domesticVat(line: DocumentLine, sys: VatSystemSpec, supplier: PartyTaxP
         category: 'E',
         rate: 0,
         jurisdiction: supplier.countryCode,
-        reason: mention.text,
+        reason: mention?.text,
       },
       false,
       [],
-      [mention],
+      mention ? [mention] : [],
     );
   }
   if (supplier.taxScheme === 'EXEMPT') {
@@ -311,6 +352,22 @@ function domesticVat(line: DocumentLine, sys: VatSystemSpec, supplier: PartyTaxP
       false,
       [],
       [],
+    );
+  }
+  // After the scheme checks above: a franchise or exempt seller charges no VAT for the buyer to owe.
+  if (line.domesticReverseCharge) {
+    return treatment(
+      {
+        taxSystem: sys.kind,
+        name: 'VAT',
+        category: 'AE',
+        rate: 0,
+        jurisdiction: supplier.countryCode,
+        reason: 'VATEX-EU-AE',
+      },
+      true,
+      [],
+      localizedMentions('reverseCharge', supplier.countryCode),
     );
   }
   const rate = zeroByHint(line) ? 0 : (line.taxRateHint ?? sys.standardRate);
@@ -444,12 +501,27 @@ function ossDestinationVat(
   );
 }
 
+/** The state's base rate in force on the invoice's issue date. */
+function stateBaseRate(sys: SalesTaxSystemSpec, state: string, issueDate?: Date): number {
+  const day = issueDate?.toISOString().slice(0, 10);
+  let rate = sys.stateRates[state] ?? 0;
+  let since = '';
+  for (const change of sys.scheduledStateRates?.[state] ?? []) {
+    if (day && change.from <= day && change.from > since) {
+      rate = change.rate;
+      since = change.from;
+    }
+  }
+  return rate;
+}
+
 function salesTax(
   supplier: PartyTaxProfile,
   buyer: PartyTaxProfile,
   line: DocumentLine,
   sys: SalesTaxSystemSpec,
   buyerProfile?: CountryTaxSystemProfile,
+  issueDate?: Date,
 ): TaxTreatment {
   const sCountry = supplier.countryCode.toUpperCase();
   const bCountry = buyer.countryCode.toUpperCase();
@@ -542,7 +614,7 @@ function salesTax(
     );
   }
   // The combined state and local rate resolved from the sourcing address wins over the state base rate.
-  const rate = buyer.localSalesTaxRate ?? sys.stateRates[state] ?? 0;
+  const rate = buyer.localSalesTaxRate ?? stateBaseRate(sys, state, issueDate);
   return treatment(
     {
       taxSystem: 'SALES_TAX',
@@ -574,7 +646,15 @@ export function determineTax(
 ): DocumentTaxResult {
   const lines = ctx.lines.map((line) => ({
     lineId: line.id,
-    treatment: determineLineTax(ctx.supplier, ctx.buyer, line, supplierProfile, vat, buyerProfile),
+    treatment: determineLineTax(
+      ctx.supplier,
+      ctx.buyer,
+      line,
+      supplierProfile,
+      vat,
+      buyerProfile,
+      ctx.issueDate,
+    ),
   }));
 
   const flags = new Set<ReportingKind>();

@@ -181,6 +181,21 @@ describe('v2 reporting obligation validator', () => {
       /exactly one/,
     ],
     ['empty timing', (o) => (o.timing = {}), /exactly one/],
+    [
+      'deadline exceptions on a period',
+      (o) => (o.timing = { period: 'month', exceptions: [] }),
+      /without a "timing\.deadline"/,
+    ],
+    [
+      'an empty exception list',
+      (o) => (o.timing = { deadline: { daysAfterTrigger: 1 }, exceptions: [] }),
+      /not a non-empty array/,
+    ],
+    [
+      'a deadline exception with no condition',
+      (o) => (o.timing = { deadline: { daysAfterTrigger: 1 }, exceptions: [{ when: {} }] }),
+      /names no known condition/,
+    ],
     ['an unknown period', (o) => (o.timing = { period: 'week' }), /unknown "timing\.period" "week"/],
     [
       'a negative deadline',

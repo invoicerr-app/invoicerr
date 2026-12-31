@@ -2,10 +2,8 @@
   "countries": {
     "AT": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.AT" },
     "AU": { "providers": ["au-abr"] },
-    "BE": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.BE" },
     "BG": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.BG" },
     "BR": { "providers": ["br-cnpj"] },
-    "CH": { "providers": ["ch-zefix"] },
     "CN": { "noteKey": "companyLookup.notes.CN" },
     "CO": { "providers": ["co-rues"] },
     "CY": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.CY" },
@@ -14,7 +12,6 @@
     "EE": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.EE" },
     "ES": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.ES" },
     "FI": { "providers": ["fi-prh", "eu-vies"] },
-    "GB": { "providers": ["gb-companies-house"] },
     "GR": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.GR" },
     "HR": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.HR" },
     "HU": { "providers": ["eu-vies"], "noteKey": "companyLookup.notes.HU" },

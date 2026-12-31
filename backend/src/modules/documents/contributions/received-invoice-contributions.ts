@@ -1,6 +1,7 @@
 import { buildReceivedInvoiceDescriptor } from '../descriptors/received-invoice.descriptor';
 import { resolveDateFieldKey } from '../list-filters';
 import { listAllDocuments } from '../persistence';
+import { isCreditNote } from '../received-invoices/document-kind';
 import { ContributionHandler, ContributionRegistry } from './contribution-registry';
 import { currencyBucketOf, withConsolidation } from './currency-consolidation';
 import { restrictToPeriod } from './period';
@@ -57,6 +58,7 @@ export const buildReceivedInvoiceDashboardWidgets: ContributionHandler = async (
   for (const invoice of pending) {
     const data = (invoice.data ?? {}) as Record<string, unknown>;
     if (typeof data.grossAmount !== 'number') continue; // no amount recorded yet — nothing to sum
+    if (isCreditNote(data)) continue; // not an amount to pay; offsetting it is not modelled
     const currency = currencyBucketOf(data);
     totalsByCurrency.set(currency, (totalsByCurrency.get(currency) ?? 0) + grossAmount(data));
   }

@@ -16,13 +16,14 @@
  * to "highest/lowest AMONG THE KEPT COUNTRIES" instead of deleted outright, since PL/PT/DE's own real
  * rates still support a narrower, still-true version of the same observation.
  */
+import { ALL_VAT_RATE_FILES } from '../../../vat-rates/data/all';
 import { assertValidTaxSystemProvenance, InvalidTaxSystemProvenanceError } from '../schema';
 import { ALL_TAX_SYSTEM_FILES } from './all';
 
 describe('tax-systems/data — coverage', () => {
-  it('loads exactly the eight shipped countries (DE/DZ/FR/IT/NL/PL/PT/US)', () => {
+  it('loads exactly the eleven shipped countries (BE/CH/DE/DZ/FR/GB/IT/NL/PL/PT/US)', () => {
     const codes = ALL_TAX_SYSTEM_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['DE', 'DZ', 'FR', 'IT', 'NL', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'GB', 'IT', 'NL', 'PL', 'PT', 'US']);
   });
 
   it('every shipped file carries a real provenance (already enforced at load time by data/all.ts — this just makes the property explicit)', () => {
@@ -174,14 +175,24 @@ describe('tax-systems/data — the kept standard rates, content-pinned', () => {
     }
   });
 
+  it('a VAT country with no explicit standardRate takes it from vatRates, whose own provenance is pinned', () => {
+    const derived = ALL_TAX_SYSTEM_FILES.filter((f) => f.kind === 'VAT' && f.standardRate === undefined).map(
+      (f) => {
+        const rates = ALL_VAT_RATE_FILES.find((v) => v.countryCode === f.countryCode)?.rates;
+        return [f.countryCode, rates?.find((r) => r.category === 'STANDARD')?.provenance.kind];
+      },
+    );
+    expect(Object.fromEntries(derived)).toEqual({ BE: 'unverified', CH: 'legal', FR: 'legal' });
+  });
+
   it('every `legal` standard-rate provenance in this catalog quotes a statute, never an API response body — the positive invariant that replaces the old TEDB-citation assertion now that IT/PL/PT no longer have one', () => {
     const filesWithStandardRate = ALL_TAX_SYSTEM_FILES.filter(
       (f) => f.kind === 'VAT' && typeof f.standardRate === 'number' && f.provenance.kind === 'legal',
     );
     // Guards the guard: this only proves something if it actually has files to check (today
-    // DE/DZ/IT/NL/PL/PT), an empty filter passing vacuously would be exactly the kind of assertion this
+    // DE/DZ/GB/IT/NL/PL/PT), an empty filter passing vacuously would be exactly the kind of assertion this
     // task's own brief warns against.
-    expect(filesWithStandardRate.length).toBe(6);
+    expect(filesWithStandardRate.length).toBe(7);
     for (const file of filesWithStandardRate) {
       const sourceText = (file.provenance as { sourceText: string }).sourceText;
       // A TEDB (or any similarly-shaped REST) response body always carries these literal JSON keys

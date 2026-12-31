@@ -46,6 +46,8 @@ service to a business in another member state, `M05` for an export of goods, `M1
 business under CIVA art. 53.º, and `M07` for a domestic line at the catalogue's art. 9.º option. Lines
 are grouped by rate and by exemption code, one `LineSummary` each, as field 1.6.14 requires.
 
+The AT test and production endpoints are fixed; the channel's environment picks one.
+
 `InvoiceType` (field 1.6.4), `FT` or `NC`, comes from the `ptSaftDocumentType` table of the same
 section, which also names the series type an ATCUD is registered under. A document whose seller has no
 country is refused.
@@ -159,6 +161,24 @@ taxable person (« adquirente sujeito passivo do imposto »), and n.º 16 makes 
 mandatory on the invoice only when that buyer asks for it. A private client can therefore be saved,
 and invoiced, without a NIF; one entered is printed on the invoice.
 
+## Domestic reverse charge
+
+Set **Domestic reverse charge** on a line when a Portuguese buyer owes the VAT (CIVA art. 2.º n.º 1
+alíneas i), j), l), m), n)). On send the line goes out at 0% with "IVA - autoliquidação", and the AT
+declaration carries M30 to M35. M35 is refused on an invoice issued before 2 July 2026.
+
+On a quote the choice is copied to the invoice when the quote is converted; the quote itself keeps the
+VAT rate you type. Deposit and installment invoices do not copy it. A credit note takes the treatment
+of the invoice it corrects. Credit notes and received invoices do not offer the field.
+
+A client recorded as an individual is accepted only with a VAT number on the client record: that is
+how the product tells a sole trader (a taxable person) from a private individual. Without one, the
+invoice is refused. The number is not verified for this, and the buyer's declaration that the services
+are for their taxable activity (Ofício Circulado 25132/2026, §12) is not recorded. The other legal
+conditions on the seller and buyer are not checked.
+
+2027 changes to the construction and fuel reverse charge (Lei n.º 65/2026) are not applied yet.
+
 ## Company-law mentions
 
 The `companyLaw` section of `countries/data/pt.json` prints, under the seller's name on invoices,
@@ -175,3 +195,8 @@ The registration number is the NIPC, the `LEGAL_ID` identifier, since artigo 171
 "número de matrícula e de identificação de pessoa colectiva". The sede is the company address. Not
 modelled: the capital próprio owed when it is at most half the share capital, and liquidation. Text
 read at pgdlisboa.pt (56.ª versão, DL n.º 171/2026) on 2026-10-25.
+
+## See also
+
+- [What the EU ViDA package changes for invoices](https://invoicerr.app/europe/vida/)
+- [The EN 16931 e-invoicing standard](https://invoicerr.app/e-invoicing/en-16931/)

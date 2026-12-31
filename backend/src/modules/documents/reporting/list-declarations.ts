@@ -26,6 +26,7 @@ import {
   hasChannel,
   ReportingObligationCatalogV2,
 } from './obligation-catalog';
+import { openEntryOf } from './subject-state';
 import { byCodeUnit } from '@/lib/compare';
 
 const PAGE_SIZE = 10;
@@ -99,6 +100,12 @@ export interface DeclarationListEntry {
    *  show. Null for a genuine success, which carries no "reason" in the first place. */
   reason: string | null;
   observedAt: Date;
+  /** The payment the declaration is about, null for the document itself. */
+  payment: { amountMinor: number; currency: string; paidAt: Date; cancelled: boolean } | null;
+  /** Who retried or marked it, on those rows only. */
+  actorName: string | null;
+  /** Whether a person can retry it or mark it done from this row. */
+  resolvable: boolean;
 }
 
 export interface ListDeclarationsResult {
@@ -157,6 +164,8 @@ export async function listDeclarations(
             statusText: true,
             reason: true,
             observedAt: true,
+            subjectKey: true,
+            rawPayload: true,
             document: { select: { typeId: true, displayNumber: true } },
           },
           orderBy: { observedAt: 'desc' },
@@ -174,6 +183,8 @@ export async function listDeclarations(
     resolveCompanyCountryCode(companyId),
   ]);
 
+  const [payments, openIds] = await Promise.all([paymentsOf(companyId, rows), openIdsOf(companyId, rows)]);
+
   return {
     declarations: rows.map((row) => ({
       id: row.id,
@@ -186,9 +197,52 @@ export async function listDeclarations(
       statusText: row.statusText,
       reason: row.reason,
       observedAt: row.observedAt,
+      payment: payments.get(row.subjectKey) ?? null,
+      actorName: (row.rawPayload as { actor?: { name?: string } } | null)?.actor?.name ?? null,
+      resolvable: openIds.has(row.id),
     })),
     pageCount: Math.ceil(total / PAGE_SIZE),
     statusCodes: distinctRows.map((row) => row.statusCode).sort(byCodeUnit),
     hasObligation: companyCountryCode ? catalog.obligationsFor(companyCountryCode).length > 0 : undefined,
   };
+}
+
+async function paymentsOf(companyId: string, rows: { subjectKey: string }[]) {
+  const ids = rows.map((row) => row.subjectKey).filter(Boolean);
+  if (ids.length === 0) return new Map<string, NonNullable<DeclarationListEntry['payment']>>();
+  const payments = await prisma.documentPayment.findMany({
+    where: { companyId, id: { in: ids } },
+    select: {
+      id: true,
+      amountMinor: true,
+      currency: true,
+      paidAt: true,
+      reversedBy: { select: { id: true } },
+    },
+  });
+  return new Map(
+    payments.map(({ id, reversedBy, ...payment }) => [id, { ...payment, cancelled: Boolean(reversedBy) }]),
+  );
+}
+
+async function openIdsOf(companyId: string, rows: { documentId: string }[]): Promise<Set<string>> {
+  if (rows.length === 0) return new Set();
+  const events = await prisma.documentAuthorityEvent.findMany({
+    where: { companyId, documentId: { in: rows.map((row) => row.documentId) } },
+    select: {
+      id: true,
+      documentId: true,
+      providerId: true,
+      subjectKey: true,
+      statusCode: true,
+      attempt: true,
+      createdAt: true,
+    },
+  });
+  const subjects = new Map<string, typeof events>();
+  for (const event of events) {
+    const key = JSON.stringify([event.documentId, event.providerId, event.subjectKey]);
+    subjects.set(key, [...(subjects.get(key) ?? []), event]);
+  }
+  return new Set([...subjects.values()].flatMap((subject) => openEntryOf(subject)?.id ?? []));
 }

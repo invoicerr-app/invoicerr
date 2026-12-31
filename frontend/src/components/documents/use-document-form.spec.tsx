@@ -153,3 +153,39 @@ describe("<LineTotalWarnings> - the banner the reader actually sees", () => {
     expect(screen.getByRole("dialog")).toHaveTextContent("Line total mismatch (gross / TTC)")
   })
 })
+
+describe("a received deposit's values that were not imported (#1545)", () => {
+  const refused = {
+    key: "documents.messages.receivedInvoices.importFieldRefused",
+    params: { detail: '"Currency" is not one of the offered choices.' },
+  }
+
+  it("travel with the line-total warnings, ahead of them", () => {
+    const mismatch = { key: "documents.messages.lineTotals.mismatchGross", params: {} }
+
+    expect(extractLineTotalWarnings({ importWarnings: [refused], lineTotalWarnings: [mismatch] })).toEqual([
+      refused,
+      mismatch,
+    ])
+  })
+
+  it("are shown under their own title, not as a line-total mismatch", () => {
+    render(<LineTotalWarnings warnings={[refused]} />)
+
+    expect(screen.queryByTestId("document-line-total-warnings")).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId("document-import-warnings-help-trigger"))
+    expect(screen.getByRole("dialog")).toHaveTextContent('"Currency" is not one of the offered choices.')
+  })
+})
+
+describe("an unknown document type code (#1544)", () => {
+  const unknown = { key: "documents.messages.receivedInvoices.unknownDocumentType", params: { code: "999" } }
+
+  it("gets its own warning, apart from the line totals", () => {
+    const warnings = extractLineTotalWarnings({ documentTypeWarnings: [unknown] })
+    render(<LineTotalWarnings warnings={warnings} />)
+
+    expect(document.querySelector('[data-cy="document-type-warning"]')).not.toBeNull()
+    expect(document.querySelector('[data-cy="document-line-total-warnings"]')).toBeNull()
+  })
+})

@@ -3,46 +3,19 @@ import { useEffect, useMemo, useState } from "react"
 import { useForm } from "react-hook-form"
 
 import { dropEmptyRows } from "@/components/documents/empty-rows"
+import { extractLineTotalWarnings } from "@/components/documents/line-total-warnings"
+import { isOfferedOnRecord, useExclusionData } from "@/components/documents/offered-on-record"
 import { buildZodSchema, defaultValuesFor } from "@/components/documents/schema"
 import type { DocumentInstance, DocumentTypeDescriptor } from "@/components/documents/types"
-import type { ServerMessage } from "@/lib/server-message"
-import {
-  isOfferedOnRecord,
-  isRowOrDetailAction,
-  RECORD_PAYMENT_ACTION_ID,
-} from "@/components/documents/action-presentation"
+import { isRowOrDetailAction, RECORD_PAYMENT_ACTION_ID } from "@/components/documents/action-presentation"
 import { findClientReferenceField, isActionAvailable } from "@/components/documents/types"
 import { useDueDateDefault } from "@/components/documents/use-due-date-default"
 import { useDocumentActionRunner } from "@/components/documents/use-document-action-runner"
 import { useSelectAllRowsOfSource } from "@/components/documents/use-select-all-rows-of-source"
 import { useDocumentType, useReferenceFields } from "@/hooks/queries"
 
-/**
- * `data.lineTotalWarnings` — a RESERVED key (never a declared `DocumentFieldDescriptor`), the same
- * convention `received-invoice.descriptor.ts`'s own `fileRef`/`fileName`/`fileMime` already use for
- * bookkeeping the generic field-render never touches. Read here GENERICALLY, by key name only —
- * nothing below names "received-invoice" (the backend's own `received-invoices/
- * line-totals-check.ts` is the only writer today; any future type could reuse the same key
- * and get this same rendering for free, exactly the "a country/type is data" discipline the rest of
- * this module already holds).
- *
- * BOTH stored shapes are accepted: records written before the message-key switch carry plain
- * `string[]` (the only writer, `actions/received-invoice-actions.ts`, never rewrites the
- * JSONB on read), so an old received invoice keeps showing its warning instead of silently losing it.
- * Same "old column, new column" split `document-archive-section.tsx` already makes for
- * `retentionBasisMessage`/`retentionBasis`.
- */
-export type LineTotalWarning = ServerMessage | string
-
-export function extractLineTotalWarnings(data: Record<string, unknown> | undefined): LineTotalWarning[] {
-  const warnings = data?.lineTotalWarnings
-  if (!Array.isArray(warnings)) return []
-  return warnings.filter(
-    (w): w is LineTotalWarning =>
-      typeof w === "string" ||
-      (typeof w === "object" && w !== null && typeof (w as ServerMessage).key === "string"),
-  )
-}
+export { extractLineTotalWarnings }
+export type { LineTotalWarning } from "@/components/documents/line-total-warnings"
 
 export interface UseDocumentFormOptions {
   descriptor: DocumentTypeDescriptor
@@ -352,10 +325,11 @@ export function useDocumentForm({
   // own dedicated entry instead of a generic button - see `isRowOrDetailAction` in
   // action-presentation.ts for the reason behind each one, shared with document-list.tsx's own
   // row-level filter.
+  const exclusionData = useExclusionData(form.control, descriptor.actions)
   const availableActions = descriptor.actions.filter(
     (action) =>
       isRowOrDetailAction(action) &&
-      isOfferedOnRecord(action, currentDisplayNumber) &&
+      isOfferedOnRecord(action, currentDisplayNumber, exclusionData) &&
       isActionAvailable(action, currentStatus),
   )
 

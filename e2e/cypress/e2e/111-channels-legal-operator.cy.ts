@@ -88,7 +88,8 @@ describe("Channels settings - legal channel, then operator (issue #527)", () => 
 		// Level 2 - every "pdp" operator the catalogue carries (issue #526), read WITHOUT any extra
 		// request (the same reference-data fetch backs every legal channel tab).
 		cy.get('[data-cy="operator-superpdp-row"]', { timeout: 10000 }).should("exist");
-		cy.get('[data-cy="operator-billit-row"]').should("exist");
+		// Billit's French offering does not emit, so it is not offered as an accredited platform.
+		cy.get('[data-cy="operator-billit-row"]').should("not.exist");
 		cy.get('[data-cy="operator-iopole-row"]').should("exist");
 
 		// Owner review of #527, fix #3 - a user-facing one-line `description`, never the catalogue's
@@ -198,7 +199,7 @@ describe("Channels settings - legal channel, then operator (issue #527)", () => 
 		cy.get('[data-cy="channel-nav-sdi-badge"]').should("contain.text", "No longer accepted");
 		cy.get('[data-cy="channel-detail-sdi-blocked"]', { timeout: 10000 })
 			.should("contain.text", "A-Cube")
-			.and("contain.text", "no longer sends anything");
+			.and("contain.text", "cannot send your mandated invoices");
 
 		cy.get('[data-cy="channel-detail-sdi-blocked-disconnect"]').click();
 		cy.get("[data-sonner-toast]", { timeout: 10000 }).should("contain.text", "Channel disconnected");
@@ -211,6 +212,27 @@ describe("Channels settings - legal channel, then operator (issue #527)", () => 
 				expect(body.configured.find((c) => c.providerId === "acube"), "acube fully disconnected").to.be
 					.undefined;
 			});
+	});
+
+	it("FR with a connected Billit: a warning on the default tab, not only on Peppol", () => {
+		cy.request({
+			method: "PUT",
+			url: `${api}/api/company/channels/billit`,
+			body: {
+				environment: "TEST",
+				config: { baseUrl: "https://api.sandbox.billit.be/v1", apiKey: "e2e-fake", partyId: "1" },
+			},
+		}).its("status").should("be.oneOf", [200, 201]);
+
+		cy.visit("/settings/channels");
+		cy.get('[data-cy="channel-nav-pdp"]', { timeout: 15000 }).should("have.attr", "aria-selected", "true");
+		cy.get('[data-cy="channel-detail-peppol-blocked"]', { timeout: 10000 })
+			.should("contain.text", "Billit")
+			.and("contain.text", "Accredited platform (PA)");
+		cy.screenshot("pr-screens/billit-fr-after", { capture: "viewport" });
+
+		cy.get('[data-cy="channel-detail-peppol-blocked-disconnect"]').click();
+		cy.get('[data-cy="channel-detail-peppol-blocked"]', { timeout: 10000 }).should("not.exist");
 	});
 
 	it("DE (no channel mandate): the banner states the truth - no empty screen - and every legal channel reads outside the invoicing country", () => {

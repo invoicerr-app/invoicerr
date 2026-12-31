@@ -50,6 +50,8 @@ Open sign-up is the default: anyone can create an account, and one created with 
 
 An operator can close open sign-up instance-wide with `DISABLE_AUTH=1` (see `.env.example`; the name is historical and does not affect logging in, only new self-registration). The very first account on a fresh instance is always allowed through regardless, so a brand-new deployment with this already set is not permanently unclaimable. Every signup after that one needs a valid invitation code, validated by the `invitations` module.
 
+The code travels with the request that creates the account: `invitationCode` in the body of `POST /api/auth/sign-up/email`, or in the body of `POST /api/auth/sign-in/social` for the instance-wide OIDC provider, where its digest then rides the OAuth state. `POST /api/invitations/validate` is only a pre-flight check and stores nothing.
+
 The sign-up page (`frontend/src/pages/auth/sign-up.tsx`) reflects this split. By default the invitation code field sits behind a discreet toggle, since most visitors are creating their own company and should not have to read about invitations at all. It opens automatically, labelled required, on an invitation-only instance (`GET /api/invitations/can-register` answers `allowed: false` with `requiresCode: true`), since entering a code is then the only way forward rather than an optional extra. When no code can help (`requiresCode: false`, a demo instance), the page shows no form: it says sign-ups are closed and links to sign-in. It also opens pre-filled when a code arrives in the sign-up URL's `code` query parameter.
 
 The sign-in page asks the same endpoint and hides its "Sign up" link once sign-up is closed to everyone: `allowed: false` with `requiresCode: false`, which is what a demo instance answers. An invitation-only instance (`DISABLE_AUTH`) answers `requiresCode: true` and keeps the link, since the sign-up page is where an invitee enters their code.
@@ -140,6 +142,9 @@ Saving assigns the company a fixed provider id, **`c_<companyId>`**, and a fixed
 **`/api/auth/callback/c_<companyId>`** — both shown on the screen. The provider is registered with the
 live better-auth instance immediately (`SsoRegistrarService`), no restart required, and de-registered
 immediately on removal or deactivation.
+
+A new user is attached to that company (as `MEMBER`) only when the account is created by
+`/api/auth/callback/c_<companyId>` or by the id token flow of `/api/auth/sign-in/social`.
 
 ### Reaching a company's own provider
 

@@ -189,6 +189,26 @@ describe('DocumentQueueDispatcher.enqueueReport', () => {
       expect(queue.add).not.toHaveBeenCalled();
     },
   );
+
+  it.each(['completed', 'failed'])('a manual retry replaces the kept %s job', async (state) => {
+    const queue = fakeQueue();
+    const existing = { getState: vi.fn().mockResolvedValue(state), remove: vi.fn() };
+    queue.getJob.mockResolvedValue(existing);
+    const dispatcher = new DocumentQueueDispatcher(queue as never);
+
+    expect(await dispatcher.enqueueReport({ ...REPORT_DATA, attempt: 1 })).toBe(true);
+    expect(existing.remove).toHaveBeenCalled();
+    expect(queue.add).toHaveBeenCalled();
+  });
+
+  it.each(['waiting', 'active', 'delayed'])('a manual retry leaves a %s job alone', async (state) => {
+    const queue = fakeQueue();
+    queue.getJob.mockResolvedValue({ getState: vi.fn().mockResolvedValue(state), remove: vi.fn() });
+    const dispatcher = new DocumentQueueDispatcher(queue as never);
+
+    expect(await dispatcher.enqueueReport({ ...REPORT_DATA, attempt: 1 })).toBe(false);
+    expect(queue.add).not.toHaveBeenCalled();
+  });
 });
 
 /**

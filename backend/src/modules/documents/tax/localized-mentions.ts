@@ -11,9 +11,18 @@ export interface LocalizedMentionFact {
   source: string;
 }
 
+/** A country whose law forbids wording the situation at all: nothing is printed. */
+export interface OmittedMentionFact {
+  omit: true;
+  /** The statute that forbids it, quoted. */
+  source: string;
+}
+
+export type LocalizedMentionEntry = LocalizedMentionFact | OmittedMentionFact;
+
 export interface CountryLocalizedMentionsFile {
   countryCode: string;
-  situations: Partial<Record<LocalizableSituation, LocalizedMentionFact>>;
+  situations: Partial<Record<LocalizableSituation, LocalizedMentionEntry>>;
 }
 
 class InvalidLocalizedMentionError extends Error {}
@@ -25,8 +34,17 @@ export function assertValidLocalizedMentions(file: CountryLocalizedMentionsFile,
         `${context}: unknown situation "${situation}", expected one of ${LOCALIZABLE_SITUATIONS.join(', ')}.`,
       );
     }
-    for (const field of ['code', 'text', 'source'] as const) {
-      if (typeof fact?.[field] !== 'string' || !fact[field].trim()) {
+    const omitted = !!fact && 'omit' in fact;
+    // Only the small business exemption: the other situations print a mention the invoice needs.
+    if (omitted && (situation !== 'franchise' || fact.omit !== true || 'code' in fact || 'text' in fact)) {
+      throw new InvalidLocalizedMentionError(
+        `${context}: only "franchise" may declare "omit": true, without "code" or "text".`,
+      );
+    }
+    const required = omitted ? (['source'] as const) : (['code', 'text', 'source'] as const);
+    for (const field of required) {
+      const value = (fact as unknown as Record<string, unknown> | undefined)?.[field];
+      if (typeof value !== 'string' || !value.trim()) {
         throw new InvalidLocalizedMentionError(`${context}: "${situation}" needs a non-empty "${field}".`);
       }
     }

@@ -112,10 +112,18 @@ export const SERVER_MESSAGES_EN = {
   'documents.messages.clientImport.invalidIdentifier':
     'Invalid {{label}} ({{scheme}}): expected {{expected}}; received "{{value}}".',
   'documents.messages.clientImport.invalidCustomFields': 'Invalid custom field data',
+  'documents.messages.clientImport.invalidPostalCode':
+    'Invalid postal code "{{value}}" for {{country}} (expected like {{example}}).',
+  'documents.messages.clientImport.unknownState':
+    'Unknown state "{{value}}" for {{country}} (expected a two-letter code like {{example}}).',
   'documents.messages.clientImport.other': 'This row was refused: {{detail}}',
 
   'documents.messages.receivedInvoices.alreadyReceived':
     'This exact file has already been received. Uploading it again is refused as a duplicate.',
+  'documents.messages.receivedInvoices.importFieldRefused':
+    '{{detail}} The field was left empty: check it against the original file.',
+  'documents.messages.receivedInvoices.unknownDocumentType':
+    'The file states document type {{code}}, which is not a known invoice or credit note code. Choose the document type and save.',
 
   'documents.messages.widgets.draftNoNumber': 'Draft, no number yet',
 } as const;

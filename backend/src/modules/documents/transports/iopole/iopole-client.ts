@@ -102,6 +102,13 @@ export interface IopoleInvoiceMetadata {
   [key: string]: unknown;
 }
 
+/** One entry of `GET /v1.1/invoice/search` with `expand=businessData`, typed loosely: the shape comes
+ *  from the public documentation and every field is checked before it is trusted. */
+export interface IopoleSearchEntry {
+  metadata?: { invoiceId?: string; state?: string };
+  businessData?: { invoiceId?: string; referencedDocuments?: { invoiceId?: string }[] };
+}
+
 export class IopoleApiError extends Error {
   constructor(
     message: string,
@@ -122,6 +129,15 @@ interface TokenState {
 
 const DEFAULT_TIMEOUT = 30_000;
 const DEFAULT_MAX_RETRIES = 3;
+/** The largest `limit` and `offset` the search accepts. */
+const SEARCH_PAGE_SIZE = 200;
+const SEARCH_MAX_OFFSET = 1000;
+
+const DAY_MS = 86_400_000;
+
+function addDays(day: string, count: number): string {
+  return new Date(Date.parse(day) + count * DAY_MS).toISOString().slice(0, 10);
+}
 
 /**
  * How early this client stops trusting a token it still holds. 60s against a 1740s token (see this
@@ -261,10 +277,17 @@ export class IopoleClient {
   async request<T>(
     method: string,
     path: string,
-    opts?: { body?: unknown; contentType?: string; formData?: FormData },
+    opts?: {
+      body?: unknown;
+      contentType?: string;
+      formData?: FormData;
+      /** `false` makes this call single-attempt: for a write with no idempotency key. */
+      retry?: boolean;
+    },
   ): Promise<T> {
+    const maxRetries = opts?.retry === false ? 0 : this.maxRetries;
     let lastError: unknown;
-    for (let attempt = 0; attempt <= this.maxRetries; attempt++) {
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
       if (attempt > 0) {
         await sleep(backoffDelayMs(attempt));
       }
@@ -296,7 +319,7 @@ export class IopoleClient {
         const res = await fetch(`${this.apiBaseUrl}${path}`, fetchOpts);
         const respBody = await readResponseBody(res);
 
-        if (res.status >= 500 && attempt < this.maxRetries) {
+        if (res.status >= 500 && attempt < maxRetries) {
           lastError = new IopoleApiError(`Server error ${res.status}`, res.status, respBody, path);
           continue;
         }
@@ -318,7 +341,7 @@ export class IopoleClient {
         if (err instanceof IopoleApiError && err.status >= 400 && err.status < 500) {
           throw err;
         }
-        if (attempt < this.maxRetries) {
+        if (attempt < maxRetries) {
           lastError = err;
           continue;
         }
@@ -334,6 +357,9 @@ export class IopoleClient {
    * reads, not from a declared type. ASYNCHRONOUS by design: a 201 means the file was ACCEPTED for
    * processing and carries the invoice id to follow it by, never a conformity verdict - that arrives
    * later through `getStatusHistory()` below.
+   *
+   * Never retried: no idempotency key is documented, so a lost response or a 5xx may hide a deposit
+   * the platform already holds. The caller searches for it before depositing again.
    */
   async sendInvoice(
     content: Buffer | Uint8Array,
@@ -347,7 +373,55 @@ export class IopoleClient {
     const fileName = opts.fileName ?? `invoice.${extension}`;
     form.append('file', new Blob([bytes], { type: opts.mime }), fileName);
 
-    return this.request<IopoleCreatedElement>('POST', '/v1/invoice', { formData: form });
+    return this.request<IopoleCreatedElement>('POST', '/v1/invoice', {
+      formData: form,
+      retry: false,
+    });
+  }
+
+  /**
+   * `GET /v1.1/invoice/search` - every outbound invoice created on the platform since `createdSince`
+   * (`YYYY-MM-DD`, UTC). No filter on the invoice number is documented, so the caller compares it.
+   * The offset is capped, so a result too long for one query is split by creation period (both
+   * boundary days are included). Throws rather than return a partial list.
+   */
+  async searchOutboundInvoices(createdSince: string): Promise<IopoleSearchEntry[]> {
+    const all = await this.searchCreated(`invoice.createDate:>=${createdSince}`);
+    if (all) return all;
+    const tomorrow = addDays(new Date().toISOString().slice(0, 10), 1);
+    return this.searchPeriod(createdSince, tomorrow);
+  }
+
+  private async searchPeriod(from: string, to: string): Promise<IopoleSearchEntry[]> {
+    const entries = await this.searchCreated(`invoice.createDate:>=${from} AND invoice.createDate:<=${to}`);
+    if (entries) return entries;
+    if (from >= to) {
+      throw new Error(`Iopole lists too many invoices created on ${from} to search them all.`);
+    }
+    const middle = addDays(from, Math.floor((Date.parse(to) - Date.parse(from)) / DAY_MS / 2));
+    return [...(await this.searchPeriod(from, middle)), ...(await this.searchPeriod(addDays(middle, 1), to))];
+  }
+
+  /** `null` when the platform holds more than the offset cap lets one query read. */
+  private async searchCreated(period: string): Promise<IopoleSearchEntry[] | null> {
+    const q = `invoice.direction:"OUTBOUND" AND ${period}`;
+    const entries: IopoleSearchEntry[] = [];
+    while (entries.length <= SEARCH_MAX_OFFSET) {
+      const query = new URLSearchParams({
+        q,
+        expand: 'businessData',
+        offset: String(entries.length),
+        limit: String(SEARCH_PAGE_SIZE),
+      });
+      const path = `/v1.1/invoice/search?${query}`;
+      const body = await this.request<{ data?: IopoleSearchEntry[] } | undefined>('GET', path);
+      if (!Array.isArray(body?.data)) {
+        throw new IopoleApiError('Unreadable search response', 200, body, path);
+      }
+      if (body.data.length === 0) return entries;
+      entries.push(...body.data);
+    }
+    return null;
   }
 
   /**

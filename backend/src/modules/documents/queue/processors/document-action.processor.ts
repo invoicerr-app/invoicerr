@@ -485,7 +485,8 @@ export class DocumentActionProcessor extends WorkerHost {
       return;
 
     const attempts = job.opts?.attempts ?? 1;
-    if (job.attemptsMade < attempts) {
+    // BullMQ never retries an error with this name, so it is terminal whatever the attempt.
+    if (job.attemptsMade < attempts && error.name !== 'UnrecoverableError') {
       this.logger.warn(
         `Job ${job.id} failed (attempt ${job.attemptsMade}/${attempts}) — BullMQ will retry: ${error.message}`,
       );
