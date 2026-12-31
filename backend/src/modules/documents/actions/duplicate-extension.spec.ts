@@ -214,7 +214,7 @@ describe('registerDuplicateExtension — the handler', () => {
     ]);
   });
 
-  it('an occurrenceDate param is a no-op when the type was registered with NO dateRecalc (the quote today)', async () => {
+  it('an occurrenceDate param is a no-op when the type was registered with NO dateRecalc', async () => {
     (persistence.findOwnedDocument as Mock).mockResolvedValue(SOURCE);
     (persistence.upsertDocument as Mock).mockResolvedValue({ ...SOURCE, id: 'doc-2' });
 
@@ -331,6 +331,57 @@ describe('registerDuplicateExtension — the handler', () => {
     expect(persistence.upsertDocument).not.toHaveBeenCalled();
 
     await expect(handler({ ...input, params: {} })).resolves.toMatchObject({ changed: true });
+  });
+});
+
+describe('duplicating a quote, as natively registered', () => {
+  const QUOTE = {
+    ...SOURCE,
+    typeId: 'quote',
+    data: {
+      client: 'client-1',
+      currency: 'EUR',
+      issueDate: '2026-01-15',
+      dueDate: '2026-02-14',
+      lines: [{ description: 'Work', date: '2026-01-10' }],
+    },
+  };
+
+  async function duplicate(params: Record<string, unknown>): Promise<Record<string, unknown>> {
+    (persistence.findOwnedDocument as Mock).mockResolvedValue(QUOTE);
+    (persistence.upsertDocument as Mock).mockResolvedValue({ ...QUOTE, id: 'doc-2' });
+    const actions = new ActionRegistry();
+    buildActionExtensionRegistry(actions);
+    await actions.resolve('quote', 'duplicate')!({
+      companyId: 'company-1',
+      typeId: 'quote',
+      documentId: 'doc-1',
+      data: {},
+      params,
+    });
+    return (persistence.upsertDocument as Mock).mock.calls.at(-1)![4];
+  }
+
+  it('dates an occurrence the day it is created and drops the work dates of the source', async () => {
+    const data = await duplicate({ occurrenceDate: '2026-02-15T00:00:00.000Z' });
+
+    expect(data.issueDate).toBe('2026-02-15');
+    expect(data.dueDate).toBe('2026-03-17');
+    expect(data.lines).toStrictEqual([{ description: 'Work' }]);
+  });
+
+  it('keeps the missed date on the lines of a late occurrence', async () => {
+    const data = await duplicate({ occurrenceDate: '2026-02-01T00:00:00.000Z' });
+
+    expect(data.issueDate).toBe('2026-02-15');
+    expect(data.lines).toStrictEqual([{ description: 'Work', date: '2026-02-01' }]);
+  });
+
+  it('dates a manual copy today and keeps the same validity period', async () => {
+    const data = await duplicate({});
+
+    expect(data.issueDate).toBe('2026-02-15');
+    expect(data.dueDate).toBe('2026-03-17');
   });
 });
 
