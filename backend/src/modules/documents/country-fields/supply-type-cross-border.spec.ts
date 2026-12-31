@@ -247,6 +247,7 @@ describe.each(LEGS)(
 /** Sellers outside every tax union: no distance-sales regime, goods sold abroad are an export. */
 const EXPORT_LEGS = [
   { seller: 'CH', buyer: 'DE', vatRateId: 'ch-standard', exportMention: 'CH_VON_DER_STEUER_BEFREIT_EXPORT' },
+  { seller: 'GB', buyer: 'DE', vatRateId: 'gb-standard', exportMention: 'GB_ZERO_RATED_EXPORT' },
 ] as const;
 
 describe.each(EXPORT_LEGS)(

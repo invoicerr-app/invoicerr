@@ -36,7 +36,7 @@ const TRUNK_INVOICE_FIELDS: DocumentFieldDescriptor[] = [
 ];
 
 /** The wired countries: `lines[].supplyType` is declared by every one of them. */
-const SUPPLY_TYPE_COUNTRIES = ['BE', 'CH', 'DE', 'FR', 'IT', 'PL', 'PT'] as const;
+const SUPPLY_TYPE_COUNTRIES = ['BE', 'CH', 'DE', 'FR', 'GB', 'IT', 'PL', 'PT'] as const;
 
 function supplyTypeFieldOf(countryCode: string) {
   const file = ALL_COUNTRY_FIELD_OVERLAY_FILES.find((f) => f.countryCode === countryCode)!;
@@ -86,6 +86,7 @@ describe('country-fields/data: the wired countries ship a real overlay', () => {
       'CH',
       'DE',
       'FR',
+      'GB',
       'IT',
       'PL',
       'PT',

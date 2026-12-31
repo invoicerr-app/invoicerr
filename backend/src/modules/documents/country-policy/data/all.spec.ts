@@ -70,7 +70,7 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
   // data/xx.json.
   it('loads exactly the eight shipped countries', () => {
     const codes = ALL_COUNTRY_POLICY_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'GB', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('FR — the reference jurisdiction every test fixture company uses — declares a rule for EVERY native action the core exposes today', () => {
@@ -119,7 +119,7 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
   // ALREADY-ISSUED Polish credit note unreachable in the app (no sidebar entry, no list) - the
   // carve-out is reverted: every kept country, PL included, declares every document type.
   it('every kept country declares every document type the core registers today', () => {
-    for (const code of ['FR', 'DE', 'IT', 'PL', 'PT', 'DZ', 'US', 'CH', 'BE']) {
+    for (const code of ['FR', 'DE', 'IT', 'PL', 'PT', 'DZ', 'US', 'GB', 'CH', 'BE']) {
       const file = fileFor(code);
       expect((file.documentTypes ?? []).slice().sort()).toEqual(ALL_DOCUMENT_TYPE_IDS.slice().sort());
     }
@@ -170,6 +170,7 @@ describe('country-policy/data — the shipped FR/DE/IT/PL/PT files', () => {
       'PT',
       'DZ',
       'US',
+      'GB',
       'CH',
       'BE',
     ];
@@ -249,9 +250,9 @@ describe('country-policy/data — FR rules promoted to "legal" (2026-09-01)', ()
 // Re-scoped by the 5-country prune (2026-09-10): ES and MX were removed along with their
 // data/xx.json — this block now pins DE/IT/PL only, the three additions that survived the prune.
 describe('country-policy/data — DE/IT/PL added by the 2026-09-03 sourcing pass', () => {
-  it('the catalog now covers exactly the nine shipped countries (BE/CH/DE/DZ/FR/IT/PL/PT/US)', () => {
+  it('the catalog now covers exactly the ten shipped countries (BE/CH/DE/DZ/FR/GB/IT/PL/PT/US)', () => {
     const codes = ALL_COUNTRY_POLICY_FILES.map((f) => f.countryCode).sort();
-    expect(codes).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'IT', 'PL', 'PT', 'US']);
+    expect(codes).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'GB', 'IT', 'PL', 'PT', 'US']);
   });
 
   it('PL invoice.save-draft cites the Podręcznik KSeF verbatim: a file sent to KSeF cannot be edited, only corrected by a new faktura korygująca', () => {
@@ -350,7 +351,7 @@ describe('country-policy/data — DE/IT/PL added by the 2026-09-03 sourcing pass
     const frKeys = fileFor('FR')
       .rules.map((r) => `${r.typeId}::${r.actionId}`)
       .sort();
-    for (const code of ['DE', 'IT', 'PL', 'PT', 'DZ', 'US', 'CH', 'BE']) {
+    for (const code of ['DE', 'IT', 'PL', 'PT', 'DZ', 'US', 'GB', 'CH', 'BE']) {
       const keys = fileFor(code)
         .rules.map((r) => `${r.typeId}::${r.actionId}`)
         .sort();

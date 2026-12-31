@@ -20,7 +20,7 @@ const GENERIC: Record<LocalizableSituation, { code: string; text: string }> = {
 };
 
 // The per-(situation, country) overrides exactly as `tax-engine.ts` held them before they moved into
-// each country's data file.
+// each country's data file. The GB entries were never in that table: gb.json declares them.
 const LEGACY_OVERRIDES: Partial<
   Record<LocalizableSituation, Record<string, { code: string; text: string } | { omit: true }>>
 > = {
@@ -30,6 +30,7 @@ const LEGACY_OVERRIDES: Partial<
       text: 'Régime particulier de la franchise de taxe / Bijzondere vrijstellingsregeling van belasting',
     },
     CH: { omit: true },
+    GB: { code: 'GB_NOT_VAT_REGISTERED', text: 'Not registered for VAT' },
     FR: { code: 'FR_293B', text: 'TVA non applicable, art. 293 B du CGI' },
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
     DE: { code: 'DE_KLEINUNTERNEHMER', text: 'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG' },
@@ -40,6 +41,7 @@ const LEGACY_OVERRIDES: Partial<
   },
   reverseCharge: {
     BE: { code: 'BE_AUTOLIQUIDATION', text: 'Autoliquidation / Btw verlegd' },
+    GB: { code: 'VATEX-EU-AE', text: 'Reverse charge' },
     PT: { code: 'PT_IVA_AUTOLIQUIDACAO', text: 'IVA - autoliquidação' },
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },
@@ -54,6 +56,7 @@ const LEGACY_OVERRIDES: Partial<
       code: 'CH_VON_DER_STEUER_BEFREIT_EXPORT',
       text: "Von der Steuer befreit (Art. 23 Abs. 2 MWSTG) / Exonéré de l'impôt (art. 23 al. 2 LTVA)",
     },
+    GB: { code: 'GB_ZERO_RATED_EXPORT', text: 'Export of goods: zero-rated, VAT Act 1994 section 30' },
     IT: { code: 'IT_OPERAZIONE_NON_IMPONIBILE_EXPORT', text: 'operazione non imponibile' },
   },
   intraComm: {
@@ -67,7 +70,7 @@ function legacyResolve(situation: LocalizableSituation, countryCode: string) {
   return 'omit' in override ? undefined : override;
 }
 
-const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'ES', 'BE', 'CH', 'XX', ''];
+const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'GB', 'ES', 'BE', 'CH', 'XX', ''];
 
 describe('localizedMention: country data resolves exactly what the former in-code table did', () => {
   for (const situation of LOCALIZABLE_SITUATIONS) {

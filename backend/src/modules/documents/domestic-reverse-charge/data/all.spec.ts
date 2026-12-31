@@ -9,12 +9,13 @@
 import { assertValidDomesticReverseChargeCategory } from '../schema';
 import { ALL_DOMESTIC_REVERSE_CHARGE_FILES } from './all';
 
-describe('domestic-reverse-charge/data - the shipped CH/DE/FR/IT/PT catalog', () => {
-  it('loads exactly CH, DE, FR, IT and PT today - not Poland (see this directory’s own all.ts header)', () => {
+describe('domestic-reverse-charge/data - the shipped CH/DE/FR/GB/IT/PT catalog', () => {
+  it('loads exactly CH, DE, FR, GB, IT and PT today - not Poland (see this directory’s own all.ts header)', () => {
     expect(ALL_DOMESTIC_REVERSE_CHARGE_FILES.map((f) => f.countryCode).sort()).toEqual([
       'CH',
       'DE',
       'FR',
+      'GB',
       'IT',
       'PT',
     ]);
