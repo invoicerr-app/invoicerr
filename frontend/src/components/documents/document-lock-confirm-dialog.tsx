@@ -47,11 +47,9 @@ export function DocumentLockConfirmDialog({
   const checking = preview.isFetching
   let transmissionState: ReactNode
   if (checking) {
-    transmissionState = <TransmissionChecking actionLabel={action.label} />
+    transmissionState = <TransmissionChecking />
   } else if (preview.isError || preview.isPaused) {
-    transmissionState = (
-      <TransmissionUnverified actionLabel={action.label} onRetry={() => void preview.refetch()} />
-    )
+    transmissionState = <TransmissionUnverified onRetry={() => void preview.refetch()} />
   } else if (preview.data?.transmits) {
     transmissionState = (
       <Alert variant="warning" data-cy="document-action-transmission-alert">
