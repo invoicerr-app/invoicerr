@@ -248,7 +248,8 @@ export function useActionTransmissionPreview(
   return useApiQuery<ActionTransmissionPreview>(
     queryKeys.documents.transmissionPreview(typeId, id, actionId),
     `/api/documents/${id}/actions/${actionId}/transmission-preview?typeId=${typeId}`,
-    { enabled: enabled && !!typeId && !!id && !!actionId },
+    // Asked again on every opening: a cached "no transmission" may no longer be true.
+    { enabled: enabled && !!typeId && !!id && !!actionId, staleTime: 0 },
   )
 }
 

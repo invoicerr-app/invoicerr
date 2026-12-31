@@ -1,7 +1,12 @@
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 
 import { ConfirmationDialog } from "@/components/confirmation-dialog"
 import { actionAssignsNumber } from "@/components/documents/action-presentation"
+import {
+  TransmissionChecking,
+  TransmissionUnverified,
+} from "@/components/documents/transmission-preview-states"
 import type { DocumentActionDescriptor, DocumentTypeDescriptor } from "@/components/documents/types"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { useActionTransmissionPreview } from "@/hooks/queries/use-document-types"
@@ -24,8 +29,8 @@ interface DocumentLockConfirmDialogProps {
  * Never names "send" or any one type: it renders what the action runner already decided.
  *
  * Issue #581 - also asks whether this action will TRANSMIT the document, only once the dialog is
- * mounted. An action with no preview resolver answers `{ transmits: false }`. Never blocking: the
- * dialog renders at once and the transmission alert joins it when the preview resolves.
+ * mounted. An action with no preview resolver answers `{ transmits: false }`. Confirm waits for that
+ * answer; a preview that fails is said out loud and does not block.
  */
 export function DocumentLockConfirmDialog({
   descriptor,
@@ -38,12 +43,27 @@ export function DocumentLockConfirmDialog({
   dataCy,
 }: Readonly<DocumentLockConfirmDialogProps>) {
   const { t } = useTranslation()
-  const { data: transmissionPreview } = useActionTransmissionPreview(
-    descriptor.id,
-    documentId,
-    action.id,
-    true,
-  )
+  const preview = useActionTransmissionPreview(descriptor.id, documentId, action.id, true)
+  const checking = preview.isFetching
+  let transmissionState: ReactNode
+  if (checking) {
+    transmissionState = <TransmissionChecking actionLabel={action.label} />
+  } else if (preview.isError || preview.isPaused) {
+    transmissionState = (
+      <TransmissionUnverified actionLabel={action.label} onRetry={() => void preview.refetch()} />
+    )
+  } else if (preview.data?.transmits) {
+    transmissionState = (
+      <Alert variant="warning" data-cy="document-action-transmission-alert">
+        <AlertDescription>
+          {t("documents.form.lockConfirmation.transmits", {
+            label: action.label,
+            channel: preview.data.channelLabel,
+          })}
+        </AlertDescription>
+      </Alert>
+    )
+  }
   return (
     <ConfirmationDialog
       open
@@ -57,22 +77,12 @@ export function DocumentLockConfirmDialog({
           : "documents.form.lockConfirmation.description",
         { label: action.label },
       )}
-      extraContent={
-        transmissionPreview?.transmits ? (
-          <Alert variant="warning" data-cy="document-action-transmission-alert">
-            <AlertDescription>
-              {t("documents.form.lockConfirmation.transmits", {
-                label: action.label,
-                channel: transmissionPreview.channelLabel,
-              })}
-            </AlertDescription>
-          </Alert>
-        ) : undefined
-      }
+      extraContent={transmissionState}
       confirmLabel={t("documents.form.lockConfirmation.confirm")}
       cancelLabel={t("documents.form.lockConfirmation.cancel")}
       onConfirm={onConfirm}
       loading={loading}
+      confirmDisabled={checking}
       dataCy={dataCy}
     />
   )
