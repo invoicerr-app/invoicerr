@@ -345,6 +345,10 @@ Two callers share that one resolver, deliberately never a second copy of the dec
   the channel and stating the action cannot be undone - a separate block from the generic "numbering
   and locking are final" warning every locking action already shows. A country or operation that does
   not transmit shows only that generic warning, never the extra alert.
+  Until the preview answers, Confirm is disabled and a "checking" line holds the alert's place. The
+  preview is asked again on every opening, never served from cache. If it fails, the dialog says it
+  could not check, offers a retry, and still lets the user confirm. The preview reads the saved
+  record, not unsaved form edits.
 
 A new document type wanting the same "does my own locking action transmit, and should the dialog say
 so" behavior registers its own transmission-preview resolver the same way - the mechanism is generic
