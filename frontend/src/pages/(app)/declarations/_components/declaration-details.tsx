@@ -26,7 +26,7 @@ const NEUTRAL_CODES = new Set<string>([
 ])
 
 /** The whole reason, and what can still be done about it. */
-export default function DeclarationDetails({ declaration }: { declaration: DeclarationEntry }) {
+export default function DeclarationDetails({ declaration }: Readonly<{ declaration: DeclarationEntry }>) {
   const { t } = useTranslation()
   const { activeRole } = useCompanies()
   const retry = useRetryDeclaration()

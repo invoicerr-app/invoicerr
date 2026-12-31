@@ -5,7 +5,7 @@ import { formatCalendarDate } from "@/lib/format"
 import { formatMinor } from "@/lib/money"
 
 /** Which payment a payment declaration is about. */
-export default function PaymentLine({ payment }: { payment: DeclarationEntry["payment"] }) {
+export default function PaymentLine({ payment }: Readonly<{ payment: DeclarationEntry["payment"] }>) {
   const { t } = useTranslation()
   if (!payment) return null
   return (

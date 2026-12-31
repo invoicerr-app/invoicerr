@@ -17,11 +17,11 @@ export interface SubjectEvent {
   createdAt: Date;
 }
 
-const OPEN_CODES: readonly string[] = [
+const OPEN_CODES = new Set([
   REPORT_BLOCKED_STATUS_CODE,
   REPORT_FAILED_STATUS_CODE,
   REPORT_RETRIED_STATUS_CODE,
-];
+]);
 
 /** A person's statement, a "nothing is due", or any answer of the provider itself. */
 function settles({ statusCode }: SubjectEvent): boolean {
@@ -45,7 +45,7 @@ function age(left: SubjectEvent, right: SubjectEvent): number {
 export function openEntryOf<T extends SubjectEvent>(events: T[]): T | undefined {
   if (events.some(settles)) return undefined;
   return events
-    .filter((event) => OPEN_CODES.includes(event.statusCode))
+    .filter((event) => OPEN_CODES.has(event.statusCode))
     .sort(age)
     .at(-1);
 }

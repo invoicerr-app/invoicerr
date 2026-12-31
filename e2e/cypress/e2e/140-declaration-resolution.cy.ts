@@ -1,4 +1,4 @@
-export {}; // makes this spec a module, not a global script -- see tsconfig.json
+import { createDeclarableClient, importInvoice } from "../support/imported-invoice";
 
 /**
  * A blocked or failed declaration is retried or marked as done from the Declarations screen. Same
@@ -43,51 +43,6 @@ function retry(rowId: string, body: Record<string, unknown> = {}) {
 	});
 }
 
-function importInvoice(clientId: string, originalNumber: string): Cypress.Chainable<string> {
-	return cy.fixture("received-invoices/supplier-invoice-plain.pdf", "base64").then((base64) =>
-		cy.window().then((win) => {
-			const formData = new win.FormData();
-			formData.append("file", Cypress.Blob.base64StringToBlob(base64, "application/pdf"), "old.pdf");
-			const upload = win
-				.fetch(`${api}/api/documents/attachments/upload`, {
-					method: "POST",
-					credentials: "include",
-					body: formData,
-				})
-				.then((res) => res.json());
-			return cy.wrap(upload, { timeout: 15000 }).then((originalFile) =>
-				cy
-					.request({
-						method: "POST",
-						url: `${api}/api/documents/types/invoice/import`,
-						body: {
-							data: {
-								client: clientId,
-								issueDate: "2026-10-01",
-								dueDate: "2026-10-31",
-								currency: "EUR",
-								lines: [
-									{
-										description: "Consulting",
-										quantity: 1,
-										unit: "day",
-										unitPrice: 100,
-										vatRate: "20",
-										supplyType: "SERVICES",
-									},
-								],
-							},
-							originalNumber,
-							transmissionEvidence: {},
-							originalFile,
-						},
-					})
-					.then((res) => res.body.id as string),
-			);
-		}),
-	);
-}
-
 function recordPayment(invoiceId: string) {
 	cy.request({ url: `${api}/api/documents/${invoiceId}?typeId=invoice` }).then((doc) => {
 		cy.request({
@@ -126,35 +81,13 @@ describe("A blocked declaration is retried or marked as done", () => {
 		cy.resetAndSeed();
 		cy.login();
 		cy.visit("/dashboard");
-		cy.request({
-			method: "POST",
-			url: `${api}/api/company/info`,
-			body: { reportingProfile: { sizeCategory: "LARGE", vatGroupMember: "NOT_MEMBER" } },
-		});
-		cy.request({
-			method: "POST",
-			url: `${api}/api/clients`,
-			body: {
-				name: "Jeanne Martin",
-				contactFirstname: "Jeanne",
-				contactLastname: "Martin",
-				contactEmail: "jeanne.martin@example.com",
-				currency: "EUR",
-				country: "France",
-				countryCode: "FR",
-				address: "1 Rue de l'Historique",
-				city: "Paris",
-				postalCode: "75001",
-				isActive: true,
-				type: "INDIVIDUAL",
-			},
-		}).then((res) => {
-			importInvoice(res.body.id, "OLD-2026-0001").then((id) => {
+		createDeclarableClient().then((clientId) => {
+			importInvoice(clientId, "OLD-2026-0001").then((id) => {
 				invoiceId = id;
 				recordPayment(id);
 				waitForRows(id, 1);
 			});
-			importInvoice(res.body.id, "OLD-2026-0002").then((id) => {
+			importInvoice(clientId, "OLD-2026-0002").then((id) => {
 				cancelledId = id;
 				recordPayment(id);
 				waitForRows(id, 1);

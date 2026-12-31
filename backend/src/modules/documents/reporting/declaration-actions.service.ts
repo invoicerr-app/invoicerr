@@ -73,7 +73,8 @@ export class DeclarationActionsService {
         category: 'documents',
         details: { documentId: open.job.documentId, providerId: open.job.providerId, message },
       });
-      await this.journal(open, REPORT_FAILED_STATUS_CODE, `Could not enqueue the declaration job: ${message}`);
+      const reason = `Could not enqueue the declaration job: ${message}`;
+      await this.journal(open, REPORT_FAILED_STATUS_CODE, reason);
       return { statusCode: REPORT_FAILED_STATUS_CODE };
     }
     return { statusCode: REPORT_RETRIED_STATUS_CODE };

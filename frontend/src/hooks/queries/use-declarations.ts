@@ -74,8 +74,9 @@ export function useRetryDeclaration() {
 }
 
 export function useMarkDeclarationDone() {
-  return useApiMutation<string>("POST", (id) => `/api/documents/declarations/${id}/mark-done`, {
+  return useApiMutation<string>("POST", "", {
     invalidateKeys: [queryKeys.declarations.all(), queryKeys.documents.all()],
+    mutationFn: (id) => apiFetch(`/api/documents/declarations/${id}/mark-done`, { method: "POST" }),
   })
 }
 

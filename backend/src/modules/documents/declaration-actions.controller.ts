@@ -51,11 +51,7 @@ export class DeclarationActionsController {
   })
   @ApiResponse({ status: 201, description: 'The status now journaled' })
   @ApiResponse({ status: 409, description: 'Already settled, superseded or still being processed' })
-  markDone(
-    @ActiveCompany() companyId: string,
-    @Param('eventId') eventId: string,
-    @User() user: CurrentUser,
-  ) {
+  markDone(@ActiveCompany() companyId: string, @Param('eventId') eventId: string, @User() user: CurrentUser) {
     return this.declarationActions.markDone(companyId, eventId, actorOf(user));
   }
 }
