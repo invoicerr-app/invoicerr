@@ -31,7 +31,7 @@ import { assertCurrencyInForce } from '../../../utils/currencies';
  * `dateRecalc.dependentFields` (e.g. `dueDate`) by the SAME offset
  * the source document itself had between that field and the anchor — never a fixed number of days
  * invented here, whatever payment-terms delta the template document actually encodes. Absent
- * `dateRecalc` (the quote's own registration, today) or absent `occurrenceDate` altogether: no date
+ * `dateRecalc` or absent `occurrenceDate` altogether: no date
  * field is touched, the clone is byte-for-byte the source's own data, exactly the pre-existing
  * behavior.
  *

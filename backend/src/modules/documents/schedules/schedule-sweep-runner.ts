@@ -183,11 +183,18 @@ export class DocumentScheduleSweepRunner {
       });
 
       if (data.payload.params.thenSend === true && result.document) {
-        await this.documentsService.runAction(data.companyId, data.typeId, 'send', {
+        const send = {
           documentId: result.document.id,
           data: result.document.data as Record<string, unknown>,
-          params: {},
-        });
+        };
+        // Nobody fills the send dialog here, so take what it would be pre-filled with.
+        const params = await this.documentsService.resolveActionParamsDefaults(
+          data.companyId,
+          data.typeId,
+          'send',
+          send,
+        );
+        await this.documentsService.runAction(data.companyId, data.typeId, 'send', { ...send, params });
       }
 
       await recordOccurrenceOutcome(data.scheduleId, null);
