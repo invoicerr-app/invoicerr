@@ -31,6 +31,8 @@ export interface ReportJobData {
   /** Set on a payment declaration: the `DocumentPayment` row this job declares. Absent on the
    *  invoice-data declaration a successful send enqueues. */
   paymentId?: string;
+  /** Set on a manual retry: its number, from 1. */
+  attempt?: number;
 }
 
 /** The journal's `subjectKey` for a declaration: its payment id, or "" for the invoice itself. Without
@@ -51,6 +53,12 @@ export const REPORT_BLOCKED_STATUS_CODE = 'report:blocked';
 
 /** Nothing is sent and nothing is due: the reason says why. */
 export const REPORT_NOT_REQUIRED_STATUS_CODE = 'report:not-required';
+
+/** A person asked for a blocked or failed declaration to be sent again. */
+export const REPORT_RETRIED_STATUS_CODE = 'report:retried';
+
+/** A person states the declaration is on the platform: a settlement, never evidence that this app sent it. */
+export const REPORT_MARKED_DONE_STATUS_CODE = 'report:marked-done';
 
 /** 400: a payment on an imported invoice would be declared and nobody said whether it already was. */
 export const DECLARATION_ANSWER_REQUIRED_CODE = 'DECLARATION_ANSWER_REQUIRED';

@@ -35,6 +35,12 @@ const DECLARATION_ISSUE_CODE_SET = new Set<string>(Object.values(DECLARATION_ISS
 /** Nothing was sent and nothing will be: there is no verdict to wait for. */
 export const DECLARATION_NOT_REQUIRED_CODE = "report:not-required"
 
+export const DECLARATION_RETRIED_CODE = "report:retried"
+export const DECLARATION_MARKED_DONE_CODE = "report:marked-done"
+/** Either one means there is nothing left to send. */
+const CLOSED_CODES = new Set<string>([DECLARATION_NOT_REQUIRED_CODE, DECLARATION_MARKED_DONE_CODE])
+const SUCCESS_CODES = new Set(["ACCEPTED", "SUBMITTED", "copy:deposited", "copy:delivered"])
+
 /** The server's sentence for a payment declared before it was recorded here, as it writes it. */
 const ALREADY_DECLARED_REASON = "Nothing was sent: this payment was marked as already declared."
 
@@ -43,11 +49,25 @@ export function declarationReason(t: TFunction, reason: string): string {
   return reason === ALREADY_DECLARED_REASON ? t("declarations.reason.notRequired") : reason
 }
 
-/** Drops the blocked and failed events of a declared subject that carries a "not required" entry. */
+/** Drops the blocked and failed events of a subject that was settled, or retried since. */
 function withoutSettledIssues(events: DocumentAuthorityEvent[]): DocumentAuthorityEvent[] {
   const subjectOf = (e: DocumentAuthorityEvent) => `${e.providerId}|${e.subjectKey ?? ""}`
-  const settled = new Set(events.filter((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE).map(subjectOf))
-  return events.filter((e) => !(isDeclarationIssue(e.statusCode) && settled.has(subjectOf(e))))
+  const subjectsWith = (matches: (code: string) => boolean) =>
+    new Set(events.filter((e) => matches(e.statusCode)).map(subjectOf))
+  const settled = subjectsWith((code) => CLOSED_CODES.has(code) || SUCCESS_CODES.has(code))
+  const rejected = subjectsWith((code) => code === "REJECTED")
+  const retriedSince = (issue: DocumentAuthorityEvent) =>
+    events.some(
+      (e) =>
+        e.statusCode === DECLARATION_RETRIED_CODE &&
+        subjectOf(e) === subjectOf(issue) &&
+        e.observedAt > issue.observedAt,
+    )
+  return events.filter(
+    (e) =>
+      !isDeclarationIssue(e.statusCode) ||
+      !(settled.has(subjectOf(e)) || (retriedSince(e) && !rejected.has(subjectOf(e)))),
+  )
 }
 
 function isAccepted(code: string): boolean {
@@ -75,7 +95,8 @@ function isDeclarationIssue(code: string): boolean {
  */
 export function computeConformityVerdict(allEvents: DocumentAuthorityEvent[]): ConformityVerdict {
   const events = withoutSettledIssues(allEvents)
-  if (events.length > 0 && events.every((e) => e.statusCode === DECLARATION_NOT_REQUIRED_CODE)) {
+  const outcomes = events.filter((e) => e.statusCode !== DECLARATION_RETRIED_CODE)
+  if (outcomes.length > 0 && outcomes.every((e) => CLOSED_CODES.has(e.statusCode))) {
     return "notRequired"
   }
   if (events.some((e) => e.statusCode === "poll:gave-up")) return "gaveUp"

@@ -21,6 +21,7 @@ import { fromMinor } from '@/utils/financial';
 import {
   createAuthorityEvents,
   hasDeclarationResult,
+  isMarkedDone,
   journalSyntheticEvent,
   listAuthorityEvents,
 } from '../conformity/authority-events.persistence';
@@ -53,6 +54,7 @@ import {
   declarationSubjectKey,
   REPORT_BLOCKED_STATUS_CODE,
   REPORT_FAILED_STATUS_CODE,
+  REPORT_NOT_REQUIRED_STATUS_CODE,
   ReportJobData,
 } from './report-job';
 import { decryptCompany } from '@/modules/company/company-codec';
@@ -210,6 +212,21 @@ export class ReportingRunner {
       return { journaled: 0 };
     }
 
+    const subjectKey = declarationSubjectKey(data.paymentId);
+    if (await isMarkedDone(data.companyId, data.documentId, data.providerId, subjectKey)) {
+      this.logger.log(`Document ${data.documentId} was marked as declared to "${data.providerId}".`);
+      return { journaled: 0 };
+    }
+    if (data.attempt && data.paymentId && (await this.isReversed(data))) {
+      return {
+        journaled: await this.journalSynthetic(
+          data,
+          REPORT_NOT_REQUIRED_STATUS_CODE,
+          'Nothing was sent: the payment was cancelled.',
+        ),
+      };
+    }
+
     // The obligations this job may discharge: the payment ones for a payment job, the document ones
     // (issued or sent) otherwise, so a payment never re-declares the invoice and the reverse.
     const providerObligations = defaultReportingObligationCatalogV2.obligationsForProvider(
@@ -346,7 +363,12 @@ export class ReportingRunner {
         );
         return { journaled };
       }
-      if (!delivered) return { journaled: 0 };
+      if (!delivered) {
+        // A retry must end on an answer, or the line would stay "retried" forever.
+        const out = verdicts.find(({ verdict }) => verdict.status === 'out')?.verdict;
+        if (!data.attempt || out?.status !== 'out') return { journaled: 0 };
+        return { journaled: await this.journalSynthetic(data, REPORT_NOT_REQUIRED_STATUS_CODE, out.reason) };
+      }
     }
 
     const flow = coveringChannelOf(verdicts, data.providerId)?.flow;
@@ -428,6 +450,7 @@ export class ReportingRunner {
       reason,
       undefined,
       declarationSubjectKey(data.paymentId),
+      ...(data.attempt ? [{ attempt: data.attempt }] : []),
     );
     if (journaled > 0) {
       await announceAuthorityEvent(this.eventsPublisher, this.webhookDispatcher, {
@@ -439,6 +462,14 @@ export class ReportingRunner {
       });
     }
     return journaled;
+  }
+
+  private async isReversed(data: ReportJobData): Promise<boolean> {
+    const reversal = await prisma.documentPayment.findFirst({
+      where: { companyId: data.companyId, reversesPaymentId: data.paymentId },
+      select: { id: true },
+    });
+    return reversal !== null;
   }
 
   private async declarePayment(

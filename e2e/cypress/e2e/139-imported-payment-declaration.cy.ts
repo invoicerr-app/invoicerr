@@ -1,4 +1,4 @@
-export {}; // makes this spec a module, not a global script -- see tsconfig.json
+import { createDeclarableClient, importInvoice } from "../support/imported-invoice";
 
 /**
  * A payment on an imported invoice may already have been declared by the tool it came from, so it is
@@ -30,51 +30,6 @@ function expectDeclaration(invoiceId: string, statusCode: string, attemptsLeft =
 		}
 		expect(rows.map((row) => row.statusCode)).to.deep.equal([statusCode]);
 	});
-}
-
-function importInvoice(clientId: string, originalNumber: string): Cypress.Chainable<string> {
-	return cy.fixture("received-invoices/supplier-invoice-plain.pdf", "base64").then((base64) =>
-		cy.window().then((win) => {
-			const formData = new win.FormData();
-			formData.append("file", Cypress.Blob.base64StringToBlob(base64, "application/pdf"), "old.pdf");
-			const upload = win
-				.fetch(`${api}/api/documents/attachments/upload`, {
-					method: "POST",
-					credentials: "include",
-					body: formData,
-				})
-				.then((res) => res.json());
-			return cy.wrap(upload, { timeout: 15000 }).then((originalFile) =>
-				cy
-					.request({
-						method: "POST",
-						url: `${api}/api/documents/types/invoice/import`,
-						body: {
-							data: {
-								client: clientId,
-								issueDate: "2026-10-01",
-								dueDate: "2026-10-31",
-								currency: "EUR",
-								lines: [
-									{
-										description: "Consulting",
-										quantity: 1,
-										unit: "day",
-										unitPrice: 100,
-										vatRate: "20",
-										supplyType: "SERVICES",
-									},
-								],
-							},
-							originalNumber,
-							transmissionEvidence: {},
-							originalFile,
-						},
-					})
-					.then((res) => res.body.id as string),
-			);
-		}),
-	);
 }
 
 function openPaymentDialog(invoiceId: string) {
@@ -132,37 +87,15 @@ describe("A payment on an imported invoice asks whether it was already declared"
 		cy.resetAndSeed();
 		cy.login();
 		cy.visit("/dashboard");
-		cy.request({
-			method: "POST",
-			url: `${api}/api/company/info`,
-			body: { reportingProfile: { sizeCategory: "LARGE", vatGroupMember: "NOT_MEMBER" } },
-		});
-		cy.request({
-			method: "POST",
-			url: `${api}/api/clients`,
-			body: {
-				name: "Jeanne Martin",
-				contactFirstname: "Jeanne",
-				contactLastname: "Martin",
-				contactEmail: "jeanne.martin@example.com",
-				currency: "EUR",
-				country: "France",
-				countryCode: "FR",
-				address: "1 Rue de l'Historique",
-				city: "Paris",
-				postalCode: "75001",
-				isActive: true,
-				type: "INDIVIDUAL",
-			},
-		}).then((res) => {
-			clientId = res.body.id;
-			importInvoice(res.body.id, "OLD-2026-0001").then((id) => {
+		createDeclarableClient().then((id) => {
+			clientId = id;
+			importInvoice(id, "OLD-2026-0001").then((id) => {
 				alreadyDeclaredId = id;
 			});
-			importInvoice(res.body.id, "OLD-2026-0002").then((id) => {
+			importInvoice(id, "OLD-2026-0002").then((id) => {
 				toDeclareId = id;
 			});
-			importInvoice(res.body.id, "OLD-2026-0003").then((id) => {
+			importInvoice(id, "OLD-2026-0003").then((id) => {
 				reconciledId = id;
 			});
 		});

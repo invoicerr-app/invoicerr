@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 
 import { AttachmentsService } from './attachments/attachments.service';
+import { DeclarationActionsController } from './declaration-actions.controller';
 import { DocumentsController } from './documents.controller';
 import { DocumentsCoreModule } from './documents-core.module';
 import { DocumentEventsBridge } from './queue/document-events-bridge';
@@ -8,6 +9,7 @@ import { DocumentImportController } from './import/document-import.controller';
 import { DocumentImportCsvController } from './import/document-import-csv.controller';
 import { DocumentImportService } from './import/document-import.service';
 import { DocumentImportCsvService } from './import/document-import-csv.service';
+import { DeclarationActionsService } from './reporting/declaration-actions.service';
 
 /**
  * The CONTROLLER half of the documents module — every actual provider (registries, DocumentsService,
@@ -41,8 +43,19 @@ import { DocumentImportCsvService } from './import/document-import-csv.service';
  */
 @Module({
   imports: [DocumentsCoreModule],
-  controllers: [DocumentsController, DocumentImportController, DocumentImportCsvController],
-  providers: [DocumentEventsBridge, AttachmentsService, DocumentImportService, DocumentImportCsvService],
+  controllers: [
+    DeclarationActionsController,
+    DocumentsController,
+    DocumentImportController,
+    DocumentImportCsvController,
+  ],
+  providers: [
+    DocumentEventsBridge,
+    AttachmentsService,
+    DocumentImportService,
+    DocumentImportCsvService,
+    DeclarationActionsService,
+  ],
   exports: [DocumentsCoreModule],
 })
 export class DocumentsModule {}

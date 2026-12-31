@@ -4,8 +4,9 @@ import { useTranslation } from "react-i18next"
 
 import {
   DECLARATION_ISSUE_CODES,
+  DECLARATION_MARKED_DONE_CODE,
   DECLARATION_NOT_REQUIRED_CODE,
-  declarationReason,
+  DECLARATION_RETRIED_CODE,
 } from "@/components/documents/conformity-verdict"
 import BetterPagination from "@/components/pagination"
 import { Badge } from "@/components/ui/badge"
@@ -18,9 +19,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useDeclarations } from "@/hooks/queries"
 import { usePageHeader } from "@/hooks/use-page-header"
-import { cn } from "@/lib/utils"
 import { formatDateTime } from "@/lib/format"
 
+import DeclarationDetails from "./_components/declaration-details"
+import PaymentLine from "./_components/payment-line"
 import PeriodsTab from "./_components/periods-tab"
 
 /**
@@ -53,6 +55,8 @@ const STATUS_APPEARANCE: Record<string, StatusAppearance> = {
   [DECLARATION_ISSUE_CODES.blocked]: { labelKey: "declarations.status.blocked", variant: "warning" },
   [DECLARATION_ISSUE_CODES.failed]: { labelKey: "declarations.status.failed", variant: "warning" },
   [DECLARATION_NOT_REQUIRED_CODE]: { labelKey: "declarations.status.notRequired", variant: "secondary" },
+  [DECLARATION_RETRIED_CODE]: { labelKey: "declarations.status.retried", variant: "secondary" },
+  [DECLARATION_MARKED_DONE_CODE]: { labelKey: "declarations.status.markedDone", variant: "success" },
 }
 
 const ALL_STATUSES_VALUE = "all"
@@ -161,6 +165,7 @@ export default function DeclarationsPage() {
                     <TableRow key={declaration.id} data-cy={`declaration-row-${declaration.id}`}>
                       <TableCell data-cy="declaration-document">
                         {declaration.displayNumber ?? declaration.documentId}
+                        <PaymentLine payment={declaration.payment} />
                       </TableCell>
                       <TableCell>{declaration.countryCode ?? "-"}</TableCell>
                       <TableCell className="font-mono text-xs">{declaration.providerId}</TableCell>
@@ -173,17 +178,8 @@ export default function DeclarationsPage() {
                         </Badge>
                       </TableCell>
                       <TableCell className="tabular-nums">{formatDateTime(declaration.observedAt)}</TableCell>
-                      <TableCell
-                        className={cn(
-                          "max-w-[280px] truncate",
-                          declaration.statusCode === DECLARATION_NOT_REQUIRED_CODE
-                            ? "text-muted-foreground"
-                            : "text-destructive",
-                        )}
-                        title={declaration.reason ? declarationReason(t, declaration.reason) : undefined}
-                        data-cy="declaration-error"
-                      >
-                        {declaration.reason ? declarationReason(t, declaration.reason) : "-"}
+                      <TableCell className="min-w-64 max-w-md whitespace-normal wrap-break-word">
+                        <DeclarationDetails declaration={declaration} />
                       </TableCell>
                     </TableRow>
                   ))}

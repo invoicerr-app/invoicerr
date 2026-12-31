@@ -10,6 +10,7 @@
 import prisma from '@/prisma/prisma.service';
 
 import { Prisma } from '../../../../prisma/generated/prisma/client';
+import { REPORT_MARKED_DONE_STATUS_CODE } from '../reporting/report-job';
 import { RawAuthorityEvent } from './authority-status-poller';
 import { readConformitySweepBatchSize } from './conformity-sweep';
 
@@ -48,6 +49,7 @@ export async function createAuthorityEvents(
   providerId: string,
   events: RawAuthorityEvent[],
   subjectKey = '',
+  attempt = 0,
 ): Promise<number> {
   if (events.length === 0) return 0;
   const { count } = await prisma.documentAuthorityEvent.createMany({
@@ -61,6 +63,7 @@ export async function createAuthorityEvents(
       rawPayload: (event.rawPayload ?? undefined) as Prisma.InputJsonValue | undefined,
       observedAt: event.observedAt,
       subjectKey,
+      ...(attempt ? { attempt } : {}),
     })),
     skipDuplicates: true,
   });
@@ -82,14 +85,30 @@ export async function journalSyntheticEvent(
   reason: string,
   observedAt: Date = new Date(),
   subjectKey = '',
+  { attempt = 0, rawPayload }: { attempt?: number; rawPayload?: Record<string, unknown> } = {},
 ): Promise<number> {
   return createAuthorityEvents(
     companyId,
     documentId,
     providerId,
-    [{ statusCode, reason, observedAt }],
+    [{ statusCode, reason, observedAt, ...(rawPayload ? { rawPayload } : {}) }],
     subjectKey,
+    attempt,
   );
+}
+
+/** Whether a person already settled this declaration: nothing may be sent for it afterwards. */
+export async function isMarkedDone(
+  companyId: string,
+  documentId: string,
+  providerId: string,
+  subjectKey: string,
+): Promise<boolean> {
+  const event = await prisma.documentAuthorityEvent.findFirst({
+    where: { companyId, documentId, providerId, subjectKey, statusCode: REPORT_MARKED_DONE_STATUS_CODE },
+    select: { id: true },
+  });
+  return event !== null;
 }
 
 /**

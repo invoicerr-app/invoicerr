@@ -50,3 +50,37 @@ describe("<DeclarationsPage> with a declaration that is not required", () => {
     expect(screen.getByRole("columnheader", { name: "Reason" })).toBeInTheDocument()
   })
 })
+
+describe("<DeclarationsPage> with a failed payment declaration", () => {
+  it("names the payment and shows the whole reason", async () => {
+    const reason = `To check: ${"the platform may already hold this payment. ".repeat(6)}`
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        jsonResponse({
+          declarations: [
+            {
+              ...notRequired,
+              statusCode: "report:failed",
+              reason,
+              payment: { amountMinor: 12000, currency: "EUR", paidAt: "2026-10-05", cancelled: false },
+            },
+          ],
+          pageCount: 1,
+          statusCodes: ["report:failed"],
+          hasObligation: true,
+        }),
+      ),
+    )
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <PageHeaderProvider>
+          <DeclarationsPage />
+        </PageHeaderProvider>
+      </QueryClientProvider>,
+    )
+
+    expect(await screen.findByTestId("declaration-payment")).toHaveTextContent("120.00")
+    expect(screen.getByTestId("declaration-error")).toHaveTextContent(reason.trim())
+  })
+})

@@ -2747,8 +2747,11 @@ model DocumentAuthorityEvent {
   // payment declaration. Part of the dedup key below; see this model's own header.
   subjectKey String @default("")
 
+  // Which manual retry of a declaration wrote this row, 0 before any: a second failure is a new row.
+  attempt Int @default(0)
+
   // See this model's own header — the dedup key a concurrent sweep race relies on.
-  @@unique([documentId, providerId, statusCode, subjectKey])
+  @@unique([documentId, providerId, statusCode, subjectKey, attempt])
   @@index([companyId, documentId])
 }
 

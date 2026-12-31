@@ -61,6 +61,24 @@ The **Declarations** page (route `/declarations`) lists every declaration attemp
 first, with the authority's answer. A declaration that could not be filed (missing credentials, an
 authority error after every retry) shows there as blocked or failed, so nothing fails silently.
 
+Each line shows the whole reason and, for payment data, the amount and date of the payment.
+
+## Retrying or marking a declaration as done
+
+On the latest blocked or failed line of a declaration, owners and admins can choose:
+
+- **Retry**: sends it again, once you have fixed what the reason says. If it fails again, a new line
+  gives the new reason. A cancelled payment cannot be retried.
+- **Mark as done**: you checked on the platform that it is there. Nothing is sent, the history keeps
+  who said so, and it cannot be retried afterwards.
+
+For an imported invoice, **Retry** first asks whether it was already declared.
+
+:::info[When the reason starts with "To check"]
+The platform may already hold this payment. Look at the invoice on the platform before doing
+anything, then use **Mark as done** if it is there.
+:::
+
 ## Period declarations
 
 Some obligations are not filed document by document but once per period (a month, a quarter or a

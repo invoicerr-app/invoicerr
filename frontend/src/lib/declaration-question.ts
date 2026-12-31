@@ -4,7 +4,10 @@ import { DECLARATION_ANSWER_REQUIRED_CODE } from "@/lib/api-error-codes"
 /** `true`: already declared, `false`: declare it, `null`: the person cancelled. */
 export type DeclarationAnswer = boolean | null
 
-type Ask = (reply: (answer: DeclarationAnswer) => void) => void
+/** What is being asked about: a payment being recorded, or a declaration being retried. */
+export type DeclarationQuestionKind = "payment" | "retry"
+
+type Ask = (reply: (answer: DeclarationAnswer) => void, kind: DeclarationQuestionKind) => void
 
 let ask: Ask | undefined
 
@@ -31,18 +34,19 @@ function refocus(element: Element | null, attempts = 20) {
 }
 
 /**
- * Runs a request that records a payment. When the server refuses it because an imported invoice's
- * payment needs an answer first, asks the person and runs it again with the answer.
+ * Runs a request that records a payment or retries a declaration. When the server refuses it because
+ * an imported invoice needs an answer first, asks the person and runs it again with the answer.
  */
 export async function answeringDeclarationQuestion<T>(
   run: (alreadyDeclared?: boolean) => Promise<T>,
+  kind: DeclarationQuestionKind = "payment",
 ): Promise<T> {
   const opener = document.activeElement
   try {
     return await run()
   } catch (error) {
     if (apiErrorCode(error) !== DECLARATION_ANSWER_REQUIRED_CODE || !ask) throw error
-    const answer = await new Promise<DeclarationAnswer>(ask)
+    const answer = await new Promise<DeclarationAnswer>((reply) => ask?.(reply, kind))
     if (answer === null) {
       refocus(opener)
       throw new DeclarationCancelledError()

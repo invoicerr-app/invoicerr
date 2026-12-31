@@ -5988,7 +5988,10 @@
       "description": "This invoice was imported: your previous tool may have declared this payment to the tax authority. If unsure, check there first, or it could be counted twice.",
       "cancel": "Cancel",
       "alreadyDeclared": "Record without declaring",
-      "declare": "Record and declare"
+      "declare": "Record and declare",
+      "retryTitle": "Was this already declared?",
+      "retryDescription": "This invoice was imported: your previous tool may have declared it. Check on the platform first, or it could be counted twice.",
+      "declareNow": "Declare now"
     },
     "conformity": {
       "title": "Transmission",
@@ -6366,7 +6369,9 @@
       "periods": "Periods"
     },
     "reason": {
-      "notRequired": "Nothing was sent: this payment was marked as already declared."
+      "notRequired": "Nothing was sent: this payment was marked as already declared.",
+      "retried": "Retry requested by {{name}}.",
+      "markedDone": "Marked as done by {{name}}."
     },
     "periods": {
       "empty": "No period to declare yet.",
@@ -6417,7 +6422,27 @@
       "rejected": "Rejected",
       "blocked": "Blocked",
       "failed": "Failed",
-      "notRequired": "Not required"
+      "notRequired": "Not required",
+      "retried": "Retry requested",
+      "markedDone": "Marked as done"
+    },
+    "payment": {
+      "line": "Payment of {{amount}} on {{date}}",
+      "cancelled": "Payment cancelled"
+    },
+    "actions": {
+      "retry": "Retry",
+      "retryLabel": "Retry: declaration for {{document}}",
+      "markDone": "Mark as done",
+      "markDoneLabel": "Mark as done: declaration for {{document}}",
+      "cancel": "Cancel",
+      "confirmTitle": "Mark this declaration as done?",
+      "confirmDescription": "Nothing is sent, and it cannot be retried afterwards. Check on the platform that it is there first. Your name is recorded.",
+      "confirmCancelledDescription": "This payment was cancelled. Nothing is sent, and your name is recorded."
+    },
+    "messages": {
+      "retried": "Retry requested.",
+      "markedDone": "Marked as done."
     }
   },
   "billing": {
