@@ -94,6 +94,26 @@ not evaluate the name of a skipped job, so the two aggregators of that run are l
 name expression, not as `tests-green` and `scenarios-green`: they report nothing under the required
 names. Keep it that way, a skipped required check counts as passed.
 
+## Backend tests run without Internet
+
+The backend test steps of `cypress.yml` (`backend-tests`, `queue-integration` and `nats-integration`)
+run through `.github/scripts/no-internet.sh`. It refuses any outbound traffic that does not go to the
+runner itself, so only the local service containers answer (PostgreSQL, Redis, and Mailpit or NATS
+where a job starts them). A test that fails there with a connection error on a remote host is calling
+out: stub the call, do not lift the block. A suite that needs a real remote API belongs in the live
+workflows (see [live testing](./live-testing.md)). A new backend test step uses the same script.
+
+The script also prints how many packets it refused, which shows calls that the code catches and
+ignores. It only sees code that a test runs.
+
+## Dependencies that are handed invoice content
+
+`renovate.json` keeps the libraries that receive invoice content (format converters, XML builder,
+parser and validators, PDF and signing libraries) out of the grouped weekly updates: each gets its own pull request, labelled
+`invoice-data`. Read the changelog before merging. A new library of this kind is added to that list.
+`@digitalia/fatturapa` stays at `1.3.1` or lower, because later versions send the invoice to a remote
+API.
+
 ## Promotion to main
 
 `main` only receives `dev`: a pull request targeting `main` has to come from this repository's `dev`
