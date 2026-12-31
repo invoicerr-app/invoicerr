@@ -49,6 +49,22 @@
       "labels": ["dependencies", "major"]
     },
     {
+      "description": "Libraries that are handed invoice content: one pull request each, never grouped",
+      "matchPackageNames": [
+        "@digitalia/fatturapa",
+        "@e-invoice-eu/core",
+        "@xmldom/xmldom",
+        "fontoxpath",
+        "node-schematron",
+        "xmllint-wasm"
+      ],
+      "groupName": null,
+      "addLabels": ["invoice-data"],
+      "prBodyNotes": [
+        ":warning: This library is handed invoice content. Read its changelog before merging and check that it does not send data anywhere."
+      ]
+    },
+    {
       "description": "Keep FatturaPA conversion local: 1.3.2 and later send the whole invoice to a remote API",
       "matchPackageNames": ["@digitalia/fatturapa"],
       "allowedVersions": "<=1.3.1"

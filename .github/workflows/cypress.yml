@@ -235,6 +235,8 @@ jobs:
       - name: Apply migrations and seed reference data
         run: cd backend && ./node_modules/.bin/prisma migrate deploy && PATH="$PWD/node_modules/.bin:$PATH" ./node_modules/.bin/prisma db seed
 
+      # Every backend test step goes through no-internet.sh: only loopback answers, so a dependency that
+      # sends data to a remote service fails here. It only sees code that a test runs.
       # Vitest is the sole runner now (the Jest -> Vitest migration that used to split this into two
       # steps -- one runner each, coordinated by `vitest-migrated.json` -- is over; every spec
       # converted, Jest removed). `--maxWorkers=2`, overriding package.json's/vitest.config.ts's own
@@ -246,7 +248,7 @@ jobs:
       # getting a real core is the fix; raising that test's timeout again would only have moved the
       # next failure somewhere else.
       - name: Run backend tests (Vitest)
-        run: cd backend && ./node_modules/.bin/vitest run --maxWorkers=2 --coverage
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run --maxWorkers=2 --coverage
 
       # Read by sonarcloud.yml, which runs after this workflow.
       - name: Upload backend coverage
@@ -387,13 +389,13 @@ jobs:
           # ALSO on 127.0.0.1 — same SSRF guard, same TEST-ONLY escape hatch, just the webhook-specific
           # name (`webhook-url-guard.ts` wraps `assertPublicOutboundUrl` under this flag's own check).
           ALLOW_PRIVATE_WEBHOOK_URLS: '1'
-        run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism modules/documents/queue/__tests__ modules/webhooks/queue/__tests__
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run --no-file-parallelism modules/documents/queue/__tests__ modules/webhooks/queue/__tests__
 
       # Session cache invalidation, one test per write, against this job's real Redis and Postgres.
       - name: Run session cache invalidation specs
         env:
           SESSION_CACHE_REDIS_TESTS: '1'
-        run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism src/lib/session-cache
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run --no-file-parallelism src/lib/session-cache
 
       # The three real-Redis proofs that each gate on their OWN flag (see `src/test/redis-gate.ts`):
       # SSO registry pub/sub across two instances, the auth rate-limit Lua counter, and the legal
@@ -404,7 +406,7 @@ jobs:
           SSO_REGISTRY_SYNC_REDIS_TESTS: '1'
           AUTH_RATE_LIMIT_REDIS_TESTS: '1'
           LEGAL_RELEASE_LOCK_REDIS_TESTS: '1'
-        run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism src/modules/company/sso/sso-registry-sync.service.redis.spec.ts src/lib/auth-rate-limit.redis.spec.ts src/legal/legal-release-lock.redis.spec.ts
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run --no-file-parallelism src/modules/company/sso/sso-registry-sync.service.redis.spec.ts src/lib/auth-rate-limit.redis.spec.ts src/legal/legal-release-lock.redis.spec.ts
 
       # The migration-vs-schema enum tripwire: deploys the FULL migration chain on
       # its own disposable database (never `invoicerr_test`, the one this job already migrated above)
@@ -417,14 +419,14 @@ jobs:
       - name: Run migration-vs-schema enum tripwire (fresh disposable Postgres database)
         env:
           MIGRATION_FRESH_TESTS: '1'
-        run: cd backend && ./node_modules/.bin/vitest run prisma/migration-fresh-schema.spec.ts
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run prisma/migration-fresh-schema.spec.ts
 
       # The real boot-time schema sync (src/prisma/sync-schema.ts) on throwaway databases: empty,
       # legacy v1.4.4a without history, and v1.4.4a re-pushed under a history that claims more.
       - name: Run boot-time schema sync against real Postgres states
         env:
           MIGRATION_FRESH_TESTS: '1'
-        run: cd backend && ./node_modules/.bin/vitest run prisma/sync-schema-real-postgres.spec.ts
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run prisma/sync-schema-real-postgres.spec.ts
 
       # #415 ("several contacts per client") data-preservation tripwire: applies every migration
       # BEFORE `client_contacts` on its own disposable database, inserts realistic pre-existing
@@ -434,7 +436,7 @@ jobs:
       - name: Run client-contacts migration data-preservation tripwire (#415)
         env:
           MIGRATION_FRESH_TESTS: '1'
-        run: cd backend && ./node_modules/.bin/vitest run prisma/migration-client-contacts.spec.ts
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run prisma/migration-client-contacts.spec.ts
 
       # Upgrade from a release whose database has clients, api keys or invitation codes but no
       # company: the multi-company migrations must attach them instead of failing at boot. Same gate
@@ -442,7 +444,7 @@ jobs:
       - name: Run multi-company orphan-rows migration tripwire
         env:
           MIGRATION_FRESH_TESTS: '1'
-        run: cd backend && ./node_modules/.bin/vitest run prisma/migration-multi-company-orphans.spec.ts
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run prisma/migration-multi-company-orphans.spec.ts
 
   # Six shards, six COMPLETE stacks. This job used to run all 73 specs back to back in one runner:
   # 55, 56, 71, 73 and 73 minutes over the five most recent green runs, while every other job in this
@@ -1258,7 +1260,7 @@ jobs:
         env:
           NATS_URL: nats://ci-user:ci%3Ap%40ss%2Fword@127.0.0.1:4222
           NATS_INTEGRATION: '1'
-        run: cd backend && ./node_modules/.bin/vitest run --no-file-parallelism --testTimeout=30000 --hookTimeout=30000 src/lib/job-queue
+        run: cd backend && ../.github/scripts/no-internet.sh ./node_modules/.bin/vitest run --no-file-parallelism --testTimeout=30000 --hookTimeout=30000 src/lib/job-queue
 
   tests-green:
     # A skipped check counts as passed, so an ignored label must not report under the required name.
