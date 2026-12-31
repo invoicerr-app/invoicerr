@@ -1282,6 +1282,7 @@ const FR_LAW_ADJECTIVE_BY_NAME = {
   France: 'française',
   Allemagne: 'allemande',
   Italie: 'italienne',
+  'Pays-Bas': 'néerlandaise',
   Pologne: 'polonaise',
   Portugal: 'portugaise',
   'Royaume-Uni': 'britannique',
