@@ -47,6 +47,11 @@
       "matchUpdateTypes": ["major"],
       "groupName": null,
       "labels": ["dependencies", "major"]
+    },
+    {
+      "description": "Keep FatturaPA conversion local: 1.3.2 and later send the whole invoice to a remote API",
+      "matchPackageNames": ["@digitalia/fatturapa"],
+      "allowedVersions": "<=1.3.1"
     }
   ]
 }
