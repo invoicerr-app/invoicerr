@@ -22,6 +22,15 @@ The **Quotes** page is where you create estimates, send them to clients for sign
 
 A client can also **Decline** a sent quote from their own [Client Portal](../client-portal.md), which is instant and reversible on your side.
 
+## Recurring quotes
+
+**Duplicate** and recurrences work on quotes as they do on [invoices](invoices.md#recurring-invoices):
+each copy is dated the day it is created, its due date is moved by the same delay, and the work dates
+of the source lines are not copied by a recurrence.
+
+With "then send" on, each copy is emailed to the client's contact email. If the client has none, the
+copy stays a draft and the recurrence reports that its last attempt failed.
+
 ## Cancelled, credited and duplicated invoices
 
 - A [cancelled invoice](invoices.md#correcting-an-invoice) bills nothing. Its quote can be converted again or get a new deposit, and a cancelled deposit is not deducted from installment invoices.

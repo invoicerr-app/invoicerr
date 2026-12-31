@@ -134,7 +134,8 @@ quote's validity date. You can adjust everything before finalising.
 **Duplicate** on an invoice makes a new draft dated today, with its due date recalculated the same
 way. It is offered on draft, validated, sent, send failed and cancelled invoices, but not while an
 invoice is being sent, and not on an imported one. Quotes offer it on draft, sent, send failed, signed,
-accepted and refused.
+accepted and refused: a duplicate of a quote is dated today and stays valid for as long as the source
+was.
 
 A duplicate of an invoice raised from a quote, including each recurring occurrence, is not linked to
 that quote and is not a deposit: see [Quotes](quotes.md#cancelled-credited-and-duplicated-invoices).

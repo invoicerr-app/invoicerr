@@ -5552,7 +5552,7 @@
         "description": "Replays \"Duplicate\" on this document, on the cadence you choose, starting at the first occurrence date.",
         "cadence": "Cadence",
         "firstOccurrenceAt": "First occurrence",
-        "firstOccurrenceAtHelp": "May be in the past. One copy is then created for each date already passed. Invoice copies are dated the day they are created.",
+        "firstOccurrenceAtHelp": "May be in the past. One copy is then created for each date already passed. Copies are dated the day they are created.",
         "backlog_one": "{{count}} copy will be created right away.",
         "backlog_other": "{{count}} copies will be created, one after another: one for each date up to today.",
         "backlogSend_one": "{{count}} copy will be created and sent right away.",
