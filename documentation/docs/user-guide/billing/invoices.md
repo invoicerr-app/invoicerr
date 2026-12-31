@@ -145,6 +145,8 @@ There is no "recurring" choice at creation time. Once an invoice exists, its row
 **duplicate/recurrence** action that schedules a fresh copy on a cadence you set (with an optional
 "then send" step) — see the row's own action menu on an existing invoice.
 
+[Deleting a client](../clients.md#deleting-a-client) pauses the recurrences of its invoices and quotes.
+
 A recurrence can be created from any status that offers **Duplicate**, except cancelled: a cancelled
 invoice can be copied by hand, but cannot feed a recurrence. If the source of an existing recurrence is
 cancelled, its next occurrences are refused.

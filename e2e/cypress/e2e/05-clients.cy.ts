@@ -895,6 +895,9 @@ describe("Clients E2E", () => {
 				timeout: 5000,
 			}).should("be.visible");
 
+			cy.get('[data-slot="dialog-content"]').should("contain", "recurrences will be paused");
+			cy.screenshot("pr-screens/493-delete-client-dialog-desktop", { capture: "viewport" });
+
 			// Below 640 px the footer stacks its buttons full width, the action above cancel.
 			cy.viewport(390, 844);
 			cy.get('[data-slot="dialog-footer"]').then(($footer) => {
@@ -906,6 +909,8 @@ describe("Clients E2E", () => {
 				expect(Math.abs(cancel.width - footer.width), "cancel full width").to.be.lessThan(2);
 				expect(Math.abs(confirm.width - footer.width), "action full width").to.be.lessThan(2);
 			});
+
+			cy.screenshot("pr-screens/493-delete-client-dialog-mobile", { capture: "viewport" });
 
 			// From 640 px up they sit on one row, cancel first, neither stretched.
 			cy.viewport(1000, 660);
