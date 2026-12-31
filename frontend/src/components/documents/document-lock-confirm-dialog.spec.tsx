@@ -20,7 +20,7 @@ const descriptor: DocumentTypeDescriptor = {
 const fetchMock = vi.fn()
 let queryClient: QueryClient
 
-function renderDialog(documentId: string | undefined = "doc-1") {
+function renderDialog({ documentId }: { documentId: string | undefined } = { documentId: "doc-1" }) {
   render(
     <QueryClientProvider client={queryClient}>
       <DocumentLockConfirmDialog
@@ -97,7 +97,7 @@ describe("<DocumentLockConfirmDialog> - transmission preview", () => {
   })
 
   it("does not wait for a preview that cannot be asked", () => {
-    renderDialog(undefined)
+    renderDialog({ documentId: undefined })
 
     expect(confirm()).toBeEnabled()
     expect(fetchMock).not.toHaveBeenCalled()
