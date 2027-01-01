@@ -38,7 +38,10 @@ const MIGRATION_SQL = readFileSync(
   'utf-8',
 );
 
-const YEAR = new Date().getFullYear();
+// The next documents are numbered with a fixed issue date, in the year of the seeded series: `{year}`
+// and the counter row follow it, never the clock. The rollover is `kept-series-year-guard.atomic.spec.ts`.
+const ISSUE_DATE = '2026-09-28';
+const YEAR = ISSUE_DATE.slice(0, 4);
 const stamp = `${Date.now()}-${Math.random()}`;
 
 interface Seed {
@@ -144,11 +147,12 @@ async function issuedSnapshot(): Promise<
 }
 
 async function numberNext(key: string, typeId: string) {
+  const data = { issueDate: ISSUE_DATE };
   const doc = await prisma.documentInstance.create({
-    data: { companyId: companyIds[key], typeId, status: 'draft', data: { issueDate: '2026-09-28' } },
+    data: { companyId: companyIds[key], typeId, status: 'draft', data },
     select: { id: true },
   });
-  return takeDocumentNumberForTransition(companyIds[key], typeId, doc.id);
+  return takeDocumentNumberForTransition(companyIds[key], typeId, doc.id, data);
 }
 
 class Rollback extends Error {}
