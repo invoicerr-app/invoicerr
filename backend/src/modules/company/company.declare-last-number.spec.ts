@@ -11,6 +11,7 @@ vi.mock('../webhooks/webhook-dispatcher.service', () => ({
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { CompanyService } from './company.service';
 import { WebhookDispatcherService } from '../webhooks/webhook-dispatcher.service';
+import { takeDocumentNumberForTransition } from '@/modules/documents/numbering/take-number';
 import prisma from '@/prisma/prisma.service';
 
 const fakeWebhookDispatcher = {
@@ -79,6 +80,48 @@ describe('CompanyService - declare last number issued (issue #340, real Postgres
       where: { companyId, typeId: 'invoice' },
     });
     expect(row.nextNumber).toBe(100);
+  });
+
+  describe('the counter belongs to the year of the declared date, not to the year of the declaration', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date('2027-03-01T12:00:00Z'), toFake: ['Date'] });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    async function declare(lastIssueDate: string) {
+      companyId = (await createTestCompany('FR', 'France')).id;
+      await service.declareLastNumberIssued(companyId, {
+        typeId: 'invoice',
+        lastNumber: `FAC-${lastIssueDate.slice(0, 4)}-0099`,
+        lastIssueDate,
+        pattern: 'FAC-{year}-{number:4}',
+      });
+    }
+
+    async function numberInvoice(issueDate: string) {
+      const data = { issueDate };
+      const doc = await prisma.documentInstance.create({
+        data: { companyId, typeId: 'invoice', status: 'draft', data },
+        select: { id: true },
+      });
+      return (await takeDocumentNumberForTransition(companyId, 'invoice', doc.id, data))?.displayNumber;
+    }
+
+    it('a 2026 last number continues 2026, and 2027 starts at 1', async () => {
+      await declare('2026-06-01');
+
+      expect(await numberInvoice('2026-08-25')).toBe('FAC-2026-0100');
+      expect(await numberInvoice('2027-03-01')).toBe('FAC-2027-0001');
+    });
+
+    it('a 2027 last number continues 2027', async () => {
+      await declare('2027-02-01');
+
+      expect(await numberInvoice('2027-03-01')).toBe('FAC-2027-0100');
+    });
   });
 
   it('United States: a company keeps its own free prefix, and the counter continues at last+1', async () => {
