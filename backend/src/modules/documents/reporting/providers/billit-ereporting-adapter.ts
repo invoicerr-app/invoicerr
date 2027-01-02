@@ -10,7 +10,7 @@
  *   https://docs.billit.be/docs/how-to-e-report-payments.
  *
  * Both writes carry an idempotency key. A B2C order is searched by number before it is posted; a 409
- * is never read as a success.
+ * is never read as a success. A payment Billit may have received is not retried.
  *
  * The reporting cycle (VAT regime) is set in the Billit interface and the documentation lists no
  * route for it, so this adapter has no `syncCompanyProfile`. A credit note is refused: no documented
@@ -22,7 +22,12 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import { resolveChannelCredentials } from '../../transports/resolve-channel-credentials';
 import { BILLIT_PROVIDER_ID } from '../../transports/provider-ids';
-import { BillitClient, BillitCredentials, isBillitKeyConflict } from '../../transports/billit/billit-client';
+import {
+  BillitClient,
+  BillitCredentials,
+  isBillitKeyConflict,
+  mayBillitHaveReceived,
+} from '../../transports/billit/billit-client';
 import { billitIdempotencyKey } from '../../transports/billit/billit-idempotency';
 import { extractBillitCredentials } from '../../transports/billit-transport';
 import { UncertainDepositError } from '../../transports/submission-failure';
@@ -226,11 +231,18 @@ export function buildBillitEReportingAdapter(deps: BillitEReportingAdapterDeps):
           billitIdempotencyKey('payment', payment.paymentId),
         );
       } catch (error) {
-        if (!isBillitKeyConflict(error)) throw error;
         // Billit has no route that reads the payments of an order back.
+        if (isBillitKeyConflict(error)) {
+          throw new UncertainDepositError(
+            `To verify: Billit already received this payment of invoice ${payment.invoice.number} or is ` +
+              'still processing it. Nothing was sent again: check the payment in Billit.',
+          );
+        }
+        if (!mayBillitHaveReceived(error)) throw error;
+        const message = error instanceof Error ? error.message : String(error);
         throw new UncertainDepositError(
-          `To verify: Billit already received this payment of invoice ${payment.invoice.number} or is ` +
-            'still processing it. Nothing was sent again: check the payment in Billit.',
+          `To verify: Billit may have received this payment of invoice ${payment.invoice.number} ` +
+            `(${message}). It is not sent again: check the payment in Billit.`,
         );
       }
       return submitted(`${orderId}/${payment.paymentId}`, { orderId, answer }, 'payment');

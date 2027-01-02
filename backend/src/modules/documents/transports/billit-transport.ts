@@ -29,8 +29,8 @@
  *    on its own Peppol validation, or Billit answering with no usable InboxItemID) - thrown from
  *    inside `deliver()`, so BullMQ's own retries get a chance to run before `send_failed` is ever
  *    recorded (see `actions/async-send.ts`'s own header).
- * The deposit carries an idempotency key, one per document. A 409 on it is not a success: nothing is
- * sent again and the error says to verify.
+ * The deposit carries an idempotency key, one per document. A 409 on it is not a success, and a
+ * deposit Billit may have received is not retried: both end with an error saying to verify.
  *
  * An accepted deposit with an EMPTY InboxItemID is treated as the SECOND kind of failure, never a
  * success - the hard-success contract (documentation/docs/developer-guide/live-testing.md): a
@@ -57,7 +57,6 @@
  * token later is a change confined to `billit/billit-client.ts`.
  */
 import { BILLIT_PROVIDER_ID } from '@/modules/documents/transports/provider-ids';
-import { BadRequestException } from '@nestjs/common';
 
 import { logger } from '@/logger/logger.service';
 import {
@@ -69,7 +68,12 @@ import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { BillitClient, BillitCredentials, isBillitKeyConflict } from './billit/billit-client';
+import {
+  BillitClient,
+  BillitCredentials,
+  isBillitKeyConflict,
+  mayBillitHaveReceived,
+} from './billit/billit-client';
 import { billitIdempotencyKey } from './billit/billit-idempotency';
 import { failDeposit, failUncertainDeposit } from './submission-failure';
 import {
@@ -202,15 +206,20 @@ export function buildBillitTransport(deps: BillitTransportDeps): DocumentTranspo
               'was sent again: check the invoice in Billit.',
           );
         }
+        if (mayBillitHaveReceived(error)) {
+          const message = error instanceof Error ? error.message : String(error);
+          failUncertainDeposit('Billit', failureContext, `Billit may have received the invoice (${message})`);
+        }
         failDeposit('Billit', 'Billit', failureContext, error);
       }
 
       if (!inboxItemId) {
         // THE HARD-SUCCESS CONTRACT (documentation/docs/developer-guide/live-testing.md): an accepted
         // upload with no usable identifier is a FAILURE, never a silent success.
-        throw new BadRequestException(
-          'Billit accepted the request but returned no InboxItemID - treating this as a failed ' +
-            'deposit, never a silent success.',
+        failUncertainDeposit(
+          'Billit',
+          { companyId: ctx.companyId, documentId: ctx.document.id },
+          'Billit accepted the request but returned no InboxItemID. Check the invoice in Billit.',
         );
       }
 

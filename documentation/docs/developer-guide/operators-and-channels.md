@@ -240,10 +240,15 @@ Billit also answers it while a request is still being processed:
   is adopted;
 - a Peppol deposit or a payment ends "to verify" and is not retried.
 
+A Peppol deposit or a payment also ends "to verify", unretried, when Billit may have received it: a
+connection cut after sending, an unreadable answer, a redirect or a `5xx`. A `4xx` other than `409`,
+and a request that never left (connection or TLS failure), are retried as before. Billit documents
+that a key is stored only after a success, so a refused request can be sent again once corrected.
+
 Billit announces it will keep keys for two days. A payment sent again by hand after that is not
 protected, because no route reads the payments of an order back. Billit's documentation does not say
 that the key applies to `/v1/peppol/sendxml` or to the payment route, and no sandbox run has confirmed
-it: on those two routes the protection is unverified.
+it: on those two routes the key is unverified, and the protection rests on not retrying.
 
 Iopole (Invoicerr does not support Iopole e-reporting yet) and Invopop (e-reporting runs through a per-company
 reporting workflow and GOBL documents carrying the Flow 10 add-on, which this build does not

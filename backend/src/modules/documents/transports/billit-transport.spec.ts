@@ -225,30 +225,36 @@ describe('buildBillitTransport', () => {
       const deps = buildDeps();
       const transport = buildBillitTransport(deps);
 
-      await expect(transport.send(CTX)).rejects.toThrow(BadRequestException);
+      await expect(transport.send(CTX)).rejects.toMatchObject({ name: 'UnrecoverableError' });
       await expect(transport.send(CTX)).rejects.toThrow(/no InboxItemID/);
     });
 
-    it('wraps a network/refusal failure from the Billit client into a named BadRequestException - never swallowed', async () => {
-      mockSendPeppolXml.mockRejectedValue(new Error('ECONNREFUSED'));
-      const deps = buildDeps();
-      const transport = buildBillitTransport(deps);
-
-      await expect(transport.send(CTX)).rejects.toThrow(/Billit deposit failed: ECONNREFUSED/);
-    });
-
-    it('ends "to verify", unretried, when the attempt after a lost response is answered 409', async () => {
-      mockSendPeppolXml
-        .mockRejectedValueOnce(new Error('socket hang up'))
-        .mockRejectedValueOnce(new BillitApiError('Billit answered HTTP 409', 409));
+    it.each([
+      ['a refusal', new BillitApiError('Billit answered HTTP 400: bad', 400)],
+      ['a request that never left', new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } })],
+    ])('wraps %s into a named, retried BadRequestException', async (_, failure) => {
+      mockSendPeppolXml.mockRejectedValue(failure);
       const transport = buildBillitTransport(buildDeps());
 
-      await expect(transport.send(CTX)).rejects.toMatchObject({ name: 'BadRequestException' });
+      await expect(transport.send(CTX)).rejects.toMatchObject({
+        name: 'BadRequestException',
+        message: `Billit deposit failed: ${failure.message}`,
+      });
+    });
+
+    it.each([
+      ['the connection is cut', new TypeError('fetch failed', { cause: { code: 'UND_ERR_SOCKET' } })],
+      ['Billit answers 5xx', new BillitApiError('Billit answered HTTP 502: bad gateway', 502)],
+      ['the answer cannot be read', new TypeError('terminated')],
+      ['the key was already used', new BillitApiError('Billit answered HTTP 409', 409)],
+    ])('ends "to verify", unretried, when %s', async (_, failure) => {
+      mockSendPeppolXml.mockRejectedValue(failure);
+      const transport = buildBillitTransport(buildDeps());
+
       await expect(transport.send(CTX)).rejects.toMatchObject({
         name: 'UnrecoverableError',
         message: expect.stringContaining('to verify'),
       });
-      expect(mockSendPeppolXml.mock.calls[0][1]).toBe(mockSendPeppolXml.mock.calls[1][1]);
     });
   });
 });

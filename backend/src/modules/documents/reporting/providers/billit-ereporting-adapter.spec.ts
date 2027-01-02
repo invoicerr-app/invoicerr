@@ -240,6 +240,34 @@ describe('buildBillitEReportingAdapter', () => {
     });
   });
 
+  it.each([
+    ['the connection is cut', new TypeError('fetch failed', { cause: { code: 'UND_ERR_SOCKET' } })],
+    ['Billit answers 5xx', new BillitApiError('Billit answered HTTP 502', 502)],
+    ['the answer cannot be read', new TypeError('terminated')],
+  ])('ends a payment "to verify", unretried, when %s', async (_, failure) => {
+    const billit = adapter({
+      findOrdersByNumber: vi.fn().mockResolvedValue(held),
+      postOrderPayment: vi.fn().mockRejectedValue(failure),
+    });
+
+    await expect(billit.declarePayment('company-1', payment())).rejects.toMatchObject({
+      name: 'UnrecoverableError',
+      message: expect.stringContaining('To verify'),
+    });
+  });
+
+  it.each([
+    ['a refusal', new BillitApiError('Billit answered HTTP 400: bad', 400)],
+    ['a request that never left', new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } })],
+  ])('leaves a payment retried after %s', async (_, failure) => {
+    const billit = adapter({
+      findOrdersByNumber: vi.fn().mockResolvedValue(held),
+      postOrderPayment: vi.fn().mockRejectedValue(failure),
+    });
+
+    await expect(billit.declarePayment('company-1', payment())).rejects.toBe(failure);
+  });
+
   it('is blocked, never in demo mode, when Billit is not connected', async () => {
     const client = { postOrder: vi.fn() };
     const absent = adapter(client, null);

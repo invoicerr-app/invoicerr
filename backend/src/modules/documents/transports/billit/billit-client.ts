@@ -94,6 +94,31 @@ export function isBillitKeyConflict(error: unknown): boolean {
   return error instanceof BillitApiError && error.status === 409;
 }
 
+/** Connection and TLS failures: the request never left. */
+const NEVER_SENT_CODES = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'CERT_HAS_EXPIRED',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+]);
+
+/** Whether Billit may have received a failed write. False only for a 4xx refusal or a request that
+ *  never left (status 0 is this client's own outbound-URL refusal). */
+export function mayBillitHaveReceived(error: unknown): boolean {
+  if (error instanceof BillitApiError) {
+    return error.status !== 0 && !(error.status >= 400 && error.status < 500);
+  }
+  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
+  return !(typeof code === 'string' && NEVER_SENT_CODES.has(code));
+}
+
 function idempotencyHeaders(key: string): Record<string, string> {
   return { 'Idempotency-Key': key, 'Idempotency-Version': '2' };
 }
