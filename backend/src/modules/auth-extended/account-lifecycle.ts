@@ -154,7 +154,15 @@ export async function assertNotSoleOwner(userId: string): Promise<AccountMembers
  * audit trail: which companies the account left, captured by `beforeDelete` while the rows still
  * existed.
  */
-export async function cleanupAfterUserDelete(memberships: AccountMembership[]): Promise<void> {
+export async function cleanupAfterUserDelete(
+  userId: string,
+  memberships: AccountMembership[],
+): Promise<void> {
+  // No foreign key on the author of a portal link, so the cascade leaves these rows behind.
+  await prisma.clientPortalToken.updateMany({
+    where: { createdByUserId: userId, revokedAt: null },
+    data: { revokedAt: new Date() },
+  });
   logger.info('Account deleted, memberships cascaded', {
     category: 'auth',
     details: { companyIds: memberships.map((m) => m.companyId) },

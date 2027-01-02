@@ -1,6 +1,9 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { Request } from 'express';
 
+import { currentMemberRole } from '@/modules/companies/member-authority';
+import prisma from '@/prisma/prisma.service';
+
 import {
   findPortalTokenByHash,
   isPortalTokenActive,
@@ -89,7 +92,12 @@ export class PortalAuthGuard implements CanActivate {
     // identical "never let a caller distinguish which one applies" discipline
     // `ShareLinksService.resolvePublicToken`/`SignaturesService.resolveActiveOrThrow` already hold for
     // their own bearer-token flows.
-    if (!record || !record.client.isActive || !isPortalTokenActive(record, new Date())) {
+    if (
+      !record ||
+      !record.client.isActive ||
+      !isPortalTokenActive(record, new Date()) ||
+      (record.createdByUserId && !(await currentMemberRole(prisma, record.companyId, record.createdByUserId)))
+    ) {
       throw new UnauthorizedException('This portal link is invalid, expired, or revoked.');
     }
 

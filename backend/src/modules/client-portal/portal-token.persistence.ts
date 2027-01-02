@@ -10,6 +10,7 @@ export interface PortalTokenRecord {
   tokenHash: string;
   clientId: string;
   companyId: string;
+  createdByUserId: string | null;
   expiresAt: Date;
   createdAt: Date;
   revokedAt: Date | null;
@@ -30,6 +31,7 @@ export async function createPortalToken(input: {
   companyId: string;
   clientId: string;
   tokenHash: string;
+  createdByUserId: string;
   expiresAt: Date;
 }): Promise<PortalTokenRecord> {
   return prisma.clientPortalToken.create({
@@ -37,6 +39,7 @@ export async function createPortalToken(input: {
       companyId: input.companyId,
       clientId: input.clientId,
       tokenHash: input.tokenHash,
+      createdByUserId: input.createdByUserId,
       expiresAt: input.expiresAt,
     },
   });

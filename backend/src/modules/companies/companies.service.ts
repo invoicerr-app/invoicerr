@@ -17,6 +17,7 @@ import { MailService } from '@/mail/mail.service';
 import { logger } from '@/logger/logger.service';
 import prisma from '@/prisma/prisma.service';
 import { sessionCache } from '@/lib/session-cache';
+import { withdrawPendingItems } from './member-authority';
 
 /** How long a company must wait between two self-service exports (`exportCompanyData` below) —
  *  building one means rendering EVERY document the company holds through Chromium
@@ -101,9 +102,13 @@ export class CompaniesService {
       await this.assertNotLastOwner(companyId);
     }
 
-    const updated = await prisma.userCompany.update({
-      where: { userId_companyId: { userId: targetUserId, companyId } },
-      data: { role },
+    const updated = await prisma.$transaction(async (tx) => {
+      const member = await tx.userCompany.update({
+        where: { userId_companyId: { userId: targetUserId, companyId } },
+        data: { role },
+      });
+      await withdrawPendingItems(tx, companyId, targetUserId, role);
+      return member;
     });
     await sessionCache.invalidateUsers([targetUserId]);
 
@@ -129,9 +134,7 @@ export class CompaniesService {
       await this.assertNotLastOwner(companyId);
     }
 
-    await prisma.userCompany.delete({
-      where: { userId_companyId: { userId: targetUserId, companyId } },
-    });
+    await this.deleteMembership(companyId, targetUserId);
     await sessionCache.invalidateUsers([targetUserId]);
     // One fewer seat, freed automatically — the row (and whatever desk it held) is just gone, nothing
     // left to sync explicitly (see `billing/seat-sync.ts`'s own header).
@@ -156,9 +159,7 @@ export class CompaniesService {
       await this.assertNotLastOwnerLeaving(companyId);
     }
 
-    await prisma.userCompany.delete({
-      where: { userId_companyId: { userId, companyId } },
-    });
+    await this.deleteMembership(companyId, userId);
     await sessionCache.invalidateUsers([userId]);
     // The seat frees itself, same as `removeMember` above: the row is gone either way, regardless
     // of who initiated its removal.
@@ -269,6 +270,13 @@ export class CompaniesService {
       },
       HttpStatus.TOO_MANY_REQUESTS,
     );
+  }
+
+  private async deleteMembership(companyId: string, userId: string): Promise<void> {
+    await prisma.$transaction(async (tx) => {
+      await tx.userCompany.delete({ where: { userId_companyId: { userId, companyId } } });
+      await withdrawPendingItems(tx, companyId, userId, null);
+    });
   }
 
   private async ownerCount(companyId: string): Promise<number> {

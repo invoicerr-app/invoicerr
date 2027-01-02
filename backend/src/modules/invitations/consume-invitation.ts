@@ -1,4 +1,24 @@
+import { BadRequestException } from '@nestjs/common';
+
+import { registrationDenialMessage } from '@/lib/registration-policy';
+import {
+  canGrantByInvitation,
+  currentMemberRole,
+  lockMemberRole,
+} from '@/modules/companies/member-authority';
+
 import type { CompanyRole, Prisma } from '../../../prisma/generated/prisma/client';
+
+/** Pre-flight twin of the check below, so sign-up is refused before an account exists. A used code
+ *  is left to its own "already used" answer. */
+export async function isInvitationHonoured(
+  client: Prisma.TransactionClient,
+  invitation: { companyId: string; role: CompanyRole; createdById: string; usedAt: Date | null },
+): Promise<boolean> {
+  if (invitation.usedAt) return true;
+  const authorRole = await currentMemberRole(client, invitation.companyId, invitation.createdById);
+  return canGrantByInvitation(authorRole, invitation.role);
+}
 
 /**
  * Marks an invitation code used and attaches `userId` to the company and role it was issued for, inside
@@ -20,13 +40,21 @@ import type { CompanyRole, Prisma } from '../../../prisma/generated/prisma/clien
  * Upsert, not a plain create: re-using an invitation for a user who already belongs to the company is a
  * no-op, never a unique-constraint failure.
  *
+ * The author's role is re-read and locked here: a code is only honoured while its author may still
+ * grant the role it carries.
+ *
  * Returns `false` when the code was already consumed; each caller turns that into its own error.
  */
 export async function consumeInvitationInTx(
   tx: Prisma.TransactionClient,
-  invitation: { id: string; companyId: string; role: CompanyRole },
+  invitation: { id: string; companyId: string; role: CompanyRole; createdById: string },
   userId: string,
 ): Promise<boolean> {
+  const authorRole = await lockMemberRole(tx, invitation.companyId, invitation.createdById);
+  if (!canGrantByInvitation(authorRole, invitation.role)) {
+    throw new BadRequestException(registrationDenialMessage('invalid_code'));
+  }
+
   const { count } = await tx.invitationCode.updateMany({
     where: { id: invitation.id, usedAt: null },
     data: { usedAt: new Date(), usedById: userId },

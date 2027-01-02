@@ -3,6 +3,8 @@ import { Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { ActiveCompany } from '@/decorators/active-company.decorator';
+import { User } from '@/decorators/user.decorator';
+import { CurrentUser } from '@/types/user';
 
 import { CreatedPortalAccess, PortalAccessSummary, PortalTokensService } from './portal-tokens.service';
 
@@ -35,8 +37,9 @@ export class PortalAccessController {
   create(
     @ActiveCompany() companyId: string,
     @Param('clientId') clientId: string,
+    @User() user: CurrentUser,
   ): Promise<CreatedPortalAccess> {
-    return this.portalTokensService.create(companyId, clientId);
+    return this.portalTokensService.create(companyId, clientId, user.id);
   }
 
   @Get()
