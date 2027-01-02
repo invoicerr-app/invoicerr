@@ -37,10 +37,35 @@ interface ProviderThunk {
   providerId: string;
 }
 
+/** How long after a build is requested that lookups stop waiting for it. */
+export const BUILD_DEADLINE_MS = 5_000;
+
+/** How long after an unsuccessful build before another one is started. */
+export const BUILD_RETRY_DELAY_MS = 10_000;
+
+/**
+ * Pacing of build starts: at most this many at once, each holding its slot until it ends or for
+ * `BUILD_SLOT_HOLD_MS`, whichever comes first.
+ */
+export const BUILD_SLOTS = 10;
+export const BUILD_SLOT_HOLD_MS = 250;
+
+/** One requested build. `ready` is what lookups wait for: the provider, or null. */
+interface Build {
+  ready: Promise<ProviderLike | null>;
+}
+
 /** The slice of better-auth's context this file touches. */
 interface AuthContextLike {
   socialProviders: ProviderEntry[];
   logger: { error: (message: string, ...args: unknown[]) => void };
+}
+
+/** Finds the entry tagged with `providerId`, without calling a thunk. */
+function entryIndex(entries: ProviderEntry[], providerId: string): number {
+  return entries.findIndex((entry) =>
+    typeof entry === 'function' ? entry.providerId === providerId : entry.id === providerId,
+  );
 }
 
 /**
@@ -49,9 +74,7 @@ interface AuthContextLike {
  * has no await of its own: callers stay synchronous between removal and their next step.
  */
 function removeProviderEntry(entries: ProviderEntry[], providerId: string): void {
-  const index = entries.findIndex((entry) =>
-    typeof entry === 'function' ? entry.providerId === providerId : entry.id === providerId,
-  );
+  const index = entryIndex(entries, providerId);
   if (index >= 0) {
     entries.splice(index, 1);
   }
@@ -134,12 +157,17 @@ export async function buildCompanyProvider(
  * array is shared by reference across its shallow copies, so an insertion after boot is visible to the
  * next request.
  *
- * Entries are thunks so booting never depends on a customer's IdP being reachable and never decrypts a
- * secret just to learn a row exists; the thunk memoises, paying the cost once per provider per process.
+ * Entries are thunks, and registering starts the build without awaiting it, so booting never depends on a
+ * customer's IdP being reachable and builds run side by side. The result is kept for the life of the
+ * process.
  *
- * A thunk must never throw: it is awaited while better-auth looks for another provider, so a broken row
- * would break unrelated sign-ins. On failure it logs and returns an empty-id sentinel, which never
- * matches, and forgets its memo so a later attempt retries.
+ * A thunk must never throw, and must not take long: it is awaited while better-auth looks for another
+ * provider. Lookups wait for a build until `BUILD_DEADLINE_MS` after it was requested. Past that, or
+ * after an unsuccessful build, the thunk returns an empty-id sentinel (which never matches) without
+ * waiting. A late result is still kept, no other attempt starts while one is running, and an
+ * unsuccessful one is retried in the background.
+ *
+ * Entries go to the end of the array, so a lookup for an instance-wide provider never reaches them.
  *
  * The array lives in one process's memory, so `register`/`unregister` publish the change and every
  * replica subscribes, instead of waiting for a restart. The boot loop from the stored rows still runs
@@ -149,8 +177,18 @@ export async function buildCompanyProvider(
 export class SsoRegistrarService implements OnModuleInit {
   private readonly logger = new Logger(SsoRegistrarService.name);
 
-  /** Memoised builds, keyed by provider id. Cleared per-entry on failure so a retry is possible. */
-  private readonly built = new Map<string, Promise<ProviderLike | null>>();
+  /** Builds running or successful, keyed by provider id. Unsuccessful ones are removed. */
+  private readonly builds = new Map<string, Build>();
+
+  /**
+   * When a provider was last found not ready (deadline passed or build unsuccessful). While set, lookups
+   * do not wait for it. Only a successful build clears it, not a re-registration.
+   */
+  private readonly failedAt = new Map<string, number>();
+
+  /** Build starts waiting for a slot, and the number of slots taken. */
+  private readonly queued: (() => Promise<unknown>)[] = [];
+  private slotsTaken = 0;
 
   /**
    * `sync` is injected by token, typed as the bare interface. `@Optional()` because unit tests build
@@ -201,9 +239,6 @@ export class SsoRegistrarService implements OnModuleInit {
   /** Register (or re-register) one company's provider, after an upsert. */
   async register(companyId: string): Promise<void> {
     const providerId = companyProviderId(companyId);
-    // Drop the previous entry first: an edited row must not leave the old configuration resolvable, and
-    // its memoised build must not outlive it.
-    await this.unregisterProviderId(providerId);
     await this.registerProviderId(providerId);
     await this.publishSyncChange(companyId, 'register');
   }
@@ -243,7 +278,6 @@ export class SsoRegistrarService implements OnModuleInit {
   private async applyRemoteChange(message: SsoRegistrySyncMessage): Promise<void> {
     const providerId = companyProviderId(message.companyId);
     if (message.action === 'register') {
-      await this.unregisterProviderId(providerId);
       await this.registerProviderId(providerId);
     } else {
       await this.unregisterProviderId(providerId);
@@ -254,49 +288,106 @@ export class SsoRegistrarService implements OnModuleInit {
    * Awaited, not fire-and-forget: a caller that immediately unregisters must not splice the array
    * before this insertion lands.
    *
-   * The removal happens here too, synchronously before the insert. With sync wired in, a publish echoes
-   * back to its own subscriber, so a local register and the self-echoed remote apply can overlap: each
-   * could find nothing to remove and both insert, stacking two entries for one provider.
+   * An existing entry is replaced where it stands, and synchronously: a lookup walking the array must not
+   * see it move. With sync wired in, a publish echoes back to its own subscriber, so a local register and
+   * the self-echoed remote apply can overlap; replacing also keeps them from stacking two entries.
    */
   private async registerProviderId(providerId: string): Promise<void> {
     const thunk = this.makeThunk(providerId);
     const ctx = await this.context();
-    removeProviderEntry(ctx.socialProviders, providerId);
-    // `unshift`, not `push`: position decides who wins a lookup, and a company's own provider must
-    // never be shadowed by an entry registered earlier.
-    ctx.socialProviders.unshift(thunk);
+    const index = entryIndex(ctx.socialProviders, providerId);
+    if (index >= 0) {
+      ctx.socialProviders[index] = thunk;
+    } else {
+      // `push`: lookups walk the array in order, so instance-wide providers stay ahead of company ones.
+      // The `c_` prefix keeps the two sets of ids apart.
+      ctx.socialProviders.push(thunk);
+    }
     markCompanyProviderRegistered(providerId);
+    // A previous build belongs to the previous configuration.
+    this.startBuild(providerId);
   }
 
   private async unregisterProviderId(providerId: string): Promise<void> {
     const ctx = await this.context();
     removeProviderEntry(ctx.socialProviders, providerId);
-    this.built.delete(providerId);
+    this.builds.delete(providerId);
     markCompanyProviderUnregistered(providerId);
   }
 
   private makeThunk(providerId: string): ProviderThunk {
     const thunk = (async (): Promise<ProviderLike> => {
-      let pending = this.built.get(providerId);
-      if (!pending) {
-        pending = this.buildFor(providerId);
-        this.built.set(providerId, pending);
-      }
-
-      const provider = await pending;
-      if (!provider) {
-        // Forget the failure so the next attempt retries — a transient IdP outage or a key that has
-        // since been fixed must not stay broken until the process restarts.
-        this.built.delete(providerId);
-        // Never throw: better-auth awaits this entry while searching for some OTHER provider. An id of
-        // "" cannot match any real lookup, so the walk continues unharmed.
+      // Never throw, and return an id of "" when there is no provider: it cannot match any real
+      // lookup, so better-auth's walk continues unharmed.
+      const failedAt = this.failedAt.get(providerId);
+      if (failedAt !== undefined) {
+        if (!this.builds.has(providerId) && Date.now() - failedAt >= BUILD_RETRY_DELAY_MS) {
+          this.startBuild(providerId);
+        }
         return { id: '' };
       }
-      return provider;
+      const provider = await (this.builds.get(providerId) ?? this.startBuild(providerId)).ready;
+      return provider ?? { id: '' };
     }) as ProviderThunk;
 
     thunk.providerId = providerId;
     return thunk;
+  }
+
+  /** Requests one build. Its deadline counts from now, whether or not a slot is free yet. */
+  private startBuild(providerId: string): Build {
+    let finish: (provider: ProviderLike | null) => void = () => {};
+    const build: Build = {
+      ready: new Promise((resolve) => {
+        finish = resolve;
+      }),
+    };
+    this.builds.set(providerId, build);
+    // False once the provider was registered again or removed: this build's outcome is then ignored.
+    const isCurrent = () => this.builds.get(providerId) === build;
+
+    const timer = setTimeout(() => {
+      if (isCurrent()) {
+        this.failedAt.set(providerId, Date.now());
+        this.logger.warn(`SSO provider ${providerId} was not ready within ${BUILD_DEADLINE_MS} ms.`);
+      }
+      finish(null);
+    }, BUILD_DEADLINE_MS);
+
+    this.queued.push(async () => {
+      const provider = isCurrent() ? await this.buildFor(providerId) : null;
+      clearTimeout(timer);
+      finish(provider);
+      if (!isCurrent()) return;
+      if (provider) {
+        this.failedAt.delete(providerId);
+        // `ready` may already have resolved to null at the deadline.
+        build.ready = Promise.resolve(provider);
+      } else {
+        this.builds.delete(providerId);
+        this.failedAt.set(providerId, Date.now());
+      }
+    });
+    this.startQueued();
+    return build;
+  }
+
+  private startQueued(): void {
+    while (this.slotsTaken < BUILD_SLOTS) {
+      const start = this.queued.shift();
+      if (!start) return;
+      this.slotsTaken++;
+      let held = true;
+      const release = () => {
+        if (!held) return;
+        held = false;
+        clearTimeout(hold);
+        this.slotsTaken--;
+        this.startQueued();
+      };
+      const hold = setTimeout(release, BUILD_SLOT_HOLD_MS);
+      void start().finally(release);
+    }
   }
 
   private async buildFor(providerId: string): Promise<ProviderLike | null> {

@@ -22,7 +22,13 @@ import { mapOidcProfileToUser } from '@/lib/sso-policy';
 import { assertPublicOutboundUrl } from '@/utils/outbound-url';
 import { SsoRegistrySync, SsoRegistrySyncMessage } from './sso-registry-sync';
 import { SsoProviderResolved, SsoService } from './sso.service';
-import { SsoRegistrarService, buildCompanyProvider } from './sso-registrar.service';
+import {
+  BUILD_DEADLINE_MS,
+  BUILD_RETRY_DELAY_MS,
+  BUILD_SLOTS,
+  SsoRegistrarService,
+  buildCompanyProvider,
+} from './sso-registrar.service';
 
 vi.mock('@/utils/outbound-url', () => ({
   __esModule: true,
@@ -224,22 +230,21 @@ describe('SsoRegistrarService', () => {
       expect((await findProvider(entries, PROVIDER_ID))?.id).toBe(PROVIDER_ID);
     });
 
-    it('unshifts, so a company provider is never shadowed by an earlier entry', async () => {
+    it('appends, so a lookup for an instance-wide provider does not wait for company ones', async () => {
       const ctx = await context();
       ctx.socialProviders.push({ id: 'pocketid' });
 
       await new SsoRegistrarService(fakeSso()).register(COMPANY_ID);
 
-      expect(ctx.socialProviders).toHaveLength(2);
-      expect((ctx.socialProviders[0] as { providerId?: string }).providerId).toBe(PROVIDER_ID);
+      expect((ctx.socialProviders[1] as { providerId?: string }).providerId).toBe(PROVIDER_ID);
     });
 
-    it('defers the build: registering touches neither the stored secret nor the IdP', async () => {
-      // Why thunks at all — booting must not decrypt every tenant's credentials, nor depend on every
-      // customer's IdP being reachable.
-      const sso = fakeSso();
-      await new SsoRegistrarService(sso).register(COMPANY_ID);
-      expect(sso.resolveForRegistration).not.toHaveBeenCalled();
+    it('starts the build on registration, without waiting for it', async () => {
+      const resolveForRegistration = vi.fn().mockReturnValue(new Promise(() => {}));
+
+      await new SsoRegistrarService(fakeSso({ resolveForRegistration })).register(COMPANY_ID);
+
+      expect(resolveForRegistration).toHaveBeenCalledWith(COMPANY_ID);
     });
 
     it('memoises: the provider is built once per process however often it is resolved', async () => {
@@ -278,6 +283,30 @@ describe('SsoRegistrarService', () => {
       const rebuilt = await findProvider((await context()).socialProviders, PROVIDER_ID);
 
       expect((rebuilt as unknown as { builtFrom: { clientId: string } }).builtFrom.clientId).toBe('second');
+    });
+
+    it('re-registering keeps the entry in place, so a lookup under way does not skip the next one', async () => {
+      let answer: () => void = () => {};
+      const held = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      const service = new SsoRegistrarService(
+        fakeSso({
+          resolveForRegistration: vi.fn(async (companyId: string) => {
+            if (companyId === COMPANY_ID) await held;
+            return resolved({ companyId, providerId: `c_${companyId}` });
+          }),
+        }),
+      );
+      await service.register(COMPANY_ID);
+      await service.register('other');
+      const entries = (await context()).socialProviders;
+
+      const lookup = findProvider(entries, 'c_other'); // now waiting on the first entry
+      await service.register(COMPANY_ID);
+      answer();
+
+      expect((await lookup)?.id).toBe('c_other');
     });
   });
 
@@ -333,16 +362,115 @@ describe('SsoRegistrarService', () => {
       }
     });
 
-    it('forgets a failure so a fixed IdP or key is retried without a restart', async () => {
-      const resolveForRegistration = vi.fn().mockResolvedValueOnce(null).mockResolvedValue(resolved());
+    it('retries a failure after a delay, so a fixed IdP or key needs no restart', async () => {
+      vi.useFakeTimers();
+      try {
+        const resolveForRegistration = vi.fn().mockResolvedValueOnce(null).mockResolvedValue(resolved());
+        const service = new SsoRegistrarService(fakeSso({ resolveForRegistration }));
+        await service.register(COMPANY_ID);
+
+        const entries = (await context()).socialProviders;
+        await expect(findProvider(entries, PROVIDER_ID)).resolves.toBeUndefined();
+        await expect(findProvider(entries, PROVIDER_ID)).resolves.toBeUndefined();
+        expect(resolveForRegistration).toHaveBeenCalledTimes(1);
+
+        await vi.advanceTimersByTimeAsync(BUILD_RETRY_DELAY_MS);
+        await findProvider(entries, PROVIDER_ID); // starts the retry without waiting for it
+        await vi.advanceTimersByTimeAsync(0);
+        expect((await findProvider(entries, PROVIDER_ID))?.id).toBe(PROVIDER_ID);
+        expect(resolveForRegistration).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('bounded provider lookups', () => {
+    const OTHER_ID = 'c_other';
+    const never = new Promise<never>(() => {});
+    const ready = (companyId: string) =>
+      Promise.resolve(resolved({ companyId, providerId: `c_${companyId}` }));
+    /** Every company but "other" gets a configuration that never arrives. */
+    const onlyOtherAnswers = () =>
+      vi.fn((companyId: string) => (companyId === 'other' ? ready(companyId) : never));
+    const callsFor = (mock: Mock, companyId: string) =>
+      mock.mock.calls.filter(([id]) => id === companyId).length;
+
+    const setUp = async (resolveForRegistration: Mock, companies: string[]) => {
       const service = new SsoRegistrarService(fakeSso({ resolveForRegistration }));
+      for (const company of companies) await service.register(company);
+      return { service, entries: (await context()).socialProviders };
+    };
+
+    /** Runs a lookup, letting at most `ms` of fake time pass; 'waiting' if it is not done by then. */
+    const within = async (ms: number, lookup: Promise<{ id: string } | undefined>) => {
+      let result: string | undefined = 'waiting';
+      void lookup.then((found) => {
+        result = found?.id;
+      });
+      await vi.advanceTimersByTimeAsync(ms);
+      return result;
+    };
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it.each([4, BUILD_SLOTS * 3])('waits one deadline in total with %i entries ahead', async (count) => {
+      const ahead = Array.from({ length: count }, (_, i) => `company${i}`);
+      const { entries } = await setUp(onlyOtherAnswers(), [...ahead, 'other']);
+
+      expect(await within(BUILD_DEADLINE_MS, findProvider(entries, OTHER_ID))).toBe(OTHER_ID);
+      expect(await within(0, findProvider(entries, OTHER_ID))).toBe(OTHER_ID);
+    });
+
+    it('starts no other build while one is running', async () => {
+      const resolveForRegistration = onlyOtherAnswers();
+      const { entries } = await setUp(resolveForRegistration, [COMPANY_ID, 'other']);
+      await within(BUILD_DEADLINE_MS, findProvider(entries, OTHER_ID));
+
+      for (let i = 0; i < 5; i++) {
+        await vi.advanceTimersByTimeAsync(BUILD_RETRY_DELAY_MS);
+        expect(await within(0, findProvider(entries, OTHER_ID))).toBe(OTHER_ID);
+      }
+
+      expect(callsFor(resolveForRegistration, COMPANY_ID)).toBe(1);
+    });
+
+    it('keeps a result that arrives after the deadline', async () => {
+      const resolveForRegistration = vi.fn(
+        () => new Promise((resolve) => setTimeout(resolve, BUILD_DEADLINE_MS * 3, resolved())),
+      );
+      const { entries } = await setUp(resolveForRegistration, [COMPANY_ID]);
+
+      expect(await within(BUILD_DEADLINE_MS, findProvider(entries, PROVIDER_ID))).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(BUILD_DEADLINE_MS * 2);
+
+      expect(await within(0, findProvider(entries, PROVIDER_ID))).toBe(PROVIDER_ID);
+      expect(resolveForRegistration).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not wait again after registering a provider that was not ready', async () => {
+      const { service, entries } = await setUp(onlyOtherAnswers(), [COMPANY_ID, 'other']);
+      await within(BUILD_DEADLINE_MS, findProvider(entries, OTHER_ID));
+
       await service.register(COMPANY_ID);
 
-      const entries = (await context()).socialProviders;
-      await expect(findProvider(entries, PROVIDER_ID)).resolves.toBeUndefined();
-      // Second attempt actually retries rather than replaying the memoised failure.
-      expect((await findProvider(entries, PROVIDER_ID))?.id).toBe(PROVIDER_ID);
-      expect(resolveForRegistration).toHaveBeenCalledTimes(2);
+      expect(await within(0, findProvider(entries, OTHER_ID))).toBe(OTHER_ID);
+    });
+
+    it('builds a registered-again provider straight away, so a corrected one is ready', async () => {
+      const resolveForRegistration = vi.fn().mockResolvedValueOnce(null).mockResolvedValue(resolved());
+      const { service, entries } = await setUp(resolveForRegistration, [COMPANY_ID]);
+      await within(0, findProvider(entries, PROVIDER_ID));
+
+      await service.register(COMPANY_ID);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(await within(0, findProvider(entries, PROVIDER_ID))).toBe(PROVIDER_ID);
     });
   });
 
@@ -357,13 +485,14 @@ describe('SsoRegistrarService', () => {
       await expect(findProvider(entries, PROVIDER_ID)).resolves.toBeUndefined();
     });
 
-    it('finds the entry by its tag, without calling the thunk (so removal triggers no discovery)', async () => {
+    it('finds the entry by its tag, without calling the thunk (so removal triggers no new build)', async () => {
       const sso = fakeSso();
       const service = new SsoRegistrarService(sso);
       await service.register(COMPANY_ID);
       await service.unregister(COMPANY_ID);
 
-      expect(sso.resolveForRegistration).not.toHaveBeenCalled();
+      // The one call made by registration.
+      expect(sso.resolveForRegistration).toHaveBeenCalledTimes(1);
     });
 
     it('leaves other providers alone', async () => {
