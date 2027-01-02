@@ -69,6 +69,7 @@ vi.mock('@/prisma/prisma.service', () => ({
     // exact value is never inspected by production code, so resolving to anything at all is enough for
     // the mock — only its presence as a callable matters here.
     $executeRaw: vi.fn().mockResolvedValue(0),
+    account: { deleteMany: vi.fn().mockResolvedValue({ count: 0 }) },
   },
 }));
 
@@ -93,6 +94,7 @@ const mockedPrisma = prisma as unknown as {
   };
   $transaction: Mock;
   $executeRaw: Mock;
+  account: { deleteMany: Mock };
 };
 
 const COMPANY_ID = 'clx3k2j1p0000qwer1234asdf';
@@ -538,6 +540,72 @@ describe('SsoService', () => {
 
       const rows = await service.listActiveRegistrations();
       expect(rows.map((r) => r.providerId)).toEqual(['c_a']);
+    });
+  });
+
+  describe('linked accounts follow the identity provider configuration', () => {
+    const stored = {
+      discoveryUrl: 'https://idp.acme.com/.well-known/openid-configuration',
+      authorizationUrl: 'https://idp.acme.com/authorize',
+      tokenUrl: 'https://idp.acme.com/token',
+      userInfoUrl: 'https://idp.acme.com/userinfo',
+    };
+    const body = { ...VALID_BODY, ...stored };
+    const unlinked = { where: { providerId: PROVIDER_ID } };
+
+    beforeEach(() => {
+      mockedPrisma.companySsoProvider.findUnique.mockResolvedValue(row(stored));
+      mockedPrisma.companySsoProvider.upsert.mockResolvedValue(row(stored));
+      mockedPrisma.companySsoProvider.deleteMany.mockResolvedValue({ count: 1 });
+    });
+
+    it.each([
+      ['discoveryUrl', 'https://other.example.com/.well-known/openid-configuration'],
+      ['authorizationUrl', 'https://other.example.com/authorize'],
+      ['tokenUrl', 'https://other.example.com/token'],
+      ['userInfoUrl', 'https://other.example.com/userinfo'],
+      ['userInfoUrl', undefined],
+      ['clientId', 'another-client'],
+    ])('unlinks accounts when %s changes to %s', async (field, value) => {
+      await service.upsert(COMPANY_ID, { ...body, [field]: value });
+
+      expect(mockedPrisma.account.deleteMany).toHaveBeenCalledWith(unlinked);
+    });
+
+    it('keeps accounts when only the label, secret, scopes or active flag change', async () => {
+      await service.upsert(COMPANY_ID, {
+        ...body,
+        label: 'Renamed',
+        clientSecret: 'rotated-secret',
+        scopes: ['openid'],
+        isActive: false,
+      });
+
+      expect(mockedPrisma.account.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('unlinks accounts when the stored client ID cannot be read', async () => {
+      mockedPrisma.companySsoProvider.findUnique.mockResolvedValue(
+        row({ ...stored, credentials: 'unreadable' }),
+      );
+
+      await service.upsert(COMPANY_ID, body);
+
+      expect(mockedPrisma.account.deleteMany).toHaveBeenCalledWith(unlinked);
+    });
+
+    it('unlinks leftover accounts when a configuration is created', async () => {
+      mockedPrisma.companySsoProvider.findUnique.mockResolvedValue(null);
+
+      await service.upsert(COMPANY_ID, body);
+
+      expect(mockedPrisma.account.deleteMany).toHaveBeenCalledWith(unlinked);
+    });
+
+    it('unlinks accounts when the configuration is removed', async () => {
+      await service.remove(COMPANY_ID);
+
+      expect(mockedPrisma.account.deleteMany).toHaveBeenCalledWith(unlinked);
     });
   });
 

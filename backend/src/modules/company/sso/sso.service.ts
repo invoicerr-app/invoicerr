@@ -12,6 +12,7 @@ import {
 import * as dns from 'node:dns';
 
 import prisma from '@/prisma/prisma.service';
+import type { Prisma } from '../../../../prisma/generated/prisma/client';
 import {
   SsoLookupCandidate,
   SsoLookupResult,
@@ -192,6 +193,35 @@ const issuerHostOf = (row: {
 };
 
 /**
+ * Whether a save keeps the identity provider the linked accounts were created with: same endpoints and
+ * same client ID. Unreadable stored credentials count as a change.
+ */
+function isSameIdentityProvider(
+  stored: {
+    discoveryUrl: string | null;
+    authorizationUrl: string | null;
+    tokenUrl: string | null;
+    userInfoUrl: string | null;
+    credentials: string;
+  },
+  next: { discoveryUrl?: string; authorizationUrl?: string; tokenUrl?: string; userInfoUrl?: string },
+  clientId: string,
+): boolean {
+  const fields = ['discoveryUrl', 'authorizationUrl', 'tokenUrl', 'userInfoUrl'] as const;
+  if (fields.some((field) => (stored[field] ?? undefined) !== next[field])) return false;
+  try {
+    return decryptJson<SsoCredentials>(stored.credentials).clientId === clientId;
+  } catch {
+    return false;
+  }
+}
+
+/** Serializes writes to one company's configuration, so the comparison above cannot go stale. */
+async function lockProvider(tx: Prisma.TransactionClient, providerId: string): Promise<void> {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${providerId}))`;
+}
+
+/**
  * Per-company OIDC single sign-on: the rows behind the SSO settings screen and the runtime provider
  * registration. The only place `CompanySsoProvider` rows are read or written. Secrets in one
  * AES-256-GCM blob with the shared key, non-secret columns in the clear so the screen renders without
@@ -248,6 +278,9 @@ export class SsoService {
    * Creates or updates the SSO provider. Credentials are encrypted at rest and the return value is
    * status-only, so no response ever echoes a secret.
    *
+   * Changing an endpoint or the client ID, or saving a first configuration, unlinks the accounts of
+   * this provider in the same transaction.
+   *
    * This write never touches `CompanySsoDomain`: domain claims live behind their own routes, so
    * editing a label or rotating a secret can never grant or revoke a domain's verified state.
    */
@@ -291,11 +324,21 @@ export class SsoService {
     const isActive = body.isActive ?? true;
     const encrypted = encryptJson(credentials);
 
-    const row = await prisma.companySsoProvider.upsert({
-      where: { companyId },
-      create: { companyId, label, ...endpoints, scopes, credentials: encrypted, isActive },
-      update: { label, ...endpoints, scopes, credentials: encrypted, isActive },
-      include: { domains: { orderBy: { createdAt: 'asc' } } },
+    const providerId = companyProviderId(companyId);
+    const row = await prisma.$transaction(async (tx) => {
+      await lockProvider(tx, providerId);
+
+      const stored = await tx.companySsoProvider.findUnique({ where: { companyId } });
+      if (!stored || !isSameIdentityProvider(stored, endpoints, clientId)) {
+        await tx.account.deleteMany({ where: { providerId } });
+      }
+
+      return tx.companySsoProvider.upsert({
+        where: { companyId },
+        create: { companyId, label, ...endpoints, scopes, credentials: encrypted, isActive },
+        update: { label, ...endpoints, scopes, credentials: encrypted, isActive },
+        include: { domains: { orderBy: { createdAt: 'asc' } } },
+      });
     });
 
     this.logger.log(`SSO provider upserted for company ${companyId} (active: ${isActive})`);
@@ -309,9 +352,14 @@ export class SsoService {
     return this.toStatus(row);
   }
 
-  /** Removes this company's SSO configuration entirely — a real delete, like disconnecting a channel. */
+  /** Removes this company's SSO configuration entirely, along with the accounts linked to it. */
   async remove(companyId: string): Promise<{ deleted: boolean }> {
-    const { count } = await prisma.companySsoProvider.deleteMany({ where: { companyId } });
+    const providerId = companyProviderId(companyId);
+    const { count } = await prisma.$transaction(async (tx) => {
+      await lockProvider(tx, providerId);
+      await tx.account.deleteMany({ where: { providerId } });
+      return tx.companySsoProvider.deleteMany({ where: { companyId } });
+    });
     credentialAudit.emit({
       companyId,
       credentialRef: `sso:${companyProviderId(companyId)}`,
