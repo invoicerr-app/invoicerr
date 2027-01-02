@@ -107,7 +107,7 @@ export function patternViolations(
   pattern: string,
   constraints: NumberFormatConstraintFact[],
 ): NumberFormatViolation[] {
-  // Checked before rendering: the renderer allocates whatever width a token asks for.
+  // Same padding limit as a declared pattern; the country format applies beyond it.
   if (hasOversizedPadding(pattern)) {
     return [{ constraintId: 'pattern', message: `A token pads to more than ${MAX_TOKEN_PADDING} digits.` }];
   }
