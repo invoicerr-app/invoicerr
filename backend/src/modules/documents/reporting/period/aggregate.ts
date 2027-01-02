@@ -20,7 +20,10 @@ import {
 } from '../obligation-v2';
 
 export interface AggregationLine {
-  /** `undefined` when the line's article is unknown, which only matters when grouping by supply kind. */
+  /**
+   * `undefined` when neither an article nor a declared supply type gives it, which only matters when
+   * grouping by supply kind.
+   */
   nature?: 'goods' | 'service';
   netMinor: number;
   vatMinor: number;
@@ -99,6 +102,9 @@ export function roundAmount(
   return rounded === 0 ? 0 : Math.sign(minor) * rounded;
 }
 
+const UNKNOWN_SUPPLY_KIND =
+  'A line has no article and no supply type, so its supply kind (goods or services) is unknown.';
+
 interface Contribution {
   keys: Record<string, string>;
   amountMinor: number;
@@ -126,7 +132,7 @@ function allocateByLine(
   total: number,
 ): Contribution[] | string {
   if (document.lines.some((line) => !line.nature)) {
-    return 'A line has no article, so its supply kind (goods or services) is unknown.';
+    return UNKNOWN_SUPPLY_KIND;
   }
   const weights = document.lines.map((line) => BigInt(Math.max(amountOf(line, field), 0)));
   const weightSum = weights.reduce((sum, weight) => sum + weight, 0n);
@@ -213,7 +219,7 @@ function lineContributions(
   for (const line of document.lines) {
     const keys = { ...buyerKeys };
     if (bySupplyKind) {
-      if (!line.nature) return 'A line has no article, so its supply kind (goods or services) is unknown.';
+      if (!line.nature) return UNKNOWN_SUPPLY_KIND;
       keys.supplyKind = line.nature;
     }
     contributions.push({ keys, amountMinor: document.sign * amountOf(line, field) });
