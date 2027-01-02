@@ -117,6 +117,13 @@ describe('SecurityAlertController', () => {
     expect(row?.userId).toBe(oldest?.id);
   });
 
+  it('records the first account even while operators are configured', async () => {
+    await prisma.instanceOwner.deleteMany({});
+    vi.stubEnv('INSTANCE_OPERATOR_EMAILS', 'someone-else@example.com');
+    await ask(ids.member);
+    await expect(prisma.instanceOwner.count()).resolves.toBe(1);
+  });
+
   it('passes the role to nobody once the first account is deleted', async () => {
     await prisma.instanceOwner.update({ where: { id: 'instance' }, data: { userId: 'deleted-account' } });
     for (const id of Object.values(ids)) {

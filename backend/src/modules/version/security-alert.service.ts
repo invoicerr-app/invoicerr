@@ -31,8 +31,8 @@ export interface SecurityAlert {
   advisoryIds: string[];
   /** The advisory itself when there is one, the repository's advisory list when there are several. */
   advisoryUrl: string;
-  /** The lowest release no known advisory covers that fixes all of them, or `null` when at least one
-   *  has no published fix. */
+  /** The lowest release no known advisory covers that fixes all of them, or `null` when that cannot
+   *  be told: a fix is missing or written in a form this cannot read. */
   fixedVersion: string | null;
 }
 

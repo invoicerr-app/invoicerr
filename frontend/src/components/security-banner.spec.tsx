@@ -35,6 +35,14 @@ describe("SecurityBanner", () => {
     expect(container.innerHTML).toBe("")
   })
 
+  it("points to the advisory when it cannot name a fixed version", () => {
+    answer({ fixedVersion: null })
+    render(<SecurityBanner />)
+    expect(screen.getByRole("region").textContent).toContain(
+      "Check the advisory details for a fixed version.",
+    )
+  })
+
   it.each(["high", "critical"] as const)("cannot be dismissed at %s severity", (severity) => {
     answer({ severity })
     localStorage.setItem("invoicerr.securityAlert.dismissed", JSON.stringify(["GHSA-one"]))

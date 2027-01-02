@@ -6601,7 +6601,7 @@
       "low": "Low-severity security issue in this version"
     },
     "fix": "Update to {{version}} or later to fix it.",
-    "noFix": "No fixed version has been published yet.",
+    "noFix": "Check the advisory details for a fixed version.",
     "advisory": "Read the advisory",
     "advisory_other": "Read the {{count}} advisories",
     "howToUpdate": "How to update",

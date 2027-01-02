@@ -19,12 +19,19 @@ banner with the severity, the release that fixes it and a link to the advisory.
 
 Only whoever manages the instance. Other users see nothing, in the app or through the API.
 
-- With [`INSTANCE_OPERATOR_EMAILS`](./backups.md) set, the accounts listed there. Their e-mail
+- With [`INSTANCE_OPERATOR_EMAILS`](./docker-installation.md#instance-operators) set, the accounts listed
+  there. Their e-mail
   address has to be verified.
 - Without it, the first account created on the instance, as long as it is still the Owner of a
   company. If that account is deleted, nobody sees the banner: set `INSTANCE_OPERATOR_EMAILS`. On an
   instance that was upgraded to this feature, the oldest account existing at the upgrade counts as the
   first one.
+
+:::warning
+`INSTANCE_OPERATOR_EMAILS` does more than show this banner: the accounts listed there can also
+[reset the whole instance](./docker-installation.md#instance-operators), which deletes every company,
+user and document on a self-hosted instance. List only people you trust with that.
+:::
 
 ## How to update
 

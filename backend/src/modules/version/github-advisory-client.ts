@@ -44,6 +44,13 @@ interface VulnerabilityApiEntry {
 
 const SEVERITIES: readonly AdvisorySeverity[] = ['low', 'medium', 'high', 'critical'];
 
+/** The link ends up in a security banner: only a page under this repository's advisories is kept. */
+function advisoryUrl(value: unknown): string {
+  return typeof value === 'string' && value.startsWith(`${ADVISORIES_PAGE_URL}/`)
+    ? value
+    : ADVISORIES_PAGE_URL;
+}
+
 function toAdvisory(entry: AdvisoryApiEntry | null): SecurityAdvisory | null {
   if (!entry || typeof entry.ghsa_id !== 'string' || entry.withdrawn_at) return null;
   if (!Array.isArray(entry.vulnerabilities)) return null;
@@ -60,7 +67,7 @@ function toAdvisory(entry: AdvisoryApiEntry | null): SecurityAdvisory | null {
     id: entry.ghsa_id,
     // An advisory published without a severity is treated as high: never played down by omission.
     severity: SEVERITIES.find((severity) => severity === entry.severity) ?? 'high',
-    url: typeof entry.html_url === 'string' ? entry.html_url : ADVISORIES_PAGE_URL,
+    url: advisoryUrl(entry.html_url),
     affected,
   };
 }

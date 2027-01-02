@@ -69,6 +69,12 @@ describe('SecurityAlertService', () => {
     expect(alert?.fixedVersion).toBeNull();
   });
 
+  it.each(['>= 26.12.0', '26.12.0-beta.6, 27.0.0'])('names no fix it cannot read: %j', async (patched) => {
+    installed('26.12.0-beta.3');
+    const alert = await alertFor([advisory('GHSA-odd', 'low', '<= 26.12.0-beta.3', patched)]);
+    expect(alert?.fixedVersion).toBeNull();
+  });
+
   it('says nothing about a fixed version', async () => {
     installed('26.12.0-beta.6');
     await expect(alertFor(ALL)).resolves.toBeNull();

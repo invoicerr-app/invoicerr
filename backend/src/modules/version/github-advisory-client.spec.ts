@@ -1,4 +1,4 @@
-import { fetchGithubAdvisories } from './github-advisory-client';
+import { ADVISORIES_PAGE_URL, fetchGithubAdvisories } from './github-advisory-client';
 
 const entry = {
   ghsa_id: 'GHSA-aaaa',
@@ -37,6 +37,17 @@ describe('fetchGithubAdvisories', () => {
     ]);
     const advisories = await fetchGithubAdvisories();
     expect(advisories.map(({ severity }) => severity)).toEqual(['high']);
+  });
+
+  it.each([
+    'https://evil.example/invoicerr-app/invoicerr/security/advisories/GHSA-aaaa',
+    `${ADVISORIES_PAGE_URL}.evil.example/GHSA-aaaa`,
+    'javascript:alert(1)',
+    null,
+  ])('replaces the link %j with the advisory list', async (link) => {
+    answer([{ ...entry, html_url: link }]);
+    const [advisory] = await fetchGithubAdvisories();
+    expect(advisory.url).toBe(ADVISORIES_PAGE_URL);
   });
 
   it.each([

@@ -35,11 +35,15 @@ export async function managesInstance(request: Pick<RequestWithUser, 'user' | 's
   const { user, scopes } = request;
   if (scopes !== null || !user) return false;
 
+  // Recorded even when operators are configured: removing the variable later must not hand the role
+  // to whichever account is oldest by then.
+  const ownerId = await instanceOwnerUserId();
+
   if (instanceOperatorEmails().length > 0) {
     return isInstanceOperator(user.email) && user.emailVerified === true;
   }
 
-  if ((await instanceOwnerUserId()) !== user.id) return false;
+  if (ownerId !== user.id) return false;
   const owned = await prisma.userCompany.count({ where: { userId: user.id, role: CompanyRole.OWNER } });
   return owned > 0;
 }
