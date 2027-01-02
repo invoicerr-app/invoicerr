@@ -22,21 +22,11 @@ import { RequestWithUser } from '@/types/request';
 export class CompanyContextInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const request = context.switchToHttp().getRequest<RequestWithUser>();
-    return new Observable((subscriber) => {
-      runWithCompanyId(request.companyId ?? null, () => {
-        // `next.handle()` is called SYNCHRONOUSLY here, inside `runWithCompanyId`'s own callback — this
-        // is what actually invokes the controller (and everything it calls) from within the
-        // AsyncLocalStorage boundary. Forwarding next/error/complete by hand (rather than returning
-        // `next.handle()` directly) is what keeps this working for a plain request/response AND for a
-        // long-lived multi-emission stream alike (`logger.controller.ts`'s own `@Sse()` route) — the
-        // subscription itself, including whatever timer an `interval()` pipe sets up, is created while
-        // this callback is on the stack, so every later tick still resolves the same store.
-        next.handle().subscribe({
-          next: (value) => subscriber.next(value),
-          error: (error) => subscriber.error(error),
-          complete: () => subscriber.complete(),
-        });
-      });
-    });
+    // `next.handle()` must be subscribed inside `runWithCompanyId`, so the handler and every later
+    // emission of a stream see the store. Returning that subscription lets an unsubscribe (a closed
+    // SSE connection) reach the handler's own teardown.
+    return new Observable((subscriber) =>
+      runWithCompanyId(request.companyId ?? null, () => next.handle().subscribe(subscriber)),
+    );
   }
 }
