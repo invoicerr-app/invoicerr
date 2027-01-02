@@ -36,10 +36,22 @@ export function issueDateOf(data: Record<string, unknown>): string {
 }
 
 /**
+ * The nature of one line: its article decides, else the supply type declared on the line. Shared with the
+ * period declarations (`period/load-period-sources.ts`), so a line is never goods on one path and unknown
+ * on the other.
+ */
+export function lineNatureOf(
+  line: Record<string, unknown> | undefined,
+  articleNature: ReadonlyMap<string, LineNature>,
+): LineNature | undefined {
+  const articleId = typeof line?.articleId === 'string' ? line.articleId : undefined;
+  return (articleId ? articleNature.get(articleId) : undefined) ?? natureOfSupplyType(line?.supplyType);
+}
+
+/**
  * The nature of every line, in order, or `undefined` when there is no line or when any line cannot be
- * resolved. The line's article decides, else the supply type declared on the line; with neither, the
- * invoice's nature is unknown. Never default it to goods: a payment declaration on a service invoice would then be
- * silently skipped.
+ * resolved (`lineNatureOf`). Never default it to goods: a payment declaration on a service invoice would
+ * then be silently skipped.
  */
 export function lineNaturesOf(
   lineRows: Record<string, unknown>[],
@@ -48,9 +60,7 @@ export function lineNaturesOf(
   if (lineRows.length === 0) return undefined;
   const natures: LineNature[] = [];
   for (const line of lineRows) {
-    const articleId = typeof line?.articleId === 'string' ? line.articleId : undefined;
-    const nature =
-      (articleId ? articleNature.get(articleId) : undefined) ?? natureOfSupplyType(line?.supplyType);
+    const nature = lineNatureOf(line, articleNature);
     if (!nature) return undefined;
     natures.push(nature);
   }

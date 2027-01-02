@@ -25,7 +25,7 @@ import { computeDocumentTotals, totalsRuleOf, ComputeTotalsOptions } from '../..
 import { classifyObligation, DeclarationOperation, isFranchiseSeller, LineNature } from '../classify';
 import { isDateOnly } from '../date-only';
 import { ReportingObligation } from '../obligation-v2';
-import { natureOfArticle } from '../operation-context';
+import { lineNatureOf, natureOfArticle } from '../operation-context';
 import { AggregationDocument, PeriodSource } from './aggregate';
 import { periodKeyOf } from './period-calendar';
 
@@ -224,10 +224,7 @@ function toAggregationDocument(
   if (!currency) return 'The document has no currency.';
 
   const lineRows = lineRowsOf(pricing.data);
-  const natures = totals.lines.map((_, index) => {
-    const articleId = stringField(lineRows[index] ?? {}, 'articleId');
-    return articleId ? context.natureByArticle.get(articleId) : undefined;
-  });
+  const natures = totals.lines.map((_, index) => lineNatureOf(lineRows[index], context.natureByArticle));
 
   const clientId = stringField(pricing.data, 'client');
   const client = clientId ? context.clientById.get(clientId) : undefined;
