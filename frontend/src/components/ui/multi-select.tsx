@@ -7,6 +7,7 @@ import { Separator } from "@/components/ui/separator"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useAnnouncer } from "@/hooks/use-announcer"
 import {
   Command,
   CommandEmpty,
@@ -326,21 +327,10 @@ export const MultiSelect = React.forwardRef<MultiSelectRef, MultiSelectProps>(
     const [isAnimating, setIsAnimating] = React.useState(false)
     const [searchValue, setSearchValue] = React.useState("")
 
-    const [politeMessage, setPoliteMessage] = React.useState("")
-    const [assertiveMessage, setAssertiveMessage] = React.useState("")
+    const { politeMessage, assertiveMessage, announce } = useAnnouncer()
     const prevSelectedCount = React.useRef(selectedValues.length)
     const prevIsOpen = React.useRef(isPopoverOpen)
     const prevSearchValue = React.useRef(searchValue)
-
-    const announce = React.useCallback((message: string, priority: "polite" | "assertive" = "polite") => {
-      if (priority === "assertive") {
-        setAssertiveMessage(message)
-        setTimeout(() => setAssertiveMessage(""), 100)
-      } else {
-        setPoliteMessage(message)
-        setTimeout(() => setPoliteMessage(""), 100)
-      }
-    }, [])
 
     const multiSelectId = React.useId()
     const listboxId = `${multiSelectId}-listbox`
