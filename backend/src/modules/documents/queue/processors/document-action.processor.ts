@@ -101,6 +101,11 @@ import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from '../document-we
 import { markSendFailed } from '../mark-send-failed';
 import { DocumentActionJobData, Q_DOCUMENT_ACTION, readDocumentActionConcurrency } from '../queue.constants';
 
+
+/** BullMQ never retries an `UnrecoverableError`, whatever the attempts left. */
+function willRetry(attemptsMade: number, attempts: number, error: Error): boolean {
+  return attemptsMade < attempts && error.name !== 'UnrecoverableError';
+}
 @Processor(Q_DOCUMENT_ACTION, { concurrency: readDocumentActionConcurrency() })
 export class DocumentActionProcessor extends WorkerHost {
   private readonly logger = new Logger(DocumentActionProcessor.name);
@@ -418,8 +423,7 @@ export class DocumentActionProcessor extends WorkerHost {
     // the whole worker process).
     if (job.name === DOCUMENT_REPORT_JOB_NAME) {
       const attempts = job.opts?.attempts ?? 1;
-      // BullMQ never retries an error with this name, so it is terminal whatever the attempt.
-      if (job.attemptsMade < attempts && error.name !== 'UnrecoverableError') {
+      if (willRetry(job.attemptsMade, attempts, error)) {
         this.logger.warn(
           `Report job ${job.id} failed (attempt ${job.attemptsMade}/${attempts}) — BullMQ will retry: ${error.message}`,
         );
