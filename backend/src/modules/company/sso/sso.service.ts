@@ -278,9 +278,8 @@ export class SsoService {
    * Creates or updates the SSO provider. Credentials are encrypted at rest and the return value is
    * status-only, so no response ever echoes a secret.
    *
-   * Changing an endpoint or the client ID unlinks every account bound to this provider, in the same
-   * transaction: a link is only meaningful for the identity provider that issued its subject. A first
-   * save does the same, since the provider id is reused.
+   * Changing an endpoint or the client ID, or saving a first configuration, unlinks the accounts of
+   * this provider in the same transaction.
    *
    * This write never touches `CompanySsoDomain`: domain claims live behind their own routes, so
    * editing a label or rotating a secret can never grant or revoke a domain's verified state.

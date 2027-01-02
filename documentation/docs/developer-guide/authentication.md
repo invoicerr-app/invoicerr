@@ -155,8 +155,9 @@ secret, scopes or active state keeps the links.
 
 Unlinking does not delete users or end their sessions. An unlinked user cannot sign in through the new
 provider with the same email address until the account is linked again from a signed-in session, and
-there is no screen for that yet. On an `OIDC_ONLY` instance, an unlinked user with no other provider
-and no open session needs help from the operator.
+there is no screen for that yet. Linking again requires the same email address, declared verified by
+the new provider. An unlinked user with no password, no other provider and no open session needs help
+from the operator, on any instance.
 
 ### Reaching a company's own provider
 
