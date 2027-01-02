@@ -89,6 +89,40 @@ export class BillitApiError extends Error {
   }
 }
 
+/** A 409 says the key was already used or is being processed, not that the call succeeded. */
+export function isBillitKeyConflict(error: unknown): boolean {
+  return error instanceof BillitApiError && error.status === 409;
+}
+
+/** Connection and TLS failures: the request never left. */
+const NEVER_SENT_CODES = new Set([
+  'ECONNREFUSED',
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'EHOSTUNREACH',
+  'ENETUNREACH',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'CERT_HAS_EXPIRED',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+]);
+
+/** Whether Billit may have received a failed write. False only for a 4xx refusal or a request that
+ *  never left (status 0 is this client's own outbound-URL refusal). */
+export function mayBillitHaveReceived(error: unknown): boolean {
+  if (error instanceof BillitApiError) {
+    return error.status !== 0 && !(error.status >= 400 && error.status < 500);
+  }
+  const code = (error as { cause?: { code?: unknown } } | null)?.cause?.code;
+  return !(typeof code === 'string' && NEVER_SENT_CODES.has(code));
+}
+
+function idempotencyHeaders(key: string): Record<string, string> {
+  return { 'Idempotency-Key': key, 'Idempotency-Version': '2' };
+}
+
 /**
  * Billit answers a business refusal with `{"errors":[{"Code":..,"Description":..}]}` - an ARRAY, and
  * genuinely more than one entry at a time (a document breaking the same Peppol rule in two places
@@ -190,10 +224,10 @@ export class BillitClient {
   /** Deposits ONE Peppol BIS Billing 3.0 UBL document. Resolves only on an accepted deposit; every
    *  other outcome throws `BillitApiError`, which `billit-transport.ts` lets propagate so BullMQ's
    *  own retries run before the send is ever recorded as failed. */
-  async sendPeppolXml(xml: string): Promise<BillitSendResult> {
+  async sendPeppolXml(xml: string, idempotencyKey: string): Promise<BillitSendResult> {
     const response = await this.request('/peppol/sendxml', {
       method: 'POST',
-      headers: this.headers({ 'Content-Type': 'application/json' }),
+      headers: this.headers({ 'Content-Type': 'application/json', ...idempotencyHeaders(idempotencyKey) }),
       body: JSON.stringify({ XML: xml }),
     });
     const body = await response.text();
@@ -221,11 +255,11 @@ export class BillitClient {
 
   /** Saves one order. Billit answers with the new order id as a bare integer. For a French invoice
    *  stored as an income order, Billit e-reports it by itself (Flow 10). */
-  async postOrder(order: Record<string, unknown>): Promise<unknown> {
+  async postOrder(order: Record<string, unknown>, idempotencyKey: string): Promise<unknown> {
     // https://docs.billit.be/reference/order_postorders-1
     return this.json('/orders', {
       method: 'POST',
-      headers: this.headers({ 'Content-Type': 'application/json' }),
+      headers: this.headers({ 'Content-Type': 'application/json', ...idempotencyHeaders(idempotencyKey) }),
       body: JSON.stringify(order),
     });
   }
@@ -244,11 +278,12 @@ export class BillitClient {
   async postOrderPayment(
     orderId: string,
     payment: { Amount: number; Date: string; Description?: string },
+    idempotencyKey: string,
   ): Promise<unknown> {
     // https://docs.billit.be/docs/how-to-e-report-payments
     return this.json(`/orders/${encodeURIComponent(orderId)}/payments`, {
       method: 'POST',
-      headers: this.headers({ 'Content-Type': 'application/json' }),
+      headers: this.headers({ 'Content-Type': 'application/json', ...idempotencyHeaders(idempotencyKey) }),
       body: JSON.stringify(payment),
     });
   }

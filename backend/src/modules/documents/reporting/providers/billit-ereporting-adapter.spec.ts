@@ -8,6 +8,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import { DeclaredInvoice, DeclaredPayment } from '../declaration-provider';
+import { BillitApiError } from '../../transports/billit/billit-client';
+import { billitIdempotencyKey } from '../../transports/billit/billit-idempotency';
 import { buildBillitEReportingAdapter } from './billit-ereporting-adapter';
 
 const credentials = { baseUrl: 'https://api.sandbox.billit.be/v1', apiKey: 'key', partyId: '42' };
@@ -83,9 +85,15 @@ describe('buildBillitEReportingAdapter', () => {
   it('posts a B2C income order and journals the order id as a platform reference', async () => {
     const postOrder = vi.fn().mockResolvedValue(2683999);
 
-    const result = await adapter({ postOrder }).declareTransaction('company-1', invoice());
+    const findOrdersByNumber = vi.fn().mockResolvedValue([]);
+    const result = await adapter({ findOrdersByNumber, postOrder }).declareTransaction(
+      'company-1',
+      invoice(),
+    );
 
-    expect(postOrder).toHaveBeenCalledWith({
+    const key = billitIdempotencyKey('order', 'doc-1');
+    expect(postOrder.mock.calls[0][1]).toBe(key);
+    expect(postOrder.mock.calls[0][0]).toEqual({
       OrderType: 'Invoice',
       OrderDirection: 'Income',
       OrderNumber: 'INV-2026-0001',
@@ -117,7 +125,10 @@ describe('buildBillitEReportingAdapter', () => {
 
   it('refuses to journal a declaration Billit answered without an order id', async () => {
     await expect(
-      adapter({ postOrder: vi.fn().mockResolvedValue({}) }).declareTransaction('company-1', invoice()),
+      adapter({
+        findOrdersByNumber: vi.fn().mockResolvedValue([]),
+        postOrder: vi.fn().mockResolvedValue({}),
+      }).declareTransaction('company-1', invoice()),
     ).rejects.toThrow(/without returning an order id/);
   });
 
@@ -145,7 +156,11 @@ describe('buildBillitEReportingAdapter', () => {
     const result = await billit.declarePayment('company-1', payment());
 
     expect(findOrdersByNumber).toHaveBeenCalledWith('INV-2026-0001');
-    expect(postOrderPayment).toHaveBeenCalledWith('2683999', { Amount: 60, Date: '2027-10-05' });
+    expect(postOrderPayment).toHaveBeenCalledWith(
+      '2683999',
+      { Amount: 60, Date: '2027-10-05' },
+      billitIdempotencyKey('payment', 'pay-1'),
+    );
     expect(result).toMatchObject({
       statusCode: 'SUBMITTED',
       authorityId: '2683999/pay-1',
@@ -158,6 +173,99 @@ describe('buildBillitEReportingAdapter', () => {
     const billit = adapter(client);
     await expect(billit.declarePayment('company-1', payment())).rejects.toThrow(/holds no order numbered/);
     expect(client.postOrderPayment).not.toHaveBeenCalled();
+  });
+
+  const held = [{ OrderID: 2683999, OrderNumber: 'INV-2026-0001', OrderDirection: 'Income' }];
+  const conflict = () => vi.fn().mockRejectedValue(new BillitApiError('Billit answered HTTP 409', 409));
+
+  it('adopts the order on the attempt after a lost response, without posting again', async () => {
+    const findOrdersByNumber = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce(held);
+    const postOrder = vi.fn().mockRejectedValue(new Error('socket hang up'));
+    const billit = adapter({ findOrdersByNumber, postOrder });
+
+    await expect(billit.declareTransaction('company-1', invoice())).rejects.toThrow('socket hang up');
+    await expect(billit.declareTransaction('company-1', invoice())).resolves.toMatchObject({
+      authorityId: '2683999',
+    });
+    expect(postOrder).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores a supplier order sharing the number', async () => {
+    const findOrdersByNumber = vi
+      .fn()
+      .mockResolvedValue([{ OrderID: 1, OrderNumber: 'INV-2026-0001', OrderDirection: 'Cost' }]);
+    const postOrder = vi.fn().mockResolvedValue(2);
+
+    await expect(
+      adapter({ findOrdersByNumber, postOrder }).declareTransaction('company-1', invoice()),
+    ).resolves.toMatchObject({ authorityId: '2' });
+  });
+
+  it('looks the order up after a 409 and adopts it', async () => {
+    const findOrdersByNumber = vi.fn().mockResolvedValueOnce([]).mockResolvedValueOnce(held);
+
+    await expect(
+      adapter({ findOrdersByNumber, postOrder: conflict() }).declareTransaction('company-1', invoice()),
+    ).resolves.toMatchObject({ authorityId: '2683999' });
+  });
+
+  it('ends "to verify", unretried, on a 409 with no order listed', async () => {
+    const billit = adapter({ findOrdersByNumber: vi.fn().mockResolvedValue([]), postOrder: conflict() });
+
+    await expect(billit.declareTransaction('company-1', invoice())).rejects.toMatchObject({
+      name: 'UnrecoverableError',
+      message: expect.stringContaining('To verify'),
+    });
+  });
+
+  it('sends nothing when two orders carry the number', async () => {
+    const postOrder = vi.fn();
+    const findOrdersByNumber = vi.fn().mockResolvedValue([...held, ...held]);
+
+    await expect(
+      adapter({ findOrdersByNumber, postOrder }).declareTransaction('company-1', invoice()),
+    ).rejects.toMatchObject({ name: 'UnrecoverableError' });
+    expect(postOrder).not.toHaveBeenCalled();
+  });
+
+  it('ends "to verify", unretried, on a payment answered 409', async () => {
+    const billit = adapter({
+      findOrdersByNumber: vi.fn().mockResolvedValue(held),
+      postOrderPayment: conflict(),
+    });
+
+    await expect(billit.declarePayment('company-1', payment())).rejects.toMatchObject({
+      name: 'UnrecoverableError',
+      message: expect.stringContaining('To verify'),
+    });
+  });
+
+  it.each([
+    ['the connection is cut', new TypeError('fetch failed', { cause: { code: 'UND_ERR_SOCKET' } })],
+    ['Billit answers 5xx', new BillitApiError('Billit answered HTTP 502', 502)],
+    ['the answer cannot be read', new TypeError('terminated')],
+  ])('ends a payment "to verify", unretried, when %s', async (_, failure) => {
+    const billit = adapter({
+      findOrdersByNumber: vi.fn().mockResolvedValue(held),
+      postOrderPayment: vi.fn().mockRejectedValue(failure),
+    });
+
+    await expect(billit.declarePayment('company-1', payment())).rejects.toMatchObject({
+      name: 'UnrecoverableError',
+      message: expect.stringContaining('To verify'),
+    });
+  });
+
+  it.each([
+    ['a refusal', new BillitApiError('Billit answered HTTP 400: bad', 400)],
+    ['a request that never left', new TypeError('fetch failed', { cause: { code: 'ENOTFOUND' } })],
+  ])('leaves a payment retried after %s', async (_, failure) => {
+    const billit = adapter({
+      findOrdersByNumber: vi.fn().mockResolvedValue(held),
+      postOrderPayment: vi.fn().mockRejectedValue(failure),
+    });
+
+    await expect(billit.declarePayment('company-1', payment())).rejects.toBe(failure);
   });
 
   it('is blocked, never in demo mode, when Billit is not connected', async () => {

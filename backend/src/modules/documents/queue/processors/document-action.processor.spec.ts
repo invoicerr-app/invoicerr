@@ -372,6 +372,23 @@ describe('DocumentActionProcessor', () => {
         expect(markSendFailedModule.markSendFailed).not.toHaveBeenCalled();
       });
 
+      it('records at once an error BullMQ will not retry', async () => {
+        const documentsService = { runAction: vi.fn() } as unknown as DocumentsService;
+        const recordTerminalFailure = vi.fn().mockResolvedValue(undefined);
+        const reportingRunner = { runReport: vi.fn(), recordTerminalFailure } as unknown as ReportingRunner;
+        const processor = new DocumentActionProcessor(
+          documentsService,
+          undefined,
+          undefined,
+          reportingRunner,
+        );
+        const error = Object.assign(new Error('to verify'), { name: 'UnrecoverableError' });
+
+        await processor.onFailed(reportJob({ attemptsMade: 1, attempts: 3 }), error);
+
+        expect(recordTerminalFailure).toHaveBeenCalledWith(REPORT_DATA, error);
+      });
+
       it('never rejects even if recordTerminalFailure itself throws (belt and suspenders)', async () => {
         const documentsService = { runAction: vi.fn() } as unknown as DocumentsService;
         const recordTerminalFailure = vi.fn().mockRejectedValue(new Error('journal write blew up'));

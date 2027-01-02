@@ -231,6 +231,25 @@ The journaled reference is Billit's order id (and, for a payment, that id plus t
 live round-trip is gated by `BILLIT_LIVE` and needs a sandbox company with France e-reporting
 activated.
 
+Every Billit write (the Peppol deposit, the B2C order, the payment) carries an `Idempotency-Key`
+derived from the document or the payment, with `Idempotency-Version: 2`
+([Billit](https://docs.billit.be/docs/idempotency-v2.md)). A `409` is not read as a success, since
+Billit also answers it while a request is still being processed:
+
+- a B2C order is searched by number before every attempt and again after a `409`; found once, its id
+  is adopted;
+- a Peppol deposit or a payment ends "to verify" and is not retried.
+
+A Peppol deposit or a payment also ends "to verify", unretried, when Billit may have received it: a
+connection cut after sending, an unreadable answer, a redirect or a `5xx`. A `4xx` other than `409`,
+and a request that never left (connection or TLS failure), are retried as before. Billit documents
+that a key is stored only after a success, so a refused request can be sent again once corrected.
+
+Billit announces it will keep keys for two days. A payment sent again by hand after that is not
+protected, because no route reads the payments of an order back. Billit's documentation does not say
+that the key applies to `/v1/peppol/sendxml` or to the payment route, and no sandbox run has confirmed
+it: on those two routes the key is unverified, and the protection rests on not retrying.
+
 Iopole (Invoicerr does not support Iopole e-reporting yet) and Invopop (e-reporting runs through a per-company
 reporting workflow and GOBL documents carrying the Flow 10 add-on, which this build does not
 configure) are registered with an `unsupportedReason`: a company connected to either gets a

@@ -9,6 +9,9 @@
  * - `POST /v1/orders/{orderID}/payments` records the payment, which Billit reports as Flow 10.4,
  *   https://docs.billit.be/docs/how-to-e-report-payments.
  *
+ * Both writes carry an idempotency key. A B2C order is searched by number before it is posted; a 409
+ * is never read as a success. A payment Billit may have received is not retried.
+ *
  * The reporting cycle (VAT regime) is set in the Billit interface and the documentation lists no
  * route for it, so this adapter has no `syncCompanyProfile`. A credit note is refused: no documented
  * order shape carries one for e-reporting. No live round-trip was run: the gated live spec is the
@@ -19,8 +22,15 @@ import { ChannelCredentialsService } from '@/modules/company/channels/channels.s
 import { ChannelNotConnectedError } from '../../conformity/authority-status-poller';
 import { resolveChannelCredentials } from '../../transports/resolve-channel-credentials';
 import { BILLIT_PROVIDER_ID } from '../../transports/provider-ids';
-import { BillitClient, BillitCredentials } from '../../transports/billit/billit-client';
+import {
+  BillitClient,
+  BillitCredentials,
+  isBillitKeyConflict,
+  mayBillitHaveReceived,
+} from '../../transports/billit/billit-client';
+import { billitIdempotencyKey } from '../../transports/billit/billit-idempotency';
 import { extractBillitCredentials } from '../../transports/billit-transport';
+import { UncertainDepositError } from '../../transports/submission-failure';
 import { DeclaredInvoice, DeclaredPayment, DeclarationResult } from '../declaration-provider';
 import { EReportingAdapter } from '../ereporting-adapter';
 import { FRENCH_PA_PROVIDER_ID } from './fr-pa-declaration-provider';
@@ -107,10 +117,37 @@ function readId(value: unknown): string {
   return '';
 }
 
-function ordersOf(body: unknown): { OrderID?: unknown; OrderNumber?: unknown }[] {
+interface BillitOrderSummary {
+  OrderID?: unknown;
+  OrderNumber?: unknown;
+  OrderType?: unknown;
+  OrderDirection?: unknown;
+}
+
+function ordersOf(body: unknown): BillitOrderSummary[] {
   if (Array.isArray(body)) return body;
   const items = (body as { Items?: unknown } | null)?.Items;
   return Array.isArray(items) ? items : [];
+}
+
+/** The id of the income invoice Billit holds under this number, or undefined when it holds none. */
+async function findIncomeOrderId(client: BillitClient, number: string): Promise<string | undefined> {
+  // A supplier invoice or a credit note may share the number.
+  const matches = ordersOf(await client.findOrdersByNumber(number)).filter(
+    (order) =>
+      order.OrderNumber === number &&
+      (order.OrderType ?? 'Invoice') === 'Invoice' &&
+      (order.OrderDirection ?? 'Income') === 'Income',
+  );
+  if (matches.length === 0) return undefined;
+  const orderId = matches.length === 1 ? readId(matches[0].OrderID) : '';
+  if (!orderId) {
+    throw new UncertainDepositError(
+      `To verify: Billit holds ${matches.length} order(s) numbered ${number} and none can be told to be ` +
+        'this invoice. Nothing was sent: check the invoice in Billit.',
+    );
+  }
+  return orderId;
 }
 
 /** The platform's own record id is journaled as `authorityId`: it is not a tax administration
@@ -151,7 +188,22 @@ export function buildBillitEReportingAdapter(deps: BillitEReportingAdapterDeps):
     async declareTransaction(companyId, invoice) {
       const payload = orderPayload(invoice);
       const client = await clientFor(companyId);
-      const answer = await client.postOrder(payload);
+      // Searched before every attempt: Billit announces it will keep idempotency keys for two days only.
+      const held = await findIncomeOrderId(client, invoice.number);
+      if (held) return submitted(held, { orderId: held }, 'transaction');
+
+      let answer: unknown;
+      try {
+        answer = await client.postOrder(payload, billitIdempotencyKey('order', invoice.documentId));
+      } catch (error) {
+        if (!isBillitKeyConflict(error)) throw error;
+        const orderId = await findIncomeOrderId(client, invoice.number);
+        if (orderId) return submitted(orderId, { orderId }, 'transaction');
+        throw new UncertainDepositError(
+          `To verify: Billit already received invoice ${invoice.number} or is still processing it, and ` +
+            'lists no order under that number. Nothing was sent again: check the invoice in Billit.',
+        );
+      }
       const orderId = readId(answer);
       if (!orderId) {
         throw new Error(
@@ -164,20 +216,35 @@ export function buildBillitEReportingAdapter(deps: BillitEReportingAdapterDeps):
 
     async declarePayment(companyId, payment: DeclaredPayment) {
       const client = await clientFor(companyId);
-      const found = ordersOf(await client.findOrdersByNumber(payment.invoice.number)).find(
-        (order) => order.OrderNumber === payment.invoice.number,
-      );
-      const orderId = readId(found?.OrderID);
+      const orderId = await findIncomeOrderId(client, payment.invoice.number);
       if (!orderId) {
         throw new Error(
           `The accredited platform holds no order numbered ${payment.invoice.number}: declare the ` +
             'invoice before its payment.',
         );
       }
-      const answer = await client.postOrderPayment(orderId, {
-        Amount: payment.amount,
-        Date: payment.paidAt,
-      });
+      let answer: unknown;
+      try {
+        answer = await client.postOrderPayment(
+          orderId,
+          { Amount: payment.amount, Date: payment.paidAt },
+          billitIdempotencyKey('payment', payment.paymentId),
+        );
+      } catch (error) {
+        // Billit has no route that reads the payments of an order back.
+        if (isBillitKeyConflict(error)) {
+          throw new UncertainDepositError(
+            `To verify: Billit already received this payment of invoice ${payment.invoice.number} or is ` +
+              'still processing it. Nothing was sent again: check the payment in Billit.',
+          );
+        }
+        if (!mayBillitHaveReceived(error)) throw error;
+        const message = error instanceof Error ? error.message : String(error);
+        throw new UncertainDepositError(
+          `To verify: Billit may have received this payment of invoice ${payment.invoice.number} ` +
+            `(${message}). It is not sent again: check the payment in Billit.`,
+        );
+      }
       return submitted(`${orderId}/${payment.paymentId}`, { orderId, answer }, 'payment');
     },
   };

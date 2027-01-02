@@ -12,6 +12,8 @@ import prisma from '@/prisma/prisma.service';
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
+import { BillitApiError } from './billit/billit-client';
+import { billitIdempotencyKey } from './billit/billit-idempotency';
 import { buildBillitTransport, extractBillitCredentials } from './billit-transport';
 import { DocumentTransportContext } from './transport-registry';
 
@@ -26,7 +28,8 @@ vi.mock('@/prisma/prisma.service', () => ({
 const mockSendPeppolXml = vi.fn();
 const capturedCredentials: unknown[] = [];
 
-vi.mock('./billit/billit-client', () => ({
+vi.mock('./billit/billit-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./billit/billit-client')>()),
   // A `function` expression, NOT an arrow function - production code does `new BillitClient(...)`,
   // and Vitest's mocks really `[[Construct]]` their implementation, which an arrow function has no
   // slot for (the same trap `pdp-transport.spec.ts` documents for `SuperPdpClient`).
@@ -202,7 +205,10 @@ describe('buildBillitTransport', () => {
         { role: 'peppol-bis', mime: 'application/xml', bytes: new TextEncoder().encode('<Invoice/>') },
       ]);
       // The document deposited is the UBL, decoded from the SAME bytes that are archived.
-      expect(mockSendPeppolXml).toHaveBeenCalledWith('<Invoice/>');
+      expect(mockSendPeppolXml).toHaveBeenCalledWith(
+        '<Invoice/>',
+        billitIdempotencyKey('peppol', CTX.document.id),
+      );
       // The PartyID the company configured reaches the client - never a constant.
       expect(capturedCredentials[0]).toEqual({
         baseUrl: 'https://api.sandbox.billit.be/v1',
@@ -219,16 +225,36 @@ describe('buildBillitTransport', () => {
       const deps = buildDeps();
       const transport = buildBillitTransport(deps);
 
-      await expect(transport.send(CTX)).rejects.toThrow(BadRequestException);
+      await expect(transport.send(CTX)).rejects.toMatchObject({ name: 'UnrecoverableError' });
       await expect(transport.send(CTX)).rejects.toThrow(/no InboxItemID/);
     });
 
-    it('wraps a network/refusal failure from the Billit client into a named BadRequestException - never swallowed', async () => {
-      mockSendPeppolXml.mockRejectedValue(new Error('ECONNREFUSED'));
-      const deps = buildDeps();
-      const transport = buildBillitTransport(deps);
+    it.each([
+      ['a refusal', new BillitApiError('Billit answered HTTP 400: bad', 400)],
+      ['a request that never left', new TypeError('fetch failed', { cause: { code: 'ECONNREFUSED' } })],
+    ])('wraps %s into a named, retried BadRequestException', async (_, failure) => {
+      mockSendPeppolXml.mockRejectedValue(failure);
+      const transport = buildBillitTransport(buildDeps());
 
-      await expect(transport.send(CTX)).rejects.toThrow(/Billit deposit failed: ECONNREFUSED/);
+      await expect(transport.send(CTX)).rejects.toMatchObject({
+        name: 'BadRequestException',
+        message: `Billit deposit failed: ${failure.message}`,
+      });
+    });
+
+    it.each([
+      ['the connection is cut', new TypeError('fetch failed', { cause: { code: 'UND_ERR_SOCKET' } })],
+      ['Billit answers 5xx', new BillitApiError('Billit answered HTTP 502: bad gateway', 502)],
+      ['the answer cannot be read', new TypeError('terminated')],
+      ['the key was already used', new BillitApiError('Billit answered HTTP 409', 409)],
+    ])('ends "to verify", unretried, when %s', async (_, failure) => {
+      mockSendPeppolXml.mockRejectedValue(failure);
+      const transport = buildBillitTransport(buildDeps());
+
+      await expect(transport.send(CTX)).rejects.toMatchObject({
+        name: 'UnrecoverableError',
+        message: expect.stringContaining('to verify'),
+      });
     });
   });
 });
