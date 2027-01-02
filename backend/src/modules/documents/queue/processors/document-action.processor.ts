@@ -101,11 +101,11 @@ import { DOCUMENT_WEBHOOK_EMITTER, DocumentWebhookEmitter } from '../document-we
 import { markSendFailed } from '../mark-send-failed';
 import { DocumentActionJobData, Q_DOCUMENT_ACTION, readDocumentActionConcurrency } from '../queue.constants';
 
-
 /** BullMQ never retries an `UnrecoverableError`, whatever the attempts left. */
 function willRetry(attemptsMade: number, attempts: number, error: Error): boolean {
   return attemptsMade < attempts && error.name !== 'UnrecoverableError';
 }
+
 @Processor(Q_DOCUMENT_ACTION, { concurrency: readDocumentActionConcurrency() })
 export class DocumentActionProcessor extends WorkerHost {
   private readonly logger = new Logger(DocumentActionProcessor.name);
