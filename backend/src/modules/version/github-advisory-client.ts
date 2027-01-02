@@ -79,7 +79,7 @@ export async function fetchGithubAdvisories(): Promise<SecurityAdvisory[]> {
   }
   const body: unknown = await response.json();
   if (!Array.isArray(body)) {
-    throw new Error('GitHub security advisories API did not return a list.');
+    throw new TypeError('GitHub security advisories API did not return a list.');
   }
 
   return (body as (AdvisoryApiEntry | null)[]).flatMap((entry) => toAdvisory(entry) ?? []);

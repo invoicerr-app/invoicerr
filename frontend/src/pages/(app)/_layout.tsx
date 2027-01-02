@@ -1,17 +1,14 @@
 import { useEffect } from "react"
 import { Navigate, Outlet, useLocation } from "react-router"
-import { OfflineBanner } from "@/components/offline-banner"
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 
-import { BillingBanner } from "@/components/billing-banner"
-import { DemoBanner } from "@/components/demo-banner"
 import { ErrorTrackingConsentController } from "@/components/error-tracking-consent"
 import { LegalLinks, useLegalLinks } from "@/components/legal-links"
 import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { OnboardingDialogHost, OnboardingDialogProvider } from "@/components/onboarding"
 import { PageHeaderProvider, usePageHeaderContext } from "@/components/page-header-provider"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
-import { SecurityBanner } from "@/components/security-banner"
+import { ShellBanners } from "@/components/shell-banners"
 import { Sidebar } from "@/components/sidebar"
 import { NotEnoughSeatsScreen } from "@/components/not-enough-seats-screen"
 import { SeatCheckErrorScreen } from "@/components/seat-check-error-screen"
@@ -94,10 +91,7 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
             <main className="flex flex-1 h-full w-full max-w-screen overflow-y-auto overflow-x-hidden">
               <Sidebar />
               <section className="flex flex-col flex-1 h-full w-full max-w-screen overflow-hidden">
-                <OfflineBanner />
-                <SecurityBanner />
-                <DemoBanner />
-                <BillingBanner />
+                <ShellBanners />
                 <ErrorTrackingConsentController />
                 <header className="flex min-h-16 items-center gap-3 px-4 pt-4 pb-1 md:px-6 md:pt-6">
                   <SidebarTrigger className="-ms-1.5 hidden text-muted-foreground md:inline-flex" />

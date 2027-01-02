@@ -78,7 +78,7 @@ export function buildSecurityAlert(
       (highest, { severity }) => (SEVERITY_RANK[severity] > SEVERITY_RANK[highest] ? severity : highest),
       'low',
     ),
-    advisoryIds: matched.map(({ id }) => id).sort(),
+    advisoryIds: matched.map(({ id }) => id).sort((a, b) => a.localeCompare(b)),
     advisoryUrl: matched.length === 1 ? matched[0].url : ADVISORIES_PAGE_URL,
     fixedVersion: fixedVersionFor(advisories, installed),
   };
