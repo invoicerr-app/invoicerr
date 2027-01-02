@@ -17,7 +17,7 @@ Follow the steps below to create your SuperPDP account, verify your identity, re
 
 <img src="/img/super-pdp-inscription.png" alt="SuperPDP sign-up form" width="400" />
 
-1. Go to [https://app.superpdp.com](https://app.superpdp.com).
+1. Go to [https://superpdp.tech](https://superpdp.tech).
 2. Click **Sign up**.
 3. Enter your **email address** and choose a strong **password**.
 4. Fill in your **company information**:
