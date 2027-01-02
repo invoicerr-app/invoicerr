@@ -686,7 +686,7 @@ export class CompanyService {
       ? { ...((company.numberFormats as Record<string, unknown> | null) ?? {}), [request.typeId]: pattern }
       : (company.numberFormats as Record<string, unknown> | null);
     const resolved = resolveNumberFormatFor(countryCode, request.typeId, runningSeries);
-    const year = periodKeyFor(resolved, new Date());
+    const year = periodKeyFor(resolved, referenceDate);
     await seedSequenceStart(prisma, companyId, request.typeId, year, declaredNumber + 1);
 
     return {

@@ -40,6 +40,8 @@ What happens next depends on your country's own rules (see [Document numbering](
 - If it does not (for example, it is too long for your country's e-invoicing format), your country's
   own fixed format applies instead, but the counter still continues at last + 1, never restarting at 1
   and never skipping a number.
+- Where your numbering restarts every year, the counter continues in the year of the date you
+  declared: after a last number dated 2026, your first document dated 2027 starts at 1.
 - **Portugal is different, see below.**
 
 This can only be declared **once per document type**, and only **before** you issue your first
