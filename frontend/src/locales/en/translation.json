@@ -6592,5 +6592,19 @@
         "toggleLabel": "Send technical error reports (browser and server)"
       }
     }
+  },
+  "securityBanner": {
+    "title": {
+      "critical": "Critical security issue in this version",
+      "high": "High-severity security issue in this version",
+      "medium": "Medium-severity security issue in this version",
+      "low": "Low-severity security issue in this version"
+    },
+    "fix": "Update to {{version}} or later to fix it.",
+    "noFix": "Check the advisory details for a fixed version.",
+    "advisory": "Read the advisory",
+    "advisory_other": "Read the {{count}} advisories",
+    "howToUpdate": "How to update",
+    "dismiss": "Dismiss security notice"
   }
 }

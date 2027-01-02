@@ -3983,3 +3983,14 @@ model SstRate {
 
   @@index([stateFips, jurisdictionCode])
 }
+
+// One row at most: the account that created this instance (`modules/version/instance-owner.ts`).
+// Deliberately no relation to `User`: the row must outlive the account, so that a deleted first
+// account leaves the role vacant instead of passing it to whoever signed up next.
+model InstanceOwner {
+  id         String   @id @default("instance")
+  userId     String
+  recordedAt DateTime @default(now())
+
+  @@map("instance_owner")
+}

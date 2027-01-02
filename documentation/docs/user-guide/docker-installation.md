@@ -199,6 +199,8 @@ The repository's [`docker-compose.yml`](https://github.com/invoicerr-app/invoice
 
 ## Updating
 
+A banner tells you when your version has a known vulnerability, see [security updates](./security-updates.md).
+
 `docker compose pull && docker compose up -d` picks up a new image and re-applies pending database
 migrations automatically on the container's next boot — same as any other restart.
 
@@ -535,7 +537,8 @@ The instance-reset feature itself is unavailable entirely on a hosted (SaaS) dep
 of this variable — the screen and its routes are hidden as if they did not exist, not merely
 forbidden.
 
-The SAME `INSTANCE_OPERATOR_EMAILS` list is also used by one other, unrelated route:
+The SAME `INSTANCE_OPERATOR_EMAILS` list also decides who sees the
+[security banner](./security-updates.md) on a self-hosted instance, and who can read
 `GET /api/backup/status` (instance file-backup status), which used to trust any company's OWNER and
 now requires a real instance operator instead — on self-hosted **and** on a hosted deployment alike
 (unlike the reset feature, backup status is not hidden on SaaS).

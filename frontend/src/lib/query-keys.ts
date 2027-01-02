@@ -85,6 +85,7 @@ export const queryKeys = {
   },
   instance: {
     preflight: () => ["instance", "preflight"] as const,
+    securityAlert: (userId: string | undefined) => ["instance", "security-alert", userId] as const,
   },
   companyTransfer: {
     current: () => ["companyTransfer", "current"] as const,
