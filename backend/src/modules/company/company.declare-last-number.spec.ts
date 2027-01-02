@@ -184,6 +184,26 @@ describe('CompanyService - declare last number issued (issue #340, real Postgres
     ).rejects.toThrow(BadRequestException);
   });
 
+  it.each([
+    ['a number longer than 64 characters', { lastNumber: '1'.repeat(65), pattern: '{number}' }, /at most 64/],
+    [
+      'a pattern with two "{number}" tokens',
+      { lastNumber: '12', pattern: '{number}{number}' },
+      /exactly once/,
+    ],
+  ])('refuses %s', async (_label, declaration, message) => {
+    const company = await createTestCompany('FR', 'France');
+    companyId = company.id;
+
+    await expect(
+      service.declareLastNumberIssued(companyId, {
+        typeId: 'invoice',
+        lastIssueDate: '2024-06-01',
+        ...declaration,
+      }),
+    ).rejects.toThrow(message);
+  });
+
   it('refuses once numbering has already started for this type', async () => {
     const company = await createTestCompany('FR', 'France');
     companyId = company.id;

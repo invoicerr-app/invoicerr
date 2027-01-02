@@ -14,7 +14,25 @@
  * constraints, writing `Company.numberFormats`) lives in `company.service.ts#declareLastNumberIssued`,
  * the one caller allowed to touch either.
  */
-import { renderDateTokens, TOKEN_PATTERN } from './format-number';
+import { hasOversizedPadding, MAX_TOKEN_PADDING, renderDateTokens, TOKEN_PATTERN } from './format-number';
+
+/** Longest declared number or confirmed pattern accepted, below some countries' own limit on a number. */
+export const MAX_DECLARED_LENGTH = 64;
+
+/** Why `pattern` cannot be used to read a declared number back, or `undefined` when it can. */
+export function declaredPatternProblem(pattern: string): string | undefined {
+  if (pattern.length > MAX_DECLARED_LENGTH) {
+    return `The number pattern must be at most ${MAX_DECLARED_LENGTH} characters long.`;
+  }
+  const tokens = [...pattern.matchAll(TOKEN_PATTERN)];
+  if (tokens.filter(([, key]) => key === 'number').length !== 1) {
+    return 'The number pattern must contain "{number}" exactly once.';
+  }
+  if (hasOversizedPadding(pattern)) {
+    return `A number pattern can pad a token to ${MAX_TOKEN_PADDING} digits at most.`;
+  }
+  return undefined;
+}
 
 /**
  * Infers a CANDIDATE pattern from one example number, the way the research behind #340 describes:
@@ -70,6 +88,8 @@ export function inferNumberPatternFromExample(example: string, referenceDate: Da
  * `formatDocumentNumber` itself already holds, applied in reverse.
  */
 export function parseNumberFromPattern(pattern: string, date: Date, rendered: string): number | undefined {
+  if (rendered.length > MAX_DECLARED_LENGTH || declaredPatternProblem(pattern)) return undefined;
+
   let regexSource = '';
   let lastIndex = 0;
   let unknownToken = false;
