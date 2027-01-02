@@ -102,7 +102,9 @@ Statuses are open data: an id the table does not know reads as neutral, never hi
   (`pages/(app)/documents/[typeId]/new.tsx`) uses it, with a `preview` (a live paper sheet beside the
   form, behind an Edit / Preview switch on a phone) and the action bar held at the bottom. A section
   may set `foldOnPhone`. On a phone a filled line of a line-items field folds into a one-line summary.
-  Short controls sit two to a row.
+  Short controls sit two to a row. On a phone the action bar keeps the quieter actions and the reasons
+  an action is refused on a full-width row above the running total and the primary action; cancel gives
+  way to the total there, and the page's close button remains.
 - **Dialog footers** (`DialogFooter`, `AlertDialogFooter`): below 640 px (`sm`) the buttons stack
   full width, the main action on top and cancel under it, easy to reach with a thumb. From 640 px
   up they sit side by side, right-aligned, cancel first and the action last, each at its own width.

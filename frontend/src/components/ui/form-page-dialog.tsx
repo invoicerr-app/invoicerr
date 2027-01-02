@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { useDiscardGuard } from "@/components/ui/discard-changes-guard"
 import { Form } from "@/components/ui/form"
+import { FormPageDialogFooter } from "@/components/ui/form-page-dialog-footer"
 import { cn } from "@/lib/utils"
 
 export interface FormPageSection {
@@ -51,7 +52,8 @@ export interface FormPageDialogProps<T extends FieldValues = FieldValues> {
   /** A live preview beside the form on a wide screen, behind an Edit / Preview switch on a phone. */
   preview?: React.ReactNode
   previewLabel?: string
-  /** Quieter actions shown at the start of the footer. */
+  /** Quieter actions shown at the start of the footer; on a phone they keep a row of their own above
+   *  the summary, so they and their refusal reasons stay reachable. */
   footerStart?: React.ReactNode
   /** A running figure at the start of the footer on a phone, where the preview is out of sight. */
   footerSummary?: React.ReactNode
@@ -204,41 +206,21 @@ export function FormPageDialog<T extends FieldValues>({
     </div>
   )
 
+  // The footer is its own component (and file): this one was already over the 300-line limit.
   const footer = (
-    <div
-      className={cn(
-        "flex flex-wrap items-center justify-between gap-2 border-t bg-card px-4 py-3 sm:px-8",
-        presentation === "page" &&
-          "sticky bottom-0 z-20 bg-card/95 backdrop-blur-sm max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))]",
-      )}
-    >
-      {footerSummary && <div className="min-w-0 me-auto lg:hidden">{footerSummary}</div>}
-      <div className={cn("flex min-w-0 flex-wrap items-center gap-2", footerSummary && "max-sm:hidden")}>
-        {footerStart}
-      </div>
-      <div className="ms-auto flex items-center gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={submitting}
-          onClick={() => handleOpenChange(false)}
-          dataCy={dataCy && `${dataCy}-cancel`}
-          className={cn(footerSummary && "max-sm:hidden")}
-        >
-          {t("common.cancel")}
-        </Button>
-        <Button
-          type="button"
-          loading={submitting}
-          disabled={submitDisabled}
-          tooltip={submitDisabled ? submitTooltip : undefined}
-          onClick={handleSubmit}
-          dataCy={submitDataCy ?? (dataCy && `${dataCy}-submit`)}
-        >
-          {submitLabel}
-        </Button>
-      </div>
-    </div>
+    <FormPageDialogFooter
+      presentation={presentation}
+      footerStart={footerStart}
+      footerSummary={footerSummary}
+      submitting={submitting}
+      submitLabel={submitLabel}
+      submitDisabled={submitDisabled}
+      submitTooltip={submitTooltip}
+      submitDataCy={submitDataCy ?? (dataCy && `${dataCy}-submit`)}
+      cancelDataCy={dataCy && `${dataCy}-cancel`}
+      onCancel={() => handleOpenChange(false)}
+      onSubmit={handleSubmit}
+    />
   )
 
   const body =
