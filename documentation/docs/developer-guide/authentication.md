@@ -146,6 +146,18 @@ immediately on removal or deactivation.
 A new user is attached to that company (as `MEMBER`) only when the account is created by
 `/api/auth/callback/c_<companyId>` or by the id token flow of `/api/auth/sign-in/social`.
 
+### Changing or removing a provider
+
+An account linked through a company's provider belongs to that provider's configuration. Saving a
+different discovery, authorization, token or user info URL, or a different client ID, unlinks every
+account of `c_<companyId>`. Removing the configuration does the same. Changing the display name, client
+secret, scopes or active state keeps the links.
+
+Unlinking does not delete users or end their sessions. An unlinked user cannot sign in through the new
+provider with the same email address until the account is linked again from a signed-in session, and
+there is no screen for that yet. On an `OIDC_ONLY` instance, an unlinked user with no other provider
+and no open session needs help from the operator.
+
 ### Reaching a company's own provider
 
 A company's provider is never offered generically on the sign-in page the way the instance-wide button
