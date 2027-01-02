@@ -3007,6 +3007,9 @@ model ClientPortalToken {
   clientId  String
   company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
   companyId String
+  /// The member who created the link. Deliberately not a foreign key: a deleted account must keep
+  /// reading as "no longer a member". Null on links created before this column existed.
+  createdByUserId String?
 
   expiresAt  DateTime
   createdAt  DateTime  @default(now())
@@ -3014,6 +3017,7 @@ model ClientPortalToken {
   lastUsedAt DateTime?
 
   @@index([clientId])
+  @@index([companyId, createdByUserId])
 }
 
 // The per-(company, type) monotonic counter numbering/sequence.ts's `bumpSequence` advances — see

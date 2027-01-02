@@ -40,7 +40,7 @@ import {
   sendChangeEmailMail,
 } from '../modules/auth-extended/account-lifecycle';
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '../modules/billing/seat-sync';
-import { consumeInvitationInTx } from '../modules/invitations/consume-invitation';
+import { consumeInvitationInTx, isInvitationHonoured } from '../modules/invitations/consume-invitation';
 import { carryInvitationThroughOAuth, signupInvitationCodeHash } from './signup-invitation';
 import { MailService } from '../mail/mail.service';
 import { servedOverHttps } from './app-url-scheme';
@@ -95,9 +95,10 @@ const validateInvitationForSignup = async (
   let invitation: InvitationLookupResult | undefined;
   if (invitationCodeHash) {
     const record = await prisma.invitationCode.findUnique({ where: { codeHash: invitationCodeHash } });
-    invitation = record
-      ? { found: true, usedAt: record.usedAt, expiresAt: record.expiresAt }
-      : { found: false };
+    invitation =
+      record && (await isInvitationHonoured(prisma, record))
+        ? { found: true, usedAt: record.usedAt, expiresAt: record.expiresAt }
+        : { found: false };
   }
 
   const decision = decideRegistration({
@@ -500,7 +501,7 @@ export const auth = betterAuth({
       },
       afterDelete: async (user) => {
         const memberships = await pendingSignupStore.takePendingMembershipsForDeletedUser(user.id);
-        await cleanupAfterUserDelete(memberships);
+        await cleanupAfterUserDelete(user.id, memberships);
       },
     },
   },

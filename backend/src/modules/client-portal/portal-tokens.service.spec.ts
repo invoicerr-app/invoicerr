@@ -194,7 +194,9 @@ describe('PortalTokensService', () => {
   it('refuses to invite a deleted client, and sends nothing', async () => {
     const sendMail = vi.fn();
     const service = buildService(sendMail);
-    await expect(service.create('company-1', 'client-deleted')).rejects.toBeInstanceOf(ConflictException);
+    await expect(service.create('company-1', 'client-deleted', 'user-1')).rejects.toBeInstanceOf(
+      ConflictException,
+    );
     expect(sendMail).not.toHaveBeenCalled();
   });
 
@@ -226,7 +228,7 @@ describe('PortalTokensService', () => {
     const sendMail = vi.fn().mockResolvedValue(undefined);
     const service = buildService(sendMail);
 
-    await service.create('company-1', 'client-italian');
+    await service.create('company-1', 'client-italian', 'user-1');
 
     expect(sendMail).toHaveBeenCalledWith(
       'company-1',
@@ -255,7 +257,7 @@ describe('PortalTokensService', () => {
     const sendMail = vi.fn();
     const service = buildService(sendMail);
 
-    const result = await service.create('company-1', 'client-no-email');
+    const result = await service.create('company-1', 'client-no-email', 'user-1');
     expect(result.emailed).toBe(false);
     expect(result.emailStatus).toBe('no_contact_email');
     expect(sendMail).not.toHaveBeenCalled();
@@ -281,7 +283,7 @@ describe('PortalTokensService', () => {
       expect(failed.emailStatus).toBe('send_failed');
 
       const unreachedMail = vi.fn();
-      const noEmail = await buildService(unreachedMail).create('company-1', 'client-no-email');
+      const noEmail = await buildService(unreachedMail).create('company-1', 'client-no-email', 'user-1');
       expect(noEmail.emailed).toBe(false);
       expect(noEmail.emailStatus).toBe('no_contact_email');
       expect(unreachedMail).not.toHaveBeenCalled();

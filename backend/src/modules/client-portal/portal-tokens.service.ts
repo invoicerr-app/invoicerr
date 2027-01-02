@@ -111,7 +111,7 @@ export class PortalTokensService {
    * file — see `CreatedPortalAccess.emailed`'s own header for why a failed (or skipped) send never
    * fails this call: the staff caller can always copy `path` from the response, same as a share link.
    */
-  async create(companyId: string, clientId: string): Promise<CreatedPortalAccess> {
+  async create(companyId: string, clientId: string, createdByUserId: string): Promise<CreatedPortalAccess> {
     const client = await this.findOwnedClientOrThrow(companyId, clientId);
     if (!client.isActive) {
       throw new ConflictException('This client has been deleted and cannot be given portal access.');
@@ -125,7 +125,13 @@ export class PortalTokensService {
 
     const { token, tokenHash } = generatePortalToken();
     const expiresAt = new Date(Date.now() + DEFAULT_TTL_MS);
-    const record = await createPortalToken({ companyId, clientId, tokenHash, expiresAt });
+    const record = await createPortalToken({
+      companyId,
+      clientId,
+      createdByUserId,
+      tokenHash,
+      expiresAt,
+    });
 
     const path = `/portal/${token}`;
     // Per-recipient document language — the SAME resolution order a document's own PDF/send-email

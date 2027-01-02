@@ -54,6 +54,7 @@ describe('InvitationsService', () => {
     user: {
       count: Mock;
     };
+    $queryRaw: Mock;
   };
 
   beforeEach(() => {
@@ -65,9 +66,11 @@ describe('InvitationsService', () => {
         findUniqueOrThrow: vi.fn(),
       },
       userCompany: {
-        findUnique: vi.fn(),
+        findUnique: vi.fn().mockResolvedValue({ role: CompanyRole.OWNER }),
         upsert: vi.fn(),
       },
+      // The author's locked role read: an owner unless a test says otherwise.
+      $queryRaw: vi.fn().mockResolvedValue([{ role: CompanyRole.OWNER }]),
       user: {
         count: vi.fn(),
       },

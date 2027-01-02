@@ -22,6 +22,7 @@ vi.mock('@/prisma/prisma.service', () => ({
       findMany: vi.fn(),
       count: vi.fn(),
     },
+    clientPortalToken: { updateMany: vi.fn() },
   },
 }));
 vi.mock('@/logger/logger.service', () => ({
@@ -148,7 +149,7 @@ describe('assertNotSoleOwner', () => {
 
 describe('cleanupAfterUserDelete', () => {
   it('logs every company the deleted user belonged to', async () => {
-    await cleanupAfterUserDelete([
+    await cleanupAfterUserDelete('user-1', [
       { companyId: 'co-1', companyName: 'Acme', role: CompanyRole.OWNER },
       { companyId: 'co-2', companyName: 'Beta', role: CompanyRole.MEMBER },
     ]);

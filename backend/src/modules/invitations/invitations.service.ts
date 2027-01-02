@@ -8,7 +8,7 @@ import { decideRegistration, registrationDenialMessage } from '@/lib/registratio
 import { NO_FREE_SEAT_CODE, NoFreeSeatError, withSeatReservation } from '@/modules/billing/seat-sync';
 import { logger } from '@/logger/logger.service';
 import { DAY_MS } from '@/lib/time';
-import { consumeInvitationInTx } from './consume-invitation';
+import { consumeInvitationInTx, isInvitationHonoured } from './consume-invitation';
 import { hashInvitationCode, invitationCodePrefix, invitationCodesMatch } from '@/lib/invitation-code';
 
 @Injectable()
@@ -59,9 +59,10 @@ export class InvitationsService {
       | undefined;
     if (code) {
       const record = await this.findByPresentedCode(code);
-      invitation = record
-        ? { found: true, usedAt: record.usedAt, expiresAt: record.expiresAt }
-        : { found: false };
+      invitation =
+        record && (await isInvitationHonoured(this.prisma, record))
+          ? { found: true, usedAt: record.usedAt, expiresAt: record.expiresAt }
+          : { found: false };
     }
 
     const decision = decideRegistration({ invitationCode: code, invitation, isFirstUser });

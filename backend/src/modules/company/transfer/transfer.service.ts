@@ -30,6 +30,7 @@ import { sessionCache } from '@/lib/session-cache';
 import { CurrentUser } from '@/types/user';
 
 import { CompanyOwnershipTransfer, CompanyRole, Prisma } from '../../../../prisma/generated/prisma/client';
+import { lockMemberRole, withdrawPendingItems } from '@/modules/companies/member-authority';
 import { verifyAndConsumeDangerOtp } from '@/modules/danger/danger-otp-check';
 import { expireOwnershipTransfer } from './expire-transfer';
 import { loadMailTargets, notifyTransferEnded, sendTransferMail } from './notify-transfer-ended';
@@ -329,6 +330,8 @@ export class TransferService {
     // A no-op wrapper outside hosted-billing mode, so a self-hosted transfer behaves exactly as before.
     try {
       await withSeatReservation(transfer.companyId, transfer.toUserId, async (tx) => {
+        // Locked before the claim below, in the same order as a role change or removal.
+        const fromRole = await lockMemberRole(tx, transfer.companyId, transfer.fromUserId);
         // The guarded write that actually wins or loses this finalize — see `expireOwnershipTransfer`'s
         // own header on the identical shape: whoever's `updateMany` here matches `status: 'PENDING'` is
         // the one call that gets to run the role changes below; a concurrent cancel/expire racing this
@@ -344,19 +347,20 @@ export class TransferService {
         if (claim.count === 0) {
           throw new ConflictException('This transfer request is no longer pending');
         }
+        if (fromRole !== CompanyRole.OWNER) {
+          throw new ConflictException('The sender of this transfer request is no longer an owner');
+        }
 
         await tx.userCompany.upsert({
           where: { userId_companyId: { userId: transfer.toUserId, companyId: transfer.companyId } },
           create: { userId: transfer.toUserId, companyId: transfer.companyId, role: CompanyRole.OWNER },
           update: { role: CompanyRole.OWNER },
         });
-        // The FROM user may have left the company entirely since this transfer was initiated (removed by
-        // another admin, e.g.) — `updateMany` is a silent no-op in that case rather than throwing, since
-        // there is no membership row left to demote.
         await tx.userCompany.updateMany({
           where: { userId: transfer.fromUserId, companyId: transfer.companyId },
           data: { role: CompanyRole.ADMIN },
         });
+        await withdrawPendingItems(tx, transfer.companyId, transfer.fromUserId, CompanyRole.ADMIN);
       });
     } catch (error) {
       if (error instanceof NoFreeSeatError) {
