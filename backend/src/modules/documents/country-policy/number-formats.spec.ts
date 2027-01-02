@@ -327,6 +327,16 @@ describe('assertValidNumberFormats - the load-time gate', () => {
 });
 
 describe('resolveNumberFormatFor - the running series (issue #496)', () => {
+  it('keeps a stored series padded to 20 digits, and replaces one padded further with the country format', () => {
+    expect(resolveNumberFormatFor('DE', 'invoice', { invoice: 'RE-{year}-{number:20}' })).toMatchObject({
+      pattern: 'RE-{year}-{number:20}',
+      source: 'running-series',
+    });
+    expect(resolveNumberFormatFor('DE', 'invoice', { invoice: 'RE-{year}-{number:21}' }).source).toBe(
+      'country-policy',
+    );
+  });
+
   it('keeps a running series that satisfies every constraint', () => {
     const resolved = resolveNumberFormatFor('FR', 'invoice', { invoice: 'FAC-{year}-{number:5}' });
     expect(resolved).toMatchObject({ pattern: 'FAC-{year}-{number:5}', source: 'running-series' });

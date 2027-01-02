@@ -15,7 +15,12 @@
  * digits, a million documents of one type for one company) on the widest calendar date the tokens
  * can render. A company that outgrows six digits is still protected by the per-number check.
  */
-import { assertValidNumberPattern, formatDocumentNumber } from '../numbering/format-number';
+import {
+  assertValidNumberPattern,
+  formatDocumentNumber,
+  hasOversizedPadding,
+  MAX_TOKEN_PADDING,
+} from '../numbering/format-number';
 import {
   assertValidPolicyProvenance,
   CountryDocumentPolicyFile,
@@ -102,6 +107,10 @@ export function patternViolations(
   pattern: string,
   constraints: NumberFormatConstraintFact[],
 ): NumberFormatViolation[] {
+  // Checked before rendering: the renderer allocates whatever width a token asks for.
+  if (hasOversizedPadding(pattern)) {
+    return [{ constraintId: 'pattern', message: `A token pads to more than ${MAX_TOKEN_PADDING} digits.` }];
+  }
   let rendered: string;
   try {
     rendered = formatDocumentNumber(pattern, { number: WORST_CASE_SEQUENCE_NUMBER, date: WORST_CASE_DATE });

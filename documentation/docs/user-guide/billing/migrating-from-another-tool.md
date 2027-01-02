@@ -29,7 +29,8 @@ last number your previous tool printed, and the date it was issued:
 3. Click **Infer from example**. Invoicerr suggests a **Pattern** (for example `FA-{year}-{number:4}`).
    Check it, or type your own; it must reproduce the last number exactly once confirmed.
    It must contain `{number}` exactly once and pad to 20 digits at most. The pattern and the last
-   number are limited to 64 characters each.
+   number are limited to 64 characters each. A saved pattern that pads further than 20 digits is
+   replaced by your country's format.
 4. Click **Declare**.
 
 What happens next depends on your country's own rules (see [Document numbering](../settings/company-branding.md#document-numbering)):

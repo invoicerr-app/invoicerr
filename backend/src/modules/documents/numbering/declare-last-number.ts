@@ -14,11 +14,10 @@
  * constraints, writing `Company.numberFormats`) lives in `company.service.ts#declareLastNumberIssued`,
  * the one caller allowed to touch either.
  */
-import { renderDateTokens, TOKEN_PATTERN } from './format-number';
+import { hasOversizedPadding, MAX_TOKEN_PADDING, renderDateTokens, TOKEN_PATTERN } from './format-number';
 
-/** Longest declared number or confirmed pattern accepted; e-invoicing formats allow about 20. */
+/** Longest declared number or confirmed pattern accepted, below some countries' own limit on a number. */
 export const MAX_DECLARED_LENGTH = 64;
-const MAX_TOKEN_PADDING = 20;
 
 /** Why `pattern` cannot be used to read a declared number back, or `undefined` when it can. */
 export function declaredPatternProblem(pattern: string): string | undefined {
@@ -29,7 +28,7 @@ export function declaredPatternProblem(pattern: string): string | undefined {
   if (tokens.filter(([, key]) => key === 'number').length !== 1) {
     return 'The number pattern must contain "{number}" exactly once.';
   }
-  if (tokens.some(([, , padding]) => Number(padding ?? 0) > MAX_TOKEN_PADDING)) {
+  if (hasOversizedPadding(pattern)) {
     return `A number pattern can pad a token to ${MAX_TOKEN_PADDING} digits at most.`;
   }
   return undefined;

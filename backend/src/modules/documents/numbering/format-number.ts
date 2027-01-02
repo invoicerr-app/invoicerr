@@ -30,6 +30,15 @@ export interface DocumentNumberParts {
  *  ONLY through `String#replace` / `String#matchAll` (both reset it), never `test`/`exec`. */
 export const TOKEN_PATTERN = /\{(\w+)(?::(\d+))?\}/g;
 
+/** Widest zero-padding a token may ask for. */
+export const MAX_TOKEN_PADDING = 20;
+
+export function hasOversizedPadding(pattern: string): boolean {
+  return [...pattern.matchAll(TOKEN_PATTERN)].some(
+    ([, , padding]) => Number(padding ?? 0) > MAX_TOKEN_PADDING,
+  );
+}
+
 /** Matches a pattern containing at least one `{number}` (with or without `:N` padding) token. */
 const HAS_NUMBER_TOKEN = /\{number(?::\d+)?\}/;
 
