@@ -160,19 +160,6 @@ function saveQuoteDraft(clientId: string, issueDate: string) {
 		});
 }
 
-/** The current LOCAL year/first/last day, computed the exact way `dashboard-period.ts#resolveDashboardPeriod`
- *  does for the "this-year" preset - never hardcoded, so the suite stays correct whatever year it
- *  actually runs in. */
-function thisYearBounds() {
-	const now = new Date();
-	const pad = (n: number) => String(n).padStart(2, "0");
-	const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-	return {
-		dateFrom: iso(new Date(now.getFullYear(), 0, 1)),
-		dateTo: iso(new Date(now.getFullYear(), 11, 31)),
-	};
-}
-
 /**
  * Picks an exact calendar day in a `DatePicker`: month and year through the calendar's own `<select>`s,
  * then the day cell by its `data-day` (yyyy-MM-dd). Not `cy.pickDate`: that one clicks the first cell
@@ -359,8 +346,9 @@ describe("Dashboard period filter (#418)", () => {
 		cy.get('[data-cy="dashboard-period-range"]').should("contain.text", "Showing").and("contain.text", "2026");
 	});
 
-	it("the this-year preset resolves to Jan 1 - Dec 31 of the real current year", () => {
-		const { dateFrom, dateTo } = thisYearBounds();
+	it("the this-year preset resolves to Jan 1 - Dec 31 of the browser's current year", () => {
+		// The invoices above are dated 2026, so "this year" has to be 2026 whenever the suite runs.
+		cy.clock(new Date(2026, 9, 1), ["Date"]);
 
 		// The initial, unset load is waited for FIRST: an alias registered before `cy.visit` would
 		// otherwise hand the "this-year" wait that very first request, which carries no bounds at all.
@@ -376,27 +364,16 @@ describe("Dashboard period filter (#418)", () => {
 		);
 		cy.wait("@dashboardYear", { timeout: 20000 }).then((interception) => {
 			const url = new URL(interception.request.url);
-			expect(url.searchParams.get("dateFrom")).to.eq(dateFrom);
-			expect(url.searchParams.get("dateTo")).to.eq(dateTo);
+			expect(url.searchParams.get("dateFrom")).to.eq("2026-01-01");
+			expect(url.searchParams.get("dateTo")).to.eq("2026-12-31");
 		});
 		cy.location("search").should("include", "period=this-year");
 
-		// P1 and P2/P3 are all 2026-dated: if the suite happens to run in 2026, both invoices' issue
-		// years fall inside "this year" and the pending total is the full P1+P2 sum (P3 is settled).
-		// Computed, never hardcoded, so a run in any other year asserts the opposite without needing a
-		// rewrite.
-		const currentYear = new Date().getFullYear();
-		if (currentYear === 2026) {
-			cy.get('[data-cy="widget-invoice:pending-total:EUR"]', { timeout: 20000 }).should(
-				"contain.text",
-				"2,400",
-			);
-		} else {
-			cy.get('[data-cy="widget-invoice:pending-total:EUR"]', { timeout: 20000 }).should(
-				"contain.text",
-				"0",
-			);
-		}
+		// P1 and P2 are issued this year and unpaid.
+		cy.get('[data-cy="widget-invoice:pending-total:EUR"]', { timeout: 20000 }).should(
+			"contain.text",
+			"2,400",
+		);
 
 		// Switching back to "all" must fully clear dateFrom/dateTo, not leave them stale. No network wait
 		// here: the unset query was loaded moments ago and TanStack serves it from its cache (staleTime
