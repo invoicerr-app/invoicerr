@@ -63,11 +63,14 @@
  * TRIAL EXPIRY: the sandbox account this runs against is a 14-day trial opened 2026-09-24, so it
  * stops being runnable on 2026-10-08 unless Billit extends it. See the live-testing guide.
  */
+import { randomUUID } from 'node:crypto';
+
 import { buildInvoiceDescriptor } from '../../descriptors/invoice.descriptor';
 import { DocumentFormatParty } from '../../formats/format-provider';
 import { peppolBisFormatProvider } from '../../formats/peppol-bis-provider';
 import { liveDescribe } from '../live-gate';
 import { BillitClient } from './billit-client';
+import { billitIdempotencyKey } from './billit-idempotency';
 
 const describeLive = liveDescribe('BILLIT_LIVE', ['BILLIT_API_BASE', 'BILLIT_API_KEY', 'BILLIT_PARTY_ID']);
 
@@ -180,7 +183,7 @@ describeLive('Billit live round-trip (sandbox) - Peppol BIS UBL deposit accepted
     console.log('Peppol BIS UBL built and validated, bytes:', built.bytes.length);
 
     // 3) The REAL deposit.
-    const result = await client.sendPeppolXml(xml);
+    const result = await client.sendPeppolXml(xml, billitIdempotencyKey('peppol', randomUUID()));
     console.log('Billit /peppol/sendxml response:', JSON.stringify(result.raw));
 
     // HARD-SUCCESS CONTRACT - see this file's own header.

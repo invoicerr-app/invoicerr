@@ -11,7 +11,8 @@
  */
 import { vi } from 'vitest';
 
-import { BillitApiError, BillitClient, extractInboxItemId } from './billit-client';
+import { BillitApiError, BillitClient, extractInboxItemId, isBillitKeyConflict } from './billit-client';
+import { billitIdempotencyKey } from './billit-idempotency';
 
 const CREDENTIALS = {
   baseUrl: 'https://api.sandbox.billit.be/v1',
@@ -76,7 +77,7 @@ describe('BillitClient', () => {
       const fetchMock = stubFetch(200, '{"InboxItemID":1}');
       const client = new BillitClient({ ...CREDENTIALS, baseUrl });
 
-      const send = client.sendPeppolXml('<Invoice/>');
+      const send = client.sendPeppolXml('<Invoice/>', 'key1');
       await expect(send).rejects.toThrow(BillitApiError);
       await expect(send).rejects.toThrow('Billit baseUrl failed outbound-URL validation.');
       await expect(client.getParticipantInformation('0208:0563846944')).rejects.toThrow(
@@ -87,7 +88,7 @@ describe('BillitClient', () => {
 
     it('never follows a redirect and pins the connection to the address the guard checked', async () => {
       const fetchMock = stubFetch(200, '{"InboxItemID":1}');
-      await new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>');
+      await new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>', 'key1');
       await new BillitClient(CREDENTIALS).getParticipantInformation('0208:0563846944').catch(() => undefined);
 
       for (const [, init] of fetchMock.mock.calls) {
@@ -99,16 +100,45 @@ describe('BillitClient', () => {
 
     it('reports a redirect without echoing its body', async () => {
       stubFetch(302, 'internal-secret-page');
-      const send = new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>');
+      const send = new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>', 'key1');
       await expect(send).rejects.toThrow(/HTTP 302/);
       await expect(send).rejects.not.toThrow(/internal-secret-page/);
+    });
+  });
+
+  describe('idempotency', () => {
+    it.each([
+      ['a Peppol deposit', (client: BillitClient) => client.sendPeppolXml('<Invoice/>', 'abc123')],
+      ['an order', (client: BillitClient) => client.postOrder({}, 'abc123')],
+      [
+        'a payment',
+        (client: BillitClient) => client.postOrderPayment('55', { Amount: 1, Date: '2026-07-14' }, 'abc123'),
+      ],
+    ])('sends the key and version 2 with %s, and tells a 409 apart', async (_, write) => {
+      const fetchMock = stubFetch(409, '{"errors":[{"Code":"Idempotent token already exists"}]}');
+
+      const error = await write(new BillitClient(CREDENTIALS)).catch((e: unknown) => e);
+
+      expect(fetchMock.mock.calls[0][1].headers).toMatchObject({
+        'Idempotency-Key': 'abc123',
+        'Idempotency-Version': '2',
+      });
+      expect(isBillitKeyConflict(error)).toBe(true);
+    });
+
+    it('derives one alphanumeric key per document or payment, stable across attempts', () => {
+      const key = billitIdempotencyKey('peppol', 'doc-1');
+      expect(key).toMatch(/^[a-f0-9]{32}$/);
+      expect(billitIdempotencyKey('peppol', 'doc-1')).toBe(key);
+      expect(billitIdempotencyKey('peppol', 'doc-2')).not.toBe(key);
+      expect(billitIdempotencyKey('order', 'doc-1')).not.toBe(key);
     });
   });
 
   describe('sendPeppolXml', () => {
     it('posts the UBL in the JSON `XML` field, with BOTH the apikey and partyID headers', async () => {
       const fetchMock = stubFetch(200, '{"InboxItemID":3327952}');
-      const result = await new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice>x</Invoice>');
+      const result = await new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice>x</Invoice>', 'key1');
 
       expect(result.inboxItemId).toBe('3327952');
       const [url, init] = fetchMock.mock.calls[0];
@@ -123,8 +153,10 @@ describe('BillitClient', () => {
         400,
         '{"errors":[{"Code":"TheCustomerDoesNotSupportPeppolForType_0_","Description":"The customer does not support Peppol for type Invoice"}]}',
       );
-      await expect(new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>')).rejects.toThrow(BillitApiError);
-      await expect(new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>')).rejects.toThrow(
+      await expect(new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>', 'key1')).rejects.toThrow(
+        BillitApiError,
+      );
+      await expect(new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>', 'key1')).rejects.toThrow(
         /HTTP 400 \(TheCustomerDoesNotSupportPeppolForType_0_\): The customer does not support Peppol/,
       );
     });
@@ -139,7 +171,7 @@ describe('BillitClient', () => {
           '{"Code":"GenericError","Description":"Validation error: [PEPPOL-COMMON-R043] at Party.EndpointID"},' +
           '{"Code":"GenericError","Description":"Validation error: [PEPPOL-COMMON-R043] at PartyLegalEntity.CompanyID"}]}',
       );
-      await expect(new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>')).rejects.toThrow(
+      await expect(new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>', 'key1')).rejects.toThrow(
         /Party\.EndpointID \| .*PartyLegalEntity\.CompanyID/,
       );
     });
@@ -148,14 +180,16 @@ describe('BillitClient', () => {
     // unknown path. Parsing must never turn "Billit refused this" into an opaque JSON parse error.
     it('survives a non-JSON error body and still fails loudly', async () => {
       stubFetch(404, '<html><body>404 - File or directory not found.</body></html>');
-      await expect(new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>')).rejects.toThrow(/HTTP 404/);
+      await expect(new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>', 'key1')).rejects.toThrow(
+        /HTTP 404/,
+      );
     });
 
     // Never a silent success: the transport turns an empty identifier into a failed deposit, and it
     // can only do that if the client reports it honestly rather than inventing one.
     it('reports an EMPTY identifier rather than inventing one when the body carries none', async () => {
       stubFetch(200, '{"Something":"else"}');
-      const result = await new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>');
+      const result = await new BillitClient(CREDENTIALS).sendPeppolXml('<Invoice/>', 'key1');
       expect(result.inboxItemId).toBe('');
     });
   });
@@ -186,7 +220,7 @@ describe('BillitClient', () => {
   describe('e-reporting calls', () => {
     it('posts an order and reads the bare integer id, with both headers', async () => {
       const fetchMock = stubFetch(200, '2683999');
-      const answer = await new BillitClient(CREDENTIALS).postOrder({ OrderNumber: 'A-1' });
+      const answer = await new BillitClient(CREDENTIALS).postOrder({ OrderNumber: 'A-1' }, 'key1');
 
       const [url, init] = fetchMock.mock.calls[0];
       expect(url).toBe('https://api.sandbox.billit.be/v1/orders');
@@ -208,7 +242,7 @@ describe('BillitClient', () => {
 
     it('posts a payment on the order', async () => {
       const fetchMock = stubFetch(200, '');
-      await new BillitClient(CREDENTIALS).postOrderPayment('55', { Amount: 0.4, Date: '2026-07-14' });
+      await new BillitClient(CREDENTIALS).postOrderPayment('55', { Amount: 0.4, Date: '2026-07-14' }, 'key1');
 
       const [url, init] = fetchMock.mock.calls[0];
       expect(url).toBe('https://api.sandbox.billit.be/v1/orders/55/payments');
@@ -217,7 +251,7 @@ describe('BillitClient', () => {
 
     it('turns a refusal into a BillitApiError', async () => {
       stubFetch(400, '{"errors":[{"Code":"GenericError","Description":"bad"}]}');
-      await expect(new BillitClient(CREDENTIALS).postOrder({})).rejects.toThrow(BillitApiError);
+      await expect(new BillitClient(CREDENTIALS).postOrder({}, 'key1')).rejects.toThrow(BillitApiError);
     });
   });
 });

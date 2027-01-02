@@ -12,6 +12,8 @@ import prisma from '@/prisma/prisma.service';
 import { ChannelCredentialsService } from '@/modules/company/channels/channels.service';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
+import { BillitApiError } from './billit/billit-client';
+import { billitIdempotencyKey } from './billit/billit-idempotency';
 import { buildBillitTransport, extractBillitCredentials } from './billit-transport';
 import { DocumentTransportContext } from './transport-registry';
 
@@ -26,7 +28,8 @@ vi.mock('@/prisma/prisma.service', () => ({
 const mockSendPeppolXml = vi.fn();
 const capturedCredentials: unknown[] = [];
 
-vi.mock('./billit/billit-client', () => ({
+vi.mock('./billit/billit-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./billit/billit-client')>()),
   // A `function` expression, NOT an arrow function - production code does `new BillitClient(...)`,
   // and Vitest's mocks really `[[Construct]]` their implementation, which an arrow function has no
   // slot for (the same trap `pdp-transport.spec.ts` documents for `SuperPdpClient`).
@@ -202,7 +205,10 @@ describe('buildBillitTransport', () => {
         { role: 'peppol-bis', mime: 'application/xml', bytes: new TextEncoder().encode('<Invoice/>') },
       ]);
       // The document deposited is the UBL, decoded from the SAME bytes that are archived.
-      expect(mockSendPeppolXml).toHaveBeenCalledWith('<Invoice/>');
+      expect(mockSendPeppolXml).toHaveBeenCalledWith(
+        '<Invoice/>',
+        billitIdempotencyKey('peppol', CTX.document.id),
+      );
       // The PartyID the company configured reaches the client - never a constant.
       expect(capturedCredentials[0]).toEqual({
         baseUrl: 'https://api.sandbox.billit.be/v1',
@@ -229,6 +235,20 @@ describe('buildBillitTransport', () => {
       const transport = buildBillitTransport(deps);
 
       await expect(transport.send(CTX)).rejects.toThrow(/Billit deposit failed: ECONNREFUSED/);
+    });
+
+    it('ends "to verify", unretried, when the attempt after a lost response is answered 409', async () => {
+      mockSendPeppolXml
+        .mockRejectedValueOnce(new Error('socket hang up'))
+        .mockRejectedValueOnce(new BillitApiError('Billit answered HTTP 409', 409));
+      const transport = buildBillitTransport(buildDeps());
+
+      await expect(transport.send(CTX)).rejects.toMatchObject({ name: 'BadRequestException' });
+      await expect(transport.send(CTX)).rejects.toMatchObject({
+        name: 'UnrecoverableError',
+        message: expect.stringContaining('to verify'),
+      });
+      expect(mockSendPeppolXml.mock.calls[0][1]).toBe(mockSendPeppolXml.mock.calls[1][1]);
     });
   });
 });

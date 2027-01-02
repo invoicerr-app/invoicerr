@@ -29,6 +29,9 @@
  *    on its own Peppol validation, or Billit answering with no usable InboxItemID) - thrown from
  *    inside `deliver()`, so BullMQ's own retries get a chance to run before `send_failed` is ever
  *    recorded (see `actions/async-send.ts`'s own header).
+ * The deposit carries an idempotency key, one per document. A 409 on it is not a success: nothing is
+ * sent again and the error says to verify.
+ *
  * An accepted deposit with an EMPTY InboxItemID is treated as the SECOND kind of failure, never a
  * success - the hard-success contract (documentation/docs/developer-guide/live-testing.md): a
  * reference nobody can look up is not a reference at all.
@@ -66,8 +69,9 @@ import { buildValidatedArtifact } from './build-validated-artifact';
 import { loadSenderAndBuyer } from './load-sender-and-buyer';
 
 import { DocumentFormatProvider } from '../formats/format-provider';
-import { BillitClient, BillitCredentials } from './billit/billit-client';
-import { failDeposit } from './submission-failure';
+import { BillitClient, BillitCredentials, isBillitKeyConflict } from './billit/billit-client';
+import { billitIdempotencyKey } from './billit/billit-idempotency';
+import { failDeposit, failUncertainDeposit } from './submission-failure';
 import {
   CredentialFieldDescriptor,
   DocumentTransport,
@@ -186,10 +190,19 @@ export function buildBillitTransport(deps: BillitTransportDeps): DocumentTranspo
 
       let inboxItemId: string;
       try {
-        const result = await billitClient.sendPeppolXml(xml);
+        const result = await billitClient.sendPeppolXml(xml, billitIdempotencyKey('peppol', ctx.document.id));
         inboxItemId = result.inboxItemId;
       } catch (error) {
-        failDeposit('Billit', 'Billit', { companyId: ctx.companyId, documentId: ctx.document.id }, error);
+        const failureContext = { companyId: ctx.companyId, documentId: ctx.document.id };
+        if (isBillitKeyConflict(error)) {
+          failUncertainDeposit(
+            'Billit',
+            failureContext,
+            'Billit already received a deposit of this invoice or is still processing one. Nothing ' +
+              'was sent again: check the invoice in Billit.',
+          );
+        }
+        failDeposit('Billit', 'Billit', failureContext, error);
       }
 
       if (!inboxItemId) {
