@@ -18,6 +18,8 @@ const ALERT = {
   fixedVersion: '26.12.0-beta.6',
 };
 
+const NOBODY_FLAGS = ['WARNING__ENABLE_BILLING_FOR_USERS__WARNING', 'DEMO_MODE'];
+
 describe('SecurityAlertController', () => {
   const suffix = `security-alert-${Date.now()}`;
   const ids = {
@@ -129,10 +131,7 @@ describe('SecurityAlertController', () => {
     await expect(ask(ids.first)).resolves.toEqual({ alert: null });
   });
 
-  it.each([
-    'WARNING__ENABLE_BILLING_FOR_USERS__WARNING',
-    'DEMO_MODE',
-  ])('tells nobody under %s', async (flag) => {
+  it.each(NOBODY_FLAGS)('tells nobody under %s', async (flag) => {
     vi.stubEnv(flag, 'true');
     vi.stubEnv('INSTANCE_OPERATOR_EMAILS', `${ids.first}@example.com`);
     await expect(ask(ids.first)).resolves.toEqual({ alert: null });
