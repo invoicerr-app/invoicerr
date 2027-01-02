@@ -127,7 +127,7 @@ describe('invitations follow their author current role', () => {
   ] as const)('refuses a code whose author is %s', async (_label, before, after, granted) => {
     const { companyId, author } = await setup(before);
     const invitation = await invite(companyId, author.id, granted);
-    // Written straight to the table: the row survives, as one left by an earlier version would.
+    // Written straight to the table, so the invitation row survives.
     const where = { userId_companyId: { userId: author.id, companyId } };
     if (after) await prisma.userCompany.update({ where, data: { role: after } });
     else await prisma.userCompany.delete({ where });
@@ -148,6 +148,44 @@ describe('invitations follow their author current role', () => {
     await expect(prisma.$transaction((tx) => consumeInvitationInTx(tx, invitation, joiner.id))).resolves.toBe(
       true,
     );
+    await expect(roleOf(companyId, joiner.id)).resolves.toBe('MEMBER');
+  });
+});
+
+describe('a sign-up overlapping the author account deletion', () => {
+  it('lets both finish', async () => {
+    const { companyId, author } = await setup('ADMIN');
+    const invitation = await invite(companyId, author.id, 'MEMBER');
+    const joiner = await createUser();
+    let deletion: Promise<unknown> | undefined;
+
+    const signUp = prisma.$transaction(async (tx) => {
+      const [{ pid }] = await tx.$queryRaw<{ pid: number }[]>`SELECT pg_backend_pid() AS "pid"`;
+      // Starts the deletion between the author check and the claim, and waits until it is blocked.
+      const claim = async (args: Parameters<typeof tx.invitationCode.updateMany>[0]) => {
+        deletion = prisma.user.delete({ where: { id: author.id } }).then(() => 'deleted');
+        deletion.catch(() => undefined);
+        await vi.waitFor(
+          async () => {
+            const [{ blocked }] = await prisma.$queryRaw<{ blocked: number }[]>`
+              SELECT count(*)::int AS "blocked" FROM pg_stat_activity
+              WHERE ${pid}::int = ANY(pg_blocking_pids(pid))`;
+            expect(blocked).toBeGreaterThan(0);
+          },
+          { timeout: 3_000, interval: 20 },
+        );
+        return tx.invitationCode.updateMany(args);
+      };
+      const paused = {
+        $queryRaw: tx.$queryRaw.bind(tx),
+        userCompany: tx.userCompany,
+        invitationCode: { updateMany: claim },
+      } as unknown as typeof tx;
+      return consumeInvitationInTx(paused, invitation, joiner.id);
+    });
+
+    await expect(signUp).resolves.toBe(true);
+    await expect(deletion).resolves.toBe('deleted');
     await expect(roleOf(companyId, joiner.id)).resolves.toBe('MEMBER');
   });
 });

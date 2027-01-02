@@ -31,6 +31,8 @@ export async function lockMemberRole(
   companyId: string,
   userId: string,
 ): Promise<CompanyRole | null> {
+  // User row first: deleting an account locks it before the rows that cascade from it.
+  await tx.$queryRaw`SELECT 1 FROM "user" WHERE "id" = ${userId} FOR KEY SHARE`;
   const rows = await tx.$queryRaw<{ role: CompanyRole }[]>`
     SELECT "role" FROM "user_company" WHERE "userId" = ${userId} AND "companyId" = ${companyId} FOR UPDATE`;
   return rows[0]?.role ?? null;
