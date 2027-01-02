@@ -326,7 +326,7 @@ describe('v2 reporting obligation validator', () => {
 describe('the shipped reporting files', () => {
   const shipped = Object.fromEntries(ALL_REPORTING_OBLIGATION_FILES.map((f) => [f.countryCode, f]));
 
-  it('Portugal declares every invoice and credit note through its provider once issued, by the 5th of next month', () => {
+  it('Portugal declares every invoice and credit note through its provider once issued, by the 7th of next month', () => {
     expect(
       shipped.PT.obligations.map((o) => [o.id, o.kind, o.trigger, o.scope, o.channels, o.timing]),
     ).toEqual([
@@ -336,7 +336,7 @@ describe('the shipped reporting files', () => {
         'issued',
         { documentTypes: ['invoice'] },
         [{ dischargedBy: 'provider', id: 'pt-at', unit: 'document' }],
-        { deadline: { monthsAfterTrigger: 1, dayOfMonth: 5 } },
+        { deadline: { monthsAfterTrigger: 1, dayOfMonth: 7 } },
       ],
       [
         'pt-at:credit-note',
@@ -344,7 +344,7 @@ describe('the shipped reporting files', () => {
         'issued',
         { documentTypes: ['credit-note'] },
         [{ dischargedBy: 'provider', id: 'pt-at', unit: 'document' }],
-        { deadline: { monthsAfterTrigger: 1, dayOfMonth: 5 } },
+        { deadline: { monthsAfterTrigger: 1, dayOfMonth: 7 } },
       ],
     ]);
     expect(shipped.PT.obligations.every((o) => o.authority.countryCode === 'PT')).toBe(true);

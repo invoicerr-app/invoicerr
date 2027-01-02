@@ -76,7 +76,7 @@ needed per line, not document-wide). Concretely, a future wave would add:
   `invoice.lines`, whose `options` are generated from `DomesticReverseChargeCatalog.categoriesFor(cc)`
   — `value: category.key`, `label: category.label`. This is a **generation step at country-fields
   build time**, not a hand-typed duplicate list: the whole point of sourcing the category list here is
-  that nobody re-types it when Italy's sunset clause drops two categories on 2027-01-01.
+  that nobody re-types it when Italy's sunset clause drops four categories on 2031-01-01.
 - **not** a trunk field on `invoice.descriptor.ts`: asserting "which reverse-charge category is this"
   as a universal line concept would be the same "no business code names a country" violation
   `country-fields/schema.ts`'s own header already refuses for France's `supplyType` — most countries
@@ -277,9 +277,10 @@ here for one read:
   comma 6 lett. b)/c)/d-bis)/d-ter)/d-quater) — FOUR catalog facts (`it-mobile-network-terminal-equipment`,
   `it-consumer-electronics-preretail`, `greenhouse-gas-and-energy-certificates`,
   `gas-and-electricity-to-reseller`; the last of those four facts covers TWO lettere, d-bis and d-ter,
-  combined per this catalog's own key-sharing note above) — now carry `validUntil: '2026-12-31'`,
-  cited to comma 8's own quoted text. The EU-law basis for that date (Directive 2006/112/EC art. 199a,
-  most likely as last extended by Directive (EU) 2022/890) was NOT independently re-verified: EUR-Lex
+  combined per this catalog's own key-sharing note above) and carry `validUntil: '2030-12-31'`.
+  Comma 8 as quoted said 31 December 2026; its successor, TU VAT (D.Lgs. 10/2026) art. 64 c. 8, was
+  moved to 31 December 2030 by legge 30 dicembre 2026, n. 242, art. 1, comma 135. The EU-law basis for
+  that date (Directive 2006/112/EC art. 199a and the directive extending it) was NOT verified: EUR-Lex
   serves every CELEX URL tried behind an AWS WAF JavaScript challenge curl cannot pass (HTTP 202, empty
   body), recorded as a named gap in `data/it.json`'s own notes rather than guessed at. Portugal's
   `pt-construction-list-i-item-2-42` carries its own `validFrom` in `data/pt.json`.
