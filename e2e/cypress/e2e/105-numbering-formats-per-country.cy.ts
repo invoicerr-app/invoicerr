@@ -82,6 +82,9 @@ function createFrenchBuyer() {
 		});
 }
 
+/** The year of the documents issued here: `{year}` follows the issue date, not the clock. */
+const ISSUE_YEAR = 2026;
+
 function sendDocument(typeId: string, data: Record<string, unknown>) {
 	return cy
 		.request({ method: "POST", url: `${api}/api/documents/types/${typeId}/actions/save-draft`, body: { data } })
@@ -104,7 +107,7 @@ function sendDocument(typeId: string, data: Record<string, unknown>) {
 function issueItalianInvoiceAndCreditNote(clientId: string) {
 	return sendDocument("invoice", {
 		client: clientId,
-		issueDate: "2026-09-10",
+		issueDate: `${ISSUE_YEAR}-09-10`,
 		dueDate: "2026-10-10",
 		currency: "EUR",
 		lines: [
@@ -116,7 +119,7 @@ function issueItalianInvoiceAndCreditNote(clientId: string) {
 		return sendDocument("credit-note", {
 			invoice: invoice.id,
 			correctedLines: [rowId],
-			issueDate: "2026-09-20",
+			issueDate: `${ISSUE_YEAR}-09-20`,
 			currency: "EUR",
 			reason: "Formazione annullata",
 		}).then((note) => ({ invoice, note }));
@@ -189,7 +192,7 @@ describe("Issue #496 - number formats are fixed per country and document type", 
 	});
 
 	it("with default settings, an Italian credit note is numbered in the Italian format and downloads as a valid TD04", () => {
-		const year = new Date().getFullYear();
+		const year = ISSUE_YEAR;
 		createFrenchBuyer().then((clientId) => {
 			issueItalianInvoiceAndCreditNote(clientId).then(({ invoice, note }) => {
 				expect(note.displayNumber, "the Italian credit-note format").to.eq(`CN-${year}-0001`);
@@ -219,7 +222,8 @@ describe("Issue #496 - number formats are fixed per country and document type", 
 	});
 
 	it("a series started before #496: a compliant one is kept, the 21-character credit-note one gives way, and numbering goes on without a gap", () => {
-		const year = new Date().getFullYear();
+		// The settings screen previews a number issued today; the notes below are dated ISSUE_YEAR.
+		const today = new Date().getFullYear();
 		// What the #496 migration freezes for a company that had numbered quotes under a custom format
 		// and credit notes under the old shared default before formats became fixed per country.
 		cy.task("setCompanyRunningSeries", {
@@ -253,7 +257,7 @@ describe("Issue #496 - number formats are fixed per country and document type", 
 		});
 		cy.get('[data-cy="number-format-credit-note"]').within(() => {
 			cy.get('[data-cy="number-format-pattern"]').should("have.text", "CN-{year}-{number:4}");
-			cy.get('[data-cy="number-format-next"]').should("contain.text", `CN-${year}-0002`);
+			cy.get('[data-cy="number-format-next"]').should("contain.text", `CN-${today}-0002`);
 			cy.get('[data-cy="number-format-superseded"]')
 				.should("contain.text", "CREDIT-NOTE-{year}-{number:4}")
 				.and("contain.text", "the limit is 20");
@@ -264,7 +268,7 @@ describe("Issue #496 - number formats are fixed per country and document type", 
 		// The next credit note: Italy's format, the counter's next value - no gap, no duplicate.
 		createFrenchBuyer().then((clientId) => {
 			issueItalianInvoiceAndCreditNote(clientId).then(({ note }) => {
-				expect(note.displayNumber, "the counter goes on in the Italian format").to.eq(`CN-${year}-0002`);
+				expect(note.displayNumber, "the counter goes on in the Italian format").to.eq(`CN-${ISSUE_YEAR}-0002`);
 			});
 		});
 	});

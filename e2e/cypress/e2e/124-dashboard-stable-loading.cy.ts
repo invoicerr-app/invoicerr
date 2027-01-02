@@ -194,6 +194,8 @@ describe("Dashboard keeps its layout while a period loads", () => {
 		it(`changing the period keeps every card at the same size and position, marked busy (${device})`, () => {
 			let requested = false;
 			cy.viewport(width, height);
+			// The invoices are dated 2026: "this year" must hold them, or a card disappears.
+			cy.clock(new Date(2026, 9, 1), ["Date"]);
 			delayOverviewResponses();
 			cy.visit("/dashboard", { onBeforeLoad: trackLayoutShifts });
 			cy.get('[data-cy="dashboard-widgets"] [data-widget-kind]', { timeout: 20000 }).should("have.length.gt", 0);
