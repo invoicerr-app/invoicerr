@@ -86,7 +86,10 @@ describe('buildBillitEReportingAdapter', () => {
     const postOrder = vi.fn().mockResolvedValue(2683999);
 
     const findOrdersByNumber = vi.fn().mockResolvedValue([]);
-    const result = await adapter({ findOrdersByNumber, postOrder }).declareTransaction('company-1', invoice());
+    const result = await adapter({ findOrdersByNumber, postOrder }).declareTransaction(
+      'company-1',
+      invoice(),
+    );
 
     const key = billitIdempotencyKey('order', 'doc-1');
     expect(postOrder.mock.calls[0][1]).toBe(key);
