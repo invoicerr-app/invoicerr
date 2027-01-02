@@ -58,7 +58,8 @@ function CardSkeleton({ height, className }: { height?: number; className?: stri
 
 const METRICS_GRID =
   "grid grid-cols-1 overflow-hidden rounded-xl border bg-card shadow-sheet sm:grid-cols-2 lg:grid-cols-4"
-const REST_GRID = "grid gap-5 sm:grid-cols-2 xl:grid-cols-3"
+// `grid-cols-1` caps the phone column at the viewport: an implicit column grows to a table's min-content.
+const REST_GRID = "grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3"
 // Shared by the skeleton and the loaded grid so both stack their two grids the same distance apart.
 const STACK = "flex flex-col gap-6"
 
