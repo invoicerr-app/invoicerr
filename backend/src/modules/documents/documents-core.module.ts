@@ -173,8 +173,8 @@ function buildFieldKindRegistry(): FieldKindRegistry {
  *
  * `facturae` (ES) and `nlcius` (NL) used to be the EIGHTH and NINTH entries here — Spain's FACe payload
  * and the Netherlands' vendored NLCIUS delta. Both were deleted outright (never just left dormant) when
- * the product's scope was reduced to five countries (FR/PL/IT/PT/DE, 2026-09-10): neither ES nor NL is
- * in scope, and keeping fully-working code for a country nobody asked to support contradicted that
+ * the product's scope was reduced to five countries (FR/PL/IT/PT/DE, 2026-09-10): neither ES nor NL was
+ * in scope then, and keeping fully-working code for a country nobody asked to support contradicted that
  * decision — see `documentation/docs/developer-guide/live-testing.md` for what that gave up.
  */
 function buildFormatProviderRegistry(referenceRegistry: EntityReferenceRegistry): FormatProviderRegistry {
@@ -230,7 +230,7 @@ function buildFormatProviderRegistry(referenceRegistry: EntityReferenceRegistry)
  * "anaf" (Romania) and "face" (Spain, B2G) used to be registered here too, and `formatOverrides` used
  * to carry three entries (`xrechnung`, `peppol-bis`, and Netherlands' `nlcius`) on a SIXTH transport,
  * "peppol". All of that was deleted outright — never left dormant. "anaf"/"face" went with the
- * five-country prune (2026-09-10: none of RO/ES/NL is in scope any more — see
+ * five-country prune (2026-09-10: none of RO/ES/NL was in scope then: see
  * `documentation/docs/developer-guide/live-testing.md` for exactly what capability that gave up).
  * "peppol" went separately and later (2026-09-15): the product decision was to remove the channel
  * entirely rather than keep a generic Access Point client that had only ever spoken to

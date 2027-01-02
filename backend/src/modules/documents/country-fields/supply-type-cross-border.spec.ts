@@ -139,6 +139,13 @@ const LEGS = [
     sellerStandardRate: 21,
     destinationStandardRate: 20,
   },
+  {
+    seller: 'NL',
+    buyer: 'DE',
+    vatRateId: 'nl-standard',
+    sellerStandardRate: 21,
+    destinationStandardRate: 19,
+  },
 ] as const;
 
 describe.each(LEGS)(

@@ -17,9 +17,9 @@ describe('correction-routes/data/all.ts', () => {
   // correction-routes rules for DE/FR/IT/PL/PT only — every other country the YAML or a later
   // direct-reading lot ever covered (AT/BE/BG/CY/CZ/DK/EE/ES/FI/GR/HR/HU/IE/LT/LU/LV/MT/MX/NL/RO/
   // SE/SI/SK/US) was `git rm`'d along with its data/xx.json.
-  it('ships exactly the ten shipped-country files (BE/CH/DE/DZ/FR/GB/IT/PL/PT/US)', () => {
+  it('ships exactly the eleven shipped-country files (BE/CH/DE/DZ/FR/GB/IT/NL/PL/PT/US)', () => {
     const countries = ALL_CORRECTION_ROUTES_FILES.map((f) => f.countryCode).sort();
-    expect(countries).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'GB', 'IT', 'PL', 'PT', 'US']);
+    expect(countries).toEqual(['BE', 'CH', 'DE', 'DZ', 'FR', 'GB', 'IT', 'NL', 'PL', 'PT', 'US']);
   });
 
   it('every shipped route carries either legal or unverified provenance, never anything else', () => {

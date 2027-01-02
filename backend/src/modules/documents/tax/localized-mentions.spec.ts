@@ -32,6 +32,7 @@ const LEGACY_OVERRIDES: Partial<
     CH: { omit: true },
     GB: { code: 'GB_NOT_VAT_REGISTERED', text: 'Not registered for VAT' },
     FR: { code: 'FR_293B', text: 'TVA non applicable, art. 293 B du CGI' },
+    NL: { code: 'NL_KOR', text: 'Vrijgesteld: kleineondernemersregeling toegepast' },
     PT: { code: 'PT_REGIME_ISENCAO', text: 'IVA - regime de isenção' },
     DE: { code: 'DE_KLEINUNTERNEHMER', text: 'Steuerbefreiung für Kleinunternehmer gemäß § 19 UStG' },
     PL: {
@@ -46,6 +47,7 @@ const LEGACY_OVERRIDES: Partial<
     IT: { code: 'IT_INVERSIONE_CONTABILE', text: 'inversione contabile' },
     PL: { code: 'PL_ODWROTNE_OBCIAZENIE', text: 'odwrotne obciążenie' },
     DE: { code: 'DE_STEUERSCHULDNERSCHAFT', text: 'Steuerschuldnerschaft des Leistungsempfängers' },
+    NL: { code: 'VATEX-EU-AE', text: 'btw verlegd' },
     CH: {
       code: 'CH_BEZUGSTEUER',
       text: 'Bezugsteuer: steuerpflichtig ist der Empfänger (Art. 45 Abs. 1 Bst. e MWSTG) / Impôt sur les acquisitions dû par le destinataire (art. 45 al. 1 let. e LTVA)',
@@ -70,7 +72,7 @@ function legacyResolve(situation: LocalizableSituation, countryCode: string) {
   return 'omit' in override ? undefined : override;
 }
 
-const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'GB', 'ES', 'BE', 'CH', 'XX', ''];
+const COUNTRIES = ['FR', 'PT', 'IT', 'PL', 'DE', 'DZ', 'US', 'GB', 'NL', 'ES', 'BE', 'CH', 'XX', ''];
 
 describe('localizedMention: country data resolves exactly what the former in-code table did', () => {
   for (const situation of LOCALIZABLE_SITUATIONS) {

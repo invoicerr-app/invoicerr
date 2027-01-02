@@ -210,15 +210,15 @@ describe('resolveInvoiceCrossBorderTax: non-Union OSS', () => {
   });
 
   it('a Member State with no catalog takes the caller’s percentage as given', () => {
-    expect(defaultVatRateCatalog.has('NL')).toBe(false);
-    const result = resolve('NL', [{ supplyType: 'SERVICES', vatRate: '21' }]);
+    expect(defaultVatRateCatalog.has('FI')).toBe(false);
+    const result = resolve('FI', [{ supplyType: 'SERVICES', vatRate: '21' }]);
     expect(rows(result)[0]).toMatchObject({ vatRate: '21', __crossBorderCategory: 'S' });
   });
 
   it('a Member State with no catalog and no rate on the line is refused, never guessed', () => {
-    expect(defaultTaxSystemRegistry.resolve('NL')).toBeUndefined();
-    expect(() => resolve('NL', [{ supplyType: 'SERVICES' }])).toThrow(UnsupportedOssDestinationError);
-    expect(() => resolve('NL', [{ supplyType: 'SERVICES', vatRate: 'standard' }])).toThrow(
+    expect(defaultTaxSystemRegistry.resolve('FI')).toBeUndefined();
+    expect(() => resolve('FI', [{ supplyType: 'SERVICES' }])).toThrow(UnsupportedOssDestinationError);
+    expect(() => resolve('FI', [{ supplyType: 'SERVICES', vatRate: 'standard' }])).toThrow(
       ForeignVatRateError,
     );
   });
