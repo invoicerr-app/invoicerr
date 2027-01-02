@@ -71,6 +71,17 @@ describe('CompanyContextInterceptor', () => {
     ).rejects.toBe(boom);
   });
 
+  it('tears down the next.handle() stream when the caller unsubscribes', () => {
+    const teardown = vi.fn();
+    const next = { handle: () => new Observable(() => teardown) };
+
+    const subscription = interceptor.intercept(contextWithCompanyId('company-1'), next).subscribe();
+    expect(teardown).not.toHaveBeenCalled();
+    subscription.unsubscribe();
+
+    expect(teardown).toHaveBeenCalledTimes(1);
+  });
+
   it('reverts to no context once the request finishes — never leaks into the next one', async () => {
     const next = { handle: () => of(null) };
     await firstValueFrom(
