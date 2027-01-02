@@ -11,6 +11,7 @@ import { MobileTabBar } from "@/components/mobile-tab-bar"
 import { OnboardingDialogHost, OnboardingDialogProvider } from "@/components/onboarding"
 import { PageHeaderProvider, usePageHeaderContext } from "@/components/page-header-provider"
 import { PwaInstallPrompt } from "@/components/pwa-install-prompt"
+import { SecurityBanner } from "@/components/security-banner"
 import { Sidebar } from "@/components/sidebar"
 import { NotEnoughSeatsScreen } from "@/components/not-enough-seats-screen"
 import { SeatCheckErrorScreen } from "@/components/seat-check-error-screen"
@@ -94,6 +95,7 @@ const AuthenticatedLayout = ({ accountLocale }: { accountLocale?: string | null 
               <Sidebar />
               <section className="flex flex-col flex-1 h-full w-full max-w-screen overflow-hidden">
                 <OfflineBanner />
+                <SecurityBanner />
                 <DemoBanner />
                 <BillingBanner />
                 <ErrorTrackingConsentController />

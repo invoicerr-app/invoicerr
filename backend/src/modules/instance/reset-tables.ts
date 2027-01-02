@@ -87,4 +87,5 @@ export const INSTANCE_RESET_TABLES: readonly string[] = [
   'PendingStorageErasure',
   'SstBoundary',
   'SstRate',
+  'instance_owner',
 ];

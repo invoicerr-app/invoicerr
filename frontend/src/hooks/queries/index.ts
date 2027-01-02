@@ -75,6 +75,7 @@ export {
 } from "./use-document-types"
 export { useDashboardWidgets, useInvoiceOverview, useStatisticsWidgets } from "./use-widgets"
 export type { InvoiceOverview } from "./use-widgets"
+export { useSecurityAlert } from "./use-security-alert"
 export { useVersionInfo } from "./use-version"
 export {
   useUploadReceivedInvoice,

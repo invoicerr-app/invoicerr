@@ -23,6 +23,7 @@ vi.mock("@/hooks/use-document-events-sse", () => ({ useDocumentEventsSse: vi.fn(
 vi.mock("@/hooks/use-route-prefetch", () => ({ useRoutePrefetch: vi.fn() }))
 vi.mock("@/components/sidebar", () => ({ Sidebar: () => null }))
 vi.mock("@/components/billing-banner", () => ({ BillingBanner: () => null }))
+vi.mock("@/components/security-banner", () => ({ SecurityBanner: () => null }))
 vi.mock("@/components/pwa-install-prompt", () => ({ PwaInstallPrompt: () => null }))
 vi.mock("@/components/onboarding", () => ({
   OnboardingDialogProvider: ({ children }: { children: React.ReactNode }) => children,

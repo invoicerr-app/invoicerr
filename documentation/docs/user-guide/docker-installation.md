@@ -199,6 +199,8 @@ The repository's [`docker-compose.yml`](https://github.com/invoicerr-app/invoice
 
 ## Updating
 
+A banner tells you when your version has a known vulnerability, see [security updates](./security-updates.md).
+
 `docker compose pull && docker compose up -d` picks up a new image and re-applies pending database
 migrations automatically on the container's next boot — same as any other restart.
 

@@ -176,6 +176,9 @@ const NO_SCOPE_IS_CORRECT: Record<string, string> = {
     'Proxies a caller-typed address query to the operator-configured Photon server (#197). Same ' +
     'shape as CompanyLookupController#lookup above: queries a third-party geocoder by a ' +
     'caller-supplied string, reads no company row, so no company resource can be named.',
+  'SecurityAlertController#get':
+    'Answers about the INSTANCE, not a company: only whoever manages it gets anything (`instance-owner.ts`), ' +
+    'API keys included in the refusal, and every other caller gets the same empty body. Reads no company data.',
   'VersionController#get':
     'Answers the installed version and whether GitHub has published a newer one — identical for ' +
     'every company/user on the instance (issue #371). Reads no company row, same shape as ' +
