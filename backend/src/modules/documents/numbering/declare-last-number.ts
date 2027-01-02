@@ -16,6 +16,25 @@
  */
 import { renderDateTokens, TOKEN_PATTERN } from './format-number';
 
+/** Longest declared number or confirmed pattern accepted; e-invoicing formats allow about 20. */
+export const MAX_DECLARED_LENGTH = 64;
+const MAX_TOKEN_PADDING = 20;
+
+/** Why `pattern` cannot be used to read a declared number back, or `undefined` when it can. */
+export function declaredPatternProblem(pattern: string): string | undefined {
+  if (pattern.length > MAX_DECLARED_LENGTH) {
+    return `The number pattern must be at most ${MAX_DECLARED_LENGTH} characters long.`;
+  }
+  const tokens = [...pattern.matchAll(TOKEN_PATTERN)];
+  if (tokens.filter(([, key]) => key === 'number').length !== 1) {
+    return 'The number pattern must contain "{number}" exactly once.';
+  }
+  if (tokens.some(([, , padding]) => Number(padding ?? 0) > MAX_TOKEN_PADDING)) {
+    return `A number pattern can pad a token to ${MAX_TOKEN_PADDING} digits at most.`;
+  }
+  return undefined;
+}
+
 /**
  * Infers a CANDIDATE pattern from one example number, the way the research behind #340 describes:
  * "FA-2026-0142" gives "FA-{year}-{number:4}". Never authoritative on its own - the frontend shows
@@ -70,6 +89,8 @@ export function inferNumberPatternFromExample(example: string, referenceDate: Da
  * `formatDocumentNumber` itself already holds, applied in reverse.
  */
 export function parseNumberFromPattern(pattern: string, date: Date, rendered: string): number | undefined {
+  if (rendered.length > MAX_DECLARED_LENGTH || declaredPatternProblem(pattern)) return undefined;
+
   let regexSource = '';
   let lastIndex = 0;
   let unknownToken = false;

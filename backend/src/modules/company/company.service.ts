@@ -30,7 +30,9 @@ import { formatDocumentNumber } from '@/modules/documents/numbering/format-numbe
 import { periodKeyFor, resolveNumberFormatFor } from '@/modules/documents/numbering/company-number-format';
 import {
   extractTrailingNumber,
+  declaredPatternProblem,
   inferNumberPatternFromExample,
+  MAX_DECLARED_LENGTH,
   parseNumberFromPattern,
   parsePortugueseSeriesIdentifier,
 } from '@/modules/documents/numbering/declare-last-number';
@@ -322,6 +324,14 @@ async function createCompanyRow(data: Prisma.CompanyUncheckedCreateInput) {
   return decryptCompany(created.id, created);
 }
 
+function assertDeclaredNumberLength(lastNumber: string): void {
+  if (lastNumber.length > MAX_DECLARED_LENGTH) {
+    throw new BadRequestException(
+      `The last number issued must be at most ${MAX_DECLARED_LENGTH} characters long.`,
+    );
+  }
+}
+
 @Injectable()
 export class CompanyService {
   constructor(private readonly webhookDispatcher: WebhookDispatcherService) {}
@@ -577,6 +587,7 @@ export class CompanyService {
     if (Number.isNaN(referenceDate.getTime())) {
       throw new BadRequestException(`"${request.lastIssueDate}" is not a valid date.`);
     }
+    assertDeclaredNumberLength(request.lastNumber);
     const pattern = inferNumberPatternFromExample(request.lastNumber, referenceDate);
     return { pattern: pattern ?? null };
   }
@@ -634,6 +645,7 @@ export class CompanyService {
     if (!lastNumber) {
       throw new BadRequestException('The last number issued is required.');
     }
+    assertDeclaredNumberLength(lastNumber);
 
     // Read the country's fact rather than a literal 'PT': Portugal is today the only country declaring
     // it.
@@ -645,6 +657,10 @@ export class CompanyService {
     const pattern = request.pattern?.trim();
     if (!pattern) {
       throw new BadRequestException('A number pattern is required (the inferred one, or your own).');
+    }
+    const patternProblem = declaredPatternProblem(pattern);
+    if (patternProblem) {
+      throw new BadRequestException(patternProblem);
     }
     const declaredNumber = parseNumberFromPattern(pattern, referenceDate, lastNumber);
     if (declaredNumber === undefined) {
