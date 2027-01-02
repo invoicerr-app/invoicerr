@@ -292,8 +292,10 @@ express that. Archives written before this rule keep their empty retention date.
 
 - The Testo unico IVA (D.Lgs. 19 gennaio 2026, n. 10) takes over on 2027-01-01.
 - The temporary reverse charge on mobile phones, electronic products, certificates, gas and
-  electricity ends on 2026-12-31. An extension to 2030 is in the budget bill, not confirmed on
-  2026-12-22.
+  electricity runs until 2030-12-31, and the data carries that date:
+  [legge 30 dicembre 2026, n. 242](https://www.gazzettaufficiale.it/eli/id/2026/12/30/26G00262/sg),
+  art. 1, comma 135 (Gazzetta Ufficiale n. 302 of 30-12-2026, S.O. 48/L) moves the date in TU VAT
+  art. 64 c. 8.
 - FatturaPA technical specifications 1.10 (adds `RF21`) were published on 2026-11-20. The start date
   of 2027-01-11 comes from secondary sources only.
 
@@ -420,12 +422,11 @@ art. 5.
 
 Open points, not guessed:
 
-- TU VAT art. 64 c. 8 applies c. 6 lett. e to i (Natura N6.5, N6.6, N6.8) until 2026-12-31 only.
-  As of 2026-12-26 no extension is published, but some are pending: Directive (EU) 2026/2653 allows
-  the reverse charge until 2030, the budget bill would apply it until then, and the draft
-  Milleproroghe decree is reported to extend it to 2027. None of these three texts was read here.
-  Re-check in early January 2027. The 2027 references stay: a January invoice for a December
-  operation still needs them. Nothing on an invoice selects these codes today.
+- TU VAT art. 64 c. 8 applies c. 6 lett. e to i (Natura N6.5, N6.6, N6.8) until 2030-12-31, as
+  amended by the 2027 budget law. Directive (EU) 2026/2653, said to allow the reverse charge until
+  2030, and the draft Milleproroghe decree were not read here. The quotes stored with the N6.5, N6.6
+  and N6.8 successor references still show the 2026 date, as read before the amendment. Nothing on an
+  invoice selects these codes today.
 - The stamp duty tariff table is not readable as text on Normattiva or in the Gazzetta Ufficiale
   PDF. Art. 9 is confirmed by cross-references to it, and the review of pull request #1364 reports
   reading it in the Gazzetta Ufficiale (2,00 EUR, threshold 77,47 EUR).

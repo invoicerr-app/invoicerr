@@ -855,13 +855,15 @@ describe('resolveInvoiceCrossBorderTax: domestic reverse charge (issue #1311)', 
   const plain = { description: 'y', quantity: 1, unitPrice: 100, vatRate: '23' };
   const resolve = (
     lines: Record<string, unknown>[],
-    extra: { issueDate?: string; exempt?: boolean; isPrivateIndividual?: boolean } = {},
-  ) =>
-    resolveInvoiceCrossBorderTax({
-      seller: { countryCode: 'PT', ...(extra.exempt ? { taxScheme: 'FRANCHISE_BASE' as const } : {}) },
-      buyer: { countryCode: 'PT', isPrivateIndividual: extra.isPrivateIndividual },
+    extra: { country?: string; issueDate?: string; exempt?: boolean; isPrivateIndividual?: boolean } = {},
+  ) => {
+    const countryCode = extra.country ?? 'PT';
+    return resolveInvoiceCrossBorderTax({
+      seller: { countryCode, ...(extra.exempt ? { taxScheme: 'FRANCHISE_BASE' as const } : {}) },
+      buyer: { countryCode, isPrivateIndividual: extra.isPrivateIndividual },
       data: dataWithLines(lines, { issueDate: extra.issueDate ?? '2026-09-01' }),
     });
+  };
   const rowsOf = (data: Record<string, unknown>) => data.lines as Record<string, unknown>[];
 
   it('sends the flagged line at 0% AE with the reverse-charge mention, the other line untouched', () => {
@@ -890,6 +892,22 @@ describe('resolveInvoiceCrossBorderTax: domestic reverse charge (issue #1311)', 
     const line = flagged('pt-construction-list-i-item-2-42');
     expect(() => resolve([line], { issueDate: '2026-07-01' })).toThrow(DomesticReverseChargeNotInForceError);
     expect(rowsOf(resolve([line], { issueDate: '2026-07-02' }).data)[0].vatRate).toBe('0');
+  });
+
+  it.each([
+    'it-mobile-network-terminal-equipment',
+    'it-consumer-electronics-preretail',
+    'greenhouse-gas-and-energy-certificates',
+    'gas-and-electricity-to-reseller',
+  ])('applies the Italian %s category through 2030-12-31, and refuses it from 2031', (key) => {
+    const line = { ...flagged(key), vatRate: '22' };
+    for (const issueDate of ['2027-03-15', '2030-12-31']) {
+      const [row] = rowsOf(resolve([line], { country: 'IT', issueDate }).data);
+      expect(row, issueDate).toMatchObject({ vatRate: '0', __crossBorderCategory: 'AE' });
+    }
+    expect(() => resolve([line], { country: 'IT', issueDate: '2031-01-01' })).toThrow(
+      DomesticReverseChargeNotInForceError,
+    );
   });
 
   it('leaves a franchise seller on the franchise treatment', () => {

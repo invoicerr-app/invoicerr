@@ -27,9 +27,11 @@ not backed by a transport this app talks to yet, so a send to a government clien
 the channel, rather than silently falling back to email. The AT monthly declaration now carries each
 document's real ATCUD and declares credit notes too (as `NC`, referencing the invoice they correct).
 Both obligations are triggered by `issued` (DL 198/2012, art. 3: the communication covers documents
-issued, by the 5th of the following month), so an invoice validated and never sent is declared too,
+issued, by the 7th of the following month), so an invoice validated and never sent is declared too,
 and one validated then sent is declared once. That deadline is data (`timing.deadline`,
-`{ "monthsAfterTrigger": 1, "dayOfMonth": 5 }`), read by `reporting/periods.ts`. See
+`{ "monthsAfterTrigger": 1, "dayOfMonth": 7 }`), read by `reporting/periods.ts`. The day comes from
+Lei n.º 71-D/2026, art. 123.º, in force 2027-01-01. The catalog holds a single deadline, so day 7
+also shows for documents issued before that date. See
 [Declarations](../declarations.md).
 
 The `TaxCode` of each declared VAT-rate group (e-Fatura field 1.6.14.7.3) is read from the

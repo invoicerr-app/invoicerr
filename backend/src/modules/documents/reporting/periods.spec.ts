@@ -36,13 +36,13 @@ describe('declarationDueDate', () => {
     );
   });
 
-  it('gives the shipped Portuguese obligations their legal deadline: the 5th of the following month', () => {
+  it('gives the shipped Portuguese obligations their legal deadline: the 7th of the following month', () => {
     for (const id of ['pt-at:invoice', 'pt-at:credit-note']) {
       const obligation = defaultReportingObligationCatalogV2
         .obligationsFor('PT')
         .find((candidate) => candidate.id === id);
       expect(obligation, id).toBeDefined();
-      expect(declarationDueDate(obligation?.timing, '2026-11-19'), id).toBe('2026-12-05');
+      expect(declarationDueDate(obligation?.timing, '2027-03-19'), id).toBe('2027-04-07');
     }
   });
 });
